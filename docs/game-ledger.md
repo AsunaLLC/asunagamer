@@ -156,6 +156,7 @@ _None._
 | Six Degrees | `six-degrees` | connections | Link two movies through shared cast members in six links or fewer. |  |
 | Time Warp | `time-warp` | ordering | Put eight pop culture milestones in chronological order; one point per correctly ordered pair. |  |
 | Tip the Scale | `tip-the-scale` | deduction | Deduce five shapes' secret weights with as few balance-scale weighings as possible. | Agent review (purrhaps-game-generation skill): tap-to-cycle shape placement should be drag onto the pan. Not a user verdict. |
+| Wiki Pulse | `wiki-pulse` | matching | Match five mystery Wikipedia page-view graphs to six famous names (one a decoy) by reading their spikes and dates. | Built as Curiosity, renamed to free that id for Infobox Peek. Agent review (purrhaps-game-generation skill): five subjects with four paws let random play win about 16%, so the rules became six subjects (one decoy) and three paws; random now wins about 2%, a shape reader 87%. Not a user verdict. |
 
 ### In development
 
@@ -168,7 +169,6 @@ _None._
 | Purrtent Pending (Patent Sketch) | `purrtent-pending` | matching | Match five drawings from expired US patents to the everyday inventions they became, with decoys. |  |
 | Scratch Off (Blackout) | `scratch-off` | reveal | A real Wikipedia intro with its key words blacked out; reveal as few as possible, then name the article. |  |
 | Tabby of Contents (Contents) | `tabby-of-contents` | matching | Match six real Wikipedia tables of contents to their article titles. |  |
-| Wiki Pulse (Curiosity) | `wiki-pulse` | matching | Match five mystery Wikipedia page-view graphs to five famous subjects by reading their spikes. | Id not final: this build and Infobox Peek both currently use the id `curiosity`. |
 
 ### By mechanic
 
@@ -181,7 +181,7 @@ _None._
 | word | Common Thread (testing), Pounce (cut) |
 | trivia | Deep Scratch (building), Littermates (building) |
 | connections | Odd One Out (testing), Six Degrees (testing) |
-| matching | Purrtent Pending (building), Tabby of Contents (building), Wiki Pulse (building) |
+| matching | Purrtent Pending (building), Tabby of Contents (building), Wiki Pulse (testing) |
 | reveal | Cold Open (rejected), Infobox Peek (building), Scratch Off (building) |
 
 <!-- ledger:end -->
