@@ -1,5 +1,7 @@
-/** Display name of the platform. Placeholder until the brand is decided. */
-export const SITE_NAME = "Daily Guesser";
+/** Display name of the platform. */
+export const SITE_NAME = "Purrhaps";
+
+export const SITE_TAGLINE = "One puzzle a day, for everyone. Purrhaps you'll get it.";
 
 export const BASE_PATH = process.env.NEXT_PUBLIC_BASE_PATH ?? "";
 

@@ -1,7 +1,7 @@
 "use client";
 
-import type { CompleteResult } from "@dg/sdk";
-import { attachGame } from "@dg/sdk/host";
+import type { CompleteResult } from "@purrhaps/sdk";
+import { attachGame } from "@purrhaps/sdk/host";
 import { type Ref, useEffect, useImperativeHandle, useRef } from "react";
 
 export interface GameFrameHandle {

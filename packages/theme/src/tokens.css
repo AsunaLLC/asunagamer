@@ -1,0 +1,48 @@
+/*
+ * Purrhaps design tokens, shared by the host site and every game.
+ * Games import this file so Vite inlines it (and the font) into their
+ * single-file bundle. Colours mirror palette.ts.
+ */
+
+@font-face {
+  font-family: "Purrhaps Nunito";
+  font-style: normal;
+  font-display: swap;
+  font-weight: 200 1000;
+  src: url("./fonts/nunito-latin-wght-normal.woff2") format("woff2-variations");
+}
+
+:root {
+  /* Palette */
+  --pp-cream: #fff3dc;
+  --pp-paper: #fffaf0;
+  --pp-ink: #2a1b3d;
+  --pp-muted: #6d5f80;
+  --pp-tangerine: #ffb347;
+  --pp-pink: #ff8fa3;
+  --pp-purple: #7b5cff;
+  --pp-purple-dark: #6544f0;
+  --pp-lilac: #cfc3dd;
+  --pp-lilac-ink: #4f4363;
+  --pp-faint: #eadfcb;
+
+  /* Guess marks: right spot, wrong spot, not there */
+  --pp-hit: var(--pp-purple);
+  --pp-hit-text: #fff;
+  --pp-near: var(--pp-tangerine);
+  --pp-near-text: var(--pp-ink);
+  --pp-miss: var(--pp-lilac);
+  --pp-miss-text: var(--pp-lilac-ink);
+
+  /* Sticker look: thick ink outline, hard offset shadow */
+  --pp-outline: 3px solid var(--pp-ink);
+  --pp-shadow: 4px 4px 0 var(--pp-ink);
+  --pp-shadow-sm: 2px 2px 0 var(--pp-ink);
+  --pp-radius: 14px;
+  --pp-radius-sm: 10px;
+
+  --pp-font: "Purrhaps Nunito", ui-rounded, "Arial Rounded MT Bold", system-ui, sans-serif;
+
+  color-scheme: light;
+  font-family: var(--pp-font);
+}

@@ -61,7 +61,7 @@ function readGames(): Map<string, GameMeta> {
     const pkgPath = join(dir, "package.json");
     if (!existsSync(pkgPath)) continue;
     const pkg = JSON.parse(readFileSync(pkgPath, "utf8"));
-    const meta = pkg.dailyGuesser;
+    const meta = pkg.purrhaps;
     if (!meta) continue;
     games.set(meta.id, {
       dir,

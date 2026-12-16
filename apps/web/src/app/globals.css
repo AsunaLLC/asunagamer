@@ -1,19 +1,15 @@
-/* Light paper theme. Games style themselves; keep word-hunt/src/style.css in step. */
+/*
+ * Purrhaps host styles. Colours, font and the sticker look come from
+ * @purrhaps/theme/tokens.css (imported in layout.tsx); games use the same tokens.
+ */
 :root {
-  --bg: #f7f4ee;
-  --surface: #fffdf9;
-  --line: #e3dccf;
-  --line-soft: #ece6db;
-  --text: #1f1d1a;
-  --muted: #7a746a;
-  --ink: #1f1d1a;
-  --accent: #2f6fe4;
+  --bg: var(--pp-cream);
+  --surface: var(--pp-paper);
+  --text: var(--pp-ink);
+  --muted: var(--pp-muted);
+  --accent: var(--pp-purple);
   --danger: #b4432f;
-  --serif: ui-serif, "New York", Georgia, "Times New Roman", serif;
-  --sans: ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
-  --topbar: 56px;
-  color-scheme: light;
-  font-family: var(--sans);
+  --topbar: 60px;
 }
 
 * {
@@ -38,11 +34,39 @@ a {
 
 .eyebrow {
   margin: 0;
-  font-size: 11px;
-  font-weight: 600;
+  font-size: 12px;
+  font-weight: 800;
   letter-spacing: 0.14em;
   text-transform: uppercase;
   color: var(--muted);
+}
+
+/* ---------- Mascot ---------- */
+
+.mascot {
+  display: inline-block;
+  line-height: 0;
+}
+
+.mascot svg {
+  width: 100%;
+  height: auto;
+}
+
+.mascot-hero {
+  width: clamp(110px, 30vw, 150px);
+  margin-bottom: 8px;
+  animation: bob 3.2s ease-in-out infinite;
+}
+
+.mascot-dialog {
+  width: 96px;
+}
+
+@keyframes bob {
+  50% {
+    transform: translateY(-4px) rotate(-2deg);
+  }
 }
 
 /* ---------- Buttons ---------- */
@@ -50,67 +74,85 @@ a {
 .primary-button,
 .ghost-button {
   min-width: 132px;
-  height: 44px;
-  padding: 0 24px;
+  height: 48px;
+  padding: 0 26px;
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  border-radius: 999px;
+  border: var(--pp-outline);
+  border-radius: var(--pp-radius);
+  box-shadow: var(--pp-shadow-sm);
   font: inherit;
-  font-size: 15px;
-  font-weight: 600;
+  font-size: 16px;
+  font-weight: 800;
   text-decoration: none;
   cursor: pointer;
+  transition:
+    transform 0.08s,
+    box-shadow 0.08s;
 }
 
 .primary-button {
-  border: 0;
-  background: var(--ink);
-  color: var(--bg);
+  background: var(--pp-purple);
+  color: #fff;
 }
 
 .primary-button:hover {
-  background: #3a3631;
+  background: var(--pp-purple-dark);
 }
 
 .ghost-button {
-  border: 1px solid #cfc6b5;
-  background: transparent;
+  background: var(--surface);
   color: var(--text);
 }
 
 .ghost-button:hover {
-  border-color: var(--muted);
+  background: #fff;
+}
+
+.primary-button:active,
+.ghost-button:active {
+  transform: translate(2px, 2px);
+  box-shadow: none;
 }
 
 .primary-button:focus-visible,
 .ghost-button:focus-visible,
 .icon-button:focus-visible,
-.link-button:focus-visible {
-  outline: 2px solid var(--accent);
-  outline-offset: 2px;
+.text-button:focus-visible,
+.home-link:focus-visible {
+  outline: 3px solid var(--pp-pink);
+  outline-offset: 3px;
 }
 
-.icon-button,
-.link-button {
-  height: 36px;
-  min-width: 36px;
+.icon-button {
+  height: 38px;
+  min-width: 38px;
   padding: 0 10px;
   display: inline-grid;
   place-items: center;
-  border: 1px solid var(--line);
-  border-radius: 10px;
+  border: var(--pp-outline);
+  border-radius: var(--pp-radius-sm);
   background: var(--surface);
   color: var(--text);
   font: inherit;
   font-size: 15px;
-  text-decoration: none;
+  font-weight: 800;
   cursor: pointer;
 }
 
-.icon-button:hover,
-.link-button:hover {
-  border-color: var(--muted);
+.icon-button:hover {
+  background: var(--pp-tangerine);
+}
+
+.text-button {
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--pp-purple-dark);
+  font: inherit;
+  font-weight: 800;
+  cursor: pointer;
 }
 
 /* ---------- Landing page ---------- */
@@ -129,11 +171,13 @@ a {
   justify-content: space-between;
   padding: 18px 20px;
   font-size: 14px;
+  font-weight: 700;
 }
 
 .wordmark {
-  font-weight: 700;
-  letter-spacing: 0.01em;
+  font-size: 22px;
+  font-weight: 900;
+  letter-spacing: -0.01em;
 }
 
 .landing {
@@ -143,22 +187,27 @@ a {
 }
 
 .today {
+  margin-top: 4vh;
+  padding: 28px 20px 32px;
   text-align: center;
-  padding: 10vh 0 24px;
+  background: var(--surface);
+  border: var(--pp-outline);
+  border-radius: 22px;
+  box-shadow: 6px 6px 0 var(--pp-ink);
 }
 
 .today-title {
-  margin: 12px 0 8px;
-  font-family: var(--serif);
-  font-weight: 400;
+  margin: 10px 0 8px;
+  font-weight: 900;
   font-size: clamp(40px, 9vw, 56px);
-  line-height: 1.1;
+  line-height: 1.05;
+  letter-spacing: -0.02em;
 }
 
 .today-sub {
-  margin: 0 0 28px;
+  margin: 0 0 26px;
   color: var(--muted);
-  font-size: 16px;
+  font-size: 17px;
   line-height: 1.5;
 }
 
@@ -177,13 +226,14 @@ a {
   display: flex;
   justify-content: center;
   flex-wrap: wrap;
-  gap: 10px;
+  gap: 12px;
 }
 
 .today-meta {
-  margin: 18px 0 0;
+  margin: 20px 0 0;
   color: var(--muted);
   font-size: 14px;
+  font-weight: 600;
 }
 
 /* ---------- Game page ---------- */
@@ -202,7 +252,8 @@ a {
   justify-content: space-between;
   gap: 12px;
   padding: 0 16px;
-  border-bottom: 1px solid var(--line);
+  border-bottom: var(--pp-outline);
+  background: var(--surface);
 }
 
 .brand {
@@ -214,7 +265,8 @@ a {
 
 .brand h1 {
   margin: 0;
-  font-size: 17px;
+  font-size: 20px;
+  font-weight: 900;
   white-space: nowrap;
 }
 
@@ -223,12 +275,13 @@ a {
 }
 
 .home-link:hover {
-  text-decoration: underline;
+  color: var(--pp-purple-dark);
 }
 
 .puzzle-meta {
   color: var(--muted);
-  font-size: 13px;
+  font-size: 14px;
+  font-weight: 700;
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -237,7 +290,7 @@ a {
 .actions {
   display: flex;
   align-items: center;
-  gap: 6px;
+  gap: 8px;
 }
 
 .stage {
@@ -260,6 +313,7 @@ a {
   color: var(--muted);
   padding: 24px;
   text-align: center;
+  font-weight: 600;
 }
 
 .notice.error {
@@ -271,15 +325,15 @@ a {
 .dialog {
   width: min(420px, calc(100vw - 32px));
   padding: 0;
-  border: 1px solid var(--line);
-  border-radius: 16px;
+  border: var(--pp-outline);
+  border-radius: 20px;
   background: var(--surface);
   color: var(--text);
-  box-shadow: 0 20px 50px rgb(31 29 26 / 0.15);
+  box-shadow: 6px 6px 0 var(--pp-ink);
 }
 
 .dialog::backdrop {
-  background: rgb(31 29 26 / 0.35);
+  background: rgb(42 27 61 / 0.4);
 }
 
 .dialog-body {
@@ -290,12 +344,12 @@ a {
   display: flex;
   align-items: center;
   justify-content: space-between;
+  gap: 12px;
 }
 
 .dialog-header h2 {
   margin: 0;
-  font-family: var(--serif);
-  font-weight: 400;
+  font-weight: 900;
   font-size: 24px;
 }
 
@@ -310,14 +364,14 @@ a {
 .result-summary {
   display: grid;
   justify-items: center;
-  gap: 8px;
-  margin: 12px 0 4px;
+  gap: 10px;
+  margin: 8px 0 4px;
 }
 
 .result-score {
   margin: 0;
-  font-size: 22px;
-  font-weight: 700;
+  font-size: 20px;
+  font-weight: 800;
 }
 
 .share-preview {
@@ -328,8 +382,9 @@ a {
 }
 
 .stats h3 {
-  margin: 16px 0 8px;
-  font-size: 11px;
+  margin: 18px 0 8px;
+  font-size: 12px;
+  font-weight: 800;
   text-transform: uppercase;
   letter-spacing: 0.14em;
   color: var(--muted);
@@ -339,7 +394,7 @@ a {
   display: grid;
   grid-template-columns: repeat(4, 1fr);
   gap: 8px;
-  margin-top: 16px;
+  margin-top: 18px;
   text-align: center;
 }
 
@@ -348,12 +403,13 @@ a {
 }
 
 .stat-value {
-  font-family: var(--serif);
-  font-size: 28px;
+  font-size: 30px;
+  font-weight: 900;
 }
 
 .stat-label {
   font-size: 12px;
+  font-weight: 700;
   color: var(--muted);
 }
 
@@ -362,7 +418,7 @@ a {
   margin: 0;
   padding: 0;
   display: grid;
-  gap: 4px;
+  gap: 5px;
 }
 
 .distribution li {
@@ -370,6 +426,7 @@ a {
   align-items: center;
   gap: 8px;
   font-size: 13px;
+  font-weight: 700;
 }
 
 .dist-label {
@@ -379,37 +436,36 @@ a {
 
 .dist-bar {
   padding: 2px 8px;
-  border-radius: 4px;
-  background: #e2dbcd;
+  border: 2px solid var(--pp-ink);
+  border-radius: 8px;
+  background: var(--pp-lilac);
   text-align: right;
-  font-weight: 600;
+  font-weight: 800;
 }
 
 .dist-bar.current {
-  background: var(--accent);
+  background: var(--pp-purple);
   color: #fff;
 }
 
 .next-puzzle {
-  margin: 16px 0 0;
+  margin: 18px 0 0;
   text-align: center;
   color: var(--muted);
+  font-weight: 600;
 }
 
 .countdown {
   font-variant-numeric: tabular-nums;
-  font-weight: 700;
+  font-weight: 900;
   color: var(--text);
 }
 
-.text-button {
-  padding: 0;
-  border: 0;
-  background: none;
-  color: var(--accent);
-  font: inherit;
-  font-weight: 600;
-  cursor: pointer;
+@media (prefers-reduced-motion: reduce) {
+  * {
+    animation: none !important;
+    transition: none !important;
+  }
 }
 
 /* ---------- TEMPORARY: day simulator (remove with lib/day.ts simulator) ---------- */
@@ -420,15 +476,16 @@ a {
   align-items: center;
   gap: 10px;
   padding: 8px 16px;
-  background: #fbefc9;
-  border-bottom: 1px solid #ecd897;
+  background: var(--pp-tangerine);
+  border-bottom: var(--pp-outline);
   font-size: 13px;
+  font-weight: 700;
 }
 
 .dev-tools {
-  margin-top: 12vh;
+  margin-top: 10vh;
   padding-top: 20px;
-  border-top: 1px dashed var(--line);
+  border-top: 2px dashed var(--pp-faint);
   display: flex;
   justify-content: center;
   align-items: center;
@@ -439,7 +496,7 @@ a {
 }
 
 .dev-tools .ghost-button {
-  height: 34px;
+  height: 36px;
   min-width: 0;
   padding: 0 16px;
   font-size: 13px;

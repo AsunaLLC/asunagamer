@@ -1,18 +1,4 @@
-:root {
-  /* Light paper theme, matching the host site. */
-  --bg: #f7f4ee;
-  --surface: #fffdf9;
-  --line: #e3dccf;
-  --line-strong: #a39b8c;
-  --text: #1f1d1a;
-  --muted: #7a746a;
-  --hit: #2f6fe4;
-  --near: #e0b028;
-  --miss: #8f887c;
-  --key: #e9e3d8;
-  color-scheme: light;
-  font-family: ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
-}
+/* Pounce. Colours, font and the sticker look come from @purrhaps/theme/tokens.css. */
 
 * {
   box-sizing: border-box;
@@ -22,8 +8,8 @@ html,
 body {
   margin: 0;
   height: 100%;
-  background: var(--bg);
-  color: var(--text);
+  background: var(--pp-cream);
+  color: var(--pp-ink);
   -webkit-tap-highlight-color: transparent;
   user-select: none;
 }
@@ -34,23 +20,24 @@ body {
   flex-direction: column;
   align-items: center;
   justify-content: space-between;
-  gap: 12px;
-  padding: 16px 8px 12px;
+  gap: 10px;
+  padding: 14px 8px 12px;
 }
 
 .loading,
 .message {
-  color: var(--muted);
+  color: var(--pp-muted);
   min-height: 1.4em;
   margin: 0;
-  font-size: 14px;
+  font-size: 15px;
+  font-weight: 800;
   text-align: center;
 }
 
 .board {
   display: grid;
   gap: 6px;
-  width: min(330px, 100%);
+  width: min(320px, 100%);
 }
 
 .row {
@@ -68,44 +55,70 @@ body {
   display: grid;
   place-items: center;
   font-size: clamp(20px, 7vw, 30px);
-  font-weight: 700;
+  font-weight: 900;
   text-transform: uppercase;
-  border-radius: 10px;
-  border: 2px solid var(--line);
-  background: var(--surface);
+  border-radius: var(--pp-radius-sm);
+  border: 3px solid var(--pp-faint);
+  background: var(--pp-paper);
 }
 
 .tile.filled {
-  border-color: var(--line-strong);
+  border-color: var(--pp-ink);
+  background: #fff;
   animation: pop 0.1s;
 }
 
 .tile.hit,
 .tile.near,
 .tile.miss {
-  border-color: transparent;
+  border-color: var(--pp-ink);
   animation: reveal 0.3s backwards;
 }
 
 .tile.hit {
-  background: var(--hit);
-  color: #fff;
+  background: var(--pp-hit);
+  color: var(--pp-hit-text);
 }
 
 .tile.near {
-  background: var(--near);
-  color: #1b1600;
+  background: var(--pp-near);
+  color: var(--pp-near-text);
 }
 
 .tile.miss {
-  background: var(--miss);
-  color: #fff;
+  background: var(--pp-miss);
+  color: var(--pp-miss-text);
+}
+
+.lives {
+  display: flex;
+  gap: 6px;
+  color: var(--pp-pink);
+}
+
+.paw {
+  width: 22px;
+  height: 22px;
+  transition:
+    color 0.3s,
+    transform 0.3s;
+}
+
+.paw.spent {
+  color: var(--pp-faint);
+  transform: scale(0.8);
+}
+
+.paw svg {
+  display: block;
+  width: 100%;
+  height: 100%;
 }
 
 .keyboard {
   width: min(500px, 100%);
   display: grid;
-  gap: 6px;
+  gap: 7px;
 }
 
 .keyrow {
@@ -118,16 +131,22 @@ body {
   flex: 1;
   max-width: 44px;
   height: 52px;
-  border: 0;
-  border-radius: 8px;
-  background: var(--key);
-  color: var(--text);
+  border: 2px solid var(--pp-ink);
+  border-radius: var(--pp-radius-sm);
+  box-shadow: var(--pp-shadow-sm);
+  background: var(--pp-paper);
+  color: var(--pp-ink);
   font: inherit;
-  font-weight: 600;
+  font-weight: 800;
   font-size: 15px;
   text-transform: uppercase;
   cursor: pointer;
   touch-action: manipulation;
+}
+
+.key:active {
+  transform: translate(2px, 2px);
+  box-shadow: none;
 }
 
 .key.wide {
@@ -137,18 +156,20 @@ body {
 }
 
 .key.hit {
-  background: var(--hit);
-  color: #fff;
+  background: var(--pp-hit);
+  color: var(--pp-hit-text);
 }
 
 .key.near {
-  background: var(--near);
-  color: #1b1600;
+  background: var(--pp-near);
+  color: var(--pp-near-text);
 }
 
 .key.miss {
-  background: #f1ece3;
-  color: #bdb5a7;
+  background: var(--pp-faint);
+  color: #a99cb8;
+  border-color: #a99cb8;
+  box-shadow: none;
 }
 
 @keyframes pop {
@@ -175,5 +196,6 @@ body {
 @media (prefers-reduced-motion: reduce) {
   * {
     animation: none !important;
+    transition: none !important;
   }
 }

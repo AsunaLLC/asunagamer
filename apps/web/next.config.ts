@@ -9,7 +9,7 @@ const nextConfig: NextConfig = {
   basePath,
   trailingSlash: true,
   images: { unoptimized: true },
-  transpilePackages: ["@dg/core", "@dg/sdk"],
+  transpilePackages: ["@purrhaps/core", "@purrhaps/sdk", "@purrhaps/theme"],
 };
 
 export default nextConfig;

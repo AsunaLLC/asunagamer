@@ -7,10 +7,10 @@ source of truth.
 
 ## What this is
 
-Daily Guesser: a website (later a mobile app) where everyone plays the same
-guessing game each day with limited tries. The site is a **host shell**. Each
+Purrhaps: a cat-themed website (later a mobile app) where everyone plays the
+same guessing game each day with limited tries. The site is a **host shell**. Each
 day's game is a **sandboxed bundle** that talks to the host only through
-`@dg/sdk`. Games will eventually be AI-generated and tested continuously, so the
+`@purrhaps/sdk`. Games will eventually be AI-generated and tested continuously, so the
 host must treat every game as untrusted.
 
 Read `README.md` for the architecture and `docs/creating-a-game.md` for the game
@@ -25,7 +25,7 @@ pnpm check        # typecheck + unit tests + full build. Run before you finish.
 pnpm e2e          # Playwright against apps/web/out (needs `pnpm build` first)
 pnpm start        # production-like local deploy on :3000
 pnpm assemble     # regenerate apps/web/public/cdn/ (games + daily manifests)
-pnpm --filter <pkg> test   # one package, e.g. @dg/core, @dg/game-word-hunt
+pnpm --filter <pkg> test   # one package, e.g. @purrhaps/core, @purrhaps/game-pounce
 ```
 
 Node 22+, pnpm 9. Package manager is **pnpm only**: never add npm or yarn lockfiles.
@@ -36,7 +36,8 @@ Node 22+, pnpm 9. Package manager is **pnpm only**: never add npm or yarn lockfi
 | --- | --- |
 | `apps/web` | Next.js 16 App Router, `output: "export"` (static only). `/` landing, `/play/` game. |
 | `packages/core` | Puzzle numbering, manifest schema, results/stats. Pure TS, no DOM or React. |
-| `packages/sdk` | postMessage protocol. `@dg/sdk/game` (in games), `@dg/sdk/host` (in web). |
+| `packages/sdk` | postMessage protocol. `@purrhaps/sdk/game` (in games), `@purrhaps/sdk/host` (in web). |
+| `packages/theme` | Brand kit shared by host and games: `tokens.css`, mascot SVGs, voice lines, share emoji. DOM-free. |
 | `games/*` | Game bundles. Vite, single-file output. |
 | `content/daily/` | One file per puzzle day (game id + payload). See `content/README.md`. |
 | `scripts/assemble-cdn.ts` | Builds the `cdn/` tree from `content/daily/`; stand-in for the future AI pipeline. |
@@ -76,14 +77,18 @@ Workspace packages are consumed **as TypeScript source** (`exports` points at
   time, and doing so causes hydration mismatches. (`Countdown` is the example.)
 - **No user identity yet.** Results live on the device via `ResultStore`.
   Don't add accounts, analytics or third-party scripts unless asked.
+- **Keep the `dg:` localStorage keys.** They predate the Purrhaps rename;
+  changing them wipes every player's results and streaks.
 
 ## Conventions
 
 - TypeScript strict with `noUncheckedIndexedAccess`. No `any`; use `unknown` plus validation.
 - Keep game rules in DOM-free modules with Vitest tests beside them (`*.test.ts`).
 - Plain CSS (`globals.css` in web, `style.css` per game). No CSS framework yet.
-  The site uses a light "paper" theme (serif headlines, `#f7f4ee` background);
-  games should match it.
+- **Everything is cat-themed.** The host and every game use `@purrhaps/theme`:
+  its `tokens.css` (cream, ink, tangerine, pink, purple; thick outlines and hard
+  shadows; Nunito), its mascot and its voice (a smug cat that is often wrong).
+  Games must follow the "Purrhaps style" rules in `docs/creating-a-game.md`.
 - **TEMPORARY day simulator:** `apps/web/src/lib/day.ts` (`dg:dev:simulatedDays`),
   the "Next day" button in `Landing.tsx`, and `SimulationBanner`. When asked to
   remove it, remove all of these; `currentPuzzleNumber()` then reduces to

@@ -1,7 +1,8 @@
 "use client";
 
-import { computeStats, type DailyManifest, type PuzzleResult } from "@dg/core";
-import type { CompleteResult } from "@dg/sdk";
+import { computeStats, type DailyManifest, type PuzzleResult } from "@purrhaps/core";
+import type { CompleteResult } from "@purrhaps/sdk";
+import { pickLine } from "@purrhaps/theme";
 import Link from "next/link";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { fetchManifest, gameUrl, PuzzleNotFoundError } from "@/lib/cdn";
@@ -13,6 +14,7 @@ import { getResultStore } from "@/lib/storage";
 import { Countdown } from "./Countdown";
 import { Dialog } from "./Dialog";
 import { GameFrame, type GameFrameHandle } from "./GameFrame";
+import { Mascot } from "./Mascot";
 import { SimulationBanner } from "./SimulationBanner";
 import { StatsPanel } from "./StatsPanel";
 
@@ -120,7 +122,7 @@ export function DailyGame() {
         {load.status === "loading" && <p className="notice">Loading today&apos;s puzzle…</p>}
         {load.status === "not-ready" && (
           <div className="notice">
-            <p>Today&apos;s game isn&apos;t ready yet.</p>
+            <p>Today&apos;s game isn&apos;t ready yet. The cat is still making it.</p>
             <Link href="/">Back to the main page</Link>
           </div>
         )}
@@ -150,11 +152,12 @@ export function DailyGame() {
 
       <Dialog
         open={dialog === "results"}
-        title={result ? (result.outcome === "won" ? "Solved!" : "Out of tries") : "Statistics"}
+        title={result ? pickLine(result.outcome, result.puzzleNumber) : "Statistics"}
         onClose={closeDialog}
       >
         {result && (
           <div className="result-summary">
+            <Mascot mood={result.outcome} className="mascot-dialog" />
             <p className="result-score">
               #{result.puzzleNumber} · {result.outcome === "won" ? result.tries : "X"}/{result.maxTries}
             </p>

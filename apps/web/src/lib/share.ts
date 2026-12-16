@@ -1,4 +1,4 @@
-import { buildShareText, type PuzzleResult } from "@dg/core";
+import { buildShareText, type PuzzleResult } from "@purrhaps/core";
 import { BASE_PATH, SITE_NAME } from "./config";
 
 export type ShareOutcome = "shared" | "copied" | "failed";
