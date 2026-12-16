@@ -32,7 +32,9 @@ async function verifyResult(page: Page, score: string) {
   await expect(dialog.getByTestId("stat-played")).toHaveText("1");
   await dialog.getByLabel("Close").tap();
   await page.getByRole("link", { name: "Purrhaps" }).tap();
-  await expect(page.getByLabel("Your result")).toContainText(score);
+  const today = page.locator("section.today");
+  await expect(today).toContainText(score);
+  await expect(today.locator(".today-sub b")).not.toBeEmpty();
   await expect(page.getByRole("link", { name: "View board" })).toBeVisible();
 }
 
