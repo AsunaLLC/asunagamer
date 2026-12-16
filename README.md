@@ -6,9 +6,10 @@ number games. The puzzle day is Seattle's: a new puzzle unlocks for everyone at
 midnight Pacific time.
 
 It is built as a **platform**: the site is a host shell, and each day's game
-is a separate sandboxed bundle that talks to the host through a small SDK. Any
-guessing format can be added (and eventually AI-generated) without changing the
-host. The first game is **Word Hunt**, a five-letter word guesser.
+is a separate sandboxed bundle that talks to the host through a small SDK.
+**Every day is a brand-new game** (eventually AI-generated): a game is played on
+exactly one day and never comes back. Day #1 is **Word Hunt**, a five-letter
+word guesser with a single answer. Days without a game show "not ready yet".
 
 ## Quick start
 
@@ -38,15 +39,13 @@ node scripts/serve-static.mjs apps/web/out --port 3000 --base /asunagamer
 
 **Temporary testing aid:** the landing page's **Next day →** button makes the whole
 site act as if it were the next day (a yellow banner shows while it's active,
-with "Back to real today"). It works through the 7 days of puzzles published
-ahead. Remove it with `apps/web/src/lib/day.ts`'s simulator and set
-`PUBLISH_AHEAD_DAYS` back to 1 in `scripts/assemble-cdn.ts`.
+with "Back to real today"). Days with no game show "not ready yet". Remove it
+with `apps/web/src/lib/day.ts`, `SimulationBanner` and the button in `Landing.tsx`.
 
-Open `/playtest/` to try Runout, Time Warp and Price Check without changing
-the daily schedule or streak. Switch games in the top-left menu or link
-directly, e.g. `/playtest/?game=runout`. Each game saves one run per version
-and puzzle on this device. The playtest catalog (`cdn/play/{n}.json`) follows
-the same Seattle day and simulator as the daily game.
+To preview Runout (#2), Time Warp (#3) and Price Check (#4) locally before
+their dates, run `pnpm build:games && pnpm assemble --through 4 && pnpm --filter @purrhaps/web build && pnpm preview`.
+Use **Next day →** on the landing page and then **Play**. Normal builds still
+publish through tomorrow only.
 
 ## Checks
 
@@ -65,7 +64,7 @@ apps/web            Next.js host shell (static export). `/` landing page, `/play
 packages/core       Puzzle numbering, manifest contract, results & stats (no DOM, no React).
 packages/sdk        Host↔game postMessage protocol: game side + host side.
 games/word-hunt     Word Hunt bundle (Vite → one self-contained index.html).
-content/            Source content (Word Hunt answer pool).
+content/daily/      One file per puzzle day: which game, and its puzzle payload.
 scripts/            assemble-cdn.ts (publishes games + daily manifests),
                     serve-static.mjs (local GitHub Pages-like server).
 ```
@@ -83,9 +82,8 @@ has the same layout a real CDN would hold, so moving it to Azure later means
 setting `NEXT_PUBLIC_CDN_BASE_URL`.
 
 Answers are client-side by design (the same trade-off the classic daily word games
-make): the manifest contains the answer. Puzzles are published from #1 through
-today + `PUBLISH_AHEAD_DAYS` (7 while the day simulator exists, 1 after), so
-future answers are readable that far ahead by anyone who looks.
+make): the manifest contains the answer. Days are published through tomorrow
+(Seattle time), so tomorrow's answer is readable early by anyone who looks.
 
 ## Deployment
 

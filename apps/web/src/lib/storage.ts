@@ -1,7 +1,7 @@
-import { type KeyValueStore, MemoryStore, ResultStore } from "@dg/core";
+import { type KeyValueStore, MemoryStore, ResultStore } from "@purrhaps/core";
 
 /** localStorage when usable (it throws in some private modes), memory otherwise. */
-export function browserStore(): KeyValueStore {
+function browserStore(): KeyValueStore {
   try {
     const probe = "dg:probe";
     window.localStorage.setItem(probe, probe);

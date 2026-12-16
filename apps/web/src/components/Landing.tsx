@@ -3,7 +3,7 @@
 import { computeStats, type DailyManifest, type PuzzleResult, type PuzzleStatus } from "@dg/core";
 import Link from "next/link";
 import { useEffect, useState } from "react";
-import { fetchManifest } from "@/lib/cdn";
+import { fetchManifest, PuzzleNotFoundError } from "@/lib/cdn";
 import { SITE_NAME } from "@/lib/config";
 import { currentPuzzleNumber, getSimulatedDays, setSimulatedDays } from "@/lib/day";
 import { formatPuzzleDate } from "@/lib/format";
@@ -14,6 +14,7 @@ import { SimulationBanner } from "./SimulationBanner";
 
 type Today =
   | { status: "loading" }
+  | { status: "not-ready" }
   | { status: "error"; message: string }
   | { status: "ready"; manifest: DailyManifest; progress: PuzzleStatus; result: PuzzleResult | null };
 
@@ -26,7 +27,6 @@ export function Landing() {
   const [today, setToday] = useState<Today>({ status: "loading" });
   const [streak, setStreak] = useState(0);
   const [shareLabel, setShareLabel] = useState("Share");
-  const [devMessage, setDevMessage] = useState("");
 
   // Everything here depends on the clock or localStorage, so it runs after
   // hydration (the page itself is prerendered at build time).
@@ -42,7 +42,8 @@ export function Landing() {
         if (!cancelled) setToday({ status: "ready", manifest, progress: store.status(n), result: store.get(n) });
       })
       .catch((err: Error) => {
-        if (!cancelled) setToday({ status: "error", message: err.message });
+        if (cancelled) return;
+        setToday(err instanceof PuzzleNotFoundError ? { status: "not-ready" } : { status: "error", message: err.message });
       });
     return () => {
       cancelled = true;
@@ -56,15 +57,8 @@ export function Landing() {
     }
   }
 
-  // TEMPORARY testing aid: jump to the next day's puzzle if it is published.
-  async function simulateNextDay() {
-    if (puzzleNumber === null) return;
-    try {
-      await fetchManifest(puzzleNumber + 1);
-    } catch {
-      setDevMessage(`Puzzle #${puzzleNumber + 1} isn't published yet.`);
-      return;
-    }
+  // TEMPORARY testing aid: make the site act as if it were the next day.
+  function simulateNextDay() {
     setSimulatedDays(getSimulatedDays() + 1);
     window.location.reload();
   }
@@ -85,6 +79,16 @@ export function Landing() {
             <h2 id="today-title" className="today-title" aria-busy="true">
               &nbsp;
             </h2>
+          )}
+
+          {today.status === "not-ready" && (
+            <>
+              <h2 id="today-title" className="today-title">
+                Not ready yet
+              </h2>
+              <p className="today-sub">Today&apos;s game is still being made. Check back soon.</p>
+              {streak > 0 && <p className="today-meta">🔥 {streak}-day streak</p>}
+            </>
           )}
 
           {today.status === "error" && (
@@ -151,7 +155,6 @@ export function Landing() {
           <button type="button" className="ghost-button" onClick={simulateNextDay}>
             Next day →
           </button>
-          {devMessage && <span role="status">{devMessage}</span>}
         </div>
       </main>
     </div>
