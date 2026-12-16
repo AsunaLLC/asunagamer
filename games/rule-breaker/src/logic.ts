@@ -145,6 +145,23 @@ export function statusOf(state: State, puzzle: Puzzle, maxTries: number): Status
   return state.actions.length >= maxTries ? "lost" : "playing";
 }
 
+/** What the results screen shows: how many tests, each sort's score, and the last sort tile by tile. */
+export interface Review {
+  tests: number;
+  sorts: number[];
+  tiles: { truth: boolean; said: boolean | null }[];
+}
+
+export function review(state: State, puzzle: Puzzle): Review {
+  const sorts = state.actions.flatMap((a) => (a.kind === "sort" ? [a.verdicts] : []));
+  const last = sorts.at(-1);
+  return {
+    tests: state.actions.length - sorts.length,
+    sorts: sorts.map((v) => correctCount(puzzle, v)),
+    tiles: puzzle.mystery.map((t, i) => ({ truth: matches(puzzle.rule, t), said: last?.[i] ?? null })),
+  };
+}
+
 export function shareBody(state: State, puzzle: Puzzle): string {
   const tests = state.actions.filter((a) => a.kind === "test").length;
   const lines = [`🔬 ${tests} ${tests === 1 ? "test" : "tests"}`];

@@ -219,10 +219,70 @@
   opacity: 0.25;
 }
 
+/* Results: the rule and your last sort against the answers */
+
 .reveal {
-  margin: 0;
+  width: 100%;
+  padding: 8px 12px 10px;
+  border: var(--pp-outline);
+  border-radius: var(--pp-radius-sm);
+  background: #fff;
+  box-shadow: var(--pp-shadow-sm);
   text-align: center;
-  font-weight: 800;
+}
+
+.section-title {
+  margin: 0;
+  font-size: 12px;
+  font-weight: 900;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: var(--pp-purple-dark);
+}
+
+.reveal-rule {
+  margin: 2px 0 0;
+  font-size: 17px;
+  font-weight: 900;
+  line-height: 1.25;
+}
+
+.reveal-note {
+  margin: 4px 0 0;
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--pp-muted);
+  white-space: pre-line;
+}
+
+.mark {
+  font-size: 12px;
+  font-weight: 900;
+  color: var(--pp-muted);
+}
+
+.mystery-cell.right .mark {
+  color: var(--pp-purple-dark);
+}
+
+.mystery-cell.wrong .mark {
+  padding: 0 6px;
+  border-radius: 999px;
+  background: var(--pp-tangerine);
+  color: var(--pp-ink);
+}
+
+.mystery-cell.wrong .tile {
+  border-color: var(--pp-tangerine);
+  box-shadow: 0 0 0 2px var(--pp-tangerine);
+}
+
+.mystery-cell.revealed .verdict.missed {
+  opacity: 1;
+  border-style: dashed;
+  background: var(--pp-tangerine);
+  color: var(--pp-ink);
+  text-decoration: line-through;
 }
 
 /* Demo */

@@ -9,6 +9,7 @@ import {
   type Puzzle,
   puzzleProblem,
   restoreState,
+  review,
   type Rule,
   shareBody,
   type State,
@@ -99,6 +100,23 @@ describe("play", () => {
     expect(statusOf(state, puzzle, 8)).toBe("won");
     expect(statusOf({ actions: state.actions.slice(0, 2) }, puzzle, 2)).toBe("lost");
     expect(shareBody(state, puzzle)).toBe("🔬 1 test\n🟪🟪🟪🟪⬛⬛\n🟪🟪🟪🟪🟪🟪");
+  });
+  it("reviews tests, every sort and the last sort tile by tile", () => {
+    const wrong = right.map((v, i) => (i < 2 ? !v : v));
+    const state: State = {
+      actions: [
+        { kind: "test", tile: t(3, "purple", "solid", "square") },
+        { kind: "sort", verdicts: right.map((v, i) => (i < 3 ? !v : v)) },
+        { kind: "test", tile: t(2, "tangerine", "solid", "square") },
+        { kind: "sort", verdicts: wrong },
+      ],
+    };
+    const r = review(state, puzzle);
+    expect(r.tests).toBe(2);
+    expect(r.sorts).toEqual([3, 4]);
+    expect(r.tiles.map((x) => x.truth)).toEqual(right);
+    expect(r.tiles.map((x) => x.said)).toEqual(wrong);
+    expect(review({ actions: [] }, puzzle).tiles.every((x) => x.said === null)).toBe(true);
   });
   it("restores only well-formed actions", () => {
     const saved = { actions: [{ kind: "test", tile: { shape: "hexagon" } }, { kind: "sort", verdicts: [true] }, { kind: "sort", verdicts: right }] };
