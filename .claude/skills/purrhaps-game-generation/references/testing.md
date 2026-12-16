@@ -103,7 +103,7 @@ need an `aria-pressed` check before clicking.
 ```sh
 pnpm build:games && pnpm assemble --through <n> && pnpm --filter @purrhaps/web build
 node scripts/serve-static.mjs apps/web/out --port 3200 &
-node .claude/skills/purrhaps-game-generation/scripts/playthrough.mjs --days <n> --out <scratch dir>
+node .claude/skills/purrhaps-game-generation/scripts/playthrough.mjs --games <id> --out <scratch dir>   # or --days <n>
 ```
 
 `<n>` is the day `pnpm assemble` printed for your game.

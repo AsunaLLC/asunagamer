@@ -13,10 +13,11 @@
  * It does NOT play the game: write a Playwright e2e test for that. Look at
  * every screenshot it writes.
  *
- * Usage (from the repo root, after building with the days published):
- *   pnpm build:games && pnpm assemble --through <n> && pnpm --filter @purrhaps/web build
+ * Usage (from the repo root, after building):
+ *   pnpm build:games && pnpm assemble && pnpm --filter @purrhaps/web build
  *   node scripts/serve-static.mjs apps/web/out --port 3200 &
- *   node .claude/skills/purrhaps-game-generation/scripts/playthrough.mjs --days 10,11 [--base http://localhost:3200] [--out <dir>]
+ *   node .claude/skills/purrhaps-game-generation/scripts/playthrough.mjs --games tip-the-scale,fat-cat [--out <dir>]
+ *   (or --days 3,4 for puzzle numbers; --base defaults to http://localhost:3200)
  *
  * Exit code 1 if any day has errors, overflow or a missing intro.
  */
@@ -30,10 +31,23 @@ const opt = (name, fallback) => {
   return i === -1 ? fallback : args[i + 1];
 };
 const base = opt("--base", "http://localhost:3200").replace(/\/$/, "");
-const days = (opt("--days", "") || "").split(",").filter(Boolean).map(Number);
 const out = resolve(opt("--out", "playthrough-shots"));
+const days = (opt("--days", "") || "").split(",").filter(Boolean).map(Number);
+const games = (opt("--games", "") || "").split(",").filter(Boolean);
+if (games.length) {
+  // Days come from the queue, so look each game up in the published catalog.
+  const catalog = await (await fetch(`${base}/cdn/daily/catalog.json`)).json();
+  for (const id of games) {
+    const entry = catalog.entries.find((e) => e.game.id === id);
+    if (!entry) {
+      console.error(`${id} isn't in the catalog. Is it queued, built and assembled?`);
+      process.exit(2);
+    }
+    days.push(entry.puzzleNumber);
+  }
+}
 if (!days.length || days.some((d) => !Number.isInteger(d) || d < 1)) {
-  console.error("Pass --days 10 or --days 10,11,12");
+  console.error("Pass --games <id>[,<id>] or --days <n>[,<n>]");
   process.exit(2);
 }
 
