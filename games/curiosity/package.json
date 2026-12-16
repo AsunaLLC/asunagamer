@@ -14,7 +14,8 @@
     "build": "vite build",
     "typecheck": "tsc -p .",
     "test": "vitest run",
-    "content": "tsx scripts/fetch-wikidata.ts"
+    "content": "tsx scripts/fetch-wikidata.ts",
+    "playtest": "tsx scripts/playtest.ts"
   },
   "dependencies": {
     "@purrhaps/core": "workspace:*",
