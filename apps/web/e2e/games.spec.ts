@@ -106,15 +106,29 @@ test("One Under banks around the bumpers and saves a hole in one", async ({ page
   await verifyResult(page, "Hole in one!");
 });
 
-test("Odd One Out scores one choice per round, including across reloads", async ({ page }) => {
-  const game = await openDay(page, 6, "Odd One Out");
-  const answers = ["Fennec", "August", "Bergen", "Fe", "Rotorcraft", "Triton"];
-  for (const [i, name] of answers.entries()) {
-    await game.getByRole("button", { name, exact: true }).tap();
-    if (i === 0) await reloadAfterSave(page, 6);
+test("Odd One Out locks in one pounce per round across reloads and reviews every round", async ({ page }) => {
+  const catalog = await (await page.request.get("/cdn/daily/catalog.json")).json();
+  const day: number = catalog.entries.find((e: { title: string }) => e.title === "Odd One Out").puzzleNumber;
+  const game = await openDay(page, day, "Odd One Out");
+  await game.getByRole("button", { name: "Start" }).tap();
+  const picks = ["Fennec", "June", "Bergen", "Fe", "Rotorcraft", "Triton"];
+  for (const [i, name] of picks.entries()) {
+    const item = game.getByRole("button", { name, exact: true });
+    await item.tap();
+    await expect(item).toHaveAttribute("aria-pressed", "true");
+    await game.getByRole("button", { name: "Pounce!" }).tap();
+    if (i === 0) await reloadAfterSave(page, day);
     if (i < 5) await game.getByText("Next round").tap();
   }
-  await verifyResult(page, "6/6 correct");
+  await verifyResult(page, "5/6 misfits caught");
+  // Spoiler-free share card: one mark per round.
+  await expect(page.getByLabel("Your result")).toHaveText("🐾⬛🐾🐾🐾🐾");
+  await page.getByRole("link", { name: "View board" }).tap();
+  await page.getByRole("dialog").getByLabel("Close").tap();
+  const rounds = game.getByRole("list", { name: "Every round" }).locator(".review-round");
+  await expect(rounds).toHaveCount(6);
+  await expect(rounds.nth(1)).toContainText("You pounced on June. The misfit was August.");
+  await expect(rounds.nth(1)).toContainText("Months with 30 days");
 });
 
 test("Ricochet gives one launch and counts unique paw prints", async ({ page }) => {
