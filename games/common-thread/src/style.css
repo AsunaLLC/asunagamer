@@ -1,0 +1,240 @@
+/* Common Thread. Colours, font and the sticker look come from @purrhaps/theme/tokens.css. */
+
+#app {
+  min-height: 100%;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 12px;
+  padding: 10px 10px 16px;
+  max-width: 460px;
+  margin: 0 auto;
+}
+
+.top {
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+}
+
+.board-slot {
+  width: 100%;
+}
+
+.thread {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 14px;
+}
+
+.clues {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+  width: min(340px, 100%);
+}
+
+.clue {
+  position: relative;
+  padding: 12px 8px;
+  border: var(--pp-outline);
+  border-radius: var(--pp-radius-sm);
+  box-shadow: var(--pp-shadow-sm);
+  background: var(--pp-paper);
+  text-align: center;
+  font-size: 18px;
+  font-weight: 900;
+  letter-spacing: 0.04em;
+}
+
+.clue.fresh {
+  animation: clue-in 0.35s backwards;
+}
+
+/* The yarn: a dashed thread from every clue down to the knot. */
+.clue::after {
+  content: "";
+  position: absolute;
+  left: 50%;
+  top: 100%;
+  height: 12px;
+  border-left: 3px dashed var(--pp-pink);
+}
+
+.knot {
+  min-width: 120px;
+  min-height: 56px;
+  padding: 8px 16px;
+  display: grid;
+  place-items: center;
+  border: var(--pp-outline);
+  border-radius: 999px;
+  background: var(--pp-pink);
+  box-shadow: var(--pp-shadow);
+}
+
+.knot.solved {
+  background: var(--pp-purple);
+  color: #fff;
+  animation: clue-in 0.4s;
+}
+
+.knot-word {
+  font-size: 24px;
+  font-weight: 900;
+  letter-spacing: 0.08em;
+}
+
+.blanks {
+  display: flex;
+  gap: 5px;
+}
+
+.blank {
+  width: 22px;
+  height: 30px;
+  border-bottom: 3px solid var(--pp-ink);
+  display: grid;
+  place-items: center;
+  font-size: 20px;
+  font-weight: 900;
+}
+
+.entry {
+  display: flex;
+  gap: 8px;
+  width: min(360px, 100%);
+}
+
+.entry.shake {
+  animation: shake 0.35s;
+}
+
+.word-input {
+  flex: 1;
+  min-width: 0;
+  height: 48px;
+  padding: 0 12px;
+  border: var(--pp-outline);
+  border-radius: var(--pp-radius-sm);
+  background: #fff;
+  font: inherit;
+  font-size: 20px;
+  font-weight: 900;
+  text-transform: uppercase;
+  color: var(--pp-ink);
+}
+
+.word-input:focus {
+  outline: 3px solid var(--pp-tangerine);
+  outline-offset: 1px;
+}
+
+.misses {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 6px;
+}
+
+.miss {
+  padding: 4px 10px;
+  border: 2px solid var(--pp-lilac-ink);
+  border-radius: 999px;
+  background: var(--pp-miss);
+  color: var(--pp-miss-text);
+  font-weight: 800;
+  text-decoration: line-through;
+}
+
+.links {
+  margin: 0;
+  text-align: center;
+  font-weight: 800;
+  color: var(--pp-muted);
+}
+
+@keyframes clue-in {
+  from {
+    transform: scale(0.7);
+    opacity: 0;
+  }
+}
+
+@keyframes shake {
+  25% {
+    transform: translateX(-6px);
+  }
+  75% {
+    transform: translateX(6px);
+  }
+}
+
+/* Demo */
+
+.demo {
+  width: min(320px, 100%);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+}
+
+.demo .thread {
+  gap: 8px;
+}
+
+.demo .clues {
+  gap: 6px;
+  grid-template-columns: repeat(4, 1fr);
+}
+
+.demo .clue {
+  padding: 5px 2px;
+  font-size: 11px;
+  border-width: 2px;
+}
+
+.demo .clue::after {
+  height: 8px;
+}
+
+.demo .knot {
+  min-height: 36px;
+  min-width: 90px;
+  padding: 4px 10px;
+  box-shadow: var(--pp-shadow-sm);
+}
+
+.demo .knot-word {
+  font-size: 16px;
+}
+
+.demo .blank {
+  width: 14px;
+  height: 20px;
+  font-size: 14px;
+}
+
+.demo .miss {
+  font-size: 11px;
+  padding: 1px 7px;
+}
+
+.demo .links {
+  font-size: 12px;
+}
+
+.demo-lives .kit-paw {
+  width: 30px;
+  height: 30px;
+}

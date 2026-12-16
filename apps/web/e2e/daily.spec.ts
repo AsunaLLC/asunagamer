@@ -28,6 +28,11 @@ test("landing → play → solve → landing shows the result", async ({ page, r
   await today.getByRole("link", { name: "Play" }).click();
   await expect(page).toHaveURL(/\/play\/$/);
   const game = page.frameLocator('iframe[title="Daily puzzle"]');
+  // A fresh puzzle opens on the how-to-play screen, with its demo and Mewtex's dare.
+  await expect(game.getByRole("dialog", { name: "How to play Pounce" })).toBeVisible();
+  await expect(game.getByRole("figure", { name: "Demo" })).toBeVisible();
+  await expect(game.getByText(/^Mewtex:/)).toBeVisible();
+  await game.getByRole("button", { name: "Start" }).click();
   await typeWord(game, miss);
   // Mewtex watches from the top bar and reacts to the guess.
   await expect(page.locator(".watcher-bubble.visible")).not.toBeEmpty();
@@ -36,6 +41,9 @@ test("landing → play → solve → landing shows the result", async ({ page, r
   await page.getByRole("link", { name: "Purrhaps" }).click();
   await expect(page.getByRole("region", { name: "Pounce" }).getByRole("link", { name: "Continue" })).toBeVisible();
   await page.getByRole("link", { name: "Continue" }).click();
+  // Resuming skips the intro.
+  await expect(page.frameLocator('iframe[title="Daily puzzle"]').locator(".tile.miss, .tile.near, .tile.hit").first()).toBeVisible();
+  await expect(page.frameLocator('iframe[title="Daily puzzle"]').getByRole("dialog")).toHaveCount(0);
 
   await typeWord(page.frameLocator('iframe[title="Daily puzzle"]'), answer);
   const results = page.getByRole("dialog").filter({ hasText: /#\d+ · 2\/6/ });
@@ -74,20 +82,39 @@ test("/play/?n= loads a published puzzle and falls back to today for invalid par
   await expect(page.locator("main[data-puzzle-number]")).toHaveAttribute("data-puzzle-number", today!);
 });
 
-test("all 9 scheduled games are published, while unscheduled future days show 'not ready'", async ({ page, request }) => {
+test("all 14 scheduled games are published, while unscheduled future days show 'not ready'", async ({ page, request }) => {
   const catalogRes = await request.get("/cdn/daily/catalog.json");
   expect(catalogRes.ok()).toBe(true);
   const catalog = await catalogRes.json();
-  expect(catalog.entries).toHaveLength(9);
-  expect(catalog.entries.map((e: { puzzleNumber: number }) => e.puzzleNumber)).toEqual([1, 2, 3, 4, 5, 6, 7, 8, 9]);
+  expect(catalog.entries).toHaveLength(14);
+  expect(catalog.entries.map((e: { puzzleNumber: number }) => e.puzzleNumber)).toEqual(Array.from({ length: 14 }, (_, i) => i + 1));
 
-  const futureRes = await request.get("/cdn/daily/10/manifest.json");
+  const futureRes = await request.get("/cdn/daily/15/manifest.json");
   expect(futureRes.status()).toBe(404);
 
-  await page.goto("/play/?n=10");
-  await expect(page.getByText("Puzzle #10's game isn't ready yet.")).toBeVisible();
+  await page.goto("/play/?n=15");
+  await expect(page.getByText("Puzzle #15's game isn't ready yet.")).toBeVisible();
   await expect(page.locator('iframe[title="Daily puzzle"]')).toHaveCount(0);
   await expect(page.getByRole("link", { name: "Browse all games" })).toBeVisible();
+});
+
+test("each new game opens on its how-to-play intro", async ({ page }) => {
+  const games: [number, string, string][] = [
+    [10, "Tip the Scale", "Weigh"],
+    [11, "Pecking Order", "Submit order"],
+    [12, "Fat Cat", "Pounce"],
+    [13, "Rule Breaker", "Test this tile"],
+    [14, "Common Thread", "Pounce"],
+  ];
+  for (const [n, title, action] of games) {
+    await page.goto(`/play/?n=${n}`);
+    await expect(page.locator(".puzzle-meta")).toContainText(`#${n} · ${title}`);
+    const game = page.frameLocator('iframe[title="Daily puzzle"]');
+    await expect(game.getByRole("dialog", { name: `How to play ${title}` })).toBeVisible();
+    await game.getByRole("button", { name: "Start" }).click();
+    await expect(game.getByRole("button", { name: action, exact: true })).toBeVisible();
+    await expect(game.getByRole("button", { name: "▶ How to play" })).toBeVisible();
+  }
 });
 
 test("a day without its own game shows 'not ready' (via the Next day simulator)", async ({ page }) => {

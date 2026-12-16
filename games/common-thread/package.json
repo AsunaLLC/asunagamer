@@ -1,0 +1,29 @@
+{
+  "name": "@purrhaps/game-common-thread",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "purrhaps": {
+    "id": "common-thread",
+    "title": "Common Thread",
+    "tagline": "One hidden word joins every clue. Find it.",
+    "rules": "Find the one word that forms a compound word or common phrase with every clue, either before or after it. Each wrong guess costs a life and earns a hint: another clue, the word's length, then its first letter. You have five lives.",
+    "maxTries": 5
+  },
+  "scripts": {
+    "build": "vite build",
+    "typecheck": "tsc -p .",
+    "test": "vitest run"
+  },
+  "dependencies": {
+    "@purrhaps/game-kit": "workspace:*",
+    "@purrhaps/sdk": "workspace:*",
+    "@purrhaps/theme": "workspace:*"
+  },
+  "devDependencies": {
+    "typescript": "^5.9.3",
+    "vite": "^8.4.4",
+    "vite-plugin-singlefile": "^2.3.4",
+    "vitest": "^5.1.2"
+  }
+}

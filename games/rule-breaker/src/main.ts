@@ -1,0 +1,221 @@
+import { createLives, el, introButton, onTap, showIntro } from "@purrhaps/game-kit";
+import "@purrhaps/game-kit/kit.css";
+import { connectToHost, type GameClient } from "@purrhaps/sdk/game";
+import { pickLine } from "@purrhaps/theme";
+import "@purrhaps/theme/tokens.css";
+import { INTRO } from "./demo";
+import {
+  allTiles,
+  COLORS,
+  correctCount,
+  COUNTS,
+  FILLS,
+  isTestable,
+  isValidPuzzle,
+  matches,
+  MYSTERY_COUNT,
+  type Puzzle,
+  restoreState,
+  SHAPES,
+  shareBody,
+  type State,
+  statusOf,
+  type Tile,
+} from "./logic";
+import "./style.css";
+import { evidenceBox, tileName, tileNode, tileSvg } from "./view";
+
+const app = document.getElementById("app")!;
+
+const REFUSALS = {
+  example: "That one's already an example. Try a new tile.",
+  mystery: "Nice try. That's a mystery tile: you have to sort it yourself.",
+  tested: "You've already tested that tile.",
+} as const;
+
+function start(puzzle: Puzzle, puzzleNumber: number, maxTries: number, state: State, client: GameClient<State>) {
+  // Start the builder on a tile that can actually be tested.
+  let draft: Tile = allTiles().find((t) => isTestable(puzzle, state, t) === "ok") ?? allTiles()[0]!;
+  let verdicts: (boolean | null)[] = Array(MYSTERY_COUNT).fill(null);
+  let mode: "test" | "sort" = "test";
+
+  const top = el("div", "top");
+  top.appendChild(introButton({ ...INTRO, puzzleNumber }));
+  const message = top.appendChild(el("p", "kit-message"));
+  message.setAttribute("aria-live", "polite");
+
+  const board = el("div", "board");
+
+  const tabs = el("div", "tabs");
+  tabs.setAttribute("role", "tablist");
+  const testTab = tabs.appendChild(onTap("🔬 Test a tile", "tab", () => setMode("test")));
+  const sortTab = tabs.appendChild(onTap("🗂 Sort", "tab", () => setMode("sort")));
+  for (const t of [testTab, sortTab]) t.setAttribute("role", "tab");
+
+  // Test panel: a tile builder.
+  const testPanel = el("div", "panel");
+  const builder = testPanel.appendChild(el("div", "builder"));
+  const preview = builder.appendChild(el("span", "tile big"));
+  const options = builder.appendChild(el("div", "options"));
+  const optionButtons: { button: HTMLButtonElement; key: keyof Tile; value: Tile[keyof Tile] }[] = [];
+  const optionRow = <K extends keyof Tile>(key: K, values: readonly Tile[K][], label: (v: Tile[K]) => HTMLElement | string) => {
+    const row = options.appendChild(el("div", "option-row"));
+    row.setAttribute("role", "group");
+    row.setAttribute("aria-label", key);
+    for (const value of values) {
+      const button = row.appendChild(onTap("", "option", () => {
+        draft = { ...draft, [key]: value };
+        render();
+      }));
+      const content = label(value);
+      if (typeof content === "string") button.textContent = content;
+      else button.appendChild(content);
+      button.setAttribute("aria-label", String(value));
+      optionButtons.push({ button, key, value });
+    }
+  };
+  const sample = (patch: Partial<Tile>) => {
+    const node = el("span", "tile mini");
+    node.innerHTML = tileSvg({ shape: "circle", color: "purple", count: 1, fill: "solid", ...patch });
+    return node;
+  };
+  optionRow("shape", SHAPES, (shape) => sample({ shape, color: "tangerine" }));
+  optionRow("color", COLORS, (color) => sample({ color }));
+  optionRow("count", COUNTS, (count) => String(count));
+  optionRow("fill", FILLS, (fill) => sample({ fill, color: "pink" }));
+  const testButton = testPanel.appendChild(el("div", "buttons")).appendChild(onTap("Test this tile", "kit-btn primary", doTest));
+
+  // Sort panel: decide each mystery tile.
+  const sortPanel = el("div", "panel");
+  const mysteryGrid = sortPanel.appendChild(el("div", "mystery"));
+  const verdictButtons = puzzle.mystery.map((tile, i) => {
+    const cell = mysteryGrid.appendChild(el("div", "mystery-cell"));
+    cell.appendChild(tileNode(tile));
+    const pair = cell.appendChild(el("div", "verdicts"));
+    const yes = pair.appendChild(onTap("✓", "verdict yes", () => decide(i, true)));
+    const no = pair.appendChild(onTap("✗", "verdict no", () => decide(i, false)));
+    yes.setAttribute("aria-label", `${tileName(tile)} follows`);
+    no.setAttribute("aria-label", `${tileName(tile)} breaks`);
+    return { yes, no, cell };
+  });
+  const sortButton = sortPanel.appendChild(el("div", "buttons")).appendChild(onTap("Submit sort", "kit-btn primary", doSort));
+
+  const lives = createLives(maxTries);
+  const reveal = el("p", "reveal");
+
+  app.replaceChildren(top, board, tabs, testPanel, sortPanel, lives.node, reveal);
+
+  function setMode(m: typeof mode) {
+    mode = m;
+    render();
+  }
+
+  function decide(i: number, v: boolean) {
+    verdicts[i] = verdicts[i] === v ? null : v;
+    render();
+  }
+
+  function act(action: State["actions"][number]) {
+    state.actions.push(action);
+    client.saveState(state);
+    client.reportGuess(state.actions.length);
+    render();
+    const status = statusOf(state, puzzle, maxTries);
+    if (status !== "playing") {
+      setTimeout(() => client.complete({ outcome: status, tries: state.actions.length, shareBody: shareBody(state, puzzle) }), 1000);
+    }
+  }
+
+  function doTest() {
+    const verdict = isTestable(puzzle, state, draft);
+    if (verdict !== "ok") {
+      message.textContent = REFUSALS[verdict];
+      return;
+    }
+    act({ kind: "test", tile: { ...draft } });
+  }
+
+  function doSort() {
+    if (verdicts.some((v) => v === null)) {
+      message.textContent = "Decide every mystery tile first.";
+      return;
+    }
+    act({ kind: "sort", verdicts: [...verdicts] as boolean[] });
+  }
+
+  function render() {
+    const status = statusOf(state, puzzle, maxTries);
+    const over = status !== "playing";
+    const tested = state.actions.flatMap((a) => (a.kind === "test" ? [a.tile] : []));
+    board.replaceChildren(
+      evidenceBox("follows", puzzle.follows, tested.filter((t) => matches(puzzle.rule, t))),
+      evidenceBox("breaks", puzzle.breaks, tested.filter((t) => !matches(puzzle.rule, t))),
+    );
+
+    preview.innerHTML = tileSvg(draft);
+    preview.setAttribute("aria-label", `Your tile: ${tileName(draft)}`);
+    for (const { button, key, value } of optionButtons) {
+      const on = draft[key] === value;
+      button.classList.toggle("chosen", on);
+      button.setAttribute("aria-pressed", String(on));
+    }
+    const testable = isTestable(puzzle, state, draft);
+    testButton.textContent = testable === "ok" ? "Test this tile" : testable === "tested" ? "Already tested" : "Can't test this one";
+    testButton.disabled = over || testable !== "ok";
+
+    verdictButtons.forEach(({ yes, no, cell }, i) => {
+      const truth = matches(puzzle.rule, puzzle.mystery[i]!);
+      const v = over ? truth : verdicts[i];
+      yes.classList.toggle("chosen", v === true);
+      no.classList.toggle("chosen", v === false);
+      yes.setAttribute("aria-pressed", String(v === true));
+      no.setAttribute("aria-pressed", String(v === false));
+      yes.disabled = no.disabled = over;
+      cell.classList.toggle("revealed", over);
+    });
+    sortButton.disabled = over || verdicts.some((v) => v === null);
+
+    testTab.classList.toggle("active", mode === "test");
+    sortTab.classList.toggle("active", mode === "sort");
+    testTab.setAttribute("aria-selected", String(mode === "test"));
+    sortTab.setAttribute("aria-selected", String(mode === "sort"));
+    tabs.hidden = over;
+    testPanel.hidden = over || mode !== "test";
+    // When it's over, the mystery tiles stay visible, showing the true answers.
+    sortPanel.hidden = !over && mode !== "sort";
+    sortButton.hidden = over;
+
+    lives.update(maxTries - state.actions.length);
+
+    const last = state.actions.at(-1);
+    if (status === "won") message.textContent = pickLine("won", puzzleNumber);
+    else if (status === "lost") message.textContent = pickLine("lost", puzzleNumber);
+    else if (last?.kind === "test") {
+      message.textContent = `${tileName(last.tile)}: ${matches(puzzle.rule, last.tile) ? "follows ✓" : "breaks ✗"}`;
+    } else if (last?.kind === "sort") {
+      message.textContent = `${correctCount(puzzle, last.verdicts)} of ${MYSTERY_COUNT} right. Not quite.`;
+    } else message.textContent = "What's the rule? Test a tile to find out.";
+    reveal.textContent = over ? `The rule: ${puzzle.explanation}` : "";
+  }
+
+  render();
+
+  const restored = statusOf(state, puzzle, maxTries);
+  if (restored !== "playing") {
+    client.complete({ outcome: restored, tries: state.actions.length, shareBody: shareBody(state, puzzle) });
+  }
+}
+
+connectToHost<unknown, State>()
+  .then(async ({ init, client }) => {
+    if (!isValidPuzzle(init.puzzle)) {
+      client.reportError("Rule Breaker received an invalid puzzle.");
+      return;
+    }
+    const state = restoreState(init.savedState, init.maxTries);
+    if (state.actions.length === 0) await showIntro({ ...INTRO, puzzleNumber: init.puzzleNumber });
+    start(init.puzzle, init.puzzleNumber, init.maxTries, state, client);
+  })
+  .catch((err: Error) => {
+    app.replaceChildren(el("p", "kit-message", err.message));
+  });

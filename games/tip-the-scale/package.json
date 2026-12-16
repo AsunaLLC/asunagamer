@@ -1,0 +1,29 @@
+{
+  "name": "@purrhaps/game-tip-the-scale",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "purrhaps": {
+    "id": "tip-the-scale",
+    "title": "Tip the Scale",
+    "tagline": "Five shapes, five secret weights, one balance scale. Weigh smart, then name every weight.",
+    "rules": "Each shape has a different whole-number weight from 1 to 6 (one number is unused). Put shapes on either pan and weigh them to see which side is heavier. When you know all five weights, submit your answer. Every weighing and every answer costs a life, and you have ten. In an answer, purple weights are right, orange are off by one, and grey are further off.",
+    "maxTries": 10
+  },
+  "scripts": {
+    "build": "vite build",
+    "typecheck": "tsc -p .",
+    "test": "vitest run"
+  },
+  "dependencies": {
+    "@purrhaps/game-kit": "workspace:*",
+    "@purrhaps/sdk": "workspace:*",
+    "@purrhaps/theme": "workspace:*"
+  },
+  "devDependencies": {
+    "typescript": "^5.9.3",
+    "vite": "^8.4.4",
+    "vite-plugin-singlefile": "^2.3.4",
+    "vitest": "^5.1.2"
+  }
+}

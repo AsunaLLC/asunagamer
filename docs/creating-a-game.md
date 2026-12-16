@@ -65,7 +65,38 @@ Every game is cat-themed. Depend on `@purrhaps/theme` and:
 - Puzzles don't have to be about cats. Never use existing cat characters from
   other brands.
 
-`games/word-hunt` (Pounce) is the reference implementation.
+## How-to-play intro
+
+A fresh puzzle (no saved state) must open on a how-to-play screen. Use
+`showIntro()` from `@purrhaps/game-kit` before drawing the game, and put an
+`introButton()` in the game so players can watch it again:
+
+```ts
+if (noProgressYet) await showIntro({ ...INTRO, puzzleNumber: init.puzzleNumber });
+```
+
+`INTRO` (by convention in `src/demo.ts`) holds the title, tagline, a few short
+rules and a **demo**: a list of steps, each a caption plus a `render(stage)`
+that draws one moment with the game's own pieces. The kit plays the steps like
+a short video (play/pause, chapters, replay) and shows Mewtex's dare for the
+day. Don't ship recorded video: it can't be fetched from the sandbox, bloats
+the single-file bundle and drifts from the real UI. Keep demo puzzles
+different from the real one.
+
+Import `@purrhaps/game-kit/kit.css` after the theme tokens. It also makes the
+`hidden` attribute win over your own `display` rules.
+
+## Sandbox gotchas
+
+- **No `<form>` submission.** The iframe has no `allow-forms`, so the browser
+  blocks form submits before your handler runs. Use a button and an Enter-key
+  listener instead.
+- **Copy arrays before saving them into state.** If live UI state is pushed
+  into `State`, later edits silently rewrite history.
+
+`games/word-hunt` (Pounce) is the reference implementation for the contract;
+`games/tip-the-scale` and `games/rule-breaker` show games with more than one
+kind of move (each move costs a life).
 
 ## Registering it
 

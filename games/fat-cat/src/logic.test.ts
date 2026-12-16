@@ -1,0 +1,75 @@
+import { describe, expect, it } from "vitest";
+import { bounds, formatNumber, isValidPuzzle, judge, parseGuess, restoreState, shareBody, statusOf } from "./logic";
+
+const puzzle = { question: "How far is the Moon?", answer: 384_400, unit: "km", source: "NASA" };
+
+describe("validation", () => {
+  it("accepts a positive answer with text", () => {
+    expect(isValidPuzzle(puzzle)).toBe(true);
+    expect(isValidPuzzle({ ...puzzle, unit: "" })).toBe(true);
+  });
+  it.each([{ answer: 0 }, { answer: -3 }, { answer: "5" }, { answer: Infinity }, { question: "" }, { source: 4 }])(
+    "rejects %j",
+    (patch) => {
+      expect(isValidPuzzle({ ...puzzle, ...patch })).toBe(false);
+    },
+  );
+});
+
+describe("parseGuess", () => {
+  it.each([
+    ["384,400", 384_400],
+    [" 384 400 ", 384_400],
+    ["1.5k", 1500],
+    ["3m", 3_000_000],
+    ["2bn", 2e9],
+    ["2.5e6", 2_500_000],
+    [".5", 0.5],
+  ])("%s → %d", (input, n) => {
+    expect(parseGuess(input)).toBe(n);
+  });
+  it.each(["", "abc", "-5", "0", "1.2.3", "5x", "1e99"])("rejects %j", (input) => {
+    expect(parseGuess(input)).toBeNull();
+  });
+});
+
+describe("judging", () => {
+  it("bands guesses by how far off they are", () => {
+    expect(judge(400_000, 384_400)).toEqual({ mark: "hit", direction: "lower" });
+    expect(judge(300_000, 384_400)).toEqual({ mark: "near", direction: "higher" });
+    expect(judge(1_000_000, 384_400)).toEqual({ mark: "miss", direction: "lower" });
+    expect(judge(384_400, 384_400)).toEqual({ mark: "hit", direction: "exact" });
+  });
+  it("treats exactly 5% as a hit", () => {
+    expect(judge(105, 100).mark).toBe("hit");
+    expect(judge(125, 100).mark).toBe("near");
+    expect(judge(126, 100).mark).toBe("miss");
+  });
+  it("tracks the narrowing range", () => {
+    expect(bounds({ guesses: [100_000, 1_000_000, 200_000, 500_000] }, 384_400)).toEqual({ above: 200_000, below: 500_000 });
+  });
+});
+
+describe("status, share and restore", () => {
+  it("wins within 5% and loses after maxTries", () => {
+    const state = { guesses: [1_000_000, 300_000, 390_000] };
+    expect(statusOf(state, puzzle, 6)).toBe("won");
+    expect(statusOf({ guesses: [1] }, puzzle, 1)).toBe("lost");
+    expect(shareBody(state, puzzle)).toBe("⬛⬇️\n🟧⬆️\n🟪");
+  });
+  it("drops junk from saved state", () => {
+    expect(restoreState({ guesses: [5, "6", -1, NaN, 7] }, 6).guesses).toEqual([5, 7]);
+  });
+  it("formats numbers for display", () => {
+    expect(formatNumber(384_400)).toBe("384,400");
+    expect(formatNumber(2.345)).toBe("2.35");
+  });
+});
+
+describe("scheduled content", () => {
+  const days = import.meta.glob<{ game: string; puzzle: unknown }>("../../../content/daily/*.json", { eager: true, import: "default" });
+  const mine = Object.entries(days).filter(([, d]) => d.game === "fat-cat");
+  it.each(mine)("%s is a valid puzzle", (_, day) => {
+    expect(isValidPuzzle(day.puzzle)).toBe(true);
+  });
+});
