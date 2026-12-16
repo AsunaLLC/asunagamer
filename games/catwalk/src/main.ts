@@ -1,0 +1,256 @@
+import { createLives, el, introButton, onTap, showIntro } from "@purrhaps/game-kit";
+import "@purrhaps/game-kit/kit.css";
+import { connectToHost, type GameClient } from "@purrhaps/sdk/game";
+import { pickLine } from "@purrhaps/theme";
+import "@purrhaps/theme/tokens.css";
+import { INTRO } from "./demo";
+import {
+  adjacent,
+  type Board,
+  boardOf,
+  colOf,
+  type ExtendProblem,
+  extendProblem,
+  hitsOf,
+  isCompleteGuess,
+  isValidPuzzle,
+  knowledge,
+  type Puzzle,
+  restoreState,
+  resultOf,
+  rowOf,
+  sameWalk,
+  SIZE,
+  type State,
+  statusOf,
+} from "./logic";
+import "./style.css";
+import { createGarden, tryRow } from "./view";
+
+const app = document.getElementById("app")!;
+
+function refusal(problem: ExtendProblem, board: Board): string {
+  switch (problem) {
+    case "visited":
+      return "The cat never steps on a tile twice.";
+    case "too-long":
+      return `That's all ${board.length} tiles. Send the cat, or drag back.`;
+    case "bowl-early":
+      return `The bowl is the last tile. Walk ${board.length} tiles to reach it.`;
+    case "bowl-last":
+      return `Tile ${board.length} has to be the bowl.`;
+    case "not-next":
+      return "Step to a tile next to the paw.";
+    default:
+      return "";
+  }
+}
+
+function start(puzzle: Puzzle, puzzleNumber: number, maxTries: number, state: State, client: GameClient<State>) {
+  const board = boardOf(puzzle);
+  // The walk being drawn. After a try it stays, so the player can redraw part of it.
+  let path: number[] = state.guesses.length ? [...state.guesses.at(-1)!] : [board.start];
+  let dragging = false;
+  let lastProblemTile = -1;
+
+  const top = el("div", "top");
+  top.appendChild(introButton({ ...INTRO, puzzleNumber }));
+  const message = top.appendChild(el("p", "kit-message"));
+  message.setAttribute("aria-live", "polite");
+
+  const meter = el("p", "meter");
+  meter.setAttribute("aria-live", "polite");
+
+  const garden = createGarden(`The garden: drag from the cat flap to draw a ${board.length}-tile walk to the bowl`);
+  garden.node.tabIndex = 0;
+
+  const buttons = el("div", "buttons");
+  const undoButton = buttons.appendChild(onTap("Undo", "kit-btn", undo));
+  const clearButton = buttons.appendChild(onTap("Clear", "kit-btn", () => setPath([board.start])));
+  const sendButton = buttons.appendChild(onTap("Send the cat", "kit-btn primary", send));
+
+  const lives = createLives(maxTries);
+  const log = el("ol", "log");
+  log.setAttribute("aria-label", "Your tries");
+
+  app.replaceChildren(top, meter, garden.node, buttons, lives.node, log);
+
+  const over = () => statusOf(state, board, maxTries) !== "playing";
+
+  function setPath(next: number[]) {
+    path = next;
+    render();
+  }
+
+  function undo() {
+    if (path.length > 1) setPath(path.slice(0, -1));
+  }
+
+  /** Step onto `c` from the head of the walk, or back up if it's the previous tile. */
+  function step(c: number, explain: boolean): boolean {
+    if (c === path.at(-2)) {
+      setPath(path.slice(0, -1));
+      return true;
+    }
+    const problem = extendProblem(path, c, board);
+    if (problem === null) {
+      setPath([...path, c]);
+      return true;
+    }
+    if (explain && c !== lastProblemTile) {
+      lastProblemTile = c;
+      flash(refusal(problem, board));
+    }
+    return false;
+  }
+
+  /** Follow the pointer to `c`, filling in tiles a fast drag skipped over. */
+  function dragTo(c: number) {
+    for (let guard = 0; guard < SIZE * 2; guard++) {
+      const head = path.at(-1)!;
+      if (head === c) return;
+      if (adjacent(head, c)) {
+        step(c, true);
+        return;
+      }
+      const dr = rowOf(c) - rowOf(head);
+      const dc = colOf(c) - colOf(head);
+      const next = Math.abs(dr) >= Math.abs(dc) ? head + Math.sign(dr) * SIZE : head + Math.sign(dc);
+      if (!step(next, true)) return;
+    }
+  }
+
+  garden.node.addEventListener("pointerdown", (e) => {
+    if (over()) return;
+    const c = garden.tileAt(e.clientX, e.clientY);
+    if (c === null) return;
+    e.preventDefault();
+    lastProblemTile = -1;
+    const at = path.indexOf(c);
+    if (at >= 0) {
+      // Grab the walk at any tile to redraw it from there.
+      setPath(path.slice(0, at + 1));
+      dragging = true;
+    } else {
+      dragging = step(c, true) || adjacent(path.at(-1)!, c);
+    }
+    if (dragging) garden.node.setPointerCapture(e.pointerId);
+  });
+  garden.node.addEventListener("pointermove", (e) => {
+    if (!dragging) return;
+    const c = garden.tileAt(e.clientX, e.clientY);
+    if (c !== null) dragTo(c);
+  });
+  const stop = () => {
+    dragging = false;
+  };
+  garden.node.addEventListener("pointerup", stop);
+  garden.node.addEventListener("pointercancel", stop);
+
+  garden.node.addEventListener("keydown", (e) => {
+    if (over()) return;
+    const head = path.at(-1)!;
+    const moves: Record<string, [number, number]> = { ArrowUp: [-1, 0], ArrowDown: [1, 0], ArrowLeft: [0, -1], ArrowRight: [0, 1] };
+    const m = moves[e.key];
+    if (m) {
+      e.preventDefault();
+      const r = rowOf(head) + m[0];
+      const c = colOf(head) + m[1];
+      if (r < 0 || c < 0 || r >= SIZE || c >= SIZE) return;
+      lastProblemTile = -1;
+      step(r * SIZE + c, true);
+    } else if (e.key === "Backspace") {
+      e.preventDefault();
+      undo();
+    } else if (e.key === "Enter") {
+      e.preventDefault();
+      send();
+    }
+  });
+
+  function send() {
+    if (over()) return;
+    if (!isCompleteGuess(path, board)) {
+      return flash(`Draw all ${board.length} tiles, flap to bowl, first.`);
+    }
+    if (state.guesses.some((g) => sameWalk(g, path))) {
+      return flash("The cat already walked that way. Change something first.");
+    }
+    state.guesses.push(structuredClone(path));
+    client.saveState(state);
+    client.reportGuess(state.guesses.length);
+    render();
+    const result = resultOf(state, board, maxTries);
+    if (result) setTimeout(() => client.complete(result), 900);
+  }
+
+  let flashTimer = 0;
+  function flash(text: string) {
+    message.textContent = text;
+    message.classList.add("warn");
+    clearTimeout(flashTimer);
+    flashTimer = window.setTimeout(render, 1800);
+  }
+
+  function render() {
+    const status = statusOf(state, board, maxTries);
+    const done = status !== "playing";
+    const known = knowledge(state, board);
+    const last = state.guesses.at(-1);
+
+    garden.set({
+      start: board.start,
+      end: board.end,
+      known,
+      path: done ? [] : path,
+      truth: done ? board.route : undefined,
+    });
+    garden.node.classList.toggle("done", done);
+
+    const complete = isCompleteGuess(path, board);
+    undoButton.disabled = done || path.length <= 1;
+    clearButton.disabled = done || path.length <= 1;
+    sendButton.disabled = done || !complete;
+    buttons.hidden = done;
+
+    meter.replaceChildren();
+    if (done) {
+      meter.append(el("b", "", "The cat's real walk"), ` · ${board.length} tiles`);
+    } else {
+      meter.append(el("b", "", `${path.length}`), ` of ${board.length} tiles`);
+      meter.classList.toggle("full", complete);
+    }
+
+    lives.update(maxTries - state.guesses.length);
+    log.replaceChildren(...state.guesses.map((g, i) => tryRow(i + 1, g, board.onRoute, board.start, board.end)).reverse());
+
+    message.classList.remove("warn");
+    if (status === "won") message.textContent = pickLine("won", puzzleNumber);
+    else if (status === "lost") message.textContent = pickLine("lost", puzzleNumber);
+    else if (complete && (!last || !sameWalk(last, path))) message.textContent = "That's the whole walk. Send the cat!";
+    else if (last && sameWalk(last, path)) {
+      message.textContent = `${hitsOf(last, board)} of ${board.length} lit. Grab your walk anywhere to redraw it.`;
+    } else if (path.length === 1) message.textContent = `Drag from the cat flap: ${board.length} tiles to the bowl.`;
+    else message.textContent = "Keep going. Drag back to undo.";
+  }
+
+  render();
+
+  const restored = resultOf(state, board, maxTries);
+  if (restored) client.complete(restored);
+}
+
+connectToHost<unknown, State>()
+  .then(async ({ init, client }) => {
+    if (!isValidPuzzle(init.puzzle)) {
+      client.reportError("Catwalk received an invalid puzzle.");
+      return;
+    }
+    const board = boardOf(init.puzzle);
+    const state = restoreState(init.savedState, board, init.maxTries);
+    if (state.guesses.length === 0) await showIntro({ ...INTRO, puzzleNumber: init.puzzleNumber });
+    start(init.puzzle, init.puzzleNumber, init.maxTries, state, client);
+  })
+  .catch((err: Error) => {
+    app.replaceChildren(el("p", "kit-message", err.message));
+  });

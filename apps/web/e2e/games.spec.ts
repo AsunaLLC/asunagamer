@@ -1,4 +1,6 @@
 import { expect, type Page, test } from "@playwright/test";
+import { boardOf, type Puzzle } from "../../../games/catwalk/src/logic";
+import { routesMatching } from "../../../games/catwalk/src/solver";
 import { basket } from "../../../games/price-check/src/logic";
 import { entryFor, FROZEN_NOW } from "./queue";
 
@@ -371,4 +373,105 @@ test.describe("on a 320×560 phone", () => {
     expect(await labels()).toEqual(dropped);
     await expect(game.getByRole("dialog")).toHaveCount(0);
   });
+});
+
+// Catwalk: the hidden walk comes from the published manifest.
+async function catwalkBoard(page: Page) {
+  const entry = (await entryFor(page.request, "catwalk"))!;
+  const manifest = await (await page.request.get(`/cdn/daily/${entry.puzzleNumber}/manifest.json`)).json();
+  return boardOf(manifest.puzzle as Puzzle);
+}
+
+type Frame = ReturnType<Page["frameLocator"]>;
+const tileOf = (frame: Frame, c: number) => frame.locator(`.tile[data-cell="${c}"]`);
+
+/** Draw a walk with the tap fallback: tap the flap (which resets the walk), then each tile. */
+async function tapWalk(frame: Frame, walk: readonly number[]) {
+  for (const c of walk) await tileOf(frame, c).tap();
+}
+
+test("Catwalk draws by drag and by tap, keeps its clues across reloads and reviews the real walk", async ({ page }) => {
+  const board = await catwalkBoard(page);
+  const wrong = routesMatching(board, 400).find((r) => r.some((c) => !board.onRoute.has(c)))!;
+  const lit = wrong.filter((c) => board.onRoute.has(c)).length;
+  const { frame, day } = await openGame(page, "Catwalk");
+  await expect(frame.getByRole("dialog", { name: "How to play Catwalk" })).toBeVisible({ timeout: 10_000 });
+  await frame.getByRole("figure", { name: "Demo" }).waitFor();
+  await frame.getByRole("button", { name: "Start" }).tap();
+
+  // Primary gesture: one drag from the flap along the walk.
+  const centre = async (c: number) => {
+    const b = (await tileOf(frame, c).boundingBox())!;
+    return [b.x + b.width / 2, b.y + b.height / 2] as const;
+  };
+  const [x0, y0] = await centre(wrong[0]!);
+  await page.mouse.move(x0, y0);
+  await page.mouse.down();
+  for (const c of wrong.slice(1)) {
+    const [x, y] = await centre(c);
+    await page.mouse.move(x, y, { steps: 2 });
+  }
+  await page.mouse.up();
+  await expect(frame.locator(".meter")).toHaveText(`${board.length} of ${board.length} tiles`);
+
+  // Grabbing the walk at a tile cuts it back to there.
+  const send = frame.getByRole("button", { name: "Send the cat" });
+  await expect(send).toBeEnabled();
+  await tileOf(frame, wrong.at(-3)!).tap();
+  await expect(frame.locator(".meter")).toHaveText(`${board.length - 2} of ${board.length} tiles`);
+  await expect(send).toBeDisabled();
+  await tapWalk(frame, wrong.slice(-2));
+  await send.tap();
+  await expect(frame.locator(".kit-message")).toContainText(`${lit} of ${board.length} lit`);
+  await expect(frame.locator(".tile.lit")).toHaveCount(lit - 2); // flap and bowl keep their own look
+  await expect(frame.locator(".tile.dark")).toHaveCount(board.length - lit);
+
+  // Sending the same walk again is refused and costs nothing.
+  await send.tap();
+  await expect(frame.locator(".kit-message")).toContainText("already walked that way");
+  await expect(frame.locator(".try")).toHaveCount(1);
+
+  // Reload: no intro, clues and the last walk are still there.
+  await reloadAfterSave(page, day);
+  await expect(frame.locator(".try")).toHaveCount(1);
+  await expect(frame.getByRole("dialog")).toHaveCount(0);
+  await expect(frame.locator(".tile.dark")).toHaveCount(board.length - lit);
+  await expect(frame.locator(".meter")).toHaveText(`${board.length} of ${board.length} tiles`);
+
+  // Fallback: tap the flap to start over, then tap out the real walk.
+  await tapWalk(frame, board.route);
+  await frame.getByRole("button", { name: "Send the cat" }).tap();
+  const label = "2/5 tries · Purrfect!";
+  await expect(page.getByRole("dialog")).toContainText(label);
+  await expect(page.getByRole("dialog")).toContainText(`${board.length}/${board.length}`);
+
+  // The finished puzzle reviews the real walk.
+  await page.reload();
+  await page.getByRole("dialog").getByLabel("Close").tap();
+  await expect(frame.locator(".meter")).toContainText("The cat's real walk");
+  await expect(frame.locator(".tile.truth")).toHaveCount(board.length);
+  await expect(frame.getByRole("button", { name: "Send the cat" })).toBeHidden();
+  await page.reload();
+  await verifyResult(page, label);
+});
+
+test("Catwalk is lost after five wrong walks and shows the real one", async ({ page }) => {
+  const board = await catwalkBoard(page);
+  const wrongs = routesMatching(board, 2000)
+    .filter((r) => r.some((c) => !board.onRoute.has(c)))
+    .filter((_, i) => i % 300 === 0)
+    .slice(0, 5);
+  expect(wrongs).toHaveLength(5);
+  const { frame } = await openGame(page, "Catwalk");
+  await frame.getByRole("button", { name: "Start" }).tap();
+  for (const walk of wrongs) {
+    await tapWalk(frame, walk);
+    await frame.getByRole("button", { name: "Send the cat" }).tap();
+  }
+  const dialog = page.getByRole("dialog");
+  await expect(dialog).toContainText("Knocked off");
+  await expect(dialog).toContainText("X/5 · best");
+  await dialog.getByLabel("Close").tap();
+  await expect(frame.locator(".tile.truth")).toHaveCount(board.length);
+  await expect(frame.locator(".try")).toHaveCount(5);
 });
