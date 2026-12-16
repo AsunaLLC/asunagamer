@@ -38,6 +38,7 @@ interface GameMeta {
   id: string;
   version: string;
   title: string;
+  tagline?: string;
   rules: string;
   maxTries: number;
 }
@@ -51,7 +52,15 @@ function readGames(): Map<string, GameMeta> {
     const pkg = JSON.parse(readFileSync(pkgPath, "utf8"));
     const meta = pkg.dailyGuesser;
     if (!meta) continue;
-    games.set(meta.id, { dir, id: meta.id, version: pkg.version, title: meta.title, rules: meta.rules, maxTries: meta.maxTries });
+    games.set(meta.id, {
+      dir,
+      id: meta.id,
+      version: pkg.version,
+      title: meta.title,
+      tagline: meta.tagline,
+      rules: meta.rules,
+      maxTries: meta.maxTries,
+    });
   }
   return games;
 }
@@ -121,6 +130,7 @@ function main() {
       date: dateForPuzzleNumber(n),
       game: { id: wordHunt.id, version: wordHunt.version },
       title: wordHunt.title,
+      ...(wordHunt.tagline ? { tagline: wordHunt.tagline } : {}),
       rules: wordHunt.rules,
       maxTries: wordHunt.maxTries,
       puzzle: puzzleFor(n),

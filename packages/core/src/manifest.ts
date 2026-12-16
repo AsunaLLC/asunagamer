@@ -20,6 +20,8 @@ export interface DailyManifest<P = unknown> {
   date: string;
   game: GameRef;
   title: string;
+  /** Optional one-line pitch shown on the landing page. Plain text. */
+  tagline?: string;
   /** Short rules shown by the host in its help dialog. Plain text. */
   rules: string;
   maxTries: number;
@@ -41,7 +43,7 @@ function isRecord(v: unknown): v is Record<string, unknown> {
 /** Validate untrusted JSON into a DailyManifest, or throw ManifestError. */
 export function parseManifest(json: unknown): DailyManifest {
   if (!isRecord(json)) throw new ManifestError("manifest must be an object");
-  const { schemaVersion, puzzleNumber, date, game, title, rules, maxTries, puzzle } = json;
+  const { schemaVersion, puzzleNumber, date, game, title, tagline, rules, maxTries, puzzle } = json;
 
   if (schemaVersion !== MANIFEST_SCHEMA_VERSION) {
     throw new ManifestError(`unsupported schemaVersion: ${String(schemaVersion)}`);
@@ -59,6 +61,9 @@ export function parseManifest(json: unknown): DailyManifest {
     throw new ManifestError("game.version is invalid");
   }
   if (typeof title !== "string" || title.length === 0) throw new ManifestError("title is required");
+  if (tagline !== undefined && (typeof tagline !== "string" || tagline.length > 140)) {
+    throw new ManifestError("tagline must be a string of at most 140 characters");
+  }
   if (typeof rules !== "string") throw new ManifestError("rules must be a string");
   if (!Number.isInteger(maxTries) || (maxTries as number) < 1 || (maxTries as number) > 100) {
     throw new ManifestError("maxTries must be an integer between 1 and 100");
@@ -71,6 +76,7 @@ export function parseManifest(json: unknown): DailyManifest {
     date,
     game: { id: game.id, version: game.version },
     title,
+    ...(tagline !== undefined ? { tagline } : {}),
     rules,
     maxTries: maxTries as number,
     puzzle,

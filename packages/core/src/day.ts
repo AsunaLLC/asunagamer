@@ -45,3 +45,10 @@ export function msUntilNextLocalPuzzle(now: Date = new Date()): number {
   const next = new Date(now.getFullYear(), now.getMonth(), now.getDate() + 1);
   return next.getTime() - now.getTime();
 }
+
+/** The `count` puzzle numbers before `today`, newest first (never below #1). */
+export function recentPuzzleNumbers(today: number, count: number): number[] {
+  const out: number[] = [];
+  for (let n = today - 1; n >= 1 && out.length < count; n--) out.push(n);
+  return out;
+}
