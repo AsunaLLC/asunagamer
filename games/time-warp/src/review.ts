@@ -1,7 +1,7 @@
 /** The finished-puzzle view: the player's order next to the real timeline, with dates. */
 import { el, onTap } from "@purrhaps/game-kit";
 import type { Entry } from "@purrhaps/play/pairs";
-import { type ReviewRow, scoreOrder, TOTAL_PAIRS, trueOrder, yourOrder } from "./logic";
+import { PASS_PAIRS, type ReviewRow, scoreOrder, TOTAL_PAIRS, trueOrder, yourOrder } from "./logic";
 
 const SPOKEN = { hit: "Spot on.", near: "One slot off.", miss: "Further off." } as const;
 const CHECK_SVG = `<svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true"><path d="M3 8.5l3.2 3L13 4.5" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg>`;
@@ -33,6 +33,7 @@ export function renderReview(order: readonly number[], entries: readonly Entry[]
   const { pairs } = scoreOrder(order);
   const summary = root.appendChild(el("p", "tw-summary"));
   summary.append(el("strong", "", `${pairs}/${TOTAL_PAIRS}`), " pairs in purrfect order");
+  summary.append(el("span", "tw-bar", `${PASS_PAIRS}+ beats Mewtex. All ${TOTAL_PAIRS} is purrfect.`));
 
   const tabs = root.appendChild(el("div", "tw-tabs"));
   tabs.setAttribute("role", "tablist");

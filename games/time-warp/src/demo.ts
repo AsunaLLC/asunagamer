@@ -6,7 +6,7 @@ import { reviewList } from "./review";
 
 // Demo milestones (never in a real puzzle), in true order.
 const DEMO = [
-  ["1969-07-20", "Apollo 11 Moon landing"],
+  ["1969-07-20", "Apollo 11 lands"],
   ["1977-05-25", "Star Wars opens"],
   ["1980-05-22", "Pac-Man hits arcades"],
   ["1985-09-13", "Super Mario Bros."],

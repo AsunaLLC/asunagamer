@@ -55,8 +55,12 @@ test("Runout saves a touch shot and clears in three without a tiebreaker", async
   await verifyResult(page, "3 shots · Perfect!");
 });
 
-test("Time Warp reorders via drag with live reflow and awards partial credit", async ({ page }) => {
-  const frame = await openDay(page, 3, "Time Warp");
+test("Time Warp opens on its intro, reorders via drag and reviews both orders", async ({ page }) => {
+  const catalog = await (await page.request.get("/cdn/daily/catalog.json")).json();
+  const day: number = catalog.entries.find((e: { title: string }) => e.title === "Time Warp").puzzleNumber;
+  const frame = await openDay(page, day, "Time Warp");
+  await expect(frame.getByRole("dialog", { name: "How to play Time Warp" })).toBeVisible({ timeout: 10_000 });
+  await frame.getByRole("button", { name: "Start" }).tap();
   const cards = frame.locator(".order-card");
   await expect(cards).toHaveCount(8);
   const secondLabel = await cards.nth(1).locator(".order-label").innerText();
@@ -68,10 +72,33 @@ test("Time Warp reorders via drag with live reflow and awards partial credit", a
   // Live reflow moves the dragged item to position #1 before release.
   await expect(cards.first()).toContainText(secondLabel);
   await page.mouse.up();
-  await reloadAfterSave(page, 3);
+  await reloadAfterSave(page, day);
   await expect(cards.first()).toContainText(secondLabel);
+  await expect(frame.getByRole("dialog")).toHaveCount(0);
   await frame.getByText("Lock in order").tap();
-  await verifyResult(page, "11/28 pairs in order");
+  const label = "11/28 pairs in purrfect order";
+  await expect(page.getByRole("dialog")).toContainText(label);
+
+  // Reopening the finished puzzle restores the review: real timeline with dates, then the player's order.
+  await page.reload();
+  const review = frame.getByRole("region", { name: "Your result" });
+  // The restored game re-sends its result (reopening the dialog) as the review renders.
+  await expect(review).toContainText(label);
+  await page.getByRole("dialog").getByLabel("Close").tap();
+  const rows = review.locator(".tw-row");
+  await expect(rows).toHaveCount(8);
+  await expect(rows.first()).toContainText("Nov 22, 1995");
+  await expect(rows.first()).toContainText("Toy Story");
+  await expect(rows.first()).toContainText("you #7");
+  await review.getByRole("tab", { name: "Your order" }).tap();
+  await expect(rows.first()).toContainText(secondLabel);
+  await expect(frame.locator(".order-card")).toHaveCount(0);
+
+  await page.reload();
+  await verifyResult(page, label);
+  const share = page.getByLabel("Your result");
+  await expect(share).toHaveText(/^\S+ [🟪🟧⬛]{8} 🐾$/u);
+  await expect(share).not.toContainText(secondLabel);
 });
 
 test("Price Check opens on its intro, restores a partial receipt and wins without exact prices", async ({ page }) => {
