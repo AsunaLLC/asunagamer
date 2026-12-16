@@ -12,7 +12,7 @@ function scene(stage: HTMLElement, approved = false) {
   const image = root.appendChild(el("img", "demo-image"));
   image.src = FLAP;
   image.alt = "A cat flap hanging from its top edge";
-  root.appendChild(el("p", "", "Evidence: the panel hangs from the top. Its bottom edge swings in either direction."));
+  root.appendChild(el("p", "", "Evidence: the top edge stays fixed; the bottom swings both ways."));
   root.appendChild(el("p", "claim", "A sliding panel runs in side rails."));
   const pick = root.appendChild(el("p", `claim${approved ? " approved" : " kit-tap"}`, "A top hinge lets the panel swing."));
   if (approved) pick.appendChild(el("b", "", " · Approved"));

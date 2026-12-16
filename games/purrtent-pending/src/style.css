@@ -61,7 +61,7 @@ button:focus-visible, a:focus-visible { outline: 3px solid var(--pp-purple); out
 .review-peek { width: 100%; height: 130px; border: 0; background: var(--pp-paper); cursor: zoom-in; }
 .review-img { width: 100%; height: 100%; object-fit: contain; }
 .review-item .review-meta, .review-credit { font-size: 12px; color: var(--pp-muted); }
-.demo { max-width: 340px; font-size: 12px; }
-.demo-image { display: block; width: 100%; height: 80px; }
-.demo p { margin: 5px 0; }
-.demo .claim { min-height: 0; padding: 5px 8px; font-size: 12px; }
+.demo { max-width: 340px; font-size: 11px; line-height: 1.2; }
+.demo-image { display: block; width: 100%; height: 44px; }
+.demo p { margin: 4px 0; }
+.demo .claim { min-height: 0; padding: 5px 8px; font-size: 11px; line-height: 1.15; }

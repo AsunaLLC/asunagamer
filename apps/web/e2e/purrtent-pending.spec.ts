@@ -104,3 +104,20 @@ test("Purrtent Pending: eight filings lose, with unvisited cases explained on re
   for (const d of puzzle.drawings) await expect(review).toContainText(d.claims[d.correct]!);
   await expect(review.getByText("You did not reach this case.", { exact: true })).toHaveCount(3);
 });
+
+test("Purrtent Pending: demo claims stay inside the player on the smallest screen", async ({ page, request }) => {
+  await page.setViewportSize({ width: 320, height: 560 });
+  const { frame } = await open(page, request);
+  const screen = frame.locator(".kit-player-screen");
+  await expect(screen).toBeVisible();
+  const fits = () => screen.evaluate((node) => {
+    const bounds = node.getBoundingClientRect();
+    return [...node.querySelectorAll(".demo p")].every((p) => {
+      const rect = p.getBoundingClientRect();
+      return rect.top >= bounds.top && rect.bottom <= bounds.bottom;
+    });
+  });
+  await expect.poll(fits).toBe(true);
+  await expect(screen.locator(".approved")).toBeVisible({ timeout: 10_000 });
+  await expect.poll(fits).toBe(true);
+});
