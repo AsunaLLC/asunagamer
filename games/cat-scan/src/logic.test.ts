@@ -1,5 +1,7 @@
 import { describe, expect, it } from "vitest";
 import snapshot from "../data/wikidata.json";
+import playtest from "../../../content/playtest/cat-scan.json";
+import { contentKeys, parsePuzzle } from "./content";
 // The first day Mewtex scheduled this game on (content/daily/ holds days of three puzzles).
 const scheduled = Object.values(
   import.meta.glob<{ puzzles: { game: string; puzzle: Puzzle }[] }>("../../../content/daily/*.json", { eager: true, import: "default" }),
@@ -148,11 +150,13 @@ describe("restoreState", () => {
   });
 });
 
-describe("scheduled puzzle", () => {
-  const puzzle = scheduled.puzzle as unknown as Puzzle;
+const boards: [string, Puzzle][] = [
+  ["the scheduled puzzle", scheduled.puzzle as unknown as Puzzle],
+  ...playtest.levels.map((l): [string, Puzzle] => [`playtest level "${l.name}"`, l.puzzle as unknown as Puzzle]),
+];
 
+describe.each(boards)("%s", (_, puzzle) => {
   it("is valid, par 4, with no lucky shortcut", () => {
-    expect(scheduled.game).toBe("cat-scan");
     expect(isValidPuzzle(puzzle)).toBe(true);
     const board = new Board(puzzle);
     expect(board.par).toBe(4);
@@ -170,6 +174,31 @@ describe("scheduled puzzle", () => {
       expect(card.facts.minutes, card.name).toBe(Math.min(...film!.minutes));
       expect(card.facts.bestPicture, card.name).toBe(film!.awards.some((a) => a.qid === "Q102427"));
       expect(card.facts.oscar, card.name).toBe(film!.awards.some((a) => a.label.startsWith("Academy Award for")));
+    }
+  });
+});
+
+describe("playtest levels", () => {
+  it("are three fresh boards that could be promoted to real days", () => {
+    expect(playtest.game).toBe("cat-scan");
+    expect(playtest.levels.map((l) => l.name)).toEqual(["Approachable", "Typical", "Hard"]);
+    // Every Cat Scan board in the queue (or another level) uses up its hidden film and its board.
+    const queued = Object.values(
+      import.meta.glob<{ puzzles: { game: string; puzzle: unknown }[] }>("../../../content/daily/*.json", { eager: true, import: "default" }),
+    ).flatMap((d) => d.puzzles).filter((p) => p.game === "cat-scan").map((p) => parsePuzzle(p.puzzle));
+    const usedFilms = new Set(queued.flatMap((p) => p.cards.map((c) => c.id)));
+    const answers = new Set(queued.map((p) => contentKeys(p).answer));
+    const boards = new Set(queued.map((p) => contentKeys(p).options.join()));
+    for (const level of playtest.levels) {
+      const puzzle = parsePuzzle(level.puzzle);
+      const keys = contentKeys(puzzle);
+      expect(answers.has(keys.answer), level.name).toBe(false);
+      expect(boards.has(keys.options.join()), level.name).toBe(false);
+      // The hidden film has never been on an earlier board (other films may come back).
+      expect(usedFilms.has(puzzle.target), level.name).toBe(false);
+      answers.add(keys.answer);
+      boards.add(keys.options.join());
+      for (const c of puzzle.cards) usedFilms.add(c.id);
     }
   });
 });

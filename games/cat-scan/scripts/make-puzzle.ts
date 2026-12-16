@@ -1,7 +1,14 @@
 /**
  * Build a Cat Scan puzzle from the Wikidata snapshot in data/wikidata.json.
  *
- *   pnpm exec tsx games/cat-scan/scripts/make-puzzle.ts [--seed N] [--steps N] [--restarts N] [--par N] [--out file.json]
+ *   pnpm exec tsx games/cat-scan/scripts/make-puzzle.ts [--seed N] [--steps N] [--restarts N] [--par N]
+ *     [--profile approachable|typical|hard] [--avoid a.json,b.json] [--pool N] [--out file.json]
+ *
+ * `--profile` sets how a careful-but-unplanned player should land (see PROFILES).
+ * `--avoid` leaves out every film on the boards in those files (a puzzle file,
+ * a daily file with `puzzles`, or a playtest file with `levels`), so new boards
+ * are fresh; with `--reuse-cost X` those films may come back at a cost of X
+ * each, but never as the hidden film. Playtest levels and their commands are in PLAYTEST.md.
  *
  * Today's board was found with --seed 84 --steps 25000 --restarts 3 --par 4. The
  * search is a heuristic and tiny floating-point differences change its path, so
@@ -62,6 +69,8 @@ const EXCLUDE: Record<string, string> = {
   Q3604746: "Avatar: The Way of Water: too close to Avatar",
   Q184768: "The Godfather Part II: too close to The Godfather",
   Q113877606: "Inside Out 2: sequel",
+  Q24797403: "Wicked: Wikidata is missing its two Oscar wins",
+  Q55934795: "Rocketman: Wikidata is missing its Best Original Song win",
 };
 
 /** Short board titles. Anything longer than 22 characters needs one or is skipped. */
@@ -166,6 +175,22 @@ function shuffle<T>(xs: T[], rand: () => number): T[] {
   return a;
 }
 
+/**
+ * Difficulty profiles: the careful bot's target chances of par, par + 1 and
+ * par + 2, and how hard to push down blind bisection. Random play is always
+ * held to the skill's 5% bar.
+ */
+const PROFILES = {
+  approachable: { careful: [0.5, 0.4, 0.1], greedyWeight: 0 },
+  typical: { careful: [0.3, 0.45, 0.25], greedyWeight: 0.3 },
+  hard: { careful: [0.1, 0.4, 0.5], greedyWeight: 0.6 },
+} as const;
+type Profile = keyof typeof PROFILES;
+let profile: Profile = "typical";
+/** Films from boards already used: allowed back on a board at `reuseCost` each, never as the hidden film. */
+let reused = new Set<string>();
+let reuseCost = Infinity;
+
 interface Candidate {
   puzzle: Puzzle;
   par: number;
@@ -198,7 +223,9 @@ function evaluate(cards: Card[], questions: Question[], wantPar: number): Candid
   const optimalOpeners = base.options(FULL, 0).filter((q) => base.worstAfter(FULL, 0, q) === par).length;
   let best: Candidate | null = null;
   let deepest = 0;
+  const repeats = cards.filter((c) => reused.has(c.id)).length;
   cards.forEach((card) => {
+    if (reused.has(card.id)) return;
     const puzzle: Puzzle = { topic: "films", cards, questions, target: card.id };
     const board = new Board(puzzle);
     const isolation = board.shortestIsolation();
@@ -208,14 +235,15 @@ function evaluate(cards: Card[], questions: Question[], wantPar: number): Candid
     const g = winRate(board, bot.greedy, MAX_TRIES);
     const r = winRate(board, bot.random, MAX_TRIES);
     const c = distribution(board, bot.careful, MAX_TRIES);
-    // Tapping down (or up) the list must not get anywhere near par.
-    const lazy = winRate(board, bot.first, par + 1) + winRate(board, bot.last, par + 1);
+    // Tapping down (or up) the list must never win.
+    const lazy = winRate(board, bot.first, MAX_TRIES) + winRate(board, bot.last, MAX_TRIES);
     const careful = [par, par + 1, par + 2].map((n) => c.get(n) ?? 0);
     // Targets from the game-generation skill: random wins <= 5%, blind bisection <= 40%;
     // and a careful player should land across Purrfect / Great / Cleared, not all in one.
+    const want = PROFILES[profile];
     const cost =
-      10 * Math.max(0, r - 0.04) + 2 * Math.max(0, g - 0.35) + 0.3 * g +
-      Math.abs(careful[0]! - 0.3) + Math.abs(careful[1]! - 0.45) + Math.abs(careful[2]! - 0.25) + 2 * lazy;
+      60 * Math.max(0, r - 0.04) + 5 * Math.max(0, g - 0.3) + want.greedyWeight * g +
+      careful.reduce((sum, x, i) => sum + Math.abs(x - want.careful[i]!), 0) + 2 * lazy + (repeats ? reuseCost * repeats : 0);
     if (!best || cost < best.cost) best = { puzzle, par, greedy: g, random: r, careful, optimalOpeners, cost };
   });
   return best ?? { cost: 6 + par - deepest };
@@ -298,6 +326,19 @@ function main() {
   const wantPar = Number(arg("par", "4"));
   const poolSize = Number(arg("pool", "90"));
   const outFile = arg("out", "");
+  const chosen = arg("profile", "typical");
+  if (!(chosen in PROFILES)) throw new Error(`--profile must be one of ${Object.keys(PROFILES).join(", ")}`);
+  profile = chosen as Profile;
+  const avoid = new Set<string>();
+  for (const file of arg("avoid", "").split(",").filter(Boolean)) {
+    const raw = JSON.parse(readFileSync(file, "utf8")) as {
+      puzzle?: Puzzle;
+      puzzles?: { game: string; puzzle: Puzzle }[];
+      levels?: { puzzle: Puzzle }[];
+    };
+    const boards = [raw.puzzle, ...(raw.puzzles ?? []).filter((p) => p.game === "cat-scan").map((p) => p.puzzle), ...(raw.levels ?? []).map((l) => l.puzzle)];
+    for (const b of boards) for (const c of b?.cards ?? []) avoid.add(c.id);
+  }
 
   const data = JSON.parse(readFileSync(join(here, "../data/wikidata.json"), "utf8")) as { retrieved: string; films: RawFilm[] };
   const films: Film[] = [];
@@ -307,8 +348,11 @@ function main() {
     if (typeof f === "string") skipped.push(f);
     else films.push(f);
   }
-  const pool = films.sort((a, b) => b.fame - a.fame).slice(0, poolSize);
-  console.error(`Pool: ${pool.length} films (${skipped.length} skipped)`);
+  // --reuse-cost lets avoided films back onto a board at a price (never as the hidden film).
+  reuseCost = Number(arg("reuse-cost", "Infinity"));
+  reused = avoid;
+  const pool = films.filter((f) => Number.isFinite(reuseCost) || !avoid.has(f.card.id)).sort((a, b) => b.fame - a.fame).slice(0, poolSize);
+  console.error(`Pool: ${pool.length} films (${skipped.length} skipped, ${avoid.size} avoided) · profile ${profile}`);
 
   const rand = rng(seed);
   const questionBank = bank();
