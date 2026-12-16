@@ -41,6 +41,9 @@ jobs:
           # (Settings → Secrets and variables → Actions → Variables). Unset = guest-only site.
           NEXT_PUBLIC_SUPABASE_URL: ${{ vars.SUPABASE_URL }}
           NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY: ${{ vars.SUPABASE_PUBLISHABLE_KEY }}
+          # "on" shows the header Sign in button and the streak nudge. Leave unset
+          # until a sign-in method works for every player (custom SMTP or Google).
+          NEXT_PUBLIC_ACCOUNT_PROMPTS: ${{ vars.ACCOUNT_PROMPTS }}
       - uses: actions/upload-pages-artifact@v5
         with:
           path: apps/web/out

@@ -19,3 +19,11 @@ export const CDN_BASE_URL = (process.env.NEXT_PUBLIC_CDN_BASE_URL ?? `${BASE_PAT
 export const SUPABASE_URL = process.env.NEXT_PUBLIC_SUPABASE_URL ?? "";
 export const SUPABASE_PUBLISHABLE_KEY = process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY ?? "";
 export const ACCOUNTS_ENABLED = SUPABASE_URL !== "" && SUPABASE_PUBLISHABLE_KEY !== "";
+
+/**
+ * Invitations to sign in (the header button and the streak nudge). Off until
+ * a sign-in method works for every player: set NEXT_PUBLIC_ACCOUNT_PROMPTS=on
+ * (the ACCOUNT_PROMPTS repo variable for GitHub Pages). Sign-in inside the
+ * profile and results dialogs is there whenever accounts are enabled.
+ */
+export const ACCOUNT_PROMPTS = ACCOUNTS_ENABLED && process.env.NEXT_PUBLIC_ACCOUNT_PROMPTS === "on";
