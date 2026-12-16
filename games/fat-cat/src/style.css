@@ -149,6 +149,11 @@
   font-size: 18px;
 }
 
+.guess-arrow svg {
+  width: 62%;
+  height: 62%;
+}
+
 .reveal {
   width: 100%;
   padding: 10px 14px 12px;

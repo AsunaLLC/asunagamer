@@ -1,5 +1,18 @@
 import { describe, expect, it } from "vitest";
-import { bounds, closestIndex, formatNumber, isValidPuzzle, judge, offBy, parseGuess, restoreState, shareBody, statusOf } from "./logic";
+import {
+  bounds,
+  closestIndex,
+  formatNumber,
+  isValidPuzzle,
+  judge,
+  LAST_TRY_SCORE,
+  offBy,
+  parseGuess,
+  restoreState,
+  resultOf,
+  shareBody,
+  statusOf,
+} from "./logic";
 
 const puzzle = { question: "How far is the Moon?", answer: 384_400, unit: "km", source: "NASA" };
 
@@ -58,6 +71,11 @@ describe("review", () => {
     expect(offBy(200_000, 384_400)).toBe("48% low");
     expect(offBy(1_000_000, 384_400)).toBe("2.6× high");
   });
+  it("keeps wild guesses short", () => {
+    expect(offBy(2_500, 100)).toBe("25× high");
+    expect(offBy(1e15, 384_400)).toBe("100×+ high");
+    expect(offBy(1, 384_400)).toBe("99% low");
+  });
   it("never rounds a guess into a closer colour band", () => {
     expect(judge(105.04, 100).mark).toBe("near");
     expect(offBy(105.04, 100)).toBe("5.1% high");
@@ -76,7 +94,7 @@ describe("status, share and restore", () => {
     const state = { guesses: [1_000_000, 300_000, 390_000] };
     expect(statusOf(state, puzzle, 6)).toBe("won");
     expect(statusOf({ guesses: [1] }, puzzle, 1)).toBe("lost");
-    expect(shareBody(state, puzzle)).toBe("⬛⬇️\n🟧⬆️\n🟪");
+    expect(shareBody(state, puzzle)).toBe("🐾⬛⬇️\n🐾🟧⬆️\n🐾🟪🥛");
   });
   it("drops junk from saved state", () => {
     expect(restoreState({ guesses: [5, "6", -1, NaN, 7] }, 6).guesses).toEqual([5, 7]);
@@ -84,6 +102,54 @@ describe("status, share and restore", () => {
   it("formats numbers for display", () => {
     expect(formatNumber(384_400)).toBe("384,400");
     expect(formatNumber(2.345)).toBe("2.35");
+  });
+});
+
+describe("scoring (attempts model)", () => {
+  const p100 = { ...puzzle, answer: 100 };
+  it("is still playing until a hit or the last paw", () => {
+    expect(resultOf({ guesses: [] }, p100, 6)).toBeNull();
+    expect(resultOf({ guesses: [200, 50] }, p100, 6)).toBeNull();
+  });
+  it("makes a first-try pounce Purrfect", () => {
+    expect(resultOf({ guesses: [104] }, p100, 6)).toEqual({
+      outcome: "won",
+      tries: 1,
+      shareBody: "🐾🟪🥛",
+      scoreLabel: "Purrfect pounce · 1/6",
+      score: 100,
+      perfect: true,
+    });
+  });
+  it("steps slower wins down evenly to 40 on the last paw", () => {
+    const scores = [1, 2, 3, 4, 5].map((misses) => {
+      const r = resultOf({ guesses: [...Array<number>(misses).fill(200), 100] }, p100, 6)!;
+      expect(r.outcome).toBe("won");
+      expect(r.perfect).toBe(false);
+      expect(r.scoreLabel).toBe(`Got the cream · ${misses + 1}/6`);
+      return r.score;
+    });
+    expect(scores).toEqual([88, 76, 64, 52, 40]);
+  });
+  it("counts exactly 5% off as a win and just past it as a loss", () => {
+    expect(resultOf({ guesses: [95] }, p100, 1)?.outcome).toBe("won");
+    const lost = resultOf({ guesses: [94.9] }, p100, 1)!;
+    expect(lost).toMatchObject({ outcome: "lost", tries: 1, perfect: false, scoreLabel: "No cream · 5.1% low" });
+    expect(lost.score).toBe(33);
+  });
+  it("gives a loss partial credit for the closest guess, always below the slowest win", () => {
+    const near = resultOf({ guesses: [300, 50, 80, 120, 90, 111] }, p100, 6)!;
+    expect(near).toMatchObject({ outcome: "lost", tries: 6, perfect: false, scoreLabel: "No cream · 10% low" });
+    expect(near.score).toBe(32);
+    expect(near.score).toBeLessThan(LAST_TRY_SCORE);
+    const wild = resultOf({ guesses: Array<number>(6).fill(1_000) }, p100, 6)!;
+    expect(wild).toMatchObject({ score: 0, scoreLabel: "No cream · 10× high" });
+  });
+  it("keeps the label short and the share card free of numbers", () => {
+    const r = resultOf({ guesses: [1_000_000, 200_000, 300_000, 350_000, 450_000, 420_000] }, puzzle, 6)!;
+    expect(r.scoreLabel.length).toBeLessThanOrEqual(80);
+    expect(r.shareBody).not.toMatch(/\d/);
+    expect(r.shareBody).toBe("🐾⬛⬇️\n🐾⬛⬆️\n🐾🟧⬆️\n🐾🟧⬆️\n🐾🟧⬇️\n🐾🟧⬇️");
   });
 });
 

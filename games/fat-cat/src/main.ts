@@ -4,7 +4,7 @@ import { connectToHost, type GameClient } from "@purrhaps/sdk/game";
 import { pickLine } from "@purrhaps/theme";
 import "@purrhaps/theme/tokens.css";
 import { INTRO } from "./demo";
-import { bounds, closestIndex, formatNumber, isValidPuzzle, offBy, parseGuess, type Puzzle, restoreState, shareBody, type State, statusOf } from "./logic";
+import { bounds, closestIndex, formatNumber, isValidPuzzle, offBy, parseGuess, type Puzzle, restoreState, resultOf, type State, statusOf } from "./logic";
 import "./style.css";
 import { guessRow, questionCard } from "./view";
 
@@ -54,10 +54,8 @@ function start(puzzle: Puzzle, puzzleNumber: number, maxTries: number, state: St
     client.saveState(state);
     client.reportGuess(state.guesses.length);
     render();
-    const status = statusOf(state, puzzle, maxTries);
-    if (status !== "playing") {
-      setTimeout(() => client.complete({ outcome: status, tries: state.guesses.length, shareBody: shareBody(state, puzzle) }), 900);
-    }
+    const result = resultOf(state, puzzle, maxTries);
+    if (result) setTimeout(() => client.complete(result), 900);
   }
 
   function flash(text: string) {
@@ -116,10 +114,8 @@ function start(puzzle: Puzzle, puzzleNumber: number, maxTries: number, state: St
   render();
   if (statusOf(state, puzzle, maxTries) === "playing") input.focus({ preventScroll: true });
 
-  const restored = statusOf(state, puzzle, maxTries);
-  if (restored !== "playing") {
-    client.complete({ outcome: restored, tries: state.guesses.length, shareBody: shareBody(state, puzzle) });
-  }
+  const restored = resultOf(state, puzzle, maxTries);
+  if (restored) client.complete(restored);
 }
 
 connectToHost<unknown, State>()

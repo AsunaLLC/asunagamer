@@ -39,7 +39,7 @@ export const INTRO: IntroOptions = {
     { caption: "Orange: within 25%. Getting warm, go a bit higher.", duration: 3200, render: scene([500, 300]) },
     { caption: "Purple: within 5%. Fat cat gets the cream.", duration: 3200, render: scene([500, 300, 325]) },
     {
-      caption: "Every guess costs a paw. Fewer paws used, better rank.",
+      caption: "Every guess costs a paw. Fewer paws, higher score. First try? Purrfect.",
       render(stage) {
         const lives = createLives(6);
         lives.update(3);

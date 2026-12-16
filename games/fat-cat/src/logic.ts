@@ -1,5 +1,6 @@
 /** Pure rules for Fat Cat. No DOM here, so it is easy to test. */
-import { SHARE_EMOJI } from "@purrhaps/theme";
+import type { CompleteResult } from "@purrhaps/sdk";
+import { PAW, SHARE_EMOJI } from "@purrhaps/theme";
 
 export type Mark = "hit" | "near" | "miss";
 export type Status = "playing" | "won" | "lost";
@@ -96,10 +97,15 @@ function roundUp(n: number, decimals: number): number {
 /** How far a guess was from the answer, for the review once the game is over: "3.2% low", "2.6× high". */
 export function offBy(guess: number, answer: number): string {
   if (guess === answer) return "Spot on";
-  if (guess >= answer * 2) return `${Math.round((guess / answer) * 10) / 10}× high`;
+  if (guess >= answer * 2) {
+    const ratio = guess / answer;
+    return `${ratio >= 100 ? "100×+" : ratio >= 10 ? `${Math.round(ratio)}×` : `${Math.round(ratio * 10) / 10}×`} high`;
+  }
   const pct = (Math.abs(guess - answer) * 100) / answer;
-  const shown = pct < 10 ? roundUp(pct, 1).toFixed(1) : String(roundUp(pct, 0));
-  return `${shown}% ${guess < answer ? "low" : "high"}`;
+  const low = guess < answer;
+  // A positive guess is never 100% low, so cap the rounding there.
+  const shown = pct < 10 ? roundUp(pct, 1).toFixed(1) : String(low ? Math.min(99, roundUp(pct, 0)) : roundUp(pct, 0));
+  return `${shown}% ${low ? "low" : "high"}`;
 }
 
 /** Index of the guess closest to the answer (relative error), earliest on ties, or -1 with no guesses. */
@@ -115,13 +121,43 @@ export function closestIndex(state: State, answer: number): number {
 
 const ARROWS: Record<Direction, string> = { higher: "⬆️", lower: "⬇️", exact: "🎯" };
 
+/** One paw per try spent, the colour band and arrow, and the cream on the winning pounce. No numbers. */
 export function shareBody(state: State, puzzle: Puzzle): string {
   return state.guesses
     .map((g) => {
       const { mark, direction } = judge(g, puzzle.answer);
-      return mark === "hit" ? SHARE_EMOJI.hit : `${SHARE_EMOJI[mark]}${ARROWS[direction]}`;
+      return `${PAW}${mark === "hit" ? `${SHARE_EMOJI.hit}🥛` : `${SHARE_EMOJI[mark]}${ARROWS[direction]}`}`;
     })
     .join("\n");
+}
+
+/** The lowest win scores this; a loss always scores below it. */
+export const LAST_TRY_SCORE = 40;
+/** A loss earns up to this much partial credit for how close the best guess got. */
+export const LOSS_SCORE_MAX = 35;
+
+/**
+ * Purrhaps "attempts" scoring. A first-try pounce is Purrfect (100). Each extra try steps the
+ * score down evenly to LAST_TRY_SCORE on the final paw. Out of paws is Knocked off, with partial
+ * credit for the closest guess (33 just outside 5%, 0 at double the answer or more).
+ * Returns null while the game is still being played.
+ */
+export function resultOf(state: State, puzzle: Puzzle, maxTries: number): Required<CompleteResult> | null {
+  const status = statusOf(state, puzzle, maxTries);
+  if (status === "playing") return null;
+  const { answer } = puzzle;
+  const tries = state.guesses.length;
+  const share = shareBody(state, puzzle);
+  if (status === "won") {
+    const perfect = tries === 1;
+    const score = perfect ? 100 : Math.round(LAST_TRY_SCORE + ((100 - LAST_TRY_SCORE) * (maxTries - tries)) / (maxTries - 1));
+    const scoreLabel = perfect ? `Purrfect pounce · 1/${maxTries}` : `Got the cream · ${tries}/${maxTries}`;
+    return { outcome: "won", tries, shareBody: share, scoreLabel, score, perfect };
+  }
+  const best = state.guesses[closestIndex(state, answer)]!;
+  const off = Math.abs(best - answer) / answer;
+  const score = Math.round(LOSS_SCORE_MAX * Math.max(0, 1 - off));
+  return { outcome: "lost", tries, shareBody: share, scoreLabel: `No cream · ${offBy(best, answer)}`, score, perfect: false };
 }
 
 export function restoreState(saved: unknown, maxTries: number): State {
