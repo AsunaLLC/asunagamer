@@ -17,8 +17,10 @@ import { Countdown } from "./Countdown";
 import { DayList } from "./DayList";
 import { Mascot, PawIcon } from "./Mascot";
 import { MewtexSays } from "./MewtexSays";
+import { HeaderAccount } from "./HeaderAccount";
 import { PlayerProfile } from "./PlayerProfile";
 import { SimulationBanner } from "./SimulationBanner";
+import { StreakNudge } from "./StreakNudge";
 import { PersonalHistory, StatsPanel, Yesterday } from "./StatsPanel";
 
 type Today =
@@ -134,7 +136,10 @@ export function Landing() {
           <span className="wordmark">{SITE_NAME}</span>
           {puzzleNumber !== null && <div className="muted">{formatPuzzleDate(puzzleNumber)}</div>}
         </div>
-        {player && <PlayerProfile profile={player.profile} results={player.history} refresh={refresh} />}
+        <div className="header-end">
+          <HeaderAccount />
+          {player && <PlayerProfile profile={player.profile} results={player.history} refresh={refresh} />}
+        </div>
       </header>
 
       <main className="landing" data-puzzle-number={puzzleNumber ?? undefined}>
@@ -195,6 +200,8 @@ export function Landing() {
             </>
           )}
         </section>
+
+        <StreakNudge streak={streak} />
 
         {player && (
           <>

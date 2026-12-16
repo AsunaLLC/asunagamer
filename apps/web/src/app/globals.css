@@ -1487,3 +1487,107 @@ a.day-row:focus-visible {
   margin: 12px 0 0;
   text-align: center;
 }
+
+/* ---------- Account prompts (behind NEXT_PUBLIC_ACCOUNT_PROMPTS) ---------- */
+
+.header-end {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-width: 0;
+}
+
+.header-account {
+  flex: none;
+  min-height: 36px;
+  padding: 0 14px;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  border: var(--pp-outline);
+  border-radius: 999px;
+  background: var(--pp-purple);
+  color: #fff;
+  box-shadow: var(--pp-shadow-sm);
+  font: inherit;
+  font-size: 14px;
+  font-weight: 800;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.header-account:hover {
+  background: var(--pp-purple-dark);
+}
+
+.header-account:active {
+  transform: translate(2px, 2px);
+  box-shadow: none;
+}
+
+.header-account.synced {
+  background: var(--surface);
+  color: var(--text);
+  box-shadow: none;
+}
+
+.header-account.synced:hover {
+  background: #fff;
+}
+
+.header-account:focus-visible {
+  outline: 3px solid var(--pp-pink);
+  outline-offset: 3px;
+}
+
+.streak-nudge {
+  display: flex;
+  gap: 14px;
+  align-items: flex-start;
+  padding: 16px;
+  border: var(--pp-outline);
+  border-radius: var(--pp-radius);
+  background: var(--pp-tangerine);
+  box-shadow: var(--pp-shadow-sm);
+}
+
+.streak-nudge-cat {
+  flex: none;
+  width: 56px;
+  height: 56px;
+}
+
+.streak-nudge-copy {
+  min-width: 0;
+}
+
+.streak-nudge h2 {
+  margin: 0 0 6px;
+  font-size: 18px;
+  font-weight: 900;
+  line-height: 1.25;
+}
+
+.streak-nudge p {
+  margin: 0 0 12px;
+  line-height: 1.45;
+}
+
+.streak-nudge-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 16px;
+}
+
+.streak-nudge-actions .text-button {
+  color: var(--text);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+.streak-nudge-actions .primary-button {
+  min-width: 0;
+  padding: 0 20px;
+  white-space: nowrap;
+}

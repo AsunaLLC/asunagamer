@@ -10,6 +10,7 @@ import { currentPuzzleNumber } from "@/lib/day";
 import { formatPuzzleDate } from "@/lib/format";
 import { dayComplete, nextSlot, playHref, readDayProgress, type SlotProgress } from "@/lib/progress";
 import { RESULTS_CHANGED } from "@/lib/sync";
+import { HeaderAccount } from "./HeaderAccount";
 import { PawIcon } from "./Mascot";
 import { MewtexSays } from "./MewtexSays";
 import { SimulationBanner } from "./SimulationBanner";
@@ -177,9 +178,12 @@ export function GameBrowser() {
         <Link href="/" className="wordmark home-link">
           {SITE_NAME}
         </Link>
-        <Link href="/" className="header-back-link">
-          ← Today
-        </Link>
+        <div className="header-end">
+          <HeaderAccount />
+          <Link href="/" className="header-back-link">
+            ← Today
+          </Link>
+        </div>
       </header>
 
       <main className="browser" data-today-puzzle={todayNumber ?? undefined}>

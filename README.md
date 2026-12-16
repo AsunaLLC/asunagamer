@@ -225,6 +225,12 @@ The schema is in `supabase/migrations/`; the merge rules are `planSync` in
    For GitHub Pages, add repository variables `SUPABASE_URL` and
    `SUPABASE_PUBLISHABLE_KEY`. Both values are public by design; never put the
    secret (service role) key in the site.
+7. **Invite players to sign in** once a method works for everyone (step 5, or
+   Google): set the repository variable `ACCOUNT_PROMPTS` to `on` (locally,
+   `NEXT_PUBLIC_ACCOUNT_PROMPTS=on`). That shows a Sign in button in the
+   header and, for guests with a streak of 2+ days, a "save my streak" card
+   that "Not now" hides for a week on that device. Without it, sign-in is
+   still in the profile and results dialogs.
 
 ## Adding a game
 
