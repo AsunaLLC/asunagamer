@@ -20,7 +20,9 @@ export function publicShareBody(body: string): string {
   const prints = /^[🟪⬛]+\n🧶 (?:Every paw print lit\. Mewtex is filing a bug report\.|Banked it past Mewtex\. 🐾|Mewtex keeps the yarn\. 😼)$/u;
   const cuts = /^🐾 (?:Five deep cuts\. Purrfect dig\.|\d+ deep cuts?, \d+ paws? wasted)\n[🟪🟧⬜⬛]+$/u;
   const graphs = /^📈(?: [A-E][🟪⬛⬜]+){5}\n(?:🐾+ Curiosity didn't kill this cat\.|😿 Curiosity killed the cat\.)$/u;
-  return [grid, experiments, summary, course, rounds, planets, movies, prints, cuts, graphs].some((pattern) => pattern.test(body)) ? body : "";
+  const stickers = /^[🐾🟧]+\nPounces (?:[⬛🟪]+|none)(?: 😿)?$/u;
+  return [grid, experiments, summary, course, rounds, planets, movies, prints, cuts, graphs, stickers]
+    .some((pattern) => pattern.test(body)) ? body : "";
 }
 
 export function shareResult(title: string, result: PuzzleResult, profile?: Player): Promise<ShareOutcome> {
