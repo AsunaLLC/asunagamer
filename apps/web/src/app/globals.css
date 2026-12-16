@@ -59,8 +59,119 @@ a {
   animation: bob 3.2s ease-in-out infinite;
 }
 
-.mascot-dialog {
-  width: 96px;
+/* Mewtex with a speech bubble */
+
+.mewtex-says {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 14px;
+  text-align: left;
+}
+
+.mewtex-says-cat {
+  flex: none;
+  width: 84px;
+}
+
+.mewtex-says-lg {
+  margin-bottom: 10px;
+}
+
+.mewtex-says-lg .mewtex-says-cat {
+  width: clamp(96px, 26vw, 128px);
+  animation: bob 3.2s ease-in-out infinite;
+}
+
+.bubble {
+  position: relative;
+  margin: 0;
+  max-width: 260px;
+  padding: 10px 14px;
+  background: #fff;
+  border: var(--pp-outline);
+  border-radius: var(--pp-radius);
+  box-shadow: var(--pp-shadow-sm);
+  font-size: 15px;
+  font-weight: 700;
+  line-height: 1.35;
+}
+
+/* Tail pointing left, at Mewtex */
+.mewtex-says .bubble::before,
+.mewtex-says .bubble::after {
+  content: "";
+  position: absolute;
+  top: 50%;
+  border-style: solid;
+  transform: translateY(-50%);
+}
+
+.mewtex-says .bubble::before {
+  left: -14px;
+  border-width: 9px 14px 9px 0;
+  border-color: transparent var(--pp-ink) transparent transparent;
+}
+
+.mewtex-says .bubble::after {
+  left: -9px;
+  border-width: 6px 10px 6px 0;
+  border-color: transparent #fff transparent transparent;
+}
+
+/* Mewtex watching from the game page's top bar */
+
+.watcher {
+  position: relative;
+  display: flex;
+  align-items: center;
+}
+
+.watcher-cat {
+  width: 44px;
+}
+
+.watcher-bubble {
+  position: absolute;
+  top: calc(100% + 8px);
+  right: -4px;
+  z-index: 5;
+  width: max-content;
+  max-width: min(240px, 70vw);
+  font-size: 14px;
+  pointer-events: none;
+  opacity: 0;
+  transform: translateY(-6px);
+  transition:
+    opacity 0.2s,
+    transform 0.2s;
+}
+
+.watcher-bubble.visible {
+  opacity: 1;
+  transform: none;
+}
+
+/* Tail pointing up, at the cat */
+.watcher-bubble::before,
+.watcher-bubble::after {
+  content: "";
+  position: absolute;
+  right: 16px;
+  border-style: solid;
+}
+
+.watcher-bubble::before {
+  top: -13px;
+  border-width: 0 9px 13px;
+  border-color: transparent transparent var(--pp-ink);
+}
+
+.watcher-bubble::after {
+  top: -8px;
+  right: 19px;
+  border-width: 0 6px 9px;
+  border-color: transparent transparent #fff;
 }
 
 @keyframes bob {

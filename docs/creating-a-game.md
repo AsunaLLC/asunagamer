@@ -51,11 +51,17 @@ Every game is cat-themed. Depend on `@purrhaps/theme` and:
   `--pp-near` (tangerine) and `--pp-miss` (lilac), and the share grid uses
   `SHARE_EMOJI` (🟪 🟧 ⬛) when that fits the game.
 - **Lives.** Show tries as paw lives (`PAW_SVG`), spent ones faded.
-- **Voice.** Frame the mechanics as a cat would: guesses are pounces, tries are
-  lives, a loss is "knocked it off the table". For the end-of-game message use
-  `pickLine("won" | "lost", puzzleNumber)`, never a random pick.
-- **Mascot.** `mascotSvg(mood)` is available if the game wants the cat on
-  screen. The host already shows it on the landing page and results dialog.
+- **Voice.** Mewtex (the mascot, a cat-shaped computer) wrote the game and is
+  talking to the player: smug while they struggle, a sore loser when they win.
+  Frame mechanics in cat terms (guesses are pounces, tries are lives). For the
+  end-of-game message use `pickLine("won" | "lost", puzzleNumber)`, never a
+  random pick. Other line kinds (`dare`, `watch`, `lowLives`, `lastLife`, …)
+  are in `packages/theme/src/voice.ts`.
+- **Mascot.** `mascotSvg(mood)` draws Mewtex (`smug`, `won` = grumpy,
+  `lost` = gloating, `napping` = compiling, `error`) if the game wants it on
+  screen. The host already shows Mewtex on the landing page, watching from the
+  game page's top bar (it reacts to `reportGuess`, so call it after every
+  guess), and in the results dialog.
 - Puzzles don't have to be about cats. Never use existing cat characters from
   other brands.
 

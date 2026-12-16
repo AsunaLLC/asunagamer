@@ -17,6 +17,7 @@ interface Props {
   /** Read once when the game connects; the game owns its state afterwards. */
   savedState: unknown;
   onState(state: unknown): void;
+  onGuess?(tries: number): void;
   onComplete(result: CompleteResult): void;
   onError(message: string): void;
 }
@@ -43,6 +44,7 @@ export function GameFrame({ ref, src, ...props }: Props) {
       {
         onReady: () => frame.focus(),
         onState: (s) => latest.current.onState(s),
+        onGuess: (t) => latest.current.onGuess?.(t),
         onComplete: (r) => latest.current.onComplete(r),
         onError: (m) => latest.current.onError(m),
       },

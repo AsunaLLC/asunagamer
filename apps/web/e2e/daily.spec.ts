@@ -19,7 +19,7 @@ test("landing → play → solve → landing shows the result", async ({ page, r
   await page.goto("/");
   const today = page.getByRole("region", { name: "Pounce" });
   await expect(today).toBeVisible();
-  await expect(page.getByText(/Today's daily game · #\d+/)).toBeVisible();
+  await expect(page.getByText(/Today's game by Mewtex · #\d+/)).toBeVisible();
   await expect(today).toContainText("Pounce on the hidden five-letter word. Six lives.");
 
   const { answer } = await todaysAnswer(page, request);
@@ -29,6 +29,8 @@ test("landing → play → solve → landing shows the result", async ({ page, r
   await expect(page).toHaveURL(/\/play\/$/);
   const game = page.frameLocator('iframe[title="Daily puzzle"]');
   await typeWord(game, miss);
+  // Mewtex watches from the top bar and reacts to the guess.
+  await expect(page.locator(".watcher-bubble.visible")).not.toBeEmpty();
 
   // Half-way through: the landing page offers to continue.
   await page.getByRole("link", { name: "Purrhaps" }).click();
@@ -42,13 +44,13 @@ test("landing → play → solve → landing shows the result", async ({ page, r
 
   await page.goto("/");
   const solved = page.getByRole("region", { name: "Pounce" });
-  await expect(solved).toContainText(/\. 2\/6/);
+  await expect(solved).toContainText("Solved in 2/6");
   await expect(solved.getByRole("button", { name: "Share" })).toBeVisible();
   await expect(solved).toContainText("Next pounce in");
 
   // The result survives a reload, and View board reopens the finished game.
   await page.reload();
-  await expect(page.getByRole("region", { name: "Pounce" })).toContainText(/\. 2\/6/);
+  await expect(page.getByRole("region", { name: "Pounce" })).toContainText("Solved in 2/6");
   await page.getByRole("link", { name: "View board" }).click();
   await expect(page.getByRole("dialog").filter({ hasText: "2/6" })).toBeVisible();
   await expect(page.frameLocator('iframe[title="Daily puzzle"]').locator(".tile.hit")).toHaveCount(
