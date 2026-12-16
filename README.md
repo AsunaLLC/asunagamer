@@ -34,6 +34,12 @@ node scripts/serve-static.mjs apps/web/out --port 3000 --base /asunagamer
 
 Play an earlier puzzle with `?n=<puzzle number>`.
 
+Open `/play/` to playtest Runout, Time Warp and Price Check without changing
+the daily schedule or streak. Use the game and puzzle number menus to switch,
+or link directly, e.g. `/play/?game=runout&n=1`. Each game saves one run per
+version and puzzle on this device. A new local date unlocks the same seeded
+challenge for everyone. The playtest catalog is `cdn/play/{n}.json`.
+
 ## Checks
 
 ```sh

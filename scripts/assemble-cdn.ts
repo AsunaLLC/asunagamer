@@ -4,6 +4,7 @@
  *   apps/web/public/cdn/
  *     games/{id}/{version}/index.html     ← games/<pkg>/dist
  *     daily/{n}/manifest.json             ← one per puzzle number
+ *     play/{n}.json                       ← optional playtest manifests
  *
  * Next.js copies public/ into the static export, so GitHub Pages serves the
  * shell and the CDN tree from one site. The layout is the same one a real CDN
@@ -21,6 +22,7 @@
 import { cpSync, existsSync, mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
+import { seededShuffle } from "../packages/play/src/shuffle";
 import {
   dateForPuzzleNumber,
   type DailyManifest,
@@ -54,24 +56,6 @@ function readGames(): Map<string, GameMeta> {
     games.set(meta.id, { dir, id: meta.id, version: pkg.version, title: meta.title, rules: meta.rules, maxTries: meta.maxTries });
   }
   return games;
-}
-
-/** Deterministic shuffle (mulberry32 + Fisher–Yates) so the schedule is stable. */
-function seededShuffle<T>(items: T[], seed: number): T[] {
-  let a = seed >>> 0;
-  const rand = () => {
-    a = (a + 0x6d2b79f5) >>> 0;
-    let t = a;
-    t = Math.imul(t ^ (t >>> 15), t | 1);
-    t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
-    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
-  };
-  const out = [...items];
-  for (let i = out.length - 1; i > 0; i--) {
-    const j = Math.floor(rand() * (i + 1));
-    [out[i], out[j]] = [out[j]!, out[i]!];
-  }
-  return out;
 }
 
 function wordHuntSchedule(): (n: number) => { answer: string } {
@@ -113,6 +97,12 @@ function main() {
   const wordHunt = games.get("word-hunt");
   if (!wordHunt) throw new Error("word-hunt game not found");
   const puzzleFor = wordHuntSchedule();
+  const previews = ["runout", "time-warp", "price-check"].map((id) => {
+    const game = games.get(id);
+    if (!game) throw new Error(`Missing playtest game: ${id}`);
+    return game;
+  });
+  mkdirSync(join(outDir, "play"), { recursive: true });
 
   for (let n = 1; n <= through; n++) {
     const manifest: DailyManifest = {
@@ -129,6 +119,14 @@ function main() {
     const file = join(outDir, manifestPath(n));
     mkdirSync(dirname(file), { recursive: true });
     writeFileSync(file, JSON.stringify(manifest, null, 2) + "\n");
+
+    const catalog = previews.map(({ id, version, title, rules, maxTries }) =>
+      parseManifest({
+        schemaVersion: 1, puzzleNumber: n, date: dateForPuzzleNumber(n),
+        game: { id, version }, title, rules, maxTries, puzzle: { seed: n },
+      }),
+    );
+    writeFileSync(join(outDir, "play", `${n}.json`), JSON.stringify(catalog) + "\n");
   }
 
   console.log(`Assembled ${games.size} game(s) and puzzles #1–#${through} into ${outDir}`);

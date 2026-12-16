@@ -1,0 +1,15 @@
+{
+  "name": "@dg/game-runout",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "dailyGuesser": {
+    "id": "runout",
+    "title": "Runout",
+    "rules": "Tap or drag to aim the white ball. Fine-tune with the arrows. The dashed guide shows the object ball’s path. Hit the lowest number first and pocket it without scratching. Early balls and scratches are re-spotted. Clear 7, 8, 9 in nine shots or fewer. One ball scores per shot. Three shots is perfect, with no tiebreaker.",
+    "maxTries": 9
+  },
+  "scripts": { "build": "vite build", "typecheck": "tsc -p .", "test": "vitest run" },
+  "dependencies": { "@dg/play": "workspace:*" },
+  "devDependencies": { "typescript": "^5.9.3", "vite": "^8.4.4", "vitest": "^5.1.2" }
+}

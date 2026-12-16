@@ -1,0 +1,25 @@
+{
+  "name": "@dg/play",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "exports": {
+    ".": "./src/game.ts",
+    "./shuffle": "./src/shuffle.ts",
+    "./motion": "./src/motion.ts",
+    "./aim": "./src/aim.ts",
+    "./order": "./src/order.ts",
+    "./pairs": "./src/pairs.ts",
+    "./style.css": "./src/style.css",
+    "./vite": "./vite.config.ts"
+  },
+  "scripts": {
+    "typecheck": "tsc -p ."
+  },
+  "dependencies": { "@dg/sdk": "workspace:*" },
+  "devDependencies": {
+    "typescript": "^5.9.3",
+    "vite": "^8.4.4",
+    "vite-plugin-singlefile": "^2.3.4"
+  }
+}

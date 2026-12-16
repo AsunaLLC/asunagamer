@@ -12,9 +12,13 @@ function browserStore(): KeyValueStore {
   }
 }
 
-let instance: ResultStore | null = null;
+const stores = new Map<string, ResultStore>();
 
-export function getResultStore(): ResultStore {
-  instance ??= new ResultStore(browserStore());
-  return instance;
+export function getResultStore(namespace = "dg:v1"): ResultStore {
+  let store = stores.get(namespace);
+  if (!store) {
+    store = new ResultStore(browserStore(), namespace);
+    stores.set(namespace, store);
+  }
+  return store;
 }
