@@ -1,7 +1,7 @@
 import { createLives, el, introButton, onTap, showIntro } from "@purrhaps/game-kit";
 import "@purrhaps/game-kit/kit.css";
 import { connectToHost, type GameClient } from "@purrhaps/sdk/game";
-import { pickLine } from "@purrhaps/theme";
+import { PAW_SVG, pickLine } from "@purrhaps/theme";
 import "@purrhaps/theme/tokens.css";
 import { INTRO } from "./demo";
 import {
@@ -25,7 +25,7 @@ import {
   type Tile,
 } from "./logic";
 import "./style.css";
-import { evidenceBox, tileName, tileNode, tileSvg } from "./view";
+import { evidenceBox, icon, iconLabel, MARK_SVG, tileName, tileNode, tileSvg } from "./view";
 
 const app = document.getElementById("app")!;
 
@@ -56,8 +56,8 @@ function start(puzzle: Puzzle, puzzleNumber: number, maxTries: number, state: St
 
   const tabs = el("div", "tabs");
   tabs.setAttribute("role", "tablist");
-  const testTab = tabs.appendChild(onTap("🔬 Test a tile", "tab", () => setMode("test")));
-  const sortTab = tabs.appendChild(onTap("🗂 Sort", "tab", () => setMode("sort")));
+  const testTab = tabs.appendChild(onTap("Test a tile", "tab", () => setMode("test")));
+  const sortTab = tabs.appendChild(onTap("Sort", "tab", () => setMode("sort")));
   for (const t of [testTab, sortTab]) t.setAttribute("role", "tab");
 
   // Test panel: a tile builder.
@@ -101,8 +101,10 @@ function start(puzzle: Puzzle, puzzleNumber: number, maxTries: number, state: St
     const cell = mysteryGrid.appendChild(el("div", "mystery-cell"));
     cell.appendChild(tileNode(tile));
     const pair = cell.appendChild(el("div", "verdicts"));
-    const yes = pair.appendChild(onTap("✓", "verdict yes", () => decide(i, true)));
-    const no = pair.appendChild(onTap("✗", "verdict no", () => decide(i, false)));
+    const yes = pair.appendChild(onTap("", "verdict yes", () => decide(i, true)));
+    const no = pair.appendChild(onTap("", "verdict no", () => decide(i, false)));
+    yes.appendChild(icon(MARK_SVG.yes));
+    no.appendChild(icon(MARK_SVG.no));
     yes.setAttribute("aria-label", `${tileName(tile)} follows`);
     no.setAttribute("aria-label", `${tileName(tile)} breaks`);
     const mark = cell.appendChild(el("span", "mark"));
@@ -115,7 +117,7 @@ function start(puzzle: Puzzle, puzzleNumber: number, maxTries: number, state: St
   // Results: the rule, revealed once the puzzle is over (and on every reopen after that).
   const reveal = el("section", "reveal");
   reveal.setAttribute("aria-label", "The rule");
-  reveal.appendChild(el("h2", "section-title", "🐾 Mewtex's secret rule"));
+  reveal.appendChild(iconLabel("h2", "section-title", PAW_SVG, "Mewtex's secret rule"));
   const revealRule = reveal.appendChild(el("p", "reveal-rule"));
   const revealNote = reveal.appendChild(el("p", "reveal-note"));
   revealRule.setAttribute("aria-live", "polite");
@@ -197,7 +199,9 @@ function start(puzzle: Puzzle, puzzleNumber: number, maxTries: number, state: St
       cell.classList.toggle("right", over && said === truth);
       cell.classList.toggle("wrong", missed);
       mark.hidden = !over;
-      mark.textContent = said === null ? "Not sorted" : said === truth ? "🐾 Right" : `You said ${said ? "✓" : "✗"}`;
+      if (said === null) mark.replaceChildren("Not sorted");
+      else if (said === truth) mark.replaceChildren(icon(PAW_SVG), "Right");
+      else mark.replaceChildren("Missed", el("span", "sr-only", ` (you said ${said ? "follows" : "breaks"})`));
     });
     mysteryTitle.hidden = !over;
     sortButton.disabled = over || verdicts.some((v) => v === null);
@@ -218,7 +222,7 @@ function start(puzzle: Puzzle, puzzleNumber: number, maxTries: number, state: St
     if (status === "won") message.textContent = pickLine("won", puzzleNumber);
     else if (status === "lost") message.textContent = pickLine("lost", puzzleNumber);
     else if (last?.kind === "test") {
-      message.textContent = `${tileName(last.tile)}: ${matches(puzzle.rule, last.tile) ? "follows ✓" : "breaks ✗"}`;
+      message.textContent = `${tileName(last.tile)}: ${matches(puzzle.rule, last.tile) ? "follows the rule" : "breaks the rule"}`;
     } else if (last?.kind === "sort") {
       message.textContent = `${correctCount(puzzle, last.verdicts)} of ${MYSTERY_COUNT} right. Not quite.`;
     } else message.textContent = "What's the rule? Test a tile to find out.";

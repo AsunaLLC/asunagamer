@@ -51,10 +51,34 @@ export function tileNode(t: Tile, className = "tile"): HTMLElement {
   return node;
 }
 
+/** Check and cross marks, drawn as SVG so they look the same on every device. */
+export const MARK_SVG = {
+  yes: `<svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M5 12.5l4.5 4.5L19 7.5" fill="none" stroke="currentColor" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round"/></svg>`,
+  no: `<svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M6.5 6.5l11 11M17.5 6.5l-11 11" fill="none" stroke="currentColor" stroke-width="3.4" stroke-linecap="round"/></svg>`,
+} as const;
+
+/** An inline icon sized to the surrounding text. `svg` must be one of our own constants. */
+export function icon(svg: string): HTMLElement {
+  const node = el("span", "icon");
+  node.innerHTML = svg;
+  return node;
+}
+
+/** An element holding an icon followed by a label. */
+export function iconLabel<K extends keyof HTMLElementTagNameMap>(tag: K, className: string, svg: string, text: string) {
+  const node = el(tag, className);
+  node.append(icon(svg), text);
+  return node;
+}
+
 /** A labelled box of example tiles: "Follows" or "Breaks". */
 export function evidenceBox(kind: "follows" | "breaks", examples: Tile[], tested: Tile[]): HTMLElement {
   const box = el("section", `evidence ${kind}`);
-  box.appendChild(el("h2", "evidence-title", kind === "follows" ? "✓ Follows the rule" : "✗ Breaks the rule"));
+  box.appendChild(
+    kind === "follows"
+      ? iconLabel("h2", "evidence-title", MARK_SVG.yes, "Follows the rule")
+      : iconLabel("h2", "evidence-title", MARK_SVG.no, "Breaks the rule"),
+  );
   const tiles = box.appendChild(el("div", "evidence-tiles"));
   for (const t of examples) tiles.appendChild(tileNode(t));
   for (const t of tested) tiles.appendChild(tileNode(t, "tile tested"));

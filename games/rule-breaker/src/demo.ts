@@ -1,7 +1,7 @@
 /** The how-to-play walkthrough, drawn with the game's own pieces. */
 import { createLives, el, type IntroOptions } from "@purrhaps/game-kit";
 import type { Tile } from "./logic";
-import { evidenceBox, tileNode } from "./view";
+import { evidenceBox, icon, MARK_SVG, tileNode } from "./view";
 
 // Demo rule, not today's: "it's a circle".
 const t = (count: 1 | 2 | 3, color: Tile["color"], fill: Tile["fill"], shape: Tile["shape"]): Tile => ({ count, color, fill, shape });
@@ -45,11 +45,12 @@ export const INTRO: IntroOptions = {
       render(stage) {
         const wrap = stage.appendChild(el("div", "demo-sort"));
         const tiles = [t(3, "purple", "solid", "circle"), t(1, "tangerine", "hollow", "square"), t(2, "pink", "solid", "circle")];
-        const verdicts = ["✓", "✗", "✓"];
+        const verdicts = [true, false, true];
         tiles.forEach((tile, i) => {
           const cell = wrap.appendChild(el("div", "demo-sort-cell"));
           cell.appendChild(tileNode(tile));
-          cell.appendChild(el("b", `demo-verdict ${verdicts[i] === "✓" ? "yes" : "no"} kit-pop`, verdicts[i]));
+          const verdict = cell.appendChild(el("b", `demo-verdict ${verdicts[i] ? "yes" : "no"} kit-pop`));
+          verdict.appendChild(icon(verdicts[i] ? MARK_SVG.yes : MARK_SVG.no));
         });
         stage.appendChild(el("p", "demo-note", "3 of 3 right!"));
       },
