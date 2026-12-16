@@ -243,12 +243,13 @@
       "aka": [
         "Split"
       ],
-      "concept": "Corner one hidden film out of sixteen with as few yes-or-no scans as possible.",
+      "concept": "Corner one hidden film out of sixteen with yes-or-no scans; each kind of fact (year, runtime, Oscars, look, language, director) can be scanned once, scored against a minimax par.",
       "mechanic": "deduction",
-      "status": "building",
+      "status": "testing",
       "verdictDate": null,
       "feedback": null,
-      "lessons": []
+      "lessons": [],
+      "notes": "Closest existing game: Guess Who? / Twenty Questions (yes/no elimination is the genre). Ours: 16 real films with Wikidata facts (CC0), fixed factual scans with a live split preview, one scan per kind of fact so planning matters, par from a minimax solver. Exact bot sims on the first board (6 scans): random wins 4.4%, blind bisection 25%, tapping down/up the list 0%, careful-but-unplanned 21% Purrfect / 52% Great / 28% Cleared, solver 100% at par 4."
     },
     {
       "id": "scratch-off",

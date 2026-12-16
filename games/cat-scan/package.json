@@ -1,0 +1,31 @@
+{
+  "name": "@purrhaps/game-cat-scan",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "purrhaps": {
+    "id": "cat-scan",
+    "title": "Cat Scan",
+    "tagline": "Mewtex hid one of sixteen films. Corner it with yes-or-no scans, one per kind of fact.",
+    "rules": "Mewtex has hidden one of the 16 films on the board. Tap a scan, such as \"Before 1990\", to preview how it splits the board, then run it: Mewtex answers for the hidden film and every film with the other answer is scratched out. Scans come in kinds (Year, Runtime, Oscars, Look, Language, Director) and each kind works once, so plan ahead: if the films left can't be told apart by the kinds you have left, the hidden film slips away. Corner it (one film left) to win. Par is the fewest scans that always work, whichever film is hidden; match it for a Purrfect. You have six scans. Facts come from Wikidata.",
+    "maxTries": 6
+  },
+  "scripts": {
+    "build": "vite build",
+    "typecheck": "tsc -p . && tsc -p scripts",
+    "test": "vitest run",
+    "fetch-wikidata": "tsx scripts/fetch-wikidata.ts",
+    "make-puzzle": "tsx scripts/make-puzzle.ts"
+  },
+  "dependencies": {
+    "@purrhaps/game-kit": "workspace:*",
+    "@purrhaps/sdk": "workspace:*",
+    "@purrhaps/theme": "workspace:*"
+  },
+  "devDependencies": {
+    "typescript": "^5.9.3",
+    "vite": "^8.4.4",
+    "vite-plugin-singlefile": "^2.3.4",
+    "vitest": "^5.1.2"
+  }
+}
