@@ -6,12 +6,14 @@ None of them is the queued daily, and their shelves and sets of things never
 repeat the queue's (`contentKeys` and `findRepeats`), so any of them could be
 promoted to a real day. `src/playtest.test.ts` checks that every level passes
 `parsePuzzle`, that colour twins also differ in finish (spots or stripes), and
-that every level passes the skill's difficulty gates.
+that every level passes the skill's difficulty gates. All three were
+rendered through the host at 320×560 and 390×780 (study, floor, check and
+review screens): no overflow, no overlap, every target at least 44 px.
 
 | Level | Things | Look | Decoys | Feel |
 | --- | --- | --- | --- | --- |
 | Tidy shelf | 6 | 15 s | 5: 2 colour twins (vase, sock), 3 strangers | Approachable: few things, but plenty of floor clutter |
-| Odd socks | 8 | 15 s | 4: 2 colour twins (sock, apple), 2 strangers | Typical: the daily size |
+| Odd socks | 7 | 15 s | 4: 2 colour twins (sock, apple), 2 strangers | Typical: one thing short of the daily shelf, two odd socks to tell apart |
 | Packed shelf | 9 | 20 s | 3: all colour twins (mug, fish, vase) | Hard: a full shelf, and every decoy is a near miss |
 
 ## Bot simulations
