@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { DEMO_SHOT, DEMO_TABLE } from "./demo";
 import { contentKeys, layoutOf, parsePuzzle, qualityProblems } from "./content";
-import { bounce as bounceOn, initial as initialOn, scoreOf as scoreOfN, WIN_AT } from "./logic";
+import { bounce as bounceOn, FRICTION, initial as initialOn, scoreOf as scoreOfN, WIN_AT } from "./logic";
 import type { Shot } from "@purrhaps/play/motion";
 
 const PUZZLE = parsePuzzle({
@@ -26,6 +26,13 @@ describe("the payload", () => {
     expect(() => parsePuzzle({ ...PUZZLE, prints: [PUZZLE.prints[0], { x: 50, y: 60 }, ...PUZZLE.prints.slice(2)] })).toThrow(/overlaps/);
     expect(() => parsePuzzle({ ...PUZZLE, start: { x: 150, y: 479 } })).toThrow(/inside/);
     expect(() => parsePuzzle({ seed: 7 })).toThrow();
+  });
+
+  it("accepts optional thick felt within bounds and keeps the standard felt when omitted", () => {
+    expect(parsePuzzle({ ...PUZZLE, friction: 260 }).friction).toBe(260);
+    expect(PUZZLE).not.toHaveProperty("friction");
+    for (const friction of [100, 401, 260.5, "260"]) expect(() => parsePuzzle({ ...PUZZLE, friction })).toThrow(/friction/);
+    expect(contentKeys(parsePuzzle({ ...PUZZLE, friction: 260 })).answer).not.toBe(contentKeys(PUZZLE).answer);
   });
 
   // An exhaustive shot search: well under a second alone, but CI runs every package's tests at once.
@@ -55,6 +62,18 @@ it("can clear every paw print, so a full clear is the perfect score", () => {
   const ball = initial();
   bounce(ball, { angle: -Math.PI / 2 - 57 * Math.PI / 720, power: 100 });
   expect(ball.hits.size).toBe(BOARD.prints.length);
+});
+
+it("rolls the yarn shorter on thicker felt, and the same as before on standard felt", () => {
+  const shot = { angle: degrees(-67), power: 100 };
+  const standard = initial();
+  bounce(standard, shot);
+  const same = initialOn({ ...BOARD, friction: FRICTION });
+  bounceOn(same, shot, undefined, { ...BOARD, friction: FRICTION });
+  expect(same.path).toEqual(standard.path);
+  const thick = initialOn({ ...BOARD, friction: 260 });
+  bounceOn(thick, shot, undefined, { ...BOARD, friction: 260 });
+  expect(thick.path.length).toBeLessThan(standard.path.length * .6);
 });
 
 it("records the path from the launch spot to where the ball stops, inside the table", () => {

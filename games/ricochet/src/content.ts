@@ -1,16 +1,24 @@
 /**
- * Ricochet's daily payload: where the yarn ball starts and the twelve paw
- * prints on the standard 300×480 table. DOM-free: `pnpm assemble` and the
- * mewtex-daily skill import it too.
+ * Ricochet's daily payload: where the yarn ball starts, the twelve paw
+ * prints on the standard 300×480 table and, optionally, how thick the felt
+ * is. DOM-free: `pnpm assemble` and the mewtex-daily skill import it too.
  */
 import type { ContentKeys } from "@purrhaps/core";
 import { distance, type Point } from "@purrhaps/play/motion";
-import { bounce, initial, type Layout, WIN_AT } from "./logic";
+import { bounce, FRICTION, initial, type Layout, WIN_AT } from "./logic";
 
 export interface Puzzle {
   start: Point;
   prints: Point[];
+  /**
+   * Felt drag in px/s², FRICTION (132) when omitted. Thicker felt (up to
+   * MAX_FRICTION) means shorter rolls, so full-power spraying stops working
+   * and the route has to be planned.
+   */
+  friction?: number;
 }
+
+export const MAX_FRICTION = 400;
 
 export const WIDTH = 300;
 export const HEIGHT = 480;
@@ -44,12 +52,18 @@ export function parsePuzzle(raw: unknown): Puzzle {
       if (distance(p, q) < 44) throw new Error(`print ${i + 1} overlaps another print (keep them 44px apart)`);
     }
   }
-  return { start, prints };
+  if (raw.friction === undefined) return { start, prints };
+  const { friction } = raw;
+  if (!Number.isInteger(friction) || (friction as number) < FRICTION || (friction as number) > MAX_FRICTION) {
+    throw new Error(`friction must be a whole number from ${FRICTION} to ${MAX_FRICTION}`);
+  }
+  return { start, prints, friction: friction as number };
 }
 
 export function contentKeys(p: Puzzle): ContentKeys {
   const at = (q: Point) => `${q.x},${q.y}`;
-  return { answer: `start ${at(p.start)}: ${p.prints.map(at).join(" ")}`, options: p.prints.map(at) };
+  const felt = p.friction === undefined ? "" : ` felt ${p.friction}`;
+  return { answer: `start ${at(p.start)}: ${p.prints.map(at).join(" ")}${felt}`, options: p.prints.map(at) };
 }
 
 /** Share of random shots that win, from the last `qualityProblems` sweep. Reported, not gated. */
@@ -77,12 +91,26 @@ export function difficulty(p: Puzzle): Difficulty {
   return { randomWinRate: wins / shots, best };
 }
 
+/** The first full clear found, searching the hardest-hitting shots first, or null. */
+export function fullClear(p: Puzzle): { angle: number; power: number } | null {
+  const layout = layoutOf(p);
+  // Every angle the aim buttons reach (quarter degrees), strongest powers first: full clears need long rolls.
+  for (let power = 100; power >= 30; power--) {
+    for (let step = 0; step < 1440; step++) {
+      const angle = (step / 1440) * 2 * Math.PI;
+      const ball = initial(layout);
+      bounce(ball, { angle, power }, undefined, layout);
+      if (ball.hits.size === PRINTS) return { angle, power };
+    }
+  }
+  return null;
+}
+
 /**
- * Quality gate (slow: a few thousand simulated shots). Returns problems, or
- * [] when a full clear is possible. Aim for a random-shot win rate well under
- * a third (see `difficulty`); the first tables sit near half.
+ * Quality gate. Returns problems, or [] when a full clear is possible. Fast
+ * when it passes (the search stops at the first full clear). The depth bar
+ * (random shots rarely win) is measured by the difficulty test, not here.
  */
 export function qualityProblems(p: Puzzle): string[] {
-  const { best } = difficulty(p);
-  return best < PRINTS ? [`the best shot found lights ${best} of ${PRINTS} prints; a full clear must be possible`] : [];
+  return fullClear(p) ? [] : [`no shot lights all ${PRINTS} prints; a full clear must be possible`];
 }

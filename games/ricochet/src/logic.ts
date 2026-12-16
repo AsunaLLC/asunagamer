@@ -7,11 +7,17 @@ export interface Layout {
   height: number;
   start: Point;
   prints: readonly Point[];
+  /** Felt drag in px/s². Thicker felt stops the yarn sooner. Default FRICTION. */
+  friction?: number;
 }
 
 export const WIN_AT = 5;
+/** The standard felt. Boards without a `friction` keep it, so their saved shots replay the same. */
+export const FRICTION = 132;
+/** Felt at or above this is called out to the player as thick. */
+export const THICK_FELT = 200;
 export const BALL_RADIUS = 10;
-const HIT_RADIUS = 29;
+export const HIT_RADIUS = 29;
 const FRAME_TICKS = 6;
 
 export interface Ball extends Body {
@@ -31,7 +37,7 @@ export function bounce(ball: Ball, shot: Shot, capture: ((ball: Ball) => void) |
   launch(ball, shot);
   ball.path.push({ x: ball.x, y: ball.y });
   for (let tick = 0; ball.vx || ball.vy; tick++) {
-    roll(ball, 132);
+    roll(ball, layout.friction ?? FRICTION);
     const { vx, vy } = ball;
     rails(ball, BALL_RADIUS, layout.width, layout.height, .98);
     if (Math.sign(ball.vx) !== Math.sign(vx) || Math.sign(ball.vy) !== Math.sign(vy)) ball.walls++;
