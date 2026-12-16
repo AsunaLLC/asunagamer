@@ -8,8 +8,8 @@
  *
  * Knowledge is modelled per round: a bot either knows the littermates (and
  * pounces on them first) or it doesn't, and then plays by its strategy. The
- * core mechanic is the miss feedback (orange: one of the two is a littermate,
- * grey: neither), which narrows six possible pairs down.
+ * A miss rules out only the attempted pair, so knowledge of the species
+ * matters more than it did with count-based feedback.
  */
 import { describe, expect, it } from "vitest";
 import {
@@ -169,11 +169,11 @@ const bots = {
   naive: { knows: nobody, strategy: lureThenBlind },
   /** Mechanic-skipper: knows the three warm-ups, but ignores what misses say. */
   skipper: { knows: warmUps, strategy: lureThenBlind },
-  /** Typical: the same knowledge as the skipper, and reasons from the marks. */
+  /** Typical: the same knowledge as the skipper, and tracks the marks. */
   typical: { knows: warmUps, strategy: lureThenReason },
   /** Keen: knows all but the brutal last round, and reasons from the marks. */
   keen: { knows: (i: number) => i < 5, strategy: lureThenReason },
-  /** Logician: knows no biology at all, reasons perfectly from the marks. */
+  /** Logician: knows no biology at all, and tracks the marks. */
   logician: { knows: nobody, strategy: reason },
   /** Strong: knows every tree. */
   strong: { knows: () => true, strategy: reason },
@@ -192,8 +192,11 @@ describe("difficulty", () => {
   const row = ({ tiers: _t, ...rest }: ReturnType<typeof summarize>) => rest;
   console.table(Object.fromEntries(Object.entries({ random, naive, skipper, typical, keen, logician, strong }).map(([k, v]) => [k, row(v)])));
 
-  it("models today's lures as near misses (one littermate + the lookalike)", () => {
-    TODAY.rounds.forEach((round, i) => expect(markOf(round, TODAY_LURES[i]!)).toBe("near"));
+  it("models today's lures as misses despite including one littermate", () => {
+    TODAY.rounds.forEach((round, i) => {
+      expect(TODAY_LURES[i]!.filter((n) => kinOf(round).includes(n))).toHaveLength(1);
+      expect(markOf(round, TODAY_LURES[i]!)).toBe("miss");
+    });
   });
   it("random play rarely wins", () => {
     expect(random.winRate).toBeLessThanOrEqual(0.05);
@@ -202,13 +205,13 @@ describe("difficulty", () => {
     expect(naive.winRate).toBeLessThanOrEqual(0.4);
     expect(naive.medianScore).toBeLessThan(60);
   });
-  it("the core mechanic is necessary (skipping it is clearly worse)", () => {
+  it("knowing the species is more useful than guessing", () => {
     expect(strong.winRate - skipper.winRate).toBeGreaterThanOrEqual(0.25);
-    // Same knowledge, with and without reading the marks.
-    expect(typical.winRate - skipper.winRate).toBeGreaterThanOrEqual(0.25);
+    // Both strategies only exclude previously tried pairs.
+    expect(Math.abs(typical.winRate - skipper.winRate)).toBeLessThan(0.05);
   });
-  it("reasoning alone isn't enough: knowing some biology matters", () => {
-    expect(logician.winRate).toBeLessThan(typical.winRate - 0.25);
+  it("tracking misses alone isn't enough: knowing biology matters", () => {
+    expect(logician.winRate).toBeLessThan(typical.winRate - 0.1);
   });
   it("a strong player wins with lives to spare, and Purrfect is reachable", () => {
     expect(strong.winRate).toBeGreaterThanOrEqual(0.99);

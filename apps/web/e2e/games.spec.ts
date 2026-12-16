@@ -499,7 +499,7 @@ test.describe("Littermates", () => {
     ["Greater flamingo", "Great crested grebe"],
   ] as const;
 
-  test("a near miss, a resume and a refused repeat, then all six pairs and the review", async ({ page }) => {
+  test("misses, a resume and a refused repeat, then all six pairs and the review", async ({ page }) => {
     const { frame: game, day } = await openGame(page, "Littermates");
     await expect(game.getByRole("dialog", { name: "How to play Littermates" })).toBeVisible({ timeout: 10_000 });
     await expect(game.getByRole("figure", { name: "Demo" })).toBeVisible();
@@ -508,13 +508,17 @@ test.describe("Littermates", () => {
     await pounce(game, "Gorilla", "Chimpanzee");
     const log = game.getByRole("list", { name: "Your pounces this round" });
     await expect(log).toContainText("Gorilla + Chimpanzee");
-    await expect(log).toContainText("one is a littermate");
+    await expect(log).toContainText("not the pair");
+    await expect(log.locator(".mark")).toHaveClass("mark miss");
+    await expect(card(game, "Gorilla")).toHaveAttribute("aria-label", /not the pair/);
+    await expect(game.getByText(/one is a littermate|neither is a littermate|half right/i)).toHaveCount(0);
     await expect(game.getByRole("img", { name: "11 lives left" })).toBeVisible();
 
     // Reloading mid-round keeps the pounce and the paws, and skips the intro.
     await reloadAfterSave(page, day);
     await expect(game.getByRole("dialog")).toHaveCount(0);
     await expect(log).toContainText("Gorilla + Chimpanzee");
+    await expect(log).toContainText("not the pair");
     // The same pair again is refused and costs nothing.
     await pounce(game, "Gorilla", "Chimpanzee");
     await expect(game.getByText("You already pounced on that pair.")).toBeVisible();
@@ -532,7 +536,7 @@ test.describe("Littermates", () => {
     }
     await verifyResult(page, "6 pairs in 7 pounces");
     const share = await sharedBody(page);
-    expect(share).toBe("🟧🟪\n🟪\n🟪\n🟪\n🟪\n🟪\n😺 🐾🐾🐾🐾🐾");
+    expect(share).toBe("⬛🟪\n🟪\n🟪\n🟪\n🟪\n🟪\n😺 🐾🐾🐾🐾🐾");
     expect(share).not.toContain("Chimpanzee");
     await page.getByRole("link", { name: "View board" }).tap();
     await page.getByRole("dialog").getByLabel("Close").tap();
@@ -552,7 +556,14 @@ test.describe("Littermates", () => {
       [["Spotted hyena", "Gray wolf"], ["Spotted hyena", "Horse"], ["Gray wolf", "Horse"], ["Gray wolf", "House cat"]],
     ] as const;
     for (const [i, round] of misses.entries()) {
-      for (const [a, b] of round) await pounce(game, a, b);
+      for (const [j, [a, b]] of round.entries()) {
+        await pounce(game, a, b);
+        if (i === 0 && j === 1) {
+          const log = game.getByRole("list", { name: "Your pounces this round" });
+          await expect(log.locator(".mark")).toHaveClass(["mark miss", "mark miss"]);
+          await expect(log.locator(".log-note")).toHaveText(["not the pair", "not the pair"]);
+        }
+      }
       await pounce(game, pairs[i]![0], pairs[i]![1]);
       await game.getByRole("button", { name: "Next round" }).tap();
     }
