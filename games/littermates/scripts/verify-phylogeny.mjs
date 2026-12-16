@@ -1,4 +1,5 @@
-// Check every Littermates round scheduled in content/daily/ (and the intro demo) against the Open Tree of
+// Check every Littermates round scheduled in content/daily/, every playtest level in
+// content/playtest/littermates.json, and the intro demo against the Open Tree of
 // Life synthetic tree. Needs network, so it is not part of `pnpm check`:
 //
 //   pnpm --filter @purrhaps/game-littermates verify:phylogeny
@@ -14,6 +15,10 @@ const ROUNDS = readdirSync(dir)
   .flatMap((f) => JSON.parse(readFileSync(new URL(f, dir), "utf8")).puzzles ?? [])
   .filter((p) => p.game === "littermates")
   .flatMap((p) => p.puzzle.rounds);
+const playtest = new URL("../../../content/playtest/littermates.json", import.meta.url);
+const LEVELS = JSON.parse(readFileSync(playtest, "utf8")).levels.flatMap((l) =>
+  l.puzzle.rounds.map((r, n) => ({ r, name: `${l.name} ${n + 1}` })),
+);
 
 const API = "https://api.opentreeoflife.org/v3";
 
@@ -67,7 +72,7 @@ function isLadder(t, [a, b, c, d]) {
   return !!ab && !isLeaf(ab) && ab.length === 2 && new Set(ab).size === 2 && ab.includes(a) && ab.includes(b);
 }
 
-const rounds = [...ROUNDS.map((r, n) => ({ r, name: `Round ${n + 1}` })), { r: DEMO_ROUND, name: "Demo" }];
+const rounds = [...ROUNDS.map((r, n) => ({ r, name: `Round ${n + 1}` })), ...LEVELS, { r: DEMO_ROUND, name: "Demo" }];
 const latin = [...new Set(rounds.flatMap(({ r }) => r.species.map((s) => s.latin)))];
 const tnrs = await post("tnrs/match_names", { names: latin, do_approximate_matching: false });
 const ott = new Map();
