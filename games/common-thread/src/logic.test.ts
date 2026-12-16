@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { hints, isCorrect, isValidPuzzle, normalize, type Puzzle, restoreState, shareBody, statusOf } from "./logic";
+import { hints, isCorrect, isValidPuzzle, normalize, type Puzzle, restoreState, reviewLine, shareBody, splitLink, statusOf } from "./logic";
 
 const puzzle: Puzzle = {
   clues: ["CAKE", "SWISS", "BLUE", "COTTAGE"],
@@ -39,6 +39,22 @@ describe("guessing", () => {
   });
   it("restores only sensible guesses", () => {
     expect(restoreState({ guesses: ["bread", 3, "", "!!", "cheese"] }, 5).guesses).toEqual(["bread", "cheese"]);
+  });
+});
+
+describe("results review", () => {
+  it("splits each link around the answer, keeping its own spelling", () => {
+    expect(splitLink("cheesecake", "CAKE", "CHEESE")).toEqual(["", "cheese", "cake"]);
+    expect(splitLink("Swiss cheese", "SWISS", "CHEESE")).toEqual(["Swiss ", "cheese", ""]);
+    expect(splitLink("ice-cream cone", "CONE", "icecream")).toEqual(["", "ice-cream", " cone"]);
+  });
+  it("prefers the answer outside the clue", () => {
+    expect(splitLink("fireman fire", "FIREMAN", "FIRE")).toEqual(["fireman ", "fire", ""]);
+  });
+  it("names the answer and when it was found", () => {
+    expect(reviewLine({ guesses: ["cheese"] }, puzzle, 5)).toBe("Found the thread on the first guess.");
+    expect(reviewLine({ guesses: ["bread", "cheese"] }, puzzle, 5)).toBe("Found the thread on guess 2 of 5.");
+    expect(reviewLine({ guesses: ["bread"] }, puzzle, 1)).toBe("Out of paws. The thread was CHEESE.");
   });
 });
 

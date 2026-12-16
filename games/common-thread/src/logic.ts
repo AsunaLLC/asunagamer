@@ -71,6 +71,30 @@ export function hints(puzzle: Puzzle, missCount: number): Hints {
   };
 }
 
+/**
+ * Split a link around the answer, for the results review: ("ceasefire", "CEASE", "FIRE") → ["cease", "fire", ""].
+ * Prefers an occurrence of the answer that isn't inside the clue, and keeps the link's own spelling.
+ */
+export function splitLink(link: string, clue: string, answer: string): [string, string, string] {
+  const letters: number[] = []; // index in `link` of each letter
+  for (let i = 0; i < link.length; i++) if (/[a-z]/i.test(link[i]!)) letters.push(i);
+  const flat = normalize(link);
+  const a = normalize(answer);
+  const c = normalize(clue);
+  const clueAt = flat.indexOf(c);
+  let at = flat.indexOf(a);
+  for (let i = at; i !== -1; i = flat.indexOf(a, i + 1)) {
+    if (clueAt === -1 || i + a.length <= clueAt || i >= clueAt + c.length) {
+      at = i;
+      break;
+    }
+  }
+  if (at === -1 || !a) return [link, "", ""];
+  const start = letters[at]!;
+  const end = letters[at + a.length - 1]! + 1;
+  return [link.slice(0, start), link.slice(start, end), link.slice(end)];
+}
+
 export function statusOf(state: State, puzzle: Puzzle, maxTries: number): Status {
   if (state.guesses.some((g) => isCorrect(g, puzzle))) return "won";
   return state.guesses.length >= maxTries ? "lost" : "playing";
@@ -78,6 +102,14 @@ export function statusOf(state: State, puzzle: Puzzle, maxTries: number): Status
 
 export function shareBody(state: State, puzzle: Puzzle): string {
   return state.guesses.map((g) => (isCorrect(g, puzzle) ? SHARE_EMOJI.hit : SHARE_EMOJI.miss)).join("");
+}
+
+/** The one-line recap under a finished board. It names the answer, so it never goes in the share text. */
+export function reviewLine(state: State, puzzle: Puzzle, maxTries: number): string {
+  const at = state.guesses.findIndex((g) => isCorrect(g, puzzle));
+  if (at === 0) return "Found the thread on the first guess.";
+  if (at > 0) return `Found the thread on guess ${at + 1} of ${maxTries}.`;
+  return `Out of paws. The thread was ${puzzle.answer.toUpperCase()}.`;
 }
 
 export function restoreState(saved: unknown, maxTries: number): State {

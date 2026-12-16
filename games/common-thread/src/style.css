@@ -57,6 +57,28 @@
   animation: clue-in 0.35s backwards;
 }
 
+/* Finished board: the clue over the phrase it makes with the answer. */
+.clue.linked {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+  padding: 7px 6px;
+}
+
+.clue-link {
+  font-size: 13px;
+  font-weight: 800;
+  letter-spacing: 0;
+  color: var(--pp-muted);
+  overflow-wrap: anywhere;
+}
+
+.clue-link b {
+  color: var(--pp-purple-dark);
+  font-weight: 900;
+}
+
 /* The yarn: a dashed thread from every clue down to the knot. */
 .clue::after {
   content: "";
@@ -146,7 +168,8 @@
   gap: 6px;
 }
 
-.miss {
+.miss,
+.hit {
   padding: 4px 10px;
   border: 2px solid var(--pp-lilac-ink);
   border-radius: 999px;
@@ -154,6 +177,19 @@
   color: var(--pp-miss-text);
   font-weight: 800;
   text-decoration: line-through;
+}
+
+.hit {
+  border-color: var(--pp-ink);
+  background: var(--pp-hit);
+  color: var(--pp-hit-text);
+  text-decoration: none;
+}
+
+.summary {
+  margin: 0;
+  text-align: center;
+  font-weight: 800;
 }
 
 .links {

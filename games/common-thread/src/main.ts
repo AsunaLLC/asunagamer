@@ -4,7 +4,7 @@ import { connectToHost, type GameClient } from "@purrhaps/sdk/game";
 import { pickLine } from "@purrhaps/theme";
 import "@purrhaps/theme/tokens.css";
 import { INTRO } from "./demo";
-import { hints, isCorrect, isValidPuzzle, misses, normalize, type Puzzle, restoreState, shareBody, type State, statusOf } from "./logic";
+import { hints, isCorrect, isValidPuzzle, misses, normalize, type Puzzle, restoreState, reviewLine, shareBody, type State, statusOf } from "./logic";
 import "./style.css";
 import { threadBoard } from "./view";
 
@@ -34,9 +34,9 @@ function start(puzzle: Puzzle, puzzleNumber: number, maxTries: number, state: St
   const lives = createLives(maxTries);
   const list = el("ul", "misses");
   list.setAttribute("aria-label", "Wrong guesses");
-  const reveal = el("p", "links");
+  const summary = el("p", "summary");
 
-  app.replaceChildren(top, board, form, lives.node, list, reveal);
+  app.replaceChildren(top, board, form, lives.node, summary, list);
 
   input.addEventListener("keydown", (e) => {
     if (e.key === "Enter") submit();
@@ -71,20 +71,31 @@ function start(puzzle: Puzzle, puzzleNumber: number, maxTries: number, state: St
     const status = statusOf(state, puzzle, maxTries);
     const over = status !== "playing";
     const h = hints(puzzle, misses(state, puzzle));
-    // When it's over, show every clue and the answer.
+    // When it's over, show every clue, the answer and the phrase it makes with each clue.
     const shown = over ? { ...h, clues: puzzle.clues } : h;
-    board.replaceChildren(threadBoard(shown, over ? puzzle.answer : undefined, cluesShown));
+    board.replaceChildren(threadBoard(shown, over ? puzzle.answer : undefined, cluesShown, puzzle.links));
     cluesShown = shown.clues.length;
     form.hidden = over;
     input.disabled = over;
     button.disabled = over;
     lives.update(maxTries - state.guesses.length);
-    list.replaceChildren(...state.guesses.filter((g) => !isCorrect(g, puzzle)).map((g) => el("li", "miss", g.toUpperCase())));
+    // While playing, the wrong guesses; afterwards, every guess in order, including the one that found it.
+    const listed = over ? state.guesses : state.guesses.filter((g) => !isCorrect(g, puzzle));
+    list.setAttribute("aria-label", over ? "Your guesses" : "Wrong guesses");
+    list.replaceChildren(
+      ...listed.map((g) => {
+        const hit = isCorrect(g, puzzle);
+        const chip = el("li", hit ? "hit" : "miss", g.toUpperCase());
+        if (over) chip.setAttribute("aria-label", `${g.toUpperCase()}, ${hit ? "correct" : "wrong"}`);
+        return chip;
+      }),
+    );
 
     if (status === "won") message.textContent = pickLine("won", puzzleNumber);
     else if (status === "lost") message.textContent = pickLine("lost", puzzleNumber);
     else if (!state.guesses.length) message.textContent = "What word goes with all of these?";
-    reveal.textContent = over ? puzzle.links.join(" · ") : "";
+    summary.textContent = over ? reviewLine(state, puzzle, maxTries) : "";
+    summary.hidden = !over;
   }
 
   render();
