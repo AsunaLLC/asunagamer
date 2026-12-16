@@ -1,6 +1,8 @@
+import { findRepeats, normalizeKey } from "@purrhaps/core";
 import { describe, expect, it } from "vitest";
 import { contentKeys, parsePuzzle } from "./content";
 import { count, MARKS, marks, restoreState, review, summarize } from "./logic";
+import { GAME_ID, playtestLevels, queuedPuzzles } from "./playtest";
 
 const PUZZLE = parsePuzzle({
   "rounds": [
@@ -162,5 +164,38 @@ describe("review", () => {
     expect(rows[0]).toMatchObject({ pick: "Fennec", odd: "Fennec", caught: true, connection: "Wild cats" });
     expect(rows[5]).toMatchObject({ pick: wrongPick(5), odd: "Triton", caught: false, connection: "Dwarf planets" });
     expect(rows[5]!.choices).toEqual(rounds()[5]!.choices);
+  });
+});
+
+describe("playtest levels", () => {
+  const levels = playtestLevels();
+  const round = (level: string, connection: string) =>
+    levels.find((l) => l.name === level)!.puzzle.rounds.find((r) => r.connection === connection)!;
+
+  it("are three levels from approachable to hard, each a valid puzzle", () => {
+    expect(levels.map((l) => l.name)).toEqual(["Approachable", "Typical", "Hard"]);
+    for (const { puzzle } of levels) {
+      expect(parsePuzzle(puzzle)).toEqual(puzzle);
+      for (const r of puzzle.rounds) expect(r.choices.filter((c) => c === r.odd)).toHaveLength(1);
+    }
+  });
+
+  it("states checkable connections correctly", () => {
+    const cat = round("Typical", "Hide the word CAT");
+    expect(cat.choices.map((w) => [w, w.toLowerCase().includes("cat")])).toEqual(cat.choices.map((w) => [w, w !== cat.odd]));
+    const primes = round("Typical", "Prime numbers");
+    const isPrime = (n: number) => n > 1 && Array.from({ length: n - 2 }, (_, k) => k + 2).every((k) => n % k !== 0);
+    expect(primes.choices.map((n) => [n, isPrime(Number(n))])).toEqual(primes.choices.map((n) => [n, n !== primes.odd]));
+    expect(87).toBe(3 * 29);
+  });
+
+  it("could each be promoted to a real day: no answer or item is reused from the queue or another level", () => {
+    const queued = queuedPuzzles();
+    const keyed = [...queued, ...levels.map((l) => l.puzzle)].map((puzzle, i) => ({
+      puzzleNumber: i + 1, slot: 1, game: GAME_ID, keys: contentKeys(puzzle),
+    }));
+    expect(findRepeats(keyed)).toEqual([]);
+    const items = [...queued, ...levels.map((l) => l.puzzle)].flatMap((p) => p.rounds.flatMap((r) => r.choices)).map(normalizeKey);
+    expect(items.filter((item, i) => items.indexOf(item) !== i)).toEqual([]);
   });
 });
