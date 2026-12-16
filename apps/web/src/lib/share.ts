@@ -21,7 +21,8 @@ export function publicShareBody(body: string): string {
   const cuts = /^🐾 (?:Five deep cuts\. Purrfect dig\.|\d+ deep cuts?, \d+ paws? wasted)\n[🟪🟧⬜⬛]+$/u;
   const graphs = /^📈(?: [A-E][🟪⬛⬜]+){5}\n(?:🐾+ Curiosity didn't kill this cat\.|😿 Curiosity killed the cat\.)$/u;
   const stickers = /^[🐾🟧]+\nPounces (?:[⬛🟪]+|none)(?: 😿)?$/u;
-  return [grid, experiments, summary, course, rounds, planets, movies, prints, cuts, graphs, stickers]
+  const walk = /^🐾 \d{1,2}-step walk(?:\n[🟪⬛]{10} \d{1,2}\/\d{1,2}){1,5}$/u;
+  return [grid, experiments, summary, course, rounds, planets, movies, prints, cuts, graphs, stickers, walk]
     .some((pattern) => pattern.test(body)) ? body : "";
 }
 

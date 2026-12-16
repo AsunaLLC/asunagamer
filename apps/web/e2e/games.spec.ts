@@ -448,7 +448,7 @@ test("Catwalk draws by drag and by tap, keeps its clues across reloads and revie
   await frame.getByRole("button", { name: "Send the cat" }).tap();
   const label = "2/5 tries · Purrfect!";
   await expect(page.getByRole("dialog")).toContainText(label);
-  await expect(page.getByRole("dialog")).toContainText(`${board.length}/${board.length}`);
+  expect(await sharedBody(page)).toContain(`${board.length}/${board.length}`);
 
   // The finished puzzle reviews the real walk.
   await page.reload();
