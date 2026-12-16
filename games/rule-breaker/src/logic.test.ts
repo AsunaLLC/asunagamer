@@ -1,4 +1,7 @@
 import { describe, expect, it } from "vitest";
+import { findRepeats } from "@purrhaps/core";
+import playtest from "../../../content/playtest/rule-breaker.json";
+import { contentKeys, parsePuzzle } from "./content";
 import {
   type Action,
   allTiles,
@@ -170,6 +173,29 @@ describe("scoring", () => {
       expect(r.shareBody.length).toBeLessThanOrEqual(600);
       expect(r.shareBody).not.toMatch(/pink|odd|circle|square|triangle/i);
     }
+  });
+});
+
+describe("playtest levels", () => {
+  const days = import.meta.glob<{ puzzles: { game: string; puzzle: unknown }[] }>("../../../content/daily/*.json", { eager: true, import: "default" });
+  const queued = Object.values(days).flatMap((d) => d.puzzles.filter((p) => p.game === "rule-breaker").map((p) => parsePuzzle(p.puzzle)));
+  const levels = playtest.levels.map((l) => [l.name, l.puzzle] as const);
+
+  it("has three levels for this game", () => {
+    expect(playtest.game).toBe("rule-breaker");
+    expect(levels).toHaveLength(3);
+  });
+  it.each(levels)("%s passes the daily puzzle validation", (_, puzzle) => {
+    expect(puzzleProblem(puzzle)).toBeNull();
+    expect(() => parsePuzzle(puzzle)).not.toThrow();
+  });
+  it("uses only answers and content the queue hasn't used, so any level could become a day", () => {
+    const keyed = [...queued, ...levels.map(([, p]) => parsePuzzle(p))].map((p, i) => ({ puzzleNumber: i + 1, slot: 1, game: "rule-breaker", keys: contentKeys(p) }));
+    expect(findRepeats(keyed)).toEqual([]);
+  });
+  it.each(levels)("%s has a name that doesn't give the rule away", (name, puzzle) => {
+    const words = parsePuzzle(puzzle).explanation.toLowerCase().match(/[a-z]{4,}/g) ?? [];
+    for (const w of words) expect(name.toLowerCase()).not.toContain(w);
   });
 });
 
