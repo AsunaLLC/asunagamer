@@ -38,8 +38,8 @@ Node 22+, pnpm 9. Package manager is **pnpm only**: never add npm or yarn lockfi
 | `packages/core` | Puzzle numbering, manifest schema, results/stats. Pure TS, no DOM or React. |
 | `packages/sdk` | postMessage protocol. `@dg/sdk/game` (in games), `@dg/sdk/host` (in web). |
 | `games/*` | Game bundles. Vite, single-file output. |
-| `content/` | Source content (answer pools). |
-| `scripts/assemble-cdn.ts` | Builds the `cdn/` tree; stand-in for the future content pipeline. |
+| `content/daily/` | One file per puzzle day (game id + payload). See `content/README.md`. |
+| `scripts/assemble-cdn.ts` | Builds the `cdn/` tree from `content/daily/`; stand-in for the future AI pipeline. |
 | `scripts/serve-static.mjs` | Local server with GitHub Pages semantics. |
 
 Workspace packages are consumed **as TypeScript source** (`exports` points at
@@ -54,8 +54,10 @@ Workspace packages are consumed **as TypeScript source** (`exports` points at
   `msUntilNextPuzzle()`. Never derive puzzle numbers from the player's local date.
   In the web app use `currentPuzzleNumber()` (it includes the day simulator).
 - **Only today's puzzle is playable.** No archive or `?n=` for now.
-- **`content/word-hunt/answers.txt` is append-only.** Reordering or removing
-  lines changes past puzzles.
+- **Every day is a brand-new game.** `content/daily/<n>.json` names the game
+  and payload for puzzle `n`; a game id may be scheduled on exactly one day
+  (`assemble` fails otherwise). A day with no file shows "not ready yet". Never
+  reuse a game with a new answer to fill a gap, and never edit a published day.
 - **Game iframes use `sandbox="allow-scripts"` only.** Never add
   `allow-same-origin`, `allow-top-navigation`, `allow-popups` or `allow-forms`
   without an explicit decision from the maintainers.
@@ -83,9 +85,9 @@ Workspace packages are consumed **as TypeScript source** (`exports` points at
   The site uses a light "paper" theme (serif headlines, `#f7f4ee` background);
   games should match it.
 - **TEMPORARY day simulator:** `apps/web/src/lib/day.ts` (`dg:dev:simulatedDays`),
-  the "Next day" button in `Landing.tsx`, `SimulationBanner`, and
-  `PUBLISH_AHEAD_DAYS = 7` in `scripts/assemble-cdn.ts`. When asked to remove
-  it, remove all of these and set publishing back to 1 day ahead.
+  the "Next day" button in `Landing.tsx`, and `SimulationBanner`. When asked to
+  remove it, remove all of these; `currentPuzzleNumber()` then reduces to
+  `puzzleNumberAt(new Date())`.
 - Keep `packages/core` free of DOM and React, so the future Expo app can reuse it.
   Storage goes through the `KeyValueStore` interface.
 - Prefer small, focused files. Add a dependency only when it clearly pays for itself.

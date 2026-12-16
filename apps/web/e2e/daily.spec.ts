@@ -59,7 +59,7 @@ test("only today's puzzle is playable: /play/?n= is ignored", async ({ page }) =
   await expect(page.locator("main[data-puzzle-number]")).toHaveAttribute("data-puzzle-number", n!);
 });
 
-test("the Next day simulator moves the whole site forward and back", async ({ page }) => {
+test("a day without its own game shows 'not ready' (via the Next day simulator)", async ({ page }) => {
   await page.goto("/");
   const main = page.locator("main[data-puzzle-number]");
   const n = Number(await main.getAttribute("data-puzzle-number"));
@@ -67,15 +67,18 @@ test("the Next day simulator moves the whole site forward and back", async ({ pa
   await page.getByRole("button", { name: "Next day →" }).click();
   await expect(main).toHaveAttribute("data-puzzle-number", String(n + 1));
   await expect(page.getByRole("status").filter({ hasText: "simulating 1 day ahead" })).toBeVisible();
+  // Word Hunt is never offered again: the next day has no game yet.
+  await expect(page.getByRole("heading", { name: "Not ready yet" })).toBeVisible();
+  await expect(page.getByRole("link", { name: "Play", exact: true })).toHaveCount(0);
 
-  await page.getByRole("link", { name: "Play", exact: true }).click();
-  await expect(page.locator("main[data-puzzle-number]")).toHaveAttribute("data-puzzle-number", String(n + 1));
-  await expect(page.getByText(`#${n + 1} · Word Hunt`)).toBeVisible();
+  await page.goto("/play/");
+  await expect(page.getByText("Today's game isn't ready yet.")).toBeVisible();
+  await expect(page.locator('iframe[title="Daily puzzle"]')).toHaveCount(0);
 
   await page.getByRole("button", { name: "Back to real today" }).click();
   await expect(page).toHaveURL(/\/$/);
   await expect(page.locator("main[data-puzzle-number]")).toHaveAttribute("data-puzzle-number", String(n));
-  await expect(page.getByText("simulating")).toHaveCount(0);
+  await expect(page.getByRole("heading", { name: "Word Hunt" })).toBeVisible();
 });
 
 test("game runs in an opaque-origin sandbox", async ({ page }) => {

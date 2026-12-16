@@ -49,8 +49,10 @@ match the site's light paper theme (see the colour variables in
 2. The bundle is published at `games/{id}/{version}/`, where version comes from
    `package.json`. **Bump the version on every change once it is live.** Old
    manifests point at old versions.
-3. Schedule it: `scripts/assemble-cdn.ts` decides which game and payload each
-   puzzle number gets. Today it always picks Word Hunt.
+3. Schedule it on **one** day: add `content/daily/<n>.json` with
+   `{ "game": "<id>", "puzzle": { ... } }`. A game is played on exactly one
+   day and never scheduled again (`pnpm assemble` rejects reuse). See
+   `content/README.md`.
 
 Keep game rules in a DOM-free module (like `games/word-hunt/src/logic.ts`) with
 Vitest tests next to it.
