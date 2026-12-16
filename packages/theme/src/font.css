@@ -1,0 +1,12 @@
+/*
+ * The Purrhaps font, for the host only. Games don't import this: the host
+ * sends them the same file in `init.fonts` (see font.ts and @purrhaps/sdk).
+ */
+
+@font-face {
+  font-family: "Purrhaps Nunito";
+  font-style: normal;
+  font-display: swap;
+  font-weight: 200 1000;
+  src: url("./fonts/nunito-latin-wght-normal.woff2") format("woff2-variations");
+}

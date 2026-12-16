@@ -31,6 +31,7 @@ pnpm e2e          # Playwright against apps/web/out (needs `pnpm build` first)
 pnpm start        # production-like local deploy on :3000
 pnpm assemble     # regenerate apps/web/public/cdn/ (games + daily manifests)
 pnpm ledger       # validate docs/game-ledger.json and regenerate docs/game-ledger.md
+pnpm measure      # time landing → play and /games/ → game on a throttled phone (after `pnpm build`; `--url` for live)
 pnpm feedback     # per-game summary of negative playtest feedback; unflagged games are implicit keeps (needs gh)
 pnpm --filter <pkg> test   # one package, e.g. @purrhaps/core, @purrhaps/game-common-thread
 ```
@@ -44,7 +45,7 @@ Node 22+, pnpm 9. Package manager is **pnpm only**: never add npm or yarn lockfi
 | `apps/web` | Next.js 16 App Router, `output: "export"` (static only). `/` landing, `/play/` game. |
 | `packages/core` | Puzzle numbering, manifest schema, results/stats. Pure TS, no DOM or React. |
 | `packages/sdk` | postMessage protocol. `@purrhaps/sdk/game` (in games), `@purrhaps/sdk/host` (in web). |
-| `packages/theme` | Brand kit shared by host and games: `tokens.css`, mascot SVGs, voice lines, share emoji. DOM-free. |
+| `packages/theme` | Brand kit shared by host and games: `tokens.css`, `font.css` (host only; games get the font in `init`), mascot SVGs, voice lines, share emoji. DOM-free. |
 | `packages/game-kit` | DOM helpers for games only: the how-to-play intro and its demo player, paw lives, `kit.css`. |
 | `packages/play` | Shared game engines/helpers (`orderGame`, `course`, `aim`, `motion`, `pairs`) with structured result builder hooks. |
 | `games/*` | Game bundles. Vite, single-file output. |
@@ -134,9 +135,14 @@ Workspace packages are consumed **as TypeScript source** (`exports` points at
   all-or-nothing traps. See `docs/creating-a-game.md` for the full standard and
   QA checklist.
 - **TEMPORARY day simulator:** `apps/web/src/lib/day.ts` (`dg:dev:simulatedDays`),
-  the "Next day" button in `Landing.tsx`, and `SimulationBanner`. When asked to
-  remove it, remove all of these; `currentPuzzleNumber()` then reduces to
+  the "Next day" button in `Landing.tsx`, `SimulationBanner`, and the simulated
+  days in the boot script (`apps/web/src/lib/boot.ts`). When asked to remove it,
+  remove all of these; `currentPuzzleNumber()` then reduces to
   `puzzleNumberAt(new Date())`.
+- **Keep games opening fast.** Games don't bundle the font (the host sends it
+  in `init`); the boot script, the manifest/catalog cache and prefetching live
+  in `apps/web/src/lib/boot.ts` and `cdn.ts`. Run `pnpm measure` before and
+  after changes that touch loading.
 - Keep `packages/core` free of DOM and React, so the future Expo app can reuse it.
   Storage goes through the `KeyValueStore` interface.
 - Prefer small, focused files. Add a dependency only when it clearly pays for itself.

@@ -22,7 +22,8 @@ judgement calls.
 
 - Import `@purrhaps/theme/tokens.css`, then `@purrhaps/game-kit/kit.css`, then
   the game's `style.css`. Build only from the `--pp-*` variables; no new
-  colours or fonts.
+  colours or fonts. The font itself comes from the host (`connectToHost()`
+  installs it), so never inline a font file; render after connecting.
 - **Sticker look:** thick ink outlines (`--pp-outline`), hard offset shadows
   (`--pp-shadow`, `--pp-shadow-sm`), rounded corners (`--pp-radius`).
   Draggable things wear the shadow; pressed/placed things lose it.

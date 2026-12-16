@@ -180,10 +180,14 @@ Games built on `@purrhaps/play` can supply `intro`, `result`, and `review` direc
 
 Every game is cat-themed. Depend on `@purrhaps/theme` and:
 
-- **Look.** `import "@purrhaps/theme/tokens.css"` (Vite inlines it and the font
-  into your bundle) and build from its variables: `--pp-cream` background,
-  `--pp-ink` text and outlines, `--pp-outline` / `--pp-shadow` for the sticker
-  look, `--pp-font`. Don't introduce other palettes or fonts.
+- **Look.** `import "@purrhaps/theme/tokens.css"` (Vite inlines it into your
+  bundle) and build from its variables: `--pp-cream` background, `--pp-ink`
+  text and outlines, `--pp-outline` / `--pp-shadow` for the sticker look,
+  `--pp-font`. Don't introduce other palettes or fonts.
+- **Font.** Don't bundle it. The host sends the brand font in `init` and
+  `connectToHost()` installs it before it resolves, so draw after connecting
+  (text drawn earlier, including canvas text, uses the fallback font). This
+  keeps bundles around 10–20 kB gzipped instead of ~50 kB, so games open fast.
 - **Marks.** Right / close / wrong states use `--pp-hit` (purple),
   `--pp-near` (tangerine) and `--pp-miss` (lilac), and the share grid uses
   `SHARE_EMOJI` (🟪 🟧 ⬛) when that fits the game.

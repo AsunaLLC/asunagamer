@@ -3,9 +3,9 @@
 import { type CatalogEntry, normalizedScore, type PuzzleResult, type PuzzleStatus } from "@purrhaps/core";
 import { CHARACTER, type Mood } from "@purrhaps/theme";
 import Link from "next/link";
-import { useCallback, useEffect, useState } from "react";
-import { fetchCatalog } from "@/lib/cdn";
-import { BASE_PATH, SITE_NAME } from "@/lib/config";
+import { useCallback, useEffect, useRef, useState } from "react";
+import { fetchCatalog, prefetchPuzzle, recheckCatalog } from "@/lib/cdn";
+import { SITE_NAME } from "@/lib/config";
 import { currentPuzzleNumber } from "@/lib/day";
 import { displayScore, formatPuzzleDate } from "@/lib/format";
 import { getResultStore } from "@/lib/storage";
@@ -90,13 +90,14 @@ export function GameBrowser() {
     setTodayNumber(currentPuzzleNumber());
 
     let cancelled = false;
+    const show = (entries: CatalogEntry[]) => setLoad({ status: "ready", entries, progress: readProgress(entries) });
     fetchCatalog()
       .then((catalog) => {
         if (cancelled) return;
-        setLoad({
-          status: "ready",
-          entries: catalog.entries,
-          progress: readProgress(catalog.entries),
+        show(catalog.entries);
+        // A copy reused from earlier in this visit may predate a deploy.
+        return recheckCatalog().then((fresh) => {
+          if (fresh && !cancelled) show(fresh.entries);
         });
       })
       .catch((err: Error) => {
@@ -129,6 +130,27 @@ export function GameBrowser() {
 
   const entries = load.status === "ready" ? load.entries : [];
   const progress = load.status === "ready" ? load.progress : {};
+  const list = useRef<HTMLOListElement>(null);
+
+  // Fetch a game's manifest and bundle as soon as its card is on screen, so
+  // tapping it opens the game straight away. Touching a card (below) does the
+  // same at high priority, which also covers players on data saver.
+  useEffect(() => {
+    const rows = list.current?.querySelectorAll<HTMLElement>("[data-puzzle-number]");
+    const saveData = (navigator as Navigator & { connection?: { saveData?: boolean } }).connection?.saveData;
+    if (!rows || saveData || typeof IntersectionObserver === "undefined") return;
+    const byNumber = new Map(entries.map((e) => [e.puzzleNumber, e]));
+    const observer = new IntersectionObserver((seen) => {
+      for (const { isIntersecting, target } of seen) {
+        const entry = byNumber.get(Number((target as HTMLElement).dataset.puzzleNumber));
+        if (!isIntersecting || !entry) continue;
+        observer.unobserve(target);
+        prefetchPuzzle(entry);
+      }
+    });
+    rows.forEach((row) => observer.observe(row));
+    return () => observer.disconnect();
+  }, [entries, filter]);
 
   let wonCount = 0;
   let finishedCount = 0;
@@ -259,7 +281,7 @@ export function GameBrowser() {
                 </button>
               </section>
             ) : (
-              <ol className="game-list" aria-label="Published games">
+              <ol ref={list} className="game-list" aria-label="Published games">
                 {visibleEntries.map((entry) => {
                   const itemProgress = progress[entry.puzzleNumber];
                   const badge = badgeFor(itemProgress);
@@ -267,9 +289,12 @@ export function GameBrowser() {
 
                   return (
                     <li key={entry.puzzleNumber}>
-                      {/* Plain <a> ensures a clean reload when jumping between /play/?n= puzzles. */}
-                      <a
-                        href={`${BASE_PATH}/play/?n=${entry.puzzleNumber}`}
+                      {/* Client-side navigation: the play page mounts fresh and reuses what was prefetched here. */}
+                      <Link
+                        href={`/play/?n=${entry.puzzleNumber}`}
+                        onPointerDown={() => prefetchPuzzle(entry, "high")}
+                        onFocus={() => prefetchPuzzle(entry, "high")}
+                        onMouseEnter={() => prefetchPuzzle(entry, "high")}
                         className={`game-row game-row-${badge.tone}${isToday ? " is-today" : ""}`}
                         data-puzzle-number={entry.puzzleNumber}
                         data-game-id={entry.game.id}
@@ -294,7 +319,7 @@ export function GameBrowser() {
                         <span className="game-go" aria-hidden="true">
                           →
                         </span>
-                      </a>
+                      </Link>
                     </li>
                   );
                 })}

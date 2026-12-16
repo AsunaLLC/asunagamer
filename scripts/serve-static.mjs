@@ -6,12 +6,15 @@
  *   - /path       → 301 to /path/ when it is a directory
  *   - otherwise the exact file, else 404.html with status 404
  *   - optional --base /repo to serve under a base path like a project site
+ *   - gzip for text files, like Pages
+ *   - Cache-Control: no-cache, or --cache "max-age=600" to match Pages exactly
  *
- * Usage: node scripts/serve-static.mjs <dir> [--port 3000] [--base /asunagamer]
+ * Usage: node scripts/serve-static.mjs <dir> [--port 3000] [--base /asunagamer] [--cache max-age=600]
  */
 import { createReadStream, statSync } from "node:fs";
 import { createServer } from "node:http";
 import { extname, join, normalize, resolve, sep } from "node:path";
+import { createGzip } from "node:zlib";
 
 const args = process.argv.slice(2);
 const opt = (name, fallback) => {
@@ -21,6 +24,7 @@ const opt = (name, fallback) => {
 const root = resolve(args.find((a, i) => !a.startsWith("--") && !args[i - 1]?.startsWith("--")) ?? ".");
 const port = Number(opt("--port", "3000"));
 const base = (opt("--base", "") ?? "").replace(/\/$/, "");
+const cacheControl = opt("--cache", "no-cache");
 
 const TYPES = {
   ".html": "text/html; charset=utf-8",
@@ -42,14 +46,21 @@ const statOrNull = (p) => {
   }
 };
 
-function send(res, status, file) {
+const COMPRESSIBLE = new Set([".html", ".js", ".css", ".json", ".txt", ".svg"]);
+
+function send(req, res, status, file) {
+  const gzip = COMPRESSIBLE.has(extname(file)) && /\bgzip\b/.test(req.headers["accept-encoding"] ?? "");
   // GitHub Pages sends this too; sandboxed (opaque-origin) game frames need it.
   res.writeHead(status, {
     "Content-Type": TYPES[extname(file)] ?? "application/octet-stream",
     "Access-Control-Allow-Origin": "*",
-    "Cache-Control": "no-cache",
+    "Cache-Control": cacheControl,
+    Vary: "Accept-Encoding",
+    ...(gzip ? { "Content-Encoding": "gzip" } : {}),
   });
-  createReadStream(file).pipe(res);
+  const stream = createReadStream(file);
+  if (gzip) stream.pipe(createGzip()).pipe(res);
+  else stream.pipe(res);
 }
 
 createServer((req, res) => {
@@ -71,13 +82,13 @@ createServer((req, res) => {
       return res.writeHead(301, { Location: `${url.pathname}/${url.search}` }).end();
     }
     const index = join(file, "index.html");
-    if (statOrNull(index)?.isFile()) return send(res, 200, index);
+    if (statOrNull(index)?.isFile()) return send(req, res, 200, index);
   } else if (stat?.isFile()) {
-    return send(res, 200, file);
+    return send(req, res, 200, file);
   }
 
   const notFound = join(root, "404.html");
-  if (statOrNull(notFound)?.isFile()) return send(res, 404, notFound);
+  if (statOrNull(notFound)?.isFile()) return send(req, res, 404, notFound);
   res.writeHead(404).end("Not found");
 }).listen(port, () => {
   console.log(`Serving ${root} at http://localhost:${port}${base}/`);

@@ -6,9 +6,10 @@ import { pickLine, type Reaction, watchReaction } from "@purrhaps/theme";
 import Link from "next/link";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { FeedbackPanel } from "@/feedback/FeedbackPanel";
-import { fetchManifest, gameUrl, PuzzleNotFoundError } from "@/lib/cdn";
+import { fetchManifest, gameUrl, PuzzleNotFoundError, recheckManifest } from "@/lib/cdn";
 import { SITE_NAME } from "@/lib/config";
 import { currentPuzzleNumber } from "@/lib/day";
+import { hostFonts } from "@/lib/fonts";
 import { displayScore, formatLocalUnlockTime } from "@/lib/format";
 import { shareNote, shareResult } from "@/lib/share";
 import { getResultStore } from "@/lib/storage";
@@ -16,7 +17,7 @@ import { usePlayer } from "@/lib/usePlayer";
 import { SocialPanel } from "@/social/SocialPanel";
 import { Countdown } from "./Countdown";
 import { Dialog } from "./Dialog";
-import { GameFrame, type GameFrameHandle } from "./GameFrame";
+import { GameFrame, type GameFrameHandle, GameLoader } from "./GameFrame";
 import { MewtexSays } from "./MewtexSays";
 import { SimulationBanner } from "./SimulationBanner";
 import { StatsPanel } from "./StatsPanel";
@@ -26,7 +27,8 @@ type Load =
   | { status: "loading" }
   | { status: "not-ready" }
   | { status: "error"; message: string }
-  | { status: "ready"; manifest: DailyManifest; savedState: unknown };
+  /** `rev` counts manifest replacements (a recheck found a newer one), to restart the game frame. */
+  | { status: "ready"; manifest: DailyManifest; savedState: unknown; rev: number };
 
 export function DailyGame() {
   const { player, refresh } = usePlayer("play");
@@ -51,13 +53,20 @@ export function DailyGame() {
   useEffect(() => {
     if (puzzleNumber === null || todayNumber === null) return;
     setUnlockTime(formatLocalUnlockTime(todayNumber + 1));
+    void hostFonts();
     let cancelled = false;
+    const show = (manifest: DailyManifest, rev: number) => {
+      refresh(manifest);
+      setLoad({ status: "ready", manifest, savedState: getResultStore().loadGameState(manifest.game.id), rev });
+    };
     fetchManifest(puzzleNumber)
       .then((manifest) => {
         if (cancelled) return;
-        const store = getResultStore();
-        refresh(manifest);
-        setLoad({ status: "ready", manifest, savedState: store.loadGameState(manifest.game.id) });
+        show(manifest, 0);
+        // A copy reused from earlier in this visit may predate a deploy: check it, and swap if it changed.
+        return recheckManifest(puzzleNumber).then((fresh) => {
+          if (fresh && !cancelled) show(fresh, 1);
+        });
       })
       .catch((err: Error) => {
         if (cancelled) return;
@@ -160,7 +169,9 @@ export function DailyGame() {
       {saveError && <p role="alert">{saveError}</p>}
       <section className="stage">
         {load.status === "loading" && (
-          <p className="notice">{isToday ? "Loading today's puzzle…" : `Loading puzzle #${puzzleNumber}…`}</p>
+          <div className="game-slot">
+            <GameLoader label={isToday ? "Loading today's puzzle…" : `Loading puzzle #${puzzleNumber}…`} />
+          </div>
         )}
         {load.status === "not-ready" && (
           <div className="notice notice-stack">
@@ -185,9 +196,10 @@ export function DailyGame() {
         )}
         {load.status === "ready" && (!result || player.hasBoard) && (
           <GameFrame
-            key={load.manifest.puzzleNumber}
+            key={`${load.manifest.puzzleNumber}:${load.rev}`}
             ref={frame}
             src={gameUrl(load.manifest.game)}
+            loadingLabel={`Loading ${load.manifest.title}…`}
             puzzleNumber={load.manifest.puzzleNumber}
             maxTries={load.manifest.maxTries}
             puzzle={load.manifest.puzzle}

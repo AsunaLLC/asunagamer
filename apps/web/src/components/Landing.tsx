@@ -4,9 +4,10 @@ import { type DailyManifest, type PuzzleResult, scoreTier } from "@purrhaps/core
 import { CHARACTER, pickLine, type Reaction } from "@purrhaps/theme";
 import Link from "next/link";
 import { useEffect, useState } from "react";
-import { fetchManifest, PuzzleNotFoundError } from "@/lib/cdn";
+import { fetchManifest, prefetchGame, PuzzleNotFoundError } from "@/lib/cdn";
 import { SITE_NAME } from "@/lib/config";
 import { getSimulatedDays, setSimulatedDays } from "@/lib/day";
+import { hostFonts } from "@/lib/fonts";
 import { displayScore, formatPuzzleDate } from "@/lib/format";
 import { shareNote, shareResult } from "@/lib/share";
 import { usePlayer } from "@/lib/usePlayer";
@@ -56,6 +57,9 @@ export function Landing() {
         if (cancelled) return;
         refresh(manifest);
         setToday({ status: "ready", manifest });
+        // Have today's game ready before the player taps Play.
+        prefetchGame(manifest.game);
+        void hostFonts();
       })
       .catch((err: Error) => {
         if (cancelled) return;

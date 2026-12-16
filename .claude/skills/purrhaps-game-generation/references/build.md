@@ -92,7 +92,7 @@ The iframe is `sandbox="allow-scripts"` only, with an opaque origin.
 | `<form>` submission | Enter / submit does nothing (Fat Cat, Common Thread) | No `<form>`: a button + `keydown` Enter handler |
 | `alert` / `confirm` / `prompt` | Silently blocked | In-game UI only |
 | `localStorage`, cookies | Throws / unavailable | `client.saveState()` |
-| Remote assets, fonts, `fetch` | Blocked / CORS | Inline everything (Vite single-file); no CDNs |
+| Remote assets, fonts, `fetch` | Blocked / CORS | Inline everything (Vite single-file); no CDNs. The brand font comes from the host in `init` |
 | Saving live arrays | Later UI edits rewrite earlier moves; a game ended itself (Rule Breaker) | `structuredClone` / spread on commit |
 | `[hidden]` vs `display: flex` | Hidden panels still show (Tip the Scale, Rule Breaker) | Import `kit.css` (it forces `[hidden]{display:none!important}`) |
 | Default UI state is invalid | Test button disabled on load because the default tile was an example (Rule Breaker) | Derive defaults from the puzzle (first valid option) |
@@ -103,7 +103,8 @@ The iframe is `sandbox="allow-scripts"` only, with an opaque origin.
 ## Registering and scheduling
 
 1. `pnpm install`, then `pnpm --filter @purrhaps/game-<id> build` and check the
-   bundle size (aim < 150 kB; most of it is the inlined font).
+   bundle size (aim < 60 kB, about 20 kB gzipped; the font is not in it, the
+   host sends it). A big bundle slows every player's first tap.
 2. Add `content/daily/<id>.json` with `"queued"` set to the current UTC time
    (`date -u +%Y-%m-%dT%H:%M:%SZ`). The day is assigned automatically: the
    queue is numbered from #1 in `queued` order, so the game lands after every

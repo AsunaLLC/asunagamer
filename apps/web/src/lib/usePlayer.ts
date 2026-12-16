@@ -1,6 +1,13 @@
-import { computePersonalStats, computeStats, type DailyManifest, MemoryStore, msUntilNextPuzzle } from "@purrhaps/core";
+import {
+  type CatalogEntry,
+  computePersonalStats,
+  computeStats,
+  type DailyManifest,
+  MemoryStore,
+  msUntilNextPuzzle,
+} from "@purrhaps/core";
 import { useCallback, useEffect, useRef, useState } from "react";
-import { fetchCatalog } from "./cdn";
+import { fetchCatalog, recheckCatalog } from "./cdn";
 import { currentPuzzleNumber, parseRequestedPuzzleNumber } from "./day";
 import { getProfile, PROFILE_KEY } from "./profile";
 import { getResultStore, getStorage } from "./storage";
@@ -49,11 +56,18 @@ export function usePlayer(screen: Screen) {
     const today = currentPuzzleNumber();
     refresh();
     let cancelled = false;
-    fetchCatalog().then(({ entries }) => {
-      if (cancelled) return;
+    const applySchedule = (entries: CatalogEntry[]) => {
       schedule.current = new Map(entries.map((entry) => [entry.puzzleNumber, entry.game.id]));
       setTotal(entries.length);
       refresh();
+    };
+    fetchCatalog().then(({ entries }) => {
+      if (cancelled) return;
+      applySchedule(entries);
+      // A copy reused from earlier in this visit may predate a deploy.
+      return recheckCatalog().then((fresh) => {
+        if (fresh && !cancelled) applySchedule(fresh.entries);
+      });
     }).catch((error) => {
       if (!cancelled) console.warn("Could not load the game schedule for daily stats.", error);
     });

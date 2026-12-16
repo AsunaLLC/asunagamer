@@ -118,12 +118,13 @@ apps/web            Next.js host shell (static export). `/` landing page, `/play
                     owns stats/streaks/share.
 packages/core       Puzzle numbering, manifest contract, results & stats (no DOM, no React).
 packages/sdk        Host↔game postMessage protocol: game side + host side.
-packages/theme      Purrhaps brand kit: design tokens, mascot, voice (host + games).
+packages/theme      Purrhaps brand kit: design tokens, font, mascot, voice (host + games).
 packages/game-kit   Game-side DOM helpers: how-to-play intro + demo player, lives, kit.css.
 games/*            One bundle per game (Vite → one self-contained index.html).
 content/daily/      The puzzle queue: one <game-id>.json per game; days are assigned in order.
 scripts/            assemble-cdn.ts (publishes games + daily manifests),
                     serve-static.mjs (local GitHub Pages-like server).
+apps/web/perf/      measure-load.ts (`pnpm measure`: how fast games open on a throttled phone).
 ```
 
 A day works like this:
@@ -131,7 +132,26 @@ A day works like this:
 1. The host computes the **puzzle number** from the current date in Seattle (`America/Los_Angeles`; #1 = 2026-12-16).
 2. It fetches `cdn/daily/{n}/manifest.json`, which names a game bundle and carries the puzzle payload.
 3. It loads `cdn/games/{id}/{version}/index.html` in an iframe with `sandbox="allow-scripts"` (an opaque origin, so the game cannot touch the host's storage or DOM).
-4. The game reports state, guesses and its final result through the SDK. The host validates them, stores them in localStorage, and shows the result and share button.
+4. The game says `ready`; the host answers with `init` (the puzzle, any saved state, and the brand font, so bundles don't each carry a copy).
+5. The game reports state, guesses and its final result through the SDK. The host validates them, stores them in localStorage, and shows the result and share button.
+
+Opening a game is kept fast on purpose:
+
+- An inline script in every page's `<head>` (`apps/web/src/lib/boot.ts`) starts
+  today's manifest request before the app's JavaScript has downloaded (and, on
+  `/play/`, the game bundle too).
+- Manifests and the catalog are reused from memory and `sessionStorage` for up
+  to 10 minutes (Pages' own `max-age`), then rechecked in the background
+  (`apps/web/src/lib/cdn.ts`).
+- The landing page prefetches today's bundle, and `/games/` prefetches each
+  game's manifest and bundle when its card scrolls into view or is touched.
+  Bundle paths are versioned, so the sandboxed frame reuses the cached copy.
+- Mewtex holds the game's box while it loads, so the page never sits blank or
+  jumps.
+
+`pnpm measure` (after `pnpm build`, or `--url https://…` for the live site)
+reports how long landing → play, `/games/` → game and a cold `/play/` take on a
+throttled phone. Run it before and after anything that touches loading.
 
 `pnpm assemble` generates the `cdn/` tree into `apps/web/public/cdn/` (gitignored).
 That makes it part of the static site, so GitHub Pages hosts everything. The tree
