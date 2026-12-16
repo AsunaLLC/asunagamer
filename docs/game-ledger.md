@@ -165,6 +165,18 @@ _None._
 
 ### Testing (Keep unless feedback is negative)
 
+#### Purrtent Pending (`purrtent-pending`)
+
+- **Also called:** Patent Sketch
+- **Concept:** Examine five named patent drawings and their evidence; choose the supported operating-mechanism claim in each case within eight filings.
+- **Mechanic:** deduction
+- **Verdict:** testing on 2026-12-16
+- **Feedback:** Not fun, Too easy. Fix. I don't really like the design of just relabelling all of them. also some of these are wayyy to easy like mousetrap/slinky/straw.
+- **Lessons:**
+  - Recognizable silhouettes plus labels make a naming task trivial; require reasoning about evidence rather than making names obscure.
+  - Resolve cases individually instead of making players repeatedly relabel an entire batch.
+- **Notes:** 0.2.0 replaces batch matching with evidence-based mechanism cases. Exhaustive guessing-budget simulation: blind/ignores evidence 1.79% wins, naive (eliminates two of five claims) 20.99%, informed 100% with three paws spare. These model the guess budget, not human comprehension; difficulty still needs playtesting.
+
 | Game | Id | Mechanic | Concept | Notes |
 | --- | --- | --- | --- | --- |
 | Biscuit Beat | `biscuit-beat` | rhythm | Rhythm: a cat-tail hand sweeps a ring of paw prints once per bar; knead each print with the matching paw on the beat, and swap paws on laps marked FLIP. | User asked for a rhythm game. Call-and-response from memory was dropped at the originality gate (Simon, PaRappa): the pattern stays visible, and the skill is timing plus the FLIP swap. Bot simulation (80 days): random 0%, every-beat 0%, masher 0%, ignores FLIP 2.5% (median 34), strong 100% (median 100); timing ladder sigma 20/30/45/60/80 ms scores 97/90/77/66/50. |
@@ -178,7 +190,6 @@ _None._
 | One Under | `one-under` | physics | Tiny mini-golf hole with rails and yarn-ball bumpers; sink the putt in as few strokes as possible. | Agent review (purrhaps-game-generation skill): a "point roughly at the cup" bot clears it about 65% of the time, which fails the depth bar. Not a user verdict. |
 | Pecking Order | `pecking-order` | ordering | Sort six items by a measure over several submissions, with right / one-off / far feedback per item. | Being reworked from tap-to-swap to drag to reorder (standing rule 1). |
 | Price Check | `price-check` | estimation | Estimate the 2024 US average prices of five groceries; scored by percentage error. |  |
-| Purrtent Pending (Patent Sketch) | `purrtent-pending` | matching | Match five drawings from expired US patents to the everyday inventions they became, with three decoys; each filing only reveals how many of the five are right. |  |
 | Ranked | `ranked` | ordering | Rank eight items by a hidden measure (planets by diameter); one point per correctly ordered pair. |  |
 | Ricochet | `ricochet` | physics | One launch: bank a ball off the walls through as many paw prints as possible. | Agent review (purrhaps-game-generation skill): one random shot wins about 30% of the time, which fails the depth bar. Not a user verdict. |
 | Rule Breaker | `rule-breaker` | deduction | Discover a secret rule by testing tiles you build, then sort six mystery tiles by it. |  |
@@ -203,11 +214,11 @@ _None._
 | ordering | Pecking Order (testing), Ranked (testing), Time Warp (testing) |
 | estimation | Fat Cat (testing), Pinpoint (rejected), Price Check (testing) |
 | physics | One Under (testing), Ricochet (testing), Runout (cut) |
-| deduction | Cat Scan (testing), Catwalk (building), Rule Breaker (testing), Tip the Scale (testing) |
+| deduction | Cat Scan (testing), Catwalk (building), Purrtent Pending (testing), Rule Breaker (testing), Tip the Scale (testing) |
 | word | Common Thread (testing), Pounce (cut) |
 | trivia | Deep Scratch (testing), Littermates (testing) |
 | connections | Odd One Out (testing), Six Degrees (testing) |
-| matching | Purrtent Pending (testing), Tabby of Contents (testing), Wiki Pulse (testing) |
+| matching | Tabby of Contents (testing), Wiki Pulse (testing) |
 | reveal | Cold Open (rejected), Curiosity (testing), Scratch Off (testing) |
 | rhythm | Biscuit Beat (testing) |
 | memory | Shelf Esteem (testing) |

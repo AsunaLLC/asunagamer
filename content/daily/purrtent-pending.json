@@ -11,7 +11,20 @@
         "title": "Animal-trap",
         "inventors": "William C. Hooker",
         "figure": "Fig. 1",
-        "note": "A spring-driven jaw snaps down at the slightest attempt to take the bait."
+        "note": "The jaw and spring are formed from one wire. Setting the jaw twists the coil; the locking bar holds that stored energy until pressure on the bait trigger releases it.",
+        "question": "The bait plate barely moves. What supplies the much larger movement of the jaw?",
+        "evidence": [
+          "Trace the wire: the jaw continues into a coil across the base. Setting the trap rotates the jaw back around that coil.",
+          "A separate bar holds the jaw back. Pressing the bait trigger releases the bar; the bait does not travel with the jaw."
+        ],
+        "claims": [
+          "The bait plate's weight pulls the jaw through the locking bar.",
+          "The bar bends as the trap is set and straightens to launch the jaw.",
+          "Setting twists the wire coil; the trigger releases that stored energy.",
+          "The raised jaw falls under its own weight once the bar is released.",
+          "The bait plate pushes the jaw upward through a hidden rigid linkage."
+        ],
+        "correct": 2
       },
       {
         "image": "barcode",
@@ -21,7 +34,20 @@
         "title": "Classifying apparatus and method",
         "inventors": "Norman J. Woodland and Bernard Silver",
         "figure": "Fig. 10",
-        "note": "Light and dark stripes curled into rings, so a scanner reads them from any direction."
+        "note": "A scan through the centre crosses the same radial sequence at any rotation. This does not make every off-centre scan equivalent: those cross different chords and can miss the inner rings.",
+        "question": "Which change preserves the sequence of ring widths crossed by a straight scan?",
+        "evidence": [
+          "The code uses alternating light and dark concentric rings, with information arranged from the centre outward.",
+          "The patent's reader scans across a diameter: a straight line through the centre, not just anywhere on the circle."
+        ],
+        "claims": [
+          "Rotate the label about its centre while keeping the scan through the centre.",
+          "Shift the scan toward the edge, keeping it parallel to its old path.",
+          "Stretch the label sideways without changing the scan direction.",
+          "Replace the rings with a spiral of the same line thickness.",
+          "Keep only the outermost ring; the circular outline contains the code."
+        ],
+        "correct": 0
       },
       {
         "image": "straw",
@@ -31,7 +57,20 @@
         "title": "Drinking tube",
         "inventors": "Joseph B. Friedman",
         "figure": "Fig. 1",
-        "note": "A ridged section lets the straw bend over the rim of a glass without kinking shut."
+        "note": "The corrugations act like short folds: the inside of a bend can shorten while the outside lengthens. Bending is spread across the folds rather than concentrated in one flattened kink.",
+        "question": "Why can the ridged section bend while leaving a passage for the drink?",
+        "evidence": [
+          "A short zone near one end has repeated corrugations running around the tube. The rest is comparatively rigid.",
+          "The patent calls for bending at that zone without substantially reducing the tube's diameter."
+        ],
+        "claims": [
+          "The whole ridged section flattens shut, then suction forces it open.",
+          "Each ridge is a separate ring that rotates freely inside the next.",
+          "Spiral ridges unscrew, making both sides of the bend equally longer.",
+          "The folds close on the inside of the bend and open on the outside.",
+          "The ridges keep both walls the same length by stretching the straight end."
+        ],
+        "correct": 3
       },
       {
         "image": "mouse",
@@ -41,7 +80,20 @@
         "title": "X-Y position indicator for a display system",
         "inventors": "Douglas C. Engelbart",
         "figure": "Figs. 2 and 3",
-        "note": "Two wheels at right angles roll across the desk to steer a cursor on the screen."
+        "note": "The perpendicular wheels resolve motion into two components. A wheel rolls in its measuring direction and slides along its axle. Diagonal motion therefore turns both wheels, without a shared ball or steering joint.",
+        "question": "Move the case diagonally without rotating it. How do the two wheels track that movement?",
+        "evidence": [
+          "Two wheels project through the bottom. Their axles are at right angles, and each wheel drives its own position sensor.",
+          "The wheels are fixed in orientation: neither swivels to point along the path of the case."
+        ],
+        "claims": [
+          "Only the wheel nearest the diagonal turns; the second is just a support.",
+          "Both turn, each recording the movement along its own rolling direction.",
+          "Each wheel records the full diagonal distance, so the reader halves both signals.",
+          "A shared ball between the wheels transfers all motion from one to the other.",
+          "The wheels alternately lock so the case moves in tiny horizontal and vertical steps."
+        ],
+        "correct": 1
       },
       {
         "image": "spring",
@@ -51,13 +103,21 @@
         "title": "Toy and process of use",
         "inventors": "Richard T. James",
         "figure": "Fig. 7",
-        "note": "One nudge and the coil walks itself down a flight of steps."
+        "note": "The coil transfers turns between its ends as it flexes. Downhill motion lowers its centre of mass: gravity supplies energy while the spring stores and transfers it. Friction dissipates energy; the spring is not a perpetual power source.",
+        "question": "After the first nudge, why can the spring keep taking steps downhill?",
+        "evidence": [
+          "The spring arches between its two ends and transfers turns from one end to the other. It has no motor or wound-up clockwork.",
+          "Figure 7 shows successive steps downward. Each completed step leaves the spring lower than before."
+        ],
+        "claims": [
+          "Each turn releases a separate permanent supply of energy as it leaves the upper end.",
+          "Contact friction creates fresh energy each time a turn strikes a step.",
+          "The first nudge stores all later energy; the loss of height has no role.",
+          "The spring's centre of mass stays at the same height as it walks.",
+          "Losing height supplies energy, and flexing the coil transfers it into the next step."
+        ],
+        "correct": 4
       }
-    ],
-    "decoys": [
-      "Dartboard",
-      "Tape measure",
-      "Vinyl record"
     ],
     "source": "Expired US patents, in the public domain. Drawing sheets and texts via Google Patents."
   }

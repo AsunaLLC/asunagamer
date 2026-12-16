@@ -298,12 +298,16 @@
       "aka": [
         "Patent Sketch"
       ],
-      "concept": "Match five drawings from expired US patents to the everyday inventions they became, with three decoys; each filing only reveals how many of the five are right.",
-      "mechanic": "matching",
+      "concept": "Examine five named patent drawings and their evidence; choose the supported operating-mechanism claim in each case within eight filings.",
+      "mechanic": "deduction",
       "status": "testing",
-      "verdictDate": null,
-      "feedback": null,
-      "lessons": []
+      "verdictDate": "2026-12-16",
+      "feedback": "Not fun, Too easy. Fix. I don't really like the design of just relabelling all of them. also some of these are wayyy to easy like mousetrap/slinky/straw.",
+      "lessons": [
+        "Recognizable silhouettes plus labels make a naming task trivial; require reasoning about evidence rather than making names obscure.",
+        "Resolve cases individually instead of making players repeatedly relabel an entire batch."
+      ],
+      "notes": "0.2.0 replaces batch matching with evidence-based mechanism cases. Exhaustive guessing-budget simulation: blind/ignores evidence 1.79% wins, naive (eliminates two of five claims) 20.99%, informed 100% with three paws spare. These model the guess budget, not human comprehension; difficulty still needs playtesting."
     },
     {
       "id": "catwalk",

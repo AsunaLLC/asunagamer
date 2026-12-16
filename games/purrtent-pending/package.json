@@ -1,14 +1,14 @@
 {
   "name": "@purrhaps/game-purrtent-pending",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "private": true,
   "type": "module",
   "purrhaps": {
     "id": "purrtent-pending",
     "title": "Purrtent Pending",
-    "tagline": "Five drawings from old US patents. Work out the everyday thing each one became.",
-    "rules": "Mewtex dug five drawings out of expired US patents. Drag each invention onto the drawing you think it became (the big drawing or its tab), or tap an invention and then tap the drawing. Three inventions are decoys. When every drawing has a match, file your claim. Mewtex only tells you how many of the five are right, never which ones, so change a few and file again to work it out. Each filing costs a paw, and you have five. Match all five to win: the fewer filings, the better, and all five on the first filing is a Purrfect.",
-    "maxTries": 5
+    "tagline": "Names are easy. Examine the evidence and prove how five patented inventions actually work.",
+    "rules": "Mewtex has five patent cases, not a naming quiz. Each gives you the invention's name, its drawing and two pieces of evidence. Choose which of five competing claims explains the mechanism, then File claim. Tap the drawing to inspect it. Every filing costs a paw. A rejected claim is crossed out; an approved claim reveals the explanation, then opens the next case. Approve all five within eight filings to win. Five first-pick approvals are Purrfect; extra filings score 80, 60 or 40.",
+    "maxTries": 8
   },
   "scripts": {
     "build": "vite build",

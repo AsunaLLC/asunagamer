@@ -1,201 +1,133 @@
 import { describe, expect, it } from "vitest";
 import content from "../../../content/daily/purrtent-pending.json";
 import pkg from "../package.json";
-import {
-  assign,
-  cardsOf,
-  countsOf,
-  isRepeat,
-  isValidFiling,
-  isValidPuzzle,
-  matchCount,
-  type Puzzle,
-  restoreState,
-  resultOf,
-  startingDraft,
-  type State,
-  statusOf,
-  unassign,
-} from "./logic";
+import { fileClaim, isRevealing, isValidPuzzle, progressOf, type Puzzle, restoreState, resultOf, type State } from "./logic";
 
 const puzzle = content.puzzle as Puzzle;
 const MAX = pkg.purrhaps.maxTries;
-// Today's drawings: mousetrap, barcode, straw, mouse, spring.
-const ANSWER = ["Mousetrap", "Barcode", "Bendy straw", "Computer mouse", "Walking spring toy"];
-// Barcode and mouse filed as decoys: 3 of 5.
-const THREE = ["Mousetrap", "Vinyl record", "Bendy straw", "Tape measure", "Walking spring toy"];
-// Straw and spring swapped: 3 of 5.
-const SWAPPED = ["Mousetrap", "Barcode", "Walking spring toy", "Computer mouse", "Bendy straw"];
-const NONE = ["Barcode", "Mousetrap", "Dartboard", "Vinyl record", "Tape measure"];
-const play = (...filings: string[][]): State => ({ filings });
+const empty = (): State => ({ version: 2, picks: [], advanced: 0, selected: null });
+const advance = (s: State): State => ({ ...s, advanced: progressOf(s, puzzle, MAX).found });
+function solve(misses = 0): State {
+  let state = empty();
+  for (const d of puzzle.drawings) {
+    for (const wrong of d.claims.map((_, i) => i).filter((i) => i !== d.correct).slice(0, misses)) {
+      state = fileClaim(state, puzzle, MAX, wrong);
+    }
+    misses = 0;
+    state = advance(fileClaim(state, puzzle, MAX, d.correct));
+  }
+  return state;
+}
 
-describe("scheduled content", () => {
-  it("is today's valid puzzle", () => {
+describe("scheduled evidence cases", () => {
+  it("validates the scheduled file and uses five different correct positions", () => {
     expect(content.game).toBe(pkg.purrhaps.id);
     expect(isValidPuzzle(content.puzzle)).toBe(true);
+    expect(new Set(puzzle.drawings.map((d) => d.correct)).size).toBe(5);
+    expect(pkg.purrhaps.rules).not.toMatch(/drag|decoys|how many/i);
+    expect(pkg.version).not.toBe("0.1.0");
   });
 
-  it("never uses a brand name as an answer or decoy", () => {
-    const brands = /slinky|lego|velcro|flexi?-?straw|victor|xerox|frisbee|hula/i;
-    for (const card of cardsOf(puzzle)) expect(card).not.toMatch(brands);
-  });
-});
-
-describe("puzzle validation", () => {
-  const drawing = puzzle.drawings[0]!;
   it.each([
-    ["not an object", null],
-    ["four drawings", { ...puzzle, drawings: puzzle.drawings.slice(0, 4) }],
-    ["an unbundled image", { ...puzzle, drawings: [{ ...drawing, image: "toaster" }, ...puzzle.drawings.slice(1)] }],
-    ["a prototype key as image", { ...puzzle, drawings: [{ ...drawing, image: "constructor" }, ...puzzle.drawings.slice(1)] }],
-    ["the same image twice", { ...puzzle, drawings: [drawing, drawing, ...puzzle.drawings.slice(2)] }],
-    ["a bad patent number", { ...puzzle, drawings: [{ ...drawing, patent: "528671" }, ...puzzle.drawings.slice(1)] }],
-    ["a bad year", { ...puzzle, drawings: [{ ...drawing, year: 1894.5 }, ...puzzle.drawings.slice(1)] }],
-    ["a multi-line note", { ...puzzle, drawings: [{ ...drawing, note: "a\nb" }, ...puzzle.drawings.slice(1)] }],
-    ["one decoy", { ...puzzle, decoys: ["Dartboard"] }],
-    ["five decoys", { ...puzzle, decoys: ["a", "b", "c", "d", "e"] }],
-    ["a decoy that is an answer", { ...puzzle, decoys: ["Dartboard", "barcode"] }],
-    ["a padded decoy", { ...puzzle, decoys: ["Dartboard", " Stapler"] }],
-    ["no source", { ...puzzle, source: "" }],
-  ])("rejects %s", (_, p) => expect(isValidPuzzle(p)).toBe(false));
-
-  it("lists every card once, in a fixed order", () => {
-    expect(cardsOf(puzzle)).toEqual([
-      "Barcode",
-      "Bendy straw",
-      "Computer mouse",
-      "Dartboard",
-      "Mousetrap",
-      "Tape measure",
-      "Vinyl record",
-      "Walking spring toy",
-    ]);
-  });
-
-  it("only files five different cards from today's set", () => {
-    expect(isValidFiling(ANSWER, puzzle)).toBe(true);
-    expect(isValidFiling(["Mousetrap", "Mousetrap", "Bendy straw", "Computer mouse", "Barcode"], puzzle)).toBe(false);
-    expect(isValidFiling(["Toaster", "Barcode", "Bendy straw", "Computer mouse", "Mousetrap"], puzzle)).toBe(false);
-    expect(isValidFiling(ANSWER.slice(0, 4), puzzle)).toBe(false);
+    null,
+    { ...puzzle, drawings: puzzle.drawings.slice(1) },
+    { ...puzzle, source: "" },
+    ...[
+      { image: "constructor" }, { patent: "528671" }, { year: 1894.5 }, { note: "a\nb" },
+      { question: "" }, { evidence: ["Only one"] }, { evidence: ["a", 7] },
+      { claims: ["a", "b"] }, { claims: ["a", "b", "c", "d", "A"] },
+      { correct: 5 }, { correct: -1 }, { correct: 0.5 }, { correct: "2" },
+    ].map((bad) => ({ ...puzzle, drawings: [{ ...puzzle.drawings[0], ...bad }, ...puzzle.drawings.slice(1)] })),
+    { ...puzzle, drawings: [puzzle.drawings[0], puzzle.drawings[0], ...puzzle.drawings.slice(2)] },
+  ])("rejects malformed or ambiguous content %#", (value) => {
+    expect(isValidPuzzle(value)).toBe(false);
   });
 });
 
-describe("filing feedback", () => {
-  it("counts matches without saying which", () => {
-    expect(countsOf(play(ANSWER, THREE, SWAPPED, NONE), puzzle)).toEqual([5, 3, 3, 0]);
-    expect(matchCount(["Mousetrap", null, null, null, null], ANSWER)).toBe(1);
+describe("case progression", () => {
+  it("files only the current case, preserving mistakes without rematching anything", () => {
+    const first = fileClaim(empty(), puzzle, MAX, 0);
+    expect(progressOf(first, puzzle, MAX)).toMatchObject({ found: 0, used: 1, left: 7 });
+    const correct = fileClaim(first, puzzle, MAX, puzzle.drawings[0]!.correct);
+    expect(progressOf(correct, puzzle, MAX)).toMatchObject({ found: 1, used: 2, current: 1 });
+    expect(isRevealing(correct, puzzle, MAX)).toBe(true);
+    expect(fileClaim(correct, puzzle, MAX, 1)).toBe(correct);
+    expect(isRevealing(advance(correct), puzzle, MAX)).toBe(false);
+    expect(first.picks).toEqual([0]);
   });
 
-  it("wins on a full match and loses exactly at the last paw", () => {
-    expect(statusOf(play(THREE), puzzle, MAX)).toBe("playing");
-    expect(statusOf(play(THREE, ANSWER), puzzle, MAX)).toBe("won");
-    expect(statusOf(play(THREE, THREE, SWAPPED, NONE), puzzle, MAX)).toBe("playing");
-    expect(statusOf(play(THREE, THREE, SWAPPED, NONE, SWAPPED), puzzle, MAX)).toBe("lost");
+  it("refuses duplicate and invalid claims without charging a paw", () => {
+    const state = fileClaim(empty(), puzzle, MAX, 0);
+    for (const n of [0, -1, 5, NaN, 1.5]) expect(fileClaim(state, puzzle, MAX, n)).toBe(state);
   });
 
-  it("starts the next filing from the last one", () => {
-    expect(startingDraft(play())).toEqual([null, null, null, null, null]);
-    const state = play(THREE);
-    const draft = startingDraft(state);
-    expect(draft).toEqual(THREE);
-    draft[0] = "Barcode";
-    expect(state.filings[0]![0]).toBe("Mousetrap");
-  });
-
-  it("spots a filing that repeats an earlier one", () => {
-    expect(isRepeat([...THREE], play(SWAPPED, THREE))).toBe(true);
-    expect(isRepeat([...ANSWER], play(SWAPPED, THREE))).toBe(false);
+  it("wins on the final available filing and stops all later moves", () => {
+    const state = solve(3);
+    expect(progressOf(state, puzzle, MAX)).toMatchObject({ found: 5, used: MAX, left: 0, status: "won" });
+    expect(fileClaim(state, puzzle, MAX, 0)).toBe(state);
   });
 });
 
-describe("placing cards", () => {
-  it("moves a card from one drawing to another and toggles it off", () => {
-    let d = assign([null, null, null, null, null], 0, "Barcode");
-    expect(d).toEqual(["Barcode", null, null, null, null]);
-    d = assign(d, 3, "Barcode");
-    expect(d).toEqual([null, null, null, "Barcode", null]);
-    expect(assign(d, 3, "Barcode")).toEqual([null, null, null, null, null]);
-  });
-
-  it("swaps out the card a drawing had", () => {
-    expect(assign(["Barcode", "Dartboard", null, null, null], 0, "Dartboard")).toEqual(["Dartboard", null, null, null, null]);
-  });
-
-  it("takes a card back off the drawings", () => {
-    const d = ["Barcode", null, null, null, null];
-    expect(unassign(d, "Barcode")).toEqual([null, null, null, null, null]);
-    expect(d[0]).toBe("Barcode");
-  });
-});
-
-describe("results", () => {
-  it("is Purrfect on the first filing", () => {
-    expect(resultOf(play(ANSWER), puzzle, MAX)).toEqual({
-      outcome: "won",
-      tries: 1,
-      score: 100,
-      perfect: true,
-      scoreLabel: "1/5 filings · Purrfect claim",
-      shareBody: "📜🟪🟪🟪🟪🟪\n🐾🐾🐾🐾",
+describe("scoring and loss", () => {
+  it.each([[0, 100], [1, 80], [2, 60], [3, 40]])("scores %i extra filings as %i", (misses, score) => {
+    expect(resultOf(solve(misses), puzzle, MAX)).toMatchObject({
+      outcome: "won", tries: 5 + misses, score, perfect: misses === 0,
     });
   });
 
-  it("steps the score down through the tiers", () => {
-    expect(resultOf(play(THREE, ANSWER), puzzle, MAX)).toMatchObject({ score: 85, perfect: false, tries: 2 });
-    expect(resultOf(play(THREE, SWAPPED, ANSWER), puzzle, MAX)).toMatchObject({ score: 70 });
-    expect(resultOf(play(THREE, SWAPPED, NONE, ANSWER), puzzle, MAX)).toMatchObject({ score: 55 });
-    const last = resultOf(play(THREE, SWAPPED, NONE, THREE, ANSWER), puzzle, MAX)!;
-    expect(last).toMatchObject({ outcome: "won", score: 40, tries: 5, scoreLabel: "5/5 filings · Claim approved" });
-    expect(last.shareBody).toBe("📜🟪🟪🟪⬛⬛\n📜🟪🟪🟪⬛⬛\n📜⬛⬛⬛⬛⬛\n📜🟪🟪🟪⬛⬛\n📜🟪🟪🟪🟪🟪\n🙀");
-  });
-
-  it("is lost after five wrong filings, keeping partial credit", () => {
-    const result = resultOf(play(THREE, SWAPPED, NONE, THREE, NONE), puzzle, MAX)!;
-    expect(result).toMatchObject({ outcome: "lost", tries: 5, score: 18, perfect: false, scoreLabel: "Claim rejected · best 3/5 matched" });
-    expect(result.shareBody.split("\n").at(-1)).toBe("😼");
-  });
-
-  it("keeps labels short and share text spoiler-free", () => {
-    for (const state of [play(ANSWER), play(THREE, SWAPPED, NONE, THREE, NONE)]) {
-      const { shareBody, scoreLabel } = resultOf(state, puzzle, MAX)!;
-      expect(scoreLabel.length).toBeLessThanOrEqual(80);
-      expect(scoreLabel).not.toMatch(/\n|\p{Extended_Pictographic}/u);
-      expect(shareBody.length).toBeLessThanOrEqual(600);
-      for (const card of cardsOf(puzzle)) expect(shareBody).not.toContain(card);
-      // The host forwards only emoji-only bodies in this shape (publicShareBody's grid format).
-      expect(shareBody).toMatch(/^[\p{Extended_Pictographic}\uFE0F \n]+$/u);
+  it("loses exactly at the limit and retains credit for cases approved", () => {
+    let state = empty();
+    for (let r = 0; r < 2; r++) {
+      const d = puzzle.drawings[r]!;
+      for (const pick of d.claims.map((_, i) => i).filter((i) => i !== d.correct)) {
+        state = fileClaim(state, puzzle, MAX, pick);
+      }
+      if (r === 0) state = advance(fileClaim(state, puzzle, MAX, d.correct));
     }
+    expect(resultOf(state, puzzle, MAX)).toMatchObject({ outcome: "lost", tries: MAX, score: 6, perfect: false });
+    expect(fileClaim(state, puzzle, MAX, puzzle.drawings[1]!.correct)).toBe(state);
   });
 
-  it("has no result while playing", () => {
-    expect(resultOf(play(THREE), puzzle, MAX)).toBeNull();
+  it("reports spoiler-free share cards and SDK-safe metadata", () => {
+    expect(resultOf(empty(), puzzle, MAX)).toBeNull();
+    for (const s of [solve(), solve(3)]) {
+      const result = resultOf(s, puzzle, MAX)!;
+      expect(result.scoreLabel.length).toBeLessThanOrEqual(80);
+      expect(result.scoreLabel).not.toMatch(/[\r\n]|\p{Extended_Pictographic}/u);
+      expect(result.shareBody.length).toBeLessThanOrEqual(600);
+      expect(result.shareBody).toMatch(/^[\p{Extended_Pictographic}\uFE0F \n]+$/u);
+      for (const d of puzzle.drawings) expect(result.shareBody).not.toContain(d.answer);
+    }
+    expect(resultOf(solve(), puzzle, MAX)!.shareBody).toBe("🟪\n🟪\n🟪\n🟪\n🟪\n😾");
   });
 });
 
-describe("restoreState", () => {
-  const empty = [null, null, null, null, null];
-
-  it("drops junk and stops at the end of the game", () => {
-    expect(restoreState(null, puzzle, MAX)).toEqual({ filings: [], draft: empty });
-    expect(restoreState("x", puzzle, MAX)).toEqual({ filings: [], draft: empty });
-    expect(restoreState({ filings: "x" }, puzzle, MAX)).toEqual({ filings: [], draft: empty });
-    const saved = { filings: [THREE, ["Mousetrap"], 7, ANSWER, SWAPPED] };
-    expect(restoreState(saved, puzzle, MAX)).toEqual({ filings: [THREE, ANSWER] });
-    const long = { filings: [THREE, THREE, THREE, THREE, THREE, THREE, ANSWER] };
-    expect(restoreState(long, puzzle, MAX).filings).toHaveLength(MAX);
+describe("saved-state boundary", () => {
+  it("rejects junk and deliberately resets legacy matching saves", () => {
+    for (const saved of [null, 7, "x", { filings: [["Mousetrap"]] }, { version: 2, picks: "x" }]) {
+      expect(restoreState(saved, puzzle, MAX)).toEqual(empty());
+    }
   });
 
-  it("keeps a valid draft and replaces a broken one", () => {
-    const draft = ["Mousetrap", "Barcode", null, null, "Walking spring toy"];
-    expect(restoreState({ filings: [THREE], draft }, puzzle, MAX).draft).toEqual(draft);
-    expect(restoreState({ filings: [THREE], draft: ["Barcode", "Barcode", null, null, null] }, puzzle, MAX).draft).toEqual(THREE);
-    expect(restoreState({ filings: [], draft: ["Toaster", null, null, null, null] }, puzzle, MAX).draft).toEqual(empty);
+  it("restores selection, rejected claims and pending explanations", () => {
+    const state = { ...fileClaim(empty(), puzzle, MAX, 0), selected: 3 };
+    expect(restoreState(state, puzzle, MAX)).toEqual(state);
+    const revealing = fileClaim(state, puzzle, MAX, 2);
+    expect(restoreState(revealing, puzzle, MAX)).toEqual(revealing);
+    expect(restoreState({ ...state, selected: 0 }, puzzle, MAX).selected).toBeNull();
+    expect(restoreState({ ...state, selected: 9 }, puzzle, MAX).selected).toBeNull();
   });
 
-  it("copies arrays so later edits can't rewrite them", () => {
-    const filing = [...THREE];
-    const state = restoreState({ filings: [filing] }, puzzle, MAX);
-    filing[0] = "Barcode";
-    expect(state.filings[0]![0]).toBe("Mousetrap");
+  it("stops replay at duplicates, bad indexes and completion, and clamps advancement", () => {
+    expect(restoreState({ version: 2, picks: [0, 0, 2] }, puzzle, MAX).picks).toEqual([0]);
+    expect(restoreState({ version: 2, picks: [0, null, 2] }, puzzle, MAX).picks).toEqual([0]);
+    const won = solve();
+    expect(restoreState({ ...won, picks: [...won.picks, 0] }, puzzle, MAX).picks).toEqual(won.picks);
+    expect(restoreState({ ...won, advanced: -100 }, puzzle, MAX).advanced).toBe(4);
+    expect(restoreState({ ...won, advanced: 100 }, puzzle, MAX).advanced).toBe(5);
+    const saved = { version: 2, picks: [0], advanced: 0 };
+    const restored = restoreState(saved, puzzle, MAX);
+    saved.picks.push(1);
+    expect(restored.picks).toEqual([0]);
   });
 });
