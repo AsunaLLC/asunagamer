@@ -7,38 +7,10 @@
  * quietly making the game trivial, unfair, or FLIP-optional.
  */
 import { describe, expect, it } from "vitest";
-import {
-  isValidPuzzle,
-  MAX_TEMPO,
-  type Puzzle,
-  pawIndex,
-  resultOf,
-  sectionNotes,
-  sectionSpan,
-  SLOTS,
-  type State,
-  stepMs,
-  type Tap,
-} from "./logic";
+import { isValidPuzzle, MAX_TEMPO, type Puzzle, SLOTS } from "./logic";
+import { masherBot, naiveBot, play, player, type Bot, type Rand, randomBot, rng, summarizeRuns } from "./sim";
 
 const RUNS = 80;
-
-function rng(seed: number) {
-  let a = seed >>> 0;
-  return () => {
-    a = (a + 0x6d2b79f5) >>> 0;
-    let t = Math.imul(a ^ (a >>> 15), 1 | a);
-    t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
-    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
-  };
-}
-type Rand = () => number;
-
-/** Standard normal sample (Box-Muller). */
-function gauss(r: Rand): number {
-  const u = Math.max(r(), 1e-12);
-  return Math.sqrt(-2 * Math.log(u)) * Math.cos(2 * Math.PI * r());
-}
 
 /** A plausible day from the same constraints the validator enforces. */
 function generate(r: Rand): Puzzle {
@@ -67,90 +39,9 @@ function puzzles(count: number): Puzzle[] {
   return [today, ...Array.from({ length: count - 1 }, () => generate(r))];
 }
 
-/** A bot turns one section into taps. */
-type Bot = (puzzle: Puzzle, s: number, r: Rand) => Tap[];
-
-function inSpan(puzzle: Puzzle, s: number, taps: Tap[]): Tap[] {
-  const { from, to } = sectionSpan(puzzle, s);
-  return taps.filter(([t]) => t >= from && t < to).sort((a, b) => a[0] - b[0]);
-}
-
-interface Player {
-  /** Timing spread, ms. */
-  sigma: number;
-  /** Chance of kneading a FLIP note with the printed paw anyway. */
-  flipErr: number;
-  /** Never swaps on FLIP laps. */
-  ignoresFlip?: boolean;
-  /** Constant lateness, ms: an uncalibrated screen or speaker. */
-  bias?: number;
-}
-
-const player = (p: Player): Bot => (puzzle, s, r) =>
-  inSpan(
-    puzzle,
-    s,
-    sectionNotes(puzzle, s).map((n) => {
-      const paw = p.ignoresFlip || (n.flip && r() < p.flipErr) ? n.shown : n.paw;
-      return [n.t + (p.bias ?? 0) + gauss(r) * p.sigma, pawIndex(paw)];
-    }),
-  );
-
-/** Random: as many taps as there are prints, anywhere in the section, either paw. */
-const randomBot: Bot = (puzzle, s, r) => {
-  const { from, to } = sectionSpan(puzzle, s);
-  return inSpan(
-    puzzle,
-    s,
-    sectionNotes(puzzle, s).map(() => [from + r() * (to - from), r() < 0.5 ? 0 : 1]),
-  );
-};
-
-/** Naive: ignores the prints and kneads every beat, left-right-left-right, with good timing. */
-const naiveBot: Bot = (puzzle, s, r) => {
-  const step = stepMs(puzzle.tempo);
-  const laps = puzzle.sections[s]!.cards.length;
-  const taps: Tap[] = [];
-  for (let k = 0; k < laps * SLOTS; k += 2) taps.push([k * step + gauss(r) * 25, (k / 2) % 2 === 0 ? 0 : 1]);
-  return inSpan(puzzle, s, taps);
-};
-
-/** Masher: both paws on every eighth note, so every print gets a tap. */
-const masherBot: Bot = (puzzle, s, r) => {
-  const step = stepMs(puzzle.tempo);
-  const laps = puzzle.sections[s]!.cards.length;
-  const taps: Tap[] = [];
-  for (let k = 0; k < laps * SLOTS; k++) taps.push([k * step + gauss(r) * 20, 0], [k * step + gauss(r) * 20, 1]);
-  return inSpan(puzzle, s, taps);
-};
-
-interface Run {
-  won: boolean;
-  score: number;
-  perfect: boolean;
-}
-
-function play(puzzle: Puzzle, bot: Bot, r: Rand): Run {
-  const state: State = { v: 1, offsetMs: 0, sections: puzzle.sections.map((_, s) => bot(puzzle, s, r)) };
-  const result = resultOf(puzzle, state)!;
-  return { won: result.outcome === "won", score: result.score ?? 0, perfect: !!result.perfect };
-}
-
-const tier = (x: Run) =>
-  !x.won ? "missed" : x.perfect ? "purrfect" : x.score >= 80 ? "great" : x.score >= 60 ? "good" : "cleared";
-
 function simulate(bot: Bot, seed: number) {
   const r = rng(seed);
-  const runs = puzzles(RUNS).map((p) => play(p, bot, r));
-  const scores = runs.map((x) => x.score).sort((a, b) => a - b);
-  const tiers: Record<string, number> = {};
-  for (const x of runs) tiers[tier(x)] = (tiers[tier(x)] ?? 0) + 1;
-  return {
-    winRate: runs.filter((x) => x.won).length / runs.length,
-    perfectRate: runs.filter((x) => x.perfect).length / runs.length,
-    medianScore: scores[Math.floor(scores.length / 2)]!,
-    tiers: JSON.stringify(tiers),
-  };
+  return summarizeRuns(puzzles(RUNS).map((p) => play(p, bot, r)));
 }
 
 describe("difficulty", () => {
