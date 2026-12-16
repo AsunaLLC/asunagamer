@@ -174,6 +174,7 @@ _None._
 | One Under | `one-under` | physics | Tiny mini-golf hole with rails and yarn-ball bumpers; sink the putt in as few strokes as possible. | Agent review (purrhaps-game-generation skill): a "point roughly at the cup" bot clears it about 65% of the time, which fails the depth bar. Not a user verdict. |
 | Pecking Order | `pecking-order` | ordering | Sort six items by a measure over several submissions, with right / one-off / far feedback per item. | Being reworked from tap-to-swap to drag to reorder (standing rule 1). |
 | Price Check | `price-check` | estimation | Estimate the 2024 US average prices of five groceries; scored by percentage error. |  |
+| Purrtent Pending (Patent Sketch) | `purrtent-pending` | matching | Match five drawings from expired US patents to the everyday inventions they became, with three decoys; each filing only reveals how many of the five are right. |  |
 | Ranked | `ranked` | ordering | Rank eight items by a hidden measure (planets by diameter); one point per correctly ordered pair. |  |
 | Ricochet | `ricochet` | physics | One launch: bank a ball off the walls through as many paw prints as possible. | Agent review (purrhaps-game-generation skill): one random shot wins about 30% of the time, which fails the depth bar. Not a user verdict. |
 | Rule Breaker | `rule-breaker` | deduction | Discover a secret rule by testing tiles you build, then sort six mystery tiles by it. |  |
@@ -191,7 +192,6 @@ _None._
 | Cat Scan (Split) | `cat-scan` | deduction | Corner one hidden film out of sixteen with as few yes-or-no scans as possible. |  |
 | Catwalk | `catwalk` | deduction | Retrace the cat's hidden walk across a 6x6 garden: draw a walk of the stated length, see which tiles it really stepped on, and find it within five tries. | First game made end to end with the purrhaps-game-generation skill. Bot simulation (60 routes): random 0%, ignores dark tiles 25%, uses only the latest try 73%, uses every clue 100% (median 3 of 5 tries). Deduction is getting crowded (Tip the Scale, Rule Breaker, Cat Scan); Catwalk is the only spatial one. |
 | Infobox Peek (Curiosity) | `infobox-peek` | reveal | A famous person's Wikipedia fact file with the facts hidden; peek at as few rows as possible, then name them. | Id not final: this build and Wiki Pulse both currently use the id `curiosity`. |
-| Purrtent Pending (Patent Sketch) | `purrtent-pending` | matching | Match five drawings from expired US patents to the everyday inventions they became, with decoys. |  |
 
 ### By mechanic
 
@@ -204,7 +204,7 @@ _None._
 | word | Common Thread (testing), Pounce (cut) |
 | trivia | Deep Scratch (testing), Littermates (testing) |
 | connections | Odd One Out (testing), Six Degrees (testing) |
-| matching | Purrtent Pending (building), Tabby of Contents (testing), Wiki Pulse (testing) |
+| matching | Purrtent Pending (testing), Tabby of Contents (testing), Wiki Pulse (testing) |
 | reveal | Cold Open (rejected), Infobox Peek (building), Scratch Off (testing) |
 
 <!-- ledger:end -->

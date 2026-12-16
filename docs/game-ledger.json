@@ -298,9 +298,9 @@
       "aka": [
         "Patent Sketch"
       ],
-      "concept": "Match five drawings from expired US patents to the everyday inventions they became, with decoys.",
+      "concept": "Match five drawings from expired US patents to the everyday inventions they became, with three decoys; each filing only reveals how many of the five are right.",
       "mechanic": "matching",
-      "status": "building",
+      "status": "testing",
       "verdictDate": null,
       "feedback": null,
       "lessons": []
