@@ -201,7 +201,13 @@ test("Six Degrees opens on its intro, restores the first link and reviews the sh
 });
 
 test("Ranked scores the eight planets by equatorial diameter", async ({ page }) => {
-  const game = await openDay(page, 9, "Ranked");
+  // Find Ranked's day by title so schedule changes don't break the test.
+  await page.goto("/games/");
+  const row = page.locator(".game-row", { hasText: "Ranked" });
+  const day = Number(await row.getAttribute("data-puzzle-number"));
+  const game = await openDay(page, day, "Ranked");
+  await expect(game.getByRole("dialog", { name: "How to play Ranked" })).toBeVisible();
+  await game.getByRole("button", { name: "Start" }).click();
   const names = ["Jupiter", "Saturn", "Uranus", "Neptune", "Earth", "Venus", "Mars", "Mercury"];
   const cards = game.locator(".order-card");
   for (const [targetIndex, name] of names.entries()) {
@@ -214,5 +220,14 @@ test("Ranked scores the eight planets by equatorial diameter", async ({ page }) 
     await expect(cards.nth(targetIndex)).toContainText(name);
   }
   await game.getByText("Lock in order").tap();
+  // The review sets your ranking beside the answer, with every diameter.
+  const review = game.getByRole("table", { name: "28/28 pairs in order" });
+  await expect(review.locator(".review-pick.hit")).toHaveCount(8);
+  await expect(review.locator(".review-truth").first()).toContainText("Jupiter");
+  await expect(review.locator(".review-truth").first()).toContainText("142,984 km");
+  // Reopening a finished puzzle skips the intro and keeps the review.
+  await page.reload();
+  await expect(review.locator(".review-pick.hit")).toHaveCount(8);
+  await expect(game.getByRole("dialog", { name: "How to play Ranked" })).toHaveCount(0);
   await verifyResult(page, "28/28 pairs in order");
 });

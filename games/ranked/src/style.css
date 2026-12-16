@@ -1,0 +1,154 @@
+/* Ranked: the finished-puzzle review and the how-to-play demo. */
+
+.review { display: grid; gap: 6px; }
+.review-summary { text-align: center; font-size: 13px; font-weight: 800; }
+.review-summary strong { font-size: 1.15em; }
+
+.review-table {
+  table-layout: fixed;
+  border-collapse: separate;
+  border-spacing: 4px 3px;
+  margin: -3px -4px;
+  width: calc(100% + 8px);
+}
+.review-caption { text-align: left; font-weight: 900; padding: 0 4px 2px; }
+.review-table th[scope=col] {
+  padding: 0 8px;
+  text-align: left;
+  font-size: 12px;
+  font-weight: 900;
+  letter-spacing: .04em;
+  text-transform: uppercase;
+  color: var(--pp-muted);
+}
+.review-table th[scope=col]:first-child { width: 22px; padding: 0; text-align: center; }
+.review-rank { text-align: center; font-weight: 1000; }
+.review-pick, .review-truth {
+  position: relative;
+  padding: 2px 8px 7px;
+  border: 2px solid var(--pp-ink);
+  border-radius: var(--pp-radius-sm);
+  vertical-align: top;
+  line-height: 1.15;
+}
+.review-truth { background: var(--pp-paper); }
+.review-pick.hit { background: var(--pp-hit); color: var(--pp-hit-text); }
+.review-pick.near { background: var(--pp-near); color: var(--pp-near-text); }
+.review-pick.miss { background: var(--pp-miss); color: var(--pp-miss-text); }
+.review-line { display: flex; align-items: baseline; justify-content: space-between; gap: 4px; }
+.review-name {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-weight: 900;
+  font-size: clamp(14px, 3.9vw, 16px);
+}
+.review-value { display: block; font-size: 12px; font-weight: 700; opacity: .85; }
+.review-badge { flex: none; font-size: 13px; font-weight: 1000; }
+.review-bar {
+  position: absolute;
+  left: 8px;
+  bottom: 3px;
+  height: 2px;
+  width: max(3px, calc(var(--size) * (100% - 16px)));
+  border-radius: 2px;
+  background: var(--pp-purple);
+}
+.review-sr {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+.review-key { display: flex; justify-content: center; flex-wrap: wrap; gap: 4px 12px; font-size: 12px; font-weight: 800; }
+.review-key-item { display: inline-flex; align-items: center; gap: 4px; }
+.review-swatch { width: 12px; height: 12px; border: 2px solid var(--pp-ink); border-radius: 3px; }
+.review-swatch.hit { background: var(--pp-hit); }
+.review-swatch.near { background: var(--pp-near); }
+.review-swatch.miss { background: var(--pp-miss); }
+
+@media (max-height: 600px) {
+  .review { gap: 4px; }
+  .review-table { border-spacing: 4px 2px; }
+  .review-summary, .review-key { font-size: 12px; }
+}
+
+/* orderGame still draws its own answer list; the review above replaces it. */
+.ordering .play-review:not([hidden]) ~ ol { display: none; }
+
+/* Demo scenes, sized to fit the intro's 16:10 screen from 320px wide. */
+
+.demo-order { width: 100%; max-width: 300px; display: grid; gap: 4px; }
+.demo-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; min-height: 18px; }
+.demo-title { font-size: 12px; font-weight: 900; color: var(--pp-muted); text-transform: uppercase; letter-spacing: .04em; }
+.demo-list { display: grid; gap: 3px; margin: 0; padding: 0; list-style: none; }
+.demo-order .order-card {
+  grid-template-columns: 16px 12px minmax(0, 1fr) auto;
+  gap: 5px;
+  min-height: 28px;
+  padding: 2px 3px 2px 6px;
+  font-size: 13px;
+  border-width: 2px;
+  pointer-events: none;
+}
+.demo-order .order-grip { font-size: 13px; }
+.demo-order .order-move {
+  display: grid;
+  place-items: center;
+  width: 22px;
+  height: 22px;
+  border: 2px solid var(--pp-ink);
+  border-radius: 7px;
+  background: var(--pp-paper);
+  font-size: 12px;
+  font-weight: 900;
+}
+.demo-order li:first-child .demo-up-btn, .demo-order li:last-child .demo-down-btn { opacity: .5; }
+.demo-lock {
+  padding: 4px 12px;
+  border: 2px solid var(--pp-ink);
+  border-radius: 999px;
+  background: var(--pp-tangerine);
+  box-shadow: var(--pp-shadow-sm);
+  font-size: 13px;
+  font-weight: 900;
+}
+.demo-up { animation: demo-up .9s .4s ease-in-out forwards; }
+.demo-down { animation: demo-down .9s .4s ease-in-out forwards; }
+@keyframes demo-up { to { transform: translateY(calc(-100% - 3px)); } }
+@keyframes demo-down { to { transform: translateY(calc(100% + 3px)); } }
+
+.demo-review { max-width: 300px; }
+.demo-review .review-caption { display: none; }
+.demo-review th[scope=col] { font-size: 10px; }
+.demo-review .review-pick, .demo-review .review-truth { padding: 1px 6px 5px; border-radius: 8px; }
+.demo-review .review-name { font-size: 12px; }
+.demo-review .review-value { font-size: 10px; }
+.demo-review .review-badge { font-size: 11px; }
+.demo-review .review-bar { left: 6px; bottom: 2px; height: 2px; width: max(3px, calc(var(--size) * (100% - 12px))); }
+
+.demo-meter { width: 100%; max-width: 320px; display: grid; gap: 6px; font-size: 12px; font-weight: 900; }
+.demo-pass, .demo-top { display: inline-flex; align-items: center; gap: 4px; white-space: nowrap; }
+.demo-pass {
+  justify-self: start;
+  margin-left: calc(var(--at) * 100%);
+  transform: translateX(-100%);
+}
+.demo-icon { display: inline-block; width: 26px; height: 26px; }
+.demo-icon.paw { width: 16px; height: 16px; color: var(--pp-pink); }
+.demo-icon svg { display: block; width: 100%; height: 100%; }
+.demo-pips { display: grid; grid-template-columns: repeat(28, 1fr); gap: 2px; }
+.demo-pips i {
+  height: 22px;
+  border: 2px solid var(--pp-ink);
+  border-radius: 3px;
+  background: var(--pp-purple);
+  animation: demo-fill .15s backwards;
+}
+.demo-pips i.pass { outline: 3px solid var(--pp-tangerine); outline-offset: 1px; }
+.demo-pips i.bonus { background: var(--pp-pink); }
+@keyframes demo-fill { from { background: var(--pp-paper); transform: scaleY(.6); } }
+.demo-ends { display: flex; justify-content: space-between; color: var(--pp-muted); }

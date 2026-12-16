@@ -11,10 +11,14 @@ const planets = [
   { label: "Neptune", km: 49528 },
 ];
 
+/** Pairs in order needed to beat Mewtex, out of 28. */
+export const PASS_PAIRS = 20;
+
 export function diameters() {
+  const sorted = [...planets].sort((a, b) => b.km - a.km);
+  const largest = sorted[0]!.km;
   return {
     title: "Equatorial diameter: largest first",
-    entries: [...planets].sort((a, b) => b.km - a.km)
-      .map(({ label, km }) => ({ label, value: `${km.toLocaleString("en-US")} km` })),
+    entries: sorted.map(({ label, km }) => ({ label, value: `${km.toLocaleString("en-US")} km`, size: km / largest })),
   };
 }
