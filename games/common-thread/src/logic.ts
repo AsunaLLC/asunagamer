@@ -1,5 +1,6 @@
 /** Pure rules for Common Thread. No DOM here, so it is easy to test. */
-import { SHARE_EMOJI } from "@purrhaps/theme";
+import type { CompleteResult } from "@purrhaps/sdk";
+import { PAW, SHARE_EMOJI } from "@purrhaps/theme";
 
 export type Status = "playing" | "won" | "lost";
 
@@ -100,8 +101,42 @@ export function statusOf(state: State, puzzle: Puzzle, maxTries: number): Status
   return state.guesses.length >= maxTries ? "lost" : "playing";
 }
 
-export function shareBody(state: State, puzzle: Puzzle): string {
-  return state.guesses.map((g) => (isCorrect(g, puzzle) ? SHARE_EMOJI.hit : SHARE_EMOJI.miss)).join("");
+/**
+ * Cat-themed and spoiler-free: one square per guess, then the paws left over, or a sad cat if the thread got away.
+ * "⬛⬛🟪 🐾🐾" is found on the third guess with two paws to spare.
+ */
+export function shareBody(state: State, puzzle: Puzzle, maxTries: number): string {
+  const grid = state.guesses.map((g) => (isCorrect(g, puzzle) ? SHARE_EMOJI.hit : SHARE_EMOJI.miss)).join("");
+  if (statusOf(state, puzzle, maxTries) !== "won") return `${grid} 😿`;
+  const left = maxTries - state.guesses.length;
+  return left > 0 ? `${grid} ${PAW.repeat(left)}` : grid;
+}
+
+export interface Score {
+  /** 0..100: found on the first guess is 100, stepping down to 40 on the last guess; not found is 0. */
+  score: number;
+  /** Found on the first guess, before any hint. */
+  perfect: boolean;
+  /** Single line, cat-themed and spoiler-free, e.g. "Pounced in 3/5". */
+  scoreLabel: string;
+}
+
+/** Attempts model from the Purrhaps Game Standard. Any find within the paws is a pass. */
+export function scoreOf(state: State, puzzle: Puzzle, maxTries: number): Score {
+  const at = state.guesses.findIndex((g) => isCorrect(g, puzzle));
+  if (at === -1) return { score: 0, perfect: false, scoreLabel: `Out of paws · X/${maxTries}` };
+  const score = maxTries <= 1 ? 100 : Math.round(40 + (60 * (maxTries - 1 - at)) / (maxTries - 1));
+  return { score, perfect: at === 0, scoreLabel: `Pounced in ${at + 1}/${maxTries}${at === 0 ? " · first try!" : ""}` };
+}
+
+/** Everything the host needs once the game is over. */
+export function resultOf(state: State, puzzle: Puzzle, maxTries: number): CompleteResult {
+  return {
+    outcome: statusOf(state, puzzle, maxTries) === "won" ? "won" : "lost",
+    tries: state.guesses.length,
+    shareBody: shareBody(state, puzzle, maxTries),
+    ...scoreOf(state, puzzle, maxTries),
+  };
 }
 
 /** The one-line recap under a finished board. It names the answer, so it never goes in the share text. */

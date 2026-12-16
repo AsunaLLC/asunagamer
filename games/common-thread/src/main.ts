@@ -4,7 +4,7 @@ import { connectToHost, type GameClient } from "@purrhaps/sdk/game";
 import { pickLine } from "@purrhaps/theme";
 import "@purrhaps/theme/tokens.css";
 import { INTRO } from "./demo";
-import { hints, isCorrect, isValidPuzzle, misses, normalize, type Puzzle, restoreState, reviewLine, shareBody, type State, statusOf } from "./logic";
+import { hints, isCorrect, isValidPuzzle, misses, normalize, type Puzzle, restoreState, resultOf, reviewLine, type State, statusOf } from "./logic";
 import "./style.css";
 import { threadBoard } from "./view";
 
@@ -55,7 +55,7 @@ function start(puzzle: Puzzle, puzzleNumber: number, maxTries: number, state: St
     if (!isCorrect(guess, puzzle) && statusOf(state, puzzle, maxTries) === "playing") flash("Nope. Here's a hint.", false);
     const status = statusOf(state, puzzle, maxTries);
     if (status !== "playing") {
-      setTimeout(() => client.complete({ outcome: status, tries: state.guesses.length, shareBody: shareBody(state, puzzle) }), 900);
+      setTimeout(() => client.complete(resultOf(state, puzzle, maxTries)), 900);
     }
   }
 
@@ -101,10 +101,7 @@ function start(puzzle: Puzzle, puzzleNumber: number, maxTries: number, state: St
   render();
   if (statusOf(state, puzzle, maxTries) === "playing") input.focus({ preventScroll: true });
 
-  const restored = statusOf(state, puzzle, maxTries);
-  if (restored !== "playing") {
-    client.complete({ outcome: restored, tries: state.guesses.length, shareBody: shareBody(state, puzzle) });
-  }
+  if (statusOf(state, puzzle, maxTries) !== "playing") client.complete(resultOf(state, puzzle, maxTries));
 }
 
 connectToHost<unknown, State>()

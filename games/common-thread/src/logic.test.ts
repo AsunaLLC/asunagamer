@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { hints, isCorrect, isValidPuzzle, normalize, type Puzzle, restoreState, reviewLine, shareBody, splitLink, statusOf } from "./logic";
+import { hints, isCorrect, isValidPuzzle, normalize, type Puzzle, restoreState, resultOf, reviewLine, scoreOf, shareBody, splitLink, statusOf } from "./logic";
 
 const puzzle: Puzzle = {
   clues: ["CAKE", "SWISS", "BLUE", "COTTAGE"],
@@ -35,10 +35,29 @@ describe("guessing", () => {
   it("wins, loses and shares", () => {
     expect(statusOf({ guesses: ["bread", "Cheese"] }, puzzle, 5)).toBe("won");
     expect(statusOf({ guesses: ["bread"] }, puzzle, 1)).toBe("lost");
-    expect(shareBody({ guesses: ["bread", "milk", "cheese"] }, puzzle)).toBe("⬛⬛🟪");
+    expect(shareBody({ guesses: ["bread", "milk", "cheese"] }, puzzle, 5)).toBe("⬛⬛🟪 🐾🐾");
+    expect(shareBody({ guesses: ["a", "b", "c", "d", "cheese"] }, puzzle, 5)).toBe("⬛⬛⬛⬛🟪");
+    expect(shareBody({ guesses: ["bread"] }, puzzle, 1)).toBe("⬛ 😿");
   });
   it("restores only sensible guesses", () => {
     expect(restoreState({ guesses: ["bread", 3, "", "!!", "cheese"] }, 5).guesses).toEqual(["bread", "cheese"]);
+  });
+});
+
+describe("scoring", () => {
+  const found = (n: number) => ({ guesses: [...["a", "b", "c", "d"].slice(0, n - 1), "cheese"] });
+  it("steps from Purrfect on the first guess down to a pass on the last", () => {
+    expect([1, 2, 3, 4, 5].map((n) => scoreOf(found(n), puzzle, 5).score)).toEqual([100, 85, 70, 55, 40]);
+    expect(scoreOf(found(1), puzzle, 5)).toEqual({ score: 100, perfect: true, scoreLabel: "Pounced in 1/5 · first try!" });
+    expect(scoreOf(found(2), puzzle, 5)).toEqual({ score: 85, perfect: false, scoreLabel: "Pounced in 2/5" });
+    expect(scoreOf(found(1), puzzle, 1).score).toBe(100);
+  });
+  it("scores a loss as zero and reports a complete, spoiler-free result", () => {
+    const lost = { guesses: ["a", "b", "c", "d", "e"] };
+    expect(resultOf(lost, puzzle, 5)).toEqual({ outcome: "lost", tries: 5, shareBody: "⬛⬛⬛⬛⬛ 😿", score: 0, perfect: false, scoreLabel: "Out of paws · X/5" });
+    const won = resultOf(found(3), puzzle, 5);
+    expect(won).toMatchObject({ outcome: "won", tries: 3, score: 70, perfect: false });
+    expect(`${won.scoreLabel} ${won.shareBody}`.toLowerCase()).not.toContain("cheese");
   });
 });
 
