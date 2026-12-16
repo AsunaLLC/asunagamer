@@ -10,18 +10,19 @@ const guest = { ...me, id: "00000000-0000-4000-8000-000000000002", displayName: 
 const group = { id: "00000000-0000-4000-8000-000000000003", name: "Morning crew" };
 const score: Score = { puzzleNumber: 3, gameId: "example", tries: 3, maxTries: 6, outcome: "won" };
 const game = { puzzleNumber: 3, game: { id: "example", version: "1" }, maxTries: 6 };
-const challenge = { kind: "challenge", player: guest, score } as const;
+const games = [game, { ...game, game: { id: "second", version: "1" } }];
+const challenge = { kind: "challenge", player: guest, scores: [score] } as const;
 const empty: Book = { contacts: [], groups: [] };
 
 test("challenge survives a reload, but never adds a friend or replaces the first score", () => {
   const store = new MemoryStore();
-  const book = recordChallenge(empty, challenge, me.id, 3, game);
+  const book = recordChallenge(empty, challenge, me.id, 3, games);
   store.setItem(bookKey(me.id), JSON.stringify(book));
   const saved = readBook(store, me.id);
   expect(saved.contacts).toEqual([{ player: guest, scores: [score], friend: false }]);
   expect(readBook(store, guest.id)).toEqual(empty);
-  const changed = { ...challenge, score: { ...score, tries: 1 } };
-  expect(recordChallenge(saved, changed, me.id, 3, game)).toEqual(saved);
+  const changed = { ...challenge, scores: [{ ...score, tries: 1 }] };
+  expect(recordChallenge(saved, changed, me.id, 3, games)).toEqual(saved);
   const friends = setFriend(saved, guest.id, true);
   expect(setFriend(friends, guest.id, true).contacts).toHaveLength(1);
   expect(setFriend(friends, guest.id, false)).toEqual(saved);
@@ -33,9 +34,20 @@ test("reject own, expired, premature, unavailable or mismatched challenges", () 
     recordChallenge(empty, challenge, me.id, 4),
     recordChallenge(empty, challenge, me.id, 2),
     recordChallenge(empty, challenge, me.id, 3, null),
-    recordChallenge(empty, challenge, me.id, 3, { ...game, maxTries: 5 }),
-    recordChallenge(empty, challenge, me.id, 3, { ...game, game: { id: "other" } }),
+    recordChallenge(empty, challenge, me.id, 3, [{ ...game, maxTries: 5 }]),
+    recordChallenge(empty, challenge, me.id, 3, [{ ...game, game: { id: "other" } }]),
+    // Every score must belong to one of today's puzzles.
+    recordChallenge(empty, { ...challenge, scores: [score, { ...score, gameId: "other" }] }, me.id, 3, games),
   ]) expect(typeof result).toBe("string");
+});
+
+test("a challenge carries a day's puzzles: each score is kept per puzzle, the first one sticks", () => {
+  const second: Score = { ...score, gameId: "second", tries: 2 };
+  const first = recordChallenge(empty, challenge, me.id, 3, games) as Book;
+  const both = recordChallenge(first, { ...challenge, scores: [{ ...score, tries: 1 }, second] }, me.id, 3, games) as Book;
+  expect(both.contacts[0]?.scores).toEqual([score, second]);
+  const record = history([score, { ...second, tries: 4 }], both.contacts[0]!, 3);
+  expect(record.tally).toEqual({ win: 0, tie: 1, loss: 1 });
 });
 
 test("joining saves just the inviter locally, independent of friend status", () => {

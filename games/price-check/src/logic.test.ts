@@ -1,6 +1,32 @@
 import { PAW, SHARE_EMOJI } from "@purrhaps/theme";
 import { describe, expect, it } from "vitest";
-import { accuracy, band, basket, meanAccuracy, parsePrice, rounds, summarize } from "./logic";
+import { contentKeys, parsePuzzle } from "./content";
+import { accuracy, band, meanAccuracy, parsePrice, rounds, summarize } from "./logic";
+
+const PUZZLE = parsePuzzle({
+  market: "US city average · Dec 2024",
+  source: "US Bureau of Labor Statistics, Average Price Data. Prices rounded to the nearest cent.",
+  items: [
+    { name: "Large eggs", unit: "1 dozen · Grade A", cents: 415 },
+    { name: "Whole milk", unit: "1 US gallon · Fresh, fortified", cents: 410 },
+    { name: "White bread", unit: "1 lb · Pan bread", cents: 191 },
+    { name: "Ground coffee", unit: "1 lb · 100% roasted coffee", cents: 678 },
+    { name: "Bananas", unit: "1 lb · Fresh", cents: 62 },
+  ],
+});
+
+describe("parsePuzzle", () => {
+  it("rejects baskets that aren't five distinct priced items with a source", () => {
+    expect(() => parsePuzzle({ ...PUZZLE, items: PUZZLE.items.slice(1) })).toThrow(/exactly 5/);
+    expect(() => parsePuzzle({ ...PUZZLE, source: "" })).toThrow(/source/);
+    expect(() => parsePuzzle({ ...PUZZLE, items: [{ ...PUZZLE.items[0], cents: 4.15 }, ...PUZZLE.items.slice(1)] })).toThrow(/cents/);
+    expect(() => parsePuzzle({ seed: 4 })).toThrow();
+  });
+
+  it("keys content by item, size and market", () => {
+    expect(contentKeys(PUZZLE).options[0]).toBe("Large eggs (1 dozen · Grade A) · US city average · Dec 2024");
+  });
+});
 
 it("scores relative errors symmetrically and floors each item before averaging", () => {
   expect(accuracy(75, 100)).toBe(accuracy(125, 100));
@@ -16,7 +42,7 @@ it("accepts decimal keypad input without silently rounding bad estimates", () =>
 });
 
 describe("summarize", () => {
-  const prices = basket(4).map((i) => i.cents);
+  const prices = PUZZLE.items.map((i) => i.cents);
 
   it("wins on a good average instead of requiring exact prices", () => {
     const close = prices.map((p) => Math.round(p * 1.05));

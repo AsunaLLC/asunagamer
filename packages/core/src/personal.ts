@@ -1,4 +1,4 @@
-import { computeStats, type PuzzleResult, type Stats } from "./results";
+import { computeStats, type PuzzleResult, slotOf, type Stats } from "./results";
 
 export interface PersonalGameStats {
   gameId: string;
@@ -15,8 +15,13 @@ export interface PersonalStats {
   /** Completed puzzles through today, newest first. */
   history: PuzzleResult[];
   games: PersonalGameStats[];
-  yesterday: PuzzleResult | null;
-  /** Earlier wins with yesterday's game and try limit. */
+  /** Yesterday's finished puzzles in slot order, each with its game's earlier wins at the same try limit. */
+  yesterday: YesterdayResult[];
+}
+
+export interface YesterdayResult {
+  result: PuzzleResult;
+  /** Average tries of earlier wins with this game and try limit. */
   previousWinAverage: number | null;
 }
 
@@ -28,8 +33,7 @@ function averageTries(wins: PuzzleResult[]): number | null {
 export function computePersonalStats(results: PuzzleResult[], today: number): PersonalStats {
   const history = results
     .filter((r) => r.puzzleNumber <= today && (r.outcome === "won" || r.outcome === "lost"))
-    .sort((a, b) => b.puzzleNumber - a.puzzleNumber);
-  const yesterday = history.find((r) => r.puzzleNumber === today - 1) ?? null;
+    .sort((a, b) => b.puzzleNumber - a.puzzleNumber || slotOf(a) - slotOf(b));
   const byGame = new Map<string, PuzzleResult[]>();
   for (const result of history) {
     const group = byGame.get(result.gameId);
@@ -38,7 +42,6 @@ export function computePersonalStats(results: PuzzleResult[], today: number): Pe
   }
 
   const games: PersonalGameStats[] = [];
-  let previousWinAverage: number | null = null;
   for (const [gameId, group] of byGame) {
     const wins = group.filter((r) => r.outcome === "won");
     games.push({
@@ -49,12 +52,18 @@ export function computePersonalStats(results: PuzzleResult[], today: number): Pe
       averageWinTries: averageTries(wins),
       bestWinTries: wins.length ? Math.min(...wins.map((r) => r.tries)) : null,
     });
-    if (yesterday && gameId === yesterday.gameId) {
-      previousWinAverage = averageTries(
-        wins.filter((r) => r.puzzleNumber < yesterday.puzzleNumber && r.maxTries === yesterday.maxTries),
-      );
-    }
   }
 
-  return { stats: computeStats(history, today), history, games, yesterday, previousWinAverage };
+  const yesterday = history
+    .filter((r) => r.puzzleNumber === today - 1)
+    .map((result) => ({
+      result,
+      previousWinAverage: averageTries(
+        (byGame.get(result.gameId) ?? []).filter(
+          (r) => r.outcome === "won" && r.puzzleNumber < result.puzzleNumber && r.maxTries === result.maxTries,
+        ),
+      ),
+    }));
+
+  return { stats: computeStats(history, today), history, games, yesterday };
 }

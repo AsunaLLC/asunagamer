@@ -1,6 +1,42 @@
 import { describe, expect, it } from "vitest";
 import { DEMO_SHOT, DEMO_TABLE } from "./demo";
-import { BOARD, bounce, initial, scoreOf, WIN_AT } from "./logic";
+import { contentKeys, layoutOf, parsePuzzle, qualityProblems } from "./content";
+import { bounce as bounceOn, initial as initialOn, scoreOf as scoreOfN, WIN_AT } from "./logic";
+import type { Shot } from "@purrhaps/play/motion";
+
+const PUZZLE = parsePuzzle({
+  start: { x: 150, y: 432 },
+  prints: [
+    { x: 45, y: 49 }, { x: 168, y: 76 }, { x: 251, y: 41 },
+    { x: 91, y: 146 }, { x: 239, y: 158 }, { x: 40, y: 236 },
+    { x: 151, y: 213 }, { x: 262, y: 260 }, { x: 105, y: 296 },
+    { x: 207, y: 339 }, { x: 48, y: 390 }, { x: 255, y: 427 },
+  ],
+});
+const BOARD = layoutOf(PUZZLE);
+const initial = () => initialOn(BOARD);
+type Ball = ReturnType<typeof initial>;
+const bounce = (ball: Ball, shot: Shot, capture?: (b: Ball) => void) => bounceOn(ball, shot, capture, BOARD);
+const scoreOf = (hits: number) => scoreOfN(hits, 12);
+
+describe("the payload", () => {
+  it("rejects tables without twelve well-spaced prints", () => {
+    expect(() => parsePuzzle({ ...PUZZLE, prints: PUZZLE.prints.slice(1) })).toThrow(/exactly 12/);
+    expect(() => parsePuzzle({ ...PUZZLE, prints: [{ x: 50, y: 60 }, ...PUZZLE.prints.slice(1)] })).not.toThrow();
+    expect(() => parsePuzzle({ ...PUZZLE, prints: [PUZZLE.prints[0], { x: 50, y: 60 }, ...PUZZLE.prints.slice(2)] })).toThrow(/overlaps/);
+    expect(() => parsePuzzle({ ...PUZZLE, start: { x: 150, y: 479 } })).toThrow(/inside/);
+    expect(() => parsePuzzle({ seed: 7 })).toThrow();
+  });
+
+  // An exhaustive shot search: well under a second alone, but CI runs every package's tests at once.
+  it("passes the quality gate: a full clear is possible", { timeout: 60_000 }, () => {
+    expect(qualityProblems(PUZZLE)).toEqual([]);
+  });
+
+  it("keys content by the start and print positions", () => {
+    expect(contentKeys(PUZZLE).options).toHaveLength(12);
+  });
+});
 
 const degrees = (d: number) => d * Math.PI / 180;
 
@@ -37,8 +73,8 @@ it("records the path from the launch spot to where the ball stops, inside the ta
 });
 
 it("demos a winning shot that still misses some prints", () => {
-  const ball = initial(DEMO_TABLE);
-  bounce(ball, DEMO_SHOT, undefined, DEMO_TABLE);
+  const ball = initialOn(DEMO_TABLE);
+  bounceOn(ball, DEMO_SHOT, undefined, DEMO_TABLE);
   expect(ball.hits.size).toBe(WIN_AT);
   expect(ball.walls).toBeGreaterThanOrEqual(2);
 });

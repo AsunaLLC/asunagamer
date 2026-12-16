@@ -1,9 +1,0 @@
-{
-  "game": "common-thread",
-  "queued": "2026-12-16T00:12:00Z",
-  "puzzle": {
-    "clues": ["CEASE", "BRAND", "FLY", "CAMP"],
-    "answer": "FIRE",
-    "links": ["ceasefire", "firebrand", "firefly", "campfire"]
-  }
-}

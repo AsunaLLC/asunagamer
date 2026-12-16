@@ -87,14 +87,20 @@ async function loadKnownGames(): Promise<KnownGame[]> {
     const raw: unknown = /^https?:\/\//.test(source)
       ? await (await fetch(source, { cache: "no-store" })).json()
       : JSON.parse(readFileSync(source, "utf8"));
-    return parseCatalog(raw).entries.map((e) => ({ gameId: e.game.id, gameTitle: e.title, puzzleNumber: e.puzzleNumber }));
+    return parseCatalog(raw).days.flatMap((d) =>
+      d.puzzles.map((p) => ({ gameId: p.game.id, gameTitle: p.title, puzzleNumber: d.puzzleNumber })),
+    );
   } catch (err) {
     const dir = join(root, "content", "daily");
     console.error(`feedback: could not read the catalog (${(err as Error).message}); using the queue in content/daily/.`);
     return existsSync(dir)
       ? readdirSync(dir)
           .filter((f) => f.endsWith(".json"))
-          .map((f) => ({ gameId: f.slice(0, -".json".length) }))
+          .flatMap((f) => {
+            const day = JSON.parse(readFileSync(join(dir, f), "utf8")) as { puzzles?: { game?: unknown }[] };
+            return (day.puzzles ?? []).flatMap((p) => (typeof p.game === "string" ? [{ gameId: p.game }] : []));
+          })
+          .filter((g, i, all) => all.findIndex((o) => o.gameId === g.gameId) === i)
       : [];
   }
 }

@@ -108,6 +108,11 @@ describe("FeedbackStore", () => {
     store.save(saved);
     store.save({ ...saved, puzzleNumber: 4, verdict: "cut" });
     expect(store.get(3)).toEqual(saved);
+    // The day's other puzzles keep their own feedback.
+    expect(store.get(3, 2)).toBeNull();
+    store.save({ ...saved, slot: 2, gameId: "other", verdict: "cut" });
+    expect(store.get(3, 2)).toMatchObject({ slot: 2, gameId: "other", verdict: "cut" });
+    expect(store.get(3)).toEqual(saved);
     expect(store.get(4)?.verdict).toBe("cut");
   });
 

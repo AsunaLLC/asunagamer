@@ -56,14 +56,14 @@ function generate(r: Rand): Puzzle {
   }
 }
 
-const days = import.meta.glob<{ game: string; puzzle: unknown }>("../../../content/daily/*.json", {
+const days = import.meta.glob<{ puzzles: { game: string; puzzle: unknown }[] }>("../../../content/daily/*.json", {
   eager: true,
   import: "default",
 });
 
 function puzzles(count: number): Puzzle[] {
   const r = rng(1);
-  const today = Object.values(days).find((d) => d.game === "biscuit-beat")!.puzzle as Puzzle;
+  const today = Object.values(days).flatMap((d) => d.puzzles).find((p) => p.game === "biscuit-beat")!.puzzle as Puzzle;
   return [today, ...Array.from({ length: count - 1 }, () => generate(r))];
 }
 

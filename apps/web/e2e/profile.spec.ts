@@ -25,7 +25,7 @@ test("a new profile keeps existing results across edits and the Seattle rollover
   await page.getByRole("button", { name: "Save profile" }).click();
   await page.reload();
   await expect(profile).toContainText("River");
-  await expect(page.getByRole("region", { name: "Common Thread" })).toContainText("3/5");
+  await expect(page.locator("section.today .day-list li").first()).toContainText("Won · 3/5");
   expect(await page.evaluate(() => JSON.parse(localStorage.getItem("dg:v2:profile")!))).toMatchObject({
     id, displayName: "River", color: "#7b5cff",
   });
@@ -36,7 +36,8 @@ test("a new profile keeps existing results across edits and the Seattle rollover
   await expect(yesterday).toContainText("Solved in 3/5");
   await expect(yesterday.getByRole("link")).toHaveCount(0);
   await page.getByText("Stats & history").click();
-  await expect(page.getByTestId("stat-streak")).toHaveText("1");
+  // One of the day's three puzzles doesn't make a streak day.
+  await expect(page.getByTestId("stat-streak")).toHaveText("0");
   await expect(page.locator(".history")).toContainText("Common Thread");
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(360);
 });
@@ -82,9 +83,9 @@ test("a backup needs confirmation and cannot reopen a completed game", async ({ 
   await expect(other.getByText("Added 1 of 1 results.")).toBeVisible();
   expect(await other.evaluate(() => localStorage.getItem("dg:v2:profile"))).toBe(original);
   await other.getByRole("button", { name: "Close", exact: true }).click();
-  await other.getByRole("link", { name: "View result" }).click();
-  await expect(other.getByRole("dialog")).toContainText("#1 · 3/5");
-  await expect(other.getByText(/saved without a board/)).toBeVisible();
+  await other.locator("section.today").getByRole("link", { name: /^Puzzle 1: Common Thread/ }).click();
+  await expect(other.getByRole("dialog")).toContainText("#1 · Common Thread · 3/5");
+  await expect(other.getByText(/restored without a board/)).toBeVisible();
   await expect(other.locator("iframe")).toHaveCount(0);
   await other.close();
 });
@@ -101,9 +102,11 @@ test("legacy games keep their own result and board after the queue shifts", asyn
   await page.reload();
   await page.getByRole("link", { name: "Continue" }).click();
   await expect(page.frameLocator("iframe").getByRole("list", { name: "Wrong guesses" })).toContainText("WHISKERS");
+  // Day 1 now opens with Common Thread (its board is still there) and has Price Check's old result.
   await page.goto("/games/");
-  await expect(page.locator('[data-game-id="common-thread"]')).toContainText("In progress");
-  await expect(page.locator('[data-game-id="price-check"]')).toContainText("Best: 83/100");
+  const day = page.locator('.game-row[data-puzzle-number="1"]');
+  await expect(day).toHaveAttribute("data-status", "in-progress");
+  await expect(day).toContainText("1/3 done");
   await page.goto("/");
   await page.getByText("Stats & history").click();
   await expect(page.locator(".history")).toContainText("Price Check");

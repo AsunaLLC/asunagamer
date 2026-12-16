@@ -1,6 +1,13 @@
 "use client";
 
-import { type DailyManifest, type PuzzleResult, scoreTier } from "@purrhaps/core";
+import {
+  type DailyManifest,
+  PUZZLES_PER_DAY,
+  type PuzzleResult,
+  scoreTier,
+  type SlotManifest,
+  slotOf,
+} from "@purrhaps/core";
 import type { CompleteResult } from "@purrhaps/sdk";
 import { pickLine, type Reaction, watchReaction } from "@purrhaps/theme";
 import Link from "next/link";
@@ -8,14 +15,16 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { FeedbackPanel } from "@/feedback/FeedbackPanel";
 import { fetchManifest, gameUrl, PuzzleNotFoundError, recheckManifest } from "@/lib/cdn";
 import { SITE_NAME } from "@/lib/config";
-import { currentPuzzleNumber } from "@/lib/day";
+import { currentPuzzleNumber, parseRequestedPuzzleNumber, parseRequestedSlot } from "@/lib/day";
 import { hostFonts } from "@/lib/fonts";
 import { displayScore, formatLocalUnlockTime } from "@/lib/format";
-import { shareNote, shareResult } from "@/lib/share";
+import { dayComplete, nextSlot, playHref, readDayProgress, type SlotProgress } from "@/lib/progress";
+import { shareDay, shareNote } from "@/lib/share";
 import { getResultStore } from "@/lib/storage";
 import { usePlayer } from "@/lib/usePlayer";
 import { SocialPanel } from "@/social/SocialPanel";
 import { Countdown } from "./Countdown";
+import { DayList } from "./DayList";
 import { Dialog } from "./Dialog";
 import { GameFrame, type GameFrameHandle, GameLoader } from "./GameFrame";
 import { MewtexSays } from "./MewtexSays";
@@ -27,19 +36,35 @@ type Load =
   | { status: "loading" }
   | { status: "not-ready" }
   | { status: "error"; message: string }
-  /** `rev` counts manifest replacements (a recheck found a newer one), to restart the game frame. */
-  | { status: "ready"; manifest: DailyManifest; savedState: unknown; rev: number };
+  /** The requested puzzle waits on an earlier one of the day. */
+  | { status: "locked"; manifest: DailyManifest; slot: number; progress: SlotProgress[] }
+  | {
+      status: "ready";
+      manifest: DailyManifest;
+      slot: SlotManifest;
+      progress: SlotProgress[];
+      savedState: unknown;
+      /** Finished, but only the result is here (restored from a backup): no board to show. */
+      boardless: boolean;
+      /** Counts manifest replacements (a recheck found a newer one), to restart the game frame. */
+      rev: number;
+    };
+
+/** Mewtex's line for one puzzle of a day: varies by slot, the same for everyone. */
+function lineSeed(puzzleNumber: number, slot: number): number {
+  return (puzzleNumber - 1) * PUZZLES_PER_DAY + slot;
+}
 
 export function DailyGame() {
   const { player, refresh } = usePlayer("play");
-  const puzzleNumber = player?.puzzleNumber ?? null;
-  const todayNumber = player?.today ?? null;
-  const result = player?.result;
+  const [saveError, setSaveError] = useState("");
+  const [puzzleNumber, setPuzzleNumber] = useState<number | null>(null);
+  const [todayNumber, setTodayNumber] = useState<number | null>(null);
   const [unlockTime, setUnlockTime] = useState("");
   const [load, setLoad] = useState<Load>({ status: "loading" });
+  const [result, setResult] = useState<PuzzleResult | null>(null);
   const [dialog, setDialog] = useState<"none" | "help" | "results">("none");
-  const [shareLabel, setShareLabel] = useState("Share");
-  const [saveError, setSaveError] = useState("");
+  const [shareLabel, setShareLabel] = useState("");
   const [reaction, setReaction] = useState<Reaction | null>(null);
   const reactionTimer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
   const frame = useRef<GameFrameHandle>(null);
@@ -47,24 +72,38 @@ export function DailyGame() {
   useEffect(() => () => clearTimeout(reactionTimer.current), []);
 
   useEffect(() => {
-    if (load.status === "ready" && result) setDialog("results");
-  }, [load.status, result?.puzzleNumber]);
+    const today = currentPuzzleNumber();
+    const requested = parseRequestedPuzzleNumber(window.location.search);
+    const requestedSlot = parseRequestedSlot(window.location.search);
+    const n = requested ?? today;
+    setTodayNumber(today);
+    setPuzzleNumber(n);
+    setUnlockTime(formatLocalUnlockTime(today + 1));
 
-  useEffect(() => {
-    if (puzzleNumber === null || todayNumber === null) return;
-    setUnlockTime(formatLocalUnlockTime(todayNumber + 1));
     void hostFonts();
     let cancelled = false;
     const show = (manifest: DailyManifest, rev: number) => {
       refresh(manifest);
-      setLoad({ status: "ready", manifest, savedState: getResultStore().loadGameState(manifest.game.id), rev });
+      const progress = readDayProgress(n, manifest.puzzles);
+      // No slot asked for: the next unfinished puzzle, or the last one once the day is done.
+      const want = requestedSlot ?? nextSlot(progress) ?? PUZZLES_PER_DAY;
+      const slot = manifest.puzzles[want - 1]!;
+      if (progress[want - 1]!.locked) {
+        setLoad({ status: "locked", manifest, slot: want, progress });
+        return;
+      }
+      const existing = progress[want - 1]!.result;
+      setResult(existing);
+      if (existing) setDialog("results");
+      const savedState = getResultStore().loadGameState(slot.puzzleId);
+      setLoad({ status: "ready", manifest, slot, progress, savedState, boardless: !!existing && savedState === null, rev });
     };
-    fetchManifest(puzzleNumber)
+    fetchManifest(n)
       .then((manifest) => {
         if (cancelled) return;
         show(manifest, 0);
         // A copy reused from earlier in this visit may predate a deploy: check it, and swap if it changed.
-        return recheckManifest(puzzleNumber).then((fresh) => {
+        return recheckManifest(n).then((fresh) => {
           if (fresh && !cancelled) show(fresh, 1);
         });
       })
@@ -75,11 +114,11 @@ export function DailyGame() {
     return () => {
       cancelled = true;
     };
-  }, [puzzleNumber, todayNumber, refresh]);
+  }, [refresh]);
 
   const closeDialog = useCallback(() => {
     setDialog("none");
-    setShareLabel("Share");
+    setShareLabel("");
     frame.current?.focus();
   }, []);
 
@@ -87,7 +126,7 @@ export function DailyGame() {
   const onGuess = useCallback(
     (tries: number) => {
       if (load.status !== "ready") return;
-      const next = watchReaction(tries, load.manifest.maxTries, load.manifest.puzzleNumber);
+      const next = watchReaction(tries, load.slot.maxTries, lineSeed(load.manifest.puzzleNumber, load.slot.slot));
       if (!next) return;
       setReaction(next);
       clearTimeout(reactionTimer.current);
@@ -98,39 +137,65 @@ export function DailyGame() {
 
   const onComplete = useCallback(
     (r: CompleteResult) => {
+      // A puzzle left open past midnight is no longer today's: don't record it.
       if (load.status !== "ready" || todayNumber !== currentPuzzleNumber()) return;
-      const { manifest } = load;
-      clearTimeout(reactionTimer.current);
-      setReaction(null);
+      const { manifest, slot } = load;
+      let recorded: PuzzleResult;
       try {
-        getResultStore().record({
+        recorded = getResultStore().record({
           puzzleNumber: manifest.puzzleNumber,
-          gameId: manifest.game.id,
-          gameTitle: manifest.title,
-          ...r,
-          maxTries: manifest.maxTries,
+          slot: slot.slot,
+          gameId: slot.game.id,
+          ...(slot.puzzleId !== slot.game.id ? { puzzleId: slot.puzzleId } : {}),
+          gameTitle: slot.title,
+          outcome: r.outcome,
+          tries: r.tries,
+          maxTries: slot.maxTries,
+          shareBody: r.shareBody,
+          ...(r.scoreLabel !== undefined ? { scoreLabel: r.scoreLabel } : {}),
+          ...(r.score !== undefined ? { score: r.score } : {}),
+          ...(r.perfect !== undefined ? { perfect: r.perfect } : {}),
           completedAt: new Date().toISOString(),
         });
         refresh();
       } catch {
         setSaveError("Could not save your result. Check available browser storage.");
+        return;
       }
+      clearTimeout(reactionTimer.current);
+      setReaction(null);
+      setResult(recorded);
+      setLoad({ ...load, progress: readDayProgress(manifest.puzzleNumber, manifest.puzzles) });
+      setDialog("results");
     },
     [load, refresh, todayNumber],
   );
 
-  const isToday = puzzleNumber === todayNumber;
-  const share = useCallback(async () => {
-    if (load.status !== "ready" || !result) return;
-    const outcome = await shareResult(load.manifest.title, result, isToday ? player.profile : undefined);
-    if (outcome !== "shared") setShareLabel(outcome === "copied" ? "Copied!" : "Not shared");
-  }, [load, result, player, isToday]);
+  const progress = load.status === "ready" || load.status === "locked" ? load.progress : [];
+  const complete = dayComplete(progress);
+  const isToday = puzzleNumber === null || todayNumber === null || puzzleNumber === todayNumber;
 
-  const manifest = load.status === "ready" ? load.manifest : null;
-  const note = manifest && result && shareNote(manifest.title, result, isToday);
+  const entries = progress.flatMap((p) => (p.result ? [{ title: p.summary.title, result: p.result }] : []));
+  const share = useCallback(async () => {
+    if (load.status !== "ready" || !complete) return;
+    // Only today's scores make a challenge link.
+    const outcome = await shareDay(load.manifest.puzzleNumber, entries, isToday ? player?.profile : undefined);
+    if (outcome !== "shared") setShareLabel(outcome === "copied" ? "Copied!" : "Not shared");
+  }, [load, entries, complete, isToday, player]);
+
+  const slot = load.status === "ready" ? load.slot : null;
+  const stats = player?.allStats ?? null;
+  const todaysGames = load.status === "ready" && isToday
+    ? load.manifest.puzzles.map((p) => ({ puzzleNumber: load.manifest.puzzleNumber, maxTries: p.maxTries, game: p.game, title: p.title }))
+    : undefined;
+  // Links stay on today's page without a number, so they survive midnight.
+  const linkNumber = isToday ? undefined : (puzzleNumber ?? undefined);
+  const upNext = nextSlot(progress);
+  const nextUp = upNext !== null && slot && upNext !== slot.slot ? progress[upNext - 1]!.summary : null;
+  const note = complete ? shareNote(entries, isToday) : "";
 
   return (
-    <main className="shell" data-puzzle-number={puzzleNumber ?? undefined}>
+    <main className="shell" data-puzzle-number={puzzleNumber ?? undefined} data-slot={slot?.slot} data-puzzle-id={slot?.puzzleId}>
       <SimulationBanner />
       <header className="topbar">
         <div className="brand">
@@ -142,13 +207,13 @@ export function DailyGame() {
           {puzzleNumber !== null && (
             <span className="puzzle-meta">
               #{puzzleNumber}
-              {manifest ? ` · ${manifest.title}` : ""}
+              {slot ? ` · ${slot.slot}/${PUZZLES_PER_DAY} · ${slot.title}` : ""}
             </span>
           )}
         </div>
         <nav className="actions">
           {load.status === "ready" && !result && <Watcher reaction={reaction} />}
-          <Link href="/games/" className="icon-button" aria-label="All games" title="All games">
+          <Link href="/games/" className="icon-button" aria-label="All days" title="All days">
             <svg width="16" height="16" viewBox="0 0 16 16" fill="currentColor" aria-hidden="true">
               <rect x="1" y="1" width="6" height="6" rx="1.5" />
               <rect x="9" y="1" width="6" height="6" rx="1.5" />
@@ -170,19 +235,19 @@ export function DailyGame() {
       <section className="stage">
         {load.status === "loading" && (
           <div className="game-slot">
-            <GameLoader label={isToday ? "Loading today's puzzle…" : `Loading puzzle #${puzzleNumber}…`} />
+            <GameLoader label={isToday ? "Loading today's puzzles…" : `Loading puzzle #${puzzleNumber}…`} />
           </div>
         )}
         {load.status === "not-ready" && (
           <div className="notice notice-stack">
             <p>
               {isToday
-                ? "Today's game isn't ready yet. Mewtex is still compiling it."
-                : `Puzzle #${puzzleNumber}'s game isn't ready yet. Mewtex is still compiling it.`}
+                ? "Today's puzzles aren't ready yet. Mewtex is still compiling them."
+                : `Puzzle #${puzzleNumber} isn't ready yet. Mewtex is still compiling it.`}
             </p>
             <div className="button-row">
               <Link href="/games/" className="ghost-button">
-                Browse all games
+                Browse all days
               </Link>
               <Link href="/" className="ghost-button">
                 Back to today
@@ -190,24 +255,36 @@ export function DailyGame() {
             </div>
           </div>
         )}
-        {load.status === "error" && <p className="notice error">{load.message}</p>}
-        {load.status === "ready" && result && !player.hasBoard && (
-          <p className="notice">This result was saved without a board. <Link href="/">Return home</Link></p>
+        {load.status === "locked" && (
+          <div className="notice notice-stack">
+            <MewtexSays mood="smug" line="Nice try. My puzzles go in order." />
+            <p>
+              Finish puzzle {nextSlot(load.progress)} first: puzzle {load.slot} unlocks after it.
+            </p>
+            <DayList progress={load.progress} puzzleNumber={linkNumber} showTaglines={false} />
+            <a className="primary-button" href={playHref(nextSlot(load.progress) ?? 1, linkNumber)}>
+              Play puzzle {nextSlot(load.progress)}
+            </a>
+          </div>
         )}
-        {load.status === "ready" && (!result || player.hasBoard) && (
+        {load.status === "error" && <p className="notice error">{load.message}</p>}
+        {load.status === "ready" && load.boardless && (
+          <p className="notice">This result was restored without a board. <Link href="/">Return home</Link></p>
+        )}
+        {load.status === "ready" && !load.boardless && (
           <GameFrame
-            key={`${load.manifest.puzzleNumber}:${load.rev}`}
+            key={`${load.manifest.puzzleNumber}.${load.slot.slot}:${load.rev}`}
             ref={frame}
-            src={gameUrl(load.manifest.game)}
-            loadingLabel={`Loading ${load.manifest.title}…`}
+            src={gameUrl(load.slot.game)}
+            loadingLabel={`Loading ${load.slot.title}…`}
             puzzleNumber={load.manifest.puzzleNumber}
-            maxTries={load.manifest.maxTries}
-            puzzle={load.manifest.puzzle}
+            maxTries={load.slot.maxTries}
+            puzzle={load.slot.puzzle}
             savedState={load.savedState}
             onState={(s) => {
               if (result || currentPuzzleNumber() !== todayNumber) return;
               try {
-                getResultStore().saveGameState(load.manifest.game.id, s);
+                getResultStore().saveGameState(load.slot.puzzleId, s);
               } catch {
                 setSaveError("Could not save your board. Check available browser storage.");
               }
@@ -219,42 +296,50 @@ export function DailyGame() {
         )}
       </section>
 
-      <Dialog open={dialog === "help"} title={manifest ? `How to play ${manifest.title}` : "How to play"} onClose={closeDialog}>
-        <p>{manifest?.rules ?? "A new puzzle every day. Everyone gets the same one."}</p>
+      <Dialog open={dialog === "help"} title={slot ? `How to play ${slot.title}` : "How to play"} onClose={closeDialog}>
+        <p>{slot?.rules ?? `Mewtex writes ${PUZZLES_PER_DAY} puzzles every day. Everyone gets the same ones.`}</p>
         <p className="muted">
-          Everyone plays the same puzzle. A new one unlocks every day at midnight Seattle time
+          Mewtex writes {PUZZLES_PER_DAY} puzzles a day, played in order. Finish all {PUZZLES_PER_DAY} to keep your
+          streak. New ones unlock every day at midnight Seattle time
           {unlockTime && ` (${unlockTime} where you are)`}.
         </p>
       </Dialog>
 
-      <Dialog
-        open={dialog === "results"}
-        title={resultDialogTitle(result ?? null)}
-        onClose={closeDialog}
-      >
-        {result && (
+      <Dialog open={dialog === "results"} title={resultDialogTitle(result, complete)} onClose={closeDialog}>
+        {result && slot && (
           <div className="result-summary">
-            <MewtexSays mood={result.outcome} line={pickLine(result.outcome, result.puzzleNumber)} />
+            <MewtexSays mood={result.outcome} line={pickLine(result.outcome, lineSeed(result.puzzleNumber, slot.slot))} />
             <p className="result-score">
-              #{result.puzzleNumber} · {displayScore(result)}
+              #{result.puzzleNumber} · {slot.title} · {displayScore(result)}
             </p>
-            <button type="button" className="primary-button" onClick={share} disabled={!manifest}>
-              {shareLabel}
-            </button>
+            {nextUp ? (
+              <a className="primary-button" href={playHref(nextUp.slot, linkNumber)}>
+                Next: {nextUp.title} →
+              </a>
+            ) : (
+              complete && (
+                <button type="button" className="primary-button" onClick={share}>
+                  {shareLabel || `Share all ${PUZZLES_PER_DAY}`}
+                </button>
+              )
+            )}
             {note && <p className="share-note">{note}</p>}
           </div>
         )}
-        {isToday && result && dialog === "results" && (
-          <SocialPanel placement="result" profile={player.profile} today={player.today} results={player.personal.history} />
+        {isToday && result && player && dialog === "results" && (
+          <SocialPanel placement="result" profile={player.profile} today={player.today} results={player.personal.history} games={todaysGames} />
         )}
-        {result && manifest?.puzzleNumber === result.puzzleNumber && <FeedbackPanel manifest={manifest} result={result} />}
-        {player && <StatsPanel stats={player.allStats} highlightTier={result ? scoreTier(result) : undefined} />}
+        {progress.length > 0 && <DayList progress={progress} puzzleNumber={linkNumber} current={slot?.slot} showTaglines={false} />}
+        {result && slot && load.status === "ready" && load.manifest.puzzleNumber === result.puzzleNumber && slotOf(result) === slot.slot && (
+          <FeedbackPanel manifest={slot} result={result} />
+        )}
+        {stats && <StatsPanel stats={stats} highlightTier={result ? scoreTier(result) : undefined} />}
         <p className="next-puzzle">
           <Countdown />
         </p>
         <p className="dialog-footer-link">
           <Link href="/games/" className="text-button">
-            Browse all games →
+            Browse all days →
           </Link>
         </p>
       </Dialog>
@@ -262,8 +347,9 @@ export function DailyGame() {
   );
 }
 
-function resultDialogTitle(result: PuzzleResult | null): string {
+function resultDialogTitle(result: PuzzleResult | null, complete: boolean): string {
   if (!result) return "Statistics";
+  if (complete) return "All three done!";
   const tier = scoreTier(result);
   if (tier === "purrfect") return "Purrfect!";
   if (tier === "missed") return "Knocked off the table";

@@ -88,7 +88,7 @@ async function open(page: Page, request: Parameters<typeof serveAsToday>[1], see
       { key: STATE_KEY, state: seed(puzzle) },
     );
   }
-  await page.goto("/play/");
+  await page.goto("/play/?p=1");
   await expect(page.locator("iframe")).toHaveAttribute("sandbox", "allow-scripts");
   const game = page.frameLocator('iframe[title="Daily puzzle"]');
   const frame = () => page.frame({ url: /biscuit-beat/ })!;

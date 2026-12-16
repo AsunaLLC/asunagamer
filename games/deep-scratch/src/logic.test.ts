@@ -1,4 +1,4 @@
-import { readFileSync } from "node:fs";
+import { readdirSync, readFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { describe, expect, it } from "vitest";
@@ -66,11 +66,13 @@ describe("today's list", () => {
     expect(puzzle.others.filter((o) => o.costly).every((o) => o.note === "drives on the right")).toBe(true);
   });
 
-  it("is queued with exactly this payload", () => {
-    const file = join(dirname(fileURLToPath(import.meta.url)), "../../../content/daily/deep-scratch.json");
-    const queued = JSON.parse(readFileSync(file, "utf8"));
-    expect(queued.game).toBe("deep-scratch");
-    expect(queued.puzzle).toEqual(puzzleJson);
+  it("is scheduled in a day with exactly this payload", () => {
+    const dir = join(dirname(fileURLToPath(import.meta.url)), "../../../content/daily");
+    const scheduled = readdirSync(dir)
+      .filter((f) => f.endsWith(".json"))
+      .flatMap((f) => (JSON.parse(readFileSync(join(dir, f), "utf8")) as { puzzles: { game: string; puzzle: unknown }[] }).puzzles)
+      .filter((p) => p.game === "deep-scratch");
+    expect(scheduled.map((p) => p.puzzle)).toContainEqual(puzzleJson);
   });
 
   it("resolves every name and alias to its own place", () => {

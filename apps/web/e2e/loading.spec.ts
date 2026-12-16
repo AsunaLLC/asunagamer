@@ -15,7 +15,7 @@ test("Mewtex holds the game's box while it loads, then the game opens with the h
   });
 
   await page.goto("/play/");
-  await expect(page.getByRole("status").filter({ hasText: "Loading today's puzzle…" })).toBeVisible();
+  await expect(page.getByRole("status").filter({ hasText: "Loading today's puzzles…" })).toBeVisible();
   const box = await page.locator(".game-slot").boundingBox();
   release();
 
@@ -30,8 +30,8 @@ test("Mewtex holds the game's box while it loads, then the game opens with the h
 });
 
 test("game bundles don't inline the font: the host sends it", async ({ request }) => {
-  const { entries } = (await (await request.get(`/cdn/${catalogPath()}`)).json()) as DailyCatalog;
-  for (const { game } of entries) {
+  const { days } = (await (await request.get(`/cdn/${catalogPath()}`)).json()) as DailyCatalog;
+  for (const { game } of days.flatMap((d) => d.puzzles)) {
     const html = await (await request.get(`/cdn/${gameEntryPath(game)}`)).text();
     expect(html, game.id).not.toContain("font/woff2");
   }

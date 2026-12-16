@@ -8,7 +8,6 @@
  * filters that pool. The bots play the real rules from logic.ts.
  */
 import { describe, expect, it } from "vitest";
-import day from "../../../content/daily/scratch-off.json";
 import pkg from "../package.json";
 import {
   type Action,
@@ -23,6 +22,12 @@ import {
   type State,
   statusOf,
 } from "./logic";
+
+const scheduled = Object.values(
+  import.meta.glob<{ puzzles: { game: string; puzzle: unknown }[] }>("../../../content/daily/*.json", { eager: true, import: "default" }),
+).flatMap((d) => d.puzzles.filter((p) => p.game === "scratch-off"));
+/** The first scheduled Scratch Off puzzle. */
+const day = scheduled[0]!;
 
 const MAX_TRIES = pkg.purrhaps.maxTries;
 const RUNS = 600;

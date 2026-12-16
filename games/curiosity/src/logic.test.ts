@@ -170,13 +170,13 @@ describe("restoreState", () => {
 });
 
 describe("scheduled content", () => {
-  const days = import.meta.glob<{ game: string; puzzle: unknown }>("../../../content/daily/*.json", {
+  const days = import.meta.glob<{ puzzles: { game: string; puzzle: unknown }[] }>("../../../content/daily/*.json", {
     eager: true,
     import: "default",
   });
-  const mine = Object.entries(days).filter(([, d]) => d.game === "curiosity");
+  const mine = Object.entries(days).flatMap(([file, d]) => d.puzzles.filter((p) => p.game === "curiosity").map((p) => [file, p] as const));
 
-  it("is queued once", () => expect(mine).toHaveLength(1));
+  it("is scheduled", () => expect(mine.length).toBeGreaterThan(0));
 
   it.each(mine)("%s is a valid fact file with a source for every row", (_, day) => {
     expect(isValidPuzzle(day.puzzle)).toBe(true);

@@ -1,16 +1,16 @@
 {
   "name": "@purrhaps/game-price-check",
-  "version": "0.2.1",
+  "version": "0.3.0",
   "private": true,
   "type": "module",
   "purrhaps": {
     "id": "price-check",
     "title": "Price Check",
-    "tagline": "Estimate the 2024 US prices of five groceries.",
-    "rules": "Estimate five U.S. city average retail prices in USD for December 2024. Each item scores 100% minus your absolute percentage error, with a floor of zero. Your score is the mean of all five, rounded to one decimal; 75% or better wins. Prices from the U.S. Bureau of Labor Statistics, rounded to cents.",
+    "tagline": "Estimate the prices of five everyday items. Closest guesses win.",
+    "rules": "Estimate the price of five items in US dollars, one at a time. The market and date are shown above the items. Each item scores 100% minus your percentage error, with a floor of zero. Your score is the average of all five, to one decimal; 60% or better beats Mewtex. Prices and their source are shown at the end.",
     "maxTries": 5
   },
   "scripts": { "build": "vite build", "typecheck": "tsc -p .", "test": "vitest run" },
-  "dependencies": { "@purrhaps/play": "workspace:*", "@purrhaps/theme": "workspace:*" },
+  "dependencies": { "@purrhaps/core": "workspace:*", "@purrhaps/play": "workspace:*", "@purrhaps/theme": "workspace:*" },
   "devDependencies": { "typescript": "^5.9.3", "vite": "^8.4.4", "vitest": "^5.1.2" }
 }

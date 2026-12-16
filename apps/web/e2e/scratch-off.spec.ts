@@ -12,7 +12,8 @@ test("Scratch Off scratches a sticker, resumes, forgives the guess and reviews t
   page.on("pageerror", (e) => errors.push(e.message));
   await page.clock.setFixedTime(FROZEN_NOW);
   await serveAsToday(page, request, "scratch-off");
-  await page.goto("/play/");
+  // Today's first puzzle; plain /play/ would move on to puzzle 2 once it's finished.
+  await page.goto("/play/?p=1");
   const game = page.frameLocator('iframe[title="Daily puzzle"]');
   await expect(game.getByRole("dialog", { name: "How to play Scratch Off" })).toBeVisible({ timeout: 10_000 });
   await game.getByRole("button", { name: "Start" }).tap();

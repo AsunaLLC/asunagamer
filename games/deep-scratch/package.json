@@ -18,6 +18,7 @@
     "build-puzzle": "tsx scripts/build-puzzle.ts"
   },
   "dependencies": {
+    "@purrhaps/core": "workspace:*",
     "@purrhaps/game-kit": "workspace:*",
     "@purrhaps/sdk": "workspace:*",
     "@purrhaps/theme": "workspace:*"

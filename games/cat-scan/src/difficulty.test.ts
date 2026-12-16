@@ -5,7 +5,10 @@
  * every branch is followed, so there is no sampling noise.
  */
 import { describe, expect, it } from "vitest";
-import scheduled from "../../../content/daily/cat-scan.json";
+// The first day Mewtex scheduled this game on (content/daily/ holds days of three puzzles).
+const scheduled = Object.values(
+  import.meta.glob<{ puzzles: { game: string; puzzle: Puzzle }[] }>("../../../content/daily/*.json", { eager: true, import: "default" }),
+).flatMap((d) => d.puzzles).find((p) => p.game === "cat-scan")!;
 import pkg from "../package.json";
 import { Board, type Puzzle, scoreFor } from "./logic";
 import { bots, distribution, winRate } from "./sim";

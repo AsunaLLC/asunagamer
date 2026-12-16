@@ -1,10 +1,11 @@
 import {
-  type CatalogEntry,
+  type CatalogDay,
   computePersonalStats,
   computeStats,
   type DailyManifest,
   MemoryStore,
   msUntilNextPuzzle,
+  type ScheduledPuzzle,
 } from "@purrhaps/core";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { fetchCatalog, recheckCatalog } from "./cdn";
@@ -12,43 +13,53 @@ import { currentPuzzleNumber, parseRequestedPuzzleNumber } from "./day";
 import { getProfile, PROFILE_KEY } from "./profile";
 import { getResultStore, getStorage } from "./storage";
 
-type Screen = "landing" | "play";
+type Screen = "landing" | "play" | "browse";
 
-function readPlayer(screen: Screen, schedule: ReadonlyMap<number, string>) {
+/** Puzzles by day, in slot order. */
+type Schedule = Map<number, ScheduledPuzzle[]>;
+
+function readPlayer(screen: Screen, schedule: Schedule) {
   const today = currentPuzzleNumber();
   const puzzleNumber = screen === "play" ? parseRequestedPuzzleNumber(window.location.search) ?? today : today;
   const store = getResultStore();
   const results = store.all();
-  const scheduled = store.forgetStale(schedule);
+  const scheduled = store.forgetStale([...schedule.values()].flat());
   const personal = computePersonalStats(scheduled, today);
-  const gameId = schedule.get(puzzleNumber);
   const allStats = computeStats(results, today);
-  // Queue changes can put two historical results on the same number. Only current slots count for streaks.
+  // Queue changes can move a result to another day. Only current days count for streaks.
   allStats.currentStreak = personal.stats.currentStreak;
   allStats.maxStreak = personal.stats.maxStreak;
+  allStats.daysCompleted = personal.stats.daysCompleted;
   return {
     today,
     puzzleNumber,
     personal,
     allStats,
     history: results.sort((a, b) => Date.parse(b.completedAt) - Date.parse(a.completedAt)),
+    /** Finished puzzles on the current queue. */
+    finished: scheduled.length,
     solved: scheduled.filter((r) => r.outcome === "won").length,
     profile: getProfile(),
     persistent: !(getStorage() instanceof MemoryStore),
-    result: scheduled.find((r) => r.puzzleNumber === puzzleNumber) ?? null,
-    hasBoard: !!gameId && store.loadGameState(gameId) !== null,
   };
 }
 
+export type PlayerState = ReturnType<typeof readPlayer>;
+
+function slotsOf(day: { puzzleNumber: number; puzzles: readonly { slot: number; puzzleId: string }[] }): ScheduledPuzzle[] {
+  return day.puzzles.map(({ slot, puzzleId }) => ({ puzzleNumber: day.puzzleNumber, slot, puzzleId }));
+}
+
+/** The player's profile, results and stats. Browser only: everything is read in effects. */
 export function usePlayer(screen: Screen) {
-  const [player, setPlayer] = useState<ReturnType<typeof readPlayer> | null>(null);
+  const [player, setPlayer] = useState<PlayerState | null>(null);
   const [total, setTotal] = useState<number | null>(null);
-  const schedule = useRef(new Map<number, string>());
+  const schedule = useRef<Schedule>(new Map());
   const active = useRef<DailyManifest | null>(null);
   const refresh = useCallback((manifest?: DailyManifest) => {
     if (manifest) active.current = manifest;
     // The loaded manifest takes precedence if a deploy occurs between requests.
-    if (active.current) schedule.current.set(active.current.puzzleNumber, active.current.game.id);
+    if (active.current) schedule.current.set(active.current.puzzleNumber, slotsOf(active.current));
     setPlayer(readPlayer(screen, schedule.current));
   }, [screen]);
 
@@ -56,22 +67,22 @@ export function usePlayer(screen: Screen) {
     const today = currentPuzzleNumber();
     refresh();
     let cancelled = false;
-    const applySchedule = (entries: CatalogEntry[]) => {
-      schedule.current = new Map(entries.map((entry) => [entry.puzzleNumber, entry.game.id]));
-      setTotal(entries.length);
+    const applySchedule = (days: readonly CatalogDay[]) => {
+      schedule.current = new Map(days.map((day) => [day.puzzleNumber, slotsOf(day)]));
+      setTotal(days.length);
       refresh();
     };
-    fetchCatalog().then(({ entries }) => {
+    fetchCatalog().then(({ days }) => {
       if (cancelled) return;
-      applySchedule(entries);
+      applySchedule(days);
       // A copy reused from earlier in this visit may predate a deploy.
       return recheckCatalog().then((fresh) => {
-        if (fresh && !cancelled) applySchedule(fresh.entries);
+        if (fresh && !cancelled) applySchedule(fresh.days);
       });
     }).catch((error) => {
-      if (!cancelled) console.warn("Could not load the game schedule for daily stats.", error);
+      if (!cancelled) console.warn("Could not load the puzzle schedule for daily stats.", error);
     });
-    // A sleeping tab may miss the midnight timer. Never leave yesterday's game mounted.
+    // A sleeping tab may miss the midnight timer. Never leave yesterday's puzzles mounted.
     function checkDay() {
       if (currentPuzzleNumber() !== today) window.location.reload();
     }

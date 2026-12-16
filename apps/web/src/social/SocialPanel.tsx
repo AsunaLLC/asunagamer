@@ -2,8 +2,8 @@
 
 import type { PuzzleResult } from "@purrhaps/core";
 import { useMemo, useState } from "react";
-import { groupName, playerName } from "../lib/format";
-import { compare, compatible, formatScore, joinGroup, setFriend, type Game } from "./book";
+import { groupName, playerName, withoutEmoji } from "../lib/format";
+import { compare, compatible, formatScore, joinGroup, samePuzzle, setFriend, type Game } from "./book";
 import { FriendBoard } from "./FriendBoard";
 import type { Player, Score } from "./links";
 import { useBook } from "./useBook";
@@ -14,34 +14,44 @@ interface Props {
   today: number;
   results: PuzzleResult[];
   placement: "landing" | "result";
-  manifest?: Game | null;
+  /** Today's puzzles in play order (null when today isn't published, undefined while unknown). */
+  games?: readonly Game[] | null;
 }
 
 export function SocialPanel(props: Props) {
   return <Panel key={`${props.profile.id}:${props.today}`} {...props} />;
 }
 
-function Panel({ profile, today, results, placement, manifest }: Props) {
+/** A puzzle's name for social copy: the title at play time, or one made from the game id. */
+export function puzzleName(gameId: string, games?: readonly Game[] | null, result?: PuzzleResult): string {
+  const title = withoutEmoji(result?.gameTitle ?? games?.find((g) => g.game.id === gameId)?.title ?? "").trim();
+  return title || gameId.split("-").map((w) => w.charAt(0).toUpperCase() + w.slice(1)).join(" ");
+}
+
+function Panel({ profile, today, results, placement, games }: Props) {
   const landing = placement === "landing";
-  const own = results.find((r) => r.puzzleNumber === today);
-  const game = useMemo(() => {
-    if (manifest !== undefined || !own) return manifest;
-    return { puzzleNumber: today, game: { id: own.gameId }, maxTries: own.maxTries };
-  }, [manifest, own, today]);
-  const social = useBook(profile.id, today, landing, game);
+  const owns = useMemo(() => results.filter((r) => r.puzzleNumber === today), [results, today]);
+  const known = useMemo(() => {
+    if (games !== undefined || !owns.length) return games;
+    return owns.map((r) => ({ puzzleNumber: today, game: { id: r.gameId }, maxTries: r.maxTries }));
+  }, [games, owns, today]);
+  const social = useBook(profile.id, today, landing, known);
   const { book, update, invite, dismissInvite, notice, setNotice, warning } = social;
   const [scope, setScope] = useState("");
   if (!book) return null;
 
   const challenges = book.contacts.flatMap(({ player, friend, scores }) => {
-    const score = scores.find((s) => s.puzzleNumber === today);
-    if (!score || (own && !compatible(own, score))) return [];
-    return [{ player, friend, score }];
+    const todays = scores.filter((s) => {
+      if (s.puzzleNumber !== today) return false;
+      const own = owns.find((o) => samePuzzle(o, s));
+      return !own || compatible(own, s);
+    });
+    return todays.length ? [{ player, friend, scores: todays }] : [];
   });
-  if (!landing && (!own || !challenges.length)) return null;
+  if (!landing && (!owns.length || !challenges.length)) return null;
 
-  const known = book.groups.find((g) => g.group.id === invite?.group.id);
-  const alreadyJoined = invite && known?.members.includes(invite.player.id);
+  const knownGroup = book.groups.find((g) => g.group.id === invite?.group.id);
+  const alreadyJoined = invite && knownGroup?.members.includes(invite.player.id);
 
   function accept() {
     if (!invite || !update((current) => joinGroup(current, invite.group, invite.player))) return;
@@ -58,13 +68,13 @@ function Panel({ profile, today, results, placement, manifest }: Props) {
         <div className={styles.lead}>
           <strong>
             {alreadyJoined ? "Already in " : <><bdi>{playerName(invite.player)}</bdi> invited you to </>}
-            <bdi>{groupName(known?.group ?? invite.group)}</bdi>
+            <bdi>{groupName(knownGroup?.group ?? invite.group)}</bdi>
           </strong>
           {!alreadyJoined && <p>Save this group and its inviter on this device only.</p>}
           <div className={styles.actions}>
             {!alreadyJoined && (
               <button type="button" className="primary-button" onClick={accept}>
-                {known ? "Add to group" : "Join group"}
+                {knownGroup ? "Add to group" : "Join group"}
               </button>
             )}
             <button type="button" className="text-button" onClick={dismissInvite}>
@@ -73,12 +83,18 @@ function Panel({ profile, today, results, placement, manifest }: Props) {
           </div>
         </div>
       )}
-      {challenges.map(({ player, friend, score }) => (
+      {challenges.map(({ player, friend, scores }) => (
         <div key={player.id} className={styles.lead}>
           <div className={styles.actions}>
             <div>
               <strong><bdi>{playerName(player)}</bdi> challenged you</strong>
-              {own ? <Comparison own={own} score={score} /> : <p>Finish #{today} to compare scores.</p>}
+              {scores.map((score) => {
+                const own = owns.find((o) => samePuzzle(o, score));
+                const name = puzzleName(score.gameId, known, own);
+                return own
+                  ? <Comparison key={score.gameId} name={name} own={own} score={score} />
+                  : <p key={score.gameId}>Finish {name} to compare scores.</p>;
+              })}
             </div>
             {!friend && (
               <button type="button" className="ghost-button"
@@ -92,7 +108,7 @@ function Panel({ profile, today, results, placement, manifest }: Props) {
       ))}
       {landing && (
         <FriendBoard
-          profile={profile} today={today} results={results} own={own} book={book} update={update}
+          profile={profile} today={today} results={results} owns={owns} games={known} book={book} update={update}
           scope={scope} setScope={setScope}
         />
       )}
@@ -100,7 +116,7 @@ function Panel({ profile, today, results, placement, manifest }: Props) {
   );
 }
 
-function Comparison({ own, score }: { own: Score; score: Score }) {
+function Comparison({ name, own, score }: { name: string; own: Score; score: Score }) {
   const label = { win: "You won", loss: "They won", tie: "It’s a tie" }[compare(own, score)];
-  return <p><b>{label}</b> · You {formatScore(own)} vs. them {formatScore(score)}</p>;
+  return <p>{name}: <b>{label}</b> · You {formatScore(own)} vs. them {formatScore(score)}</p>;
 }

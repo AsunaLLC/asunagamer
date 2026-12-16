@@ -23,10 +23,17 @@ describe("computePersonalStats", () => {
     const personal = computePersonalStats(results, 3);
     expect(results).toEqual([first, future, today]);
     expect(personal.history).toEqual([today, first]);
-    expect(personal.stats).toMatchObject({ played: 2, won: 2, maxStreak: 1, distribution: { 2: 1, 3: 1 } });
+    // One puzzle a day isn't a finished day: streaks need all three.
+    expect(personal.stats).toMatchObject({ played: 2, won: 2, maxStreak: 0, distribution: { 2: 1, 3: 1 } });
     expect(personal.games).toHaveLength(1);
-    expect(personal.yesterday).toBeNull();
-    expect(personal.previousWinAverage).toBeNull();
+    expect(personal.yesterday).toEqual([]);
+  });
+
+  it("counts a streak day once all three of its puzzles are finished", () => {
+    const day = (n: number) => [1, 2, 3].map((slot) => result(n, 2, { slot, gameId: `g${slot}` }));
+    const personal = computePersonalStats([...day(1), ...day(2), result(3, 2)], 3);
+    expect(personal.stats).toMatchObject({ currentStreak: 2, maxStreak: 2, daysCompleted: 2 });
+    expect(personal.yesterday.map((y) => y.result.slot)).toEqual([1, 2, 3]);
   });
 
   it("counts losses in game win rates but only wins in try statistics", () => {
@@ -53,14 +60,12 @@ describe("computePersonalStats", () => {
       yesterday,
       result(7, 1),
     ], 7);
-    expect(personal.yesterday).toEqual(yesterday);
-    expect(personal.previousWinAverage).toBe(2.5);
+    expect(personal.yesterday).toEqual([{ result: yesterday, previousWinAverage: 2.5 }]);
   });
 
   it("keeps yesterday's loss even when there are no earlier wins to compare", () => {
     const yesterday = result(1, 6, { outcome: "lost" });
     const personal = computePersonalStats([yesterday, result(2, 2)], 2);
-    expect(personal.yesterday).toEqual(yesterday);
-    expect(personal.previousWinAverage).toBeNull();
+    expect(personal.yesterday).toEqual([{ result: yesterday, previousWinAverage: null }]);
   });
 });

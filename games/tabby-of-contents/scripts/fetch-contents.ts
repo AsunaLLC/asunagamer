@@ -7,14 +7,14 @@
  * reproduced exactly.
  *
  *   pnpm --filter @purrhaps/game-tabby-of-contents fetch-contents -- \
- *     [--out ../../content/daily/tabby-of-contents.json] "Emu War" "Larry (cat)@1380000000" ...
+ *     [--out data/puzzle.json] "Emu War" "Larry (cat)@1380000000" ...
  *
  * Titles are listed in the order the contents cards should appear (A, B, ...).
  * `Title@revid` pins an older revision. Without `--out` the content JSON is
- * printed. Rewriting an existing content file keeps its `queued` time, which
- * decides the game's day. Section headings are CC BY-SA 4.0; see SOURCES.md.
+ * printed. The output is a bare payload; the mewtex-daily skill puts it into a
+ * day in content/daily/. Section headings are CC BY-SA 4.0; see SOURCES.md.
  */
-import { existsSync, readFileSync, writeFileSync } from "node:fs";
+import { writeFileSync } from "node:fs";
 import { type Article, isValidPuzzle, LEAVE_OUT, MAX_DEPTH, type Puzzle } from "../src/logic";
 
 const API = "https://en.wikipedia.org/w/api.php";
@@ -102,9 +102,8 @@ async function main() {
   const puzzle: Puzzle = { articles };
   if (!isValidPuzzle(puzzle)) throw new Error("The fetched articles don't make a valid puzzle. Check counts and lengths.");
 
-  const previous = out && existsSync(out) ? (JSON.parse(readFileSync(out, "utf8")) as { queued?: unknown }).queued : undefined;
-  const queued = typeof previous === "string" ? previous : new Date().toISOString().replace(/\.\d+Z$/, "Z");
-  const json = JSON.stringify({ game: "tabby-of-contents", queued, puzzle }, null, 2) + "\n";
+  // A bare payload: the mewtex-daily skill puts it into a day in content/daily/.
+  const json = JSON.stringify(puzzle, null, 2) + "\n";
   if (out) writeFileSync(out, json);
   else process.stdout.write(json);
   for (const a of articles) {

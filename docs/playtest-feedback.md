@@ -32,8 +32,8 @@ Send needs at least one problem or a note. Changing an answer after sending show
   site commit (`GITHUB_SHA` at build time, via `NEXT_PUBLIC_SITE_COMMIT`).
 - Title convention: `[feedback] <game-id> #<puzzle>: <Fix|Cut>: <problems>`.
 - Labels: the form applies `feedback`; `.github/workflows/feedback-labels.yml` adds
-  `game:<id>` from the "Game id" field when that id has a `content/daily/<id>.json`
-  queue file (so nobody can mint arbitrary labels), replacing any older `game:` label.
+  `game:<id>` from the "Game id" field when that id is a real game (`games/<id>/`
+  exists, so nobody can mint arbitrary labels), replacing any older `game:` label.
 - Long notes are trimmed to fit GitHub's URL limit (about 1000 ASCII characters,
   fewer for other scripts).
 

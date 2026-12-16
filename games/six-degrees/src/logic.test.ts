@@ -1,5 +1,44 @@
 import { describe, expect, it } from "vitest";
-import { first, goal, limit, options, restore, scoreOf, shareBody, shortest, status, trail } from "./logic";
+import { contentKeys, parsePuzzle } from "./content";
+import { limit, options as optionsOf, restore as restoreOf, scoreOf as scoreOfP, shareBody as shareBodyOf, shortest as shortestOf, status as statusOf, trail as trailOf } from "./logic";
+
+// Featured credits only, not exhaustive cast lists. Every pairing below is a real credit.
+const P = parsePuzzle({
+  start: "Toy Story",
+  goal: "Barbie",
+  cast: {
+    "Toy Story": ["Tom Hanks", "Tim Allen"],
+    "Catch Me If You Can": ["Tom Hanks", "Leonardo DiCaprio"],
+    "The Wolf of Wall Street": ["Leonardo DiCaprio", "Margot Robbie"],
+    "Cast Away": ["Tom Hanks", "Helen Hunt"],
+    "What Women Want": ["Helen Hunt", "Marisa Tomei"],
+    "Crazy, Stupid, Love": ["Marisa Tomei", "Ryan Gosling", "Emma Stone"],
+    "Galaxy Quest": ["Tim Allen", "Sigourney Weaver"],
+    "Avatar": ["Sigourney Weaver", "Zoe Saldaña"],
+    "Titanic": ["Kate Winslet", "Leonardo DiCaprio"],
+    "Avatar: The Way of Water": ["Kate Winslet", "Zoe Saldaña", "Sigourney Weaver"],
+    "La La Land": ["Emma Stone", "Ryan Gosling"],
+    "Barbie": ["Margot Robbie", "Ryan Gosling"],
+  },
+});
+const first = P.start;
+const goal = P.goal;
+const options = (path: string[]) => optionsOf(P, path);
+const restore = (v: unknown) => restoreOf(P, v);
+const scoreOf = (path: string[]) => scoreOfP(P, path);
+const shareBody = (path: string[]) => shareBodyOf(P, path);
+const shortest = () => shortestOf(P);
+const status = (path: string[]) => statusOf(P, path);
+const trail = (path: string[]) => trailOf(P, path);
+
+it("validates the cast list and keeps the shortest trail between 3 and 4 links", () => {
+  expect(() => parsePuzzle({ ...P, goal: "Nope" })).toThrow(/start and goal/);
+  expect(() => parsePuzzle({ ...P, goal: "Catch Me If You Can" })).toThrow(/3–4 links/);
+  const { Barbie: _, ...noBarbie } = P.cast;
+  expect(() => parsePuzzle({ ...P, goal: "La La Land", cast: { ...noBarbie, "La La Land": ["Nobody"] } })).toThrow(/unreachable/);
+  expect(() => parsePuzzle({ seed: 8 })).toThrow();
+  expect(contentKeys(P)).toMatchObject({ answer: "Toy Story -> Barbie" });
+});
 
 const SHORTEST = ["Catch Me If You Can", "The Wolf of Wall Street", goal];
 

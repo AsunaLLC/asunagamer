@@ -1,7 +1,6 @@
 "use client";
 
 import {
-  type DailyManifest,
   DEFAULT_VERDICT,
   FEEDBACK_NOTE_MAX,
   FEEDBACK_PROBLEMS,
@@ -14,6 +13,8 @@ import {
   normalizedScore,
   PROBLEM_LABELS,
   type PuzzleResult,
+  type SlotManifest,
+  slotOf,
   type SavedFeedback,
   type Verdict,
   VERDICT_LABELS,
@@ -24,7 +25,8 @@ import { FEEDBACK_REPO, getFeedbackStore, SITE_COMMIT } from "./store";
 import "./feedback.css";
 
 interface Props {
-  manifest: DailyManifest;
+  /** The day's puzzle this result belongs to. */
+  manifest: SlotManifest;
   result: PuzzleResult;
 }
 
@@ -41,10 +43,10 @@ export function FeedbackPanel({ manifest, result }: Props) {
   const id = useId();
 
   useEffect(() => {
-    const saved = getFeedbackStore().get(result.puzzleNumber);
+    const saved = getFeedbackStore().get(result.puzzleNumber, slotOf(result));
     setFeedback(saved && saved.gameId === manifest.game.id ? saved : null);
     setReady(true);
-  }, [result.puzzleNumber, manifest.game.id]);
+  }, [result, manifest.game.id]);
 
   const problems = feedback?.problems ?? [];
   const verdict = feedback?.verdict ?? DEFAULT_VERDICT;
@@ -56,6 +58,7 @@ export function FeedbackPanel({ manifest, result }: Props) {
         verdict,
         ...patch,
         puzzleNumber: result.puzzleNumber,
+        slot: slotOf(result),
         gameId: manifest.game.id,
         gameVersion: manifest.game.version,
         updatedAt: new Date().toISOString(),

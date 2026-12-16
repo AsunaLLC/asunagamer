@@ -14,7 +14,7 @@ References, Notes, External links, Further reading and similar) are left out,
 and the remaining headings are renumbered the way Wikipedia numbers them. The
 headings are otherwise unchanged. The game makes no network requests.
 
-## Puzzle (`content/daily/tabby-of-contents.json`)
+## Puzzle (day #8 in `content/daily/`)
 
 | Card | Article | Revision | Revision date |
 | --- | --- | --- | --- |
@@ -27,11 +27,11 @@ headings are otherwise unchanged. The game makes no network requests.
 
 The short descriptions shown in the review come from the same revisions.
 
-To rebuild the payload exactly (it keeps the file's `queued` time):
+To rebuild the payload exactly (then paste it into its day; never change a published day):
 
 ```sh
 pnpm --filter @purrhaps/game-tabby-of-contents fetch-contents -- \
-  --out ../../content/daily/tabby-of-contents.json \
+  --out data/puzzle.json \
   "Stubbs (cat)@1387422672" "Emu War@1386571001" \
   "Tanganyika laughter epidemic@1381363546" "Anglo-Zanzibar War@1388690911" \
   "Larry (cat)@1391371466" "Dancing plague of 1518@1390704958"

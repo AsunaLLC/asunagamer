@@ -6,7 +6,7 @@ export const PAR = 3;
 export const MAX_STROKES = 6;
 
 export interface Yarn extends Point { radius: number }
-/** A hole: green size, tee, cup and yarn bumpers. The real course and the intro's demo hole share it. */
+/** A hole: green size, tee, cup and yarn bumpers. The day's course and the intro's demo hole share it. */
 export interface Layout {
   width: number;
   height: number;
@@ -15,29 +15,17 @@ export interface Layout {
   yarn: Yarn[];
 }
 
-export const COURSE: Layout = {
-  width: 300,
-  height: 480,
-  tee: { x: 150, y: 424 },
-  cup: { x: 150, y: 56 },
-  yarn: [
-    { x: 150, y: 240, radius: 48 },
-    { x: 70, y: 139, radius: 30 },
-    { x: 230, y: 341, radius: 30 },
-  ],
-};
-
 export interface Ball extends Body {
   sunk: boolean;
   /** Where the ball came to rest after each stroke (the cup for the stroke that dropped). */
   stops: Point[];
 }
 
-export function tee(layout: Layout = COURSE): Ball {
+export function tee(layout: Layout): Ball {
   return { ...layout.tee, vx: 0, vy: 0, sunk: false, stops: [] };
 }
 
-export function putt(ball: Ball, shot: Shot, capture?: (ball: Ball) => void, layout: Layout = COURSE) {
+export function putt(ball: Ball, shot: Shot, capture: ((ball: Ball) => void) | undefined, layout: Layout) {
   launch(ball, shot);
   for (let tick = 0; ball.vx || ball.vy; tick++) {
     roll(ball);
@@ -131,7 +119,7 @@ export function feet(px: number) {
   return Math.max(1, Math.round(px / 10));
 }
 
-export function scorecard(ball: Ball, layout: Layout = COURSE): Scorecard {
+export function scorecard(ball: Ball, layout: Layout): Scorecard {
   const round = roundOf(ball);
   return {
     par: PAR,

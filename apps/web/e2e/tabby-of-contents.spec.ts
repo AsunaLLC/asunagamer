@@ -9,7 +9,7 @@ async function openToday(page: Page) {
   await page.clock.setFixedTime(FROZEN_NOW);
   await serveAsToday(page, page.request, "tabby-of-contents");
   await page.goto("/");
-  await page.getByRole("region", { name: "Tabby of Contents" }).getByRole("link", { name: "Play" }).tap();
+  await page.locator("section.today").getByRole("link", { name: "Play", exact: true }).tap();
   const game = page.frameLocator('iframe[title="Daily puzzle"]');
   await expect(game.getByRole("dialog", { name: "How to play Tabby of Contents" })).toBeVisible({ timeout: 10_000 });
   await expect(game.getByRole("figure", { name: "Demo" })).toBeVisible();

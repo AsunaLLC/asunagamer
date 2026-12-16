@@ -11,7 +11,7 @@ async function open(page: Page, request: Parameters<typeof serveAsToday>[1]) {
   await page.clock.setFixedTime(FROZEN_NOW);
   const manifest = await serveAsToday(page, request, "purrtent-pending");
   await page.goto("/");
-  await page.getByRole("region", { name: TITLE }).getByRole("link", { name: "Play" }).tap();
+  await page.locator("section.today").getByRole("link", { name: "Play", exact: true }).tap();
   await expect(page.locator("iframe")).toHaveAttribute("sandbox", "allow-scripts");
   const puzzle = manifest.puzzle as Puzzle;
   const answers = puzzle.drawings.map((d) => d.answer);

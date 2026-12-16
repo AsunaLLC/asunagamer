@@ -32,7 +32,7 @@ export const INTRO: IntroOptions = {
   rules: [
     "Each round shows four species. Two are littermates: each other's closest living relatives.",
     "Tap those two, then pounce. A miss tells you only that the pair isn't right.",
-    "Every pounce costs a paw, from one pool of 12 for all six rounds. Looks can lie.",
+    "Every pounce costs a paw, from one pool of 13 for all six rounds. Looks can lie.",
     "Find all six pairs to beat Mewtex. Six pounces is Purrfect.",
   ],
   demo: [
@@ -81,10 +81,10 @@ export const INTRO: IntroOptions = {
       },
     },
     {
-      caption: "Every pounce costs a paw: 12 for six rounds. Six pounces is Purrfect.",
+      caption: "Every pounce costs a paw: 13 for six rounds. Six pounces is Purrfect.",
       render(stage) {
-        const lives = createLives(12);
-        lives.update(10);
+        const lives = createLives(13);
+        lives.update(11);
         lives.node.classList.add("demo-lives");
         stage.appendChild(el("div", "demo-col")).appendChild(lives.node);
       },

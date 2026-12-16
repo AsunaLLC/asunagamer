@@ -1,0 +1,150 @@
+{
+  "queued": "2026-12-16T00:02:00Z",
+  "note": "I hid a misfit, a bank shot and a secret weight. Find all three.",
+  "puzzles": [
+    {
+      "game": "odd-one-out",
+      "puzzle": {
+        "rounds": [
+          {
+            "choices": [
+              "Fennec",
+              "Ocelot",
+              "Lynx",
+              "Serval"
+            ],
+            "odd": "Fennec",
+            "connection": "Wild cats",
+            "why": "The other three are wild cats. A fennec is a fox."
+          },
+          {
+            "choices": [
+              "September",
+              "April",
+              "August",
+              "June"
+            ],
+            "odd": "August",
+            "connection": "Months with 30 days",
+            "why": "The other months have 30 days. August has 31."
+          },
+          {
+            "choices": [
+              "Copenhagen",
+              "Bergen",
+              "Stockholm",
+              "Oslo"
+            ],
+            "odd": "Bergen",
+            "connection": "Scandinavian capitals",
+            "why": "The other three are the capitals of Norway, Sweden and Denmark. Bergen is a Norwegian port."
+          },
+          {
+            "choices": [
+              "Ag",
+              "Fe",
+              "Cu",
+              "Au"
+            ],
+            "odd": "Fe",
+            "connection": "Group 11 elements",
+            "why": "Gold, silver and copper are in group 11 of the periodic table. Iron is in group 8."
+          },
+          {
+            "choices": [
+              "Civic",
+              "Level",
+              "Rotorcraft",
+              "Radar"
+            ],
+            "odd": "Rotorcraft",
+            "connection": "Palindromes",
+            "why": "The other words read the same backwards."
+          },
+          {
+            "choices": [
+              "Ceres",
+              "Triton",
+              "Pluto",
+              "Eris"
+            ],
+            "odd": "Triton",
+            "connection": "Dwarf planets",
+            "why": "The other three are dwarf planets. Triton is a moon of Neptune."
+          }
+        ]
+      }
+    },
+    {
+      "game": "ricochet",
+      "puzzle": {
+        "start": {
+          "x": 150,
+          "y": 432
+        },
+        "prints": [
+          {
+            "x": 45,
+            "y": 49
+          },
+          {
+            "x": 168,
+            "y": 76
+          },
+          {
+            "x": 251,
+            "y": 41
+          },
+          {
+            "x": 91,
+            "y": 146
+          },
+          {
+            "x": 239,
+            "y": 158
+          },
+          {
+            "x": 40,
+            "y": 236
+          },
+          {
+            "x": 151,
+            "y": 213
+          },
+          {
+            "x": 262,
+            "y": 260
+          },
+          {
+            "x": 105,
+            "y": 296
+          },
+          {
+            "x": 207,
+            "y": 339
+          },
+          {
+            "x": 48,
+            "y": 390
+          },
+          {
+            "x": 255,
+            "y": 427
+          }
+        ]
+      }
+    },
+    {
+      "game": "tip-the-scale",
+      "puzzle": {
+        "weights": [
+          4,
+          1,
+          6,
+          2,
+          5
+        ]
+      }
+    }
+  ]
+}

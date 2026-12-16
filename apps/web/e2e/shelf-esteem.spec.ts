@@ -22,7 +22,7 @@ const STATE = "dg:v3:state:shelf-esteem";
 async function open(page: Page, request: Parameters<typeof serveAsToday>[1]) {
   await page.clock.setFixedTime(FROZEN_NOW);
   const manifest = await serveAsToday(page, request, "shelf-esteem");
-  await page.goto("/play/");
+  await page.goto("/play/?p=1");
   const game = page.frameLocator('iframe[title="Daily puzzle"]');
   return { game, puzzle: manifest.puzzle as Puzzle, board: boardOf(manifest.puzzle as Puzzle) };
 }

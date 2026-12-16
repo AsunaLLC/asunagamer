@@ -1,4 +1,4 @@
-import { normalizedScore, type PersonalStats, type PuzzleResult, SCORE_TIERS, scoreTier, type ScoreTier, type Stats } from "@purrhaps/core";
+import { normalizedScore, type PersonalStats, type PuzzleResult, puzzleIdOf, SCORE_TIERS, scoreTier, type ScoreTier, type Stats } from "@purrhaps/core";
 import { useState } from "react";
 import { displayScore, withoutEmoji } from "@/lib/format";
 
@@ -12,22 +12,32 @@ function resultLabel(r: PuzzleResult) {
 }
 
 export function Yesterday({ personal }: { personal: PersonalStats }) {
-  const { yesterday, previousWinAverage, history } = personal;
-  if (!yesterday) return null;
-  const earlier = history.filter((r) => r.puzzleNumber < yesterday.puzzleNumber);
+  const { yesterday, history } = personal;
+  if (!yesterday.length) return null;
+  const day = yesterday[0]!.result.puzzleNumber;
+  const earlier = history.filter((r) => r.puzzleNumber < day);
   const wins = earlier.filter((r) => r.outcome === "won").length;
   return (
     <section className="yesterday" aria-label="Yesterday">
-      <div className="record-row">
-        <h2>Yesterday</h2>
-        <strong>{resultLabel(yesterday)}</strong>
-      </div>
-      <p>#{yesterday.puzzleNumber} · {withoutEmoji(yesterday.gameTitle ?? "").trim() || gameName(yesterday.gameId)}</p>
-      {previousWinAverage !== null ? (
-        <p>Your earlier wins in this game with the same limit averaged {previousWinAverage.toFixed(1)} tries.</p>
-      ) : earlier.length > 0 ? (
+      <h2>Yesterday · #{day}</h2>
+      <ol className="yesterday-list">
+        {yesterday.map(({ result, previousWinAverage }) => (
+          <li key={puzzleIdOf(result)}>
+            <div className="record-row">
+              <strong>{withoutEmoji(result.gameTitle ?? "").trim() || gameName(result.gameId)}</strong>
+              <strong>{resultLabel(result)}</strong>
+            </div>
+            {previousWinAverage !== null && (
+              <p>Your earlier wins in this game with the same limit averaged {previousWinAverage.toFixed(1)} tries.</p>
+            )}
+          </li>
+        ))}
+      </ol>
+      {earlier.length > 0 ? (
         <p>Before yesterday, you won {wins} of {earlier.length} puzzles played.</p>
-      ) : <p>Your first recorded result.</p>}
+      ) : (
+        <p>Your first recorded results.</p>
+      )}
     </section>
   );
 }
@@ -100,7 +110,7 @@ export function PersonalHistory({ history, stats }: { history: PuzzleResult[]; s
       <h3>Game history</h3>
       <ol className="history">
         {history.slice(0, shown).map((r) => (
-          <li key={r.gameId}>
+          <li key={puzzleIdOf(r)}>
             <div className="record-row">
               <strong>{withoutEmoji(r.gameTitle ?? "").trim() || gameName(r.gameId)}</strong>
               <strong>{TIER_META[scoreTier(r)].label} · {normalizedScore(r)}/100</strong>

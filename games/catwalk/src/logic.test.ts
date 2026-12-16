@@ -190,14 +190,14 @@ describe("demo", () => {
 });
 
 function scheduledRoute() {
-  const days = import.meta.glob<{ game: string; puzzle: Puzzle }>("../../../content/daily/*.json", { eager: true, import: "default" });
-  return Object.values(days).find((d) => d.game === "catwalk")!.puzzle.route;
+  const days = import.meta.glob<{ puzzles: { game: string; puzzle: Puzzle }[] }>("../../../content/daily/*.json", { eager: true, import: "default" });
+  return Object.values(days).flatMap((d) => d.puzzles).find((p) => p.game === "catwalk")!.puzzle.route;
 }
 
 describe("scheduled content", () => {
-  const days = import.meta.glob<{ game: string; puzzle: unknown }>("../../../content/daily/*.json", { eager: true, import: "default" });
-  const mine = Object.entries(days).filter(([, d]) => d.game === "catwalk");
-  it("is queued", () => expect(mine.length).toBe(1));
+  const days = import.meta.glob<{ puzzles: { game: string; puzzle: unknown }[] }>("../../../content/daily/*.json", { eager: true, import: "default" });
+  const mine = Object.entries(days).flatMap(([file, d]) => d.puzzles.filter((p) => p.game === "catwalk").map((p) => [file, p] as const));
+  it("is scheduled", () => expect(mine.length).toBeGreaterThan(0));
   it.each(mine)("%s is a valid puzzle", (_, day) => expect(puzzleProblem(day.puzzle)).toBeNull());
   it.each(mine)("%s has plenty of routes that look like it", (_, day) => {
     // Fairness: before any clue, the hidden walk is one of thousands.

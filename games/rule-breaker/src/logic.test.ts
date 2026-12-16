@@ -174,8 +174,9 @@ describe("scoring", () => {
 });
 
 describe("scheduled content", () => {
-  const days = import.meta.glob<{ game: string; puzzle: unknown }>("../../../content/daily/*.json", { eager: true, import: "default" });
-  const mine = Object.entries(days).filter(([, d]) => d.game === "rule-breaker");
+  const days = import.meta.glob<{ puzzles: { game: string; puzzle: unknown }[] }>("../../../content/daily/*.json", { eager: true, import: "default" });
+  const mine = Object.entries(days).flatMap(([file, d]) => d.puzzles.filter((p) => p.game === "rule-breaker").map((p) => [file, p] as const));
+  it("is scheduled at least once", () => expect(mine.length).toBeGreaterThan(0));
   it.each(mine)("%s is a valid puzzle", (_, day) => {
     expect(puzzleProblem(day.puzzle)).toBeNull();
     expect(isValidPuzzle(day.puzzle)).toBe(true);

@@ -20,8 +20,8 @@ The data lives in [`game-ledger.json`](game-ledger.json). The
    `rejected` entry when the user passes on a pitch, with their words verbatim
    (even if no reason was given).
 5. After editing the JSON, run `pnpm ledger` to regenerate this page.
-   `pnpm check` fails when a `games/*` folder or a `content/daily/<game-id>.json`
-   queue file has no entry, when a cut or rejected game comes back by id or by
+   `pnpm check` fails when a `games/*` folder or a game scheduled in a
+   `content/daily/` day file has no entry, when a cut or rejected game comes back by id or by
    title, or when this page is stale.
 
 ## Fields
@@ -89,7 +89,7 @@ status to `live`, `fix` or `cut`, and the reason must be theirs, never invented.
 | --- | --- |
 | Keep | Nothing by default: the game stays `testing`, which already counts as Keep. Use `status: "live"` only when the user explicitly confirms it, with `verdictDate`, their words in `feedback` and `lessons` = what made it fun. |
 | Fix | `status: "fix"`, `verdictDate`, `feedback` and `lessons` saying what must change. Once the fix ships (with a version bump) set it back to `testing` and keep the feedback. |
-| Cut | `status: "cut"`, `verdictDate`, the user's reason verbatim in `feedback` and generalized `lessons`. In the same change, delete `games/<id>/` and its `content/daily/<id>.json` queue file. The entry stays forever. |
+| Cut | `status: "cut"`, `verdictDate`, the user's reason verbatim in `feedback` and generalized `lessons`. In the same change, delete `games/<id>/` and take it out of every unpublished day in `content/daily/` (Mewtex writes a replacement puzzle). The entry stays forever. |
 
 Never delete an entry: update it in place and add to `feedback` and `lessons`
 rather than overwriting them (the synced `Playtest:` line is the exception: it
@@ -169,11 +169,12 @@ _None._
 | --- | --- | --- | --- | --- |
 | Biscuit Beat | `biscuit-beat` | rhythm | Rhythm: a cat-tail hand sweeps a ring of paw prints once per bar; knead each print with the matching paw on the beat, and swap paws on laps marked FLIP. | User asked for a rhythm game. Call-and-response from memory was dropped at the originality gate (Simon, PaRappa): the pattern stays visible, and the skill is timing plus the FLIP swap. Bot simulation (80 days): random 0%, every-beat 0%, masher 0%, ignores FLIP 2.5% (median 34), strong 100% (median 100); timing ladder sigma 20/30/45/60/80 ms scores 97/90/77/66/50. |
 | Cat Scan (Split) | `cat-scan` | deduction | Corner one hidden film out of sixteen with yes-or-no scans; each kind of fact (year, runtime, Oscars, look, language, director) can be scanned once, scored against a minimax par. | Closest existing game: Guess Who? / Twenty Questions (yes/no elimination is the genre). Ours: 16 real films with Wikidata facts (CC0), fixed factual scans with a live split preview, one scan per kind of fact so planning matters, par from a minimax solver. Exact bot sims on the first board (6 scans): random wins 4.4%, blind bisection 25%, tapping down/up the list 0%, careful-but-unplanned 21% Purrfect / 52% Great / 28% Cleared, solver 100% at par 4. |
+| Catwalk | `catwalk` | deduction | Retrace the cat's hidden walk across a 6x6 garden: draw a walk of the stated length, see which tiles it really stepped on, and find it within five tries. | First game made end to end with the purrhaps-game-generation skill. Bot simulation (60 routes): random 0%, ignores dark tiles 25%, uses only the latest try 73%, uses every clue 100% (median 3 of 5 tries). Deduction is getting crowded (Tip the Scale, Rule Breaker, Cat Scan); Catwalk is the only spatial one. |
 | Common Thread | `common-thread` | word | Find the one hidden word that forms a compound word or phrase with every clue. |  |
 | Curiosity (Infobox Peek) | `curiosity` | reveal | A famous person's Wikipedia-style fact file (Wikidata facts) with every fact hidden; peek at as few rows as possible, then name them. |  |
 | Deep Scratch (Deep Cut) | `deep-scratch` | trivia | Name five answers to a category; the less-read their Wikipedia articles, the more each scores. |  |
 | Fat Cat | `fat-cat` | estimation | One numeric question; guess with higher / lower and closeness feedback until within 5%. |  |
-| Littermates (Closest Kin) | `littermates` | trivia | Six rounds of four species: pounce on the two closest living relatives. A miss only rules out that pair; 12 paws for all six rounds. | Trees verified against Open Tree of Life (games/littermates/SOURCES.md). With no count hints, bot sims: random 2.5%, naive 0%, three warm-ups known 17.3%, five known 100%, strong 100% Purrfect. |
+| Littermates (Closest Kin) | `littermates` | trivia | Six rounds of four species: pounce on the two closest living relatives. A miss only rules out that pair; 13 paws for all six rounds. | Trees verified against Open Tree of Life (games/littermates/SOURCES.md). Count hints removed (issue #11) and paws 12 -> 13, the most the random-bot gate allows. Bot sims: random 2.6%, naive 0%, typical 49%, one-littermate hunches 49%, keen 100%, strong 100% Purrfect. |
 | Odd One Out | `odd-one-out` | connections | Six rounds of four items: three share a hidden connection, pick the misfit. |  |
 | One Under | `one-under` | physics | Tiny mini-golf hole with rails and yarn-ball bumpers; sink the putt in as few strokes as possible. | Agent review (purrhaps-game-generation skill): a "point roughly at the cup" bot clears it about 65% of the time, which fails the depth bar. Not a user verdict. |
 | Pecking Order | `pecking-order` | ordering | Sort six items by a measure over several submissions, with right / one-off / far feedback per item. | Being reworked from tap-to-swap to drag to reorder (standing rule 1). |
@@ -192,9 +193,7 @@ _None._
 
 ### In development
 
-| Game | Id | Mechanic | Concept | Notes |
-| --- | --- | --- | --- | --- |
-| Catwalk | `catwalk` | deduction | Retrace the cat's hidden walk across a 6x6 garden: draw a walk of the stated length, see which tiles it really stepped on, and find it within five tries. | First game made end to end with the purrhaps-game-generation skill. Bot simulation (60 routes): random 0%, ignores dark tiles 25%, uses only the latest try 73%, uses every clue 100% (median 3 of 5 tries). Deduction is getting crowded (Tip the Scale, Rule Breaker, Cat Scan); Catwalk is the only spatial one. |
+_None._
 
 ### By mechanic
 
@@ -203,7 +202,7 @@ _None._
 | ordering | Pecking Order (testing), Ranked (testing), Time Warp (testing) |
 | estimation | Fat Cat (testing), Pinpoint (rejected), Price Check (testing) |
 | physics | One Under (testing), Ricochet (testing), Runout (cut) |
-| deduction | Cat Scan (testing), Catwalk (building), Rule Breaker (testing), Tip the Scale (testing) |
+| deduction | Cat Scan (testing), Catwalk (testing), Rule Breaker (testing), Tip the Scale (testing) |
 | word | Common Thread (testing), Pounce (cut) |
 | trivia | Deep Scratch (testing), Littermates (testing) |
 | connections | Odd One Out (testing), Six Degrees (testing) |

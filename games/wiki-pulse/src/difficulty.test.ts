@@ -16,8 +16,12 @@
  * - strong:  reads shapes and dates, so it knows every answer.
  */
 import { describe, expect, it } from "vitest";
-import content from "../../../content/daily/wiki-pulse.json";
 import { applyPounce, canPounce, decoyOf, GRAPHS, LIVES, type Pounce, progressOf, type Puzzle, resultOf, SUBJECTS, type State } from "./logic";
+
+const scheduled = Object.values(
+  import.meta.glob<{ puzzles: { game: string; puzzle: unknown }[] }>("../../../content/daily/*.json", { eager: true, import: "default" }),
+).flatMap((d) => d.puzzles.filter((p) => p.game === "wiki-pulse"));
+const content = scheduled[0]!;
 
 const PER_PUZZLE = 40;
 const GENERATED = 60;

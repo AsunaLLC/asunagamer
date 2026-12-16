@@ -1,4 +1,4 @@
-import { isPuzzleResult, type PuzzleResult } from "@purrhaps/core";
+import { isPuzzleResult, type PuzzleResult, puzzleIdOf } from "@purrhaps/core";
 import { parseCompleteResult } from "@purrhaps/sdk/host";
 import { PALETTE } from "@purrhaps/theme";
 import { isName, isPlayer, type Player } from "../social/links";
@@ -77,12 +77,21 @@ export function parseBackup(text: string): Backup {
   const seen = new Set<string>();
   const results: PuzzleResult[] = [];
   for (const value of data.results) {
-    if (!isRecord(value) || !isPuzzleResult(value) || seen.has(value.gameId)) throw invalid;
-    const { puzzleNumber, gameId, gameTitle, maxTries, completedAt } = value;
+    if (!isRecord(value) || !isPuzzleResult(value) || seen.has(puzzleIdOf(value))) throw invalid;
+    const { puzzleNumber, slot, gameId, puzzleId, gameTitle, maxTries, completedAt } = value;
     const score = parseCompleteResult(value, maxTries);
     if (!score) throw invalid;
-    seen.add(gameId);
-    results.push({ puzzleNumber, gameId, gameTitle, maxTries, completedAt, ...score });
+    seen.add(puzzleIdOf(value));
+    results.push({
+      puzzleNumber,
+      ...(slot !== undefined ? { slot } : {}),
+      gameId,
+      ...(puzzleId !== undefined ? { puzzleId } : {}),
+      gameTitle,
+      maxTries,
+      completedAt,
+      ...score,
+    });
   }
   return { format: "purrhaps-v3", profile, results };
 }

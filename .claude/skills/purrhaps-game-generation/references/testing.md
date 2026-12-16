@@ -38,11 +38,14 @@ and runs the game's own validator, so a bad `content/daily/*.json` fails CI:
 
 ```ts
 describe("scheduled content", () => {
-  const days = import.meta.glob<{ game: string; puzzle: unknown }>("../../../content/daily/*.json", {
+  // Each day file holds three puzzles; keep the ones for this game.
+  const days = import.meta.glob<{ puzzles: { game: string; puzzle: unknown }[] }>("../../../content/daily/*.json", {
     eager: true,
     import: "default",
   });
-  const mine = Object.entries(days).filter(([, d]) => d.game === "<id>");
+  const mine = Object.entries(days).flatMap(([file, d]) =>
+    d.puzzles.filter((p) => p.game === "<id>").map((p) => [file, p] as const),
+  );
   it("is scheduled", () => expect(mine.length).toBeGreaterThan(0));
   it.each(mine)("%s is a valid puzzle", (_, day) => expect(isValidPuzzle(day.puzzle)).toBe(true));
 });

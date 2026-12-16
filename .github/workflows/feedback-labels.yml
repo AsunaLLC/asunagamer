@@ -4,7 +4,8 @@ name: Label game feedback
 # `feedback` label from the form. This adds a per-game `game:<id>` label read
 # from the form's "Game id" field. Anyone can open these issues, so the body is
 # untrusted: it is passed through the environment, the id must be a plain slug,
-# and labels are only made for games queued in content/daily/<id>.json.
+# and labels are only made for real games (a games/<id>/package.json exists).
+# Days in content/daily/ hold three puzzles each, so they can't be looked up by id.
 on:
   issues:
     types: [opened, edited, labeled]
@@ -35,8 +36,8 @@ jobs:
             echo "No valid game id in issue #$NUMBER; leaving labels alone."
             exit 0
           fi
-          if ! gh api "repos/$GH_REPO/contents/content/daily/$game.json" --silent 2>/dev/null; then
-            echo "\"$game\" is not a queued game; leaving labels alone."
+          if ! gh api "repos/$GH_REPO/contents/games/$game/package.json" --silent 2>/dev/null; then
+            echo "\"$game\" is not a game; leaving labels alone."
             exit 0
           fi
           label="game:$game"

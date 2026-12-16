@@ -1,6 +1,6 @@
 {
   "name": "@purrhaps/game-odd-one-out",
-  "version": "0.2.1",
+  "version": "0.3.0",
   "private": true,
   "type": "module",
   "purrhaps": {
@@ -11,6 +11,6 @@
     "maxTries": 6
   },
   "scripts": { "build": "vite build", "typecheck": "tsc -p .", "test": "vitest run" },
-  "dependencies": { "@purrhaps/play": "workspace:*", "@purrhaps/theme": "workspace:*" },
+  "dependencies": { "@purrhaps/core": "workspace:*", "@purrhaps/play": "workspace:*", "@purrhaps/theme": "workspace:*" },
   "devDependencies": { "typescript": "^5.9.3", "vite": "^8.4.4", "vitest": "^5.1.2" }
 }

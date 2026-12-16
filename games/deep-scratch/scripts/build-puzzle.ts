@@ -1,13 +1,12 @@
 /**
  * Build today's Deep Scratch payload from data/snapshot.json (see
- * fetch-snapshot.ts) plus the small curation below. Writes data/puzzle.json
- * and the queue entry content/daily/deep-scratch.json, keeping its `queued`
- * timestamp once set (it decides the game's day; see content/README.md).
- * Never rebuild after the day has been published.
+ * fetch-snapshot.ts) plus the small curation below. Writes data/puzzle.json;
+ * the mewtex-daily skill puts it into a day in content/daily/. Never change a
+ * puzzle after its day has been published.
  *
  * Usage: pnpm --filter @purrhaps/game-deep-scratch build-puzzle
  */
-import { existsSync, readFileSync, writeFileSync } from "node:fs";
+import { readFileSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { type Answer, type Other, type Puzzle, isValidPuzzle, pointsTable } from "../src/logic";
@@ -176,15 +175,7 @@ function main() {
   if (!isValidPuzzle(puzzle)) throw new Error("Built an invalid puzzle");
 
   writeFileSync(join(here, "../data/puzzle.json"), JSON.stringify(puzzle, null, 2) + "\n");
-  const contentFile = join(here, "../../../content/daily/deep-scratch.json");
-  const queued: unknown = existsSync(contentFile) ? JSON.parse(readFileSync(contentFile, "utf8")).queued : undefined;
-  const entry = {
-    game: "deep-scratch",
-    queued: typeof queued === "string" ? queued : new Date().toISOString().replace(/\.\d+Z$/, "Z"),
-    puzzle,
-  };
-  writeFileSync(contentFile, JSON.stringify(entry, null, 2) + "\n");
-  console.log(`Wrote ${contentFile} (queued ${entry.queued})`);
+  console.log("Wrote data/puzzle.json. Schedule it in a day with the mewtex-daily skill (content/daily/).");
 
   const points = pointsTable(puzzle);
   const rows = answers.map((a, n) => ({ a, p: points[n]! })).sort((x, y) => y.a.views - x.a.views);

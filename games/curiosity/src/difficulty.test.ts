@@ -11,7 +11,10 @@
  * know whether a famous person is alive (the "Died" label alone tells you).
  */
 import { describe, expect, it } from "vitest";
-import today from "../../../content/daily/curiosity.json";
+// The first day Mewtex scheduled this game on (content/daily/ holds days of three puzzles).
+const today = Object.values(
+  import.meta.glob<{ puzzles: { game: string; puzzle: Puzzle }[] }>("../../../content/daily/*.json", { eager: true, import: "default" }),
+).flatMap((d) => d.puzzles).find((p) => p.game === "curiosity")!;
 import { isValidPuzzle, livesLeft, type Move, play, peeked, type Puzzle, resultOf, type State, statusOf } from "./logic";
 import pool from "./sim-pool.json";
 
@@ -69,7 +72,7 @@ function todayFile(): SimFile {
   const puzzle = today.puzzle as Puzzle;
   const subject = PEOPLE.find((p) => `Q${p.q}` === puzzle.source.item);
   if (!subject) throw new Error(`${puzzle.source.item} is not in the simulation pool`);
-  return { puzzle, subject, rows: today.puzzle.fields.map((f) => factsFromSources(f.sources, subject)) };
+  return { puzzle, subject, rows: today.puzzle.fields.map((f) => factsFromSources((f as unknown as { sources: string[] }).sources, subject)) };
 }
 
 /** The same kind of file for another musician: the rows they have, in today's order, first few values of each. */

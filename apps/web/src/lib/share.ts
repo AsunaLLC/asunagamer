@@ -1,4 +1,4 @@
-import { buildShareText, type PuzzleResult } from "@purrhaps/core";
+import { buildDayShareText, type DayShareEntry, type PuzzleResult } from "@purrhaps/core";
 import { MAX_SHARE_BODY_LENGTH } from "@purrhaps/sdk";
 import { containsLink, encodeLink, type Group, type Player, type SocialLink } from "../social/links";
 import { BASE_PATH, SITE_NAME } from "./config";
@@ -28,20 +28,29 @@ function shareCard(title: string, result: PuzzleResult) {
   };
 }
 
-export function shareNote(title: string, result: PuzzleResult, isToday: boolean): string {
-  if (shareCard(title, result).fallback) {
+/** What sharing the day will send, said before the player taps Share. */
+export function shareNote(entries: readonly DayShareEntry[], isToday: boolean): string {
+  if (entries.some((e) => shareCard(e.title, e.result).fallback)) {
     return isToday
-      ? "Full card unavailable. You can still share your score and profile in a challenge link."
-      : "Full card unavailable. You can still share your score.";
+      ? "A full card is unavailable for one puzzle. You can still share your scores and profile in a challenge link."
+      : "A full card is unavailable for one puzzle. You can still share your scores.";
   }
-  return isToday ? "Share your score and profile in a challenge link." : "";
+  return isToday ? "Share your scores and profile in a challenge link." : "";
 }
 
-export function shareResult(title: string, result: PuzzleResult, profile?: Player): Promise<ShareOutcome> {
-  return share(() => buildShareText({
+/**
+ * Share a finished day as one card. With a profile (today's puzzles only),
+ * the link is a challenge carrying the day's scores.
+ */
+export function shareDay(puzzleNumber: number, entries: readonly DayShareEntry[], profile?: Player): Promise<ShareOutcome> {
+  return share(() => buildDayShareText({
     siteName: SITE_NAME,
-    ...shareCard(title, result),
-    url: landingUrl(profile && { kind: "challenge", player: profile, score: result }),
+    puzzleNumber,
+    entries: entries.map((e) => {
+      const { title, result } = shareCard(e.title, e.result);
+      return { title, result };
+    }),
+    url: landingUrl(profile && { kind: "challenge", player: profile, scores: entries.map((e) => e.result) }),
   }));
 }
 

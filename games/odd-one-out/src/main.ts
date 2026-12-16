@@ -3,12 +3,13 @@ import "./style.css";
 import { element, lives, start } from "@purrhaps/play";
 import { pickLine } from "@purrhaps/theme";
 import { INTRO } from "./demo";
-import { count, marks, restoreState, review, rounds, summarize, WIN_AT } from "./logic";
+import { parsePuzzle } from "./content";
+import { count, marks, restoreState, review, summarize, WIN_AT } from "./logic";
 import { choiceGrid, markRow, reviewList } from "./view";
 
-start(count, (seed, saved, client, { introButton }) => {
-  const questions = rounds(seed);
-  const { picks, ...rest } = restoreState(seed, saved);
+start(count, parsePuzzle, (puzzle, saved, client, { introButton, seed }) => {
+  const questions = puzzle.rounds;
+  const { picks, ...rest } = restoreState(puzzle, saved);
   let revealed = rest.revealed;
   let selected: string | undefined;
   // A finished puzzle reopens on the review of every round.
@@ -16,7 +17,7 @@ start(count, (seed, saved, client, { introButton }) => {
   const main = document.querySelector("main")!;
 
   function complete(delay: number) {
-    const { points: _, ...result } = summarize(seed, picks);
+    const { points: _, ...result } = summarize(puzzle, picks);
     const send = () => client.complete(result);
     if (delay) setTimeout(send, delay);
     else send();
@@ -47,7 +48,7 @@ start(count, (seed, saved, client, { introButton }) => {
   }
 
   function renderRound() {
-    const results = marks(seed, picks);
+    const results = marks(puzzle, picks);
     const points = results.filter(Boolean).length;
     const i = picks.length - Number(revealed);
     const question = questions[i]!;
@@ -86,15 +87,15 @@ start(count, (seed, saved, client, { introButton }) => {
   }
 
   function renderReview() {
-    const { outcome, scoreLabel } = summarize(seed, picks);
+    const { outcome, scoreLabel } = summarize(puzzle, picks);
     const heading = element("div", "", "row");
-    heading.append(element("strong", "Every round"), markRow(marks(seed, picks), scoreLabel));
+    heading.append(element("strong", "Every round"), markRow(marks(puzzle, picks), scoreLabel));
     main.replaceChildren(
       bar(),
       heading,
       element("h2", scoreLabel),
       element("strong", pickLine(outcome, seed)),
-      reviewList(review(seed, picks)),
+      reviewList(review(puzzle, picks)),
     );
   }
 

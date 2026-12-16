@@ -172,9 +172,10 @@ to check the actual share sheet, not the dialog. The helper fails on a missing
 card. Test for spoilers on both wins and losses.
 
 Games built on `@purrhaps/play` can supply `intro`, `result`, and `review` directly:
-- `start(maxTries, (seed, saved, client, { introButton }) => { ... }, { intro })`
-- `orderGame(puzzle, { intro, result, review })`
-- `course(limit, { ..., intro, result, review })`
+- `start(maxTries, parsePuzzle, (puzzle, saved, client, { introButton, seed }) => { ... }, { intro })`
+  (`seed` is a hash of the payload, for deterministic shuffles and `pickLine`)
+- `orderGame((raw) => toOrderPuzzle(parsePuzzle(raw)), { intro, result, review })`
+- `course(limit, parsePuzzle, (puzzle) => ({ ...course }), { intro })`
 
 ## Purrhaps style
 
@@ -238,10 +239,39 @@ Import `@purrhaps/game-kit/kit.css` after the theme tokens. It also makes the
 `games/tip-the-scale` (Tip the Scale) is the reference implementation for the
 contract and the game-kit how-to-play intro; it and `games/rule-breaker` show
 games with more than one kind of move (each move costs a life).
-`games/common-thread` is the simplest typed-guess game. Seeded games built on
-`@purrhaps/play` (e.g. `games/time-warp`) take `{ "seed": n }` as their puzzle;
-`start()` hands that seed to the game, and it is independent of the puzzle
-number.
+`games/common-thread` is the simplest typed-guess game.
+
+## Content: `src/content.ts`
+
+Mewtex writes a new payload for every day a game plays, and a game may come
+back on many days. So every game exports, from a DOM-free `src/content.ts`:
+
+```ts
+export interface Puzzle { /* the payload */ }
+// Throws on anything malformed; the game, assemble and mewtex check all use it.
+export function parsePuzzle(raw: unknown): Puzzle;
+// What makes two puzzles of this game "the same". assemble rejects a payload
+// whose answer, or whose options, repeat an earlier day of this game.
+export function contentKeys(p: Puzzle): { answer: string; options: string };
+// Optional, for games whose fairness needs simulation (physics layouts):
+// returns problems; empty means the puzzle is good enough to ship.
+export function qualityProblems(p: Puzzle): string[];
+```
+
+Rules:
+
+- **All content lives in the payload.** No built-in puzzle banks, eras or
+  seeds; nothing about the day's content is hard-coded in the bundle. The demo
+  in `src/demo.ts` uses its own made-up content.
+- **Generic copy.** The game's `tagline`, `rules` and intro describe the
+  mechanic, not one day's subject ("milestones", not "pop culture"). A day can
+  give a puzzle its own `tagline` in its day file.
+- `answer` is what the player has to find (the hidden word, the order, the
+  number). `options` is the content they see (the clues, the items, the board).
+  Normalize nothing yourself: core lowercases and trims the keys.
+- Put the limits (counts, ranges, minimum spacing, answer reachable) in
+  `parsePuzzle`, with tests, so a bad payload fails at `pnpm assemble`, long
+  before a player opens it.
 
 ## Registering it
 
@@ -252,22 +282,18 @@ number.
 2. The bundle is published at `games/{id}/{version}/`, where version comes from
    `package.json`. **Bump the version on every change once it is live.** Old
    manifests point at old versions.
-3. Queue it: add `content/daily/<id>.json` (named after the game id) with
-
-   ```json
-   { "game": "<id>", "queued": "<current UTC time>", "puzzle": { ... } }
-   ```
-
-   Get the timestamp with `date -u +%Y-%m-%dT%H:%M:%SZ`. That's all: the day is
-   assigned automatically, after every game already queued, and nothing else
-   needs editing. Never hand-number a file (`15.json`) or reuse an older
-   `queued` time. A game gets exactly one day (one file per game).
+3. Add it to the ledger as `testing` (see `docs/game-ledger.md`). That puts
+   it in Mewtex's pool: `pnpm mewtex status` lists it as eligible, and the
+   `mewtex-daily` skill writes its puzzles into upcoming days (three games a
+   day, from three different mechanic families). To try it in a specific
+   day, write the day with that skill; don't add a game-specific queue file.
    See `content/README.md`.
-4. Run `pnpm assemble` (or `pnpm build`); it prints the day each game landed
-   on. Validate your own scheduled puzzle in `src/logic.test.ts` by globbing
-   `content/daily/*.json` and filtering on `game`, as existing games do.
-   In e2e specs, find a game by title or id through the published catalog
-   (`apps/web/e2e/queue.ts`), never by a hard-coded day number.
+4. Test `parsePuzzle`, `contentKeys` and any `qualityProblems` in
+   your tests (`src/*.test.ts`), and test your rules against every scheduled payload
+   by globbing `content/daily/*.json` and picking the puzzles with your `game`
+   id, as existing games do. In e2e specs, find a game through the published
+   catalog (`findGame` / `serveAsToday` in `apps/web/e2e/queue.ts`), never by
+   a hard-coded day or slot.
 
 Keep game rules in a DOM-free module (like `games/tip-the-scale/src/logic.ts`) with
 Vitest tests next to it.
@@ -285,5 +311,6 @@ Verify every item before publishing a new game or bumping an existing game's ver
 - [ ] **Copyable share card:** `Purrhaps #N · <Title> · <scoreLabel>` + `shareBody` reads cleanly on its own, reveals no answers, and has no awkward `X/1` or duplicated headers.
 - [ ] **Reload & state safety:** `saveState()` runs after every meaningful move with cloned arrays; mid-game reload resumes cleanly; post-completion reload restores the review view and calls `complete()` again.
 - [ ] **Sandbox, theme & 320×560 fit:** validates `init.puzzle` and `savedState`; no `<form>` submit or remote assets; `@purrhaps/theme` tokens + deterministic `pickLine()`; ≥ 44×44px touch targets; zero horizontal overflow at 320×560; respects `prefers-reduced-motion`.
+- [ ] **Content contract:** `src/content.ts` exports `parsePuzzle` and `contentKeys` (plus `qualityProblems` if fairness needs simulation); copy is generic; `pnpm mewtex check` passes.
 - [ ] **Tests & version bump:** DOM-free rules & scoring edge cases (threshold boundary, `perfect`, loss) tested in `src/logic.test.ts`; live game edits bump `package.json` `version`; `pnpm check` and `pnpm e2e` pass.
 - [ ] **Game ledger:** not a remake of a cut or rejected game in `docs/game-ledger.md`; its standing rules and lessons are applied; its `docs/game-ledger.json` entry is current (`pnpm ledger`).

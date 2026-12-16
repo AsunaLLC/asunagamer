@@ -1,30 +1,20 @@
 import { expect, type Page, test } from "@playwright/test";
-import { type DailyManifest, manifestPath } from "@purrhaps/core";
-import { entryFor, FROZEN_NOW } from "./queue";
+import { FROZEN_NOW, serveAsToday } from "./queue";
 import { sharedBody } from "./share";
 
 test.use({ viewport: { width: 390, height: 830 }, hasTouch: true, isMobile: true });
 
 const TITLE = "Curiosity";
 
-/** Open Curiosity as "today" via the day simulator, wherever the queue put it. */
+/** Open Curiosity as today's first puzzle, wherever the queue put it. */
 async function openCuriosity(page: Page) {
-  const entry = await entryFor(page.request, "curiosity");
-  test.skip(!entry, "Curiosity is not published. Assemble locally without --through.");
-  const day = entry!.puzzleNumber;
-  const manifest = (await (await page.request.get(`/cdn/${manifestPath(day)}`)).json()) as DailyManifest<{
-    answer: string;
-    fields: { label: string; value: string }[];
-  }>;
   await page.clock.setFixedTime(FROZEN_NOW);
+  const slot = await serveAsToday(page, page.request, "curiosity");
   await page.goto("/");
-  for (let i = 1; i < day; i++) {
-    await page.getByRole("button", { name: "Next day →" }).tap();
-    await expect(page.locator("main")).toHaveAttribute("data-puzzle-number", String(i + 1));
-  }
-  await page.getByRole("region", { name: TITLE }).getByRole("link", { name: "Play" }).tap();
+  await page.locator("section.today").getByRole("link", { name: "Play", exact: true }).tap();
   await expect(page.locator("iframe")).toHaveAttribute("sandbox", "allow-scripts");
-  return { frame: page.frameLocator("iframe"), puzzle: manifest.puzzle };
+  const puzzle = slot.puzzle as { answer: string; fields: { label: string; value: string }[] };
+  return { frame: page.frameLocator("iframe"), puzzle };
 }
 
 async function start(page: Page) {

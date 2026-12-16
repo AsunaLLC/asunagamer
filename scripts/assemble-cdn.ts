@@ -3,19 +3,21 @@
  *
  *   apps/web/public/cdn/
  *     games/{id}/{version}/index.html     ← games/<pkg>/dist
- *     daily/{n}/manifest.json             ← content/daily/<game-id>.json + game metadata
- *     daily/catalog.json                  ← published games index for the game browser
+ *     daily/{n}/manifest.json             ← content/daily/<queued>.json + game metadata
+ *     daily/catalog.json                  ← published days index for the game browser
  *
  * Next.js copies public/ into the static export, so GitHub Pages serves the
  * shell and the CDN tree from one site. The layout is the same one a real CDN
  * (e.g. Azure Blob behind Front Door) would hold, so moving it later is a
  * config change (NEXT_PUBLIC_CDN_BASE_URL), not a code change.
  *
- * Days are assigned automatically: each game has one puzzle file,
- * content/daily/<game-id>.json, and the files are numbered #1, #2, … in
- * `queued` order (see packages/core/src/queue.ts). Each puzzle day is a
- * brand-new game. A day past the end of the queue gets no manifest, and
- * players see "not ready yet".
+ * Days are assigned automatically: each day is one file,
+ * content/daily/<queued>.json, with Mewtex's three puzzles for it, and the
+ * files are numbered #1, #2, … in `queued` order (see
+ * packages/core/src/queue.ts). Every payload is validated by its game's
+ * src/content.ts, and no game may repeat an answer or its content
+ * (packages/core/src/content.ts). A day past the end of the queue gets no
+ * manifest, and players see "not ready yet".
  *
  * TEMPORARY: the 1-day publish-ahead cutoff (`PUBLISH_AHEAD_DAYS`) is disabled
  * by default so every queued day in content/daily/ is live and browsable.
@@ -26,87 +28,36 @@
  *
  * Usage: pnpm assemble [--through <puzzleNumber>]
  */
-import { cpSync, existsSync, mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { cpSync, existsSync, mkdirSync, rmSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
-import { fileURLToPath } from "node:url";
 import {
   CATALOG_SCHEMA_VERSION,
-  type CatalogEntry,
+  type CatalogDay,
   catalogPath,
   dateForPuzzleNumber,
   type DailyCatalog,
   type DailyManifest,
   gameEntryPath,
   latestPublishablePuzzleNumber,
+  MANIFEST_SCHEMA_VERSION,
   manifestPath,
   parseCatalog,
   parseManifest,
-  parseQueuedPuzzle,
-  type ScheduledPuzzle,
-  scheduleQueue,
+  type SlotManifest,
 } from "../packages/core/src/index";
+import { readCheckedSchedule, readGames, root } from "./content-lib";
 
 /** Publish tomorrow too, so a late deploy never leaves midnight without a game. */
 const PUBLISH_AHEAD_DAYS = 1;
 
 /**
  * TEMPORARY: publish every queued day in content/daily/ by default so all
- * current games are live in the game browser. Set back to `false` to restore
+ * current days are live in the game browser. Set back to `false` to restore
  * the 1-day `PUBLISH_AHEAD_DAYS` cutoff.
  */
 const PUBLISH_ALL_SCHEDULED = true;
 
-const root = join(dirname(fileURLToPath(import.meta.url)), "..");
 const outDir = join(root, "apps/web/public/cdn");
-const contentDir = join(root, "content/daily");
-
-interface GameMeta {
-  dir: string;
-  id: string;
-  version: string;
-  title: string;
-  tagline?: string;
-  rules: string;
-  maxTries: number;
-}
-
-function readGames(): Map<string, GameMeta> {
-  const games = new Map<string, GameMeta>();
-  for (const name of readdirSync(join(root, "games"))) {
-    const dir = join(root, "games", name);
-    const pkgPath = join(dir, "package.json");
-    if (!existsSync(pkgPath)) continue;
-    const pkg = JSON.parse(readFileSync(pkgPath, "utf8"));
-    const meta = pkg.purrhaps;
-    if (!meta) continue;
-    games.set(meta.id, {
-      dir,
-      id: meta.id,
-      version: pkg.version,
-      title: meta.title,
-      tagline: meta.tagline,
-      rules: meta.rules,
-      maxTries: meta.maxTries,
-    });
-  }
-  return games;
-}
-
-function readSchedule(games: Map<string, GameMeta>): ScheduledPuzzle[] {
-  const queue = readdirSync(contentDir).map((file) => {
-    const where = `content/daily/${file}`;
-    try {
-      if (!file.endsWith(".json")) throw new Error("expected <game-id>.json");
-      const id = file.slice(0, -".json".length);
-      const queued = parseQueuedPuzzle(JSON.parse(readFileSync(join(contentDir, file), "utf8")), id);
-      if (!games.has(id)) throw new Error(`unknown game "${id}" (no games/*/package.json with that purrhaps.id)`);
-      return queued;
-    } catch (err) {
-      throw new Error(`${where}: ${err instanceof Error ? err.message : String(err)}`);
-    }
-  });
-  return scheduleQueue(queue);
-}
 
 function parseThrough(): number | null {
   const i = process.argv.indexOf("--through");
@@ -118,15 +69,15 @@ function parseThrough(): number | null {
   return n;
 }
 
-function main() {
+async function main() {
   const through = parseThrough();
   const games = readGames();
-  const schedule = readSchedule(games);
+  const { schedule } = await readCheckedSchedule(games);
 
   rmSync(outDir, { recursive: true, force: true });
 
   const published = through === null ? schedule : schedule.filter((d) => d.puzzleNumber <= through);
-  const publishedGames = new Set(published.map((d) => d.game));
+  const publishedGames = new Set(published.flatMap((d) => d.puzzles.map((p) => p.game)));
 
   for (const id of publishedGames) {
     const game = games.get(id)!;
@@ -139,41 +90,43 @@ function main() {
     cpSync(dist, target, { recursive: true });
   }
 
-  const catalogEntries: CatalogEntry[] = [];
+  const catalogDays: CatalogDay[] = [];
 
   for (const day of published) {
-    const game = games.get(day.game)!;
-    const entry: CatalogEntry = {
+    const puzzles: SlotManifest[] = day.puzzles.map((slot, i) => {
+      const game = games.get(slot.game)!;
+      const tagline = slot.tagline ?? game.tagline;
+      return {
+        slot: i + 1,
+        game: { id: game.id, version: game.version },
+        puzzleId: slot.puzzleId,
+        title: game.title,
+        ...(tagline ? { tagline } : {}),
+        maxTries: game.maxTries,
+        rules: game.rules,
+        puzzle: slot.puzzle,
+      };
+    });
+    const header = {
       puzzleNumber: day.puzzleNumber,
       date: dateForPuzzleNumber(day.puzzleNumber),
-      game: { id: game.id, version: game.version },
-      title: game.title,
-      ...(game.tagline ? { tagline: game.tagline } : {}),
-      maxTries: game.maxTries,
+      ...(day.note !== undefined ? { note: day.note } : {}),
     };
-    const manifest: DailyManifest = {
-      schemaVersion: 1,
-      ...entry,
-      rules: game.rules,
-      puzzle: day.puzzle,
-    };
+    const manifest: DailyManifest = { schemaVersion: MANIFEST_SCHEMA_VERSION, ...header, puzzles };
     parseManifest(manifest); // never publish something the host would reject
     const file = join(outDir, manifestPath(day.puzzleNumber));
     mkdirSync(dirname(file), { recursive: true });
     writeFileSync(file, JSON.stringify(manifest, null, 2) + "\n");
-    catalogEntries.push(entry);
+    catalogDays.push({ ...header, puzzles: puzzles.map(({ rules: _r, puzzle: _p, ...summary }) => summary) });
   }
 
-  const catalog: DailyCatalog = {
-    schemaVersion: CATALOG_SCHEMA_VERSION,
-    entries: catalogEntries,
-  };
+  const catalog: DailyCatalog = { schemaVersion: CATALOG_SCHEMA_VERSION, days: catalogDays };
   parseCatalog(catalog); // never publish something the host would reject
   const catalogFile = join(outDir, catalogPath());
   mkdirSync(dirname(catalogFile), { recursive: true });
   writeFileSync(catalogFile, JSON.stringify(catalog, null, 2) + "\n");
 
-  const days = published.map((d) => `#${d.puzzleNumber} ${d.game}`).join(", ") || "none";
+  const days = published.map((d) => `#${d.puzzleNumber} ${d.puzzles.map((p) => p.game).join(" + ")}`).join(", ") || "none";
   if (through === null) {
     console.log(`Published all ${published.length} queued day(s): ${days}`);
   } else {
@@ -181,8 +134,9 @@ function main() {
     const waiting = schedule.filter((d) => d.puzzleNumber > through).length;
     if (waiting) console.log(`${waiting} queued day(s) not yet published.`);
   }
-  const unqueued = [...games.keys()].filter((id) => !schedule.some((d) => d.game === id));
-  if (unqueued.length) console.log(`Not queued (no content/daily/<id>.json): ${unqueued.join(", ")}`);
 }
 
-main();
+main().catch((err: unknown) => {
+  console.error(err instanceof Error ? err.message : err);
+  process.exit(1);
+});

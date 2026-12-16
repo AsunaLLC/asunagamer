@@ -21,13 +21,13 @@ import {
   toPick,
 } from "./logic";
 
-const MAX_PAWS = 12; // keep in step with package.json purrhaps.maxTries
+const MAX_PAWS = 13; // keep in step with package.json purrhaps.maxTries
 
-const days = import.meta.glob<{ game: string; puzzle: unknown }>("../../../content/daily/*.json", {
+const days = import.meta.glob<{ puzzles: { game: string; puzzle: unknown }[] }>("../../../content/daily/*.json", {
   eager: true,
   import: "default",
 });
-const mine = Object.entries(days).filter(([, d]) => d.game === "littermates");
+const mine = Object.entries(days).flatMap(([file, d]) => d.puzzles.filter((p) => p.game === "littermates").map((p) => [file, p] as const));
 const PUZZLE = mine[0]?.[1].puzzle as Puzzle;
 const ROUNDS = PUZZLE?.rounds ?? [];
 
@@ -48,7 +48,7 @@ function playOut(misses: number[], puzzle: Puzzle = PUZZLE): State {
 const EMOJI = /\p{Extended_Pictographic}/u;
 
 describe("scheduled content", () => {
-  it("is queued once", () => expect(mine).toHaveLength(1));
+  it("is scheduled", () => expect(mine.length).toBeGreaterThan(0));
   it.each(mine)("%s is a valid puzzle", (_, day) => expect(isValidPuzzle(day.puzzle)).toBe(true));
 
   it("has six rounds and the demo shares no species with them", () => {
@@ -118,7 +118,7 @@ describe("rounds and paws", () => {
     expect(prog.rounds[0]!.marks.at(-1)).toBe("hit");
     expect(prog.rounds[0]!.picks).toHaveLength(3);
     expect(prog.current).toBe(1);
-    expect(prog.left).toBe(9);
+    expect(prog.left).toBe(MAX_PAWS - 3);
   });
 
   it("won on the last pair, still playing before it", () => {
@@ -128,10 +128,10 @@ describe("rounds and paws", () => {
   });
 
   it("is lost exactly when the paws run out", () => {
-    // Four misses in each of rounds 1 and 2 take ten pounces; round 3 gets two.
-    const picks = playOut([4, 4]).picks.concat(wrongPairs(ROUNDS[2]!).slice(0, 2));
+    // Four misses in each of rounds 1 and 2 take ten pounces; round 3 gets three.
+    const picks = playOut([4, 4]).picks.concat(wrongPairs(ROUNDS[2]!).slice(0, 3));
     expect(picks).toHaveLength(MAX_PAWS);
-    expect(statusOf({ picks: picks.slice(0, 11), advanced: 0 }, PUZZLE, MAX_PAWS)).toBe("playing");
+    expect(statusOf({ picks: picks.slice(0, MAX_PAWS - 1), advanced: 0 }, PUZZLE, MAX_PAWS)).toBe("playing");
     const prog = progressOf({ picks, advanced: 0 }, PUZZLE, MAX_PAWS);
     expect(prog.status).toBe("lost");
     expect(prog.found).toBe(2);
@@ -176,15 +176,16 @@ describe("scoring", () => {
     [[0, 0, 0, 2, 1, 1], 10, 60],
     [[0, 0, 0, 2, 2, 1], 11, 50],
     [[0, 0, 0, 2, 2, 2], 12, 40],
+    [[0, 0, 1, 2, 2, 2], 13, 40],
   ])("steps down 10 per extra pounce: %j", (misses, tries, score) => {
     expect(result(misses)).toMatchObject({ outcome: "won", tries, score, perfect: false, scoreLabel: `6 pairs in ${tries} pounces` });
   });
 
   it("reports partial progress on a loss", () => {
-    const picks = playOut([4, 4]).picks.concat(wrongPairs(ROUNDS[2]!).slice(0, 2));
+    const picks = playOut([4, 4]).picks.concat(wrongPairs(ROUNDS[2]!).slice(0, 3));
     expect(resultOf({ picks, advanced: 3 }, PUZZLE, MAX_PAWS)).toMatchObject({
       outcome: "lost",
-      tries: 12,
+      tries: 13,
       score: 10,
       perfect: false,
       scoreLabel: "2/6 pairs · out of paws",
@@ -203,17 +204,17 @@ describe("scoring", () => {
   it("shares one row of marks per round, without any answers", () => {
     const body = shareBody(playOut([0, 1, 0, 2, 0, 1]), PUZZLE, MAX_PAWS);
     expect(body.split("\n")).toHaveLength(7);
-    expect(body).toMatch(/^🟪\n⬛🟪\n🟪\n⬛{2}🟪\n🟪\n⬛🟪\n😺 🐾🐾$/u);
+    expect(body).toMatch(/^🟪\n⬛🟪\n🟪\n⬛{2}🟪\n🟪\n⬛🟪\n😺 🐾🐾🐾$/u);
     // Emoji, spaces and newlines only, so the host's share filter keeps it.
     expect(body).toMatch(/^[\p{Extended_Pictographic}\uFE0F \n]+$/u);
     expect(body.length).toBeLessThanOrEqual(600);
     for (const s of ROUNDS.flatMap((r) => r.species)) expect(body).not.toContain(s.name);
-    expect(shareBody(playOut([0, 0, 0, 0, 0, 0]), PUZZLE, MAX_PAWS).endsWith("😻 🐾🐾🐾🐾🐾🐾")).toBe(true);
-    expect(shareBody(playOut([0, 0, 0, 2, 2, 2]), PUZZLE, MAX_PAWS).endsWith("\n😺")).toBe(true);
+    expect(shareBody(playOut([0, 0, 0, 0, 0, 0]), PUZZLE, MAX_PAWS).endsWith(`😻 ${"🐾".repeat(MAX_PAWS - 6)}`)).toBe(true);
+    expect(shareBody(playOut([0, 0, 1, 2, 2, 2]), PUZZLE, MAX_PAWS).endsWith("\n😺")).toBe(true);
   });
 
   it("shares the rounds reached when out of paws", () => {
-    const picks = playOut([4, 4]).picks.concat(wrongPairs(ROUNDS[2]!).slice(0, 2));
+    const picks = playOut([4, 4]).picks.concat(wrongPairs(ROUNDS[2]!).slice(0, 3));
     const body = shareBody({ picks, advanced: 3 }, PUZZLE, MAX_PAWS);
     expect(body.split("\n")).toHaveLength(4);
     expect(body.endsWith("\n🙀")).toBe(true);

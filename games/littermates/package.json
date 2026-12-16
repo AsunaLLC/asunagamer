@@ -6,9 +6,9 @@
   "purrhaps": {
     "id": "littermates",
     "title": "Littermates",
-    "tagline": "Four species, one secret pair of closest relatives. Sniff out six littermate pairs before your 12 paws run out.",
-    "rules": "Each round shows four species. Two of them are each other's closest living relatives: tap those two, then pounce. A miss tells you only that the pair isn't right. Every pounce costs a paw from one pool of 12 for all six rounds. Find all six pairs before the paws run out to win. Six pounces is Purrfect; each extra pounce costs 10 points.",
-    "maxTries": 12
+    "tagline": "Four species, one secret pair of closest relatives. Sniff out six littermate pairs before your 13 paws run out.",
+    "rules": "Each round shows four species. Two of them are each other's closest living relatives: tap those two, then pounce. A miss tells you only that the pair isn't right. Every pounce costs a paw from one pool of 13 for all six rounds. Find all six pairs before the paws run out to win. Six pounces is Purrfect; each extra pounce costs 10 points.",
+    "maxTries": 13
   },
   "scripts": {
     "build": "vite build",
@@ -17,6 +17,7 @@
     "verify:phylogeny": "node scripts/verify-phylogeny.mjs"
   },
   "dependencies": {
+    "@purrhaps/core": "workspace:*",
     "@purrhaps/game-kit": "workspace:*",
     "@purrhaps/sdk": "workspace:*",
     "@purrhaps/theme": "workspace:*"

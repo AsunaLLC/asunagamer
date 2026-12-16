@@ -1,6 +1,6 @@
 import {
   catalogPath,
-  type CatalogEntry,
+  type CatalogDay,
   type DailyCatalog,
   type DailyManifest,
   gameEntryPath,
@@ -195,8 +195,13 @@ export function prefetchGame(game: GameRef, priority: RequestPriority = "low"): 
   fetch(url, { mode: "no-cors", priority }).catch(() => prefetched.delete(url));
 }
 
-/** Everything a catalog entry needs to open instantly: its manifest and its game bundle. */
-export function prefetchPuzzle(entry: CatalogEntry, priority: RequestPriority = "low"): void {
-  prefetchGame(entry.game, priority);
-  fetchManifest(entry.puzzleNumber).catch(() => {});
+/**
+ * Everything a day needs to open instantly: its manifest and its game
+ * bundles. The puzzle about to be played (`slot`) goes first.
+ */
+export function prefetchPuzzle(day: CatalogDay, priority: RequestPriority = "low", slot = 1): void {
+  const next = day.puzzles.find((p) => p.slot === slot);
+  if (next) prefetchGame(next.game, priority);
+  fetchManifest(day.puzzleNumber).catch(() => {});
+  for (const p of day.puzzles) if (p !== next) prefetchGame(p.game, "low");
 }

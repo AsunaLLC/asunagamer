@@ -18,7 +18,10 @@
  * that bookkeeping for free, as players do.
  */
 import { describe, expect, it } from "vitest";
-import scheduled from "../../../content/daily/shelf-esteem.json";
+// The first day Mewtex scheduled this game on (content/daily/ holds days of three puzzles).
+const scheduled = Object.values(
+  import.meta.glob<{ puzzles: { game: string; puzzle: Puzzle }[] }>("../../../content/daily/*.json", { eager: true, import: "default" }),
+).flatMap((d) => d.puzzles).find((p) => p.game === "shelf-esteem")!;
 import {
   type Board,
   boardOf,

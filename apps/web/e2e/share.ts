@@ -1,6 +1,8 @@
-import { expect, type Page } from "@playwright/test";
+import { type Page } from "@playwright/test";
+import { publicShareBody } from "../src/lib/share";
 
-export async function sharedText(page: Page) {
+/** Tap a share button with the share sheet stubbed, and return the text it would send. */
+export async function sharedText(page: Page, button = "Share all 3") {
   await page.evaluate(() => {
     sessionStorage.removeItem("shared");
     Object.defineProperty(navigator, "share", {
@@ -8,14 +10,22 @@ export async function sharedText(page: Page) {
       value: async ({ text }: ShareData) => { if (text) sessionStorage.setItem("shared", text); },
     });
   });
-  await page.getByRole("button", { name: "Share", exact: true }).tap();
+  await page.getByRole("button", { name: button, exact: true }).tap();
   return page.evaluate(() => sessionStorage.getItem("shared"));
 }
 
-export async function sharedBody(page: Page) {
-  const text = await sharedText(page);
-  // Strip only the host header and final link; cards can have multiple paragraphs.
-  const body = text?.split("\n\n").slice(1, -1).join("\n\n") ?? "";
-  expect(body.trim(), "Missing game card: Share failed or fell back to the score alone").not.toBe("");
-  return body;
+/**
+ * The card today's puzzle would share. The day shares as one card once all
+ * three are done, so read the saved result and apply the same filter the
+ * share does.
+ */
+export async function sharedBody(page: Page): Promise<string> {
+  // The puzzle on screen, or (on the landing page) the one finished last.
+  const id = await page.locator("main[data-puzzle-id]").getAttribute("data-puzzle-id", { timeout: 1000 }).catch(() => null);
+  const body = await page.evaluate((id) => {
+    const results = Object.entries(JSON.parse(localStorage.getItem("dg:v3:results") ?? "{}") as Record<string, { shareBody?: string; completedAt?: string }>);
+    const last = results.sort(([, a], [, b]) => (a.completedAt ?? "").localeCompare(b.completedAt ?? "")).at(-1);
+    return (id ? results.find(([k]) => k === id)?.[1] : last?.[1])?.shareBody ?? "";
+  }, id);
+  return publicShareBody(body) ?? "";
 }

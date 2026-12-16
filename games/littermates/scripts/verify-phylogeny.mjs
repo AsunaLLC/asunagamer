@@ -1,15 +1,19 @@
-// Check every round in content/daily/littermates.json (and the intro demo) against the Open Tree of
+// Check every Littermates round scheduled in content/daily/ (and the intro demo) against the Open Tree of
 // Life synthetic tree. Needs network, so it is not part of `pnpm check`:
 //
 //   pnpm --filter @purrhaps/game-littermates verify:phylogeny
 //
 // For each round the induced subtree of its four species must be exactly
 // (((kin, kin), next), outsider): one cherry, so one right answer.
-import { readFileSync } from "node:fs";
+import { readdirSync, readFileSync } from "node:fs";
 import { DEMO_ROUND } from "../src/demo-round.ts";
 
-const day = JSON.parse(readFileSync(new URL("../../../content/daily/littermates.json", import.meta.url), "utf8"));
-const ROUNDS = day.puzzle.rounds;
+const dir = new URL("../../../content/daily/", import.meta.url);
+const ROUNDS = readdirSync(dir)
+  .filter((f) => f.endsWith(".json"))
+  .flatMap((f) => JSON.parse(readFileSync(new URL(f, dir), "utf8")).puzzles ?? [])
+  .filter((p) => p.game === "littermates")
+  .flatMap((p) => p.puzzle.rounds);
 
 const API = "https://api.opentreeoflife.org/v3";
 

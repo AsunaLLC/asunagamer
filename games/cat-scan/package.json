@@ -18,6 +18,7 @@
     "make-puzzle": "tsx scripts/make-puzzle.ts"
   },
   "dependencies": {
+    "@purrhaps/core": "workspace:*",
     "@purrhaps/game-kit": "workspace:*",
     "@purrhaps/sdk": "workspace:*",
     "@purrhaps/theme": "workspace:*"

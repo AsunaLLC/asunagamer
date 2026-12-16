@@ -20,7 +20,8 @@
     "measure": "pnpm --filter @purrhaps/web measure",
     "ledger": "tsx scripts/game-ledger.ts --write",
     "ledger:check": "tsx scripts/game-ledger.ts",
-    "check": "pnpm lint:emoji && pnpm ledger:check && pnpm typecheck && pnpm test && pnpm build"
+    "mewtex": "tsx scripts/mewtex.ts",
+    "check": "pnpm lint:emoji && pnpm ledger:check && pnpm mewtex check && pnpm typecheck && pnpm test && pnpm build"
   },
   "devDependencies": {
     "@types/node": "^22.10.0",

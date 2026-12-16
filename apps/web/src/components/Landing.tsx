@@ -1,18 +1,20 @@
 "use client";
 
-import { type DailyManifest, type PuzzleResult, scoreTier } from "@purrhaps/core";
-import { CHARACTER, pickLine, type Reaction } from "@purrhaps/theme";
+import { type DailyManifest, PUZZLES_PER_DAY } from "@purrhaps/core";
+import { CHARACTER, type Mood, pickLine } from "@purrhaps/theme";
 import Link from "next/link";
 import { useEffect, useState } from "react";
-import { fetchManifest, prefetchGame, PuzzleNotFoundError } from "@/lib/cdn";
+import { fetchCatalog, fetchManifest, prefetchGame, PuzzleNotFoundError } from "@/lib/cdn";
 import { SITE_NAME } from "@/lib/config";
 import { getSimulatedDays, setSimulatedDays } from "@/lib/day";
 import { hostFonts } from "@/lib/fonts";
-import { displayScore, formatPuzzleDate } from "@/lib/format";
-import { shareNote, shareResult } from "@/lib/share";
+import { formatPuzzleDate } from "@/lib/format";
+import { dayComplete, nextSlot, playHref, readDayProgress, type SlotProgress } from "@/lib/progress";
+import { shareDay, shareNote } from "@/lib/share";
 import { usePlayer } from "@/lib/usePlayer";
 import { SocialPanel } from "@/social/SocialPanel";
 import { Countdown } from "./Countdown";
+import { DayList } from "./DayList";
 import { Mascot, PawIcon } from "./Mascot";
 import { MewtexSays } from "./MewtexSays";
 import { PlayerProfile } from "./PlayerProfile";
@@ -23,10 +25,15 @@ type Today =
   | { status: "loading" }
   | { status: "not-ready" }
   | { status: "error"; message: string }
-  | { status: "ready"; manifest: DailyManifest };
+  | { status: "ready"; manifest: DailyManifest; progress: SlotProgress[] };
+
+interface CatalogSummary {
+  total: number;
+  completed: number;
+}
 
 /** What Mewtex says on the landing card. Null while loading. */
-function reactionFor(today: Today, n: number, result: PuzzleResult | null, hasBoard: boolean): Reaction | null {
+function reactionFor(today: Today, n: number): { mood: Mood; line: string } | null {
   switch (today.status) {
     case "loading":
       return null;
@@ -34,31 +41,47 @@ function reactionFor(today: Today, n: number, result: PuzzleResult | null, hasBo
       return { mood: "napping", line: pickLine("napping", n) };
     case "error":
       return { mood: "error", line: pickLine("error", n) };
-    case "ready":
-      if (result) return { mood: result.outcome, line: pickLine(result.outcome, n) };
-      return { mood: "smug", line: pickLine(hasBoard ? "resume" : "dare", n) };
+    case "ready": {
+      const { progress, manifest } = today;
+      if (dayComplete(progress)) {
+        const won = progress.filter((p) => p.result?.outcome === "won").length;
+        const mood = won * 2 > progress.length ? "won" : "lost";
+        return { mood, line: pickLine(mood, n) };
+      }
+      if (progress.some((p) => p.status !== "unplayed")) return { mood: "smug", line: pickLine("resume", n) };
+      return { mood: "smug", line: manifest.note ?? pickLine("dare", n) };
+    }
   }
 }
 
+/** A finished day's puzzles as share entries. */
+function entriesOf(progress: readonly SlotProgress[]) {
+  return progress.flatMap((p) => (p.result ? [{ title: p.summary.title, result: p.result }] : []));
+}
+
 export function Landing() {
-  const { player, refresh, total } = usePlayer("landing");
+  const { player, refresh } = usePlayer("landing");
   const puzzleNumber = player?.today ?? null;
-  const result = player?.result;
   const streak = player?.personal.stats.currentStreak ?? 0;
   const [today, setToday] = useState<Today>({ status: "loading" });
-  const catalogSummary = total !== null && player ? { total, solved: player.solved } : null;
-  const [shareLabel, setShareLabel] = useState("Share");
+  const [catalogSummary, setCatalogSummary] = useState<CatalogSummary | null>(null);
+  const [shareLabel, setShareLabel] = useState(`Share all ${PUZZLES_PER_DAY}`);
 
+  // Everything here depends on the clock or localStorage, so it runs after
+  // hydration (the page itself is prerendered at build time).
   useEffect(() => {
     if (puzzleNumber === null) return;
+    const n = puzzleNumber;
     let cancelled = false;
-    fetchManifest(puzzleNumber)
+    fetchManifest(n)
       .then((manifest) => {
         if (cancelled) return;
         refresh(manifest);
-        setToday({ status: "ready", manifest });
-        // Have today's game ready before the player taps Play.
-        prefetchGame(manifest.game);
+        const progress = readDayProgress(n, manifest.puzzles);
+        setToday({ status: "ready", manifest, progress });
+        // Have the next game ready before the player taps Play.
+        const next = manifest.puzzles.find((p) => p.slot === (nextSlot(progress) ?? 1));
+        if (next) prefetchGame(next.game);
         void hostFonts();
       })
       .catch((err: Error) => {
@@ -66,17 +89,26 @@ export function Landing() {
         setToday(err instanceof PuzzleNotFoundError ? { status: "not-ready" } : { status: "error", message: err.message });
       });
 
+    fetchCatalog()
+      .then((catalog) => {
+        if (cancelled) return;
+        const completed = catalog.days.filter((day) => dayComplete(readDayProgress(day.puzzleNumber, day.puzzles))).length;
+        setCatalogSummary({ total: catalog.days.length, completed });
+      })
+      .catch(() => {
+        // Keep the browse link usable even if the optional summary fetch fails.
+      });
+
     return () => {
       cancelled = true;
     };
   }, [puzzleNumber, refresh]);
 
-  async function share(manifest: DailyManifest, result: PuzzleResult) {
-    if (!player) return;
-    const outcome = await shareResult(manifest.title, result, player.profile);
+  async function share(n: number, progress: SlotProgress[]) {
+    const outcome = await shareDay(n, entriesOf(progress), player?.profile);
     if (outcome !== "shared") {
       setShareLabel(outcome === "copied" ? "Copied!" : "Not shared");
-      setTimeout(() => setShareLabel("Share"), 2000);
+      setTimeout(() => setShareLabel(`Share all ${PUZZLES_PER_DAY}`), 2000);
     }
   }
 
@@ -86,7 +118,13 @@ export function Landing() {
     window.location.reload();
   }
 
-  const reaction = player && reactionFor(today, player.today, player.result, player.hasBoard);
+  const reaction = puzzleNumber !== null ? reactionFor(today, puzzleNumber) : null;
+  const streakLine =
+    streak > 0 ? (
+      <>
+        <PawIcon /> {streak}-day streak
+      </>
+    ) : null;
 
   return (
     <div className="page">
@@ -108,7 +146,7 @@ export function Landing() {
             <Mascot mood="smug" className="mascot-hero" />
           )}
           <p className="eyebrow">
-            Today&apos;s game by {CHARACTER.name}
+            Today&apos;s {PUZZLES_PER_DAY} by {CHARACTER.name}
             {puzzleNumber !== null && ` · #${puzzleNumber}`}
           </p>
 
@@ -123,12 +161,8 @@ export function Landing() {
               <h2 id="today-title" className="today-title">
                 Not ready yet
               </h2>
-              <p className="today-sub">{CHARACTER.name} is still writing today&apos;s game. Check back soon.</p>
-              {streak > 0 && (
-                <p className="today-meta">
-                  <PawIcon /> {streak}-day streak
-                </p>
-              )}
+              <p className="today-sub">{CHARACTER.name} is still writing today&apos;s puzzles. Check back soon.</p>
+              {streakLine && <p className="today-meta">{streakLine}</p>}
             </>
           )}
 
@@ -141,55 +175,23 @@ export function Landing() {
             </>
           )}
 
-          {today.status === "ready" && result && (
+          {today.status === "ready" && puzzleNumber !== null && <TodayCard today={today} />}
+
+          {today.status === "ready" && (
+            <p className="today-meta">
+              {streakLine}
+              {streakLine && dayComplete(today.progress) && " · "}
+              {dayComplete(today.progress) && <Countdown />}
+            </p>
+          )}
+          {today.status === "ready" && dayComplete(today.progress) && puzzleNumber !== null && (
             <>
-              <h2 id="today-title" className="today-title">
-                {today.manifest.title}
-              </h2>
-              <p className="today-sub">
-                {result.outcome === "won" ? "Solved · " : "Knocked off · "}
-                <b>{displayScore(result)}</b>
-              </p>
               <div className="button-row">
-                <button
-                  type="button"
-                  className="primary-button"
-                  onClick={() => share(today.manifest, result)}
-                >
+                <button type="button" className="primary-button" onClick={() => share(puzzleNumber, today.progress)}>
                   {shareLabel}
                 </button>
-                <Link className="ghost-button" href="/play/">
-                  {player.hasBoard ? "View board" : "View result"}
-                </Link>
               </div>
-              <p className="share-note">{shareNote(today.manifest.title, result, true)}</p>
-              <p className="today-meta">
-                {streak > 0 && (
-                  <>
-                    <PawIcon /> {streak}-day streak ·{" "}
-                  </>
-                )}
-                <Countdown />
-              </p>
-            </>
-          )}
-
-          {today.status === "ready" && !result && (
-            <>
-              <h2 id="today-title" className="today-title">
-                {today.manifest.title}
-              </h2>
-              {today.manifest.tagline && <p className="today-sub">{today.manifest.tagline}</p>}
-              <div className="button-row">
-                <Link className="primary-button" href="/play/">
-                  {player?.hasBoard ? "Continue" : "Play"}
-                </Link>
-              </div>
-              {streak > 0 && (
-                <p className="today-meta">
-                  <PawIcon /> {streak}-day streak
-                </p>
-              )}
+              <p className="share-note">{shareNote(entriesOf(today.progress), true)}</p>
             </>
           )}
         </section>
@@ -202,13 +204,15 @@ export function Landing() {
                 profile={player.profile}
                 today={player.today}
                 results={player.personal.history}
-                manifest={today.status === "ready" ? today.manifest : null}
+                games={today.status === "ready"
+                  ? today.manifest.puzzles.map((p) => ({ puzzleNumber: today.manifest.puzzleNumber, maxTries: p.maxTries, game: p.game, title: p.title }))
+                  : null}
               />
             )}
             <Yesterday personal={player.personal} />
             <details className="personal">
               <summary>Stats &amp; history</summary>
-              <StatsPanel stats={player.allStats} highlightTier={result ? scoreTier(result) : undefined} />
+              <StatsPanel stats={player.allStats} />
               <PersonalHistory history={player.history} stats={player.allStats} />
             </details>
             {player.persistent && <p className="local-note">Your profile and progress are saved in this browser only.</p>}
@@ -217,18 +221,18 @@ export function Landing() {
 
         <Link href="/games/" className="browse-banner">
           <span className="browse-banner-copy">
-            <span className="browse-banner-title">Browse all games</span>
+            <span className="browse-banner-title">Browse all days</span>
             <span className="browse-banner-sub">
               {catalogSummary ? (
-                catalogSummary.solved > 0 ? (
+                catalogSummary.completed > 0 ? (
                   <>
-                    {catalogSummary.total} games · <PawIcon /> {catalogSummary.solved} solved
+                    {catalogSummary.total} days · <PawIcon /> {catalogSummary.completed} complete
                   </>
                 ) : (
-                  `${catalogSummary.total} games · Play any day`
+                  `${catalogSummary.total} days · ${catalogSummary.total * PUZZLES_PER_DAY} puzzles`
                 )
               ) : (
-                `Every game by ${CHARACTER.name}`
+                `Every puzzle by ${CHARACTER.name}`
               )}
             </span>
           </span>
@@ -246,5 +250,29 @@ export function Landing() {
         </div>
       </main>
     </div>
+  );
+}
+
+/** Today's three puzzles and the call to action for the next one. */
+function TodayCard({ today }: { today: Extract<Today, { status: "ready" }> }) {
+  const { progress } = today;
+  const upNext = nextSlot(progress);
+  const done = upNext === null;
+  const won = progress.filter((p) => p.result?.outcome === "won").length;
+  const next = upNext === null ? null : progress[upNext - 1]!;
+  return (
+    <>
+      <h2 id="today-title" className="today-title">
+        {done ? `${won} of ${progress.length} beaten` : `Puzzle ${upNext} of ${progress.length}: ${next!.summary.title}`}
+      </h2>
+      <DayList progress={progress} current={upNext ?? undefined} />
+      {next && (
+        <div className="button-row">
+          <a className="primary-button" href={playHref(next.summary.slot)}>
+            {next.status === "in-progress" ? "Continue" : upNext === 1 ? "Play" : "Play next"}
+          </a>
+        </div>
+      )}
+    </>
   );
 }

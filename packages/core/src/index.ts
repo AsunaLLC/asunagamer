@@ -1,3 +1,4 @@
+export * from "./content";
 export * from "./day";
 export * from "./feedback";
 export * from "./feedback-report";

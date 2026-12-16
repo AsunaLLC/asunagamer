@@ -253,11 +253,11 @@ describe("calibration", () => {
 });
 
 describe("scheduled content", () => {
-  const days = import.meta.glob<{ game: string; puzzle: unknown }>("../../../content/daily/*.json", {
+  const days = import.meta.glob<{ puzzles: { game: string; puzzle: unknown }[] }>("../../../content/daily/*.json", {
     eager: true,
     import: "default",
   });
-  const mine = Object.entries(days).filter(([, d]) => d.game === "biscuit-beat");
-  it("is scheduled", () => expect(mine.length).toBe(1));
+  const mine = Object.entries(days).flatMap(([file, d]) => d.puzzles.filter((p) => p.game === "biscuit-beat").map((p) => [file, p] as const));
+  it("is scheduled", () => expect(mine.length).toBeGreaterThan(0));
   it.each(mine)("%s is a valid puzzle", (_, d) => expect(puzzleProblem(d.puzzle)).toBeNull());
 });

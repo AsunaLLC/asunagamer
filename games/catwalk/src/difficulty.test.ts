@@ -11,9 +11,12 @@
  * - strong: uses every clue.
  */
 import { describe, expect, it } from "vitest";
-import scheduled from "../../../content/daily/catwalk.json";
 import { type Board, boardOf, cell, MAX_LENGTH, MIN_LENGTH, MIN_TURNS, type Puzzle, resultOf, SIZE, type State, statusOf, turns } from "./logic";
 import { routesMatching } from "./solver";
+
+const scheduled = Object.values(
+  import.meta.glob<{ puzzles: { game: string; puzzle: unknown }[] }>("../../../content/daily/*.json", { eager: true, import: "default" }),
+).flatMap((d) => d.puzzles).find((p) => p.game === "catwalk")!;
 
 const MAX_TRIES = 5; // keep in step with package.json purrhaps.maxTries
 const RUNS = 60;

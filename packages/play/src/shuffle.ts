@@ -15,3 +15,17 @@ export function seededShuffle<T>(items: readonly T[], seed: number): T[] {
   }
   return out;
 }
+
+/**
+ * A stable positive 31-bit seed from a puzzle payload (FNV-1a over its JSON),
+ * so shuffles and Mewtex's lines depend on the content, not on the day.
+ */
+export function contentSeed(value: unknown): number {
+  const text = JSON.stringify(value) ?? "";
+  let h = 0x811c9dc5;
+  for (let i = 0; i < text.length; i++) {
+    h ^= text.charCodeAt(i);
+    h = Math.imul(h, 0x01000193) >>> 0;
+  }
+  return (h & 0x7fffffff) || 1;
+}

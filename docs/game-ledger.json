@@ -284,13 +284,13 @@
       "aka": [
         "Closest Kin"
       ],
-      "concept": "Six rounds of four species: pounce on the two closest living relatives. A miss only rules out that pair; 12 paws for all six rounds.",
+      "concept": "Six rounds of four species: pounce on the two closest living relatives. A miss only rules out that pair; 13 paws for all six rounds.",
       "mechanic": "trivia",
       "status": "testing",
       "verdictDate": null,
       "feedback": null,
       "lessons": [],
-      "notes": "Trees verified against Open Tree of Life (games/littermates/SOURCES.md). With no count hints, bot sims: random 2.5%, naive 0%, three warm-ups known 17.3%, five known 100%, strong 100% Purrfect."
+      "notes": "Trees verified against Open Tree of Life (games/littermates/SOURCES.md). Count hints removed (issue #11) and paws 12 -> 13, the most the random-bot gate allows. Bot sims: random 2.6%, naive 0%, typical 49%, one-littermate hunches 49%, keen 100%, strong 100% Purrfect."
     },
     {
       "id": "purrtent-pending",
@@ -311,7 +311,7 @@
       "aka": [],
       "concept": "Retrace the cat's hidden walk across a 6x6 garden: draw a walk of the stated length, see which tiles it really stepped on, and find it within five tries.",
       "mechanic": "deduction",
-      "status": "building",
+      "status": "testing",
       "verdictDate": null,
       "feedback": null,
       "lessons": [],

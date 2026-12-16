@@ -3,7 +3,7 @@
 Every drawing in this game is cropped from the drawing sheet of an expired US
 patent. The facts shown in the results review (answer, patent number, year,
 title, inventors, figure, note) live in
-`content/daily/purrtent-pending.json` and were checked against the patent
+its day in `content/daily/` and were checked against the patent
 documents below.
 
 ## The patents

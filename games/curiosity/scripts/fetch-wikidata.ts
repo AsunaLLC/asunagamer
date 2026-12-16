@@ -8,15 +8,15 @@
  *   src/candidates.json           names offered by the guess autocomplete
  *   src/sim-pool.json             facts about well-known musicians, for the
  *                                 difficulty simulation only (not bundled)
- *   content/daily/curiosity.json  the fact file, queued for a day. An existing
- *                                 file keeps its `queued` time (it sets the day).
+ *   data/puzzle.json              the fact file: a payload the mewtex-daily skill
+ *                                 puts into a day in content/daily/.
  *
  * Every fact shown in the file is checked against a claim on Wikidata (CC0),
  * and the payload records the item, its revision and the claims each row came
  * from, so the facts can be audited later. Wikidata now keeps many labels
  * under the language-neutral `mul` code, so labels fall back en → mul.
  */
-import { existsSync, readFileSync, writeFileSync } from "node:fs";
+import { mkdirSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { normalize } from "../src/match";
@@ -27,7 +27,6 @@ const SUBJECT = "Q15869";
 const EXTRA_ACCEPT: string[] = [];
 const USER_AGENT = "PurrhapsBuild/0.1 (https://github.com/AsunaLLC/asunagamer)";
 const root = join(dirname(fileURLToPath(import.meta.url)), "..");
-const repoRoot = join(root, "../..");
 
 interface Snak {
   datavalue?: { value: unknown };
@@ -375,12 +374,9 @@ async function main() {
   const pool = await simPool(musicians);
   writeFileSync(join(root, "src/sim-pool.json"), `{"source":${JSON.stringify(pool.source)},"people":[\n${pool.people.map((x) => JSON.stringify(x)).join(",\n")}\n]}\n`);
   console.error(`src/sim-pool.json: ${pool.people.length} musicians`);
-  const out = join(repoRoot, `content/daily/${GAME_ID}.json`);
-  const queued: string = existsSync(out)
-    ? JSON.parse(readFileSync(out, "utf8")).queued
-    : new Date().toISOString().replace(/\.\d+Z$/, "Z");
-  writeFileSync(out, `${JSON.stringify({ game: GAME_ID, queued, puzzle: p }, null, 2)}\n`);
-  console.error(`content/daily/${GAME_ID}.json: ${p.answer} (${SUBJECT} rev ${p.source.revision}), queued ${queued}`);
+  mkdirSync(join(root, "data"), { recursive: true });
+  writeFileSync(join(root, "data/puzzle.json"), `${JSON.stringify(p, null, 2)}\n`);
+  console.error(`data/puzzle.json: ${p.answer} (${SUBJECT} rev ${p.source.revision}). Schedule it in a day with the mewtex-daily skill.`);
 }
 
 if (process.argv[1] === fileURLToPath(import.meta.url)) {

@@ -12,15 +12,16 @@ test("playtest feedback stays out of the way, then sends what's wrong as a prefi
   context,
   request,
 }) => {
-  const n = (await catalog(request)).entries[0]!.puzzleNumber;
-  const manifest = await (await request.get(`/cdn/daily/${n}/manifest.json`)).json();
+  const n = (await catalog(request)).days[0]!.puzzleNumber;
+  // Today's first puzzle; the other two keep their own feedback.
+  const manifest = (await (await request.get(`/cdn/daily/${n}/manifest.json`)).json()).puzzles[0];
   await context.route("https://github.com/**", (route) =>
     route.fulfill({ status: 200, contentType: "text/html", body: "<title>GitHub stub</title>" }),
   );
   await page.setViewportSize({ width: 320, height: 560 });
 
   // Unfinished puzzles have no feedback control, even in the Statistics dialog.
-  await page.goto(`/play/?n=${n}`);
+  await page.goto(`/play/?n=${n}&p=1`);
   await page.getByRole("button", { name: "Statistics" }).click();
   await expect(page.getByRole("dialog").getByRole("heading", { name: "Statistics" })).toBeVisible();
   await expect(page.getByRole("button", { name: "Something off? Tell us" })).toHaveCount(0);

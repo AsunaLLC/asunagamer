@@ -1,0 +1,113 @@
+{
+  "queued": "2026-12-16T14:09:34Z",
+  "note": "A long bridge, five old inventions and a course full of yarn. Bring a tape measure.",
+  "puzzles": [
+    {
+      "game": "fat-cat",
+      "puzzle": {
+        "question": "How long is the main span of the Golden Gate Bridge, in metres?",
+        "answer": 1280,
+        "unit": "m",
+        "source": "Golden Gate Bridge, Highway and Transportation District (4,200 ft)"
+      }
+    },
+    {
+      "game": "purrtent-pending",
+      "puzzle": {
+        "drawings": [
+          {
+            "image": "mousetrap",
+            "answer": "Mousetrap",
+            "patent": "528,671",
+            "year": 1894,
+            "title": "Animal-trap",
+            "inventors": "William C. Hooker",
+            "figure": "Fig. 1",
+            "note": "A spring-driven jaw snaps down at the slightest attempt to take the bait."
+          },
+          {
+            "image": "barcode",
+            "answer": "Barcode",
+            "patent": "2,612,994",
+            "year": 1952,
+            "title": "Classifying apparatus and method",
+            "inventors": "Norman J. Woodland and Bernard Silver",
+            "figure": "Fig. 10",
+            "note": "Light and dark stripes curled into rings, so a scanner reads them from any direction."
+          },
+          {
+            "image": "straw",
+            "answer": "Bendy straw",
+            "patent": "2,094,268",
+            "year": 1937,
+            "title": "Drinking tube",
+            "inventors": "Joseph B. Friedman",
+            "figure": "Fig. 1",
+            "note": "A ridged section lets the straw bend over the rim of a glass without kinking shut."
+          },
+          {
+            "image": "mouse",
+            "answer": "Computer mouse",
+            "patent": "3,541,541",
+            "year": 1970,
+            "title": "X-Y position indicator for a display system",
+            "inventors": "Douglas C. Engelbart",
+            "figure": "Figs. 2 and 3",
+            "note": "Two wheels at right angles roll across the desk to steer a cursor on the screen."
+          },
+          {
+            "image": "spring",
+            "answer": "Walking spring toy",
+            "patent": "2,415,012",
+            "year": 1947,
+            "title": "Toy and process of use",
+            "inventors": "Richard T. James",
+            "figure": "Fig. 7",
+            "note": "One nudge and the coil walks itself down a flight of steps."
+          }
+        ],
+        "decoys": [
+          "Dartboard",
+          "Tape measure",
+          "Vinyl record"
+        ],
+        "source": "Expired US patents, in the public domain. Drawing sheets and texts via Google Patents."
+      }
+    },
+    {
+      "game": "one-under",
+      "puzzle": {
+        "tee": {
+          "x": 222,
+          "y": 416
+        },
+        "cup": {
+          "x": 171,
+          "y": 69
+        },
+        "yarn": [
+          {
+            "x": 121,
+            "y": 234,
+            "radius": 50
+          },
+          {
+            "x": 60,
+            "y": 273,
+            "radius": 35
+          },
+          {
+            "x": 255,
+            "y": 182,
+            "radius": 39
+          },
+          {
+            "x": 155,
+            "y": 187,
+            "radius": 31
+          }
+        ]
+      }
+    }
+  ]
+}

@@ -1,22 +1,26 @@
 import { useState, type FormEvent } from "react";
 import { groupName, playerName, withoutEmoji } from "../lib/format";
 import { shareInvite } from "../lib/share";
-import { formatScore, history, joinGroup, setFriend, setMember, standings, type Book } from "./book";
+import type { PuzzleResult } from "@purrhaps/core";
+import { formatScore, history, joinGroup, setFriend, setMember, standings, type Book, type Game } from "./book";
 import { isGroup, type Player, type Score } from "./links";
+import { puzzleName } from "./SocialPanel";
 import styles from "./social.module.css";
 
 interface Props {
   profile: Player;
   today: number;
   results: Score[];
-  own?: Score;
+  /** The player's finished puzzles today, in play order. */
+  owns: PuzzleResult[];
+  games?: readonly Game[] | null;
   book: Book;
   update: (edit: (current: Book) => Book) => boolean | undefined;
   scope: string;
   setScope: (id: string) => void;
 }
 
-export function FriendBoard({ profile, today, results, own, book, update, scope, setScope }: Props) {
+export function FriendBoard({ profile, today, results, owns, games, book, update, scope, setScope }: Props) {
   const [creating, setCreating] = useState(false);
   const [message, setMessage] = useState("");
   const selected = book.groups.find(({ group }) => group.id === scope);
@@ -103,44 +107,53 @@ export function FriendBoard({ profile, today, results, own, book, update, scope,
       ) : (
         <>
           <h3>Standings · #{today}</h3>
-          <p>{own ? "Wins rank by fewest tries. All losses tie." : "Finish today’s puzzle to reveal scores and ranks."}</p>
+          <p>{owns.length ? "Wins rank by fewest tries. All losses tie." : "Finish one of today’s puzzles to reveal scores and ranks."}</p>
+          {owns.map((own) => (
+            <div key={own.gameId}>
+              {owns.length > 1 || (games?.length ?? 0) > 1 ? <h4>{puzzleName(own.gameId, games, own)}</h4> : null}
+              <ol className={styles.list}>
+                {standings(profile, own, members).map(({ player, score, rank }) => (
+                  <li key={player.id}>
+                    <div className={styles.row}>
+                      <span className={styles.rank}>{rank ?? "–"}</span>
+                      <span className={styles.dot} style={{ backgroundColor: player.color }} />
+                      <bdi>{player.id === profile.id ? "You" : playerName(player)}</bdi>
+                      {score ? <b>{formatScore(score)}</b> : <small>No score</small>}
+                    </div>
+                  </li>
+                ))}
+              </ol>
+            </div>
+          ))}
           <ol className={styles.list}>
-            {standings(profile, own, members).map(({ player, score, rank }) => {
-              const contact = members.find((c) => c.player.id === player.id);
-              const record = contact && history(results, contact, today);
+            {members.map((contact) => {
+              const { player } = contact;
+              const record = history(results, contact, today);
               return (
                 <li key={player.id}>
-                  <div className={styles.row}>
-                    {own && <span className={styles.rank}>{rank ?? "–"}</span>}
-                    <span className={styles.dot} style={{ backgroundColor: player.color }} />
-                    <bdi>{contact ? playerName(player) : "You"}</bdi>
-                    {own && (score ? <b>{formatScore(score)}</b> : <small>No score</small>)}
-                  </div>
-                  {contact && record && (
-                    <details>
-                      <summary>Head-to-head with <bdi>{playerName(player)}</bdi></summary>
-                      <p>{record.matches.length > 0
-                        ? `Your record: ${record.tally.win} won · ${record.tally.loss} lost · ${record.tally.tie} tied`
-                        : "No puzzles with both scores yet."}</p>
-                      {record.matches.slice(0, 5).map(({ own, score }) => (
-                        <small key={own.puzzleNumber}>
-                          #{own.puzzleNumber} · You {formatScore(own)} vs. them {formatScore(score)}
-                        </small>
-                      ))}
-                      <div className={styles.actions}>
+                  <details>
+                    <summary>Head-to-head with <bdi>{playerName(player)}</bdi></summary>
+                    <p>{record.matches.length > 0
+                      ? `Your record: ${record.tally.win} won · ${record.tally.loss} lost · ${record.tally.tie} tied`
+                      : "No puzzles with both scores yet."}</p>
+                    {record.matches.slice(0, 5).map(({ own, score }) => (
+                      <small key={`${own.puzzleNumber}:${own.gameId}`}>
+                        #{own.puzzleNumber} · {puzzleName(own.gameId, games, own as PuzzleResult)} · You {formatScore(own)} vs. them {formatScore(score)}
+                      </small>
+                    ))}
+                    <div className={styles.actions}>
+                      <button type="button" className="text-button"
+                        onClick={() => update((current) => setFriend(current, player.id, !contact.friend))}>
+                        {contact.friend ? "Remove friend" : "Add friend"}
+                      </button>
+                      {selected && (
                         <button type="button" className="text-button"
-                          onClick={() => update((current) => setFriend(current, player.id, !contact.friend))}>
-                          {contact.friend ? "Remove friend" : "Add friend"}
+                          onClick={() => update((current) => setMember(current, scope, player.id, false))}>
+                          Remove from group
                         </button>
-                        {selected && (
-                          <button type="button" className="text-button"
-                            onClick={() => update((current) => setMember(current, scope, player.id, false))}>
-                            Remove from group
-                          </button>
-                        )}
-                      </div>
-                    </details>
-                  )}
+                      )}
+                    </div>
+                  </details>
                 </li>
               );
             })}

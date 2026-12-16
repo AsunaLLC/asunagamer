@@ -1,15 +1,22 @@
 import { describe, expect, it } from "vitest";
 import { catalogPath, gameEntryPath, ManifestError, manifestPath, parseCatalog, parseManifest } from "./manifest";
 
-const valid = {
-  schemaVersion: 1,
-  puzzleNumber: 3,
-  date: "2026-12-03",
-  game: { id: "common-thread", version: "0.1.0" },
-  title: "Common Thread",
-  rules: "Find the word that links all four clues.",
+const slot = (n: number, id: string, title: string) => ({
+  slot: n,
+  game: { id, version: "0.1.0" },
+  puzzleId: id,
+  title,
+  rules: `Play ${title}.`,
   maxTries: 6,
-  puzzle: { clues: ["CEASE", "BRAND", "FLY", "CAMP"], answer: "FIRE" },
+  puzzle: { n },
+});
+
+const valid = {
+  schemaVersion: 2,
+  puzzleNumber: 3,
+  date: "2026-12-18",
+  note: "Bet you can't do all three.",
+  puzzles: [slot(1, "common-thread", "Common Thread"), slot(2, "fat-cat", "Fat Cat"), slot(3, "ricochet", "Ricochet")],
 };
 
 describe("parseManifest", () => {
@@ -17,66 +24,61 @@ describe("parseManifest", () => {
     expect(parseManifest(valid)).toEqual(valid);
   });
 
+  const [a, b, c] = valid.puzzles;
   it.each([
-    ["wrong schema", { ...valid, schemaVersion: 2 }],
+    ["the v1 single-game schema", { ...valid, schemaVersion: 1 }],
     ["bad puzzle number", { ...valid, puzzleNumber: 0 }],
     ["bad date", { ...valid, date: "Dec 3" }],
-    ["path traversal in game id", { ...valid, game: { id: "../x", version: "1" } }],
-    ["bad version", { ...valid, game: { id: "common-thread", version: "1/../2" } }],
-    ["too many tries", { ...valid, maxTries: 1000 }],
-    ["missing puzzle", { ...valid, puzzle: undefined }],
-    ["non-string tagline", { ...valid, tagline: 42 }],
-    ["overlong tagline", { ...valid, tagline: "x".repeat(141) }],
+    ["two puzzles", { ...valid, puzzles: [a, b] }],
+    ["slots out of order", { ...valid, puzzles: [b, a, c] }],
+    ["path traversal in game id", { ...valid, puzzles: [{ ...a, game: { id: "../x", version: "1" } }, b, c] }],
+    ["bad version", { ...valid, puzzles: [a, { ...b, game: { id: "fat-cat", version: "1/../2" } }, c] }],
+    ["puzzle id of another game", { ...valid, puzzles: [a, { ...b, puzzleId: "time-warp@2026-12-16T10:05:00Z" }, c] }],
+    ["malformed puzzle id", { ...valid, puzzles: [a, { ...b, puzzleId: "fat-cat@yesterday" }, c] }],
+    ["too many tries", { ...valid, puzzles: [a, b, { ...c, maxTries: 1000 }] }],
+    ["missing puzzle", { ...valid, puzzles: [a, b, { ...c, puzzle: undefined }] }],
+    ["missing rules", { ...valid, puzzles: [a, b, { ...c, rules: undefined }] }],
+    ["overlong tagline", { ...valid, puzzles: [{ ...a, tagline: "x".repeat(141) }, b, c] }],
+    ["overlong note", { ...valid, note: "x".repeat(141) }],
     ["not an object", "nope"],
   ])("rejects %s", (_label, input) => {
     expect(() => parseManifest(input)).toThrow(ManifestError);
   });
 
-  it("keeps an optional tagline", () => {
-    expect(parseManifest({ ...valid, tagline: "Find the word." }).tagline).toBe("Find the word.");
-    expect("tagline" in parseManifest(valid)).toBe(false);
+  it("keeps optional taglines and notes", () => {
+    const parsed = parseManifest({ ...valid, puzzles: [{ ...a, tagline: "Find the word." }, b, c] });
+    expect(parsed.puzzles[0]?.tagline).toBe("Find the word.");
+    expect("tagline" in parsed.puzzles[1]!).toBe(false);
+    const { note: _, ...noNote } = valid;
+    expect("note" in parseManifest(noNote)).toBe(false);
   });
 
   it("builds CDN paths", () => {
     expect(manifestPath(7)).toBe("daily/7/manifest.json");
     expect(catalogPath()).toBe("daily/catalog.json");
-    expect(gameEntryPath(valid.game)).toBe("games/common-thread/0.1.0/index.html");
+    expect(gameEntryPath(a!.game)).toBe("games/common-thread/0.1.0/index.html");
   });
 });
 
 describe("parseCatalog", () => {
-  const entryA = {
-    puzzleNumber: 1,
-    date: "2026-12-16",
-    game: { id: "time-warp", version: "0.1.1" },
-    title: "Time Warp",
-    tagline: "Put the moments back in order.",
-    maxTries: 6,
-  };
-  const entryB = {
-    puzzleNumber: 2,
-    date: "2026-12-17",
-    game: { id: "price-check", version: "0.1.1" },
-    title: "Price Check",
-    maxTries: 9,
-  };
+  const summary = ({ rules: _r, puzzle: _p, ...rest }: ReturnType<typeof slot>) => rest;
+  const dayA = { puzzleNumber: 1, date: "2026-12-16", puzzles: valid.puzzles.map(summary) };
+  const dayB = { puzzleNumber: 2, date: "2026-12-17", note: "Hi.", puzzles: valid.puzzles.map(summary) };
 
-  it("accepts a valid catalog and sorts entries by puzzleNumber", () => {
-    const parsed = parseCatalog({ schemaVersion: 1, entries: [entryB, entryA] });
-    expect(parsed).toEqual({ schemaVersion: 1, entries: [entryA, entryB] });
+  it("accepts a valid catalog and sorts days by puzzleNumber", () => {
+    expect(parseCatalog({ schemaVersion: 2, days: [dayB, dayA] })).toEqual({ schemaVersion: 2, days: [dayA, dayB] });
   });
 
   it("accepts an empty catalog", () => {
-    expect(parseCatalog({ schemaVersion: 1, entries: [] })).toEqual({ schemaVersion: 1, entries: [] });
+    expect(parseCatalog({ schemaVersion: 2, days: [] })).toEqual({ schemaVersion: 2, days: [] });
   });
 
   it.each([
     ["not an object", null],
-    ["wrong schema", { schemaVersion: 2, entries: [] }],
-    ["non-array entries", { schemaVersion: 1, entries: {} }],
-    ["invalid entry", { schemaVersion: 1, entries: [{ ...entryA, title: "" }] }],
-    ["duplicate puzzleNumber", { schemaVersion: 1, entries: [entryA, { ...entryB, puzzleNumber: 1 }] }],
-    ["duplicate game id", { schemaVersion: 1, entries: [entryA, { ...entryB, game: entryA.game }] }],
+    ["the v1 schema", { schemaVersion: 1, days: [] }],
+    ["non-array days", { schemaVersion: 2, days: {} }],
+    ["invalid puzzle", { schemaVersion: 2, days: [{ ...dayA, puzzles: [{ ...dayA.puzzles[0], title: "" }, ...dayA.puzzles.slice(1)] }] }],
+    ["duplicate puzzleNumber", { schemaVersion: 2, days: [dayA, { ...dayB, puzzleNumber: 1 }] }],
   ])("rejects %s", (_label, input) => {
     expect(() => parseCatalog(input)).toThrow(ManifestError);
   });

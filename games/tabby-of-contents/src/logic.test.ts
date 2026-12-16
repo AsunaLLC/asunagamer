@@ -168,8 +168,8 @@ describe("restoring", () => {
 });
 
 describe("scheduled content", () => {
-  const days = import.meta.glob<{ game: string; puzzle: unknown }>("../../../content/daily/*.json", { eager: true, import: "default" });
-  const mine = Object.entries(days).filter(([, d]) => d.game === "tabby-of-contents");
+  const days = import.meta.glob<{ puzzles: { game: string; puzzle: unknown }[] }>("../../../content/daily/*.json", { eager: true, import: "default" });
+  const mine = Object.entries(days).flatMap(([file, d]) => d.puzzles.filter((p) => p.game === "tabby-of-contents").map((p) => [file, p] as const));
 
   it("is scheduled", () => {
     expect(mine.length).toBeGreaterThan(0);

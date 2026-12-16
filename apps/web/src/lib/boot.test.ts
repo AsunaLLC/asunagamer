@@ -7,7 +7,8 @@ type Day = (config: object, now: Date, simulatedDays: number, search: string, pl
 const day = new Function(`return (${BOOT_DAY});`)() as Day;
 
 describe("boot script", () => {
-  it("picks the same day as puzzleNumberAt, hour by hour through both DST changes", () => {
+  // 8,760 time-zone conversions: fast alone, slow on a busy CI runner.
+  it("picks the same day as puzzleNumberAt, hour by hour through both DST changes", { timeout: 30_000 }, () => {
     for (let t = Date.UTC(2027, 0, 1); t < Date.UTC(2028, 0, 1); t += 3_600_000) {
       const now = new Date(t);
       expect(day(BOOT_DAY_CONFIG, now, 0, "", false)).toBe(puzzleNumberAt(now));

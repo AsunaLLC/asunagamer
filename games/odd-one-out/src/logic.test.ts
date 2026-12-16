@@ -1,22 +1,110 @@
 import { describe, expect, it } from "vitest";
-import { count, MARKS, marks, restoreState, review, rounds, summarize } from "./logic";
+import { contentKeys, parsePuzzle } from "./content";
+import { count, MARKS, marks, restoreState, review, summarize } from "./logic";
+
+const PUZZLE = parsePuzzle({
+  "rounds": [
+    {
+      "choices": [
+        "Fennec",
+        "Ocelot",
+        "Lynx",
+        "Serval"
+      ],
+      "odd": "Fennec",
+      "connection": "Wild cats",
+      "why": "The other three are wild cats. A fennec is a fox."
+    },
+    {
+      "choices": [
+        "September",
+        "April",
+        "August",
+        "June"
+      ],
+      "odd": "August",
+      "connection": "Months with 30 days",
+      "why": "The other months have 30 days. August has 31."
+    },
+    {
+      "choices": [
+        "Copenhagen",
+        "Bergen",
+        "Stockholm",
+        "Oslo"
+      ],
+      "odd": "Bergen",
+      "connection": "Scandinavian capitals",
+      "why": "The other three are the capitals of Norway, Sweden and Denmark. Bergen is a Norwegian port."
+    },
+    {
+      "choices": [
+        "Ag",
+        "Fe",
+        "Cu",
+        "Au"
+      ],
+      "odd": "Fe",
+      "connection": "Group 11 elements",
+      "why": "Gold, silver and copper are in group 11 of the periodic table. Iron is in group 8."
+    },
+    {
+      "choices": [
+        "Civic",
+        "Level",
+        "Rotorcraft",
+        "Radar"
+      ],
+      "odd": "Rotorcraft",
+      "connection": "Palindromes",
+      "why": "The other words read the same backwards."
+    },
+    {
+      "choices": [
+        "Ceres",
+        "Triton",
+        "Pluto",
+        "Eris"
+      ],
+      "odd": "Triton",
+      "connection": "Dwarf planets",
+      "why": "The other three are dwarf planets. Triton is a moon of Neptune."
+    }
+  ]
+});
+const rounds = () => PUZZLE.rounds;
 
 const ANSWERS = ["Fennec", "August", "Bergen", "Fe", "Rotorcraft", "Triton"];
-const wrongPick = (i: number) => rounds(6)[i]!.choices.find((c) => c !== ANSWERS[i])!;
+const wrongPick = (i: number) => rounds()[i]!.choices.find((c) => c !== ANSWERS[i])!;
 /** Catch the misfit in the first `hits` rounds and miss the rest. */
 const play = (hits: number) => ANSWERS.map((odd, i) => (i < hits ? odd : wrongPick(i)));
 
+describe("parsePuzzle", () => {
+  it("rejects rounds without exactly one misfit among four distinct choices", () => {
+    const [first, ...rest] = PUZZLE.rounds;
+    expect(() => parsePuzzle({ rounds: rest })).toThrow(/exactly 6/);
+    expect(() => parsePuzzle({ rounds: [{ ...first, odd: "Tiger" }, ...rest] })).toThrow(/one of the choices/);
+    expect(() => parsePuzzle({ rounds: [{ ...first, choices: ["Lynx", "Lynx", "Fennec", "Serval"] }, ...rest] })).toThrow(/distinct/);
+    expect(() => parsePuzzle({ seed: 6 })).toThrow();
+  });
+
+  it("keys content by the misfits and every choice", () => {
+    expect(contentKeys(PUZZLE).answer).toBe("Fennec / August / Bergen / Fe / Rotorcraft / Triton");
+    expect(contentKeys(PUZZLE).options).toHaveLength(24);
+  });
+});
+
 describe("rounds", () => {
   it("offers four distinct items with exactly one odd one out", () => {
-    for (const round of rounds(6)) {
+    for (const round of rounds()) {
       expect(new Set(round.choices).size).toBe(4);
       expect(round.choices.filter((c) => c === round.odd)).toHaveLength(1);
     }
-    expect(rounds(6).map((r) => r.odd)).toEqual(ANSWERS);
+    expect(rounds().map((r) => r.odd)).toEqual(ANSWERS);
   });
 
   it("states checkable connections correctly", () => {
-    const find = (connection: string) => rounds(1).find((r) => r.connection === connection)!;
+    const find = (connection: string) => rounds().find((r) => r.connection === connection)!;
     const days = (month: string) => new Date(Date.UTC(2027, new Date(`${month} 1, 2027`).getMonth() + 1, 0)).getUTCDate();
     const months = find("Months with 30 days");
     expect(months.choices.map((m) => [m, days(m) === 30])).toEqual(months.choices.map((m) => [m, m !== months.odd]));
@@ -28,24 +116,19 @@ describe("rounds", () => {
 
 describe("marks", () => {
   it("scores picks independently of shuffled positions and rejects foreign choices", () => {
-    expect(marks(6, ["Fennec", "June", "Bergen"])).toEqual([true, false, true]);
-    expect(() => marks(6, ["August"])).toThrow();
-    expect(() => marks(6, [...ANSWERS, "Fennec"])).toThrow();
-  });
-
-  it("still loads a pick of a retired choice, as a miss", () => {
-    expect(marks(6, ["Fennec", "August", "Helsinki"])).toEqual([true, true, false]);
-    expect(() => marks(6, ["Helsinki"])).toThrow();
+    expect(marks(PUZZLE, ["Fennec", "June", "Bergen"])).toEqual([true, false, true]);
+    expect(() => marks(PUZZLE, ["August"])).toThrow();
+    expect(() => marks(PUZZLE, [...ANSWERS, "Fennec"])).toThrow();
   });
 });
 
 describe("restoreState", () => {
   it("starts fresh without saved state and rejects inconsistent saves", () => {
-    expect(restoreState(6, null)).toEqual({ picks: [], revealed: false });
-    expect(restoreState(6, { picks: ["Fennec"], revealed: true })).toEqual({ picks: ["Fennec"], revealed: true });
-    expect(() => restoreState(6, { picks: [], revealed: true })).toThrow();
-    expect(() => restoreState(6, { picks: ANSWERS, revealed: false })).toThrow();
-    expect(() => restoreState(6, { picks: ["Nope"], revealed: true })).toThrow();
+    expect(restoreState(PUZZLE, null)).toEqual({ picks: [], revealed: false });
+    expect(restoreState(PUZZLE, { picks: ["Fennec"], revealed: true })).toEqual({ picks: ["Fennec"], revealed: true });
+    expect(() => restoreState(PUZZLE, { picks: [], revealed: true })).toThrow();
+    expect(() => restoreState(PUZZLE, { picks: ANSWERS, revealed: false })).toThrow();
+    expect(() => restoreState(PUZZLE, { picks: ["Nope"], revealed: true })).toThrow();
   });
 });
 
@@ -57,27 +140,27 @@ describe("summarize", () => {
     [3, "lost", 50, false],
     [0, "lost", 0, false],
   ] as const)("%i caught: %s with score %i", (hits, outcome, score, perfect) => {
-    const s = summarize(6, play(hits));
+    const s = summarize(PUZZLE, play(hits));
     expect(s).toMatchObject({ points: hits, outcome, score, perfect, scoreLabel: `${hits}/${count} misfits caught` });
   });
 
   it("shares one spoiler-free mark per round", () => {
-    const { shareBody } = summarize(6, play(4));
+    const { shareBody } = summarize(PUZZLE, play(4));
     expect(shareBody).toBe(`${MARKS.caught.repeat(4)}${MARKS.missed.repeat(2)}`);
-    for (const round of rounds(6)) for (const item of round.choices) expect(shareBody).not.toContain(item);
+    for (const round of rounds()) for (const item of round.choices) expect(shareBody).not.toContain(item);
   });
 
   it("refuses an unfinished game", () => {
-    expect(() => summarize(6, ANSWERS.slice(0, 5))).toThrow();
+    expect(() => summarize(PUZZLE, ANSWERS.slice(0, 5))).toThrow();
   });
 });
 
 describe("review", () => {
   it("lists every played round with the pick, the misfit and the connection", () => {
-    const rows = review(6, play(5));
+    const rows = review(PUZZLE, play(5));
     expect(rows).toHaveLength(count);
     expect(rows[0]).toMatchObject({ pick: "Fennec", odd: "Fennec", caught: true, connection: "Wild cats" });
     expect(rows[5]).toMatchObject({ pick: wrongPick(5), odd: "Triton", caught: false, connection: "Dwarf planets" });
-    expect(rows[5]!.choices).toEqual(rounds(6)[5]!.choices);
+    expect(rows[5]!.choices).toEqual(rounds()[5]!.choices);
   });
 });

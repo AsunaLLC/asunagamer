@@ -9,7 +9,8 @@ function clearFragment() {
   window.history.replaceState(window.history.state, "", window.location.pathname + window.location.search);
 }
 
-export function useBook(id: string, today: number, landing: boolean, game?: Game | null) {
+/** `games`: today's puzzles (null when today isn't published, undefined while unknown). */
+export function useBook(id: string, today: number, landing: boolean, games?: readonly Game[] | null) {
   const [book, setBook] = useState<Book>();
   const [invite, setInvite] = useState<Invite>();
   const [notice, setNotice] = useState("");
@@ -60,7 +61,7 @@ export function useBook(id: string, today: number, landing: boolean, game?: Game
         update();
         setNotice("This link is invalid. Ask for a new one.");
       } else if (link.kind === "challenge") {
-        if (update((book) => recordChallenge(book, link, id, today, game)) === false) return;
+        if (update((book) => recordChallenge(book, link, id, today, games)) === false) return;
       } else {
         update();
         if (link.player.id !== id) {
@@ -82,7 +83,7 @@ export function useBook(id: string, today: number, landing: boolean, game?: Game
       window.removeEventListener("storage", refresh);
       window.removeEventListener("hashchange", receive);
     };
-  }, [id, today, landing, game, update]);
+  }, [id, today, landing, games, update]);
 
   function dismissInvite() {
     setInvite(undefined);

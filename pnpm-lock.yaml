@@ -63,6 +63,9 @@ importers:
 
   games/biscuit-beat:
     dependencies:
+      '@purrhaps/core':
+        specifier: workspace:*
+        version: link:../../packages/core
       '@purrhaps/game-kit':
         specifier: workspace:*
         version: link:../../packages/game-kit
@@ -88,6 +91,9 @@ importers:
 
   games/cat-scan:
     dependencies:
+      '@purrhaps/core':
+        specifier: workspace:*
+        version: link:../../packages/core
       '@purrhaps/game-kit':
         specifier: workspace:*
         version: link:../../packages/game-kit
@@ -113,6 +119,9 @@ importers:
 
   games/catwalk:
     dependencies:
+      '@purrhaps/core':
+        specifier: workspace:*
+        version: link:../../packages/core
       '@purrhaps/game-kit':
         specifier: workspace:*
         version: link:../../packages/game-kit
@@ -138,6 +147,9 @@ importers:
 
   games/common-thread:
     dependencies:
+      '@purrhaps/core':
+        specifier: workspace:*
+        version: link:../../packages/core
       '@purrhaps/game-kit':
         specifier: workspace:*
         version: link:../../packages/game-kit
@@ -163,6 +175,9 @@ importers:
 
   games/curiosity:
     dependencies:
+      '@purrhaps/core':
+        specifier: workspace:*
+        version: link:../../packages/core
       '@purrhaps/game-kit':
         specifier: workspace:*
         version: link:../../packages/game-kit
@@ -188,6 +203,9 @@ importers:
 
   games/deep-scratch:
     dependencies:
+      '@purrhaps/core':
+        specifier: workspace:*
+        version: link:../../packages/core
       '@purrhaps/game-kit':
         specifier: workspace:*
         version: link:../../packages/game-kit
@@ -219,6 +237,9 @@ importers:
 
   games/fat-cat:
     dependencies:
+      '@purrhaps/core':
+        specifier: workspace:*
+        version: link:../../packages/core
       '@purrhaps/game-kit':
         specifier: workspace:*
         version: link:../../packages/game-kit
@@ -244,6 +265,9 @@ importers:
 
   games/littermates:
     dependencies:
+      '@purrhaps/core':
+        specifier: workspace:*
+        version: link:../../packages/core
       '@purrhaps/game-kit':
         specifier: workspace:*
         version: link:../../packages/game-kit
@@ -269,6 +293,9 @@ importers:
 
   games/odd-one-out:
     dependencies:
+      '@purrhaps/core':
+        specifier: workspace:*
+        version: link:../../packages/core
       '@purrhaps/play':
         specifier: workspace:*
         version: link:../../packages/play
@@ -288,6 +315,9 @@ importers:
 
   games/one-under:
     dependencies:
+      '@purrhaps/core':
+        specifier: workspace:*
+        version: link:../../packages/core
       '@purrhaps/game-kit':
         specifier: workspace:*
         version: link:../../packages/game-kit
@@ -310,6 +340,9 @@ importers:
 
   games/pecking-order:
     dependencies:
+      '@purrhaps/core':
+        specifier: workspace:*
+        version: link:../../packages/core
       '@purrhaps/game-kit':
         specifier: workspace:*
         version: link:../../packages/game-kit
@@ -335,6 +368,9 @@ importers:
 
   games/price-check:
     dependencies:
+      '@purrhaps/core':
+        specifier: workspace:*
+        version: link:../../packages/core
       '@purrhaps/play':
         specifier: workspace:*
         version: link:../../packages/play
@@ -354,6 +390,9 @@ importers:
 
   games/purrtent-pending:
     dependencies:
+      '@purrhaps/core':
+        specifier: workspace:*
+        version: link:../../packages/core
       '@purrhaps/game-kit':
         specifier: workspace:*
         version: link:../../packages/game-kit
@@ -379,6 +418,9 @@ importers:
 
   games/ranked:
     dependencies:
+      '@purrhaps/core':
+        specifier: workspace:*
+        version: link:../../packages/core
       '@purrhaps/game-kit':
         specifier: workspace:*
         version: link:../../packages/game-kit
@@ -401,6 +443,9 @@ importers:
 
   games/ricochet:
     dependencies:
+      '@purrhaps/core':
+        specifier: workspace:*
+        version: link:../../packages/core
       '@purrhaps/game-kit':
         specifier: workspace:*
         version: link:../../packages/game-kit
@@ -423,6 +468,9 @@ importers:
 
   games/rule-breaker:
     dependencies:
+      '@purrhaps/core':
+        specifier: workspace:*
+        version: link:../../packages/core
       '@purrhaps/game-kit':
         specifier: workspace:*
         version: link:../../packages/game-kit
@@ -448,6 +496,9 @@ importers:
 
   games/scratch-off:
     dependencies:
+      '@purrhaps/core':
+        specifier: workspace:*
+        version: link:../../packages/core
       '@purrhaps/game-kit':
         specifier: workspace:*
         version: link:../../packages/game-kit
@@ -473,6 +524,9 @@ importers:
 
   games/shelf-esteem:
     dependencies:
+      '@purrhaps/core':
+        specifier: workspace:*
+        version: link:../../packages/core
       '@purrhaps/game-kit':
         specifier: workspace:*
         version: link:../../packages/game-kit
@@ -498,6 +552,9 @@ importers:
 
   games/six-degrees:
     dependencies:
+      '@purrhaps/core':
+        specifier: workspace:*
+        version: link:../../packages/core
       '@purrhaps/play':
         specifier: workspace:*
         version: link:../../packages/play
@@ -517,6 +574,9 @@ importers:
 
   games/tabby-of-contents:
     dependencies:
+      '@purrhaps/core':
+        specifier: workspace:*
+        version: link:../../packages/core
       '@purrhaps/game-kit':
         specifier: workspace:*
         version: link:../../packages/game-kit
@@ -548,6 +608,9 @@ importers:
 
   games/time-warp:
     dependencies:
+      '@purrhaps/core':
+        specifier: workspace:*
+        version: link:../../packages/core
       '@purrhaps/game-kit':
         specifier: workspace:*
         version: link:../../packages/game-kit
@@ -570,6 +633,9 @@ importers:
 
   games/tip-the-scale:
     dependencies:
+      '@purrhaps/core':
+        specifier: workspace:*
+        version: link:../../packages/core
       '@purrhaps/game-kit':
         specifier: workspace:*
         version: link:../../packages/game-kit
@@ -595,6 +661,9 @@ importers:
 
   games/wiki-pulse:
     dependencies:
+      '@purrhaps/core':
+        specifier: workspace:*
+        version: link:../../packages/core
       '@purrhaps/game-kit':
         specifier: workspace:*
         version: link:../../packages/game-kit

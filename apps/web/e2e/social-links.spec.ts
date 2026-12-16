@@ -45,18 +45,24 @@ test("challenge and invite share only public fields, including Unicode names", (
   const profile = { ...player, email: "private@example.org", friends: [player] };
   const result = { ...score, shareBody: "private", scoreLabel: "Game headline", completedAt: "2026-12-16T10:00:00Z", answer: "private" };
   const team = { ...group, members: [profile] };
-  const challenge = encodeLink({ kind: "challenge", player: profile, score: result });
+  const challenge = encodeLink({ kind: "challenge", player: profile, scores: [result] });
   const invite = encodeLink({ kind: "invite", player: profile, group: team });
 
   expect(challenge).toBe(fragment(JSON.stringify({ v: 1, player, score })));
   expect(invite).toBe(`#invite=${Buffer.from(JSON.stringify({ v: 1, player, group })).toString("base64url")}`);
-  expect(decodeLink(challenge)).toEqual({ kind: "challenge", player, score });
+  expect(decodeLink(challenge)).toEqual({ kind: "challenge", player, scores: [score] });
+
+  // A day's scores travel together as v2; one score keeps the v1 bytes above.
+  const second: Score = { ...score, gameId: "time-warp", outcome: "lost", tries: 1, maxTries: 1 };
+  const day = encodeLink({ kind: "challenge", player: profile, scores: [result, { ...second, shareBody: "x" } as Score] });
+  expect(day).toBe(fragment(JSON.stringify({ v: 2, player, scores: [score, second] })));
+  expect(decodeLink(day)).toEqual({ kind: "challenge", player, scores: [score, second] });
   expect(decodeLink(invite)).toEqual({ kind: "invite", player, group });
 });
 
 test("challenge and invite names cannot smuggle links into the fragment", () => {
   const linked = { ...player, displayName: "https://example.org" };
-  expect(() => encodeLink({ kind: "challenge", player: linked, score })).toThrow();
+  expect(() => encodeLink({ kind: "challenge", player: linked, scores: [score] })).toThrow();
   expect(decodeLink(fragment(JSON.stringify({ v: 1, player: linked, score })))).toBeNull();
   expect(() => encodeLink({ kind: "invite", player, group: { ...group, name: "example.org" } })).toThrow();
 });
@@ -71,8 +77,10 @@ test("maximum-size names and scores round-trip without truncation", () => {
     tries: 100,
     maxTries: 100,
   };
+  const day = ["a", "b", "c"].map((c) => ({ ...loss, gameId: c.repeat(64) }));
   for (const link of [
-    { kind: "challenge", player: guest, score: loss },
+    { kind: "challenge", player: guest, scores: [loss] },
+    { kind: "challenge", player: guest, scores: day },
     { kind: "invite", player: guest, group: team },
   ] as const) {
     expect(decodeLink(encodeLink(link))).toEqual(link);
@@ -88,7 +96,7 @@ test("reject invalid identities, colors, control characters and overlong UTF-16 
   expect(isGroup({ ...group, name: "🎲".repeat(17) })).toBe(false);
   expect(isGroup({ ...group, id: "not-a-uuid" })).toBe(false);
   for (const invalid of [{ ...player, id: "" }, { ...player, color: "#abc" }]) {
-    expect(() => encodeLink({ kind: "challenge", player: invalid, score })).toThrow();
+    expect(() => encodeLink({ kind: "challenge", player: invalid, scores: [score] })).toThrow();
     expect(decodeLink(fragment(JSON.stringify({ v: 1, player: invalid, score })))).toBeNull();
   }
 });
@@ -100,7 +108,7 @@ test("reject invalid score fields on both sides of the codec", () => {
     { tries: 0 }, { tries: 7 }, { tries: 1.5 }, { maxTries: 101 }, { maxTries: 3.5 },
   ]) {
     const invalid = { ...score, ...patch };
-    expect(() => encodeLink({ kind: "challenge", player, score: invalid })).toThrow();
+    expect(() => encodeLink({ kind: "challenge", player, scores: [invalid] })).toThrow();
     expect(decodeLink(fragment(JSON.stringify({ v: 1, player, score: invalid })))).toBeNull();
   }
   expect(isScore({ ...score, outcome: "draw" })).toBe(false);
@@ -116,6 +124,13 @@ test("reject ambiguous fragments, malformed bytes, wrong versions and extra fiel
     valid.replace("challenge", "invite"), fragment("{"), fragment("null"),
     fragment(json.replace('"v":1', '"v":2')), fragment(json.replace('"v":1', '"v":2,"v":1')),
     fragment(JSON.stringify({ v: 1, player, score, group })),
+    // v2 needs 2-3 scores from one day, one per game, and never the v1 field.
+    fragment(JSON.stringify({ v: 2, player, scores: [score] })),
+    fragment(JSON.stringify({ v: 2, player, scores: [score, score] })),
+    fragment(JSON.stringify({ v: 2, player, scores: [score, { ...score, gameId: "b", puzzleNumber: 2 }] })),
+    fragment(JSON.stringify({ v: 2, player, scores: [score, { ...score, gameId: "b" }], score })),
+    fragment(JSON.stringify({ v: 2, player, scores: ["a", "b", "c", "d"].map((gameId) => ({ ...score, gameId })) })),
+    fragment(JSON.stringify({ v: 1, player, scores: [score] })),
     fragment(JSON.stringify({ v: 1, player: { ...player, email: "private" }, score })),
     fragment(JSON.stringify({ v: 1, player, score: { ...score, shareBody: "private" } })),
   ]) {

@@ -1,5 +1,8 @@
 import { describe, expect, it } from "vitest";
-import content from "../../../content/daily/purrtent-pending.json";
+// The first day Mewtex scheduled this game on (content/daily/ holds days of three puzzles).
+const content = Object.values(
+  import.meta.glob<{ puzzles: { game: string; puzzle: Puzzle }[] }>("../../../content/daily/*.json", { eager: true, import: "default" }),
+).flatMap((d) => d.puzzles).find((p) => p.game === "purrtent-pending")!;
 import pkg from "../package.json";
 import {
   assign,

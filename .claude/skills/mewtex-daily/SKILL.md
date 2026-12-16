@@ -1,0 +1,158 @@
+---
+name: mewtex-daily
+description: Write the next Purrhaps puzzle day as Mewtex - three puzzles from the existing games, each with new content and a new answer, plus Mewtex's note - then validate it. Run manually with /mewtex-daily [number of days].
+disable-model-invocation: true
+argument-hint: "[days to write, default 1]"
+---
+
+# Mewtex writes tomorrow
+
+Every Purrhaps day is **three puzzles**, played in order, that Mewtex "came up
+with". The games are the ones already built under `games/`. A game can come
+back, but **never with the same answer or the same content**. This skill writes
+one day file per run (or as many as `$ARGUMENTS` asks for), validates it, and
+hands it to the user for review. Building a *new game* is a different job: that
+is `purrhaps-game-generation`.
+
+You are writing as Mewtex: a smug little computer-cat who wants the player to
+lose. Puzzles must be **fair, correct and verifiable**, though. Mewtex cheats
+in tone, never in content.
+
+## 0. Set up
+
+- Work in your own worktree, off the latest main:
+  `git fetch && git worktree add ../asunagamer-day-<n> -b content/day-<n> origin/main`.
+  Others work in the main checkout and can switch its branch under you.
+- `pnpm install`, then read `content/README.md` (the day file format and rules).
+
+## 1. Survey
+
+```sh
+pnpm mewtex status
+```
+
+It prints the next day to write, the last five days with each game's mechanic
+family, which games are **eligible** (`+`) for the next day, and **every answer
+each game has already used**. Read all of it. Eligible means: the ledger
+(`docs/game-ledger.json`) has the game as `testing`, `live` or `fix`, and it
+didn't play in the last two days.
+
+## 2. Pick three games and an order
+
+- Three **eligible** games from **three different mechanic families**
+  (ordering, estimation, physics, connections, word, deduction, …). `pnpm
+  mewtex check` enforces both.
+- Prefer games that haven't played for a while, and don't repeat the exact
+  trio from a recent day.
+- **Order matters: the day is played 1 → 2 → 3.** Ramp it: a quick warm-up
+  first, the meatiest puzzle last. A long or fiddly game (a physics table,
+  Rule Breaker) usually belongs in slot 2 or 3.
+
+## 3. Write each puzzle
+
+Each game defines its payload in **`games/<id>/src/content.ts`**: its `Puzzle`
+type, `parsePuzzle` (the validator, with the limits) and `contentKeys` (what
+counts as its answer and its content). Read that file before writing for a
+game, then write fresh content:
+
+| Game | Payload | Make it good |
+| --- | --- | --- |
+| `common-thread` | `clues` ×4, `answer`, `links` ×4, optional `accept` | Each link is a real word or phrase containing its clue and the answer. Try hard to find a **second** word that fits all four clues: if you can, change a clue. |
+| `fat-cat` | `question`, `answer`, `unit`, `source` | One stable, sourced number (distances, dates, heights), not one that changes yearly. Cite the source in `source`. |
+| `odd-one-out` | `rounds` ×6: `choices` ×4, `odd`, `connection`, `why` | Each round has exactly one misfit, and the connection is checkable. Watch for a second item that also breaks the connection. Mix the difficulty within the six. |
+| `pecking-order` | `prompt`, `top`, `bottom`, `items` 4–8 (`label`, `value`, `display`) | Sourced values, no ties, items listed in a shuffled starting order. |
+| `price-check` | `market`, `source`, `items` ×5 (`name`, `unit`, `cents`) | Five prices from **one** cited source, the same market and date. |
+| `ranked` | `title`, `unit`, `source`, `entries` ×8 (`label`, `value`) | Entries in **answer order**, strictly increasing or decreasing. Include a couple of close calls. |
+| `rule-breaker` | `rule`, `explanation`, `follows`, `breaks`, `mystery` ×N | The validator checks the examples against the rule. Make the rule findable from the examples plus a few tests. |
+| `time-warp` | `entries` ×8 (`label`, `date`), earliest first | Exact, verifiable dates. Keep at least one close pair. Labels say what happened, not when. |
+| `tip-the-scale` | `weights` (one per shape) | A weight order not used before (see the status list). |
+| `six-degrees` | `start`, `goal`, `cast` (8–16 movies → 1–4 featured actors) | **Every credit must be real.** The shortest trail must be 3–4 links. Add plausible dead ends so the shortest trail takes thought. |
+| `one-under` | `tee`, `cup`, `yarn` 1–5 bumpers on a 300×480 green | Must pass the quality gate: no straight-putt hole, holes in one ≤ 2% of random putts, two-stroke route exists. |
+| `ricochet` | `start`, `prints` ×12 on a 300×480 table | Must pass the quality gate (a full clear is possible). Aim for far fewer random wins than the first tables (about half of random shots win there; see the `difficulty()` export). |
+
+Rules for all content:
+
+- **New answer, new content.** Check `pnpm mewtex status` before you write,
+  not after. A game returning with a near-copy of an earlier puzzle (same
+  answer, same options in a new order) is a repeat, even if the check
+  passes: change it.
+- **True and sourced.** Facts come from a source you can name. Prefer stable
+  quantities. If you aren't sure a fact is right, pick a different fact.
+- **No spoilers** in the note or taglines. **No emoji** anywhere in `content/`
+  (`pnpm lint:emoji` fails).
+- Puzzles don't have to be about cats. Never use other brands' cat characters.
+
+## 4. Mewtex's note and taglines
+
+- `note` (≤ 140 characters): Mewtex's dare for the day, shown on the landing
+  page before the player starts. Smug, playful, spoiler-free, and it may hint
+  at the day's theme. Example: `"Landmarks, a hidden word and a secret rule.
+  Bet you crack two at most."`
+- Optional per-puzzle `tagline` (≤ 140): replaces the game's generic tagline
+  when the day's content deserves a better pitch ("Rank the eight planets by
+  size…"). Spoiler-free.
+
+## 5. Write the file
+
+```sh
+date -u +%Y-%m-%dT%H:%M:%SZ        # e.g. 2026-12-19T21:04:11Z
+```
+
+Save `content/daily/<that time with : replaced by ->.json`
+(`2026-12-19T21-04-11Z.json`):
+
+```json
+{
+  "queued": "2026-12-19T21:04:11Z",
+  "note": "…",
+  "puzzles": [
+    { "game": "<slot 1 id>", "puzzle": { } },
+    { "game": "<slot 2 id>", "tagline": "…", "puzzle": { } },
+    { "game": "<slot 3 id>", "puzzle": { } }
+  ]
+}
+```
+
+The queue numbers days by `queued`, so the new day lands after every day
+already queued. **Never** edit a published day, change a `queued` time, or
+hand-number a file.
+
+## 6. Verify
+
+1. `pnpm mewtex check`: payloads, repeats, families, cooldown and the
+   simulation quality gates. Fix every problem it reports.
+2. `pnpm mewtex status` again: confirm the new day is last and its answers are
+   listed.
+3. `pnpm check`: the whole repo, including the build.
+4. **Play it.** `pnpm build`, then serve `apps/web/out` and open
+   `/play/?n=<n>&p=1`, solve it (the answers are in the file), then continue to
+   2 and 3. At least make sure each puzzle loads past its intro without an
+   error, at 390×780 and 320×560, and **look at** the screenshots: long labels,
+   wrapping, anything off the edge.
+
+## 7. Hand off
+
+Report to the user:
+
+- the day number and date, and the file path
+- Mewtex's note
+- for each slot: the game, why it sits in that slot, **the answer**, and the
+  source for any fact
+- the output of `pnpm mewtex check` and `pnpm check`
+- anything borderline (a fact you couldn't fully verify, a second answer you
+  ruled out, a hard physics layout)
+
+Don't commit or push unless the user asks. When they do, one commit per day:
+`Mewtex writes day #<n>`.
+
+## Red flags
+
+| You notice… | Do this |
+| --- | --- |
+| You're tweaking an old puzzle to make it "new" | Write a new one. A reworded repeat is still a repeat. |
+| You can't find a source for a fact | Use a different fact. |
+| A word puzzle has a second answer that fits | Change a clue until only one fits. |
+| Two of the three games feel alike (both "put things in order") | Swap one; the check catches families, not feel. |
+| `mewtex check` fails on a quality gate | Redesign the layout; don't loosen the gate. |
+| The queue is behind today (status warns) | Tell the user: players are seeing "not ready yet". Write today's day first. |
+| You want to change a game's code to fit your content | Stop. That's a game change (version bump, tests); ask first. |

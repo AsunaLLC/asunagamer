@@ -1,4 +1,4 @@
-import { puzzleNumberAt } from "@purrhaps/core";
+import { PUZZLES_PER_DAY, puzzleNumberAt } from "@purrhaps/core";
 
 /**
  * TEMPORARY testing aid: the landing page's "Next day" button shifts the
@@ -39,4 +39,12 @@ export function parseRequestedPuzzleNumber(search: string): number | null {
   if (raw === null || !/^[1-9][0-9]*$/.test(raw)) return null;
   const n = Number(raw);
   return Number.isSafeInteger(n) && n >= 1 ? n : null;
+}
+
+/** Parse `?p=<slot>` (1..PUZZLES_PER_DAY): which of the day's puzzles to open. Null when absent or invalid. */
+export function parseRequestedSlot(search: string): number | null {
+  const raw = new URLSearchParams(search).get("p");
+  if (raw === null || !/^[1-9]$/.test(raw)) return null;
+  const slot = Number(raw);
+  return slot <= PUZZLES_PER_DAY ? slot : null;
 }

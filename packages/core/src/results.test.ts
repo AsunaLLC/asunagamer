@@ -1,8 +1,9 @@
 import { describe, expect, it } from "vitest";
 import {
-  buildShareText,
+  buildDayShareText,
   computeStats,
   formatResultScore,
+  makePuzzleId,
   MemoryStore,
   normalizedScore,
   type PuzzleResult,
@@ -38,6 +39,26 @@ describe("ResultStore", () => {
     expect(store.all()).toHaveLength(1);
   });
 
+  it("keeps a returning game's puzzles apart", () => {
+    const store = new ResultStore(new MemoryStore());
+    const later = makePuzzleId("common-thread", "2027-01-02T03:04:05Z", false);
+    expect(later).toBe("common-thread@2027-01-02T03:04:05Z");
+    expect(makePuzzleId("common-thread", "2026-12-16T00:01:00Z", true)).toBe("common-thread");
+    store.record(result(1, "won", 3));
+    store.record(result(9, "lost", 6, { slot: 2, puzzleId: later }));
+    expect(store.get("common-thread")?.outcome).toBe("won");
+    expect(store.get(later)?.outcome).toBe("lost");
+    store.saveGameState(later, { guesses: ["slate"] });
+    expect(store.loadGameState("common-thread")).toBeNull();
+    expect(store.all().map((r) => r.puzzleNumber)).toEqual([1, 9]);
+  });
+
+  it("ignores results whose puzzle id names another game", () => {
+    const kv = new MemoryStore();
+    kv.setItem("dg:v3:results", JSON.stringify({ x: result(1, "won", 3, { puzzleId: "time-warp@2027-01-02T03:04:05Z" }) }));
+    expect(new ResultStore(kv).all()).toEqual([]);
+  });
+
   it("round-trips game state", () => {
     const store = new ResultStore(new MemoryStore());
     expect(store.loadGameState("common-thread")).toBeNull();
@@ -66,7 +87,7 @@ describe("ResultStore", () => {
     expect(store.status("common-thread")).toBe("lost");
   });
 
-  it("remaps by game without losing legacy results or reassigning unowned boards", () => {
+  it("places results on today's queue without losing legacy results or reassigning unowned boards", () => {
     const kv = new MemoryStore();
     kv.setItem("dg:v2:results", JSON.stringify({ 1: result(1, "won"), 3: null, 4: { gameId: 7 } }));
     kv.setItem("dg:v2:state:1", JSON.stringify({ guesses: ["fire"] }));
@@ -74,7 +95,11 @@ describe("ResultStore", () => {
     kv.setItem("dg:v2:state:2", JSON.stringify({ picks: [1] }));
     kv.setItem("dg:v2:state:3", JSON.stringify({ unknown: true }));
     const store = new ResultStore(kv);
-    expect(store.forgetStale(new Map([[1, "price-check"], [3, "common-thread"]]))).toEqual([result(3, "won")]);
+    const schedule = [
+      { puzzleNumber: 1, slot: 1, puzzleId: "price-check" },
+      { puzzleNumber: 3, slot: 2, puzzleId: "common-thread" },
+    ];
+    expect(store.forgetStale(schedule)).toEqual([result(3, "won", 4, { slot: 2 })]);
     expect(store.loadGameState("common-thread")).toEqual({ guesses: ["fire"] });
     expect(store.loadGameState("price-check")).toEqual({ picks: [1] });
     expect(store.status("time-warp")).toBe("unplayed");
@@ -152,6 +177,11 @@ describe("scoreTier", () => {
   });
 });
 
+/** All three puzzles of day `n`, with the given outcomes. */
+function fullDay(n: number, outcomes: ("won" | "lost")[] = ["won", "won", "won"]): PuzzleResult[] {
+  return outcomes.map((o, i) => result(n, o, 4, { slot: i + 1 }));
+}
+
 describe("computeStats", () => {
   it("is empty with no results", () => {
     expect(computeStats([], 10)).toEqual({
@@ -160,6 +190,7 @@ describe("computeStats", () => {
       winRate: 0,
       currentStreak: 0,
       maxStreak: 0,
+      daysCompleted: 0,
       distribution: {},
       purrfects: 0,
       averageScore: 0,
@@ -167,21 +198,35 @@ describe("computeStats", () => {
     });
   });
 
-  it("counts the current streak through yesterday when today is unplayed", () => {
-    const stats = computeStats([result(7, "won"), result(8, "won"), result(9, "won")], 10);
+  it("counts the current streak through yesterday when today is unfinished", () => {
+    const stats = computeStats([...fullDay(7), ...fullDay(8), ...fullDay(9), result(10, "won")], 10);
     expect(stats.currentStreak).toBe(3);
     expect(stats.maxStreak).toBe(3);
+    expect(stats.daysCompleted).toBe(3);
   });
 
-  it("breaks streaks on losses and gaps", () => {
+  it("counts a day once all three puzzles are finished, won or lost", () => {
+    const stats = computeStats([...fullDay(9, ["lost", "lost", "won"]), ...fullDay(10, ["lost", "lost", "lost"])], 10);
+    expect(stats.currentStreak).toBe(2);
+  });
+
+  it("breaks streaks on unfinished days and gaps", () => {
     const stats = computeStats(
-      [result(1, "won"), result(2, "won"), result(3, "won"), result(4, "lost"), result(6, "won"), result(7, "won")],
+      [
+        ...fullDay(1),
+        ...fullDay(2),
+        ...fullDay(3),
+        result(4, "won"),
+        result(4, "won", 4, { slot: 2 }),
+        ...fullDay(6),
+        ...fullDay(7, ["won", "lost", "won"]),
+      ],
       7,
     );
     expect(stats.currentStreak).toBe(2);
     expect(stats.maxStreak).toBe(3);
-    expect(stats.played).toBe(6);
-    expect(stats.winRate).toBe(83);
+    expect(stats.played).toBe(17);
+    expect(stats.winRate).toBe(94);
   });
 
   it("builds both legacy try distribution and cross-game score tiers", () => {
@@ -202,26 +247,27 @@ describe("computeStats", () => {
   });
 });
 
-describe("buildShareText", () => {
-  it("formats legacy wins and losses with the fallback score", () => {
-    const won = { ...result(12, "won", 4), shareBody: "🟦🟨⬛" };
-    expect(buildShareText({ siteName: "Daily", title: "Word Hunt", result: won, url: "https://x" })).toBe(
-      "Daily #12 · Word Hunt · 4/6\n\n🟦🟨⬛\n\nhttps://x",
-    );
-    expect(buildShareText({ siteName: "Daily", title: "Word Hunt", result: result(12, "lost", 6) })).toBe(
-      "Daily #12 · Word Hunt · X/6",
-    );
-  });
-
-  it("uses scoreLabel instead of tries/maxTries when provided", () => {
-    const res = result(4, "won", 1, {
-      maxTries: 1,
-      scoreLabel: "91.4% accuracy",
-      score: 91,
-      shareBody: "🐾🧾 🟪🟪🟪🟧🟪",
-    });
-    expect(buildShareText({ siteName: "Purrhaps", title: "Price Check", result: res, url: "https://purrhaps.test/" })).toBe(
-      "Purrhaps #4 · Price Check · 91.4% accuracy\n\n🐾🧾 🟪🟪🟪🟧🟪\n\nhttps://purrhaps.test/",
+describe("buildDayShareText", () => {
+  it("combines the day's three puzzles into one card", () => {
+    const entries = [
+      { title: "Time Warp", result: result(4, "won", 1, { slot: 1, scoreLabel: "22/28 pairs", shareBody: "🟪🟧" }) },
+      { title: "Price Check", result: result(4, "lost", 5, { slot: 2, maxTries: 5 }) },
+      { title: "One Under", result: result(4, "won", 2, { slot: 3, shareBody: "🐾🐾⛳" }) },
+    ];
+    expect(buildDayShareText({ siteName: "Purrhaps", puzzleNumber: 4, entries, url: "https://purrhaps.test/" })).toBe(
+      [
+        "Purrhaps #4 · 2/3 beaten",
+        "",
+        "1. Time Warp · 22/28 pairs",
+        "🟪🟧",
+        "",
+        "2. Price Check · X/5",
+        "",
+        "3. One Under · 2/6",
+        "🐾🐾⛳",
+        "",
+        "https://purrhaps.test/",
+      ].join("\n"),
     );
   });
 });

@@ -67,9 +67,13 @@ const BOOT = `function (c) {
     res.then(function (r) {
       if (!r.ok) return;
       return r.clone().json().then(function (m) {
-        var g = m && m.game;
-        if (!g || !/^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(g.id) || !/^[0-9A-Za-z.+-]+$/.test(g.version)) return;
-        fetch(c.game.replace("{id}", g.id).replace("{version}", g.version), { mode: "no-cors", priority: "high" });
+        var ps = (m && Array.isArray(m.puzzles)) ? m.puzzles : [];
+        var want = Number(new URLSearchParams(location.search).get("p")) || 1;
+        for (var i = 0; i < ps.length; i++) {
+          var g = ps[i] && ps[i].game;
+          if (!g || !/^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(g.id) || !/^[0-9A-Za-z.+-]+$/.test(g.version)) continue;
+          fetch(c.game.replace("{id}", g.id).replace("{version}", g.version), { mode: "no-cors", priority: ps[i].slot === want ? "high" : "low" });
+        }
       });
     }).catch(function () {});
   } catch (e) {}

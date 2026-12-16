@@ -1,7 +1,44 @@
 import { describe, expect, it } from "vitest";
+import { contentKeys, layoutOf, parsePuzzle, qualityProblems } from "./content";
 import {
-  COURSE, MAX_STROKES, PAR, perfect, putt, result, type Round, score, scoreLabel, scorecard, shareBody, tee, toPar,
+  type Ball, MAX_STROKES, PAR, perfect, putt as puttOn, result, type Round, score, scoreLabel, scorecard as scorecardOn,
+  shareBody, tee as teeOn, toPar,
 } from "./logic";
+import type { Shot } from "@purrhaps/play/motion";
+
+const PUZZLE = parsePuzzle({
+  tee: { x: 150, y: 424 },
+  cup: { x: 150, y: 56 },
+  yarn: [
+    { x: 150, y: 240, radius: 48 },
+    { x: 70, y: 139, radius: 30 },
+    { x: 230, y: 341, radius: 30 },
+  ],
+});
+const COURSE = layoutOf(PUZZLE);
+const tee = () => teeOn(COURSE);
+const putt = (ball: Ball, shot: Shot, capture?: (b: Ball) => void) => puttOn(ball, shot, capture, COURSE);
+const scorecard = (ball: Ball) => scorecardOn(ball, COURSE);
+
+describe("the payload", () => {
+  it("rejects holes off the green, too short, or with yarn on the cup", () => {
+    expect(() => parsePuzzle({ ...PUZZLE, cup: { x: 150, y: 2 } })).toThrow(/inside/);
+    expect(() => parsePuzzle({ ...PUZZLE, cup: { x: 150, y: 300 } })).toThrow(/250px/);
+    expect(() => parsePuzzle({ ...PUZZLE, yarn: [{ x: 150, y: 80, radius: 30 }] })).toThrow(/sits on the cup/);
+    expect(() => parsePuzzle({ ...PUZZLE, yarn: [] })).toThrow(/1–5/);
+    expect(() => parsePuzzle({ seed: 5 })).toThrow();
+  });
+
+  it("passes the quality gate, and flags an open green", () => {
+    expect(qualityProblems(PUZZLE)).toEqual([]);
+    const open = parsePuzzle({ ...PUZZLE, yarn: [{ x: 40, y: 240, radius: 20 }] });
+    expect(qualityProblems(open).join()).toMatch(/straight putt/);
+  });
+
+  it("keys content by tee, cup and yarn", () => {
+    expect(contentKeys(PUZZLE)).toEqual({ answer: "tee 150,424 cup 150,56", options: ["150,240 r48", "70,139 r30", "230,341 r30"] });
+  });
+});
 
 const toward = (from: { x: number; y: number }, to: { x: number; y: number }) => Math.atan2(to.y - from.y, to.x - from.x);
 const round = (strokes: number, sunk = true): Round => ({ strokes, sunk });
@@ -92,12 +129,12 @@ describe("scoring", () => {
 describe("the intro's practice hole", () => {
   it("bounces the straight putt off the yarn, then banks in for one under", async () => {
     const { BANK, BLOCKED, PRACTICE } = await import("./demo");
-    const ball = tee(PRACTICE);
-    putt(ball, BLOCKED, undefined, PRACTICE);
+    const ball = teeOn(PRACTICE);
+    puttOn(ball, BLOCKED, undefined, PRACTICE);
     expect(ball.sunk).toBe(false);
     expect(ball.x).toBeLessThan(PRACTICE.tee.x + 60);
-    putt(ball, BANK, undefined, PRACTICE);
+    puttOn(ball, BANK, undefined, PRACTICE);
     expect(ball.sunk).toBe(true);
-    expect(scorecard(ball, PRACTICE).label).toBe("2 strokes · one under par");
+    expect(scorecardOn(ball, PRACTICE).label).toBe("2 strokes · one under par");
   });
 });

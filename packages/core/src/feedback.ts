@@ -9,7 +9,8 @@
  * prefills a form field from the query parameter named after its `id`, and
  * renders the submitted issue body as `### <label>` sections.
  */
-import type { KeyValueStore, Outcome } from "./results";
+import { PUZZLES_PER_DAY } from "./queue";
+import { type KeyValueStore, type Outcome, puzzleKey, slotOf } from "./results";
 
 export type FeedbackProblem =
   | "not-fun"
@@ -84,6 +85,8 @@ export interface FeedbackAnswers {
 /** Feedback for one finished puzzle, as kept on the device. */
 export interface SavedFeedback extends FeedbackAnswers {
   puzzleNumber: number;
+  /** Which of the day's puzzles (1..3); absent means 1. */
+  slot?: number;
   gameId: string;
   gameVersion: string;
   updatedAt: string;
@@ -178,11 +181,13 @@ const isVerdict = (v: unknown): v is Verdict => VERDICTS.includes(v as Verdict);
 /** Validate stored JSON into SavedFeedback, dropping unknown or malformed answers. */
 export function parseSavedFeedback(json: unknown): SavedFeedback | null {
   if (!isRecord(json)) return null;
-  const { puzzleNumber, gameId, gameVersion, updatedAt, sentAt, problems, verdict, note } = json;
+  const { puzzleNumber, slot, gameId, gameVersion, updatedAt, sentAt, problems, verdict, note } = json;
   if (!Number.isInteger(puzzleNumber) || (puzzleNumber as number) < 1) return null;
+  if (slot !== undefined && !(Number.isInteger(slot) && (slot as number) >= 1 && (slot as number) <= PUZZLES_PER_DAY)) return null;
   if (typeof gameId !== "string" || typeof gameVersion !== "string" || typeof updatedAt !== "string") return null;
   return {
     puzzleNumber: puzzleNumber as number,
+    ...(slot !== undefined && slot !== 1 ? { slot: slot as number } : {}),
     gameId,
     gameVersion,
     updatedAt,
@@ -193,7 +198,7 @@ export function parseSavedFeedback(json: unknown): SavedFeedback | null {
   };
 }
 
-/** Playtest feedback kept on the device, one entry per puzzle number. */
+/** Playtest feedback kept on the device, one entry per puzzle (number and slot, keyed like results). */
 export class FeedbackStore {
   constructor(
     private readonly store: KeyValueStore,
@@ -211,16 +216,16 @@ export class FeedbackStore {
     }
   }
 
-  get(puzzleNumber: number): SavedFeedback | null {
-    const entry = parseSavedFeedback(this.readMap()[puzzleNumber]);
-    return entry && entry.puzzleNumber === puzzleNumber ? entry : null;
+  get(puzzleNumber: number, slot = 1): SavedFeedback | null {
+    const entry = parseSavedFeedback(this.readMap()[puzzleKey(puzzleNumber, slot)]);
+    return entry && entry.puzzleNumber === puzzleNumber && slotOf(entry) === slot ? entry : null;
   }
 
   save(feedback: SavedFeedback): SavedFeedback {
     const clean = parseSavedFeedback(feedback);
     if (!clean) throw new Error("Invalid feedback");
     const map = this.readMap();
-    map[clean.puzzleNumber] = clean;
+    map[puzzleKey(clean.puzzleNumber, slotOf(clean))] = clean;
     this.store.setItem(this.key, JSON.stringify(map));
     return clean;
   }

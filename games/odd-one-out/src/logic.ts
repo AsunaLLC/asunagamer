@@ -1,51 +1,20 @@
-import { seededShuffle } from "@purrhaps/play/shuffle";
 import { PAW, SHARE_EMOJI } from "@purrhaps/theme";
 
-/**
- * Six fixed rounds. In each, every item in `trio` shares the connection and
- * `odd` is the only item that doesn't.
- */
-const groups = [
-  { trio: ["Lynx", "Ocelot", "Serval"], odd: "Fennec", connection: "Wild cats", why: "The other three are wild cats. A fennec is a fox." },
-  { trio: ["June", "April", "September"], odd: "August", connection: "Months with 30 days", why: "The other months have 30 days. August has 31." },
-  { trio: ["Oslo", "Stockholm", "Copenhagen"], odd: "Bergen", connection: "Scandinavian capitals", why: "The other three are the capitals of Norway, Sweden and Denmark. Bergen is a Norwegian port." },
-  { trio: ["Au", "Ag", "Cu"], odd: "Fe", connection: "Group 11 elements", why: "Gold, silver and copper are in group 11 of the periodic table. Iron is in group 8." },
-  { trio: ["Civic", "Level", "Radar"], odd: "Rotorcraft", connection: "Palindromes", why: "The other words read the same backwards." },
-  { trio: ["Ceres", "Pluto", "Eris"], odd: "Triton", connection: "Dwarf planets", why: "The other three are dwarf planets. Triton is a moon of Neptune." },
-] as const;
+export { ROUNDS as count } from "./content";
+import { type Puzzle, ROUNDS as count, type Round } from "./content";
+export type { Puzzle, Round };
 
-/** Choices that earlier versions offered. Saved picks of them still load, and count as misses. */
-const retired: Readonly<Record<number, readonly string[]>> = { 2: ["Helsinki"] };
-
-export const count = groups.length;
 /** Points needed to win. */
 export const WIN_AT = 4;
 /** Share marks: a paw for each misfit caught. */
 export const MARKS = { caught: PAW, missed: SHARE_EMOJI.miss } as const;
 
-export interface Round {
-  choices: string[];
-  odd: string;
-  connection: string;
-  why: string;
-}
-
-export function rounds(seed: number): Round[] {
-  return groups.map(({ trio, odd, connection, why }, i) => ({
-    odd, connection, why, choices: seededShuffle([...trio, odd], seed + i),
-  }));
-}
-
-export function marks(seed: number, picks: readonly string[]) {
-  const games = rounds(seed);
-  if (picks.length > count || picks.some((pick, i) => !isChoice(games[i]!, i, pick))) {
+export function marks(puzzle: Puzzle, picks: readonly string[]) {
+  const rounds = puzzle.rounds;
+  if (picks.length > count || picks.some((pick, i) => typeof pick !== "string" || !rounds[i]!.choices.includes(pick))) {
     throw new Error("Invalid saved picks.");
   }
-  return picks.map((pick, i) => pick === games[i]!.odd);
-}
-
-function isChoice(round: Round, i: number, pick: unknown) {
-  return typeof pick === "string" && (round.choices.includes(pick) || (retired[i]?.includes(pick) ?? false));
+  return picks.map((pick, i) => pick === rounds[i]!.odd);
 }
 
 export interface State {
@@ -54,14 +23,14 @@ export interface State {
   revealed: boolean;
 }
 
-export function restoreState(seed: number, saved: unknown): State {
+export function restoreState(puzzle: Puzzle, saved: unknown): State {
   if (saved === null || saved === undefined) return { picks: [], revealed: false };
   const { picks, revealed } = saved as Partial<State>;
   if (!Array.isArray(picks) || typeof revealed !== "boolean"
     || (revealed && !picks.length) || (!revealed && picks.length >= count)) {
     throw new Error("Invalid saved round.");
   }
-  marks(seed, picks);
+  marks(puzzle, picks);
   return { picks: [...picks], revealed };
 }
 
@@ -78,9 +47,9 @@ export interface Summary {
   shareBody: string;
 }
 
-export function summarize(seed: number, picks: readonly string[]): Summary {
+export function summarize(puzzle: Puzzle, picks: readonly string[]): Summary {
   if (picks.length !== count) throw new Error("The game is not finished.");
-  const results = marks(seed, picks);
+  const results = marks(puzzle, picks);
   const points = results.filter(Boolean).length;
   return {
     points,
@@ -99,7 +68,7 @@ export interface ReviewRow extends Round {
 }
 
 /** Every played round with the player's pick, for the results review. */
-export function review(seed: number, picks: readonly string[]): ReviewRow[] {
-  const results = marks(seed, picks);
-  return rounds(seed).slice(0, picks.length).map((round, i) => ({ ...round, pick: picks[i]!, caught: results[i]! }));
+export function review(puzzle: Puzzle, picks: readonly string[]): ReviewRow[] {
+  const results = marks(puzzle, picks);
+  return puzzle.rounds.slice(0, picks.length).map((round, i) => ({ ...round, pick: picks[i]!, caught: results[i]! }));
 }

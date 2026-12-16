@@ -8,10 +8,12 @@ midnight Pacific time.
 
 It is built as a **platform**: the site is a host shell, and each day's game
 is a separate sandboxed bundle that talks to the host through a small SDK.
-**Every day is a brand-new game** (eventually AI-generated): a game is played on
-exactly one day and never comes back. Games join a queue in `content/daily/`
-and are assigned days automatically, in order, from #1. Days past the end of
-the queue show "not ready yet".
+**Every day is three puzzles** written by Mewtex (for now with the
+`mewtex-daily` skill, run by hand), played in order. A game can come back on a
+later day, but never with an answer or content it has used before. Days join a
+queue in `content/daily/` and are numbered automatically, in order, from #1.
+Days past the end of the queue show "not ready yet". Finish all three to keep
+your streak; the day shares as one combined card.
 
 ## Quick start
 
@@ -36,9 +38,10 @@ node scripts/serve-static.mjs apps/web/out --port 3000 --base /asunagamer
 # http://localhost:3000/asunagamer/
 ```
 
-`/` is the landing page with today's game and your streak; `/games/` is the
-game browser listing all published games; the game itself is at `/play/` (or
-`/play/?n=<puzzleNumber>` when launched from the game browser).
+`/` is the landing page with today's three puzzles and your streak; `/games/`
+lists all published days; a puzzle is played at `/play/?p=<1|2|3>` (plus
+`n=<puzzleNumber>` when launched from the browser of days). Without `p`, the
+play page opens the next unfinished puzzle.
 
 **Temporary testing aid:** the landing page's **Next day →** button makes the whole
 site act as if it were the next day (a yellow banner shows while it's active,
@@ -59,24 +62,28 @@ including days already played. Lock published days before a real launch (see
 A guest name, avatar and color are created in this browser on first visit.
 Select **Profile** to change your name or color. Existing Seattle-day scores and
 unfinished boards stay in the same `ResultStore`; no sign-in or server is involved.
-**Stats & history** includes every finished game, with totals, tiers, and each
-game's score. The game browser shows unfinished boards and best results. Each
-game can be finished once, so its first result is also its best. Daily streaks
-and yesterday's read-only comparison use only the current queue through today.
+**Stats & history** includes every finished puzzle, with totals, tiers, and each
+puzzle's score. The browser of days shows each day's progress. Each puzzle can be
+finished once, so its first result is also its best. Daily streaks (a day counts
+once all three puzzles are finished) and yesterday's read-only comparison use
+only the current queue through today.
 
 **Profile → Save or restore progress** downloads a JSON file with your saved
 profile and all completed results. Treat it as private.
-Restoring adds only missing scores, skips games in progress and keeps the current
+Restoring adds only missing scores, skips puzzles in progress and keeps the current
 profile unless you explicitly replace it. Boards are not transferred: a restored
 score is viewable but does not let you play again. Clearing browser data removes
 local progress; if storage is blocked, changes only last until reload.
 
 **Storage schema and swap point:** `apps/web/src/lib/storage.ts` supplies the
 `KeyValueStore` used by `ResultStore` in `packages/core/src/results.ts`.
-`dg:v3:results` maps game IDs to validated results (including original puzzle
-number and completion time); `dg:v3:state:<gameId>` holds each board as JSON.
-The store reads old `dg:v2:results` and associates a `dg:v2:state:<n>` board
-only with its recorded `dg:v2:game:<n>` owner or matching historical result.
+`dg:v3:results` maps puzzle ids to validated results (including original puzzle
+number, slot and completion time); `dg:v3:state:<puzzleId>` holds each board as
+JSON. A game's first puzzle has its game id as puzzle id; a returning game's
+later puzzles are `<gameId>@<queued time>` (assigned by `scheduleDays`), so
+results never collide and survive queue changes. The store reads old
+`dg:v2:results` and associates a `dg:v2:state:<n>` board only with its recorded
+`dg:v2:game:<n>` owner or matching historical result (each a game's first puzzle).
 New writes use v3 without deleting v2. Unidentified boards stay untouched.
 Profile and social keys remain `dg:v2:profile` and `dg:v2:social:<profileId>`.
 For a database, replace the storage adapter with a synchronized local cache
@@ -84,13 +91,13 @@ behind the same interface; games still exchange state only through the SDK.
 
 ## Local challenges and groups
 
-After finishing today's game, **Share** includes your score and a challenge link.
-Emoji grids are only included in copied or shared results, not displayed in the app.
-Other games in the browser share a result without opening a daily challenge.
-The browser tracks all games, but daily stats only include days through today. Open a
-friend's link on the same puzzle day to save their challenge in this browser.
-The app hides their score and rank until you finish. **Add friend** keeps them
-in your standings; **Head-to-head** compares days with both results on file.
+After finishing all three of today's puzzles, **Share all 3** includes your
+scores and a challenge link carrying them. Emoji grids are only included in
+copied or shared results, not displayed in the app. Earlier days share without
+opening a daily challenge. Open a friend's link on the same puzzle day to save
+their challenge in this browser. The app hides each of their scores until you
+finish that puzzle. **Add friend** keeps them in your standings (one per
+puzzle); **Head-to-head** compares puzzles with both results on file.
 
 Create a group under **Friends & groups** and exchange **Share invite** links.
 Joining adds the inviter to your local group, not a live roster. Send an invite
@@ -98,7 +105,7 @@ back to be added on their device. Swap challenge links each day to update scores
 Wins rank by fewest tries, losses tie and missing scores have no rank.
 
 Links contain your display name, color and random profile ID plus either the
-group ID and name or the puzzle and score. Anyone with the link can read it;
+group ID and name or the day's puzzles and scores. Anyone with the link can read it;
 scores are not verified. No service syncs results or contacts. Friends and
 groups are specific to a profile in this browser and not included in backups.
 
@@ -121,8 +128,9 @@ packages/sdk        Host↔game postMessage protocol: game side + host side.
 packages/theme      Purrhaps brand kit: design tokens, font, mascot, voice (host + games).
 packages/game-kit   Game-side DOM helpers: how-to-play intro + demo player, lives, kit.css.
 games/*            One bundle per game (Vite → one self-contained index.html).
-content/daily/      The puzzle queue: one <game-id>.json per game; days are assigned in order.
-scripts/            assemble-cdn.ts (publishes games + daily manifests),
+content/daily/      The puzzle queue: one <queued>.json per day of three puzzles; numbered in order.
+scripts/            assemble-cdn.ts (validates content, publishes games + daily manifests),
+                    mewtex.ts (status/check for the mewtex-daily skill),
                     serve-static.mjs (local GitHub Pages-like server).
 apps/web/perf/      measure-load.ts (`pnpm measure`: how fast games open on a throttled phone).
 ```
@@ -130,22 +138,23 @@ apps/web/perf/      measure-load.ts (`pnpm measure`: how fast games open on a th
 A day works like this:
 
 1. The host computes the **puzzle number** from the current date in Seattle (`America/Los_Angeles`; #1 = 2026-12-16).
-2. It fetches `cdn/daily/{n}/manifest.json`, which names a game bundle and carries the puzzle payload.
-3. It loads `cdn/games/{id}/{version}/index.html` in an iframe with `sandbox="allow-scripts"` (an opaque origin, so the game cannot touch the host's storage or DOM).
+2. It fetches `cdn/daily/{n}/manifest.json`, which lists the day's three puzzles: each names a game bundle and carries its puzzle payload.
+3. For the puzzle being played (the next unfinished one, unless `?p=` picks a finished one), it loads `cdn/games/{id}/{version}/index.html` in an iframe with `sandbox="allow-scripts"` (an opaque origin, so the game cannot touch the host's storage or DOM).
 4. The game says `ready`; the host answers with `init` (the puzzle, any saved state, and the brand font, so bundles don't each carry a copy).
-5. The game reports state, guesses and its final result through the SDK. The host validates them, stores them in localStorage, and shows the result and share button.
+5. The game reports state, guesses and its final result through the SDK. The host validates them, stores them in localStorage per puzzle, unlocks the next puzzle, and once all three are done offers one combined share card.
 
 Opening a game is kept fast on purpose:
 
 - An inline script in every page's `<head>` (`apps/web/src/lib/boot.ts`) starts
   today's manifest request before the app's JavaScript has downloaded (and, on
-  `/play/`, the game bundle too).
+  `/play/`, the day's game bundles too, the one being opened first).
 - Manifests and the catalog are reused from memory and `sessionStorage` for up
   to 10 minutes (Pages' own `max-age`), then rechecked in the background
   (`apps/web/src/lib/cdn.ts`).
-- The landing page prefetches today's bundle, and `/games/` prefetches each
-  game's manifest and bundle when its card scrolls into view or is touched.
-  Bundle paths are versioned, so the sandboxed frame reuses the cached copy.
+- The landing page prefetches the next puzzle's bundle, and `/games/`
+  prefetches each day's manifest and bundles when its card scrolls into view
+  or is touched. Bundle paths are versioned, so the sandboxed frame reuses the
+  cached copy.
 - Mewtex holds the game's box while it loads, so the page never sits blank or
   jumps.
 
@@ -174,6 +183,13 @@ activity. If the site stops getting new puzzles, re-enable the workflow.
 ## Adding a game
 
 See [docs/creating-a-game.md](docs/creating-a-game.md).
+
+## Writing a day
+
+Run the `mewtex-daily` skill (`/mewtex-daily` in Claude Code). It reads
+`pnpm mewtex status`, picks three eligible games from different mechanic
+families, writes new content for each, and validates the day with
+`pnpm mewtex check`. See [content/README.md](content/README.md) for the format.
 
 ## Playtest feedback
 
