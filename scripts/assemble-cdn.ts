@@ -3,18 +3,19 @@
  *
  *   apps/web/public/cdn/
  *     games/{id}/{version}/index.html     ← games/<pkg>/dist
- *     daily/{n}/manifest.json             ← one per puzzle number
+ *     daily/{n}/manifest.json             ← content/daily/<n>.json + game metadata
  *
  * Next.js copies public/ into the static export, so GitHub Pages serves the
  * shell and the CDN tree from one site. The layout is the same one a real CDN
  * (e.g. Azure Blob behind Front Door) would hold, so moving it later is a
  * config change (NEXT_PUBLIC_CDN_BASE_URL), not a code change.
  *
- * Puzzles #1 (launch day) through latestPublishablePuzzleNumber() are
- * published: today in Seattle plus PUBLISH_AHEAD_DAYS.
+ * Each puzzle day is a brand-new game: a game id may be scheduled on exactly
+ * one day. Days are published through latestPublishablePuzzleNumber(): today
+ * in Seattle plus PUBLISH_AHEAD_DAYS. A day with no content file gets no
+ * manifest, and players see "not ready yet".
  *
- * This file is the placeholder for the future AI content pipeline: today it
- * schedules Word Hunt every day from content/word-hunt/answers.txt.
+ * content/daily/ is the stand-in for the future AI content pipeline.
  *
  * Usage: pnpm assemble [--through <puzzleNumber>]
  */
@@ -30,15 +31,12 @@ import {
   parseManifest,
 } from "../packages/core/src/index";
 
-/**
- * TEMPORARY: 7 days ahead so the landing page's "Next day" simulator has
- * puzzles to show. Set back to 1 when the simulator is removed: future answers
- * are readable by anyone who looks at the published files.
- */
-const PUBLISH_AHEAD_DAYS = 7;
+/** Publish tomorrow too, so a late deploy never leaves midnight without a game. */
+const PUBLISH_AHEAD_DAYS = 1;
 
 const root = join(dirname(fileURLToPath(import.meta.url)), "..");
 const outDir = join(root, "apps/web/public/cdn");
+const contentDir = join(root, "content/daily");
 
 interface GameMeta {
   dir: string;
@@ -48,6 +46,12 @@ interface GameMeta {
   tagline?: string;
   rules: string;
   maxTries: number;
+}
+
+interface DayContent {
+  puzzleNumber: number;
+  game: string;
+  puzzle: unknown;
 }
 
 function readGames(): Map<string, GameMeta> {
@@ -72,34 +76,28 @@ function readGames(): Map<string, GameMeta> {
   return games;
 }
 
-/** Deterministic shuffle (mulberry32 + Fisher–Yates) so the schedule is stable. */
-function seededShuffle<T>(items: T[], seed: number): T[] {
-  let a = seed >>> 0;
-  const rand = () => {
-    a = (a + 0x6d2b79f5) >>> 0;
-    let t = a;
-    t = Math.imul(t ^ (t >>> 15), t | 1);
-    t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
-    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
-  };
-  const out = [...items];
-  for (let i = out.length - 1; i > 0; i--) {
-    const j = Math.floor(rand() * (i + 1));
-    [out[i], out[j]] = [out[j]!, out[i]!];
+function readSchedule(games: Map<string, GameMeta>): DayContent[] {
+  const days: DayContent[] = [];
+  const usedBy = new Map<string, number>();
+  for (const file of readdirSync(contentDir)) {
+    const match = /^([1-9][0-9]*)\.json$/.exec(file);
+    if (!match) throw new Error(`content/daily/${file}: expected <puzzleNumber>.json`);
+    const puzzleNumber = Number(match[1]);
+    const raw = JSON.parse(readFileSync(join(contentDir, file), "utf8"));
+    if (typeof raw.game !== "string" || !games.has(raw.game)) {
+      throw new Error(`content/daily/${file}: unknown game "${raw.game}"`);
+    }
+    if (raw.puzzle === undefined) throw new Error(`content/daily/${file}: missing "puzzle"`);
+    const previous = usedBy.get(raw.game);
+    if (previous !== undefined) {
+      throw new Error(
+        `content/daily/${file}: game "${raw.game}" is already puzzle #${previous}. Every day must be a new game.`,
+      );
+    }
+    usedBy.set(raw.game, puzzleNumber);
+    days.push({ puzzleNumber, game: raw.game, puzzle: raw.puzzle });
   }
-  return out;
-}
-
-function wordHuntSchedule(): (n: number) => { answer: string } {
-  const answers = readFileSync(join(root, "content/word-hunt/answers.txt"), "utf8")
-    .split("\n")
-    .map((l) => l.trim())
-    .filter((l) => l && !l.startsWith("#"));
-  for (const a of answers) {
-    if (!/^[a-z]{5}$/.test(a)) throw new Error(`answers.txt: invalid answer "${a}"`);
-  }
-  const order = seededShuffle(answers, 20261201);
-  return (n) => ({ answer: order[(n - 1) % order.length]! });
+  return days.sort((a, b) => a.puzzleNumber - b.puzzleNumber);
 }
 
 function parseThrough(): number {
@@ -113,10 +111,15 @@ function parseThrough(): number {
 function main() {
   const through = parseThrough();
   const games = readGames();
+  const schedule = readSchedule(games);
 
   rmSync(outDir, { recursive: true, force: true });
 
-  for (const game of games.values()) {
+  const published = schedule.filter((d) => d.puzzleNumber <= through);
+  const publishedGames = new Set(published.map((d) => d.game));
+
+  for (const id of publishedGames) {
+    const game = games.get(id)!;
     const dist = join(game.dir, "dist");
     if (!existsSync(join(dist, "index.html"))) {
       throw new Error(`${game.id}: no build found in ${dist}. Run "pnpm build:games" first.`);
@@ -126,29 +129,29 @@ function main() {
     cpSync(dist, target, { recursive: true });
   }
 
-  const wordHunt = games.get("word-hunt");
-  if (!wordHunt) throw new Error("word-hunt game not found");
-  const puzzleFor = wordHuntSchedule();
-
-  for (let n = 1; n <= through; n++) {
+  for (const day of published) {
+    const game = games.get(day.game)!;
     const manifest: DailyManifest = {
       schemaVersion: 1,
-      puzzleNumber: n,
-      date: dateForPuzzleNumber(n),
-      game: { id: wordHunt.id, version: wordHunt.version },
-      title: wordHunt.title,
-      ...(wordHunt.tagline ? { tagline: wordHunt.tagline } : {}),
-      rules: wordHunt.rules,
-      maxTries: wordHunt.maxTries,
-      puzzle: puzzleFor(n),
+      puzzleNumber: day.puzzleNumber,
+      date: dateForPuzzleNumber(day.puzzleNumber),
+      game: { id: game.id, version: game.version },
+      title: game.title,
+      ...(game.tagline ? { tagline: game.tagline } : {}),
+      rules: game.rules,
+      maxTries: game.maxTries,
+      puzzle: day.puzzle,
     };
     parseManifest(manifest); // never publish something the host would reject
-    const file = join(outDir, manifestPath(n));
+    const file = join(outDir, manifestPath(day.puzzleNumber));
     mkdirSync(dirname(file), { recursive: true });
     writeFileSync(file, JSON.stringify(manifest, null, 2) + "\n");
   }
 
-  console.log(`Assembled ${games.size} game(s) and puzzles #1–#${through} into ${outDir}`);
+  const days = published.map((d) => `#${d.puzzleNumber} ${d.game}`).join(", ") || "none";
+  console.log(`Published through #${through}: ${days}`);
+  const waiting = schedule.filter((d) => d.puzzleNumber > through).length;
+  if (waiting) console.log(`${waiting} scheduled day(s) not yet published.`);
 }
 
 main();

@@ -4,7 +4,7 @@ import { computeStats, type DailyManifest, type PuzzleResult } from "@dg/core";
 import type { CompleteResult } from "@dg/sdk";
 import Link from "next/link";
 import { useCallback, useEffect, useRef, useState } from "react";
-import { fetchManifest, gameUrl } from "@/lib/cdn";
+import { fetchManifest, gameUrl, PuzzleNotFoundError } from "@/lib/cdn";
 import { SITE_NAME } from "@/lib/config";
 import { currentPuzzleNumber } from "@/lib/day";
 import { formatLocalUnlockTime } from "@/lib/format";
@@ -18,6 +18,7 @@ import { StatsPanel } from "./StatsPanel";
 
 type Load =
   | { status: "loading" }
+  | { status: "not-ready" }
   | { status: "error"; message: string }
   | { status: "ready"; manifest: DailyManifest; savedState: unknown };
 
@@ -47,7 +48,8 @@ export function DailyGame() {
         if (!cancelled) setLoad({ status: "ready", manifest, savedState: store.loadGameState(n) });
       })
       .catch((err: Error) => {
-        if (!cancelled) setLoad({ status: "error", message: err.message });
+        if (cancelled) return;
+        setLoad(err instanceof PuzzleNotFoundError ? { status: "not-ready" } : { status: "error", message: err.message });
       });
     return () => {
       cancelled = true;
@@ -116,6 +118,12 @@ export function DailyGame() {
 
       <section className="stage">
         {load.status === "loading" && <p className="notice">Loading today&apos;s puzzle…</p>}
+        {load.status === "not-ready" && (
+          <div className="notice">
+            <p>Today&apos;s game isn&apos;t ready yet.</p>
+            <Link href="/">Back to the main page</Link>
+          </div>
+        )}
         {load.status === "error" && <p className="notice error">{load.message}</p>}
         {load.status === "ready" && (
           <GameFrame
