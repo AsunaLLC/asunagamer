@@ -40,7 +40,7 @@ test("Scratch Off scratches a sticker, resumes, forgives the guess and reviews t
   await game.getByRole("textbox", { name: /Your guess/ }).fill("duck billed platypus");
   await game.getByRole("textbox", { name: /Your guess/ }).press("Enter");
   const dialog = page.getByRole("dialog");
-  await expect(dialog).toContainText("Pounced in 3/5 · 1 scratch");
+  await expect(dialog).toContainText("Solved in 3/5");
   expect(await sharedBody(page)).toContain("Pounces ⬛🟪");
   await expect(dialog).not.toContainText(/platypus|australia/i);
   await dialog.getByLabel("Close").tap();
@@ -51,7 +51,7 @@ test("Scratch Off scratches a sticker, resumes, forgives the guess and reviews t
   await expect(game.locator(".credit")).toContainText("CC BY-SA 4.0");
 
   await page.reload();
-  await expect(dialog).toContainText("Pounced in 3/5 · 1 scratch");
+  await expect(dialog).toContainText("Solved in 3/5");
   await expect(game.locator(".review-title")).toHaveText("Platypus");
   expect(errors).toEqual([]);
 });

@@ -111,18 +111,18 @@ describe("play", () => {
   it("reports a spoiler-free result", () => {
     const board = new Board(bitsPuzzle(5));
     const perfect = resultOf(board, { asked: ["b0", "b1", "b2", "b3"] }, MAX);
-    expect(perfect).toMatchObject({ outcome: "won", tries: 4, score: 100, perfect: true, scoreLabel: "Cornered in 4 scans · Purrfect!" });
+    expect(perfect).toMatchObject({ outcome: "won", tries: 4, score: 100, perfect: true, scoreLabel: "4 scans · par 4" });
     expect(perfect.shareBody).toBe("🟪🟪🟪🟪\n🐾 16 → 8 → 4 → 2 → 1 🐭");
 
     const slow = resultOf(board, { asked: ["small", "b3", "b2", "b1", "b0"] }, MAX);
-    expect(slow).toMatchObject({ outcome: "won", tries: 5, score: 85, perfect: false, scoreLabel: "Cornered in 5 scans · par 4" });
+    expect(slow).toMatchObject({ outcome: "won", tries: 5, score: 85, perfect: false, scoreLabel: "5 scans · par 4" });
     expect(slow.shareBody).toBe("⬛🟪🟪🟪🟪\n🐾 16 → 13 → 5 → 4 → 2 → 1 🐭");
     for (const text of [...board.puzzle.cards.map((c) => c.name), ...board.puzzle.questions.flatMap((q) => [q.text, q.label])]) {
       expect(slow.shareBody).not.toContain(text);
     }
 
     const lost = resultOf(board, { asked: ["zero", "b1", "b2", "b3"] }, MAX);
-    expect(lost).toMatchObject({ outcome: "lost", tries: 4, score: 0, perfect: false, scoreLabel: "It slipped away · par 4" });
+    expect(lost).toMatchObject({ outcome: "lost", tries: 4, score: 0, perfect: false, scoreLabel: "Out of paws" });
     // Once 4 and 5 can no longer be told apart, every scan is costly.
     expect(lost.shareBody).toBe("⬛⬛⬛⬛\n🐾 16 → 15 → 7 → 4 → 2 💨");
     for (const text of [...board.puzzle.cards.map((c) => c.name), ...board.puzzle.questions.flatMap((q) => [q.text, q.label])]) {

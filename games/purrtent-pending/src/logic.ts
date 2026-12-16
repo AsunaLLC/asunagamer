@@ -1,4 +1,5 @@
 /** Pure rules for Purrtent Pending. No DOM here, so it is easy to test. */
+import { OUT_OF_PAWS, triesLabel } from "@purrhaps/play/labels";
 import { PAW } from "@purrhaps/theme";
 import { type DrawingId, isDrawingId } from "./ids";
 
@@ -195,9 +196,7 @@ export function resultOf(state: State, puzzle: Puzzle, maxTries: number): Result
     tries,
     score: scoreOf(status, tries, maxTries, best),
     perfect: won && tries === 1,
-    scoreLabel: won
-      ? `${tries}/${maxTries} filings · ${tries === 1 ? "Purrfect claim" : "Claim approved"}`
-      : `Claim rejected · best ${best}/${DRAWING_COUNT} matched`,
+    scoreLabel: won ? triesLabel(tries, maxTries) : OUT_OF_PAWS,
     shareBody: shareBody(state, puzzle, maxTries),
   };
 }

@@ -1,4 +1,5 @@
 /** Pure rules for Scratch Off. No DOM here, so it is easy to test. */
+import { OUT_OF_PAWS, triesLabel } from "@purrhaps/play/labels";
 import type { CompleteResult } from "@purrhaps/sdk";
 import { PAW, SHARE_EMOJI } from "@purrhaps/theme";
 
@@ -223,12 +224,9 @@ export interface Score {
 export function scoreOf(state: State, board: Board, maxTries: number): Score {
   const status = statusOf(state, board, maxTries);
   const used = state.actions.length;
-  if (status !== "won") return { score: 0, perfect: false, scoreLabel: `Out of paws · X/${maxTries}` };
+  if (status !== "won") return { score: 0, perfect: false, scoreLabel: OUT_OF_PAWS };
   const score = maxTries <= 1 ? 100 : Math.round(40 + (60 * (maxTries - used)) / (maxTries - 1));
-  const scratches = scratchedBlanks(state).length;
-  const detail =
-    scratches === 0 ? (used === 1 ? "no scratches!" : "no scratches") : `${scratches} ${scratches === 1 ? "scratch" : "scratches"}`;
-  return { score, perfect: used === 1, scoreLabel: `Pounced in ${used}/${maxTries} · ${detail}` };
+  return { score, perfect: used === 1, scoreLabel: triesLabel(used, maxTries) };
 }
 
 /**

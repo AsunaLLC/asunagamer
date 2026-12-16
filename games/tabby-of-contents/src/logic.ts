@@ -1,4 +1,5 @@
 /** Pure rules for Tabby of Contents. No DOM here, so it is easy to test. */
+import { OUT_OF_PAWS, triesLabel } from "@purrhaps/play/labels";
 import type { CompleteResult } from "@purrhaps/sdk";
 import { PAW, SHARE_EMOJI } from "@purrhaps/theme";
 
@@ -211,11 +212,11 @@ export function scoreOf(state: State, maxTries: number): Score {
     return {
       score: Math.round((best / ARTICLE_COUNT) * 30),
       perfect: false,
-      scoreLabel: `Best ${best}/${ARTICLE_COUNT} right · out of paws`,
+      scoreLabel: OUT_OF_PAWS,
     };
   }
   const score = maxTries <= 1 ? 100 : Math.round(40 + (60 * (maxTries - used)) / (maxTries - 1));
-  return { score, perfect: used === 1, scoreLabel: used === 1 ? "Shelved on the first pounce" : `Shelved in ${used}/${maxTries} pounces` };
+  return { score, perfect: used === 1, scoreLabel: triesLabel(used, maxTries) };
 }
 
 /**

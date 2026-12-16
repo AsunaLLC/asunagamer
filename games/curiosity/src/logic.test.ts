@@ -99,23 +99,23 @@ describe("resultOf", () => {
       tries: 1,
       score: 100,
       perfect: true,
-      scoreLabel: "Pounced blind · Purrfect!",
+      scoreLabel: "Solved in 1/6",
     });
     expect(resultOf(run(peek(1), pounce("marie curie")), PUZZLE, MAX)).toMatchObject({
       tries: 2,
       score: 100,
       perfect: true,
-      scoreLabel: "Pounced after 1 peek · Purrfect!",
+      scoreLabel: "Solved in 2/6",
     });
   });
 
   it("steps down for every peek and miss past the first", () => {
     const two = resultOf(run(peek(0), peek(1), pounce("Marie Curie")), PUZZLE, MAX);
-    expect(two).toMatchObject({ score: 85, perfect: false, scoreLabel: "Pounced after 2 peeks" });
+    expect(two).toMatchObject({ score: 85, perfect: false, scoreLabel: "Solved in 3/6" });
     const miss = resultOf(run(pounce("Lise Meitner"), pounce("Marie Curie")), PUZZLE, MAX);
-    expect(miss).toMatchObject({ tries: 2, score: 100, perfect: true, scoreLabel: "Pounced blind, 1 miss · Purrfect!" });
+    expect(miss).toMatchObject({ tries: 2, score: 100, perfect: true, scoreLabel: "Solved in 2/6" });
     const slow = resultOf(run(peek(0), peek(1), pounce("A"), pounce("B"), pounce("Marie Curie")), PUZZLE, MAX);
-    expect(slow).toMatchObject({ tries: 5, score: 55, scoreLabel: "Pounced after 2 peeks, 2 misses" });
+    expect(slow).toMatchObject({ tries: 5, score: 55, scoreLabel: "Solved in 5/6" });
   });
 
   it("still counts a win on the last life as cleared", () => {
@@ -133,7 +133,7 @@ describe("resultOf", () => {
       tries: 6,
       score: 0,
       perfect: false,
-      scoreLabel: "Curiosity killed the cat",
+      scoreLabel: "Out of paws",
     });
   });
 

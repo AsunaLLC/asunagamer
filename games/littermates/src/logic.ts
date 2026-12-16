@@ -1,4 +1,5 @@
 /** Pure rules for Littermates. No DOM here, so it is easy to test. */
+import { OUT_OF_PAWS, parLabel } from "@purrhaps/play/labels";
 import { SHARE_EMOJI } from "@purrhaps/theme";
 
 export interface Species {
@@ -212,11 +213,9 @@ export function candidates(round: Round, tried: readonly Pick[], marks: readonly
 
 // ------------------------------------------------------------------- scoring
 
+/** One pounce per round is par: "7 pounces · par 6". */
 export function scoreLabel(prog: Progress, total: number): string {
-  if (prog.status !== "won") return `${prog.found}/${total} pairs · out of paws`;
-  return prog.used === total
-    ? `${total} pairs in ${total} pounces · Purrfect pedigree`
-    : `${total} pairs in ${prog.used} pounces`;
+  return prog.status === "won" ? parLabel(prog.used, ["pounce", "pounces"], total) : OUT_OF_PAWS;
 }
 
 /**

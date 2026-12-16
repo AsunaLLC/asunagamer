@@ -1,3 +1,4 @@
+import { countLabel } from "@purrhaps/play/labels";
 import { type Body, distance, launch, type Point, rails, roll, type Shot } from "@purrhaps/play/motion";
 import { SHARE_EMOJI } from "@purrhaps/theme";
 
@@ -66,7 +67,7 @@ export function scoreOf(hits: number, total: number): Score {
     : outcome === "won" ? "🧶 Banked it past Mewtex. 🐾" : "🧶 Mewtex keeps the yarn. 😼";
   return {
     outcome,
-    scoreLabel: `${hits} of ${total} paw prints`,
+    scoreLabel: countLabel(hits, total, "paw prints"),
     score: Math.round((hits / total) * 100),
     perfect,
     shareBody: `${bar}\n${line}`,

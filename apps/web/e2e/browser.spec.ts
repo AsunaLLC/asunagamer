@@ -73,7 +73,7 @@ test("landing → browser lists every published day, plays one of its puzzles, a
   await resumed.getByRole("button", { name: /Barbie/ }).tap();
 
   const dialog = page.getByRole("dialog");
-  await expect(dialog).toContainText(`#${n} · Six Degrees · 3 links · shortest trail!`);
+  await expect(dialog).toContainText(`#${n} · Six Degrees · 3 links · par 3`);
   await dialog.getByRole("link", { name: /Browse all days/ }).click();
 
   // The browser shows the day's progress, and the day opens on its next puzzle.

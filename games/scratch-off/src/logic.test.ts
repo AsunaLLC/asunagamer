@@ -118,7 +118,7 @@ describe("scoring", () => {
     expect(scoreOf(play(pounce("catnip")), board, MAX)).toEqual({
       score: 100,
       perfect: true,
-      scoreLabel: "Pounced in 1/5 · no scratches!",
+      scoreLabel: "Solved in 1/5",
     });
   });
 
@@ -126,14 +126,14 @@ describe("scoring", () => {
     const won = (used: number) =>
       play(...Array.from({ length: used - 1 }, (_, i) => (i < 3 ? scratch(i) : pounce(`miss ${i}`))), pounce("catnip"));
     expect([1, 2, 3, 4, 5].map((n) => scoreOf(won(n), board, MAX).score)).toEqual([100, 85, 70, 55, 40]);
-    expect(scoreOf(won(3), board, MAX)).toMatchObject({ perfect: false, scoreLabel: "Pounced in 3/5 · 2 scratches" });
-    expect(scoreOf(play(pounce("sage"), pounce("catnip")), board, MAX).scoreLabel).toBe("Pounced in 2/5 · no scratches");
+    expect(scoreOf(won(3), board, MAX)).toMatchObject({ perfect: false, scoreLabel: "Solved in 3/5" });
+    expect(scoreOf(play(pounce("sage"), pounce("catnip")), board, MAX).scoreLabel).toBe("Solved in 2/5");
   });
 
   it("scores a miss as zero and reports it as lost", () => {
     const lost = play(scratch(0), scratch(1), ...Array.from({ length: 3 }, (_, i) => pounce(`miss ${i}`)));
     expect(resultOf(lost, board, MAX)).toMatchObject({ outcome: "lost", tries: 5, score: 0, perfect: false });
-    expect(resultOf(lost, board, MAX).scoreLabel).toBe("Out of paws · X/5");
+    expect(resultOf(lost, board, MAX).scoreLabel).toBe("Out of paws");
   });
 
   it("shares the sticker pattern and pounces without naming any word", () => {

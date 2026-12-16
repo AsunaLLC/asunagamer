@@ -119,7 +119,7 @@ describe("results", () => {
     const r = resultOf(progressOf(play([...misplays, hit(0), hit(1), hit(2), hit(3), hit(4)]), puzzle))!;
     expect(r).toMatchObject({ outcome: "won", score, tries: misses + 1, perfect: misses === 0 });
     expect(r.scoreLabel).toBe(
-      misses === 0 ? "5/5 matched · no missed pounces" : `5/5 matched · ${misses} missed pounce${misses === 1 ? "" : "s"}`,
+      `Solved in ${misses + 1}/${LIVES}`,
     );
     expect(r.scoreLabel.length).toBeLessThanOrEqual(80);
   });
@@ -127,7 +127,7 @@ describe("results", () => {
   it("scores a loss by pairs found and spends every try", () => {
     const wrong = [{ graph: 2, subject: 0 }, { graph: 2, subject: 3 }, { graph: 3, subject: 1 }];
     const r = resultOf(progressOf(play([hit(0), hit(1), ...wrong]), puzzle))!;
-    expect(r).toMatchObject({ outcome: "lost", score: 20, tries: LIVES, perfect: false, scoreLabel: "2/5 matched · out of paws" });
+    expect(r).toMatchObject({ outcome: "lost", score: 20, tries: LIVES, perfect: false, scoreLabel: "Out of paws" });
   });
 
   it("is null while playing", () => {

@@ -1,4 +1,5 @@
 /** Pure rules for Wiki Pulse. No DOM here, so it is easy to test. */
+import { OUT_OF_PAWS, triesLabel } from "@purrhaps/play/labels";
 import { PAW, SHARE_EMOJI } from "@purrhaps/theme";
 import { addDays, isIsoDate } from "./dates";
 
@@ -250,7 +251,6 @@ export function matchedCount(p: Progress): number {
   return p.matched.filter((m) => m !== null).length;
 }
 
-const missedPounces = (n: number) => (n === 0 ? "no missed pounces" : `${n} missed pounce${n === 1 ? "" : "s"}`);
 
 /** Attempts model: fewer missed pounces is better. Null while still playing. */
 export function resultOf(p: Progress, lives = LIVES): Result | null {
@@ -262,9 +262,7 @@ export function resultOf(p: Progress, lives = LIVES): Result | null {
     tries: won ? p.misses + 1 : lives,
     score: won ? Math.max(0, 100 - MISS_PENALTY * p.misses) : LOSS_PAIR_POINTS * matched,
     perfect: won && p.misses === 0,
-    scoreLabel: won
-      ? `5/5 matched · ${missedPounces(p.misses)}`
-      : `${matched}/5 matched · out of paws`,
+    scoreLabel: won ? triesLabel(p.misses + 1, lives) : OUT_OF_PAWS,
     shareBody: shareBody(p, lives),
   };
 }

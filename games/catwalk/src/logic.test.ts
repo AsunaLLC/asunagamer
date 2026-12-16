@@ -122,17 +122,17 @@ describe("scoring", () => {
   });
   it("reports a Purrfect win", () => {
     const r = resultOf({ guesses: [other, truth] }, B, MAX)!;
-    expect(r).toMatchObject({ outcome: "won", tries: 2, score: 100, perfect: true, scoreLabel: "2/5 tries · Purrfect!" });
+    expect(r).toMatchObject({ outcome: "won", tries: 2, score: 100, perfect: true, scoreLabel: "Solved in 2/5" });
   });
   it("reports a plain win", () => {
     const r = resultOf({ guesses: [other, other, other, truth] }, B, MAX)!;
-    expect(r).toMatchObject({ outcome: "won", tries: 4, score: 70, perfect: false, scoreLabel: "4/5 tries" });
+    expect(r).toMatchObject({ outcome: "won", tries: 4, score: 70, perfect: false, scoreLabel: "Solved in 4/5" });
   });
   it("reports a loss with the best try", () => {
     const r = resultOf({ guesses: Array(MAX).fill(other) }, B, MAX)!;
     expect(r.outcome).toBe("lost");
     expect(r.score).toBe(0);
-    expect(r.scoreLabel).toMatch(/^X\/5 · best \d+\/15 tiles$/);
+    expect(r.scoreLabel).toBe("Out of paws");
   });
   it("is still playing mid-game", () => expect(resultOf({ guesses: [other] }, B, MAX)).toBeNull());
   it("shares counts, never positions", () => {

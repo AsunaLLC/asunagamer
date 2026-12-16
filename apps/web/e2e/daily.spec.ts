@@ -64,7 +64,7 @@ test("landing → play → solve → the next puzzle unlocks", async ({ page, re
   await expect(resumed.getByRole("dialog")).toHaveCount(0);
 
   await guess(resumed, answer.toLowerCase());
-  const results = page.getByRole("dialog").filter({ hasText: `#${TODAY} · Common Thread · Pounced in 2/${max}` });
+  const results = page.getByRole("dialog").filter({ hasText: `#${TODAY} · Common Thread · Solved in 2/${max}` });
   await expect(results).toBeVisible();
   await expect(results.getByRole("heading", { name: "You landed it!" })).toBeVisible();
   await expect(results.getByTestId("stat-played")).toHaveText("1");
@@ -75,7 +75,7 @@ test("landing → play → solve → the next puzzle unlocks", async ({ page, re
   await expect(next).toBeVisible();
 
   await page.goto("/");
-  await expect(today.locator(".day-list li").first()).toContainText(`Won · Pounced in 2/${max}`);
+  await expect(today.locator(".day-list li").first()).toContainText(`Won · Solved in 2/${max}`);
   await expect(today.getByRole("heading", { name: /^Puzzle 2 of 3: / })).toBeVisible();
   await expect(today.getByRole("link", { name: "Play next" })).toBeVisible();
 

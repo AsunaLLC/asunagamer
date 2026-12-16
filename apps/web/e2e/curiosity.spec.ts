@@ -75,7 +75,7 @@ test("Curiosity peeks rows, resumes, forgives names, refuses free guesses and re
   await expect(input).toHaveValue(puzzle.answer);
   await pounce.tap();
 
-  const label = "Pounced after 1 peek, 1 miss";
+  const label = "Solved in 3/6";
   const dialog = page.getByRole("dialog");
   await expect(dialog).toContainText(label);
   await expect(dialog).not.toContainText(/\p{Extended_Pictographic}/u);
@@ -109,7 +109,7 @@ test("Curiosity saves the last life for a pounce and knocks you off on a miss", 
   await frame.getByRole("button", { name: "Pounce", exact: true }).tap();
   const dialog = page.getByRole("dialog");
   await expect(dialog).toContainText("Knocked off");
-  await expect(dialog).toContainText("Curiosity killed the cat");
+  await expect(dialog).toContainText("Out of paws");
   await dialog.getByLabel("Close").tap();
   await expect(frame.locator(".kit-message")).toContainText(`It was ${puzzle.answer}.`);
   await expect(frame.locator(".file-name")).toHaveText(puzzle.answer);

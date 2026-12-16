@@ -11,6 +11,7 @@
     "./course": "./src/course.ts",
     "./order": "./src/order.ts",
     "./pairs": "./src/pairs.ts",
+    "./labels": "./src/labels.ts",
     "./style.css": "./src/style.css",
     "./vite": "./vite.config.ts"
   },

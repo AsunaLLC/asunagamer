@@ -156,7 +156,7 @@ describe("scoring", () => {
   it("a flawless run is a Purrfect 100", () => {
     const r = resultOf(PUZZLE, allSections(PUZZLE))!;
     expect(r).toMatchObject({ outcome: "won", tries: 1, score: 100, perfect: true });
-    expect(r.scoreLabel).toBe("100% on the beat · 22/22 purrfect");
+    expect(r.scoreLabel).toBe("100% on the beat");
   });
 
   it("one extra tap costs the Purrfect and caps the score at 99", () => {

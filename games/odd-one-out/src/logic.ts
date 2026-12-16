@@ -1,3 +1,4 @@
+import { countLabel } from "@purrhaps/play/labels";
 import { PAW, SHARE_EMOJI } from "@purrhaps/theme";
 
 export { ROUNDS as count } from "./content";
@@ -55,7 +56,7 @@ export function summarize(puzzle: Puzzle, picks: readonly string[]): Summary {
     points,
     outcome: points >= WIN_AT ? "won" : "lost",
     tries: count,
-    scoreLabel: `${points}/${count} misfits caught`,
+    scoreLabel: countLabel(points, count, "misfits"),
     score: Math.round((points / count) * 100),
     perfect: points === count,
     shareBody: results.map((ok) => (ok ? MARKS.caught : MARKS.missed)).join(""),

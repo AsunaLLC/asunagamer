@@ -81,9 +81,9 @@ it("demos a winning shot that still misses some prints", () => {
 
 describe("scoreOf", () => {
   it("scores the share of prints hit and wins from five", () => {
-    expect(scoreOf(12)).toMatchObject({ outcome: "won", score: 100, perfect: true, scoreLabel: "12 of 12 paw prints" });
+    expect(scoreOf(12)).toMatchObject({ outcome: "won", score: 100, perfect: true, scoreLabel: "12/12 paw prints" });
     expect(scoreOf(11)).toMatchObject({ outcome: "won", score: 92, perfect: false });
-    expect(scoreOf(5)).toMatchObject({ outcome: "won", score: 42, scoreLabel: "5 of 12 paw prints" });
+    expect(scoreOf(5)).toMatchObject({ outcome: "won", score: 42, scoreLabel: "5/12 paw prints" });
     expect(scoreOf(4)).toMatchObject({ outcome: "lost", score: 33 });
     expect(scoreOf(0)).toMatchObject({ outcome: "lost", score: 0, perfect: false });
   });

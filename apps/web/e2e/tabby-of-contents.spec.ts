@@ -129,7 +129,7 @@ test("Tabby of Contents: drag titles onto contents, pounce for a count, resume a
   await expect(card(game, 2).locator(".card-head")).toContainText("Tanganyika laughter epidemic");
   await pounceButton.tap();
 
-  const label = "Shelved in 2/4 pounces";
+  const label = "Solved in 2/4";
   const dialog = page.getByRole("dialog");
   await expect(dialog).toContainText(label);
   await expect(dialog).not.toContainText(/\p{Extended_Pictographic}/u);
@@ -164,7 +164,7 @@ test("Tabby of Contents is knocked off after four wrong pounces and reveals the 
     await pounceButton.tap();
   }
   const dialog = page.getByRole("dialog");
-  await expect(dialog).toContainText("Best 0/6 right · out of paws");
+  await expect(dialog).toContainText("Out of paws");
   expect(await sharedBody(page)).toBe(`${"⬛".repeat(6)}\n`.repeat(4).trimEnd() + " 😿");
   await dialog.getByLabel("Close").tap();
   await expect(game.locator(".card.missed")).not.toHaveCount(0);

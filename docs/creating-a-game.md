@@ -40,7 +40,7 @@ client.complete({                  // once, when the game ends
   outcome: "won" | "lost",
   tries,                           // 1..maxTries
   shareBody,                       // cat-themed, spoiler-free, ≤ 600 chars
-  scoreLabel,                      // single-line headline, ≤ 80 chars (e.g. "3 shots · Purrfect!")
+  scoreLabel,                      // one-number result line from @purrhaps/play/labels (e.g. "Solved in 3/6")
   score,                           // normalized integer 0..100 for cross-game Score tiers
   perfect,                         // true when the player achieved the game's top result
 });
@@ -138,26 +138,44 @@ Pick the model that naturally matches your game's rules:
 1. **Attempts** (deduction guessers, physics/course clears, shortest-path games):
    the player aims to finish in as few tries/shots/links as possible within `maxTries`.
    - `score`: `100` (`perfect: true`) for the optimal or par-beating finish, stepped down cleanly across slower clears (e.g. `40..99`), `0` (or partial progress) when missed.
-   - `scoreLabel`: domain-native headline, e.g. `"2/6 tries"`, `"Hole in one!"`, `"3 links"`.
+   - `scoreLabel`: `triesLabel` (`"Solved in 2/6"`) or, when the game has a par, `parLabel` (`"4 links · par 3"`).
 2. **Points** (multi-round quizzes, target-hit challenges):
    the player collects discrete points out of a fixed maximum.
    - `score`: `Math.round((earned / maxPoints) * 100)`.
    - `perfect`: `earned === maxPoints`.
-   - `scoreLabel`: e.g. `"6/6 correct"`, `"9/12 paws"`.
+   - `scoreLabel`: `countLabel`, e.g. `"5/6 misfits"`, `"9/12 paw prints"`.
    - Pass threshold: state a fair win bar in the rules (e.g. ≥ 4/6 rounds or ≥ 5/12 paws); never demand every point just to clear.
 3. **Accuracy / Partial-credit ordering** (price/number estimation, timeline/ranking games):
    the player submits a continuous estimate or full ranking scored for closeness.
-   - `score`: rounded integer `0..100` (e.g. mean accuracy percentage or `Math.round((correctPairs / totalPairs) * 100)`).
-   - `perfect`: `score === 100` (or exact placement on every item/pair).
-   - `scoreLabel`: e.g. `"91.4% accuracy"`, `"25/28 pairs"`.
+   - `score`: rounded integer `0..100`. Estimates use mean accuracy; orderings use `outOfPlaceScore` on the number of items out of place (`outOfPlace`, from `@purrhaps/play/pairs`): 0 → 100, 1 → 90, 2 → 80, 3 → 60 (the pass line), then 30, 20, 10.
+   - `perfect`: `score === 100` (or every item in place).
+   - `scoreLabel`: `percentLabel` (`"91.4% accuracy"`) or, for orderings, `outOfPlaceLabel` (`"2 out of place"`, `"In perfect order"`). Never pair counts: "24/28 pairs" means nothing to a player who sorted 8 cards.
    - **Fair pass thresholds (required):** never use exact-penny or all-or-nothing win traps on partial-credit games. Award `outcome: "won"` at a fair, transparent bar (typically `score >= 60` or an equivalent rule-stated threshold) so good runs earn `Cleared`/`Good`/`Great`, and reserve `perfect: true` / `Purrfect` for true mastery.
+
+#### Result lines
+
+Keep the success measurement as simple as possible. **A result line is one
+number, in one of four formats, and the score comes only from that number.**
+Build it with the helpers in `@purrhaps/play/labels`; `pnpm lint:labels` (part
+of `pnpm check`) fails on a `scoreLabel` that writes its own wording.
+
+| Format | Helper | Example | Score from |
+| --- | --- | --- | --- |
+| Tries | `triesLabel(used, max)` | `Solved in 3/6` | tries used |
+| Par | `parLabel(used, [one, many], par)` | `5 scans · par 4` | moves over par |
+| Count | `countLabel(got, total, unit)` / `outOfPlaceLabel(n)` | `9/12 paw prints`, `2 out of place` | the count |
+| Percent | `percentLabel(pct, unit, decimals?)` | `87.3% accuracy` | the percent |
+
+- No suffixes: no `· Purrfect!`, `first try!`, `· 2 detours`. The host's tier pill shows the grade.
+- A loss in a tries or par game is `OUT_OF_PAWS` ("Out of paws"). Count and percent games show the same number as a win.
+- Anything else a player might want to know (which clue cracked it, how many peeks) belongs in the review or the share card, not the result line.
 
 #### Result field rules
 
 All new and updated games must send all four result metadata fields (legacy v1
 bundles that omit the optional fields continue to work via host fallbacks):
 
-- **`scoreLabel`** (single line, non-empty, ≤ 80 chars, no `\r`/`\n`, **no emoji**): shown in the results dialog (`#N · <scoreLabel>`), the share header (`Purrhaps #N · Title · <scoreLabel>`), the landing page, and the `/games/` browser pill. Keep it concise and do **not** repeat the site name, puzzle number, or game title.
+- **`scoreLabel`** (one of the four result-line formats above; single line, non-empty, ≤ 80 chars, no `\r`/`\n`, **no emoji**): shown in the results dialog (`#N · <scoreLabel>`), the share header (`Purrhaps #N · Title · <scoreLabel>`), the landing page, and the `/games/` browser pill. Keep it concise and do **not** repeat the site name, puzzle number, or game title.
 - **`shareBody`** (nonblank, ≤ 600 UTF-16 code units): your game owns the cat-themed card. Write plain text, multiple paragraphs, a grid using `SHARE_EMOJI` (`🟪` hit, `🟧` close, `⬛` miss), or a mix. No host registration is needed. Do not repeat the host header, include links, or reveal answers, guesses or private data. Only the game knows what would spoil its puzzle.
 - **`score`** (integer `0..100`): normalized performance score. Even on a loss, partial-credit games may report their actual earned `0..100` score (the host still classifies `outcome: "lost"` as **Knocked off**).
 - **`perfect`** (boolean): `true` only when `outcome === "won"` and the player achieved the top mastery bar.
@@ -306,7 +324,7 @@ Verify every item before publishing a new game or bumping an existing game's ver
 - [ ] **No emoji outside share text:** zero emoji (and no `PAW`/`SHARE_EMOJI` imports) in UI buttons, tabs, headings, `scoreLabel`, rules, taglines, intros, demos, reviews, CSS, HTML, or `content/daily/*.json` — SVG/CSS only (`pnpm lint:emoji` passes).
 - [ ] **Standard interactions:** ordering/ranking uses drag-to-reorder with live reflow (no tap-to-swap) plus 44px up/down or keyboard fallback; aim/physics uses drag-to-aim + fine-tune controls; picks use single tap with clear selected state; one-tap submit (confirm only if irreversible).
 - [ ] **Results review:** after finishing and when reopening a finished puzzle, the game displays the player's answers vs. the correct answers/outcomes (where relevant).
-- [ ] **Complete scoring payload:** `client.complete()` sends `outcome`, `tries` (`1..maxTries`), single-line emoji-free `scoreLabel` (≤ 80 chars, no puzzle number or title), integer `score` (`0..100`), `perfect` boolean, and a cat-themed, spoiler-free `shareBody` (≤ 600 chars).
+- [ ] **Complete scoring payload:** `client.complete()` sends `outcome`, `tries` (`1..maxTries`), a one-number `scoreLabel` from `@purrhaps/play/labels` (≤ 80 chars, no puzzle number or title), integer `score` (`0..100`), `perfect` boolean, and a cat-themed, spoiler-free `shareBody` (≤ 600 chars).
 - [ ] **Fair win threshold:** pass/fail matches the stated rules; partial-credit, estimation, and ordering games award `"won"` at a fair threshold (no exact-penny or all-or-nothing traps), reserving `perfect: true` for top mastery.
 - [ ] **Copyable share card:** `Purrhaps #N · <Title> · <scoreLabel>` + `shareBody` reads cleanly on its own, reveals no answers, and has no awkward `X/1` or duplicated headers.
 - [ ] **Reload & state safety:** `saveState()` runs after every meaningful move with cloned arrays; mid-game reload resumes cleanly; post-completion reload restores the review view and calls `complete()` again.

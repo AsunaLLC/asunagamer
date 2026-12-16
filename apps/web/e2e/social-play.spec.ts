@@ -54,7 +54,7 @@ async function solve(page: Page, guesses: string[]) {
     await game.getByRole("textbox", { name: "Your guess" }).fill(word);
     await game.getByRole("button", { name: "Pounce", exact: true }).tap();
   }
-  await expect(page.getByRole("dialog")).toContainText(`#1 · Common Thread · Pounced in ${guesses.length}/`);
+  await expect(page.getByRole("dialog")).toContainText(`#1 · Common Thread · Solved in ${guesses.length}/`);
 }
 
 test("custom cards reach the share sheet; rejected cards visibly fall back to the score and challenge", async ({ page, request }) => {

@@ -8,6 +8,7 @@ import {
   isValidPuzzle,
   matches,
   MIN_WIN_SCORE,
+  PAR,
   type Puzzle,
   puzzleProblem,
   restoreState,
@@ -141,24 +142,26 @@ describe("scoring", () => {
     ],
   });
 
-  it("is Purrfect only for a first-sort crack after at most two tests", () => {
-    expect(resultOf(play(0, 0), puzzle, 8)).toMatchObject({ outcome: "won", tries: 1, score: 100, perfect: true });
-    expect(resultOf(play(2, 0), puzzle, 8)).toMatchObject({ score: 100, perfect: true, scoreLabel: "2 tests · first sort · Purrfect!" });
-    expect(resultOf(play(3, 0), puzzle, 8)).toMatchObject({ score: 90, perfect: false, scoreLabel: "3 tests · first sort" });
-    expect(resultOf(play(1, 1), puzzle, 8)).toMatchObject({ score: 80, perfect: false, scoreLabel: "1 test · 2 sorts" });
+  it("is Purrfect within par: three paws, whether tests or sorts", () => {
+    expect(PAR).toBe(3);
+    expect(resultOf(play(0, 0), puzzle, 8)).toMatchObject({ outcome: "won", tries: 1, score: 100, perfect: true, scoreLabel: "1 paw · par 3" });
+    expect(resultOf(play(2, 0), puzzle, 8)).toMatchObject({ score: 100, perfect: true, scoreLabel: "3 paws · par 3" });
+    expect(resultOf(play(1, 1), puzzle, 8)).toMatchObject({ score: 100, perfect: true, scoreLabel: "3 paws · par 3" });
+    expect(resultOf(play(3, 0), puzzle, 8)).toMatchObject({ score: 90, perfect: false, scoreLabel: "4 paws · par 3" });
   });
 
   it("steps down across slower clears but never below the win floor", () => {
     expect(scoreOf(play(4, 0), puzzle, 8).score).toBe(80);
     expect(scoreOf(play(6, 0), puzzle, 8).score).toBe(60);
     expect(scoreOf(play(7, 0), puzzle, 8).score).toBe(50);
-    expect(scoreOf(play(0, 7), puzzle, 8).score).toBe(MIN_WIN_SCORE);
+    expect(scoreOf(play(0, 7), puzzle, 8).score).toBe(50);
+    expect(MIN_WIN_SCORE).toBeLessThanOrEqual(50);
   });
 
   it("gives a loss partial credit from the best sort, always below any win", () => {
     const lost = resultOf(play(5, 3, false), puzzle, 8);
-    expect(lost).toMatchObject({ outcome: "lost", tries: 8, score: 25, perfect: false, scoreLabel: "Best sort 5/6" });
-    expect(resultOf(play(8, 0, false), puzzle, 8)).toMatchObject({ score: 0, scoreLabel: "No sort submitted" });
+    expect(lost).toMatchObject({ outcome: "lost", tries: 8, score: 25, perfect: false, scoreLabel: "Out of paws" });
+    expect(resultOf(play(8, 0, false), puzzle, 8)).toMatchObject({ score: 0, scoreLabel: "Out of paws" });
     expect(lost.shareBody).toBe("🔬 5 tests · 🐾 0 left\n🟪🟪🟪🟪🟪⬛\n🟪🟪🟪🟪🟪⬛\n🟪🟪🟪🟪🟪⬛");
   });
 

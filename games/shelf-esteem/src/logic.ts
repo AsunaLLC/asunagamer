@@ -21,6 +21,7 @@
  * - Some decoys are colour twins of real things, so remembering "a mug, top
  *   shelf" isn't enough: which mug?
  */
+import { percentLabel } from "@purrhaps/play/labels";
 import type { CompleteResult } from "@purrhaps/sdk";
 import { PAW, SHARE_EMOJI } from "@purrhaps/theme";
 
@@ -353,16 +354,9 @@ export function resultOf(state: State, board: Board, maxTries: number): Complete
   const tries = state.checks.length;
   const score = scoreOf(state.checks, board);
   const shared = shareBody(state, board, maxTries);
-  if (outcome === "lost") {
-    const back = foundAt(state.checks, board).size;
-    return { outcome, tries, shareBody: shared, scoreLabel: `X/${maxTries} · ${back}/${board.things} back on the shelf`, score, perfect: false };
-  }
-  const perfect = tries === 1;
-  const remembered = fromMemory(state.checks, board);
-  const scoreLabel = perfect
-    ? `${board.things}/${board.things} from memory · Purrfect!`
-    : `${remembered}/${board.things} from memory · restored in ${tries} checks`;
-  return { outcome, tries, shareBody: shared, scoreLabel, score, perfect };
+  // The score is the accuracy: each thing's credit by the check it came back on.
+  const scoreLabel = percentLabel(score, "accuracy");
+  return { outcome, tries, shareBody: shared, scoreLabel, score, perfect: outcome === "won" && tries === 1 };
 }
 
 /** A layout that is legal after `checks`: known things, no repeats, locked things at home, no ruled-out cubbies. */

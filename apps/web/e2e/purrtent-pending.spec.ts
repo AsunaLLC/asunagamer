@@ -91,11 +91,11 @@ test("Purrtent Pending: drag to match, resume, count feedback, then win and revi
   await fileButton.tap();
 
   const dialog = page.getByRole("dialog");
-  await expect(dialog).toContainText(`2/${maxTries} filings · Claim approved`);
+  await expect(dialog).toContainText(`Solved in 2/${maxTries}`);
   await expect(dialog).not.toContainText(/\p{Extended_Pictographic}/u);
   expect(await sharedBody(page)).toBe("📜🟪🟪🟪⬛⬛\n📜🟪🟪🟪🟪🟪\n🐾🐾🐾");
   await page.reload();
-  await expect(dialog).toContainText(`2/${maxTries} filings · Claim approved`);
+  await expect(dialog).toContainText(`Solved in 2/${maxTries}`);
   await expect(dialog.getByTestId("stat-played")).toHaveText("1");
   await dialog.getByLabel("Close").tap();
 
@@ -121,7 +121,7 @@ test("Purrtent Pending: five wrong filings are knocked off and the review shows 
 
   const dialog = page.getByRole("dialog");
   await expect(dialog).toContainText("Knocked off");
-  await expect(dialog).toContainText("Claim rejected · best 0/5 matched");
+  await expect(dialog).toContainText("Out of paws");
   expect(await sharedBody(page)).toBe(`${"📜⬛⬛⬛⬛⬛\n".repeat(5)}😼`);
   await dialog.getByLabel("Close").tap();
   const review = frame.getByRole("region", { name: "Results review" });

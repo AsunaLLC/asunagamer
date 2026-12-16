@@ -15,13 +15,14 @@
     "start": "pnpm build && pnpm preview",
     "typecheck": "turbo run typecheck && tsc -p .",
     "lint:emoji": "tsx scripts/check-no-emoji.ts",
+    "lint:labels": "tsx scripts/check-result-lines.ts",
     "test": "turbo run test",
     "e2e": "pnpm --filter @purrhaps/web e2e",
     "measure": "pnpm --filter @purrhaps/web measure",
     "ledger": "tsx scripts/game-ledger.ts --write",
     "ledger:check": "tsx scripts/game-ledger.ts",
     "mewtex": "tsx scripts/mewtex.ts",
-    "check": "pnpm lint:emoji && pnpm ledger:check && pnpm mewtex check && pnpm typecheck && pnpm test && pnpm build"
+    "check": "pnpm lint:emoji && pnpm lint:labels && pnpm ledger:check && pnpm mewtex check && pnpm typecheck && pnpm test && pnpm build"
   },
   "devDependencies": {
     "@types/node": "^22.10.0",

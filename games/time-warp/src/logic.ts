@@ -1,12 +1,12 @@
-import { pairs } from "@purrhaps/play/pairs";
+import { outOfPlaceLabel } from "@purrhaps/play/labels";
+import { OUT_OF_PLACE_PASS, outOfPlace, outOfPlaceScore } from "@purrhaps/play/pairs";
 import { SHARE_EMOJI } from "@purrhaps/theme";
 import type { Puzzle } from "./content";
 
 export { SIZE } from "./content";
 import { SIZE } from "./content";
-export const TOTAL_PAIRS = SIZE * (SIZE - 1) / 2;
-/** Pairs needed to beat Mewtex. A random shuffle averages 14. */
-export const PASS_PAIRS = 20;
+/** Beat Mewtex with this many milestones or fewer out of place (17% of random shuffles manage it). */
+export const PASS_OUT_OF_PLACE = OUT_OF_PLACE_PASS;
 
 export interface Milestone {
   label: string;
@@ -41,14 +41,15 @@ export function marks(order: readonly number[]): Mark[] {
 
 type Shown = Readonly<{ label: string; value: string }>;
 
+/** Scored by how many milestones you'd have to move to fix the order. */
 export function scoreOrder(order: readonly number[]) {
-  const correct = pairs([...order]);
+  const misplaced = outOfPlace(order);
   return {
-    pairs: correct,
-    score: Math.round(correct / TOTAL_PAIRS * 100),
-    perfect: correct === TOTAL_PAIRS,
-    outcome: correct >= PASS_PAIRS ? "won" as const : "lost" as const,
-    scoreLabel: `${correct}/${TOTAL_PAIRS} pairs in purrfect order`,
+    misplaced,
+    score: outOfPlaceScore(misplaced),
+    perfect: misplaced === 0,
+    outcome: misplaced <= PASS_OUT_OF_PLACE ? "won" as const : "lost" as const,
+    scoreLabel: outOfPlaceLabel(misplaced),
   };
 }
 

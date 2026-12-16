@@ -138,7 +138,7 @@ describe("results", () => {
       tries: 1,
       score: 100,
       perfect: true,
-      scoreLabel: "1/5 filings · Purrfect claim",
+      scoreLabel: "Solved in 1/5",
       shareBody: "📜🟪🟪🟪🟪🟪\n🐾🐾🐾🐾",
     });
   });
@@ -148,13 +148,13 @@ describe("results", () => {
     expect(resultOf(play(THREE, SWAPPED, ANSWER), puzzle, MAX)).toMatchObject({ score: 70 });
     expect(resultOf(play(THREE, SWAPPED, NONE, ANSWER), puzzle, MAX)).toMatchObject({ score: 55 });
     const last = resultOf(play(THREE, SWAPPED, NONE, THREE, ANSWER), puzzle, MAX)!;
-    expect(last).toMatchObject({ outcome: "won", score: 40, tries: 5, scoreLabel: "5/5 filings · Claim approved" });
+    expect(last).toMatchObject({ outcome: "won", score: 40, tries: 5, scoreLabel: "Solved in 5/5" });
     expect(last.shareBody).toBe("📜🟪🟪🟪⬛⬛\n📜🟪🟪🟪⬛⬛\n📜⬛⬛⬛⬛⬛\n📜🟪🟪🟪⬛⬛\n📜🟪🟪🟪🟪🟪\n🙀");
   });
 
   it("is lost after five wrong filings, keeping partial credit", () => {
     const result = resultOf(play(THREE, SWAPPED, NONE, THREE, NONE), puzzle, MAX)!;
-    expect(result).toMatchObject({ outcome: "lost", tries: 5, score: 18, perfect: false, scoreLabel: "Claim rejected · best 3/5 matched" });
+    expect(result).toMatchObject({ outcome: "lost", tries: 5, score: 18, perfect: false, scoreLabel: "Out of paws" });
     expect(result.shareBody.split("\n").at(-1)).toBe("😼");
   });
 

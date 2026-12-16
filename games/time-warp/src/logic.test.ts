@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { pairs, permutation } from "@purrhaps/play/pairs";
 import { contentKeys, parsePuzzle } from "./content";
-import { marks, orderResult, PASS_PAIRS, scoreOrder, shareBody, timeline, trueOrder, yourOrder } from "./logic";
+import { marks, orderResult, PASS_OUT_OF_PLACE, scoreOrder, shareBody, timeline, trueOrder, yourOrder } from "./logic";
 
 const identity = [0, 1, 2, 3, 4, 5, 6, 7];
 
@@ -45,26 +45,21 @@ it("preserves partial credit and rejects duplicate saved picks", () => {
 });
 
 describe("scoreOrder", () => {
-  it("scores pairs out of 28 on a 0..100 scale", () => {
+  it("scores by milestones out of place, the fewest you'd have to move", () => {
     expect(scoreOrder(identity)).toEqual({
-      pairs: 28, score: 100, perfect: true, outcome: "won", scoreLabel: "28/28 pairs in purrfect order",
+      misplaced: 0, score: 100, perfect: true, outcome: "won", scoreLabel: "In perfect order",
     });
-    expect(scoreOrder([...identity].reverse())).toMatchObject({ pairs: 0, score: 0, perfect: false, outcome: "lost" });
-    expect(scoreOrder([0, 1, 2, 3, 4, 5, 7, 6])).toMatchObject({ score: 96, perfect: false, outcome: "won" });
+    expect(scoreOrder([...identity].reverse())).toMatchObject({ misplaced: 7, score: 10, perfect: false, outcome: "lost" });
+    expect(scoreOrder([0, 1, 2, 3, 4, 5, 7, 6])).toMatchObject({ misplaced: 1, score: 90, outcome: "won", scoreLabel: "1 out of place" });
+    // One milestone dropped in early pushes the rest along but is still one to move.
+    expect(scoreOrder([7, 0, 1, 2, 3, 4, 5, 6])).toMatchObject({ misplaced: 1, score: 90 });
   });
 
-  it("beats Mewtex from 20 pairs", () => {
-    const at = (n: number) => {
-      const order = [...identity];
-      // Each adjacent swap of an in-order pair costs exactly one pair.
-      for (let k = 0; k < 28 - n; k++) {
-        const i = order.findIndex((id, j) => j < 7 && id < order[j + 1]!);
-        [order[i], order[i + 1]] = [order[i + 1]!, order[i]!];
-      }
-      return scoreOrder(order);
-    };
-    expect(at(PASS_PAIRS)).toMatchObject({ pairs: 20, score: 71, outcome: "won" });
-    expect(at(PASS_PAIRS - 1)).toMatchObject({ pairs: 19, score: 68, outcome: "lost" });
+  it("beats Mewtex with 3 or fewer out of place", () => {
+    expect(PASS_OUT_OF_PLACE).toBe(3);
+    expect(scoreOrder([2, 1, 0, 4, 3, 5, 6, 7])).toMatchObject({ misplaced: 3, score: 60, outcome: "won" });
+    expect(scoreOrder([3, 2, 1, 0, 4, 5, 6, 7])).toMatchObject({ misplaced: 3, outcome: "won" });
+    expect(scoreOrder([4, 3, 2, 1, 0, 5, 6, 7])).toMatchObject({ misplaced: 4, score: 30, outcome: "lost" });
   });
 });
 
@@ -90,7 +85,7 @@ describe("review", () => {
 
   it("reports the full result payload", () => {
     expect(orderResult(order)).toEqual({
-      outcome: "won", scoreLabel: "24/28 pairs in purrfect order", score: 86, perfect: false,
+      outcome: "won", scoreLabel: "2 out of place", score: 80, perfect: false,
       shareBody: "🕰️ 🟧🟧🟪🟪⬛🟧🟧🟧 🐾",
     });
   });

@@ -1,4 +1,5 @@
 /** Pure rules for Cat Scan. No DOM here, so it is easy to test. */
+import { OUT_OF_PAWS, parLabel } from "@purrhaps/play/labels";
 import { SHARE_EMOJI } from "@purrhaps/theme";
 
 /** The board is always 4×4. */
@@ -321,7 +322,6 @@ export function scoreFor(scans: number, par: number, maxTries: number, outcome: 
   return Math.round(85 - (45 * Math.min(span, scans - par - 1)) / span);
 }
 
-const plural = (n: number, one: string, many = `${one}s`) => `${n} ${n === 1 ? one : many}`;
 
 export interface Result {
   outcome: "won" | "lost";
@@ -338,12 +338,7 @@ export function resultOf(board: Board, state: State, maxTries: number): Result {
   const par = board.par;
   const score = scoreFor(tries, par, maxTries, outcome);
   const perfect = outcome === "won" && tries <= par;
-  const scoreLabel =
-    outcome === "lost"
-      ? `It slipped away · par ${par}`
-      : perfect
-        ? `Cornered in ${plural(tries, "scan")} · Purrfect!`
-        : `Cornered in ${plural(tries, "scan")} · par ${par}`;
+  const scoreLabel = outcome === "lost" ? OUT_OF_PAWS : parLabel(tries, ["scan", "scans"], par);
   return { outcome, tries, score, perfect, scoreLabel, shareBody: shareBody(board, state, outcome) };
 }
 

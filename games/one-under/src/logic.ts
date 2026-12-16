@@ -1,3 +1,4 @@
+import { OUT_OF_PAWS, parLabel } from "@purrhaps/play/labels";
 import type { CourseResult } from "@purrhaps/play/course";
 import { PAW } from "@purrhaps/theme";
 import { type Body, distance, launch, type Point, rails, roll, type Shot } from "@purrhaps/play/motion";
@@ -60,7 +61,8 @@ export function roundOf(ball: Ball): Round {
 const PAR_NAMES = ["hole in one", "one under par", "on par", "one over par", "two over par", "three over par"];
 
 /** e.g. `2 strokes · one under par`. */
-export function scoreLabel({ strokes, sunk }: Round): string {
+/** The in-game scorecard line, golf names and all: "2 strokes · one under par". */
+export function scorecardLabel({ strokes, sunk }: Round): string {
   const count = `${strokes} stroke${strokes === 1 ? "" : "s"}`;
   if (!sunk) return `${count} · still batting it around`;
   return `${count} · ${PAR_NAMES[strokes - 1] ?? "holed out"}`;
@@ -91,6 +93,11 @@ export function toPar({ strokes, sunk }: Round): string {
 /** Spoiler-free: a paw per stroke, then the flag if it dropped or the yarn if it didn't. */
 export function shareBody({ strokes, sunk }: Round): string {
   return `${PAW.repeat(strokes)}${sunk ? "⛳" : "🧶"}`;
+}
+
+/** The result line: "3 strokes · par 3", or out of paws if it never dropped. */
+export function scoreLabel({ strokes, sunk }: Round): string {
+  return sunk ? parLabel(strokes, ["stroke", "strokes"], PAR) : OUT_OF_PAWS;
 }
 
 /** The full result payload: holed within six is a win, scored on the strokes-vs-par curve above. */
@@ -125,7 +132,7 @@ export function scorecard(ball: Ball, layout: Layout): Scorecard {
     par: PAR,
     strokes: round.strokes,
     sunk: round.sunk,
-    label: scoreLabel(round),
+    label: scorecardLabel(round),
     toPar: toPar(round),
     leaves: ball.stops.map((stop, i) =>
       ball.sunk && i === ball.stops.length - 1 ? null : feet(distance(stop, layout.cup))),

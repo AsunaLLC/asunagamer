@@ -1,4 +1,5 @@
 /** Pure rules for Common Thread. No DOM here, so it is easy to test. */
+import { OUT_OF_PAWS, triesLabel } from "@purrhaps/play/labels";
 import type { CompleteResult } from "@purrhaps/sdk";
 import { PAW, SHARE_EMOJI } from "@purrhaps/theme";
 
@@ -117,16 +118,16 @@ export interface Score {
   score: number;
   /** Found on the first guess, before any hint. */
   perfect: boolean;
-  /** Single line, cat-themed and spoiler-free, e.g. "Pounced in 3/5". */
+  /** Single line, cat-themed and spoiler-free, e.g. "Solved in 3/5". */
   scoreLabel: string;
 }
 
 /** Attempts model from the Purrhaps Game Standard. Any find within the paws is a pass. */
 export function scoreOf(state: State, puzzle: Puzzle, maxTries: number): Score {
   const at = state.guesses.findIndex((g) => isCorrect(g, puzzle));
-  if (at === -1) return { score: 0, perfect: false, scoreLabel: `Out of paws · X/${maxTries}` };
+  if (at === -1) return { score: 0, perfect: false, scoreLabel: OUT_OF_PAWS };
   const score = maxTries <= 1 ? 100 : Math.round(40 + (60 * (maxTries - 1 - at)) / (maxTries - 1));
-  return { score, perfect: at === 0, scoreLabel: `Pounced in ${at + 1}/${maxTries}${at === 0 ? " · first try!" : ""}` };
+  return { score, perfect: at === 0, scoreLabel: triesLabel(at + 1, maxTries) };
 }
 
 /** Everything the host needs once the game is over. */

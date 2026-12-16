@@ -1,4 +1,5 @@
 /** Pure rules for Curiosity. No DOM here, so it is easy to test. */
+import { OUT_OF_PAWS, triesLabel } from "@purrhaps/play/labels";
 import { PAW, SHARE_EMOJI } from "@purrhaps/theme";
 import { normalize } from "./match";
 
@@ -128,7 +129,6 @@ export interface Result {
   shareBody: string;
 }
 
-const plural = (n: number, one: string, many: string) => `${n} ${n === 1 ? one : many}`;
 
 /**
  * Spoiler-free share card, emoji only (the host forwards plain emoji grids):
@@ -153,7 +153,7 @@ export function resultOf(state: State, puzzle: Puzzle, maxTries: number): Result
     return {
       outcome: "lost",
       tries,
-      scoreLabel: "Curiosity killed the cat",
+      scoreLabel: OUT_OF_PAWS,
       score: 0,
       perfect: false,
       shareBody: shareBody(state, puzzle, maxTries),
@@ -162,9 +162,8 @@ export function resultOf(state: State, puzzle: Puzzle, maxTries: number): Result
   const spent = peeks + missed;
   const perfect = spent <= PERFECT_SPENT;
   const score = scoreFor(spent, maxTries);
-  let scoreLabel = peeks === 0 ? "Pounced blind" : `Pounced after ${plural(peeks, "peek", "peeks")}`;
-  if (missed > 0) scoreLabel += `, ${plural(missed, "miss", "misses")}`;
-  if (perfect) scoreLabel += " · Purrfect!";
+  // Every peek and pounce is a move, so this is the number the score comes from.
+  const scoreLabel = triesLabel(tries, maxTries);
   return { outcome: "won", tries, scoreLabel, score, perfect, shareBody: shareBody(state, puzzle, maxTries) };
 }
 

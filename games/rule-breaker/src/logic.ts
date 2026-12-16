@@ -1,4 +1,5 @@
 /** Pure rules for Rule Breaker. No DOM here, so it is easy to test. */
+import { OUT_OF_PAWS, parLabel } from "@purrhaps/play/labels";
 import type { CompleteResult } from "@purrhaps/sdk";
 import { PAW, SHARE_EMOJI } from "@purrhaps/theme";
 
@@ -184,27 +185,25 @@ export const PERFECT_TESTS = 2;
 /** The lowest score a win can earn, so every clear beats every miss. */
 export const MIN_WIN_SCORE = 40;
 
+/** Paws for a Purrfect crack: two tests and the sort. */
+export const PAR = PERFECT_TESTS + 1;
+
 /**
- * Attempts scoring. A win is 100 for a first-sort crack after at most two tests,
- * minus 10 per extra test and 20 per wrong sort, never below 40. A loss earns
- * 5 per tile right in the best sort, so at most 25.
+ * Par scoring. Every test and every sort spends a paw; a win within par is
+ * 100, minus 10 per paw over par, never below 40. A loss earns 5 per tile
+ * right in the best sort, so at most 25.
  */
 export function scoreOf(state: State, puzzle: Puzzle, maxTries: number): { score: number; perfect: boolean } {
-  const { tests, sorts } = review(state, puzzle);
+  const { sorts } = review(state, puzzle);
   if (statusOf(state, puzzle, maxTries) !== "won") return { score: 5 * Math.max(0, ...sorts), perfect: false };
-  const wrongSorts = sorts.filter((n) => n < MYSTERY_COUNT).length;
-  const score = 100 - 10 * Math.max(0, tests - PERFECT_TESTS) - 20 * wrongSorts;
-  return { score: Math.max(MIN_WIN_SCORE, score), perfect: score === 100 };
+  const over = Math.max(0, state.actions.length - PAR);
+  return { score: Math.max(MIN_WIN_SCORE, 100 - 10 * over), perfect: over === 0 };
 }
 
-/** The headline the host shows, e.g. "2 tests · first sort · Purrfect!" or "Best sort 4/6". */
+/** The headline the host shows: "5 paws · par 3", or "Out of paws". */
 export function scoreLabel(state: State, puzzle: Puzzle, maxTries: number): string {
-  const { tests, sorts } = review(state, puzzle);
-  if (statusOf(state, puzzle, maxTries) !== "won") {
-    return sorts.length ? `Best sort ${Math.max(...sorts)}/${MYSTERY_COUNT}` : "No sort submitted";
-  }
-  const sortPart = sorts.length === 1 ? "first sort" : plural(sorts.length, "sort");
-  return `${plural(tests, "test")} · ${sortPart}${scoreOf(state, puzzle, maxTries).perfect ? " · Purrfect!" : ""}`;
+  if (statusOf(state, puzzle, maxTries) !== "won") return OUT_OF_PAWS;
+  return parLabel(state.actions.length, ["paw", "paws"], PAR);
 }
 
 /** Everything the host needs once the puzzle is over. */

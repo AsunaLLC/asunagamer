@@ -119,17 +119,17 @@ describe("scoring", () => {
   const won = (misses: number) => ({ guesses: [...Array.from({ length: misses }, () => miss), sorted] });
 
   it("is Purrfect only for a first-try sort", () => {
-    expect(scoreOf(won(0), puzzle, 5)).toEqual({ score: 100, perfect: true, scoreLabel: "Sorted in 1/5 · top cat!" });
-    expect(scoreOf(won(1), puzzle, 5)).toEqual({ score: 85, perfect: false, scoreLabel: "Sorted in 2/5" });
+    expect(scoreOf(won(0), puzzle, 5)).toEqual({ score: 100, perfect: true, scoreLabel: "Solved in 1/5" });
+    expect(scoreOf(won(1), puzzle, 5)).toEqual({ score: 85, perfect: false, scoreLabel: "Solved in 2/5" });
   });
   it("passes any sort within the paws, stepping down to 40 on the last one", () => {
     expect([2, 3, 4].map((m) => scoreOf(won(m), puzzle, 5).score)).toEqual([70, 55, 40]);
-    expect(resultOf(won(4), puzzle, 5)).toMatchObject({ outcome: "won", tries: 5, perfect: false, scoreLabel: "Sorted in 5/5" });
+    expect(resultOf(won(4), puzzle, 5)).toMatchObject({ outcome: "won", tries: 5, perfect: false, scoreLabel: "Solved in 5/5" });
   });
   it("gives a loss a little credit for cards in place, always below the slowest clear", () => {
     const lost = { guesses: [miss, miss, miss, miss, [3, 1, 5, 4, 2, 0]] }; // last try: 4 of 6 in place
     const result = resultOf(lost, puzzle, 5);
-    expect(result).toMatchObject({ outcome: "lost", tries: 5, perfect: false, scoreLabel: "Out of paws · 4/6 in place" });
+    expect(result).toMatchObject({ outcome: "lost", tries: 5, perfect: false, scoreLabel: "Out of paws" });
     expect(result.score).toBe(26);
     expect(result.score).toBeLessThan(40);
   });
