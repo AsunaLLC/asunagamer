@@ -31,6 +31,7 @@ pnpm e2e          # Playwright against apps/web/out (needs `pnpm build` first)
 pnpm start        # production-like local deploy on :3000
 pnpm assemble     # regenerate apps/web/public/cdn/ (games + daily manifests)
 pnpm ledger       # validate docs/game-ledger.json and regenerate docs/game-ledger.md
+pnpm feedback     # per-game summary of playtest feedback issues (needs gh); --markdown, --json
 pnpm --filter <pkg> test   # one package, e.g. @purrhaps/core, @purrhaps/game-common-thread
 ```
 

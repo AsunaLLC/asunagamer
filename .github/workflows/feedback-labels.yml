@@ -1,0 +1,37 @@
+name: Label game feedback
+
+# Playtest feedback issues (.github/ISSUE_TEMPLATE/game-feedback.yml) get the
+# `feedback` label from the form. This adds a per-game `game:<id>` label read
+# from the form's "Game id" field. The issue body is untrusted: it is passed
+# through the environment and the id must be a plain slug.
+on:
+  issues:
+    types: [opened, edited, labeled]
+
+permissions:
+  issues: write
+
+jobs:
+  label:
+    if: >-
+      contains(github.event.issue.labels.*.name, 'feedback') &&
+      (github.event.action != 'labeled' || github.event.label.name == 'feedback')
+    runs-on: ubuntu-latest
+    steps:
+      - name: Add the game label
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          NUMBER: ${{ github.event.issue.number }}
+          BODY: ${{ github.event.issue.body }}
+        run: |
+          game=$(printf '%s\n' "$BODY" | tr -d '\r' \
+            | awk '/^### Game id[[:space:]]*$/ { found = 1; next } found && NF { print; exit }' \
+            | tr -d '`' | tr '[:upper:]' '[:lower:]' | sed 's/^[[:space:]]*//; s/[[:space:]]*$//')
+          if [[ ! "$game" =~ ^[a-z0-9]+(-[a-z0-9]+)*$ ]] || (( ${#game} > 44 )); then
+            echo "No valid game id in issue #$NUMBER; leaving labels alone."
+            exit 0
+          fi
+          label="game:$game"
+          gh label create "$label" --color fff3dc --description "Playtest feedback for $game" 2>/dev/null || true
+          gh issue edit "$NUMBER" --add-label "$label"

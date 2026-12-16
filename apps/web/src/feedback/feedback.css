@@ -1,0 +1,225 @@
+/* Playtest feedback panel on the results dialog (FeedbackPanel.tsx). */
+
+/* A full-bleed cream band across the dialog, set apart from the results. */
+.feedback {
+  display: grid;
+  gap: 10px;
+  margin: 18px -20px 0;
+  padding: 14px 20px 16px;
+  border-block: var(--pp-outline);
+  background: var(--pp-cream);
+}
+
+.feedback-head {
+  display: grid;
+  justify-items: start;
+  gap: 6px;
+}
+
+.feedback-head h3 {
+  margin: 0;
+  min-width: 0;
+  font-size: 18px;
+  font-weight: 900;
+  overflow-wrap: anywhere;
+}
+
+.feedback-tag {
+  padding: 2px 8px;
+  border: 2px solid var(--pp-ink);
+  border-radius: 999px;
+  background: var(--pp-tangerine);
+  color: var(--pp-ink);
+  font-size: 11px;
+  font-weight: 900;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  white-space: nowrap;
+}
+
+.dialog .feedback-intro {
+  margin: -4px 0 0;
+  font-size: 14px;
+  line-height: 1.35;
+  color: var(--muted);
+}
+
+.feedback-q {
+  display: grid;
+  gap: 6px;
+  min-width: 0;
+}
+
+.feedback-q-inline {
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 10px;
+}
+
+.feedback-q-label {
+  font-size: 14px;
+  font-weight: 800;
+  line-height: 1.25;
+}
+
+.feedback-options {
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: minmax(0, 1fr);
+  gap: 6px;
+}
+
+.feedback-q-inline .feedback-options {
+  grid-auto-columns: 56px;
+}
+
+.feedback-chip {
+  position: relative;
+  display: block;
+  min-width: 0;
+}
+
+.feedback-chip input {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  margin: 0;
+  opacity: 0;
+  cursor: pointer;
+}
+
+.feedback-chip span {
+  display: grid;
+  place-items: center;
+  min-height: 44px;
+  padding: 0 6px;
+  border: 2px solid var(--pp-ink);
+  border-radius: var(--pp-radius-sm);
+  background: var(--surface);
+  box-shadow: var(--pp-shadow-sm);
+  color: var(--text);
+  font-size: 15px;
+  font-weight: 800;
+  line-height: 1.1;
+  text-align: center;
+  transition:
+    transform 0.08s,
+    box-shadow 0.08s;
+}
+
+.feedback-chip:hover input:not(:checked) + span {
+  background: #fff;
+}
+
+.feedback-chip input:checked + span {
+  background: var(--pp-purple);
+  color: #fff;
+  box-shadow: none;
+  transform: translate(2px, 2px);
+}
+
+.feedback-chip[data-value="fix"] input:checked + span {
+  background: var(--pp-tangerine);
+  color: var(--pp-ink);
+}
+
+.feedback-chip[data-value="cut"] input:checked + span {
+  background: var(--pp-pink);
+  color: var(--pp-ink);
+}
+
+.feedback-chip input:focus-visible + span {
+  outline: 3px solid var(--pp-pink);
+  outline-offset: 2px;
+}
+
+.feedback-scale {
+  display: flex;
+  justify-content: space-between;
+  margin-top: -4px;
+  color: var(--muted);
+  font-size: 12px;
+  font-weight: 700;
+}
+
+.feedback-note {
+  display: grid;
+  gap: 6px;
+  font-size: 14px;
+  font-weight: 800;
+}
+
+.feedback-optional {
+  color: var(--muted);
+  font-weight: 700;
+}
+
+.feedback-note textarea {
+  width: 100%;
+  min-height: 64px;
+  padding: 8px 10px;
+  border: 2px solid var(--pp-ink);
+  border-radius: var(--pp-radius-sm);
+  background: var(--surface);
+  color: var(--text);
+  font: inherit;
+  /* 16px keeps iOS from zooming in on focus. */
+  font-size: 16px;
+  font-weight: 600;
+  resize: vertical;
+}
+
+.feedback-note textarea:focus-visible {
+  outline: 3px solid var(--pp-pink);
+  outline-offset: 2px;
+}
+
+.feedback-send-row {
+  display: grid;
+  gap: 6px;
+}
+
+.feedback-send {
+  width: 100%;
+}
+
+.feedback-send:disabled {
+  opacity: 0.5;
+  box-shadow: none;
+  cursor: not-allowed;
+}
+
+.feedback-send:disabled:hover {
+  background: var(--pp-purple);
+}
+
+.dialog .feedback-status {
+  min-height: 1.4em;
+  margin: 0;
+  color: var(--muted);
+  font-size: 13px;
+  line-height: 1.4;
+  text-align: center;
+}
+
+@media (max-width: 380px) {
+  /* Matches .dialog-body's narrow padding; keeps five fun chips 44px+ wide at 320px. */
+  .feedback {
+    margin-inline: -16px;
+    padding-inline: 16px;
+  }
+
+  .feedback-options {
+    gap: 4px;
+  }
+
+  .feedback-q-inline .feedback-options {
+    grid-auto-columns: 52px;
+  }
+
+  .feedback-chip span {
+    font-size: 14px;
+    padding: 0 4px;
+  }
+}

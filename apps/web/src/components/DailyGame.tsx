@@ -11,6 +11,7 @@ import type { CompleteResult } from "@purrhaps/sdk";
 import { pickLine, type Reaction, watchReaction } from "@purrhaps/theme";
 import Link from "next/link";
 import { useCallback, useEffect, useRef, useState } from "react";
+import { FeedbackPanel } from "@/feedback/FeedbackPanel";
 import { fetchManifest, gameUrl, PuzzleNotFoundError } from "@/lib/cdn";
 import { SITE_NAME } from "@/lib/config";
 import { currentPuzzleNumber, parseRequestedPuzzleNumber } from "@/lib/day";
@@ -226,6 +227,7 @@ export function DailyGame() {
             </button>
           </div>
         )}
+        {result && manifest?.puzzleNumber === result.puzzleNumber && <FeedbackPanel manifest={manifest} result={result} />}
         {stats && <StatsPanel stats={stats} highlightTier={result ? scoreTier(result) : undefined} />}
         <p className="next-puzzle">
           <Countdown />

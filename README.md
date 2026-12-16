@@ -106,3 +106,9 @@ activity. If the site stops getting new puzzles, re-enable the workflow.
 ## Adding a game
 
 See [docs/creating-a-game.md](docs/creating-a-game.md).
+
+## Playtest feedback
+
+Finished games show a playtest panel on the results screen; testers send their
+ratings as prefilled GitHub issues and `pnpm feedback` summarizes them per game. See
+[docs/playtest-feedback.md](docs/playtest-feedback.md).
