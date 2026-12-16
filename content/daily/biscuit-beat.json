@@ -1,0 +1,17 @@
+{
+  "game": "biscuit-beat",
+  "queued": "2026-12-16T10:56:07Z",
+  "puzzle": {
+    "tempo": 100,
+    "key": 2,
+    "mode": "major",
+    "sections": [
+      { "ring": "L.R.L.R.", "cards": "CCFF" },
+      { "ring": "L.RRL.R.", "cards": "CFCF" },
+      { "ring": "L..R..L.", "cards": "CFFC" },
+      { "ring": "LR..RL..", "cards": "FCFC" },
+      { "ring": "L.LR.RL.", "cards": "CFCF" },
+      { "ring": "LRL.RLR.", "cards": "FCFC" }
+    ]
+  }
+}

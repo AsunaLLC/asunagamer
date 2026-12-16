@@ -51,8 +51,8 @@ Statuses:
 Mechanic families: `ordering` (sort or rank), `estimation` (guess a number or a
 place), `physics` (aim and shoot), `deduction` (logic from feedback), `word`
 (letters and words), `trivia` (knowledge recall), `connections` (find the hidden
-link), `matching` (pair items up) and `reveal` (uncover clues, then name the
-answer). Check the "By mechanic" table before adding another game to a crowded
+link), `matching` (pair items up), `reveal` (uncover clues, then name the
+answer) and `rhythm` (tap in time to a beat). Check the "By mechanic" table before adding another game to a crowded
 family.
 
 ## Feedback loop
@@ -166,6 +166,7 @@ _None._
 
 | Game | Id | Mechanic | Concept | Notes |
 | --- | --- | --- | --- | --- |
+| Biscuit Beat | `biscuit-beat` | rhythm | Rhythm: a cat-tail hand sweeps a ring of paw prints once per bar; knead each print with the matching paw on the beat, and swap paws on laps marked FLIP. | User asked for a rhythm game. Call-and-response from memory was dropped at the originality gate (Simon, PaRappa): the pattern stays visible, and the skill is timing plus the FLIP swap. Bot simulation (80 days): random 0%, every-beat 0%, masher 0%, ignores FLIP 2.5% (median 34), strong 100% (median 100); timing ladder sigma 20/30/45/60/80 ms scores 97/90/77/66/50. |
 | Common Thread | `common-thread` | word | Find the one hidden word that forms a compound word or phrase with every clue. |  |
 | Curiosity (Infobox Peek) | `curiosity` | reveal | A famous person's Wikipedia-style fact file (Wikidata facts) with every fact hidden; peek at as few rows as possible, then name them. |  |
 | Deep Scratch (Deep Cut) | `deep-scratch` | trivia | Name five answers to a category; the less-read their Wikipedia articles, the more each scores. |  |
@@ -206,5 +207,6 @@ _None._
 | connections | Odd One Out (testing), Six Degrees (testing) |
 | matching | Purrtent Pending (testing), Tabby of Contents (testing), Wiki Pulse (testing) |
 | reveal | Cold Open (rejected), Curiosity (testing), Scratch Off (testing) |
+| rhythm | Biscuit Beat (testing) |
 
 <!-- ledger:end -->
