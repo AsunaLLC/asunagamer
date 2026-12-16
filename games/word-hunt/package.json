@@ -1,0 +1,26 @@
+{
+  "name": "@dg/game-word-hunt",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "dailyGuesser": {
+    "id": "word-hunt",
+    "title": "Word Hunt",
+    "rules": "Find the hidden five-letter word in six tries. After each guess, blue tiles are in the right spot, yellow tiles are in the word but in a different spot, and dark tiles are not in the word.",
+    "maxTries": 6
+  },
+  "scripts": {
+    "build": "vite build",
+    "typecheck": "tsc -p .",
+    "test": "vitest run"
+  },
+  "dependencies": {
+    "@dg/sdk": "workspace:*"
+  },
+  "devDependencies": {
+    "typescript": "^5.9.3",
+    "vite": "^8.4.4",
+    "vite-plugin-singlefile": "^2.3.4",
+    "vitest": "^5.1.2"
+  }
+}

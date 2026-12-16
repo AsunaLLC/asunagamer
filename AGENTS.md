@@ -1,0 +1,92 @@
+# AGENTS.md
+
+Instructions for AI coding assistants (Claude Code, GitHub Copilot, Codex,
+Cursor, and others) working in this repository. `CLAUDE.md` and
+`.github/copilot-instructions.md` point here, so keep this file the single
+source of truth.
+
+## What this is
+
+Daily Guesser: a website (later a mobile app) where everyone plays the same
+guessing game each day with limited tries. The site is a **host shell**. Each
+day's game is a **sandboxed bundle** that talks to the host only through
+`@dg/sdk`. Games will eventually be AI-generated and tested continuously, so the
+host must treat every game as untrusted.
+
+Read `README.md` for the architecture and `docs/creating-a-game.md` for the game
+contract.
+
+## Commands
+
+```sh
+pnpm install
+pnpm dev          # build games, assemble cdn/, run Next dev server on :3000
+pnpm check        # typecheck + unit tests + full build. Run before you finish.
+pnpm e2e          # Playwright against apps/web/out (needs `pnpm build` first)
+pnpm start        # production-like local deploy on :3000
+pnpm assemble     # regenerate apps/web/public/cdn/ (games + daily manifests)
+pnpm --filter <pkg> test   # one package, e.g. @dg/core, @dg/game-word-hunt
+```
+
+Node 22+, pnpm 9. Package manager is **pnpm only**: never add npm or yarn lockfiles.
+
+## Layout
+
+| Path | Purpose |
+| --- | --- |
+| `apps/web` | Next.js 16 App Router, `output: "export"` (static only) |
+| `packages/core` | Puzzle numbering, manifest schema, results/stats. Pure TS, no DOM or React. |
+| `packages/sdk` | postMessage protocol. `@dg/sdk/game` (in games), `@dg/sdk/host` (in web). |
+| `games/*` | Game bundles. Vite, single-file output. |
+| `content/` | Source content (answer pools). |
+| `scripts/assemble-cdn.ts` | Builds the `cdn/` tree; stand-in for the future content pipeline. |
+| `scripts/serve-static.mjs` | Local server with GitHub Pages semantics. |
+
+Workspace packages are consumed **as TypeScript source** (`exports` points at
+`src/*.ts`). There is no per-package build step except for games and the web app.
+
+## Invariants: do not break these
+
+- **Never change `EPOCH_DATE`** in `packages/core/src/day.ts`. It renumbers every puzzle.
+- **Puzzle numbers come from the player's local date.** Publish at most through
+  `latestPublishablePuzzleNumber()` (UTC date + 1).
+- **`content/word-hunt/answers.txt` is append-only.** Reordering or removing
+  lines changes past puzzles.
+- **Game iframes use `sandbox="allow-scripts"` only.** Never add
+  `allow-same-origin`, `allow-top-navigation`, `allow-popups` or `allow-forms`
+  without an explicit decision from the maintainers.
+- **Validate everything that crosses a trust boundary.** Manifests go through
+  `parseManifest`; game messages go through `attachGame` / `parseCompleteResult`.
+  Games validate their own `init.puzzle`.
+- **Published game versions are immutable.** Change a live game → bump its
+  `package.json` version.
+- **SDK protocol changes are versioned.** A breaking change bumps `PROTOCOL_VERSION`,
+  and the host must keep supporting versions still referenced by scheduled manifests.
+- **The web app must stay a static export.** No API routes, server actions,
+  `headers()`, middleware or runtime-only Next features. GitHub Pages serves
+  it, and the `basePath` comes from `NEXT_PUBLIC_BASE_PATH`.
+- **Anything that depends on the current time or on localStorage runs in
+  `useEffect`.** Never compute it during render: pages are prerendered at build
+  time, and doing so causes hydration mismatches. (`Countdown` is the example.)
+- **No user identity yet.** Results live on the device via `ResultStore`.
+  Don't add accounts, analytics or third-party scripts unless asked.
+
+## Conventions
+
+- TypeScript strict with `noUncheckedIndexedAccess`. No `any`; use `unknown` plus validation.
+- Keep game rules in DOM-free modules with Vitest tests beside them (`*.test.ts`).
+- Plain CSS (`globals.css` in web, `style.css` per game). No CSS framework yet.
+- Keep `packages/core` free of DOM and React, so the future Expo app can reuse it.
+  Storage goes through the `KeyValueStore` interface.
+- Prefer small, focused files. Add a dependency only when it clearly pays for itself.
+- Don't recreate a specific existing commercial game's name, branding or look.
+  Genre mechanics are fine; our games have their own names and visual identity.
+
+## Deployment
+
+GitHub Pages via `.github/workflows/pages.yml`: on push to `main`, daily at
+00:05 UTC (to publish tomorrow's puzzle), and on manual dispatch. CI
+(`.github/workflows/ci.yml`) runs `pnpm check` and the e2e suite. Azure is
+the planned home for the future content pipeline and CDN. Keep the CDN layout
+(`games/{id}/{version}/`, `daily/{n}/manifest.json`) stable so that move is
+config-only.
