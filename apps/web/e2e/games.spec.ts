@@ -131,12 +131,22 @@ test("Odd One Out locks in one pounce per round across reloads and reviews every
   await expect(rounds.nth(1)).toContainText("Months with 30 days");
 });
 
-test("Ricochet gives one launch and counts unique paw prints", async ({ page }) => {
-  const game = await openDay(page, 7, "Ricochet");
+test("Ricochet gives one launch, counts unique paw prints and reviews the board", async ({ page }) => {
+  let day = 0;
+  for (let n = 1; n <= 60 && !day; n++) {
+    const response = await page.request.get(`/cdn/daily/${n}/manifest.json`);
+    if (response.ok() && (await response.json()).game?.id === "ricochet") day = n;
+  }
+  test.skip(!day, "Ricochet is not scheduled in the published window.");
+  const game = await openDay(page, day, "Ricochet");
+  await game.getByRole("button", { name: "Start" }).tap();
   await game.getByRole("slider").fill("100");
   await game.getByRole("button", { name: "Launch" }).tap();
   await expect(page.getByRole("dialog")).toBeVisible({ timeout: 9000 });
-  await verifyResult(page, "2/12 paws");
+  const review = game.getByRole("region", { name: "Results review" });
+  await expect(review).toContainText("2 lit");
+  await expect(review).toContainText("10 missed");
+  await verifyResult(page, "2 of 12 paw prints");
 });
 
 test("Six Degrees opens on its intro, restores the first link and reviews the shortest trail", async ({ page, request }) => {
