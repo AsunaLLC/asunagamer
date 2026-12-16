@@ -7,7 +7,7 @@ import Link from "next/link";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { fetchManifest, gameUrl, PuzzleNotFoundError } from "@/lib/cdn";
 import { SITE_NAME } from "@/lib/config";
-import { currentPuzzleNumber } from "@/lib/day";
+import { currentPuzzleNumber, parseRequestedPuzzleNumber } from "@/lib/day";
 import { formatLocalUnlockTime } from "@/lib/format";
 import { shareResult } from "@/lib/share";
 import { getResultStore } from "@/lib/storage";
@@ -27,6 +27,7 @@ type Load =
 
 export function DailyGame() {
   const [puzzleNumber, setPuzzleNumber] = useState<number | null>(null);
+  const [todayNumber, setTodayNumber] = useState<number | null>(null);
   const [unlockTime, setUnlockTime] = useState("");
   const [load, setLoad] = useState<Load>({ status: "loading" });
   const [result, setResult] = useState<PuzzleResult | null>(null);
@@ -39,10 +40,12 @@ export function DailyGame() {
   useEffect(() => () => clearTimeout(reactionTimer.current), []);
 
   useEffect(() => {
-    // Always today's puzzle: past puzzles are not playable.
-    const n = currentPuzzleNumber();
+    const today = currentPuzzleNumber();
+    const requested = parseRequestedPuzzleNumber(window.location.search);
+    const n = requested ?? today;
+    setTodayNumber(today);
     setPuzzleNumber(n);
-    setUnlockTime(formatLocalUnlockTime(n + 1));
+    setUnlockTime(formatLocalUnlockTime(today + 1));
 
     const store = getResultStore();
     const existing = store.get(n);
@@ -109,7 +112,8 @@ export function DailyGame() {
   }, [load, result]);
 
   const manifest = load.status === "ready" ? load.manifest : null;
-  const stats = puzzleNumber !== null ? computeStats(getResultStoreSafe(), puzzleNumber) : null;
+  const stats = todayNumber !== null ? computeStats(getResultStoreSafe(), todayNumber) : null;
+  const isToday = puzzleNumber === null || todayNumber === null || puzzleNumber === todayNumber;
 
   return (
     <main className="shell" data-puzzle-number={puzzleNumber ?? undefined}>
@@ -130,6 +134,14 @@ export function DailyGame() {
         </div>
         <nav className="actions">
           {load.status === "ready" && !result && <Watcher reaction={reaction} />}
+          <Link href="/games/" className="icon-button" aria-label="All games" title="All games">
+            <svg width="16" height="16" viewBox="0 0 16 16" fill="currentColor" aria-hidden="true">
+              <rect x="1" y="1" width="6" height="6" rx="1.5" />
+              <rect x="9" y="1" width="6" height="6" rx="1.5" />
+              <rect x="1" y="9" width="6" height="6" rx="1.5" />
+              <rect x="9" y="9" width="6" height="6" rx="1.5" />
+            </svg>
+          </Link>
           <button type="button" className="icon-button" aria-label="How to play" onClick={() => setDialog("help")}>
             ?
           </button>
@@ -140,16 +152,30 @@ export function DailyGame() {
       </header>
 
       <section className="stage">
-        {load.status === "loading" && <p className="notice">Loading today&apos;s puzzle…</p>}
+        {load.status === "loading" && (
+          <p className="notice">{isToday ? "Loading today's puzzle…" : `Loading puzzle #${puzzleNumber}…`}</p>
+        )}
         {load.status === "not-ready" && (
-          <div className="notice">
-            <p>Today&apos;s game isn&apos;t ready yet. Mewtex is still compiling it.</p>
-            <Link href="/">Back to the main page</Link>
+          <div className="notice notice-stack">
+            <p>
+              {isToday
+                ? "Today's game isn't ready yet. Mewtex is still compiling it."
+                : `Puzzle #${puzzleNumber}'s game isn't ready yet. Mewtex is still compiling it.`}
+            </p>
+            <div className="button-row">
+              <Link href="/games/" className="ghost-button">
+                Browse all games
+              </Link>
+              <Link href="/" className="ghost-button">
+                Back to today
+              </Link>
+            </div>
           </div>
         )}
         {load.status === "error" && <p className="notice error">{load.message}</p>}
         {load.status === "ready" && (
           <GameFrame
+            key={load.manifest.puzzleNumber}
             ref={frame}
             src={gameUrl(load.manifest.game)}
             puzzleNumber={load.manifest.puzzleNumber}
@@ -192,6 +218,11 @@ export function DailyGame() {
         {stats && <StatsPanel stats={stats} maxTries={manifest?.maxTries ?? 6} highlight={result?.outcome === "won" ? result.tries : undefined} />}
         <p className="next-puzzle">
           <Countdown />
+        </p>
+        <p className="dialog-footer-link">
+          <Link href="/games/" className="text-button">
+            Browse all games →
+          </Link>
         </p>
       </Dialog>
     </main>

@@ -4,6 +4,7 @@
  *   apps/web/public/cdn/
  *     games/{id}/{version}/index.html     ← games/<pkg>/dist
  *     daily/{n}/manifest.json             ← content/daily/<n>.json + game metadata
+ *     daily/catalog.json                  ← published games index for the game browser
  *
  * Next.js copies public/ into the static export, so GitHub Pages serves the
  * shell and the CDN tree from one site. The layout is the same one a real CDN
@@ -11,9 +12,13 @@
  * config change (NEXT_PUBLIC_CDN_BASE_URL), not a code change.
  *
  * Each puzzle day is a brand-new game: a game id may be scheduled on exactly
- * one day. Days are published through latestPublishablePuzzleNumber(): today
- * in Seattle plus PUBLISH_AHEAD_DAYS. A day with no content file gets no
- * manifest, and players see "not ready yet".
+ * one day. A day with no content file gets no manifest, and players see
+ * "not ready yet".
+ *
+ * TEMPORARY: the 1-day publish-ahead cutoff (`PUBLISH_AHEAD_DAYS`) is disabled
+ * by default so all scheduled days in content/daily/ are live and browsable.
+ * Pass `--through <puzzleNumber>` to cap publication explicitly, or flip
+ * `PUBLISH_ALL_SCHEDULED` back to `false` to re-enable day-by-day gating.
  *
  * content/daily/ is the stand-in for the future AI content pipeline.
  *
@@ -23,16 +28,28 @@ import { cpSync, existsSync, mkdirSync, readdirSync, readFileSync, rmSync, write
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import {
+  CATALOG_SCHEMA_VERSION,
+  type CatalogEntry,
+  catalogPath,
   dateForPuzzleNumber,
+  type DailyCatalog,
   type DailyManifest,
   gameEntryPath,
   latestPublishablePuzzleNumber,
   manifestPath,
+  parseCatalog,
   parseManifest,
 } from "../packages/core/src/index";
 
 /** Publish tomorrow too, so a late deploy never leaves midnight without a game. */
 const PUBLISH_AHEAD_DAYS = 1;
+
+/**
+ * TEMPORARY: publish every scheduled day in content/daily/ by default so all
+ * current games are live in the game browser. Set back to `false` to restore
+ * the 1-day `PUBLISH_AHEAD_DAYS` cutoff.
+ */
+const PUBLISH_ALL_SCHEDULED = true;
 
 const root = join(dirname(fileURLToPath(import.meta.url)), "..");
 const outDir = join(root, "apps/web/public/cdn");
@@ -100,9 +117,11 @@ function readSchedule(games: Map<string, GameMeta>): DayContent[] {
   return days.sort((a, b) => a.puzzleNumber - b.puzzleNumber);
 }
 
-function parseThrough(): number {
+function parseThrough(): number | null {
   const i = process.argv.indexOf("--through");
-  if (i === -1) return latestPublishablePuzzleNumber(new Date(), PUBLISH_AHEAD_DAYS);
+  if (i === -1) {
+    return PUBLISH_ALL_SCHEDULED ? null : latestPublishablePuzzleNumber(new Date(), PUBLISH_AHEAD_DAYS);
+  }
   const n = Number(process.argv[i + 1]);
   if (!Number.isInteger(n) || n < 1) throw new Error("--through expects a positive integer");
   return n;
@@ -115,7 +134,7 @@ function main() {
 
   rmSync(outDir, { recursive: true, force: true });
 
-  const published = schedule.filter((d) => d.puzzleNumber <= through);
+  const published = through === null ? schedule : schedule.filter((d) => d.puzzleNumber <= through);
   const publishedGames = new Set(published.map((d) => d.game));
 
   for (const id of publishedGames) {
@@ -129,29 +148,48 @@ function main() {
     cpSync(dist, target, { recursive: true });
   }
 
+  const catalogEntries: CatalogEntry[] = [];
+
   for (const day of published) {
     const game = games.get(day.game)!;
-    const manifest: DailyManifest = {
-      schemaVersion: 1,
+    const entry: CatalogEntry = {
       puzzleNumber: day.puzzleNumber,
       date: dateForPuzzleNumber(day.puzzleNumber),
       game: { id: game.id, version: game.version },
       title: game.title,
       ...(game.tagline ? { tagline: game.tagline } : {}),
-      rules: game.rules,
       maxTries: game.maxTries,
+    };
+    const manifest: DailyManifest = {
+      schemaVersion: 1,
+      ...entry,
+      rules: game.rules,
       puzzle: day.puzzle,
     };
     parseManifest(manifest); // never publish something the host would reject
     const file = join(outDir, manifestPath(day.puzzleNumber));
     mkdirSync(dirname(file), { recursive: true });
     writeFileSync(file, JSON.stringify(manifest, null, 2) + "\n");
+    catalogEntries.push(entry);
   }
 
+  const catalog: DailyCatalog = {
+    schemaVersion: CATALOG_SCHEMA_VERSION,
+    entries: catalogEntries,
+  };
+  parseCatalog(catalog); // never publish something the host would reject
+  const catalogFile = join(outDir, catalogPath());
+  mkdirSync(dirname(catalogFile), { recursive: true });
+  writeFileSync(catalogFile, JSON.stringify(catalog, null, 2) + "\n");
+
   const days = published.map((d) => `#${d.puzzleNumber} ${d.game}`).join(", ") || "none";
-  console.log(`Published through #${through}: ${days}`);
-  const waiting = schedule.filter((d) => d.puzzleNumber > through).length;
-  if (waiting) console.log(`${waiting} scheduled day(s) not yet published.`);
+  if (through === null) {
+    console.log(`Published all ${published.length} scheduled day(s): ${days}`);
+  } else {
+    console.log(`Published through #${through}: ${days}`);
+    const waiting = schedule.filter((d) => d.puzzleNumber > through).length;
+    if (waiting) console.log(`${waiting} scheduled day(s) not yet published.`);
+  }
 }
 
 main();

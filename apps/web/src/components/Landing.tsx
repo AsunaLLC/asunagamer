@@ -4,7 +4,7 @@ import { computeStats, type DailyManifest, type PuzzleResult, type PuzzleStatus 
 import { CHARACTER, type Mood, PAW, pickLine } from "@purrhaps/theme";
 import Link from "next/link";
 import { useEffect, useState } from "react";
-import { fetchManifest, PuzzleNotFoundError } from "@/lib/cdn";
+import { fetchCatalog, fetchManifest, PuzzleNotFoundError } from "@/lib/cdn";
 import { SITE_NAME } from "@/lib/config";
 import { currentPuzzleNumber, getSimulatedDays, setSimulatedDays } from "@/lib/day";
 import { formatPuzzleDate } from "@/lib/format";
@@ -20,6 +20,11 @@ type Today =
   | { status: "not-ready" }
   | { status: "error"; message: string }
   | { status: "ready"; manifest: DailyManifest; progress: PuzzleStatus; result: PuzzleResult | null };
+
+interface CatalogSummary {
+  total: number;
+  solved: number;
+}
 
 function score(result: PuzzleResult): string {
   return `${result.outcome === "won" ? result.tries : "X"}/${result.maxTries}`;
@@ -43,6 +48,7 @@ function reactionFor(today: Today, n: number): { mood: Mood; line: string } | nu
 export function Landing() {
   const [puzzleNumber, setPuzzleNumber] = useState<number | null>(null);
   const [today, setToday] = useState<Today>({ status: "loading" });
+  const [catalogSummary, setCatalogSummary] = useState<CatalogSummary | null>(null);
   const [streak, setStreak] = useState(0);
   const [shareLabel, setShareLabel] = useState("Share");
 
@@ -63,6 +69,17 @@ export function Landing() {
         if (cancelled) return;
         setToday(err instanceof PuzzleNotFoundError ? { status: "not-ready" } : { status: "error", message: err.message });
       });
+
+    fetchCatalog()
+      .then((catalog) => {
+        if (cancelled) return;
+        const solved = catalog.entries.filter((entry) => store.status(entry.puzzleNumber) === "won").length;
+        setCatalogSummary({ total: catalog.entries.length, solved });
+      })
+      .catch(() => {
+        // Keep the browse link usable even if the optional summary fetch fails.
+      });
+
     return () => {
       cancelled = true;
     };
@@ -176,6 +193,22 @@ export function Landing() {
             </>
           )}
         </section>
+
+        <Link href="/games/" className="browse-banner">
+          <span className="browse-banner-copy">
+            <span className="browse-banner-title">Browse all games</span>
+            <span className="browse-banner-sub">
+              {catalogSummary
+                ? catalogSummary.solved > 0
+                  ? `${catalogSummary.total} games · ${PAW} ${catalogSummary.solved} solved`
+                  : `${catalogSummary.total} games · Play any day`
+                : `Every game by ${CHARACTER.name}`}
+            </span>
+          </span>
+          <span className="browse-banner-cta" aria-hidden="true">
+            {catalogSummary ? `${catalogSummary.total} →` : "→"}
+          </span>
+        </Link>
 
         {/* TEMPORARY testing aid. Remove with lib/day.ts's simulator. */}
         <div className="dev-tools">

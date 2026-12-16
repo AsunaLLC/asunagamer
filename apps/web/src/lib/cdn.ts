@@ -1,4 +1,13 @@
-import { type DailyManifest, gameEntryPath, type GameRef, manifestPath, parseManifest } from "@purrhaps/core";
+import {
+  catalogPath,
+  type DailyCatalog,
+  type DailyManifest,
+  gameEntryPath,
+  type GameRef,
+  manifestPath,
+  parseCatalog,
+  parseManifest,
+} from "@purrhaps/core";
 import { CDN_BASE_URL } from "./config";
 
 export class PuzzleNotFoundError extends Error {
@@ -12,6 +21,12 @@ export async function fetchManifest(puzzleNumber: number): Promise<DailyManifest
   const manifest = parseManifest(await res.json());
   if (manifest.puzzleNumber !== puzzleNumber) throw new Error("Puzzle manifest does not match its number.");
   return manifest;
+}
+
+export async function fetchCatalog(): Promise<DailyCatalog> {
+  const res = await fetch(`${CDN_BASE_URL}/${catalogPath()}`, { cache: "no-cache" });
+  if (!res.ok) throw new Error(`Could not load the game catalog (HTTP ${res.status}).`);
+  return parseCatalog(await res.json());
 }
 
 export function gameUrl(game: GameRef): string {

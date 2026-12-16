@@ -29,3 +29,14 @@ export function setSimulatedDays(days: number): void {
 export function currentPuzzleNumber(): number {
   return puzzleNumberAt(new Date()) + getSimulatedDays();
 }
+
+/**
+ * Parse an explicit `?n=<puzzleNumber>` query parameter for the game browser.
+ * Returns null when absent or invalid so `/play/` falls back to today's puzzle.
+ */
+export function parseRequestedPuzzleNumber(search: string): number | null {
+  const raw = new URLSearchParams(search).get("n");
+  if (raw === null || !/^[1-9][0-9]*$/.test(raw)) return null;
+  const n = Number(raw);
+  return Number.isSafeInteger(n) && n >= 1 ? n : null;
+}

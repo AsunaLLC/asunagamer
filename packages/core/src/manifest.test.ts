@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { gameEntryPath, ManifestError, manifestPath, parseManifest } from "./manifest";
+import { catalogPath, gameEntryPath, ManifestError, manifestPath, parseCatalog, parseManifest } from "./manifest";
 
 const valid = {
   schemaVersion: 1,
@@ -39,6 +39,45 @@ describe("parseManifest", () => {
 
   it("builds CDN paths", () => {
     expect(manifestPath(7)).toBe("daily/7/manifest.json");
+    expect(catalogPath()).toBe("daily/catalog.json");
     expect(gameEntryPath(valid.game)).toBe("games/word-hunt/0.1.0/index.html");
+  });
+});
+
+describe("parseCatalog", () => {
+  const entryA = {
+    puzzleNumber: 1,
+    date: "2026-12-16",
+    game: { id: "word-hunt", version: "0.4.0" },
+    title: "Pounce",
+    tagline: "Pounce on the hidden word.",
+    maxTries: 6,
+  };
+  const entryB = {
+    puzzleNumber: 2,
+    date: "2026-12-17",
+    game: { id: "runout", version: "0.1.1" },
+    title: "Runout",
+    maxTries: 9,
+  };
+
+  it("accepts a valid catalog and sorts entries by puzzleNumber", () => {
+    const parsed = parseCatalog({ schemaVersion: 1, entries: [entryB, entryA] });
+    expect(parsed).toEqual({ schemaVersion: 1, entries: [entryA, entryB] });
+  });
+
+  it("accepts an empty catalog", () => {
+    expect(parseCatalog({ schemaVersion: 1, entries: [] })).toEqual({ schemaVersion: 1, entries: [] });
+  });
+
+  it.each([
+    ["not an object", null],
+    ["wrong schema", { schemaVersion: 2, entries: [] }],
+    ["non-array entries", { schemaVersion: 1, entries: {} }],
+    ["invalid entry", { schemaVersion: 1, entries: [{ ...entryA, title: "" }] }],
+    ["duplicate puzzleNumber", { schemaVersion: 1, entries: [entryA, { ...entryB, puzzleNumber: 1 }] }],
+    ["duplicate game id", { schemaVersion: 1, entries: [entryA, { ...entryB, game: entryA.game }] }],
+  ])("rejects %s", (_label, input) => {
+    expect(() => parseCatalog(input)).toThrow(ManifestError);
   });
 });

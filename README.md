@@ -35,18 +35,19 @@ node scripts/serve-static.mjs apps/web/out --port 3000 --base /asunagamer
 # http://localhost:3000/asunagamer/
 ```
 
-`/` is the landing page with today's game and your streak; the game itself is at
-`/play/`. Only today's puzzle is playable.
+`/` is the landing page with today's game and your streak; `/games/` is the
+game browser listing all published games; the game itself is at `/play/` (or
+`/play/?n=<puzzleNumber>` when launched from the game browser).
 
 **Temporary testing aid:** the landing page's **Next day →** button makes the whole
 site act as if it were the next day (a yellow banner shows while it's active,
 with "Back to real today"). Days with no game show "not ready yet". Remove it
 with `apps/web/src/lib/day.ts`, `SimulationBanner` and the button in `Landing.tsx`.
 
-To preview all scheduled games through Ranked (#9) locally before their
-dates, run `pnpm build:games && pnpm assemble --through 9 && pnpm --filter @purrhaps/web build && pnpm preview`.
-Use **Next day →** on the landing page and then **Play**. Normal builds still
-publish through tomorrow only.
+**Temporary publish-all mode:** `scripts/assemble-cdn.ts` currently disables the
+1-day `PUBLISH_AHEAD_DAYS` cutoff (`PUBLISH_ALL_SCHEDULED = true`) so all
+scheduled games in `content/daily/` are published together and playable via
+`/games/`. Pass `pnpm assemble --through <n>` to cap publication explicitly.
 
 ## Checks
 

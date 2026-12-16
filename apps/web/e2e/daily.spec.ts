@@ -58,11 +58,36 @@ test("landing → play → solve → landing shows the result", async ({ page, r
   );
 });
 
-test("only today's puzzle is playable: /play/?n= is ignored", async ({ page }) => {
+test("/play/?n= loads a published puzzle and falls back to today for invalid params", async ({ page }) => {
   await page.goto("/");
-  const n = await page.locator("[data-puzzle-number]").getAttribute("data-puzzle-number");
-  await page.goto(`/play/?n=${Number(n) + 3}`);
-  await expect(page.locator("main[data-puzzle-number]")).toHaveAttribute("data-puzzle-number", n!);
+  const today = await page.locator("[data-puzzle-number]").getAttribute("data-puzzle-number");
+
+  await page.goto("/play/?n=4");
+  await expect(page.locator("main[data-puzzle-number]")).toHaveAttribute("data-puzzle-number", "4");
+  await expect(page.locator(".puzzle-meta")).toContainText("#4 · Price Check");
+  await expect(page.locator('iframe[title="Daily puzzle"]')).toHaveAttribute("sandbox", "allow-scripts");
+
+  await page.goto("/play/?n=0");
+  await expect(page.locator("main[data-puzzle-number]")).toHaveAttribute("data-puzzle-number", today!);
+
+  await page.goto("/play/?n=nope");
+  await expect(page.locator("main[data-puzzle-number]")).toHaveAttribute("data-puzzle-number", today!);
+});
+
+test("all 9 scheduled games are published, while unscheduled future days show 'not ready'", async ({ page, request }) => {
+  const catalogRes = await request.get("/cdn/daily/catalog.json");
+  expect(catalogRes.ok()).toBe(true);
+  const catalog = await catalogRes.json();
+  expect(catalog.entries).toHaveLength(9);
+  expect(catalog.entries.map((e: { puzzleNumber: number }) => e.puzzleNumber)).toEqual([1, 2, 3, 4, 5, 6, 7, 8, 9]);
+
+  const futureRes = await request.get("/cdn/daily/10/manifest.json");
+  expect(futureRes.status()).toBe(404);
+
+  await page.goto("/play/?n=10");
+  await expect(page.getByText("Puzzle #10's game isn't ready yet.")).toBeVisible();
+  await expect(page.locator('iframe[title="Daily puzzle"]')).toHaveCount(0);
+  await expect(page.getByRole("link", { name: "Browse all games" })).toBeVisible();
 });
 
 test("a day without its own game shows 'not ready' (via the Next day simulator)", async ({ page }) => {
