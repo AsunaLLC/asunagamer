@@ -1,0 +1,4 @@
+{
+  "game": "six-degrees",
+  "puzzle": { "seed": 8 }
+}

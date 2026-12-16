@@ -1,0 +1,16 @@
+{
+  "name": "@purrhaps/game-odd-one-out",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "purrhaps": {
+    "id": "odd-one-out",
+    "title": "Odd One Out",
+    "tagline": "Three belong together. Pounce on the misfit in each of six rounds.",
+    "rules": "Pick the one item that breaks the hidden connection. Each round gives you one pounce, then reveals the connection. Score one point per correct pick. Four out of six wins.",
+    "maxTries": 6
+  },
+  "scripts": { "build": "vite build", "typecheck": "tsc -p .", "test": "vitest run" },
+  "dependencies": { "@purrhaps/play": "workspace:*", "@purrhaps/theme": "workspace:*" },
+  "devDependencies": { "typescript": "^5.9.3", "vite": "^8.4.4", "vitest": "^5.1.2" }
+}

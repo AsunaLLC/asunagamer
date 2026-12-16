@@ -1,0 +1,16 @@
+{
+  "name": "@purrhaps/game-ranked",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "purrhaps": {
+    "id": "ranked",
+    "title": "Ranked",
+    "tagline": "Which planet would take the biggest paw to knock off a shelf?",
+    "rules": "Rank the eight planets from largest to smallest by equatorial diameter, excluding rings. Drag the handles or tap two rows to swap. One point per correctly ordered pair, with 28 for a perfect win. Diameters from NASA, rounded to kilometers.",
+    "maxTries": 1
+  },
+  "scripts": { "build": "vite build", "typecheck": "tsc -p .", "test": "vitest run" },
+  "dependencies": { "@purrhaps/play": "workspace:*", "@purrhaps/theme": "workspace:*" },
+  "devDependencies": { "typescript": "^5.9.3", "vite": "^8.4.4", "vitest": "^5.1.2" }
+}

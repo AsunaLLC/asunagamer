@@ -1,0 +1,6 @@
+main { text-align: center; }
+.choices { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+.choices button { min-height: clamp(82px, 16vh, 124px); font-size: clamp(16px, 4.6vw, 22px); }
+.choices button:disabled { opacity: 1; }
+.choices .correct { background: var(--pp-purple-dark); color: var(--pp-hit-text); }
+.choices .wrong { background: var(--pp-miss); text-decoration: line-through; }

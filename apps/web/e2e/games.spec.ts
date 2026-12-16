@@ -6,7 +6,7 @@ test.use({ viewport: { width: 390, height: 830 }, hasTouch: true, isMobile: true
 async function openDay(page: Page, day: number, name: string) {
   if (day > latestPublishablePuzzleNumber()) {
     const response = await page.request.get(`/cdn/daily/${day}/manifest.json`);
-    test.skip(response.status() === 404, "Outside publication window. Assemble locally with --through 4.");
+    test.skip(response.status() === 404, "Outside publication window. Assemble locally with --through 9.");
   }
   await page.clock.setFixedTime(new Date("2026-12-16T18:00:00Z"));
   await page.goto("/");
@@ -75,4 +75,57 @@ test("Price Check restores a partial receipt and scores all five estimates", asy
     await expect(frame.locator(".receipt").nth(i + 1)).toContainText("100.0%");
   }
   await verifyResult(page, "100.0% accuracy");
+});
+
+test("One Under banks around the bumpers and saves a hole in one", async ({ page }) => {
+  const game = await openDay(page, 5, "One Under");
+  const canvas = game.locator("canvas");
+  const box = (await canvas.boundingBox())!;
+  await canvas.tap({ position: { x: 296 * box.width / 332, y: 40 * box.height / 512 } });
+  await game.getByRole("slider").fill("66");
+  await game.getByRole("button", { name: "Putt" }).tap();
+  await verifyResult(page, "Hole in one!");
+});
+
+test("Odd One Out scores one choice per round, including across reloads", async ({ page }) => {
+  const game = await openDay(page, 6, "Odd One Out");
+  const answers = ["Fennec", "August", "Bergen", "Fe", "Rotorcraft", "Triton"];
+  for (const [i, name] of answers.entries()) {
+    await game.getByRole("button", { name, exact: true }).tap();
+    if (i === 0) await reloadAfterSave(page, 6);
+    if (i < 5) await game.getByText("Next round").tap();
+  }
+  await verifyResult(page, "6/6 correct");
+});
+
+test("Ricochet gives one launch and counts unique paw prints", async ({ page }) => {
+  const game = await openDay(page, 7, "Ricochet");
+  await game.getByRole("slider").fill("100");
+  await game.getByRole("button", { name: "Launch" }).tap();
+  await expect(page.getByRole("dialog")).toBeVisible({ timeout: 9000 });
+  await verifyResult(page, "2/12 paws");
+});
+
+test("Six Degrees allows a shortest route and restores the first link", async ({ page }) => {
+  const game = await openDay(page, 8, "Six Degrees");
+  await game.getByText("Catch Me If You Can").tap();
+  await reloadAfterSave(page, 8);
+  await game.getByText("The Wolf of Wall Street").tap();
+  await game.getByRole("button", { name: /Barbie/ }).tap();
+  await verifyResult(page, "3 links");
+});
+
+test("Ranked scores the eight planets by equatorial diameter", async ({ page }) => {
+  const game = await openDay(page, 9, "Ranked");
+  const names = ["Jupiter", "Saturn", "Uranus", "Neptune", "Earth", "Venus", "Mars", "Mercury"];
+  const rows = game.locator("li button");
+  for (const [i, name] of names.entries()) {
+    if ((await rows.nth(i).innerText()).includes(name)) continue;
+    await rows.nth(i).tap();
+    await expect(rows.nth(i)).toHaveAttribute("aria-pressed", "true");
+    await game.getByText(name, { exact: true }).tap();
+    await expect(rows.nth(i)).toContainText(name);
+  }
+  await game.getByText("Lock in order").tap();
+  await verifyResult(page, "28/28 pairs in order");
 });

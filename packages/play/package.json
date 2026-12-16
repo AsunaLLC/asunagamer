@@ -8,6 +8,7 @@
     "./shuffle": "./src/shuffle.ts",
     "./motion": "./src/motion.ts",
     "./aim": "./src/aim.ts",
+    "./course": "./src/course.ts",
     "./order": "./src/order.ts",
     "./pairs": "./src/pairs.ts",
     "./style.css": "./src/style.css",

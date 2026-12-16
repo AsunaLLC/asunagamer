@@ -58,6 +58,44 @@ importers:
         specifier: ^5.9.3
         version: 5.9.3
 
+  games/odd-one-out:
+    dependencies:
+      '@purrhaps/play':
+        specifier: workspace:*
+        version: link:../../packages/play
+      '@purrhaps/theme':
+        specifier: workspace:*
+        version: link:../../packages/theme
+    devDependencies:
+      typescript:
+        specifier: ^5.9.3
+        version: 5.9.3
+      vite:
+        specifier: ^8.4.4
+        version: 8.4.4(@types/node@22.20.8)(esbuild@0.28.2)(tsx@4.23.16)
+      vitest:
+        specifier: ^5.1.2
+        version: 5.1.2(@types/node@22.20.8)(vite@8.4.4(@types/node@22.20.8)(esbuild@0.28.2)(tsx@4.23.16))
+
+  games/one-under:
+    dependencies:
+      '@purrhaps/play':
+        specifier: workspace:*
+        version: link:../../packages/play
+      '@purrhaps/theme':
+        specifier: workspace:*
+        version: link:../../packages/theme
+    devDependencies:
+      typescript:
+        specifier: ^5.9.3
+        version: 5.9.3
+      vite:
+        specifier: ^8.4.4
+        version: 8.4.4(@types/node@22.20.8)(esbuild@0.28.2)(tsx@4.23.16)
+      vitest:
+        specifier: ^5.1.2
+        version: 5.1.2(@types/node@22.20.8)(vite@8.4.4(@types/node@22.20.8)(esbuild@0.28.2)(tsx@4.23.16))
+
   games/price-check:
     dependencies:
       '@purrhaps/play':
@@ -77,7 +115,64 @@ importers:
         specifier: ^5.1.2
         version: 5.1.2(@types/node@22.20.8)(vite@8.4.4(@types/node@22.20.8)(esbuild@0.28.2)(tsx@4.23.16))
 
+  games/ranked:
+    dependencies:
+      '@purrhaps/play':
+        specifier: workspace:*
+        version: link:../../packages/play
+      '@purrhaps/theme':
+        specifier: workspace:*
+        version: link:../../packages/theme
+    devDependencies:
+      typescript:
+        specifier: ^5.9.3
+        version: 5.9.3
+      vite:
+        specifier: ^8.4.4
+        version: 8.4.4(@types/node@22.20.8)(esbuild@0.28.2)(tsx@4.23.16)
+      vitest:
+        specifier: ^5.1.2
+        version: 5.1.2(@types/node@22.20.8)(vite@8.4.4(@types/node@22.20.8)(esbuild@0.28.2)(tsx@4.23.16))
+
+  games/ricochet:
+    dependencies:
+      '@purrhaps/play':
+        specifier: workspace:*
+        version: link:../../packages/play
+      '@purrhaps/theme':
+        specifier: workspace:*
+        version: link:../../packages/theme
+    devDependencies:
+      typescript:
+        specifier: ^5.9.3
+        version: 5.9.3
+      vite:
+        specifier: ^8.4.4
+        version: 8.4.4(@types/node@22.20.8)(esbuild@0.28.2)(tsx@4.23.16)
+      vitest:
+        specifier: ^5.1.2
+        version: 5.1.2(@types/node@22.20.8)(vite@8.4.4(@types/node@22.20.8)(esbuild@0.28.2)(tsx@4.23.16))
+
   games/runout:
+    dependencies:
+      '@purrhaps/play':
+        specifier: workspace:*
+        version: link:../../packages/play
+      '@purrhaps/theme':
+        specifier: workspace:*
+        version: link:../../packages/theme
+    devDependencies:
+      typescript:
+        specifier: ^5.9.3
+        version: 5.9.3
+      vite:
+        specifier: ^8.4.4
+        version: 8.4.4(@types/node@22.20.8)(esbuild@0.28.2)(tsx@4.23.16)
+      vitest:
+        specifier: ^5.1.2
+        version: 5.1.2(@types/node@22.20.8)(vite@8.4.4(@types/node@22.20.8)(esbuild@0.28.2)(tsx@4.23.16))
+
+  games/six-degrees:
     dependencies:
       '@purrhaps/play':
         specifier: workspace:*

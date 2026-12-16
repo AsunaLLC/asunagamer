@@ -43,8 +43,8 @@ site act as if it were the next day (a yellow banner shows while it's active,
 with "Back to real today"). Days with no game show "not ready yet". Remove it
 with `apps/web/src/lib/day.ts`, `SimulationBanner` and the button in `Landing.tsx`.
 
-To preview Runout (#2), Time Warp (#3) and Price Check (#4) locally before
-their dates, run `pnpm build:games && pnpm assemble --through 4 && pnpm --filter @purrhaps/web build && pnpm preview`.
+To preview all scheduled games through Ranked (#9) locally before their
+dates, run `pnpm build:games && pnpm assemble --through 9 && pnpm --filter @purrhaps/web build && pnpm preview`.
 Use **Next day →** on the landing page and then **Play**. Normal builds still
 publish through tomorrow only.
 

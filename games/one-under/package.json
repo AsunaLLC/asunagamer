@@ -1,0 +1,16 @@
+{
+  "name": "@purrhaps/game-one-under",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "purrhaps": {
+    "id": "one-under",
+    "title": "One Under",
+    "tagline": "A tiny golf course, three yarn balls and six lives. Beat par in two putts.",
+    "rules": "Tap or drag to aim. Adjust power and putt toward the flag. Bank off the rails or bounce off the yarn. Drop the ball in the cup in six strokes or fewer to win. Par is three. Fewer strokes wins.",
+    "maxTries": 6
+  },
+  "scripts": { "build": "vite build", "typecheck": "tsc -p .", "test": "vitest run" },
+  "dependencies": { "@purrhaps/play": "workspace:*", "@purrhaps/theme": "workspace:*" },
+  "devDependencies": { "typescript": "^5.9.3", "vite": "^8.4.4", "vitest": "^5.1.2" }
+}
