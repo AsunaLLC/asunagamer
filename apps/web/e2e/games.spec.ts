@@ -197,3 +197,54 @@ test("Ranked scores the eight planets by equatorial diameter", async ({ page }) 
   await expect(game.getByRole("dialog", { name: "How to play Ranked" })).toHaveCount(0);
   await verifyResult(page, "28/28 pairs in order");
 });
+
+test("Pecking Order drags to reorder, falls back to keys and arrows, and reviews the real order", async ({ page }) => {
+  const { frame, day } = await openGame(page, "Pecking Order");
+  await expect(frame.getByRole("dialog", { name: "How to play Pecking Order" })).toBeVisible({ timeout: 10_000 });
+  await frame.getByRole("button", { name: "Start" }).tap();
+  const slots = frame.locator(".slot");
+  const labels = frame.locator(".slot .card-label");
+  await expect(labels).toHaveText(["Golden Gate Bridge", "Statue of Liberty", "Sydney Opera House", "Brooklyn Bridge", "Empire State Building", "Eiffel Tower"]);
+
+  // Drag Brooklyn Bridge to the top: the cards above slide down while it is held.
+  const from = (await slots.nth(3).boundingBox())!;
+  const to = (await slots.nth(0).boundingBox())!;
+  await page.mouse.move(from.x + from.width * 0.3, from.y + from.height / 2);
+  await page.mouse.down();
+  await page.mouse.move(from.x + from.width * 0.3, to.y + to.height * 0.3, { steps: 10 });
+  await expect(slots.nth(0)).not.toHaveCSS("transform", "none");
+  await page.mouse.up();
+  await expect(labels.first()).toHaveText("Brooklyn Bridge");
+  // Moving cards is free; only submitting spends a paw.
+  await expect(frame.getByRole("img", { name: "5 lives left" })).toBeVisible();
+  await frame.getByRole("button", { name: "Submit order" }).tap();
+  await expect(frame.locator(".kit-message")).toHaveText("1 of 6 in the right place.");
+  await reloadAfterSave(page, day);
+  await expect(labels.first()).toHaveText("Brooklyn Bridge");
+  await expect(frame.getByRole("dialog")).toHaveCount(0);
+
+  // Without dragging: End on a focused card, then the arrow buttons.
+  await frame.getByRole("group", { name: /^2 of 6: Golden Gate Bridge/ }).focus();
+  await page.keyboard.press("End");
+  await expect(labels.last()).toHaveText("Golden Gate Bridge");
+  await expect(frame.getByRole("group", { name: /^6 of 6: Golden Gate Bridge/ })).toBeFocused();
+  for (let i = 0; i < 2; i++) await frame.getByRole("button", { name: "Move Eiffel Tower up" }).tap();
+  for (let i = 0; i < 2; i++) await frame.getByRole("button", { name: "Move Sydney Opera House down" }).tap();
+  await expect(labels).toHaveText(["Brooklyn Bridge", "Statue of Liberty", "Eiffel Tower", "Empire State Building", "Golden Gate Bridge", "Sydney Opera House"]);
+  await frame.getByRole("button", { name: "Submit order" }).tap();
+  const label = "Sorted in 2/5";
+  await expect(page.getByRole("dialog")).toContainText(label);
+
+  // Reopening the finished puzzle keeps the review: the real order, every year, and where you had each.
+  await page.reload();
+  await expect(page.getByRole("dialog")).toContainText(label);
+  await page.getByRole("dialog").getByLabel("Close").tap();
+  await expect(frame.getByRole("list", { name: "The real order" })).toBeVisible();
+  await expect(slots.first()).toContainText("Brooklyn Bridge");
+  await expect(slots.first()).toContainText("1883");
+  await expect(slots.last()).toContainText("1973");
+  await expect(frame.locator(".card-yours")).toHaveCount(6);
+  await expect(frame.getByRole("button", { name: "Submit order" })).toBeHidden();
+  await page.reload();
+  await verifyResult(page, label);
+});
