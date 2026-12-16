@@ -30,7 +30,7 @@ function scene(open: number[], opts: { name?: string; lives?: number; tap?: numb
 }
 
 export const INTRO: IntroOptions = {
-  title: "Curiosity",
+  title: "Purrsona",
   tagline: "A famous person's fact file, with every fact hidden.",
   rules: [
     "The file is about one famous person. You can read the labels, not the facts.",

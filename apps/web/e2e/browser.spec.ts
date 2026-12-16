@@ -11,7 +11,7 @@ test("landing → browser lists every published day, plays one of its puzzles, a
   const { days } = await catalog(request);
   const total = days.length;
   const first = days[0]!;
-  // Six Degrees opens its day, so it can be played straight from the browser.
+  // Reel Prowl opens its day, so it can be played straight from the browser.
   const found = (await findGame(request, "six-degrees"))!;
   expect(found.slot.slot).toBe(1);
   const n = found.day.puzzleNumber;
@@ -45,14 +45,14 @@ test("landing → browser lists every published day, plays one of its puzzles, a
 
   const dayRow = page.locator(`.game-row[data-puzzle-number="${n}"]`);
   await expect(dayRow).toContainText(`#${n}`);
-  await expect(dayRow).toContainText("Six Degrees");
+  await expect(dayRow).toContainText("Reel Prowl");
   await expect(dayRow).toContainText("Not played");
 
   // Launch the day from the browser: it opens on its first puzzle.
   await dayRow.click();
   await expect(page).toHaveURL(new RegExp(`/play/\\?n=${n}&p=1$`));
   await expect(page.locator("main[data-puzzle-number]")).toHaveAttribute("data-puzzle-number", String(n));
-  await expect(page.locator(".puzzle-meta")).toContainText(`#${n} · 1/3 · Six Degrees`);
+  await expect(page.locator(".puzzle-meta")).toContainText(`#${n} · 1/3 · Reel Prowl`);
   await expect(page.locator('iframe[title="Daily puzzle"]')).toHaveAttribute("sandbox", "allow-scripts");
 
   // Make one move so state saves as in-progress, then return via the topbar's All days link.
@@ -73,7 +73,7 @@ test("landing → browser lists every published day, plays one of its puzzles, a
   await resumed.getByRole("button", { name: /Barbie/ }).tap();
 
   const dialog = page.getByRole("dialog");
-  await expect(dialog).toContainText(`#${n} · Six Degrees · 3 links · shortest trail!`);
+  await expect(dialog).toContainText(`#${n} · Reel Prowl · 3 links · shortest trail!`);
   await dialog.getByRole("link", { name: /Browse all days/ }).click();
 
   // The browser shows the day's progress, and the day opens on its next puzzle.

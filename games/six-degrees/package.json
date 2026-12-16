@@ -1,16 +1,28 @@
 {
   "name": "@purrhaps/game-six-degrees",
-  "version": "0.3.0",
+  "version": "0.4.0",
   "private": true,
   "type": "module",
   "purrhaps": {
     "id": "six-degrees",
-    "title": "Six Degrees",
+    "title": "Reel Prowl",
     "tagline": "Two movies, one cast list. Sniff out the shortest trail between them in six links or fewer.",
     "rules": "Connect the two movies using the featured actors in today’s cast list. Each movie must share a listed actor with the previous movie. Pick a movie to add a link. Once added, a link is final. Reach the goal movie in at most six links. Match the shortest trail for a Purrfect; every extra link is a detour that costs points, and a dead end loses the scent.",
     "maxTries": 6
   },
-  "scripts": { "build": "vite build", "typecheck": "tsc -p .", "test": "vitest run" },
-  "dependencies": { "@purrhaps/core": "workspace:*", "@purrhaps/play": "workspace:*", "@purrhaps/theme": "workspace:*" },
-  "devDependencies": { "typescript": "^5.9.3", "vite": "^8.4.4", "vitest": "^5.1.2" }
+  "scripts": {
+    "build": "vite build",
+    "typecheck": "tsc -p .",
+    "test": "vitest run"
+  },
+  "dependencies": {
+    "@purrhaps/core": "workspace:*",
+    "@purrhaps/play": "workspace:*",
+    "@purrhaps/theme": "workspace:*"
+  },
+  "devDependencies": {
+    "typescript": "^5.9.3",
+    "vite": "^8.4.4",
+    "vitest": "^5.1.2"
+  }
 }

@@ -47,7 +47,7 @@ function later(node: HTMLElement, ms: number) {
 }
 
 export const INTRO: IntroOptions = {
-  title: "Six Degrees",
+  title: "Reel Prowl",
   tagline: "Two movies, one cast list. Sniff out the shortest trail between them.",
   rules: [
     "Start at the first movie and reach the last one through actors they share.",

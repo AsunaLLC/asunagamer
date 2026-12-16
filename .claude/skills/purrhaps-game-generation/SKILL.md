@@ -19,11 +19,12 @@ before anyone builds them.
 
 ## The four non-negotiables
 
-1. **Original.** Not recognizably someone else's game. Pounce (`word-hunt`) is a
-   five-letter word, six guesses, purple/orange/grey positional feedback: that
-   is Wordle's signature in different paint; it should never have shipped, and
-   it has since been dropped.
-   → `references/originality-and-legal.md`
+1. **Original, and safe to publish.** Not recognizably someone else's game,
+   and nothing that could get us sued. Pounce was Wordle in different paint,
+   and the 2026-12-16 review found five more clones (Fat Cat was Costcodle's
+   exact rules) plus three risky titles, all findable with one web search.
+   Every concept gets a **prior-art search** and **title clearance** before
+   anything is built. → `references/originality-and-legal.md`
 2. **Deep.** A daily puzzle is a few minutes of real thinking with a skill
    ceiling, not a two-second toy. One random Ricochet shot wins 30% of the
    time; a "point roughly at the cup" bot clears One Under 65% of the time.
@@ -59,7 +60,7 @@ go back and change the design; don't paper over it in the UI.
   ```
   Note the mechanic family of each recent game (ordering, estimation, deduction,
   word, spatial, physics…). Avoid repeating a family within ~5 days of itself
-  (Pecking Order and Time Warp are both "put things in order").
+  (Purrecedence and Time Warp are both "put things in order").
 
 ### Phase 1: Concept brief and gates
 
@@ -68,7 +69,7 @@ concepts, then score each against the gates:
 
 | Gate | Pass condition | Reference |
 | --- | --- | --- |
-| **Originality** | Passes the 6-question clearance test; not on the blocklist's signature combinations; own name and look. | originality-and-legal |
+| **Originality and legal** | Passes the 8-question clearance test, including a prior-art web search (no existing game shares the core loop; three closest games linked in the brief) and title clearance (web + trademark classes 9, 28, 41). Own name, numbers and look. | originality-and-legal |
 | **Depth** | Core loop involves inference or planning; ≥ 4 meaningful decisions; target 2–6 minutes; core mechanic is *necessary* (a bot that ignores it must do much worse). | depth-and-difficulty |
 | **Interaction** | Every action is one gesture that matches the mental model (drag things to places, tap to pick, type only for words/numbers). No mode cycling. | interaction |
 | **Daily fit** | Puzzle content lives in the payload and can be validated; one day = one complete puzzle; spoiler-free share card possible. | build |
@@ -153,6 +154,10 @@ Run everything in `references/testing.md` and keep the evidence:
 | You notice… | It means |
 | --- | --- |
 | "It's like X but with cats" | Originality gate failed. Theme is paint; change the mechanic or its signature. |
+| You judged originality from memory | Not done. Run the prior-art searches and record the links. |
+| A search finds a game with the same input, feedback and win condition | Clone, even on a different subject or after a restyle (Scratch Off, Fat Cat). Rework the loop or drop it. |
+| Your tries, thresholds or grid match another game's | Copied rules. Pick numbers from your own difficulty simulation. |
+| The title is a common phrase, a famous name or contains a company's mark | Title risk (Six Degrees, Curiosity, CoStar). Pick a coined title and clear it. |
 | The bundle carries its own puzzle (a bank, a seed, a fixed board) | Not a daily puzzle. Put the content in the payload. |
 | A single action decides the outcome | Too shallow (Ricochet). |
 | Random or "roughly right" play wins often | Too easy (One Under). |

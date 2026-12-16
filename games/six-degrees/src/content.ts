@@ -1,5 +1,5 @@
 /**
- * Six Degrees' daily payload: a cast list of movies with featured actors, a
+ * Reel Prowl' daily payload: a cast list of movies with featured actors, a
  * starting movie and a goal. DOM-free: `pnpm assemble` and the mewtex-daily
  * skill import it too.
  */
