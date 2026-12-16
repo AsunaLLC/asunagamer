@@ -10,6 +10,8 @@ const nextConfig: NextConfig = {
   trailingSlash: true,
   images: { unoptimized: true },
   transpilePackages: ["@purrhaps/core", "@purrhaps/sdk", "@purrhaps/theme"],
+  // Playtest feedback issues record which build the tester played.
+  env: { NEXT_PUBLIC_SITE_COMMIT: process.env.NEXT_PUBLIC_SITE_COMMIT ?? process.env.GITHUB_SHA ?? "" },
 };
 
 export default nextConfig;

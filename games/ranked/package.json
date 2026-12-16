@@ -7,7 +7,7 @@
     "id": "ranked",
     "title": "Ranked",
     "tagline": "Mewtex lines up eight things. Put them in order before it knocks them off the shelf.",
-    "rules": "Rank eight things by the measure shown above the shelf. Drag the handles or use the arrow buttons, then lock in once. Each pair in the right order scores a point, out of 28: 20 beats Mewtex and 28 is purrfect. The real values and their source appear afterwards.",
+    "rules": "Rank eight things by the measure shown above the shelf. Drag rows into place (or use the arrow buttons), then lock in once. Each pair in the right order scores a point, out of 28: 20 beats Mewtex and 28 is purrfect. The real values and their source appear afterwards.",
     "maxTries": 1
   },
   "scripts": {

@@ -1,0 +1,128 @@
+name: Game feedback (playtest)
+description: Rate a Purrhaps game you just finished. The site's results screen fills this in for you.
+title: "[feedback] "
+labels: ["feedback"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thanks for playtesting! The Purrhaps results screen prefilled this form from your answers, so you can usually just press **Create**.
+        This issue is public, so keep the note spoiler-light.
+
+  - type: input
+    id: verdict
+    attributes:
+      label: Verdict
+      description: Keep, Fix or Cut
+      placeholder: Keep
+    validations:
+      required: true
+
+  - type: input
+    id: fun
+    attributes:
+      label: Fun (1-5)
+      description: 1 is not fun, 5 is loved it
+      placeholder: 4/5
+    validations:
+      required: true
+
+  - type: input
+    id: again
+    attributes:
+      label: Play again tomorrow?
+      description: Yes or No
+      placeholder: "Yes"
+    validations:
+      required: true
+
+  - type: input
+    id: difficulty
+    attributes:
+      label: Difficulty
+      description: Too easy, About right or Too hard
+      placeholder: About right
+    validations:
+      required: true
+
+  - type: input
+    id: rules
+    attributes:
+      label: Rules clear?
+      description: Yes or No
+      placeholder: "Yes"
+    validations:
+      required: true
+
+  - type: textarea
+    id: note
+    attributes:
+      label: Note
+      description: Optional. What worked, what didn't, what would make it more fun?
+    validations:
+      required: false
+
+  - type: markdown
+    attributes:
+      value: |
+        ---
+        The fields below were filled in by the site. There's no need to change them.
+
+  - type: input
+    id: game
+    attributes:
+      label: Game id
+      placeholder: pounce
+    validations:
+      required: true
+
+  - type: input
+    id: game_title
+    attributes:
+      label: Game
+    validations:
+      required: false
+
+  - type: input
+    id: version
+    attributes:
+      label: Game version
+    validations:
+      required: false
+
+  - type: input
+    id: puzzle
+    attributes:
+      label: Puzzle number
+    validations:
+      required: false
+
+  - type: input
+    id: outcome
+    attributes:
+      label: Outcome
+      description: Won or Lost
+    validations:
+      required: false
+
+  - type: input
+    id: result
+    attributes:
+      label: Result
+      description: The game's own spoiler-free result line
+    validations:
+      required: false
+
+  - type: input
+    id: score
+    attributes:
+      label: Score (0-100)
+    validations:
+      required: false
+
+  - type: input
+    id: commit
+    attributes:
+      label: Site commit
+    validations:
+      required: false

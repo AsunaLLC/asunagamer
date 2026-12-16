@@ -207,7 +207,7 @@
       ],
       "concept": "Name five answers to a category; the less-read their Wikipedia articles, the more each scores.",
       "mechanic": "trivia",
-      "status": "building",
+      "status": "testing",
       "verdictDate": null,
       "feedback": null,
       "lessons": []
@@ -215,16 +215,14 @@
     {
       "id": "wiki-pulse",
       "name": "Wiki Pulse",
-      "aka": [
-        "Curiosity"
-      ],
-      "concept": "Match five mystery Wikipedia page-view graphs to five famous subjects by reading their spikes.",
+      "aka": [],
+      "concept": "Match five mystery Wikipedia page-view graphs to six famous names (one a decoy) by reading their spikes and dates.",
       "mechanic": "matching",
-      "status": "building",
+      "status": "testing",
       "verdictDate": null,
       "feedback": null,
       "lessons": [],
-      "notes": "Id not final: this build and Infobox Peek both currently use the id `curiosity`."
+      "notes": "Built as Curiosity, renamed to free that id for Infobox Peek. Agent review (purrhaps-game-generation skill): five subjects with four paws let random play win about 16%, so the rules became six subjects (one decoy) and three paws; random now wins about 2%, a shape reader 87%. Not a user verdict."
     },
     {
       "id": "infobox-peek",
@@ -259,12 +257,13 @@
       "aka": [
         "Blackout"
       ],
-      "concept": "A real Wikipedia intro with its key words blacked out; reveal as few as possible, then name the article.",
+      "concept": "A real Wikipedia intro with its key words hidden under paw stickers; scratch off as few as you can (each costs a paw), then name the article.",
       "mechanic": "reveal",
-      "status": "building",
+      "status": "testing",
       "verdictDate": null,
       "feedback": null,
-      "lessons": []
+      "lessons": [],
+      "notes": "Closest existing game: Redactle (whole article redacted, type words to reveal every occurrence, unlimited guesses). Ours: one short lead, tap a sticker and scratch it off for a paw (5 paws), title locked. Black bars read as Redactle, so on 2026-12-16 the user decided (relayed by the coordinator): restyle, then push. Hidden words are now tilted pink paw stickers that peel off, and the answer's stickers are purple with cat ears. The same decision required Naive at most 40% wins, so grammar-guessable stickers (the ▮ record) were added. Bot sim (600 runs, src/difficulty.test.ts): random 0%, naive 35% (median Knocked off), skipper 0%, strong 100% in 3/5 (Good), expert Purrfect. Text: Wikipedia 'Platypus' rev 1385840908, CC BY-SA 4.0."
     },
     {
       "id": "tabby-of-contents",

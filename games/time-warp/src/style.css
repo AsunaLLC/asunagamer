@@ -1,6 +1,4 @@
-/* Results review. It shows both orders, so it replaces orderGame's default answer list. */
-
-.ordering .play-review:not([hidden]) ~ ol { display: none; }
+/* Results review: both orders, in place of orderGame's default answer list. */
 
 .tw-review {
   display: grid;

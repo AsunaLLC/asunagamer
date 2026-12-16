@@ -8,11 +8,13 @@ import {
   type PuzzleResult,
   scoreTier,
   type SlotManifest,
+  slotOf,
 } from "@purrhaps/core";
 import type { CompleteResult } from "@purrhaps/sdk";
 import { pickLine, type Reaction, watchReaction } from "@purrhaps/theme";
 import Link from "next/link";
 import { useCallback, useEffect, useRef, useState } from "react";
+import { FeedbackPanel } from "@/feedback/FeedbackPanel";
 import { fetchManifest, gameUrl, PuzzleNotFoundError } from "@/lib/cdn";
 import { SITE_NAME } from "@/lib/config";
 import { currentPuzzleNumber, parseRequestedPuzzleNumber, parseRequestedSlot } from "@/lib/day";
@@ -271,6 +273,9 @@ export function DailyGame() {
           </div>
         )}
         {progress.length > 0 && <DayList progress={progress} puzzleNumber={linkNumber} current={slot?.slot} showTaglines={false} />}
+        {result && slot && load.status === "ready" && load.manifest.puzzleNumber === result.puzzleNumber && slotOf(result) === slot.slot && (
+          <FeedbackPanel manifest={slot} result={result} />
+        )}
         {stats && <StatsPanel stats={stats} highlightTier={result ? scoreTier(result) : undefined} />}
         <p className="next-puzzle">
           <Countdown />

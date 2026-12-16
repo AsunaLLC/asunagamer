@@ -17,6 +17,18 @@ async function reloadAfterSave(page: Page, day: number) {
   await reloadSlot(page, day, 1);
 }
 
+/** A real one-finger touchscreen (Playwright only taps), so touch-action and scrolling apply. */
+async function finger(page: Page) {
+  const cdp = await page.context().newCDPSession(page);
+  const send = (type: "touchStart" | "touchMove" | "touchEnd", points: { x: number; y: number }[]) =>
+    cdp.send("Input.dispatchTouchEvent", { type, touchPoints: points });
+  return {
+    down: (x: number, y: number) => send("touchStart", [{ x, y }]),
+    move: (x: number, y: number) => send("touchMove", [{ x, y }]),
+    up: () => send("touchEnd", []),
+  };
+}
+
 async function verifyResult(page: Page, score: string) {
   const dialog = page.getByRole("dialog");
   await expect(dialog).toContainText(score);
@@ -49,8 +61,9 @@ test("Time Warp opens on its intro, reorders via drag and reviews both orders", 
   await page.mouse.move(secondBox.x + secondBox.width * 0.35, secondBox.y + secondBox.height / 2);
   await page.mouse.down();
   await page.mouse.move(firstBox.x + firstBox.width * 0.35, firstBox.y + firstBox.height * 0.25, { steps: 8 });
-  // Live reflow moves the dragged item to position #1 before release.
-  await expect(cards.first()).toContainText(secondLabel);
+  // Live reflow ranks the dragged item #1 before release.
+  await expect(cards.nth(1).locator(".rank")).toHaveText("1");
+  await expect(cards.first().locator(".rank")).toHaveText("2");
   await page.mouse.up();
   await reloadAfterSave(page, day);
   await expect(cards.first()).toContainText(secondLabel);
@@ -196,4 +209,166 @@ test("Ranked scores the eight planets by equatorial diameter", async ({ page }) 
   await expect(review.locator(".review-pick.hit")).toHaveCount(8);
   await expect(game.getByRole("dialog", { name: "How to play Ranked" })).toHaveCount(0);
   await verifyResult(page, "28/28 pairs in order");
+});
+
+test("Pecking Order drags to reorder, falls back to keys and arrows, and reviews the real order", async ({ page }) => {
+  const { frame, day } = await openGame(page, "Pecking Order");
+  await expect(frame.getByRole("dialog", { name: "How to play Pecking Order" })).toBeVisible({ timeout: 10_000 });
+  await frame.getByRole("button", { name: "Start" }).tap();
+  const slots = frame.locator(".slot");
+  const labels = frame.locator(".slot .card-label");
+  await expect(labels).toHaveText(["Golden Gate Bridge", "Statue of Liberty", "Sydney Opera House", "Brooklyn Bridge", "Empire State Building", "Eiffel Tower"]);
+
+  // Drag Brooklyn Bridge to the top: the cards above slide down while it is held.
+  const from = (await slots.nth(3).boundingBox())!;
+  const to = (await slots.nth(0).boundingBox())!;
+  await page.mouse.move(from.x + from.width * 0.3, from.y + from.height / 2);
+  await page.mouse.down();
+  await page.mouse.move(from.x + from.width * 0.3, to.y + to.height * 0.3, { steps: 10 });
+  await expect(slots.nth(0)).not.toHaveCSS("transform", "none");
+  await page.mouse.up();
+  await expect(labels.first()).toHaveText("Brooklyn Bridge");
+  // Moving cards is free; only submitting spends a paw.
+  await expect(frame.getByRole("img", { name: "5 lives left" })).toBeVisible();
+  await frame.getByRole("button", { name: "Submit order" }).tap();
+  await expect(frame.locator(".kit-message")).toHaveText("1 of 6 in the right place.");
+  await reloadAfterSave(page, day);
+  await expect(labels.first()).toHaveText("Brooklyn Bridge");
+  await expect(frame.getByRole("dialog")).toHaveCount(0);
+
+  // Without dragging: End on a focused card, then the arrow buttons.
+  await frame.getByRole("group", { name: /^2 of 6: Golden Gate Bridge/ }).focus();
+  await page.keyboard.press("End");
+  await expect(labels.last()).toHaveText("Golden Gate Bridge");
+  await expect(frame.getByRole("group", { name: /^6 of 6: Golden Gate Bridge/ })).toBeFocused();
+  for (let i = 0; i < 2; i++) await frame.getByRole("button", { name: "Move Eiffel Tower up" }).tap();
+  for (let i = 0; i < 2; i++) await frame.getByRole("button", { name: "Move Sydney Opera House down" }).tap();
+  await expect(labels).toHaveText(["Brooklyn Bridge", "Statue of Liberty", "Eiffel Tower", "Empire State Building", "Golden Gate Bridge", "Sydney Opera House"]);
+  await frame.getByRole("button", { name: "Submit order" }).tap();
+  const label = "Sorted in 2/5";
+  await expect(page.getByRole("dialog")).toContainText(label);
+
+  // Reopening the finished puzzle keeps the review: the real order, every year, and where you had each.
+  await page.reload();
+  await expect(page.getByRole("dialog")).toContainText(label);
+  await page.getByRole("dialog").getByLabel("Close").tap();
+  await expect(frame.getByRole("list", { name: "The real order" })).toBeVisible();
+  await expect(slots.first()).toContainText("Brooklyn Bridge");
+  await expect(slots.first()).toContainText("1883");
+  await expect(slots.last()).toContainText("1973");
+  await expect(frame.locator(".card-yours")).toHaveCount(6);
+  await expect(frame.getByRole("button", { name: "Submit order" })).toBeHidden();
+  await page.reload();
+  await verifyResult(page, label);
+});
+
+test("Deep Scratch matches typed names, charges only for real answers, resumes and reviews deep cuts", async ({ page }) => {
+  const { frame: game, day } = await openGame(page, "Deep Scratch");
+  await expect(game.getByRole("dialog", { name: "How to play Deep Scratch" })).toBeVisible();
+  await expect(game.getByRole("figure", { name: "Demo" })).toBeVisible();
+  await game.getByRole("button", { name: "Start" }).tap();
+
+  const input = game.getByRole("textbox", { name: "Your answer" });
+  const feedback = game.locator(".feedback");
+  const lives = game.locator(".kit-lives");
+  const pounce = async (text: string) => {
+    await input.fill(text);
+    await input.press("Enter");
+  };
+
+  await pounce("england");
+  await expect(feedback).toContainText("Counted as United Kingdom: 6.8M reads, +2.");
+  await expect(game.getByRole("list", { name: "Your answers" })).toContainText("United Kingdom");
+  await pounce("Hong Kong");
+  await expect(feedback).toContainText("No paw spent");
+  await pounce("Narnia");
+  await expect(feedback).toContainText("doesn't recognize");
+  await expect(lives).toHaveAttribute("aria-label", "7 lives left");
+  await pounce("Canada");
+  await expect(feedback).toContainText("Canada drives on the right. Paw spent.");
+  await expect(lives).toHaveAttribute("aria-label", "6 lives left");
+
+  // Mid-game reload: no intro, answers and paws kept. Wait until both pounces are saved.
+  await expect
+    .poll(() => page.evaluate((n) => JSON.parse(localStorage.getItem(`dg:v2:state:${n}`) ?? "{}").pounces?.length, day))
+    .toBe(2);
+  await reloadAfterSave(page, day);
+  await expect(game.getByRole("dialog")).toHaveCount(0);
+  await expect(game.getByRole("list", { name: "Your answers" })).toContainText("United Kingdom");
+  await expect(game.getByRole("list", { name: "Wrong answers" })).toContainText("Canada");
+  await expect(lives).toHaveAttribute("aria-label", "6 lives left");
+
+  await pounce("Tuvalu");
+  await expect(feedback).toContainText("Deep cut!");
+  await pounce("st vincent");
+  await pounce("Antigua");
+  await input.fill("Solomon Islands");
+  await game.getByRole("button", { name: "Pounce" }).tap();
+
+  const label = "82/100 deep";
+  await expect(page.getByRole("dialog")).toContainText(label);
+  await expect(page.getByRole("dialog")).toContainText("4 deep cuts, 1 paw wasted");
+
+  // Reopening the finished puzzle keeps the review: score, answers with reads, missed deep cuts.
+  await page.reload();
+  await expect(page.getByRole("dialog")).toContainText(label);
+  await page.getByRole("dialog").getByLabel("Close").tap();
+  await expect(game.locator(".review-score")).toContainText("5 of 5 found · 4 deep cuts · 6 paws spent");
+  await expect(game.getByRole("list", { name: "Your answers" })).toContainText("736K reads");
+  const missed = game.getByRole("region", { name: "Deep cuts you missed" });
+  await expect(missed.locator(".answer-line").first()).toContainText("Malawi");
+  await expect(input).toBeHidden();
+  await page.reload();
+  await verifyResult(page, label);
+});
+
+test("Deep Scratch knocks you off after eight wrong answers and still shows the deep cuts", async ({ page }) => {
+  const { frame: game } = await openGame(page, "Deep Scratch");
+  await game.getByRole("button", { name: "Start" }).tap();
+  const input = game.getByRole("textbox", { name: "Your answer" });
+  for (const country of ["France", "Canada", "Belize", "Ghana", "Nigeria", "Vanuatu", "Rwanda", "Philippines"]) {
+    await input.fill(country);
+    await input.press("Enter");
+  }
+  const dialog = page.getByRole("dialog");
+  await expect(dialog).toContainText("0/5 found · 0/100 deep");
+  await expect(dialog).toContainText("Knocked off");
+  await dialog.getByLabel("Close").tap();
+  await expect(game.getByRole("region", { name: "Deep cuts you missed" }).locator(".answer-line").first()).toContainText(
+    "Saint Vincent and the Grenadines",
+  );
+});
+
+test.describe("on a 320×560 phone", () => {
+  test.use({ viewport: { width: 320, height: 560 } });
+
+  test("Ranked drags a row by touch past the fold and keeps the order after reload", async ({ page }) => {
+    const { frame: game, day } = await openGame(page, "Ranked");
+    await game.getByRole("button", { name: "Start" }).tap();
+    const cards = game.locator(".order-card");
+    await expect(cards).toHaveCount(8);
+    const labels = () => cards.locator(".order-label").allInnerTexts();
+    const before = await labels();
+    const dropped = [...before.slice(1), before[0]];
+
+    // The list is taller than the frame: hold the first row's grip at the bottom
+    // edge and the frame scrolls until the row can land last.
+    const grip = (await cards.first().locator(".order-grip").boundingBox())!;
+    const x = grip.x + grip.width / 2;
+    const y = grip.y + grip.height / 2;
+    const edge = page.viewportSize()!.height - 6;
+    const touch = await finger(page);
+    await touch.down(x, y);
+    for (let i = 1; i <= 12; i++) await touch.move(x, y + ((edge - y) * i) / 12);
+    await expect(cards.first().locator(".rank")).toHaveText("8");
+    await expect(cards.first().locator(".rank")).toBeInViewport();
+    await touch.up();
+    await expect.poll(labels).toEqual(dropped);
+    await expect(game.getByRole("status")).toHaveText(`Moved ${before[0]} to #8.`);
+
+    await reloadAfterSave(page, day);
+    await expect(cards).toHaveCount(8);
+    expect(await labels()).toEqual(dropped);
+    await expect(game.getByRole("dialog")).toHaveCount(0);
+  });
 });

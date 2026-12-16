@@ -37,6 +37,7 @@ pnpm assemble     # regenerate apps/web/public/cdn/ (games + daily manifests)
 pnpm ledger       # validate docs/game-ledger.json and regenerate docs/game-ledger.md
 pnpm mewtex status   # next day to write, eligible games, answers already used
 pnpm mewtex check    # every rule a day must pass (part of pnpm check)
+pnpm feedback     # per-game summary of playtest feedback issues (needs gh); --markdown, --json, --ledger
 pnpm --filter <pkg> test   # one package, e.g. @purrhaps/core, @purrhaps/game-common-thread
 ```
 

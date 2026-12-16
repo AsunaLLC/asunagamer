@@ -2,16 +2,24 @@
  * Game ledger: docs/game-ledger.json records every game and pitched idea with
  * its verdict and lessons, so cut or rejected games are never remade.
  *
- *   pnpm ledger         validate, then regenerate the table in docs/game-ledger.md
- *   pnpm ledger:check   validate and fail if docs/game-ledger.md is stale (part of `pnpm check`)
+ *   pnpm ledger                  validate, then regenerate the table in docs/game-ledger.md
+ *   pnpm ledger:check            validate and fail if docs/game-ledger.md is stale (part of `pnpm check`)
+ *   pnpm ledger --sync-feedback  also mirror `pnpm feedback --ledger` (negative feedback only) into `feedback`
+ *   pnpm ledger --feedback-file <path>   the same, from saved `pnpm feedback --ledger` output
+ *
+ * A game without negative feedback counts as Keep and carries no playtest
+ * line. Syncing replaces only the "Playtest: ..." part of `feedback`, keeping
+ * the user's own words before it, and never changes a status.
  *
  * Checks: the JSON is well formed; every games/* folder and every
  * game scheduled in a content/daily/ day file has an entry; neither is a cut or
  * rejected entry, by id or (for game folders) by title, to catch renamed remakes.
  */
+import { execFileSync } from "node:child_process";
 import { existsSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
+import { parseArgs } from "node:util";
 
 const STATUSES = ["cut", "rejected", "fix", "live", "testing", "building"] as const;
 type Status = (typeof STATUSES)[number];
@@ -34,7 +42,7 @@ const STATUS_HEADINGS: Record<Status, string> = {
   rejected: "Rejected ideas (never built)",
   fix: "Fix",
   live: "Live (keep)",
-  testing: "Testing (no verdict yet)",
+  testing: "Testing (Keep unless feedback is negative)",
   building: "In development",
 };
 
@@ -86,6 +94,7 @@ const ENTRY_KEYS = new Set([
 ]);
 const PRINCIPLE_KEYS = new Set(["rule", "quote", "date"]);
 const ID_PATTERN = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
+const PLAYTEST_PREFIX = "Playtest: ";
 const START = "<!-- ledger:start -->";
 const END = "<!-- ledger:end -->";
 
@@ -314,10 +323,93 @@ function renderLedger(ledger: Ledger): string {
   return lines.join("\n");
 }
 
+function readFeedbackLines(file: string | undefined): Record<string, string> {
+  let raw: unknown;
+  try {
+    const out = file
+      ? readFileSync(file, "utf8")
+      : execFileSync("pnpm", ["-s", "feedback", "--ledger"], {
+          cwd: root,
+          encoding: "utf8",
+          stdio: ["ignore", "pipe", "inherit"],
+          maxBuffer: 64 * 1024 * 1024,
+        });
+    raw = JSON.parse(out);
+  } catch (err) {
+    throw new Error(`could not read playtest feedback (${file ?? "pnpm feedback --ledger"}): ${(err as Error).message}`);
+  }
+  if (!isRecord(raw)) throw new Error(`playtest feedback must be a { "<game-id>": "<one line>" } object`);
+  const lines: Record<string, string> = {};
+  for (const [id, line] of Object.entries(raw)) {
+    if (typeof line !== "string") throw new Error(`playtest feedback for "${id}" must be a string`);
+    const text = line.replace(/\s+/g, " ").trim();
+    if (text === "") continue;
+    lines[id] = text.startsWith(PLAYTEST_PREFIX) ? text : `${PLAYTEST_PREFIX}${text}`;
+  }
+  return lines;
+}
+
+/**
+ * Mirror the negative playtest feedback into each entry's `feedback`. The
+ * summary lists only games with negative feedback (a game without any counts
+ * as Keep), so a listed game gets its "Playtest: ..." line and an unlisted
+ * game loses an earlier one. Human words before the line are always kept.
+ * Statuses, verdict dates and lessons are never touched: only the user's
+ * verdict changes those.
+ */
+function syncFeedback(
+  raw: unknown,
+  lines: Record<string, string>,
+): { updated: string[]; cleared: string[]; unknown: string[] } {
+  const entries = isRecord(raw) && Array.isArray(raw.entries) ? raw.entries.filter(isRecord) : [];
+  const ids = new Set(entries.map((e) => e.id));
+  const updated: string[] = [];
+  const cleared: string[] = [];
+  for (const entry of entries) {
+    const id = String(entry.id);
+    const current = typeof entry.feedback === "string" ? entry.feedback : "";
+    const at = current.indexOf(PLAYTEST_PREFIX);
+    const human = (at === -1 ? current : current.slice(0, at)).trim();
+    const line = lines[id];
+    const next = line === undefined ? human || null : human ? `${human} ${line}` : line;
+    if (next === (entry.feedback ?? null)) continue;
+    entry.feedback = next;
+    (line === undefined ? cleared : updated).push(id);
+  }
+  return { updated, cleared, unknown: Object.keys(lines).filter((id) => !ids.has(id)) };
+}
+
 function main(): void {
-  const write = process.argv.includes("--write");
+  const { values: args } = parseArgs({
+    options: {
+      write: { type: "boolean", default: false },
+      "sync-feedback": { type: "boolean", default: false },
+      "feedback-file": { type: "string" },
+    },
+  });
+  const sync = args["sync-feedback"] || args["feedback-file"] !== undefined;
+  const write = args.write || sync;
   const errors: string[] = [];
-  const ledger = parseLedger(JSON.parse(readFileSync(jsonPath, "utf8")), errors);
+  const raw: unknown = JSON.parse(readFileSync(jsonPath, "utf8"));
+
+  let jsonChanged = false;
+  if (sync) {
+    try {
+      const { updated, cleared, unknown } = syncFeedback(raw, readFeedbackLines(args["feedback-file"]));
+      if (unknown.length > 0) console.warn(`Skipped playtest feedback for games without a ledger entry: ${unknown.join(", ")}`);
+      const changes = [
+        ...(updated.length > 0 ? [`negative feedback on ${updated.join(", ")}`] : []),
+        ...(cleared.length > 0 ? [`no negatives left on ${cleared.join(", ")}`] : []),
+      ];
+      console.log(`Playtest feedback synced: ${changes.length > 0 ? changes.join("; ") : "no changes"}.`);
+      jsonChanged = changes.length > 0;
+    } catch (err) {
+      console.error(`Game ledger sync failed: ${(err as Error).message}`);
+      process.exit(1);
+    }
+  }
+
+  const ledger = parseLedger(raw, errors);
   checkRepo(ledger, readGameFolders(), readQueuedIds(), errors);
 
   const md = readFileSync(mdPath, "utf8");
@@ -328,6 +420,11 @@ function main(): void {
   if (errors.length > 0) {
     console.error(`Game ledger check failed:\n${errors.map((e) => `  - ${e}`).join("\n")}`);
     process.exit(1);
+  }
+
+  if (jsonChanged) {
+    writeFileSync(jsonPath, `${JSON.stringify(raw, null, 2)}\n`);
+    console.log("Wrote docs/game-ledger.json.");
   }
 
   const next = md.slice(0, start) + renderLedger(ledger) + md.slice(end + END.length);

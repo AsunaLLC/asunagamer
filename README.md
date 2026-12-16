@@ -117,3 +117,9 @@ Run the `mewtex-daily` skill (`/mewtex-daily` in Claude Code). It reads
 `pnpm mewtex status`, picks three eligible games from different mechanic
 families, writes new content for each, and validates the day with
 `pnpm mewtex check`. See [content/README.md](content/README.md) for the format.
+
+## Playtest feedback
+
+Finished games show a playtest panel on the results screen; testers send their
+ratings as prefilled GitHub issues and `pnpm feedback` summarizes them per game. See
+[docs/playtest-feedback.md](docs/playtest-feedback.md).

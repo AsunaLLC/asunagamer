@@ -34,15 +34,16 @@ The data lives in [`game-ledger.json`](game-ledger.json). The
 | `mechanic` | Mechanic family, see below. |
 | `status` | See below. |
 | `verdictDate` | `YYYY-MM-DD` of the latest human verdict, or `null`. |
-| `feedback` | The human feedback behind the verdict: quote the user verbatim, or summarize playtest ratings. |
+| `feedback` | The human feedback behind the verdict: the user's words verbatim, then the synced `Playtest: ...` line of negative feedback, if any (see "Feedback loop"). |
 | `lessons` | What to do or avoid next time, written so they apply beyond this one game. |
 | `notes` | Optional working notes (an id that isn't final, a rework in progress). |
 
 Statuses:
 
 - `building`: in development, not yet on `main`.
-- `testing`: playable, no verdict yet.
-- `live`: kept after playtesting.
+- `testing`: playable, no explicit verdict. **Counts as Keep unless it has
+  negative feedback** (see "Feedback loop").
+- `live`: the user explicitly confirmed keeping it.
 - `fix`: kept, but something specific must change first.
 - `cut`: removed. Never remake it.
 - `rejected`: pitched and passed on, never built. Never pitch it again as is.
@@ -56,24 +57,45 @@ family.
 
 ## Feedback loop
 
+**Default is Keep.** User, 2026-12-16: "ok for feedback, let's assume keep and
+only provide feedback if it is at all negative". A `testing` game with no
+negative feedback counts as Keep and needs no ledger change. Only negative
+feedback gets recorded and reviewed.
+
 Playtest ratings from the in-site feedback panel arrive as GitHub issues, and
-`pnpm feedback` summarizes them per game (both are being built separately).
-After reviewing a summary, the user decides each game's verdict: keep, fix or
-cut. Agents may draft the ledger change from the summary, but only the user's
-verdict changes a status to `live`, `fix` or `cut`, and the reason must be
-theirs, never invented.
+`pnpm feedback` summarizes them per game: see
+[playtest-feedback.md](playtest-feedback.md). To copy the negative feedback into
+the ledger, run:
+
+```sh
+pnpm ledger --sync-feedback                   # reads `pnpm feedback --ledger` (needs gh)
+pnpm ledger --feedback-file feedback.json     # or saved `pnpm feedback --ledger` output
+```
+
+`pnpm feedback --ledger` lists only games with negative feedback. The sync
+mirrors that list: each listed game gets one `Playtest: ...` line in its
+`feedback`, replacing the previous one, and a game that is no longer listed
+loses its old `Playtest:` line. Human words before the line are always kept.
+It never changes a `status`, `verdictDate` or `lessons`, and it skips games with
+no ledger entry. Commit the result like any other ledger edit.
+
+When a game has negative feedback, the user decides its verdict: keep, fix or
+cut. Tester verdicts in the summary are input, not the decision. Agents may
+draft the ledger change from the summary, but only the user's verdict changes a
+status to `live`, `fix` or `cut`, and the reason must be theirs, never invented.
 
 | Verdict | Ledger change |
 | --- | --- |
-| Keep | `status: "live"`, `verdictDate`, `feedback` = the summary (number of ratings, averages, the most telling quotes) and `lessons` = what made it fun. |
+| Keep | Nothing by default: the game stays `testing`, which already counts as Keep. Use `status: "live"` only when the user explicitly confirms it, with `verdictDate`, their words in `feedback` and `lessons` = what made it fun. |
 | Fix | `status: "fix"`, `verdictDate`, `feedback` and `lessons` saying what must change. Once the fix ships (with a version bump) set it back to `testing` and keep the feedback. |
 | Cut | `status: "cut"`, `verdictDate`, the user's reason verbatim in `feedback` and generalized `lessons`. In the same change, delete `games/<id>/` and take it out of every unpublished day in `content/daily/` (Mewtex writes a replacement puzzle). The entry stays forever. |
 
 Never delete an entry: update it in place and add to `feedback` and `lessons`
-rather than overwriting them. When a lesson applies to every game, promote it to
-a standing rule (`principles` in the JSON). Positive lessons from `live` games
-matter as much as cuts: together they are what the future fun reviewer learns
-from.
+rather than overwriting them (the synced `Playtest:` line is the exception: it
+mirrors the summary). When a lesson applies to every game, promote it to
+a standing rule (`principles` in the JSON). Games kept by default are the
+positive examples, and fixes and cuts with their lessons are the negative ones:
+together they are what the future fun reviewer learns from.
 
 ## Ledger
 
@@ -140,11 +162,12 @@ _None._
 
 _None._
 
-### Testing (no verdict yet)
+### Testing (Keep unless feedback is negative)
 
 | Game | Id | Mechanic | Concept | Notes |
 | --- | --- | --- | --- | --- |
 | Common Thread | `common-thread` | word | Find the one hidden word that forms a compound word or phrase with every clue. |  |
+| Deep Scratch (Deep Cut) | `deep-scratch` | trivia | Name five answers to a category; the less-read their Wikipedia articles, the more each scores. |  |
 | Fat Cat | `fat-cat` | estimation | One numeric question; guess with higher / lower and closeness feedback until within 5%. |  |
 | Odd One Out | `odd-one-out` | connections | Six rounds of four items: three share a hidden connection, pick the misfit. |  |
 | One Under | `one-under` | physics | Tiny mini-golf hole with rails and yarn-ball bumpers; sink the putt in as few strokes as possible. | Agent review (purrhaps-game-generation skill): a "point roughly at the cup" bot clears it about 65% of the time, which fails the depth bar. Not a user verdict. |
@@ -153,22 +176,21 @@ _None._
 | Ranked | `ranked` | ordering | Rank eight items by a hidden measure (planets by diameter); one point per correctly ordered pair. |  |
 | Ricochet | `ricochet` | physics | One launch: bank a ball off the walls through as many paw prints as possible. | Agent review (purrhaps-game-generation skill): one random shot wins about 30% of the time, which fails the depth bar. Not a user verdict. |
 | Rule Breaker | `rule-breaker` | deduction | Discover a secret rule by testing tiles you build, then sort six mystery tiles by it. |  |
+| Scratch Off (Blackout) | `scratch-off` | reveal | A real Wikipedia intro with its key words hidden under paw stickers; scratch off as few as you can (each costs a paw), then name the article. | Closest existing game: Redactle (whole article redacted, type words to reveal every occurrence, unlimited guesses). Ours: one short lead, tap a sticker and scratch it off for a paw (5 paws), title locked. Black bars read as Redactle, so on 2026-12-16 the user decided (relayed by the coordinator): restyle, then push. Hidden words are now tilted pink paw stickers that peel off, and the answer's stickers are purple with cat ears. The same decision required Naive at most 40% wins, so grammar-guessable stickers (the ▮ record) were added. Bot sim (600 runs, src/difficulty.test.ts): random 0%, naive 35% (median Knocked off), skipper 0%, strong 100% in 3/5 (Good), expert Purrfect. Text: Wikipedia 'Platypus' rev 1385840908, CC BY-SA 4.0. |
 | Six Degrees | `six-degrees` | connections | Link two movies through shared cast members in six links or fewer. |  |
 | Time Warp | `time-warp` | ordering | Put eight pop culture milestones in chronological order; one point per correctly ordered pair. |  |
 | Tip the Scale | `tip-the-scale` | deduction | Deduce five shapes' secret weights with as few balance-scale weighings as possible. | Agent review (purrhaps-game-generation skill): tap-to-cycle shape placement should be drag onto the pan. Not a user verdict. |
+| Wiki Pulse | `wiki-pulse` | matching | Match five mystery Wikipedia page-view graphs to six famous names (one a decoy) by reading their spikes and dates. | Built as Curiosity, renamed to free that id for Infobox Peek. Agent review (purrhaps-game-generation skill): five subjects with four paws let random play win about 16%, so the rules became six subjects (one decoy) and three paws; random now wins about 2%, a shape reader 87%. Not a user verdict. |
 
 ### In development
 
 | Game | Id | Mechanic | Concept | Notes |
 | --- | --- | --- | --- | --- |
 | Cat Scan (Split) | `cat-scan` | deduction | Corner one hidden film out of sixteen with as few yes-or-no scans as possible. |  |
-| Deep Scratch (Deep Cut) | `deep-scratch` | trivia | Name five answers to a category; the less-read their Wikipedia articles, the more each scores. |  |
 | Infobox Peek (Curiosity) | `infobox-peek` | reveal | A famous person's Wikipedia fact file with the facts hidden; peek at as few rows as possible, then name them. | Id not final: this build and Wiki Pulse both currently use the id `curiosity`. |
 | Littermates (Closest Kin) | `littermates` | trivia | Six rounds of four species: pick the two that are each other's closest living relatives. |  |
 | Purrtent Pending (Patent Sketch) | `purrtent-pending` | matching | Match five drawings from expired US patents to the everyday inventions they became, with decoys. |  |
-| Scratch Off (Blackout) | `scratch-off` | reveal | A real Wikipedia intro with its key words blacked out; reveal as few as possible, then name the article. |  |
 | Tabby of Contents (Contents) | `tabby-of-contents` | matching | Match six real Wikipedia tables of contents to their article titles. |  |
-| Wiki Pulse (Curiosity) | `wiki-pulse` | matching | Match five mystery Wikipedia page-view graphs to five famous subjects by reading their spikes. | Id not final: this build and Infobox Peek both currently use the id `curiosity`. |
 
 ### By mechanic
 
@@ -179,9 +201,9 @@ _None._
 | physics | One Under (testing), Ricochet (testing), Runout (cut) |
 | deduction | Cat Scan (building), Rule Breaker (testing), Tip the Scale (testing) |
 | word | Common Thread (testing), Pounce (cut) |
-| trivia | Deep Scratch (building), Littermates (building) |
+| trivia | Deep Scratch (testing), Littermates (building) |
 | connections | Odd One Out (testing), Six Degrees (testing) |
-| matching | Purrtent Pending (building), Tabby of Contents (building), Wiki Pulse (building) |
-| reveal | Cold Open (rejected), Infobox Peek (building), Scratch Off (building) |
+| matching | Purrtent Pending (building), Tabby of Contents (building), Wiki Pulse (testing) |
+| reveal | Cold Open (rejected), Infobox Peek (building), Scratch Off (testing) |
 
 <!-- ledger:end -->

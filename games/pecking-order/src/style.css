@@ -5,8 +5,8 @@
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: 8px;
-  padding: 10px 10px 16px;
+  gap: 6px;
+  padding: 8px 10px 12px;
   max-width: 460px;
   margin: 0 auto;
   user-select: none;
@@ -20,6 +20,28 @@
   gap: 6px;
 }
 
+.top-row {
+  width: min(360px, 100%);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+/* Under the list: the marks so far, then a wide submit button. */
+.bar {
+  width: min(360px, 100%);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+}
+
+.bar .kit-btn {
+  flex: 1;
+  min-height: 44px;
+}
+
 .prompt {
   margin: 0;
   font-size: 18px;
@@ -30,6 +52,9 @@
 
 .edge {
   margin: 0;
+  display: flex;
+  align-items: center;
+  gap: 4px;
   font-size: 12px;
   font-weight: 900;
   text-transform: uppercase;
@@ -37,22 +62,59 @@
   color: var(--pp-muted);
 }
 
+.icon,
+.card-yours {
+  display: inline-grid;
+  place-items: center;
+}
+
+.icon svg,
+.card-yours svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+.edge .icon {
+  width: 12px;
+  height: 12px;
+}
+
 .cards {
+  position: relative;
   list-style: none;
   margin: 0;
   padding: 0;
   width: min(360px, 100%);
   display: grid;
-  gap: 7px;
+  gap: 6px;
+}
+
+/* A slot never moves in the DOM; while sorting, slots slide out of the dragged card's way. */
+.slot {
+  position: relative;
+  transition: transform 0.18s ease;
+  touch-action: none;
+  -webkit-touch-callout: none;
+}
+
+.slot.dragging {
+  z-index: 2;
+  transition: none;
+}
+
+.cards.over .slot {
+  touch-action: auto;
 }
 
 .card {
   width: 100%;
-  min-height: 46px;
+  min-height: 48px;
   display: flex;
   align-items: center;
-  gap: 10px;
-  padding: 6px 12px;
+  gap: 8px;
+  /* Room on the right for the move buttons. */
+  padding: 4px 96px 4px 10px;
   border: var(--pp-outline);
   border-radius: var(--pp-radius-sm);
   background: var(--pp-paper);
@@ -60,18 +122,31 @@
   text-align: left;
   font-weight: 800;
   font-size: 16px;
-  cursor: pointer;
-  touch-action: manipulation;
+  line-height: 1.2;
+  overflow-wrap: anywhere;
+  cursor: grab;
   transition:
     transform 0.15s,
+    box-shadow 0.15s,
     background 0.2s;
 }
 
-.card:disabled {
+.card:focus-visible {
+  outline: 3px solid var(--pp-purple);
+  outline-offset: 2px;
+}
+
+.cards.sorting .card {
+  cursor: grabbing;
+}
+
+.cards.over .card {
+  padding-right: 8px;
   cursor: default;
 }
 
-.card.selected {
+.card.selected,
+.slot.dragging .card {
   transform: translate(-3px, -3px) rotate(-1deg);
   box-shadow: var(--pp-shadow);
   outline: 3px dashed var(--pp-pink);
@@ -107,41 +182,183 @@
 
 .card-label {
   flex: 1;
+  min-width: 0;
 }
 
 .card-value {
+  flex: none;
   font-weight: 900;
   font-variant-numeric: tabular-nums;
 }
 
+/* Where the player had an item, on the revealed order. */
+.card-yours {
+  flex: none;
+  min-width: 40px;
+  height: 22px;
+  padding: 0 6px;
+  border: 2px solid currentColor;
+  border-radius: 999px;
+  font-size: 12px;
+  font-weight: 900;
+}
+
+.card-yours svg {
+  width: 14px;
+  height: 14px;
+}
+
+.reveal-head {
+  margin: 0;
+  width: min(360px, 100%);
+  display: flex;
+  justify-content: space-between;
+  padding: 0 4px;
+  font-size: 11px;
+  font-weight: 900;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: var(--pp-muted);
+}
+
+/* The non-drag controls: 44px move buttons on each card. */
+.nudge {
+  position: absolute;
+  top: 50%;
+  right: 4px;
+  transform: translateY(-50%);
+  display: flex;
+  gap: 2px;
+}
+
+.cards.over .nudge {
+  display: none;
+}
+
+.nudge-btn {
+  width: 44px;
+  height: 44px;
+  padding: 0;
+  display: grid;
+  place-items: center;
+  border: 0;
+  border-radius: 8px;
+  background: transparent;
+  color: inherit;
+  cursor: pointer;
+  touch-action: manipulation;
+}
+
+.nudge-btn .icon {
+  width: 30px;
+  height: 30px;
+  padding: 7px;
+  border: 2px solid currentColor;
+  border-radius: 50%;
+  background: var(--pp-paper);
+  color: var(--pp-ink);
+}
+
+.nudge-btn:active:not(:disabled) .icon {
+  background: var(--pp-faint);
+}
+
+.nudge-btn:disabled {
+  cursor: default;
+}
+
+.nudge-btn:disabled .icon {
+  opacity: 0.3;
+}
+
+.nudge-btn:focus-visible {
+  outline: 3px solid var(--pp-purple);
+  outline-offset: -3px;
+}
+
 .history {
   display: grid;
-  gap: 4px;
+  gap: 2px;
   justify-items: center;
 }
 
-.history-row {
-  display: inline-flex;
-  gap: 4px;
+.history:empty {
+  display: none;
 }
 
-.history-pip {
+.history-row {
+  display: flex;
+  gap: 2px;
+}
+
+.history-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 2px;
+  outline: 1px solid var(--pp-ink);
+}
+
+.cards.over ~ .bar .history-dot {
   width: 12px;
   height: 12px;
-  border: 2px solid var(--pp-ink);
   border-radius: 3px;
+  outline-width: 2px;
 }
 
-.history-pip.hit {
+.history-dot.hit {
   background: var(--pp-hit);
 }
 
-.history-pip.near {
+.history-dot.near {
   background: var(--pp-near);
 }
 
-.history-pip.miss {
+.history-dot.miss {
   background: var(--pp-miss);
+}
+
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+/* Small phones: keep the whole board, submit included, on one screen so nothing has to scroll under a drag. */
+@media (max-width: 380px), (max-height: 600px) {
+  #app {
+    gap: 5px;
+    padding: 6px 10px 8px;
+  }
+
+  .edge {
+    line-height: 1;
+  }
+
+  .top {
+    gap: 4px;
+  }
+
+  .prompt {
+    font-size: 16px;
+    line-height: 1.15;
+  }
+
+  .cards {
+    gap: 4px;
+  }
+
+  .card {
+    min-height: 44px;
+    font-size: 15px;
+  }
+
+  .kit-message {
+    font-size: 14px;
+  }
 }
 
 /* Demo */
@@ -154,11 +371,33 @@
 }
 
 .demo-list .card {
+  position: relative;
   min-height: 30px;
   padding: 3px 10px;
   font-size: 13px;
   box-shadow: none;
   border-width: 2px;
+}
+
+.demo-list .card.demo-moving {
+  z-index: 2;
+  box-shadow: var(--pp-shadow-sm);
+  outline: 3px dashed var(--pp-pink);
+  outline-offset: 1px;
+}
+
+/* The demo's finger, pressing on the card it drags. */
+.demo-finger {
+  position: absolute;
+  right: 14px;
+  top: 50%;
+  width: 22px;
+  height: 22px;
+  margin-top: -11px;
+  border-radius: 50%;
+  border: 3px solid var(--pp-pink);
+  background: rgb(255 143 163 / 0.35);
+  pointer-events: none;
 }
 
 .demo-list .card-pos {
