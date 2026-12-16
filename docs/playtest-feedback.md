@@ -41,6 +41,7 @@ pnpm feedback                 # text summary per game
 pnpm feedback --markdown      # table + tester notes, for the game ledger
 pnpm feedback --json          # machine-readable GameFeedbackSummary[]
 pnpm feedback --ledger        # { "<game-id>": "<one line>" } for game-ledger.json `feedback`
+pnpm ledger --sync-feedback   # write those lines into docs/game-ledger.json (statuses unchanged)
 pnpm feedback --game pounce   # one game
 ```
 

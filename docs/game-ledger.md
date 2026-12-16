@@ -34,7 +34,7 @@ The data lives in [`game-ledger.json`](game-ledger.json). The
 | `mechanic` | Mechanic family, see below. |
 | `status` | See below. |
 | `verdictDate` | `YYYY-MM-DD` of the latest human verdict, or `null`. |
-| `feedback` | The human feedback behind the verdict: quote the user verbatim, or summarize playtest ratings. |
+| `feedback` | The human feedback behind the verdict: the user's words verbatim, then the synced `Playtest: ...` summary (see "Feedback loop"). |
 | `lessons` | What to do or avoid next time, written so they apply beyond this one game. |
 | `notes` | Optional working notes (an id that isn't final, a rework in progress). |
 
@@ -57,15 +57,29 @@ family.
 ## Feedback loop
 
 Playtest ratings from the in-site feedback panel arrive as GitHub issues, and
-`pnpm feedback` summarizes them per game (both are being built separately).
+`pnpm feedback` summarizes them per game: see
+[playtest-feedback.md](playtest-feedback.md). To copy the latest summaries into
+the ledger, run:
+
+```sh
+pnpm ledger --sync-feedback                   # reads `pnpm feedback --ledger` (needs gh)
+pnpm ledger --feedback-file feedback.json     # or saved `pnpm feedback --ledger` output
+```
+
+This fills each entry's `feedback` with one `Playtest: ...` line (ratings,
+averages, verdict tally, notes and issue numbers). It replaces the previous
+`Playtest:` line and keeps any human words before it. It never changes a
+`status`, `verdictDate` or `lessons`, and it skips games with no ledger entry.
+Commit the result like any other ledger edit.
+
 After reviewing a summary, the user decides each game's verdict: keep, fix or
-cut. Agents may draft the ledger change from the summary, but only the user's
-verdict changes a status to `live`, `fix` or `cut`, and the reason must be
-theirs, never invented.
+cut. Tester verdicts in the summary are input, not the decision. Agents may
+draft the ledger change from the summary, but only the user's verdict changes a
+status to `live`, `fix` or `cut`, and the reason must be theirs, never invented.
 
 | Verdict | Ledger change |
 | --- | --- |
-| Keep | `status: "live"`, `verdictDate`, `feedback` = the summary (number of ratings, averages, the most telling quotes) and `lessons` = what made it fun. |
+| Keep | `status: "live"`, `verdictDate`, the user's words in `feedback` before the synced `Playtest:` line, and `lessons` = what made it fun. |
 | Fix | `status: "fix"`, `verdictDate`, `feedback` and `lessons` saying what must change. Once the fix ships (with a version bump) set it back to `testing` and keep the feedback. |
 | Cut | `status: "cut"`, `verdictDate`, the user's reason verbatim in `feedback` and generalized `lessons`. In the same change, delete `games/<id>/` and its `content/daily/<id>.json` queue file. The entry stays forever. |
 
@@ -145,6 +159,7 @@ _None._
 | Game | Id | Mechanic | Concept | Notes |
 | --- | --- | --- | --- | --- |
 | Common Thread | `common-thread` | word | Find the one hidden word that forms a compound word or phrase with every clue. |  |
+| Deep Scratch (Deep Cut) | `deep-scratch` | trivia | Name five answers to a category; the less-read their Wikipedia articles, the more each scores. |  |
 | Fat Cat | `fat-cat` | estimation | One numeric question; guess with higher / lower and closeness feedback until within 5%. |  |
 | Odd One Out | `odd-one-out` | connections | Six rounds of four items: three share a hidden connection, pick the misfit. |  |
 | One Under | `one-under` | physics | Tiny mini-golf hole with rails and yarn-ball bumpers; sink the putt in as few strokes as possible. | Agent review (purrhaps-game-generation skill): a "point roughly at the cup" bot clears it about 65% of the time, which fails the depth bar. Not a user verdict. |
@@ -163,7 +178,6 @@ _None._
 | Game | Id | Mechanic | Concept | Notes |
 | --- | --- | --- | --- | --- |
 | Cat Scan (Split) | `cat-scan` | deduction | Corner one hidden film out of sixteen with as few yes-or-no scans as possible. |  |
-| Deep Scratch (Deep Cut) | `deep-scratch` | trivia | Name five answers to a category; the less-read their Wikipedia articles, the more each scores. |  |
 | Infobox Peek (Curiosity) | `infobox-peek` | reveal | A famous person's Wikipedia fact file with the facts hidden; peek at as few rows as possible, then name them. | Id not final: this build and Wiki Pulse both currently use the id `curiosity`. |
 | Littermates (Closest Kin) | `littermates` | trivia | Six rounds of four species: pick the two that are each other's closest living relatives. |  |
 | Purrtent Pending (Patent Sketch) | `purrtent-pending` | matching | Match five drawings from expired US patents to the everyday inventions they became, with decoys. |  |
@@ -179,7 +193,7 @@ _None._
 | physics | One Under (testing), Ricochet (testing), Runout (cut) |
 | deduction | Cat Scan (building), Rule Breaker (testing), Tip the Scale (testing) |
 | word | Common Thread (testing), Pounce (cut) |
-| trivia | Deep Scratch (building), Littermates (building) |
+| trivia | Deep Scratch (testing), Littermates (building) |
 | connections | Odd One Out (testing), Six Degrees (testing) |
 | matching | Purrtent Pending (building), Tabby of Contents (building), Wiki Pulse (testing) |
 | reveal | Cold Open (rejected), Infobox Peek (building), Scratch Off (building) |

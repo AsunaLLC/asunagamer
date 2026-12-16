@@ -2,16 +2,23 @@
  * Game ledger: docs/game-ledger.json records every game and pitched idea with
  * its verdict and lessons, so cut or rejected games are never remade.
  *
- *   pnpm ledger         validate, then regenerate the table in docs/game-ledger.md
- *   pnpm ledger:check   validate and fail if docs/game-ledger.md is stale (part of `pnpm check`)
+ *   pnpm ledger                  validate, then regenerate the table in docs/game-ledger.md
+ *   pnpm ledger:check            validate and fail if docs/game-ledger.md is stale (part of `pnpm check`)
+ *   pnpm ledger --sync-feedback  also put `pnpm feedback --ledger` summaries into each entry's `feedback`
+ *   pnpm ledger --feedback-file <path>   the same, from saved `pnpm feedback --ledger` output
+ *
+ * Syncing replaces only the "Playtest: ..." part of `feedback`, keeping the
+ * user's own words before it, and never changes a status.
  *
  * Checks: the JSON is well formed; every games/* folder and every
  * content/daily/<game-id>.json queue file has an entry; neither is a cut or
  * rejected entry, by id or (for game folders) by title, to catch renamed remakes.
  */
+import { execFileSync } from "node:child_process";
 import { existsSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
+import { parseArgs } from "node:util";
 
 const STATUSES = ["cut", "rejected", "fix", "live", "testing", "building"] as const;
 type Status = (typeof STATUSES)[number];
@@ -86,6 +93,7 @@ const ENTRY_KEYS = new Set([
 ]);
 const PRINCIPLE_KEYS = new Set(["rule", "quote", "date"]);
 const ID_PATTERN = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
+const PLAYTEST_PREFIX = "Playtest: ";
 const START = "<!-- ledger:start -->";
 const END = "<!-- ledger:end -->";
 
@@ -309,10 +317,87 @@ function renderLedger(ledger: Ledger): string {
   return lines.join("\n");
 }
 
+function readFeedbackLines(file: string | undefined): Record<string, string> {
+  let raw: unknown;
+  try {
+    const out = file
+      ? readFileSync(file, "utf8")
+      : execFileSync("pnpm", ["-s", "feedback", "--ledger"], {
+          cwd: root,
+          encoding: "utf8",
+          stdio: ["ignore", "pipe", "inherit"],
+          maxBuffer: 64 * 1024 * 1024,
+        });
+    raw = JSON.parse(out);
+  } catch (err) {
+    throw new Error(`could not read playtest feedback (${file ?? "pnpm feedback --ledger"}): ${(err as Error).message}`);
+  }
+  if (!isRecord(raw)) throw new Error(`playtest feedback must be a { "<game-id>": "<one line>" } object`);
+  const lines: Record<string, string> = {};
+  for (const [id, line] of Object.entries(raw)) {
+    if (typeof line !== "string" || !line.startsWith(PLAYTEST_PREFIX)) {
+      throw new Error(`playtest feedback for "${id}" must be a string starting with "${PLAYTEST_PREFIX}"`);
+    }
+    lines[id] = line.replace(/\s+/g, " ").trim();
+  }
+  return lines;
+}
+
+/**
+ * Put each game's playtest summary into its entry's `feedback`, replacing an
+ * earlier summary and keeping any human words before it. Statuses, verdict
+ * dates and lessons are never touched: only the user's verdict changes those.
+ */
+function syncFeedback(raw: unknown, lines: Record<string, string>): { updated: string[]; unknown: string[] } {
+  const entries = isRecord(raw) && Array.isArray(raw.entries) ? raw.entries.filter(isRecord) : [];
+  const byId = new Map(entries.map((e) => [e.id, e]));
+  const updated: string[] = [];
+  const unknown: string[] = [];
+  for (const [id, line] of Object.entries(lines)) {
+    const entry = byId.get(id);
+    if (!entry) {
+      unknown.push(id);
+      continue;
+    }
+    const current = typeof entry.feedback === "string" ? entry.feedback : "";
+    const at = current.indexOf(PLAYTEST_PREFIX);
+    const human = (at === -1 ? current : current.slice(0, at)).trim();
+    const next = human ? `${human} ${line}` : line;
+    if (next !== entry.feedback) {
+      entry.feedback = next;
+      updated.push(id);
+    }
+  }
+  return { updated, unknown };
+}
+
 function main(): void {
-  const write = process.argv.includes("--write");
+  const { values: args } = parseArgs({
+    options: {
+      write: { type: "boolean", default: false },
+      "sync-feedback": { type: "boolean", default: false },
+      "feedback-file": { type: "string" },
+    },
+  });
+  const sync = args["sync-feedback"] || args["feedback-file"] !== undefined;
+  const write = args.write || sync;
   const errors: string[] = [];
-  const ledger = parseLedger(JSON.parse(readFileSync(jsonPath, "utf8")), errors);
+  const raw: unknown = JSON.parse(readFileSync(jsonPath, "utf8"));
+
+  let jsonChanged = false;
+  if (sync) {
+    try {
+      const { updated, unknown } = syncFeedback(raw, readFeedbackLines(args["feedback-file"]));
+      if (unknown.length > 0) console.warn(`Skipped playtest feedback for games without a ledger entry: ${unknown.join(", ")}`);
+      console.log(`Playtest feedback synced: ${updated.length > 0 ? updated.join(", ") : "no changes"}.`);
+      jsonChanged = updated.length > 0;
+    } catch (err) {
+      console.error(`Game ledger sync failed: ${(err as Error).message}`);
+      process.exit(1);
+    }
+  }
+
+  const ledger = parseLedger(raw, errors);
   checkRepo(ledger, readGameFolders(), readQueuedIds(), errors);
 
   const md = readFileSync(mdPath, "utf8");
@@ -323,6 +408,11 @@ function main(): void {
   if (errors.length > 0) {
     console.error(`Game ledger check failed:\n${errors.map((e) => `  - ${e}`).join("\n")}`);
     process.exit(1);
+  }
+
+  if (jsonChanged) {
+    writeFileSync(jsonPath, `${JSON.stringify(raw, null, 2)}\n`);
+    console.log("Wrote docs/game-ledger.json.");
   }
 
   const next = md.slice(0, start) + renderLedger(ledger) + md.slice(end + END.length);

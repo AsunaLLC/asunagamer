@@ -207,7 +207,7 @@
       ],
       "concept": "Name five answers to a category; the less-read their Wikipedia articles, the more each scores.",
       "mechanic": "trivia",
-      "status": "building",
+      "status": "testing",
       "verdictDate": null,
       "feedback": null,
       "lessons": []
