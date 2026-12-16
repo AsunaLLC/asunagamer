@@ -1,16 +1,17 @@
 "use client";
 
 import {
-  buildShareText,
   computeStats,
   type DailyManifest,
   type PuzzleResult,
   puzzleNumberForLocalDate,
 } from "@dg/core";
 import type { CompleteResult } from "@dg/sdk";
+import Link from "next/link";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { fetchManifest, gameUrl } from "@/lib/cdn";
 import { BASE_PATH, SITE_NAME } from "@/lib/config";
+import { shareResult } from "@/lib/share";
 import { getResultStore } from "@/lib/storage";
 import { Countdown } from "./Countdown";
 import { Dialog } from "./Dialog";
@@ -88,22 +89,7 @@ export function DailyGame() {
 
   const share = useCallback(async () => {
     if (load.status !== "ready" || !result) return;
-    const text = buildShareText({
-      siteName: SITE_NAME,
-      title: load.manifest.title,
-      result,
-      url: `${window.location.origin}${BASE_PATH}/`,
-    });
-    try {
-      if (navigator.share && matchMedia("(pointer: coarse)").matches) {
-        await navigator.share({ text });
-      } else {
-        await navigator.clipboard.writeText(text);
-        setCopied(true);
-      }
-    } catch {
-      // User cancelled the share sheet, or clipboard is blocked: nothing to do.
-    }
+    if ((await shareResult(load.manifest.title, result)) === "copied") setCopied(true);
   }, [load, result]);
 
   const manifest = load.status === "ready" ? load.manifest : null;
@@ -114,7 +100,11 @@ export function DailyGame() {
     <main className="shell" data-puzzle-number={puzzleNumber ?? undefined}>
       <header className="topbar">
         <div className="brand">
-          <h1>{SITE_NAME}</h1>
+          <h1>
+            <Link href="/" className="home-link">
+              {SITE_NAME}
+            </Link>
+          </h1>
           {puzzleNumber !== null && (
             <span className="puzzle-meta">
               #{puzzleNumber}
@@ -124,8 +114,9 @@ export function DailyGame() {
           )}
         </div>
         <nav className="actions">
+          {/* Plain <a>, not <Link>: same route with a different ?n= needs a full load. */}
           {isArchive && (
-            <a className="link-button" href={`${BASE_PATH}/`}>
+            <a className="link-button" href={`${BASE_PATH}/play/`}>
               Today
             </a>
           )}

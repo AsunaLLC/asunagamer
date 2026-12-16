@@ -4,6 +4,7 @@ import {
   latestPublishablePuzzleNumber,
   puzzleNumberForLocalDate,
   puzzleNumberForUtcDate,
+  recentPuzzleNumbers,
 } from "./day";
 
 describe("puzzle numbering", () => {
@@ -27,5 +28,13 @@ describe("puzzle numbering", () => {
   it("publishes one day ahead of UTC so UTC+14 always has its puzzle", () => {
     expect(latestPublishablePuzzleNumber(new Date("2026-12-10T00:00:00Z"))).toBe(11);
     expect(latestPublishablePuzzleNumber(new Date("2026-12-10T23:59:59Z"))).toBe(11);
+  });
+});
+
+describe("recentPuzzleNumbers", () => {
+  it("lists earlier puzzles newest first and stops at #1", () => {
+    expect(recentPuzzleNumbers(16, 5)).toEqual([15, 14, 13, 12, 11]);
+    expect(recentPuzzleNumbers(3, 5)).toEqual([2, 1]);
+    expect(recentPuzzleNumbers(1, 5)).toEqual([]);
   });
 });

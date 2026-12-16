@@ -48,6 +48,9 @@ export class MemoryStore implements KeyValueStore {
   }
 }
 
+/** Where a player stands on one puzzle. */
+export type PuzzleStatus = "unplayed" | "in-progress" | "won" | "lost";
+
 export class ResultStore {
   constructor(
     private readonly store: KeyValueStore,
@@ -86,6 +89,12 @@ export class ResultStore {
     map[result.puzzleNumber] = result;
     this.store.setItem(this.resultsKey, JSON.stringify(map));
     return result;
+  }
+
+  status(puzzleNumber: number): PuzzleStatus {
+    const result = this.get(puzzleNumber);
+    if (result) return result.outcome;
+    return this.loadGameState(puzzleNumber) === null ? "unplayed" : "in-progress";
   }
 
   loadGameState(puzzleNumber: number): unknown {

@@ -36,12 +36,16 @@ before it was recorded.
 
 The host owns everything around the game: the header, rules dialog, stats,
 streaks, share text and the countdown. The game draws only its own screen and
-should fill the frame (`height: 100%`) at sizes from about 320×560 up.
+should fill the frame (`height: 100%`) at sizes from about 320×560 up, and
+match the site's light paper theme (see the colour variables in
+`games/word-hunt/src/style.css`).
 
 ## Registering it
 
-1. `package.json` needs a `dailyGuesser` block (`id`, `title`, `rules`,
-   `maxTries`) and a `build` script that writes `dist/index.html`.
+1. `package.json` needs a `dailyGuesser` block (`id`, `title`, `tagline`,
+   `rules`, `maxTries`) and a `build` script that writes `dist/index.html`.
+   The `tagline` (one line, ≤ 140 chars) appears on the landing page; `rules`
+   appear in the game page's help dialog.
 2. The bundle is published at `games/{id}/{version}/`, where version comes from
    `package.json`. **Bump the version on every change once it is live.** Old
    manifests point at old versions.

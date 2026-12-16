@@ -34,7 +34,7 @@ Node 22+, pnpm 9. Package manager is **pnpm only**: never add npm or yarn lockfi
 
 | Path | Purpose |
 | --- | --- |
-| `apps/web` | Next.js 16 App Router, `output: "export"` (static only) |
+| `apps/web` | Next.js 16 App Router, `output: "export"` (static only). `/` landing, `/play/` game. |
 | `packages/core` | Puzzle numbering, manifest schema, results/stats. Pure TS, no DOM or React. |
 | `packages/sdk` | postMessage protocol. `@dg/sdk/game` (in games), `@dg/sdk/host` (in web). |
 | `games/*` | Game bundles. Vite, single-file output. |
@@ -76,6 +76,10 @@ Workspace packages are consumed **as TypeScript source** (`exports` points at
 - TypeScript strict with `noUncheckedIndexedAccess`. No `any`; use `unknown` plus validation.
 - Keep game rules in DOM-free modules with Vitest tests beside them (`*.test.ts`).
 - Plain CSS (`globals.css` in web, `style.css` per game). No CSS framework yet.
+  The site uses a light "paper" theme (serif headlines, `#f7f4ee` background);
+  games should match it.
+- Navigating between `/play/?n=` values on the same route needs a full page load
+  (plain `<a>`): the game page reads `?n=` once, on mount.
 - Keep `packages/core` free of DOM and React, so the future Expo app can reuse it.
   Storage goes through the `KeyValueStore` interface.
 - Prefer small, focused files. Add a dependency only when it clearly pays for itself.

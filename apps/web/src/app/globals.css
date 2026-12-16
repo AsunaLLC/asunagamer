@@ -1,14 +1,19 @@
+/* Light paper theme. Games style themselves; keep word-hunt/src/style.css in step. */
 :root {
-  --bg: #0f1424;
-  --surface: #1a2135;
-  --line: #313a55;
-  --text: #eef1fb;
-  --muted: #98a2c3;
+  --bg: #f7f4ee;
+  --surface: #fffdf9;
+  --line: #e3dccf;
+  --line-soft: #ece6db;
+  --text: #1f1d1a;
+  --muted: #7a746a;
+  --ink: #1f1d1a;
   --accent: #2f6fe4;
-  --danger: #f17a7a;
+  --danger: #b4432f;
+  --serif: ui-serif, "New York", Georgia, "Times New Roman", serif;
+  --sans: ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
   --topbar: 56px;
-  color-scheme: dark;
-  font-family: ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  color-scheme: light;
+  font-family: var(--sans);
 }
 
 * {
@@ -18,10 +23,201 @@
 html,
 body {
   margin: 0;
-  height: 100%;
+  min-height: 100%;
   background: var(--bg);
   color: var(--text);
 }
+
+a {
+  color: inherit;
+}
+
+.muted {
+  color: var(--muted);
+}
+
+.eyebrow {
+  margin: 0;
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--muted);
+}
+
+/* ---------- Buttons ---------- */
+
+.primary-button,
+.ghost-button {
+  min-width: 132px;
+  height: 44px;
+  padding: 0 24px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 999px;
+  font: inherit;
+  font-size: 15px;
+  font-weight: 600;
+  text-decoration: none;
+  cursor: pointer;
+}
+
+.primary-button {
+  border: 0;
+  background: var(--ink);
+  color: var(--bg);
+}
+
+.primary-button:hover {
+  background: #3a3631;
+}
+
+.ghost-button {
+  border: 1px solid #cfc6b5;
+  background: transparent;
+  color: var(--text);
+}
+
+.ghost-button:hover {
+  border-color: var(--muted);
+}
+
+.primary-button:focus-visible,
+.ghost-button:focus-visible,
+.icon-button:focus-visible,
+.link-button:focus-visible,
+.recent-row:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+.icon-button,
+.link-button {
+  height: 36px;
+  min-width: 36px;
+  padding: 0 10px;
+  display: inline-grid;
+  place-items: center;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: var(--surface);
+  color: var(--text);
+  font: inherit;
+  font-size: 15px;
+  text-decoration: none;
+  cursor: pointer;
+}
+
+.icon-button:hover,
+.link-button:hover {
+  border-color: var(--muted);
+}
+
+/* ---------- Landing page ---------- */
+
+.page {
+  min-height: 100dvh;
+  display: flex;
+  flex-direction: column;
+}
+
+.site-header {
+  width: min(640px, 100%);
+  margin: 0 auto;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 18px 20px;
+  font-size: 14px;
+}
+
+.wordmark {
+  font-weight: 700;
+  letter-spacing: 0.01em;
+}
+
+.landing {
+  width: min(640px, 100%);
+  margin: 0 auto;
+  padding: 0 20px 48px;
+}
+
+.today {
+  text-align: center;
+  padding: 10vh 0 56px;
+  border-bottom: 1px solid var(--line);
+}
+
+.today-title {
+  margin: 12px 0 8px;
+  font-family: var(--serif);
+  font-weight: 400;
+  font-size: clamp(40px, 9vw, 56px);
+  line-height: 1.1;
+}
+
+.today-sub {
+  margin: 0 0 28px;
+  color: var(--muted);
+  font-size: 16px;
+  line-height: 1.5;
+}
+
+.today-sub b {
+  color: var(--text);
+}
+
+.share-grid {
+  margin: -8px 0 24px;
+  font-size: 18px;
+  line-height: 1.25;
+  letter-spacing: 2px;
+}
+
+.button-row {
+  display: flex;
+  justify-content: center;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+
+.today-meta {
+  margin: 18px 0 0;
+  color: var(--muted);
+  font-size: 14px;
+}
+
+.recent {
+  padding-top: 28px;
+}
+
+.recent ul {
+  list-style: none;
+  margin: 10px 0 0;
+  padding: 0;
+}
+
+.recent-row {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 13px 2px;
+  border-bottom: 1px solid var(--line-soft);
+  font-size: 15px;
+  text-decoration: none;
+}
+
+.recent-row:hover {
+  background: var(--surface);
+}
+
+.recent-score {
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+
+/* ---------- Game page ---------- */
 
 .shell {
   height: 100dvh;
@@ -49,9 +245,16 @@ body {
 
 .brand h1 {
   margin: 0;
-  font-size: 18px;
-  letter-spacing: 0.02em;
+  font-size: 17px;
   white-space: nowrap;
+}
+
+.home-link {
+  text-decoration: none;
+}
+
+.home-link:hover {
+  text-decoration: underline;
 }
 
 .puzzle-meta {
@@ -66,28 +269,6 @@ body {
   display: flex;
   align-items: center;
   gap: 6px;
-}
-
-.icon-button,
-.link-button {
-  height: 36px;
-  min-width: 36px;
-  padding: 0 10px;
-  display: inline-grid;
-  place-items: center;
-  border: 1px solid var(--line);
-  border-radius: 10px;
-  background: var(--surface);
-  color: var(--text);
-  font: inherit;
-  font-size: 15px;
-  text-decoration: none;
-  cursor: pointer;
-}
-
-.icon-button:hover,
-.link-button:hover {
-  border-color: var(--muted);
 }
 
 .stage {
@@ -116,6 +297,8 @@ body {
   color: var(--danger);
 }
 
+/* ---------- Dialogs ---------- */
+
 .dialog {
   width: min(420px, calc(100vw - 32px));
   padding: 0;
@@ -123,10 +306,11 @@ body {
   border-radius: 16px;
   background: var(--surface);
   color: var(--text);
+  box-shadow: 0 20px 50px rgb(31 29 26 / 0.15);
 }
 
 .dialog::backdrop {
-  background: rgb(5 8 18 / 0.7);
+  background: rgb(31 29 26 / 0.35);
 }
 
 .dialog-body {
@@ -141,15 +325,16 @@ body {
 
 .dialog-header h2 {
   margin: 0;
-  font-size: 20px;
+  font-family: var(--serif);
+  font-weight: 400;
+  font-size: 24px;
 }
 
 .dialog p {
   line-height: 1.5;
 }
 
-.muted {
-  color: var(--muted);
+.dialog .muted {
   font-size: 14px;
 }
 
@@ -173,23 +358,11 @@ body {
   letter-spacing: 2px;
 }
 
-.primary-button {
-  min-width: 140px;
-  height: 42px;
-  border: 0;
-  border-radius: 999px;
-  background: var(--accent);
-  color: white;
-  font: inherit;
-  font-weight: 700;
-  cursor: pointer;
-}
-
 .stats h3 {
   margin: 16px 0 8px;
-  font-size: 13px;
+  font-size: 11px;
   text-transform: uppercase;
-  letter-spacing: 0.08em;
+  letter-spacing: 0.14em;
   color: var(--muted);
 }
 
@@ -206,8 +379,8 @@ body {
 }
 
 .stat-value {
-  font-size: 26px;
-  font-weight: 700;
+  font-family: var(--serif);
+  font-size: 28px;
 }
 
 .stat-label {
@@ -238,13 +411,14 @@ body {
 .dist-bar {
   padding: 2px 8px;
   border-radius: 4px;
-  background: var(--line);
+  background: #e2dbcd;
   text-align: right;
   font-weight: 600;
 }
 
 .dist-bar.current {
   background: var(--accent);
+  color: #fff;
 }
 
 .next-puzzle {

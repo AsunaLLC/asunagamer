@@ -32,7 +32,8 @@ node scripts/serve-static.mjs apps/web/out --port 3000 --base /asunagamer
 # http://localhost:3000/asunagamer/
 ```
 
-Play an earlier puzzle with `?n=<puzzle number>`.
+`/` is the landing page with today's game, your streak and recent puzzles; the game
+itself is at `/play/`. Play an earlier puzzle with `/play/?n=<puzzle number>`.
 
 ## Checks
 
@@ -45,8 +46,9 @@ pnpm e2e        # Playwright against the built site (run `pnpm build` first;
 ## How it fits together
 
 ```
-apps/web            Next.js host shell (static export). Picks the puzzle number,
-                    loads the manifest, runs the game iframe, owns stats/streaks/share.
+apps/web            Next.js host shell (static export). `/` landing page, `/play/` game page:
+                    picks the puzzle number, loads the manifest, runs the game iframe,
+                    owns stats/streaks/share.
 packages/core       Puzzle numbering, manifest contract, results & stats (no DOM, no React).
 packages/sdk        Host↔game postMessage protocol: game side + host side.
 games/word-hunt     Word Hunt bundle (Vite → one self-contained index.html).
