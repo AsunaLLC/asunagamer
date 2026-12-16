@@ -102,6 +102,26 @@ export function candidates(state: State, puzzle: Puzzle): number[][] {
   return out;
 }
 
+/** The one number from 1 to MAX_WEIGHT that no shape weighs. */
+export function spareWeight(weights: number[]): number {
+  for (let w = 1; w <= MAX_WEIGHT; w++) if (!weights.includes(w)) return w;
+  return 0;
+}
+
+export function moveCounts(state: State): { weighings: number; answers: number } {
+  const weighings = state.actions.filter((a) => a.kind === "weigh").length;
+  return { weighings, answers: state.actions.length - weighings };
+}
+
+/** The player's most recent answer, or null if they never answered. */
+export function lastAnswer(state: State): number[] | null {
+  for (let i = state.actions.length - 1; i >= 0; i--) {
+    const a = state.actions[i];
+    if (a?.kind === "answer") return a.weights;
+  }
+  return null;
+}
+
 export function shareBody(state: State, puzzle: Puzzle): string {
   const weighings = state.actions.filter((a) => a.kind === "weigh").length;
   const lines = [`⚖️ ${weighings} ${weighings === 1 ? "weighing" : "weighings"}`];

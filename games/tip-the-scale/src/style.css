@@ -251,6 +251,93 @@
   color: var(--pp-miss-text);
 }
 
+/* End-of-game review */
+
+.reveal-slot {
+  width: 100%;
+}
+
+.reveal {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  padding: 10px 12px 12px;
+  border: var(--pp-outline);
+  border-radius: var(--pp-radius-sm);
+  background: var(--pp-paper);
+  box-shadow: var(--pp-shadow-sm);
+}
+
+.reveal-title {
+  margin: 0;
+  font-size: 17px;
+  font-weight: 900;
+}
+
+.reveal-grid {
+  display: grid;
+  grid-template-columns: auto repeat(5, minmax(0, 44px));
+  gap: 6px;
+  align-items: center;
+  justify-items: center;
+}
+
+.reveal-label {
+  justify-self: end;
+  font-size: 12px;
+  font-weight: 900;
+  color: var(--pp-muted);
+}
+
+.reveal-shape .shape {
+  width: 26px;
+  height: 26px;
+}
+
+.reveal-cell {
+  width: 100%;
+  height: 32px;
+  display: grid;
+  place-items: center;
+  font-size: 18px;
+  border: 2px solid var(--pp-ink);
+  border-radius: 8px;
+  background: var(--pp-cream);
+}
+
+.reveal-cell.hit {
+  background: var(--pp-hit);
+  color: var(--pp-hit-text);
+}
+
+.reveal-cell.near {
+  background: var(--pp-near);
+  color: var(--pp-near-text);
+}
+
+.reveal-cell.miss {
+  background: var(--pp-miss);
+  color: var(--pp-miss-text);
+}
+
+.reveal-note {
+  margin: 0;
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--pp-muted);
+  text-align: center;
+}
+
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
 /* Demo scenes */
 
 .demo-col {

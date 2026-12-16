@@ -8,19 +8,22 @@ import {
   isValidAnswer,
   isValidPuzzle,
   isValidWeighing,
+  lastAnswer,
   markAnswer,
   MAX_WEIGHT,
+  moveCounts,
   type Puzzle,
   restoreState,
   SHAPE_COUNT,
   shareBody,
+  spareWeight,
   type State,
   statusOf,
   type Tilt,
   weigh,
 } from "./logic";
 import "./style.css";
-import { answerRow, createScale, shapeIcon, shapeName, tiltText, weighingRow } from "./view";
+import { answerRow, createScale, revealCard, shapeIcon, shapeName, tiltText, weighingRow } from "./view";
 
 type Place = "off" | "left" | "right";
 
@@ -38,6 +41,8 @@ function start(puzzle: Puzzle, puzzleNumber: number, maxTries: number, state: St
   message.setAttribute("aria-live", "polite");
 
   const scale = createScale();
+  // Filled in once the game is over: the secret weights next to the last answer.
+  const reveal = el("div", "reveal-slot");
 
   const tabs = el("div", "tabs");
   tabs.setAttribute("role", "tablist");
@@ -82,7 +87,7 @@ function start(puzzle: Puzzle, puzzleNumber: number, maxTries: number, state: St
   const log = el("ol", "log");
   log.setAttribute("aria-label", "Your weighings and answers");
 
-  app.replaceChildren(top, scale.node, tabs, weighPanel, answerPanel, lives.node, log);
+  app.replaceChildren(top, scale.node, reveal, tabs, weighPanel, answerPanel, lives.node, log);
 
   function cycle(i: number) {
     const next: Record<Place, Place> = { off: "left", left: "right", right: "off" };
@@ -197,14 +202,25 @@ function start(puzzle: Puzzle, puzzleNumber: number, maxTries: number, state: St
     );
 
     if (status === "won") message.textContent = pickLine("won", puzzleNumber);
-    else if (status === "lost") {
-      message.textContent = `${pickLine("lost", puzzleNumber)} ${weights.map((w, i) => `${shapeName(i)} ${w}`).join(", ")}.`;
-    } else if (building) message.textContent = "Tap shapes to move them between pans.";
+    else if (status === "lost") message.textContent = pickLine("lost", puzzleNumber);
+    else if (building) message.textContent = "Tap shapes to move them between pans.";
     else if (last?.kind === "weigh") message.textContent = `Weighed: ${tiltText(weigh(weights, last.left, last.right))}.`;
     else if (last?.kind === "answer") {
       const hits = markAnswer(last.weights, weights).filter((m) => m === "hit").length;
       message.textContent = `${hits} of 5 right. Keep weighing?`;
     } else message.textContent = "Tap a shape to put it on a pan.";
+
+    reveal.hidden = !over;
+    if (over) {
+      const title = status === "won" ? "You cracked the weights" : "Mewtex's secret weights";
+      reveal.replaceChildren(revealCard({ title, weights, guess: lastAnswer(state), note: revealNote() }));
+    }
+  }
+
+  function revealNote(): string {
+    const { weighings, answers } = moveCounts(state);
+    const plural = (n: number, word: string) => `${n} ${word}${n === 1 ? "" : "s"}`;
+    return `${plural(weighings, "weighing")}, ${plural(answers, "answer")}. No shape weighs ${spareWeight(weights)}.`;
   }
 
   render();

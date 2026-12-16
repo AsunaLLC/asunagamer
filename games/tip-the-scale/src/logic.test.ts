@@ -4,9 +4,12 @@ import {
   isValidAnswer,
   isValidPuzzle,
   isValidWeighing,
+  lastAnswer,
   markAnswer,
+  moveCounts,
   restoreState,
   shareBody,
+  spareWeight,
   type State,
   statusOf,
   weigh,
@@ -63,6 +66,29 @@ describe("status and share", () => {
     expect(statusOf({ actions: state.actions.slice(0, 1) }, puzzle, 1)).toBe("lost");
     expect(statusOf({ actions: state.actions.slice(0, 1) }, puzzle, 10)).toBe("playing");
     expect(shareBody(state, puzzle)).toBe("⚖️ 1 weighing\n🟪🟪🟪🟪🟪");
+  });
+});
+
+describe("results review", () => {
+  const state: State = {
+    actions: [
+      { kind: "answer", weights: [3, 1, 6, 2, 5] },
+      { kind: "weigh", left: [0], right: [1] },
+      { kind: "answer", weights: [4, 2, 6, 1, 5] },
+      { kind: "weigh", left: [2], right: [3, 4] },
+    ],
+  };
+  it("finds the spare weight", () => {
+    expect(spareWeight(puzzle.weights)).toBe(3);
+    expect(spareWeight([1, 2, 3, 4, 5])).toBe(6);
+  });
+  it("counts weighings and answers", () => {
+    expect(moveCounts(state)).toEqual({ weighings: 2, answers: 2 });
+    expect(moveCounts({ actions: [] })).toEqual({ weighings: 0, answers: 0 });
+  });
+  it("picks the most recent answer, even after later weighings", () => {
+    expect(lastAnswer(state)).toEqual([4, 2, 6, 1, 5]);
+    expect(lastAnswer({ actions: state.actions.filter((a) => a.kind === "weigh") })).toBeNull();
   });
 });
 

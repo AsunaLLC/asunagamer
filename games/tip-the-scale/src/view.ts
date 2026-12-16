@@ -1,7 +1,7 @@
 /** Drawing helpers shared by the game and its how-to-play demo. */
 import { el } from "@purrhaps/game-kit";
 import { PALETTE } from "@purrhaps/theme";
-import { type Mark, SHAPES, type Shape, type Tilt } from "./logic";
+import { markAnswer, type Mark, SHAPES, type Shape, type Tilt } from "./logic";
 
 const PATHS: Record<Shape, string> = {
   circle: `<circle cx="12" cy="12" r="9"/>`,
@@ -148,4 +148,42 @@ export function answerRow(weights: number[], marks: Mark[], n: number): HTMLElem
   const hits = marks.filter((m) => m === "hit").length;
   row.setAttribute("aria-label", `Answer ${n}: ${weights.map((w, i) => `${shapeName(i)} ${w}`).join(", ")}. ${hits} of 5 right.`);
   return row;
+}
+
+const MARK_WORDS: Record<Mark, string> = { hit: "right", near: "off by one", miss: "further off" };
+
+export interface RevealOptions {
+  title: string;
+  weights: number[];
+  /** The player's last answer, marked against `weights`; null if they never answered. */
+  guess: number[] | null;
+  note: string;
+}
+
+/** The end-of-game review: every secret weight, with the player's last answer under it. */
+export function revealCard({ title, weights, guess, note }: RevealOptions): HTMLElement {
+  const card = el("section", "reveal");
+  card.setAttribute("aria-label", "Results");
+  card.appendChild(el("h2", "reveal-title", title));
+
+  const grid = card.appendChild(el("div", "reveal-grid"));
+  grid.setAttribute("aria-hidden", "true");
+  const marks = guess ? markAnswer(guess, weights) : null;
+  const solved = marks?.every((m) => m === "hit") ?? false;
+  grid.appendChild(el("span"));
+  weights.forEach((_, i) => grid.appendChild(el("span", "reveal-shape")).appendChild(shapeIcon(i)));
+  grid.appendChild(el("span", "reveal-label", "Weights"));
+  weights.forEach((w) => grid.appendChild(el("b", `reveal-cell${solved ? " hit" : ""}`, String(w))));
+  if (guess && marks && !solved) {
+    grid.appendChild(el("span", "reveal-label", "Yours"));
+    guess.forEach((w, i) => grid.appendChild(el("b", `reveal-cell ${marks[i] ?? "miss"}`, String(w))));
+  }
+  card.appendChild(el("p", "reveal-note", note));
+
+  const said = [`Secret weights: ${weights.map((w, i) => `${shapeName(i)} ${w}`).join(", ")}.`];
+  if (guess && marks && !solved) {
+    said.push(`Your last answer: ${guess.map((w, i) => `${shapeName(i)} ${w}, ${MARK_WORDS[marks[i] ?? "miss"]}`).join("; ")}.`);
+  }
+  card.appendChild(el("p", "sr-only", said.join(" ")));
+  return card;
 }
