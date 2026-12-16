@@ -1,5 +1,10 @@
 # Creating a game
 
+> Designing or generating a new game? Start with the workflow in
+> `.claude/skills/purrhaps-game-generation/SKILL.md`: it adds the gates this
+> contract can't encode (originality, depth, interaction, difficulty
+> simulation) and the testing recipe.
+
 A game is a folder under `games/` that builds to **one self-contained
 `index.html`**. It runs inside a sandboxed iframe with an opaque origin, so:
 

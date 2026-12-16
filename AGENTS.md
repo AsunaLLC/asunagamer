@@ -16,6 +16,11 @@ host must treat every game as untrusted.
 Read `README.md` for the architecture and `docs/creating-a-game.md` for the game
 contract.
 
+**Making a new game?** Follow `.claude/skills/purrhaps-game-generation/SKILL.md`
+(Claude Code loads it as a skill; other tools should read it directly). It
+covers the originality/legal gate, the depth bar with bot simulations,
+intuitive interactions, theme and Mewtex, and testing.
+
 ## Commands
 
 ```sh
