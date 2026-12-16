@@ -4,11 +4,12 @@
  *
  *   pnpm ledger                  validate, then regenerate the table in docs/game-ledger.md
  *   pnpm ledger:check            validate and fail if docs/game-ledger.md is stale (part of `pnpm check`)
- *   pnpm ledger --sync-feedback  also put `pnpm feedback --ledger` summaries into each entry's `feedback`
+ *   pnpm ledger --sync-feedback  also mirror `pnpm feedback --ledger` (negative feedback only) into `feedback`
  *   pnpm ledger --feedback-file <path>   the same, from saved `pnpm feedback --ledger` output
  *
- * Syncing replaces only the "Playtest: ..." part of `feedback`, keeping the
- * user's own words before it, and never changes a status.
+ * A game without negative feedback counts as Keep and carries no playtest
+ * line. Syncing replaces only the "Playtest: ..." part of `feedback`, keeping
+ * the user's own words before it, and never changes a status.
  *
  * Checks: the JSON is well formed; every games/* folder and every
  * content/daily/<game-id>.json queue file has an entry; neither is a cut or
@@ -41,7 +42,7 @@ const STATUS_HEADINGS: Record<Status, string> = {
   rejected: "Rejected ideas (never built)",
   fix: "Fix",
   live: "Live (keep)",
-  testing: "Testing (no verdict yet)",
+  testing: "Testing (Keep unless feedback is negative)",
   building: "In development",
 };
 
@@ -335,40 +336,42 @@ function readFeedbackLines(file: string | undefined): Record<string, string> {
   if (!isRecord(raw)) throw new Error(`playtest feedback must be a { "<game-id>": "<one line>" } object`);
   const lines: Record<string, string> = {};
   for (const [id, line] of Object.entries(raw)) {
-    if (typeof line !== "string" || !line.startsWith(PLAYTEST_PREFIX)) {
-      throw new Error(`playtest feedback for "${id}" must be a string starting with "${PLAYTEST_PREFIX}"`);
-    }
-    lines[id] = line.replace(/\s+/g, " ").trim();
+    if (typeof line !== "string") throw new Error(`playtest feedback for "${id}" must be a string`);
+    const text = line.replace(/\s+/g, " ").trim();
+    if (text === "") continue;
+    lines[id] = text.startsWith(PLAYTEST_PREFIX) ? text : `${PLAYTEST_PREFIX}${text}`;
   }
   return lines;
 }
 
 /**
- * Put each game's playtest summary into its entry's `feedback`, replacing an
- * earlier summary and keeping any human words before it. Statuses, verdict
- * dates and lessons are never touched: only the user's verdict changes those.
+ * Mirror the negative playtest feedback into each entry's `feedback`. The
+ * summary lists only games with negative feedback (a game without any counts
+ * as Keep), so a listed game gets its "Playtest: ..." line and an unlisted
+ * game loses an earlier one. Human words before the line are always kept.
+ * Statuses, verdict dates and lessons are never touched: only the user's
+ * verdict changes those.
  */
-function syncFeedback(raw: unknown, lines: Record<string, string>): { updated: string[]; unknown: string[] } {
+function syncFeedback(
+  raw: unknown,
+  lines: Record<string, string>,
+): { updated: string[]; cleared: string[]; unknown: string[] } {
   const entries = isRecord(raw) && Array.isArray(raw.entries) ? raw.entries.filter(isRecord) : [];
-  const byId = new Map(entries.map((e) => [e.id, e]));
+  const ids = new Set(entries.map((e) => e.id));
   const updated: string[] = [];
-  const unknown: string[] = [];
-  for (const [id, line] of Object.entries(lines)) {
-    const entry = byId.get(id);
-    if (!entry) {
-      unknown.push(id);
-      continue;
-    }
+  const cleared: string[] = [];
+  for (const entry of entries) {
+    const id = String(entry.id);
     const current = typeof entry.feedback === "string" ? entry.feedback : "";
     const at = current.indexOf(PLAYTEST_PREFIX);
     const human = (at === -1 ? current : current.slice(0, at)).trim();
-    const next = human ? `${human} ${line}` : line;
-    if (next !== entry.feedback) {
-      entry.feedback = next;
-      updated.push(id);
-    }
+    const line = lines[id];
+    const next = line === undefined ? human || null : human ? `${human} ${line}` : line;
+    if (next === (entry.feedback ?? null)) continue;
+    entry.feedback = next;
+    (line === undefined ? cleared : updated).push(id);
   }
-  return { updated, unknown };
+  return { updated, cleared, unknown: Object.keys(lines).filter((id) => !ids.has(id)) };
 }
 
 function main(): void {
@@ -387,10 +390,14 @@ function main(): void {
   let jsonChanged = false;
   if (sync) {
     try {
-      const { updated, unknown } = syncFeedback(raw, readFeedbackLines(args["feedback-file"]));
+      const { updated, cleared, unknown } = syncFeedback(raw, readFeedbackLines(args["feedback-file"]));
       if (unknown.length > 0) console.warn(`Skipped playtest feedback for games without a ledger entry: ${unknown.join(", ")}`);
-      console.log(`Playtest feedback synced: ${updated.length > 0 ? updated.join(", ") : "no changes"}.`);
-      jsonChanged = updated.length > 0;
+      const changes = [
+        ...(updated.length > 0 ? [`negative feedback on ${updated.join(", ")}`] : []),
+        ...(cleared.length > 0 ? [`no negatives left on ${cleared.join(", ")}`] : []),
+      ];
+      console.log(`Playtest feedback synced: ${changes.length > 0 ? changes.join("; ") : "no changes"}.`);
+      jsonChanged = changes.length > 0;
     } catch (err) {
       console.error(`Game ledger sync failed: ${(err as Error).message}`);
       process.exit(1);

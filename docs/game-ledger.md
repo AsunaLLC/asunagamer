@@ -34,15 +34,16 @@ The data lives in [`game-ledger.json`](game-ledger.json). The
 | `mechanic` | Mechanic family, see below. |
 | `status` | See below. |
 | `verdictDate` | `YYYY-MM-DD` of the latest human verdict, or `null`. |
-| `feedback` | The human feedback behind the verdict: the user's words verbatim, then the synced `Playtest: ...` summary (see "Feedback loop"). |
+| `feedback` | The human feedback behind the verdict: the user's words verbatim, then the synced `Playtest: ...` line of negative feedback, if any (see "Feedback loop"). |
 | `lessons` | What to do or avoid next time, written so they apply beyond this one game. |
 | `notes` | Optional working notes (an id that isn't final, a rework in progress). |
 
 Statuses:
 
 - `building`: in development, not yet on `main`.
-- `testing`: playable, no verdict yet.
-- `live`: kept after playtesting.
+- `testing`: playable, no explicit verdict. **Counts as Keep unless it has
+  negative feedback** (see "Feedback loop").
+- `live`: the user explicitly confirmed keeping it.
 - `fix`: kept, but something specific must change first.
 - `cut`: removed. Never remake it.
 - `rejected`: pitched and passed on, never built. Never pitch it again as is.
@@ -56,9 +57,14 @@ family.
 
 ## Feedback loop
 
+**Default is Keep.** User, 2026-12-16: "ok for feedback, let's assume keep and
+only provide feedback if it is at all negative". A `testing` game with no
+negative feedback counts as Keep and needs no ledger change. Only negative
+feedback gets recorded and reviewed.
+
 Playtest ratings from the in-site feedback panel arrive as GitHub issues, and
 `pnpm feedback` summarizes them per game: see
-[playtest-feedback.md](playtest-feedback.md). To copy the latest summaries into
+[playtest-feedback.md](playtest-feedback.md). To copy the negative feedback into
 the ledger, run:
 
 ```sh
@@ -66,28 +72,30 @@ pnpm ledger --sync-feedback                   # reads `pnpm feedback --ledger` (
 pnpm ledger --feedback-file feedback.json     # or saved `pnpm feedback --ledger` output
 ```
 
-This fills each entry's `feedback` with one `Playtest: ...` line (ratings,
-averages, verdict tally, notes and issue numbers). It replaces the previous
-`Playtest:` line and keeps any human words before it. It never changes a
-`status`, `verdictDate` or `lessons`, and it skips games with no ledger entry.
-Commit the result like any other ledger edit.
+`pnpm feedback --ledger` lists only games with negative feedback. The sync
+mirrors that list: each listed game gets one `Playtest: ...` line in its
+`feedback`, replacing the previous one, and a game that is no longer listed
+loses its old `Playtest:` line. Human words before the line are always kept.
+It never changes a `status`, `verdictDate` or `lessons`, and it skips games with
+no ledger entry. Commit the result like any other ledger edit.
 
-After reviewing a summary, the user decides each game's verdict: keep, fix or
+When a game has negative feedback, the user decides its verdict: keep, fix or
 cut. Tester verdicts in the summary are input, not the decision. Agents may
 draft the ledger change from the summary, but only the user's verdict changes a
 status to `live`, `fix` or `cut`, and the reason must be theirs, never invented.
 
 | Verdict | Ledger change |
 | --- | --- |
-| Keep | `status: "live"`, `verdictDate`, the user's words in `feedback` before the synced `Playtest:` line, and `lessons` = what made it fun. |
+| Keep | Nothing by default: the game stays `testing`, which already counts as Keep. Use `status: "live"` only when the user explicitly confirms it, with `verdictDate`, their words in `feedback` and `lessons` = what made it fun. |
 | Fix | `status: "fix"`, `verdictDate`, `feedback` and `lessons` saying what must change. Once the fix ships (with a version bump) set it back to `testing` and keep the feedback. |
 | Cut | `status: "cut"`, `verdictDate`, the user's reason verbatim in `feedback` and generalized `lessons`. In the same change, delete `games/<id>/` and its `content/daily/<id>.json` queue file. The entry stays forever. |
 
 Never delete an entry: update it in place and add to `feedback` and `lessons`
-rather than overwriting them. When a lesson applies to every game, promote it to
-a standing rule (`principles` in the JSON). Positive lessons from `live` games
-matter as much as cuts: together they are what the future fun reviewer learns
-from.
+rather than overwriting them (the synced `Playtest:` line is the exception: it
+mirrors the summary). When a lesson applies to every game, promote it to
+a standing rule (`principles` in the JSON). Games kept by default are the
+positive examples, and fixes and cuts with their lessons are the negative ones:
+together they are what the future fun reviewer learns from.
 
 ## Ledger
 
@@ -154,7 +162,7 @@ _None._
 
 _None._
 
-### Testing (no verdict yet)
+### Testing (Keep unless feedback is negative)
 
 | Game | Id | Mechanic | Concept | Notes |
 | --- | --- | --- | --- | --- |
@@ -168,6 +176,7 @@ _None._
 | Ranked | `ranked` | ordering | Rank eight items by a hidden measure (planets by diameter); one point per correctly ordered pair. |  |
 | Ricochet | `ricochet` | physics | One launch: bank a ball off the walls through as many paw prints as possible. | Agent review (purrhaps-game-generation skill): one random shot wins about 30% of the time, which fails the depth bar. Not a user verdict. |
 | Rule Breaker | `rule-breaker` | deduction | Discover a secret rule by testing tiles you build, then sort six mystery tiles by it. |  |
+| Scratch Off (Blackout) | `scratch-off` | reveal | A real Wikipedia intro with its key words hidden under paw stickers; scratch off as few as you can (each costs a paw), then name the article. | Closest existing game: Redactle (whole article redacted, type words to reveal every occurrence, unlimited guesses). Ours: one short lead, tap a sticker and scratch it off for a paw (5 paws), title locked. Black bars read as Redactle, so on 2026-12-16 the user decided (relayed by the coordinator): restyle, then push. Hidden words are now tilted pink paw stickers that peel off, and the answer's stickers are purple with cat ears. The same decision required Naive at most 40% wins, so grammar-guessable stickers (the ▮ record) were added. Bot sim (600 runs, src/difficulty.test.ts): random 0%, naive 35% (median Knocked off), skipper 0%, strong 100% in 3/5 (Good), expert Purrfect. Text: Wikipedia 'Platypus' rev 1385840908, CC BY-SA 4.0. |
 | Six Degrees | `six-degrees` | connections | Link two movies through shared cast members in six links or fewer. |  |
 | Time Warp | `time-warp` | ordering | Put eight pop culture milestones in chronological order; one point per correctly ordered pair. |  |
 | Tip the Scale | `tip-the-scale` | deduction | Deduce five shapes' secret weights with as few balance-scale weighings as possible. | Agent review (purrhaps-game-generation skill): tap-to-cycle shape placement should be drag onto the pan. Not a user verdict. |
@@ -181,7 +190,6 @@ _None._
 | Infobox Peek (Curiosity) | `infobox-peek` | reveal | A famous person's Wikipedia fact file with the facts hidden; peek at as few rows as possible, then name them. | Id not final: this build and Wiki Pulse both currently use the id `curiosity`. |
 | Littermates (Closest Kin) | `littermates` | trivia | Six rounds of four species: pick the two that are each other's closest living relatives. |  |
 | Purrtent Pending (Patent Sketch) | `purrtent-pending` | matching | Match five drawings from expired US patents to the everyday inventions they became, with decoys. |  |
-| Scratch Off (Blackout) | `scratch-off` | reveal | A real Wikipedia intro with its key words hidden under paw stickers; scratch off as few as you can (each costs a paw), then name the article. | Closest existing game: Redactle (whole article redacted, type words to reveal every occurrence, unlimited guesses). Ours: one short lead, tap a sticker and scratch it off for a paw (5 paws), title locked. Black bars read as Redactle, so on 2026-12-16 the user decided (relayed by the coordinator): restyle, then push. Hidden words are now tilted pink paw stickers that peel off, and the answer's stickers are purple with cat ears. The same decision required Naive at most 40% wins, so grammar-guessable stickers (the ▮ record) were added. Bot sim (600 runs, src/difficulty.test.ts): random 0%, naive 35% (median Knocked off), skipper 0%, strong 100% in 3/5 (Good), expert Purrfect. Text: Wikipedia 'Platypus' rev 1385840908, CC BY-SA 4.0. |
 | Tabby of Contents (Contents) | `tabby-of-contents` | matching | Match six real Wikipedia tables of contents to their article titles. |  |
 
 ### By mechanic
@@ -196,6 +204,6 @@ _None._
 | trivia | Deep Scratch (testing), Littermates (building) |
 | connections | Odd One Out (testing), Six Degrees (testing) |
 | matching | Purrtent Pending (building), Tabby of Contents (building), Wiki Pulse (testing) |
-| reveal | Cold Open (rejected), Infobox Peek (building), Scratch Off (building) |
+| reveal | Cold Open (rejected), Infobox Peek (building), Scratch Off (testing) |
 
 <!-- ledger:end -->
