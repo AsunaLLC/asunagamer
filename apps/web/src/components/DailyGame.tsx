@@ -2,7 +2,7 @@
 
 import { computeStats, type DailyManifest, type PuzzleResult } from "@purrhaps/core";
 import type { CompleteResult } from "@purrhaps/sdk";
-import { pickLine } from "@purrhaps/theme";
+import { pickLine, type Reaction, watchReaction } from "@purrhaps/theme";
 import Link from "next/link";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { fetchManifest, gameUrl, PuzzleNotFoundError } from "@/lib/cdn";
@@ -14,9 +14,10 @@ import { getResultStore } from "@/lib/storage";
 import { Countdown } from "./Countdown";
 import { Dialog } from "./Dialog";
 import { GameFrame, type GameFrameHandle } from "./GameFrame";
-import { Mascot } from "./Mascot";
+import { MewtexSays } from "./MewtexSays";
 import { SimulationBanner } from "./SimulationBanner";
 import { StatsPanel } from "./StatsPanel";
+import { Watcher } from "./Watcher";
 
 type Load =
   | { status: "loading" }
@@ -31,7 +32,11 @@ export function DailyGame() {
   const [result, setResult] = useState<PuzzleResult | null>(null);
   const [dialog, setDialog] = useState<"none" | "help" | "results">("none");
   const [copied, setCopied] = useState(false);
+  const [reaction, setReaction] = useState<Reaction | null>(null);
+  const reactionTimer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
   const frame = useRef<GameFrameHandle>(null);
+
+  useEffect(() => () => clearTimeout(reactionTimer.current), []);
 
   useEffect(() => {
     // Always today's puzzle: past puzzles are not playable.
@@ -64,6 +69,19 @@ export function DailyGame() {
     frame.current?.focus();
   }, []);
 
+  // Mewtex reacts to each guess for a few seconds.
+  const onGuess = useCallback(
+    (tries: number) => {
+      if (load.status !== "ready") return;
+      const next = watchReaction(tries, load.manifest.maxTries, load.manifest.puzzleNumber);
+      if (!next) return;
+      setReaction(next);
+      clearTimeout(reactionTimer.current);
+      reactionTimer.current = setTimeout(() => setReaction(null), 3500);
+    },
+    [load],
+  );
+
   const onComplete = useCallback(
     (r: CompleteResult) => {
       if (load.status !== "ready") return;
@@ -77,6 +95,8 @@ export function DailyGame() {
         shareBody: r.shareBody,
         completedAt: new Date().toISOString(),
       });
+      clearTimeout(reactionTimer.current);
+      setReaction(null);
       setResult(recorded);
       setDialog("results");
     },
@@ -109,6 +129,7 @@ export function DailyGame() {
           )}
         </div>
         <nav className="actions">
+          {load.status === "ready" && !result && <Watcher reaction={reaction} />}
           <button type="button" className="icon-button" aria-label="How to play" onClick={() => setDialog("help")}>
             ?
           </button>
@@ -122,7 +143,7 @@ export function DailyGame() {
         {load.status === "loading" && <p className="notice">Loading today&apos;s puzzle…</p>}
         {load.status === "not-ready" && (
           <div className="notice">
-            <p>Today&apos;s game isn&apos;t ready yet. The cat is still making it.</p>
+            <p>Today&apos;s game isn&apos;t ready yet. Mewtex is still compiling it.</p>
             <Link href="/">Back to the main page</Link>
           </div>
         )}
@@ -136,6 +157,7 @@ export function DailyGame() {
             puzzle={load.manifest.puzzle}
             savedState={load.savedState}
             onState={(s) => getResultStore().saveGameState(load.manifest.puzzleNumber, s)}
+            onGuess={onGuess}
             onComplete={onComplete}
             onError={(message) => setLoad({ status: "error", message })}
           />
@@ -152,12 +174,12 @@ export function DailyGame() {
 
       <Dialog
         open={dialog === "results"}
-        title={result ? pickLine(result.outcome, result.puzzleNumber) : "Statistics"}
+        title={result ? (result.outcome === "won" ? "You won!" : "Out of lives") : "Statistics"}
         onClose={closeDialog}
       >
         {result && (
           <div className="result-summary">
-            <Mascot mood={result.outcome} className="mascot-dialog" />
+            <MewtexSays mood={result.outcome} line={pickLine(result.outcome, result.puzzleNumber)} />
             <p className="result-score">
               #{result.puzzleNumber} · {result.outcome === "won" ? result.tries : "X"}/{result.maxTries}
             </p>

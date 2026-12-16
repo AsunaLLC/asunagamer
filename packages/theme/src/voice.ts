@@ -1,19 +1,52 @@
 /**
- * The Purrhaps voice: a smug cat who is confidently, often wrongly, sure of
- * itself. Lines are picked from the puzzle number, never at random, so a
- * result reads the same on every visit and server and client always agree.
+ * Mewtex's voice. Mewtex wrote today's game and is smug about it: delighted
+ * when you struggle, a sore loser when you win.
+ *
+ * Lines are picked from a number (the puzzle number, plus tries for in-game
+ * reactions), never at random, so a result reads the same on every visit and
+ * server and client always agree.
  */
 
 const LINES = {
-  won: ["Called it.", "Obviously.", "Never doubted myself.", "Purrfect. As expected.", "Too easy."],
-  lost: ["Knocked it off the table.", "Didn't want it anyway.", "That puzzle was rude.", "I meant to do that."],
+  /** Before you play: the daily challenge. */
+  dare: [
+    "New build is live. Bet you can't beat it in four.",
+    "Fresh game, zero bugs. Probably.",
+    "I wrote this one at 3am. Good luck.",
+    "Shipped it. Your move, human.",
+  ],
+  /** You started but didn't finish. */
+  resume: [
+    "Back already? Your lives are right where you left them.",
+    "You came back. The game didn't solve itself.",
+    "Still stuck? I can wait. I'm a computer.",
+  ],
+  /** You beat the game. */
+  won: [
+    "Huh. Must be a bug in my code.",
+    "Error 418: I'm a sore loser.",
+    "Fine. Patching it for tomorrow.",
+    "That wasn't supposed to be possible.",
+  ],
+  /** You ran out of lives. */
+  lost: ["Works as intended.", "Skill issue. Mine is fine.", "Another one for the logs.", "No refunds. Try again tomorrow."],
+  /** No game published for today yet. */
+  napping: ["Still compiling today's game…", "Building… 47%. Check back soon.", "Writing today's game. No peeking."],
+  /** Something broke. */
+  error: ["Segfault. That one's on me.", "Something crashed. Rebooting…"],
+  /** After a guess, with lives to spare. */
+  watch: ["Interesting choice.", "Noted. Logged. Judged.", "Bold move.", "Hmm. Keep going.", "I've seen worse. Not recently."],
+  /** After a guess, with two lives left. */
+  lowLives: ["Two lives left. I'm getting comfortable.", "Running low, human?"],
+  /** After a guess, with one life left. */
+  lastLife: ["Last life. No pressure.", "One life left. I'm watching."],
 } as const;
 
 export type LineKind = keyof typeof LINES;
 
-export function pickLine(kind: LineKind, puzzleNumber: number): string {
+export function pickLine(kind: LineKind, seed: number): string {
   const lines = LINES[kind];
-  const i = Math.abs(Math.trunc(puzzleNumber)) % lines.length;
+  const i = Math.abs(Math.trunc(seed)) % lines.length;
   return lines[i] ?? lines[0];
 }
 

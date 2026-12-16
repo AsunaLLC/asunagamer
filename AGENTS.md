@@ -87,7 +87,10 @@ Workspace packages are consumed **as TypeScript source** (`exports` points at
 - Plain CSS (`globals.css` in web, `style.css` per game). No CSS framework yet.
 - **Everything is cat-themed.** The host and every game use `@purrhaps/theme`:
   its `tokens.css` (cream, ink, tangerine, pink, purple; thick outlines and hard
-  shadows; Nunito), its mascot and its voice (a smug cat that is often wrong).
+  shadows; Nunito), its mascot and its voice. The mascot is **Mewtex**, a
+  little computer who is also a cat: it writes each day's game and dares the
+  player to beat it (smug when you struggle, a sore loser when you win). Its
+  face is a screen; moods are `smug`, `won`, `lost`, `napping`, `error`.
   Games must follow the "Purrhaps style" rules in `docs/creating-a-game.md`.
 - **TEMPORARY day simulator:** `apps/web/src/lib/day.ts` (`dg:dev:simulatedDays`),
   the "Next day" button in `Landing.tsx`, and `SimulationBanner`. When asked to

@@ -1,7 +1,7 @@
 "use client";
 
 import { computeStats, type DailyManifest, type PuzzleResult, type PuzzleStatus } from "@purrhaps/core";
-import { type Mood, PAW, pickLine } from "@purrhaps/theme";
+import { CHARACTER, type Mood, PAW, pickLine } from "@purrhaps/theme";
 import Link from "next/link";
 import { useEffect, useState } from "react";
 import { fetchManifest, PuzzleNotFoundError } from "@/lib/cdn";
@@ -12,6 +12,7 @@ import { shareResult } from "@/lib/share";
 import { getResultStore } from "@/lib/storage";
 import { Countdown } from "./Countdown";
 import { Mascot } from "./Mascot";
+import { MewtexSays } from "./MewtexSays";
 import { SimulationBanner } from "./SimulationBanner";
 
 type Today =
@@ -24,10 +25,19 @@ function score(result: PuzzleResult): string {
   return `${result.outcome === "won" ? result.tries : "X"}/${result.maxTries}`;
 }
 
-function moodFor(today: Today): Mood {
-  if (today.status === "not-ready" || today.status === "error") return "napping";
-  if (today.status === "ready" && today.result) return today.result.outcome;
-  return "smug";
+/** What Mewtex says on the landing card. Null while loading. */
+function reactionFor(today: Today, n: number): { mood: Mood; line: string } | null {
+  switch (today.status) {
+    case "loading":
+      return null;
+    case "not-ready":
+      return { mood: "napping", line: pickLine("napping", n) };
+    case "error":
+      return { mood: "error", line: pickLine("error", n) };
+    case "ready":
+      if (today.result) return { mood: today.result.outcome, line: pickLine(today.result.outcome, n) };
+      return { mood: "smug", line: pickLine(today.progress === "in-progress" ? "resume" : "dare", n) };
+  }
 }
 
 export function Landing() {
@@ -71,6 +81,8 @@ export function Landing() {
     window.location.reload();
   }
 
+  const reaction = puzzleNumber !== null ? reactionFor(today, puzzleNumber) : null;
+
   return (
     <div className="page">
       <SimulationBanner />
@@ -81,8 +93,15 @@ export function Landing() {
 
       <main className="landing" data-puzzle-number={puzzleNumber ?? undefined}>
         <section className="today" aria-labelledby="today-title">
-          <Mascot mood={moodFor(today)} className="mascot-hero" />
-          <p className="eyebrow">Today&apos;s daily game{puzzleNumber !== null && ` · #${puzzleNumber}`}</p>
+          {reaction ? (
+            <MewtexSays mood={reaction.mood} line={reaction.line} size="lg" />
+          ) : (
+            <Mascot mood="smug" className="mascot-hero" />
+          )}
+          <p className="eyebrow">
+            Today&apos;s game by {CHARACTER.name}
+            {puzzleNumber !== null && ` · #${puzzleNumber}`}
+          </p>
 
           {today.status === "loading" && (
             <h2 id="today-title" className="today-title" aria-busy="true">
@@ -95,7 +114,7 @@ export function Landing() {
               <h2 id="today-title" className="today-title">
                 Not ready yet
               </h2>
-              <p className="today-sub">The cat is still making today&apos;s game. Check back soon.</p>
+              <p className="today-sub">{CHARACTER.name} is still writing today&apos;s game. Check back soon.</p>
               {streak > 0 && <p className="today-meta">{PAW} {streak}-day streak</p>}
             </>
           )}
@@ -105,7 +124,7 @@ export function Landing() {
               <h2 id="today-title" className="today-title">
                 Back soon
               </h2>
-              <p className="today-sub">The cat sat on the keyboard. {today.message}</p>
+              <p className="today-sub">{today.message}</p>
             </>
           )}
 
@@ -115,7 +134,8 @@ export function Landing() {
                 {today.manifest.title}
               </h2>
               <p className="today-sub">
-                {pickLine(today.result.outcome, today.result.puzzleNumber)} <b>{score(today.result)}</b>
+                {today.result.outcome === "won" ? "Solved in " : "Out of lives · "}
+                <b>{score(today.result)}</b>
               </p>
               {today.result.shareBody && (
                 <pre className="share-grid" aria-label="Your result">
