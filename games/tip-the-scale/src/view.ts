@@ -122,6 +122,18 @@ export function tiltText(tilt: Tilt): string {
   return tilt === "left" ? "left is heavier" : tilt === "right" ? "right is heavier" : "they balance";
 }
 
+const TAB_ICONS = {
+  weigh: `<path d="M12 4v15M7 20h10M4 7h16"/><path d="M4 7 1.5 13h5ZM20 7l-2.5 6h5Z" stroke-linejoin="round"/>`,
+  answer: `<path d="M5 19l1-4L16 5l3 3L9 18ZM14 7l3 3" stroke-linejoin="round"/>`,
+};
+
+/** A line icon for a tab, drawn in the tab's text colour. */
+export function tabIcon(kind: keyof typeof TAB_ICONS): HTMLElement {
+  const span = el("span", "tab-icon");
+  span.innerHTML = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true" focusable="false">${TAB_ICONS[kind]}</svg>`;
+  return span;
+}
+
 /** One line of the weighing log: left shapes, a tilt sign, right shapes. */
 export function weighingRow(left: number[], right: number[], tilt: Tilt, n: number): HTMLElement {
   const row = el("li", "log-row");

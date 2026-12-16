@@ -1,4 +1,5 @@
 /** Pure rules for Tip the Scale. No DOM here, so it is easy to test. */
+import type { CompleteResult } from "@purrhaps/sdk";
 import { SHARE_EMOJI } from "@purrhaps/theme";
 
 export const SHAPES = ["circle", "triangle", "square", "diamond", "star"] as const;
@@ -122,13 +123,56 @@ export function lastAnswer(state: State): number[] | null {
   return null;
 }
 
+/** One line per run of weighings (a scale each) or per answer (its marks), ending on a paw or a sad cat. */
 export function shareBody(state: State, puzzle: Puzzle): string {
-  const weighings = state.actions.filter((a) => a.kind === "weigh").length;
-  const lines = [`⚖️ ${weighings} ${weighings === 1 ? "weighing" : "weighings"}`];
+  const lines: string[] = [];
   for (const a of state.actions) {
+    const prev = lines.length - 1;
     if (a.kind === "answer") lines.push(markAnswer(a.weights, puzzle.weights).map((m) => SHARE_EMOJI[m]).join(""));
+    else if (lines[prev]?.startsWith("⚖️")) lines[prev] += "⚖️";
+    else lines.push("⚖️");
   }
+  const won = state.actions.some((a) => isCorrect(a, puzzle.weights));
+  if (lines.length > 0) lines[lines.length - 1] += won ? "🐾" : "😿";
   return lines.join("\n");
+}
+
+/** Finishing in this many lives or fewer (weighings plus answers) is Purrfect. */
+export const PAR = 4;
+/** Score for a win on the very last life; slower wins step down evenly to it. */
+const LAST_LIFE_SCORE = 40;
+
+/** Normalized 0..100 score for a win in `tries` lives. */
+export function scoreFor(tries: number, maxTries: number): number {
+  if (tries <= PAR || maxTries <= PAR) return 100;
+  return Math.round(100 - ((100 - LAST_LIFE_SCORE) * (tries - PAR)) / (maxTries - PAR));
+}
+
+/** Most weights the player got exactly right in any one answer. */
+export function bestHits(state: State, puzzle: Puzzle): number {
+  let best = 0;
+  for (const a of state.actions) {
+    if (a.kind === "answer") best = Math.max(best, markAnswer(a.weights, puzzle.weights).filter((m) => m === "hit").length);
+  }
+  return best;
+}
+
+/** The result to report once the game is over, or null while it's still being played. */
+export function resultOf(state: State, puzzle: Puzzle, maxTries: number): CompleteResult | null {
+  const outcome = statusOf(state, puzzle, maxTries);
+  if (outcome === "playing") return null;
+  const tries = state.actions.length;
+  const share = shareBody(state, puzzle);
+  if (outcome === "lost") {
+    const answered = state.actions.some((a) => a.kind === "answer");
+    const scoreLabel = `X/${maxTries} paws${answered ? ` · best guess ${bestHits(state, puzzle)}/${SHAPE_COUNT}` : ""}`;
+    return { outcome, tries, shareBody: share, scoreLabel, score: 0, perfect: false };
+  }
+  const { weighings } = moveCounts(state);
+  const score = scoreFor(tries, maxTries);
+  const perfect = score === 100;
+  const scoreLabel = `${tries}/${maxTries} paws · ${weighings} ${weighings === 1 ? "weighing" : "weighings"}${perfect ? " · Purrfect!" : ""}`;
+  return { outcome, tries, shareBody: share, scoreLabel, score, perfect };
 }
 
 /** Sanitize state restored from the host (it round-trips through storage). */

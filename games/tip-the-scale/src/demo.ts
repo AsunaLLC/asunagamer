@@ -23,7 +23,7 @@ export const INTRO: IntroOptions = {
     "Each shape weighs a different whole number from 1 to 6. One number is left over.",
     "Put shapes on the pans and weigh them: the heavier side drops.",
     "When you know every weight, submit your answer. Purple is right, orange is off by one.",
-    "Each weighing and each answer costs a paw. Use fewer to rank higher.",
+    "Each weighing and each answer costs a paw. Crack it within 4 for a Purrfect.",
   ],
   demo: [
     {

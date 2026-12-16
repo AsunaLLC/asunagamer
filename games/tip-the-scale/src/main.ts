@@ -14,8 +14,9 @@ import {
   moveCounts,
   type Puzzle,
   restoreState,
+  resultOf,
+  scoreFor,
   SHAPE_COUNT,
-  shareBody,
   spareWeight,
   type State,
   statusOf,
@@ -23,7 +24,7 @@ import {
   weigh,
 } from "./logic";
 import "./style.css";
-import { answerRow, createScale, revealCard, shapeIcon, shapeName, tiltText, weighingRow } from "./view";
+import { answerRow, createScale, revealCard, shapeIcon, shapeName, tabIcon, tiltText, weighingRow } from "./view";
 
 type Place = "off" | "left" | "right";
 
@@ -46,8 +47,10 @@ function start(puzzle: Puzzle, puzzleNumber: number, maxTries: number, state: St
 
   const tabs = el("div", "tabs");
   tabs.setAttribute("role", "tablist");
-  const weighTab = tabs.appendChild(onTap("⚖️ Weigh", "tab", () => setMode("weigh")));
-  const answerTab = tabs.appendChild(onTap("✍️ Answer", "tab", () => setMode("answer")));
+  const weighTab = tabs.appendChild(onTap("Weigh", "tab", () => setMode("weigh")));
+  const answerTab = tabs.appendChild(onTap("Answer", "tab", () => setMode("answer")));
+  weighTab.prepend(tabIcon("weigh"));
+  answerTab.prepend(tabIcon("answer"));
   for (const t of [weighTab, answerTab]) t.setAttribute("role", "tab");
 
   // Weigh panel: tap a shape to cycle it off → left pan → right pan.
@@ -112,10 +115,8 @@ function start(puzzle: Puzzle, puzzleNumber: number, maxTries: number, state: St
     client.saveState(state);
     client.reportGuess(state.actions.length);
     render();
-    const status = statusOf(state, puzzle, maxTries);
-    if (status !== "playing") {
-      setTimeout(() => client.complete({ outcome: status, tries: state.actions.length, shareBody: shareBody(state, puzzle) }), 900);
-    }
+    const result = resultOf(state, puzzle, maxTries);
+    if (result) setTimeout(() => client.complete(result), 900);
   }
 
   function doWeigh() {
@@ -212,7 +213,8 @@ function start(puzzle: Puzzle, puzzleNumber: number, maxTries: number, state: St
 
     reveal.hidden = !over;
     if (over) {
-      const title = status === "won" ? "You cracked the weights" : "Mewtex's secret weights";
+      const perfect = status === "won" && scoreFor(state.actions.length, maxTries) === 100;
+      const title = perfect ? "Purrfect balance!" : status === "won" ? "You cracked the weights" : "Mewtex's secret weights";
       reveal.replaceChildren(revealCard({ title, weights, guess: lastAnswer(state), note: revealNote() }));
     }
   }
@@ -225,10 +227,8 @@ function start(puzzle: Puzzle, puzzleNumber: number, maxTries: number, state: St
 
   render();
 
-  const restored = statusOf(state, puzzle, maxTries);
-  if (restored !== "playing") {
-    client.complete({ outcome: restored, tries: state.actions.length, shareBody: shareBody(state, puzzle) });
-  }
+  const restored = resultOf(state, puzzle, maxTries);
+  if (restored) client.complete(restored);
 }
 
 connectToHost<unknown, State>()
