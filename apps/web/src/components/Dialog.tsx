@@ -26,7 +26,10 @@ export function Dialog({ open, title, onClose, children }: Props) {
       ref={ref}
       className="dialog"
       aria-labelledby={titleId}
-      onClose={onClose}
+      onClose={(e) => {
+        // React bubbles close events from a dialog opened inside this one.
+        if (e.target === ref.current) onClose();
+      }}
       onClick={(e) => {
         if (e.target === ref.current) onClose(); // backdrop click
       }}

@@ -268,6 +268,38 @@ export class ResultStore {
     }
     return scheduled.sort((a, b) => a.puzzleNumber - b.puzzleNumber || slotOf(a) - slotOf(b));
   }
+
+  /**
+   * Bring in results from the player's account. Per puzzle the earliest
+   * finish wins, so a later replay on another device never replaces a result.
+   * Unlike `importMissing` (backups), an account result also lands when this
+   * device holds an unfinished board for that puzzle: it was finished
+   * elsewhere. Merges into what is stored, so a result recorded mid-sync stays.
+   */
+  mergeEarliest(results: readonly PuzzleResult[]): number {
+    const map = this.resultsById();
+    let changed = 0;
+    for (const result of results) {
+      const id = puzzleIdOf(result);
+      const existing = map.get(id);
+      if (existing && Date.parse(result.completedAt) >= Date.parse(existing.completedAt)) continue;
+      map.set(id, result);
+      changed++;
+    }
+    if (changed) this.writeResults(map);
+    return changed;
+  }
+
+  /**
+   * Forget every finished result on this device, with the boards that go with
+   * them (legacy day-keyed results included). Used on sign-out: the results
+   * are safe in the account, and a shared device should not keep showing them.
+   */
+  clearResults(): void {
+    for (const result of this.all()) this.store.removeItem(`${this.namespace}:state:${puzzleIdOf(result)}`);
+    this.store.removeItem(this.resultsKey);
+    if (this.namespace === "dg:v3") this.store.removeItem("dg:v2:results");
+  }
 }
 
 /** Human-readable result headline: game's `scoreLabel`, or legacy `tries/maxTries`. */
