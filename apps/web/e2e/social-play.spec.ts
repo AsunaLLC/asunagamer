@@ -1,6 +1,7 @@
 import { expect, type Page, test } from "@playwright/test";
 import type { SlotManifest } from "@purrhaps/core";
 import { manifest, serveAsToday, TODAY } from "./queue";
+import { sharedText } from "./share";
 
 const mobile = { viewport: { width: 360, height: 740 }, isMobile: true, hasTouch: true };
 test.use(mobile);
@@ -55,6 +56,35 @@ async function solve(page: Page, guesses: string[]) {
   }
   await expect(page.getByRole("dialog")).toContainText(`#1 · Common Thread · Pounced in ${guesses.length}/`);
 }
+
+test("custom cards reach the share sheet; rejected cards visibly fall back to the score and challenge", async ({ page, request }) => {
+  const slot = await serveAsToday(page, request, "common-thread");
+  const rest = (await manifest(request, TODAY)).puzzles.filter((p) => p.game.id !== "common-thread").slice(0, 2);
+  await page.clock.setFixedTime(new Date("2026-12-16T18:00:00Z"));
+  await page.goto("/");
+  const result = {
+    puzzleNumber: TODAY, gameId: slot.game.id, outcome: "won", tries: 2, maxTries: slot.maxTries,
+    completedAt: "2026-12-16T15:00:00.000Z", shareBody: "Patents granted: 4/5.\n\nThe cat kept the blueprints!",
+  };
+  async function loadCard(shareBody: string) {
+    await page.evaluate(
+      ([id, r]) => localStorage.setItem("dg:v3:results", JSON.stringify({ [id]: r })),
+      [slot.puzzleId, { ...result, shareBody }] as const,
+    );
+    await finishRest(page, rest);
+    await page.getByRole("button", { name: "Share all 3", exact: true }).waitFor();
+  }
+  await loadCard(result.shareBody);
+  // Multi-paragraph cards survive whole inside the day card.
+  expect(await sharedText(page)).toContain(`1. Common Thread · 2/${slot.maxTries}\n${result.shareBody}\n\n2. `);
+
+  await loadCard("Do not forward https://example.org/");
+  await expect(page.getByText(/full card is unavailable/)).toBeVisible();
+  const text = await sharedText(page);
+  expect(text).toContain(`1. Common Thread · 2/${slot.maxTries}\n\n2. `);
+  expect(text).toMatch(/\/#challenge=[\w-]+$/);
+  expect(text).not.toContain("example.org");
+});
 
 test("mobile friends exchange challenges and invites without revealing today's scores early", async ({ page, browser, request }) => {
   const other = await browser.newPage({ ...mobile, timezoneId: "Asia/Tokyo" });

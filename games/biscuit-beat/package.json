@@ -1,0 +1,30 @@
+{
+  "name": "@purrhaps/game-biscuit-beat",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "purrhaps": {
+    "id": "biscuit-beat",
+    "title": "Biscuit Beat",
+    "tagline": "Mewtex's tail sweeps a biscuit of paw prints. Knead each one on the beat, and swap paws when it says FLIP.",
+    "rules": "A tail sweeps around the biscuit once per bar. When it reaches a paw print, tap the matching pad: pink prints with your left paw, dark prints with your right. On laps marked FLIP, swap paws. Each new pattern gets one free lap to read it. Every hit is judged against the beat (purrfect, good, sloppy or missed), and wrong-paw or extra taps cost points. Tune your taps first so the timing fits your screen and speakers. Score 60% to clear; every beat purrfect with no extra taps is a Purrfect. One take, no pauses. Sound helps, but every beat is shown, so you can play muted.",
+    "maxTries": 1
+  },
+  "scripts": {
+    "build": "vite build",
+    "typecheck": "tsc -p .",
+    "test": "vitest run"
+  },
+  "dependencies": {
+    "@purrhaps/core": "workspace:*",
+    "@purrhaps/game-kit": "workspace:*",
+    "@purrhaps/sdk": "workspace:*",
+    "@purrhaps/theme": "workspace:*"
+  },
+  "devDependencies": {
+    "typescript": "^5.9.3",
+    "vite": "^8.4.4",
+    "vite-plugin-singlefile": "^2.3.4",
+    "vitest": "^5.1.2"
+  }
+}

@@ -1,0 +1,618 @@
+/* Shelf Esteem. Colours, font and the sticker look come from @purrhaps/theme/tokens.css. */
+
+#app {
+  min-height: 100%;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  padding: 10px 10px 16px;
+  max-width: 460px;
+  margin: 0 auto;
+  user-select: none;
+  -webkit-user-select: none;
+}
+
+.top {
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+}
+
+.top-row {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.kit-message {
+  min-height: 2.7em;
+  margin: 0;
+  font-size: 15px;
+  line-height: 1.35;
+}
+
+.kit-message.warn {
+  color: var(--pp-ink);
+}
+
+.meter {
+  margin: 0;
+  font-weight: 800;
+  color: var(--pp-muted);
+}
+
+.meter b {
+  color: var(--pp-ink);
+  font-size: 19px;
+}
+
+.meter.full b {
+  color: var(--pp-purple-dark);
+}
+
+/* The one look's countdown. */
+
+.timer {
+  position: relative;
+  width: min(100%, 340px);
+  height: 22px;
+  border: var(--pp-outline);
+  border-radius: 999px;
+  background: var(--pp-paper);
+  overflow: hidden;
+}
+
+.timer-bar {
+  position: absolute;
+  inset: 0;
+  background: var(--pp-tangerine);
+  transform-origin: left;
+  animation: drain var(--secs, 15s) linear forwards;
+}
+
+.timer-text {
+  position: relative;
+  display: block;
+  text-align: center;
+  font-size: 13px;
+  font-weight: 900;
+  line-height: 16px;
+}
+
+@keyframes drain {
+  to {
+    transform: scaleX(0);
+  }
+}
+
+/* Shelf and floor. */
+
+.stage {
+  width: min(100%, 380px);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+}
+
+/* Sized from the frame's height too, so shelf, floor and buttons fit a small phone without scrolling. */
+.stage > .bookcase {
+  width: min(100%, 340px, max(244px, calc((100dvh - 320px) * 1.333)));
+}
+
+.stage > .floor {
+  width: 100%;
+}
+
+.bookcase {
+  display: flex;
+  flex-direction: column;
+  gap: 0;
+  padding: 6px 6px 0;
+  border: var(--pp-outline);
+  border-radius: var(--pp-radius);
+  box-shadow: var(--pp-shadow);
+  background: var(--pp-faint);
+}
+
+.shelf {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 6px;
+  padding-bottom: 6px;
+  margin-bottom: 6px;
+  border-bottom: 5px solid var(--pp-muted);
+}
+
+.shelf:last-child {
+  margin-bottom: 0;
+  border-bottom: 0;
+}
+
+.cubby {
+  position: relative;
+  aspect-ratio: 1;
+  min-width: 0;
+  min-height: 0;
+  display: grid;
+  place-items: center;
+  border: 2px solid var(--pp-ink);
+  border-radius: 9px;
+  background: var(--pp-paper);
+  transition: opacity 0.15s;
+}
+
+.cubby.covered {
+  background: repeating-linear-gradient(45deg, var(--pp-lilac) 0 6px, var(--pp-paper) 6px 12px);
+}
+
+.cubby.mark-right {
+  box-shadow: inset 0 0 0 3px var(--pp-hit);
+}
+
+.cubby.mark-shelf {
+  box-shadow: inset 0 0 0 3px var(--pp-near);
+}
+
+.cubby.mark-wrong {
+  box-shadow: inset 0 0 0 3px var(--pp-miss);
+  border-style: dashed;
+}
+
+.slot {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  border: 0;
+  border-radius: 7px;
+  background: transparent;
+  cursor: pointer;
+  touch-action: manipulation;
+}
+
+.slot:focus-visible,
+.thing:focus-visible {
+  outline: 3px solid var(--pp-purple);
+  outline-offset: 2px;
+}
+
+/* While a thing is held or dragged, cubbies it can't go in fade out. */
+.kit-place-active .cubby.kit-place-reject {
+  opacity: 0.3;
+}
+
+.kit-place-active .cubby:not([data-place-target]) {
+  opacity: 0.55;
+}
+
+/* A thing: a sticker you can pick up. */
+
+.thing {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 84%;
+  aspect-ratio: 1;
+  padding: 2px;
+  border: 2px solid var(--pp-ink);
+  border-radius: 10px;
+  background: var(--pp-paper);
+  box-shadow: var(--pp-shadow-sm);
+  cursor: grab;
+}
+
+.thing.still {
+  cursor: default;
+}
+
+.cubby .thing.still {
+  border-color: transparent;
+  background: transparent;
+  box-shadow: none;
+}
+
+.art,
+.art svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+}
+
+.thing.ruled {
+  opacity: 0.4;
+  filter: grayscale(1);
+  box-shadow: none;
+  cursor: not-allowed;
+}
+
+.thing.falling {
+  animation: fall 0.5s ease-in calc(var(--i, 0) * 20ms) forwards;
+}
+
+.thing.landing {
+  animation: land 0.45s cubic-bezier(0.25, 1, 0.5, 1) calc(var(--i, 0) * 45ms) backwards;
+}
+
+.thing.dropped {
+  animation: kit-pop 0.25s ease-out;
+}
+
+/* The drag ghost is a copy of the thing: keep the kit's fixed position, and don't replay the landing. */
+.kit-place-ghost.thing {
+  position: fixed;
+  animation: none;
+}
+
+@keyframes fall {
+  to {
+    transform: translateY(140px) rotate(38deg);
+    opacity: 0;
+  }
+}
+
+@keyframes land {
+  from {
+    transform: translateY(-70px) rotate(-30deg);
+    opacity: 0;
+  }
+}
+
+/* Mark badges on checked cubbies. */
+
+.badge {
+  position: absolute;
+  top: -7px;
+  right: -7px;
+  z-index: 1;
+  display: grid;
+  place-items: center;
+  width: 22px;
+  height: 22px;
+  border: 2px solid var(--pp-ink);
+  border-radius: 50%;
+  pointer-events: none;
+}
+
+.badge svg {
+  width: 14px;
+  height: 14px;
+}
+
+.badge.mark-right {
+  background: var(--pp-hit);
+  color: var(--pp-hit-text);
+}
+
+.badge.mark-shelf {
+  background: var(--pp-near);
+  color: var(--pp-near-text);
+}
+
+.badge.mark-wrong {
+  background: var(--pp-miss);
+  color: var(--pp-miss-text);
+}
+
+.review-key {
+  margin: 0;
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--pp-muted);
+  text-align: center;
+}
+
+.note {
+  position: absolute;
+  bottom: 2px;
+  left: 50%;
+  translate: -50% 0;
+  padding: 0 5px;
+  border-radius: 6px;
+  background: var(--pp-ink);
+  color: var(--pp-paper);
+  font-size: 10px;
+  font-weight: 800;
+  line-height: 15px;
+  white-space: nowrap;
+}
+
+.note.mark-wrong {
+  background: var(--pp-miss);
+  color: var(--pp-miss-text);
+}
+
+/* The floor: a rug the cat knocked everything onto. */
+
+.floor {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  min-height: 62px;
+  padding: 6px 3px 8px;
+  border: 3px dashed var(--pp-muted);
+  border-radius: var(--pp-radius);
+  background: var(--pp-cream);
+}
+
+.floor-title {
+  margin: 0;
+  font-size: 13px;
+  font-weight: 900;
+  color: var(--pp-muted);
+}
+
+.floor-things {
+  width: 100%;
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 4px;
+}
+
+/* Six to a row: twelve things fit in two rows. */
+.floor .thing {
+  width: clamp(44px, calc((100% - 20px) / 6), 54px);
+}
+
+.floor-empty {
+  margin: 8px 0;
+  font-weight: 700;
+  color: var(--pp-muted);
+}
+
+.floor-drop {
+  display: none;
+  min-height: 44px;
+  padding: 6px 12px;
+  font-size: 14px;
+}
+
+.holding-shelved .floor-drop {
+  display: inline-flex;
+  align-items: center;
+}
+
+.floor .thing.decoy {
+  box-shadow: none;
+  border-style: dashed;
+  background: var(--pp-lilac);
+}
+
+/* Clues on a floor thing: its shelf in orange, ruled-out shelves struck through. */
+
+.clues {
+  position: absolute;
+  right: -5px;
+  bottom: -5px;
+  display: grid;
+  gap: 1px;
+  padding: 2px;
+  border: 1.5px solid var(--pp-ink);
+  border-radius: 4px;
+  background: var(--pp-paper);
+  pointer-events: none;
+}
+
+.clues i {
+  display: block;
+  width: 13px;
+  height: 5px;
+  border-radius: 1px;
+  background: var(--pp-faint);
+}
+
+.clues i.on {
+  background: var(--pp-near);
+  outline: 1px solid var(--pp-ink);
+}
+
+.clues i.out {
+  background: linear-gradient(var(--pp-ink), var(--pp-ink)) center / 100% 1.5px no-repeat, var(--pp-miss);
+}
+
+.buttons {
+  display: flex;
+  gap: 8px;
+  justify-content: center;
+}
+
+.buttons .kit-btn {
+  min-height: 44px;
+  padding: 8px 14px;
+  white-space: nowrap;
+}
+
+.count {
+  display: inline-block;
+  margin-left: 2px;
+  padding: 0 6px;
+  border-radius: 999px;
+  background: var(--pp-paper);
+  color: var(--pp-ink);
+  font-size: 13px;
+  font-weight: 900;
+}
+
+/* Checks */
+
+.log {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  width: min(100%, 360px);
+  display: grid;
+  gap: 6px;
+}
+
+.check {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 10px;
+  padding: 6px 10px;
+  border: 2px solid var(--pp-ink);
+  border-radius: var(--pp-radius-sm);
+  background: var(--pp-paper);
+  font-size: 14px;
+}
+
+.check b {
+  font-weight: 900;
+}
+
+.squares {
+  display: flex;
+  gap: 2px;
+}
+
+.squares i {
+  width: 12px;
+  height: 12px;
+  border: 1.5px solid var(--pp-ink);
+  border-radius: 3px;
+}
+
+.squares i.mark-right {
+  background: var(--pp-hit);
+}
+
+.squares i.mark-shelf {
+  background: var(--pp-near);
+}
+
+.squares i.mark-wrong {
+  background: var(--pp-miss);
+}
+
+.check-text {
+  font-weight: 700;
+  color: var(--pp-muted);
+}
+
+/* Demo: a small shelf beside its floor, to fit the 16:10 player. */
+
+.demo-shelf {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  width: min(100%, 360px);
+}
+
+.demo-col {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  flex: 0 0 60%;
+}
+
+.demo-shelf > .bookcase {
+  flex: 0 0 60%;
+}
+
+.demo-shelf .bookcase {
+  padding: 3px 3px 0;
+  border-width: 2px;
+  border-radius: 9px;
+  box-shadow: var(--pp-shadow-sm);
+}
+
+.demo-shelf .shelf {
+  gap: 3px;
+  padding-bottom: 3px;
+  margin-bottom: 3px;
+  border-bottom-width: 3px;
+}
+
+.demo-shelf .cubby {
+  border-width: 1.5px;
+  border-radius: 5px;
+}
+
+.demo-shelf .floor {
+  flex: 1;
+  min-height: 0;
+  padding: 3px 4px 6px;
+  border-width: 2px;
+  border-radius: 9px;
+}
+
+.demo-shelf .floor-things {
+  gap: 4px;
+}
+
+.demo-shelf .floor .thing {
+  width: 28px;
+  padding: 1px;
+  border-width: 1.5px;
+  border-radius: 6px;
+  box-shadow: 1px 1px 0 var(--pp-ink);
+}
+
+.demo-shelf .badge {
+  width: 14px;
+  height: 14px;
+  top: -4px;
+  right: -4px;
+  border-width: 1.5px;
+}
+
+.demo-shelf .badge svg {
+  width: 9px;
+  height: 9px;
+}
+
+.demo-shelf .clues {
+  right: -4px;
+  bottom: -4px;
+  padding: 1px;
+  border-width: 1px;
+}
+
+.demo-shelf .clues i {
+  width: 7px;
+  height: 2.5px;
+}
+
+.demo-shelf .floor-title {
+  font-size: 10px;
+}
+
+.demo-timer {
+  width: 100%;
+  height: 9px;
+  border-width: 2px;
+}
+
+.demo-lives {
+  display: flex;
+  justify-content: center;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .thing.falling,
+  .thing.landing,
+  .thing.dropped {
+    animation: none;
+  }
+
+  .thing.falling {
+    opacity: 0;
+  }
+
+  .timer-bar {
+    animation-timing-function: steps(15, end);
+  }
+
+  .cubby {
+    transition: none;
+  }
+}

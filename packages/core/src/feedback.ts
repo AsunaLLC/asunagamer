@@ -1,7 +1,8 @@
 /**
- * Playtest feedback. After finishing a game a tester rates it on the host's
- * results screen; the answers stay on the device, and "Send" opens a
- * prefilled GitHub issue (.github/ISSUE_TEMPLATE/game-feedback.yml).
+ * Playtest feedback. Every game counts as a keep unless a tester says
+ * otherwise: the host's results screen shows a small "Something off?" control
+ * that opens a short negative-feedback form. Answers stay on the device, and
+ * "Send" opens a prefilled GitHub issue (.github/ISSUE_TEMPLATE/game-feedback.yml).
  * `pnpm feedback` reads those issues back (see feedback-report.ts).
  *
  * The field ids and labels below are the contract with the issue form: GitHub
@@ -11,27 +12,38 @@
 import { PUZZLES_PER_DAY } from "./queue";
 import { type KeyValueStore, type Outcome, puzzleKey, slotOf } from "./results";
 
-export type FunRating = 1 | 2 | 3 | 4 | 5;
-export const FUN_RATINGS: readonly FunRating[] = [1, 2, 3, 4, 5];
-export const FUN_LABELS: Record<FunRating, string> = {
-  1: "Not fun",
-  2: "Meh",
-  3: "OK",
-  4: "Fun",
-  5: "Loved it",
-};
-
-export type Difficulty = "too-easy" | "about-right" | "too-hard";
-export const DIFFICULTIES: readonly Difficulty[] = ["too-easy", "about-right", "too-hard"];
-export const DIFFICULTY_LABELS: Record<Difficulty, string> = {
+export type FeedbackProblem =
+  | "not-fun"
+  | "confusing-rules"
+  | "too-easy"
+  | "too-hard"
+  | "bugs"
+  | "clone"
+  | "too-long";
+export const FEEDBACK_PROBLEMS: readonly FeedbackProblem[] = [
+  "not-fun",
+  "confusing-rules",
+  "too-easy",
+  "too-hard",
+  "bugs",
+  "clone",
+  "too-long",
+];
+export const PROBLEM_LABELS: Record<FeedbackProblem, string> = {
+  "not-fun": "Not fun",
+  "confusing-rules": "Confusing rules",
   "too-easy": "Too easy",
-  "about-right": "About right",
   "too-hard": "Too hard",
+  bugs: "Bugs or controls",
+  clone: "Feels like a clone",
+  "too-long": "Too long",
 };
 
-export type Verdict = "keep" | "fix" | "cut";
-export const VERDICTS: readonly Verdict[] = ["keep", "fix", "cut"];
-export const VERDICT_LABELS: Record<Verdict, string> = { keep: "Keep", fix: "Fix", cut: "Cut" };
+/** What a tester wants done. Keep is implicit: a game nobody complains about stays. */
+export type Verdict = "fix" | "cut";
+export const VERDICTS: readonly Verdict[] = ["fix", "cut"];
+export const VERDICT_LABELS: Record<Verdict, string> = { fix: "Fix", cut: "Cut" };
+export const DEFAULT_VERDICT: Verdict = "fix";
 
 /** Longest note the panel accepts, in characters. */
 export const FEEDBACK_NOTE_MAX = 1000;
@@ -48,11 +60,8 @@ export const FEEDBACK_LABEL = "feedback";
 
 /** Issue form field ids (URL prefill keys) and labels (issue body headings). */
 export const FEEDBACK_FIELDS = {
-  verdict: { id: "verdict", label: "Verdict" },
-  fun: { id: "fun", label: "Fun (1-5)" },
-  again: { id: "again", label: "Play again tomorrow?" },
-  difficulty: { id: "difficulty", label: "Difficulty" },
-  rulesClear: { id: "rules", label: "Rules clear?" },
+  problems: { id: "problems", label: "What's off?" },
+  verdict: { id: "verdict", label: "Fix or cut?" },
   note: { id: "note", label: "Note" },
   gameId: { id: "game", label: "Game id" },
   gameTitle: { id: "game_title", label: "Game" },
@@ -66,17 +75,12 @@ export const FEEDBACK_FIELDS = {
 
 export type FeedbackFieldKey = keyof typeof FEEDBACK_FIELDS;
 
-/** What a tester answers. Everything is optional until they send it. */
+/** What a tester says is wrong. */
 export interface FeedbackAnswers {
-  fun?: FunRating;
-  again?: boolean;
-  difficulty?: Difficulty;
-  rulesClear?: boolean;
+  problems?: FeedbackProblem[];
   verdict?: Verdict;
   note?: string;
 }
-
-export type CompleteFeedbackAnswers = Required<Omit<FeedbackAnswers, "note">> & Pick<FeedbackAnswers, "note">;
 
 /** Feedback for one finished puzzle, as kept on the device. */
 export interface SavedFeedback extends FeedbackAnswers {
@@ -105,15 +109,14 @@ export interface FeedbackContext {
   siteCommit?: string;
 }
 
-/** True once every quick question has an answer (the note stays optional). */
-export function isFeedbackComplete(answers: FeedbackAnswers): answers is CompleteFeedbackAnswers {
-  return (
-    answers.fun !== undefined &&
-    answers.again !== undefined &&
-    answers.difficulty !== undefined &&
-    answers.rulesClear !== undefined &&
-    answers.verdict !== undefined
-  );
+/** Problems in their canonical order, without duplicates or unknown values. */
+export function normalizeProblems(problems: readonly unknown[] | undefined): FeedbackProblem[] {
+  return FEEDBACK_PROBLEMS.filter((p) => problems?.includes(p));
+}
+
+/** True once there is something to send: at least one problem or a note. */
+export function hasFeedback(answers: FeedbackAnswers): boolean {
+  return normalizeProblems(answers.problems).length > 0 || (answers.note ?? "").trim().length > 0;
 }
 
 /** Cut a note to FEEDBACK_NOTE_MAX characters and the URL budget, never splitting a character. */
@@ -134,12 +137,13 @@ export function fitFeedbackNote(note: string): string {
   return chars.slice(0, end).join("");
 }
 
-const yesNo = (v: boolean) => (v ? "Yes" : "No");
 const REPO = /^[A-Za-z0-9_.-]+\/[A-Za-z0-9_.-]+$/;
 
-/** Title convention: `[feedback] <game-id> #<puzzle>: <Verdict>, fun <n>/5`. */
-export function feedbackIssueTitle(answers: CompleteFeedbackAnswers, context: FeedbackContext): string {
-  return `[${FEEDBACK_LABEL}] ${context.gameId} #${context.puzzleNumber}: ${VERDICT_LABELS[answers.verdict]}, fun ${answers.fun}/5`;
+/** Title convention: `[feedback] <game-id> #<puzzle>: <Fix|Cut>: <problems>`. */
+export function feedbackIssueTitle(answers: FeedbackAnswers, context: FeedbackContext): string {
+  const problems = normalizeProblems(answers.problems).map((p) => PROBLEM_LABELS[p]);
+  const verdict = VERDICT_LABELS[answers.verdict ?? DEFAULT_VERDICT];
+  return `[${FEEDBACK_LABEL}] ${context.gameId} #${context.puzzleNumber}: ${verdict}${problems.length ? `: ${problems.join(", ")}` : ""}`;
 }
 
 /**
@@ -147,18 +151,15 @@ export function feedbackIssueTitle(answers: CompleteFeedbackAnswers, context: Fe
  * with the answers and context. It never sets `labels`: GitHub answers 404 when
  * someone without triage rights passes it, and the form applies the label itself.
  */
-export function feedbackIssueUrl(repo: string, answers: CompleteFeedbackAnswers, context: FeedbackContext): string {
+export function feedbackIssueUrl(repo: string, answers: FeedbackAnswers, context: FeedbackContext): string {
   if (!REPO.test(repo)) throw new Error(`Invalid feedback repository: ${repo}`);
   const f = FEEDBACK_FIELDS;
   const params = new URLSearchParams({ template: FEEDBACK_TEMPLATE, title: feedbackIssueTitle(answers, context) });
   const set = (key: FeedbackFieldKey, value: string) => {
     if (value) params.set(f[key].id, value);
   };
-  set("verdict", VERDICT_LABELS[answers.verdict]);
-  set("fun", `${answers.fun}/5`);
-  set("again", yesNo(answers.again));
-  set("difficulty", DIFFICULTY_LABELS[answers.difficulty]);
-  set("rulesClear", yesNo(answers.rulesClear));
+  set("problems", normalizeProblems(answers.problems).map((p) => PROBLEM_LABELS[p]).join(", "));
+  set("verdict", VERDICT_LABELS[answers.verdict ?? DEFAULT_VERDICT]);
   set("note", fitFeedbackNote((answers.note ?? "").trim()));
   set("gameId", context.gameId);
   set("gameTitle", context.gameTitle);
@@ -175,15 +176,12 @@ function isRecord(v: unknown): v is Record<string, unknown> {
   return typeof v === "object" && v !== null && !Array.isArray(v);
 }
 
-const isFun = (v: unknown): v is FunRating => FUN_RATINGS.includes(v as FunRating);
-const isDifficulty = (v: unknown): v is Difficulty => DIFFICULTIES.includes(v as Difficulty);
 const isVerdict = (v: unknown): v is Verdict => VERDICTS.includes(v as Verdict);
 
 /** Validate stored JSON into SavedFeedback, dropping unknown or malformed answers. */
 export function parseSavedFeedback(json: unknown): SavedFeedback | null {
   if (!isRecord(json)) return null;
-  const { puzzleNumber, slot, gameId, gameVersion, updatedAt, sentAt, fun, again, difficulty, rulesClear, verdict, note } =
-    json;
+  const { puzzleNumber, slot, gameId, gameVersion, updatedAt, sentAt, problems, verdict, note } = json;
   if (!Number.isInteger(puzzleNumber) || (puzzleNumber as number) < 1) return null;
   if (slot !== undefined && !(Number.isInteger(slot) && (slot as number) >= 1 && (slot as number) <= PUZZLES_PER_DAY)) return null;
   if (typeof gameId !== "string" || typeof gameVersion !== "string" || typeof updatedAt !== "string") return null;
@@ -194,10 +192,7 @@ export function parseSavedFeedback(json: unknown): SavedFeedback | null {
     gameVersion,
     updatedAt,
     ...(typeof sentAt === "string" ? { sentAt } : {}),
-    ...(isFun(fun) ? { fun } : {}),
-    ...(typeof again === "boolean" ? { again } : {}),
-    ...(isDifficulty(difficulty) ? { difficulty } : {}),
-    ...(typeof rulesClear === "boolean" ? { rulesClear } : {}),
+    ...(Array.isArray(problems) ? { problems: normalizeProblems(problems) } : {}),
     ...(isVerdict(verdict) ? { verdict } : {}),
     ...(typeof note === "string" ? { note: fitFeedbackNote(note) } : {}),
   };
@@ -207,7 +202,7 @@ export function parseSavedFeedback(json: unknown): SavedFeedback | null {
 export class FeedbackStore {
   constructor(
     private readonly store: KeyValueStore,
-    private readonly key = "dg:v2:feedback",
+    private readonly key = "dg:v2:playtest",
   ) {}
 
   private readMap(): Record<string, unknown> {

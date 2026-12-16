@@ -5,6 +5,8 @@
   "type": "module",
   "exports": {
     ".": "./src/index.ts",
+    "./font": "./src/font.ts",
+    "./font.css": "./src/font.css",
     "./tokens.css": "./src/tokens.css"
   },
   "scripts": {

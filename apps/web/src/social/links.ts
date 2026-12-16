@@ -81,17 +81,25 @@ export function isDayScores(value: unknown): value is readonly Score[] {
   return value.every((s) => s.puzzleNumber === day) && new Set(value.map((s) => s.gameId)).size === value.length;
 }
 
+export function containsLink(text: string): boolean {
+  const normalized = text.normalize("NFKC").replace(/\p{Default_Ignorable_Code_Point}/gu, "");
+  const scheme = /(?:\/\/\S|\b(?:https?|ftp|mailto|tel|javascript|data|file):\S|\bwww\.)/iu;
+  const domain = /[\p{L}\p{N}][.。](?:\p{L}{2,}|xn--[\w-]+)(?![\p{L}\p{N}])/iu;
+  return scheme.test(normalized) || domain.test(normalized) || /\b(?:\d{1,3}\.){3}\d{1,3}\b/.test(normalized);
+}
+
 // Host profiles and results may carry private fields. Only copy public primitives.
 function publicLink(kind: unknown, data: unknown): SocialLink | null {
   if (!isRecord(data) || !isPlayer(data.player)) return null;
   const { id, displayName, color } = data.player;
+  if (containsLink(displayName)) return null;
   const player = { id, displayName, color };
   if (kind === "challenge") {
     const scores = "scores" in data ? data.scores : isScore(data.score) ? [data.score] : null;
     if (!isDayScores(scores)) return null;
     return { kind, player, scores: scores.map(publicScore) };
   }
-  if (kind === "invite" && isGroup(data.group)) {
+  if (kind === "invite" && isGroup(data.group) && !containsLink(data.group.name)) {
     return { kind, player, group: { id: data.group.id, name: data.group.name } };
   }
   return null;

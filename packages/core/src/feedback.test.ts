@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import formYaml from "../../../.github/ISSUE_TEMPLATE/game-feedback.yml?raw";
 import {
-  type CompleteFeedbackAnswers,
+  type FeedbackAnswers,
   FEEDBACK_FIELDS,
   FEEDBACK_LABEL,
   FEEDBACK_NOTE_MAX,
@@ -10,29 +10,26 @@ import {
   feedbackIssueUrl,
   FeedbackStore,
   fitFeedbackNote,
-  isFeedbackComplete,
+  hasFeedback,
   type SavedFeedback,
 } from "./feedback";
-import { type FeedbackIssue, parseFeedbackIssueBody, summarizeFeedback } from "./feedback-report";
+import { type FeedbackIssue, parseFeedbackIssueBody, parseProblems, summarizeFeedback } from "./feedback-report";
 import { MemoryStore } from "./results";
 
-const answers: CompleteFeedbackAnswers = {
-  fun: 4,
-  again: true,
-  difficulty: "about-right",
-  rulesClear: false,
-  verdict: "fix",
-  note: "  The clue about yarn was great.  ",
+const answers: FeedbackAnswers = {
+  problems: ["too-long", "not-fun", "too-long"],
+  verdict: "cut",
+  note: "  Dragged on after the third round.  ",
 };
 
 const context: FeedbackContext = {
-  gameId: "pounce",
-  gameTitle: "Pounce",
-  gameVersion: "0.2.0",
+  gameId: "time-warp",
+  gameTitle: "Time Warp",
+  gameVersion: "0.2.2",
   puzzleNumber: 1,
   outcome: "won",
-  resultLabel: "2/6",
-  score: 88,
+  resultLabel: "24/28 pairs",
+  score: 86,
   siteCommit: "abc123",
 };
 
@@ -50,30 +47,27 @@ describe("feedbackIssueUrl", () => {
     expect(`${url.origin}${url.pathname}`).toBe("https://github.com/AsunaLLC/asunagamer/issues/new");
     expect(Object.fromEntries(url.searchParams)).toEqual({
       template: "game-feedback.yml",
-      title: "[feedback] pounce #1: Fix, fun 4/5",
-      verdict: "Fix",
-      fun: "4/5",
-      again: "Yes",
-      difficulty: "About right",
-      rules: "No",
-      note: "The clue about yarn was great.",
-      game: "pounce",
-      game_title: "Pounce",
-      version: "0.2.0",
+      title: "[feedback] time-warp #1: Cut: Not fun, Too long",
+      problems: "Not fun, Too long",
+      verdict: "Cut",
+      note: "Dragged on after the third round.",
+      game: "time-warp",
+      game_title: "Time Warp",
+      version: "0.2.2",
       puzzle: "1",
       outcome: "Won",
-      result: "2/6",
-      score: "88",
+      result: "24/28 pairs",
+      score: "86",
       commit: "abc123",
     });
   });
 
-  it("omits empty fields, caps the note and rejects odd repositories", () => {
-    const url = new URL(
-      feedbackIssueUrl("o/r", { ...answers, note: "x".repeat(FEEDBACK_NOTE_MAX + 50) }, { ...context, siteCommit: "" }),
-    );
+  it("defaults to Fix, omits empty fields and rejects odd repositories", () => {
+    const url = new URL(feedbackIssueUrl("o/r", { note: "Hmm" }, { ...context, siteCommit: "" }));
+    expect(url.searchParams.get("verdict")).toBe("Fix");
+    expect(url.searchParams.get("title")).toBe("[feedback] time-warp #1: Fix");
+    expect(url.searchParams.has("problems")).toBe(false);
     expect(url.searchParams.has("commit")).toBe(false);
-    expect(url.searchParams.get("note")).toHaveLength(FEEDBACK_NOTE_MAX);
     expect(() => feedbackIssueUrl("not a repo", answers, context)).toThrow();
     expect(() => feedbackIssueUrl("o/r/../x", answers, context)).toThrow();
   });
@@ -85,23 +79,28 @@ describe("fitFeedbackNote", () => {
     const url = feedbackIssueUrl("AsunaLLC/asunagamer", { ...answers, note: cjk }, context);
     expect(url.length).toBeLessThan(6000);
     expect(new URL(url).searchParams.get("note")).toBe("猫".repeat(FEEDBACK_NOTE_URL_BUDGET / 9));
-
-    const paws = fitFeedbackNote("\u{1F43E}".repeat(FEEDBACK_NOTE_MAX));
-    expect(paws).toBe("\u{1F43E}".repeat(FEEDBACK_NOTE_URL_BUDGET / 12));
-    expect(fitFeedbackNote("short note")).toBe("short note");
+    expect(fitFeedbackNote("\u{1F43E}".repeat(FEEDBACK_NOTE_MAX))).toBe("\u{1F43E}".repeat(FEEDBACK_NOTE_URL_BUDGET / 12));
+    expect(fitFeedbackNote("x".repeat(FEEDBACK_NOTE_MAX + 5))).toHaveLength(FEEDBACK_NOTE_MAX);
   });
 });
 
-describe("isFeedbackComplete", () => {
-  it("needs every quick answer but not the note", () => {
-    expect(isFeedbackComplete({ ...answers, note: undefined })).toBe(true);
-    expect(isFeedbackComplete({ ...answers, rulesClear: undefined })).toBe(false);
-    expect(isFeedbackComplete({})).toBe(false);
+describe("hasFeedback", () => {
+  it("needs a problem or a note", () => {
+    expect(hasFeedback({ verdict: "cut" })).toBe(false);
+    expect(hasFeedback({ note: "   " })).toBe(false);
+    expect(hasFeedback({ problems: ["bugs"] })).toBe(true);
+    expect(hasFeedback({ note: "Controls lag" })).toBe(true);
   });
 });
 
 describe("FeedbackStore", () => {
-  const saved: SavedFeedback = { puzzleNumber: 3, gameId: "price-check", gameVersion: "0.2.0", updatedAt: "t", fun: 5 };
+  const saved: SavedFeedback = {
+    puzzleNumber: 3,
+    gameId: "price-check",
+    gameVersion: "0.2.0",
+    updatedAt: "t",
+    problems: ["bugs"],
+  };
 
   it("round-trips feedback per puzzle", () => {
     const store = new FeedbackStore(new MemoryStore());
@@ -120,14 +119,17 @@ describe("FeedbackStore", () => {
   it("ignores corrupt storage and drops malformed answers", () => {
     const kv = new MemoryStore();
     const store = new FeedbackStore(kv);
-    kv.setItem("dg:v2:feedback", "{nope");
+    kv.setItem("dg:v2:playtest", "{nope");
     expect(store.get(3)).toBeNull();
     kv.setItem(
-      "dg:v2:feedback",
-      JSON.stringify({ 3: { ...saved, fun: 9, verdict: "maybe", again: "yes" }, 4: { ...saved, puzzleNumber: 5 }, 6: "x" }),
+      "dg:v2:playtest",
+      JSON.stringify({
+        3: { ...saved, problems: ["bugs", "meh", "clone", "bugs"], verdict: "keep" },
+        4: { ...saved, puzzleNumber: 5 },
+        6: "x",
+      }),
     );
-    expect(store.get(3)).toEqual({ ...saved, fun: undefined });
-    expect(store.get(3)).not.toHaveProperty("verdict");
+    expect(store.get(3)).toEqual({ ...saved, problems: ["bugs", "clone"] });
     expect(store.get(4)).toBeNull();
     expect(store.get(6)).toBeNull();
   });
@@ -150,86 +152,72 @@ describe("parseFeedbackIssueBody", () => {
     const body = bodyFromUrl(feedbackIssueUrl("o/r", answers, context)).replace(/\n/g, "\r\n");
     expect(parseFeedbackIssueBody(body)).toEqual({
       ...context,
-      ...answers,
-      note: "The clue about yarn was great.",
+      problems: ["not-fun", "too-long"],
+      verdict: "cut",
+      note: "Dragged on after the third round.",
     });
   });
 
   it("tolerates hand-written answers and skips missing ones", () => {
     const body = [
-      "### Verdict\n\nkeep it!",
-      "### Fun (1-5)\n\n5 - loved it",
-      "### Play again tomorrow?\n\n_No response_",
-      "### Difficulty\n\ntoo hard",
+      "### What's off?\n\n- bugs\n- feels like a CLONE, nonsense",
+      "### Fix or cut?\n\nkeep it",
       "### Note\n\nLine one\n\n### My own heading\n\nstill the note",
       "### Game id\n\n`Tip-The-Scale`",
       "### Score (0-100)\n\n140",
     ].join("\n\n");
     expect(parseFeedbackIssueBody(body)).toEqual({
       gameId: "tip-the-scale",
-      verdict: "keep",
-      fun: 5,
-      difficulty: "too-hard",
+      problems: ["bugs", "clone"],
       note: "Line one\n\n### My own heading\n\nstill the note",
     });
+    expect(parseProblems("Too easy; too hard")).toEqual(["too-easy", "too-hard"]);
   });
 
   it("rejects issues without a valid game id", () => {
-    expect(parseFeedbackIssueBody("### Verdict\n\nKeep")).toBeNull();
+    expect(parseFeedbackIssueBody("### Fix or cut?\n\nCut")).toBeNull();
     expect(parseFeedbackIssueBody("### Game id\n\n../etc")).toBeNull();
   });
 });
 
 describe("summarizeFeedback", () => {
   let n = 0;
-  const issue = (author: string, createdAt: string, report: FeedbackIssue["report"]): FeedbackIssue => ({
+  const issue = (author: string, createdAt: string, report: Partial<FeedbackIssue["report"]> & { gameId: string }): FeedbackIssue => ({
     number: ++n,
     url: `https://github.com/o/r/issues/${n}`,
     author,
     createdAt,
-    report,
+    report: { problems: [], ...report },
   });
 
-  it("counts each tester's latest issue per game and tallies the answers", () => {
+  it("treats unreported games as keeps and counts each tester's latest report", () => {
     const issues = [
-      issue("ana", "2026-12-16T10:00:00Z", { gameId: "pounce", puzzleNumber: 1, gameVersion: "0.1.0", fun: 2, verdict: "cut", note: "old take" }),
-      issue("ana", "2026-12-17T10:00:00Z", {
-        gameId: "pounce",
-        puzzleNumber: 1,
-        gameTitle: "Pounce",
-        gameVersion: "0.2.0",
-        fun: 4,
-        again: true,
-        rulesClear: true,
-        difficulty: "about-right",
-        verdict: "keep",
-        note: "Much better",
-      }),
-      issue("bo", "2026-12-16T12:00:00Z", { gameId: "pounce", puzzleNumber: 1, gameVersion: "0.1.0", fun: 5, again: false, difficulty: "too-hard", verdict: "fix" }),
-      issue("bo", "2026-12-16T13:00:00Z", { gameId: "fat-cat", puzzleNumber: 12, fun: 3 }),
-      issue("cy", "2026-12-16T14:00:00Z", { gameId: "odd-one-out", fun: 1, verdict: "cut" }),
+      issue("ana", "2026-12-16T10:00:00Z", { gameId: "time-warp", gameVersion: "0.2.1", problems: ["bugs"], verdict: "fix", note: "drag broke" }),
+      issue("ana", "2026-12-17T10:00:00Z", { gameId: "time-warp", gameVersion: "0.2.2", problems: ["too-long"], verdict: "cut", note: "Still too long" }),
+      issue("bo", "2026-12-16T12:00:00Z", { gameId: "time-warp", gameVersion: "0.2.1", problems: ["too-long", "not-fun"] }),
+      issue("cy", "2026-12-16T14:00:00Z", { gameId: "old-game", gameTitle: "Old Game", puzzleNumber: 9, verdict: "cut" }),
     ];
-    const [pounce, fatCat, oddOneOut] = summarizeFeedback(issues);
+    const games = [
+      { gameId: "time-warp", gameTitle: "Time Warp", puzzleNumber: 1 },
+      { gameId: "price-check", gameTitle: "Price Check", puzzleNumber: 2 },
+    ];
+    const [timeWarp, priceCheck, oldGame] = summarizeFeedback(issues, games);
 
-    expect(pounce).toEqual({
-      gameId: "pounce",
-      gameTitle: "Pounce",
+    expect(timeWarp).toEqual({
+      gameId: "time-warp",
+      gameTitle: "Time Warp",
       puzzleNumber: 1,
-      versions: ["0.1.0", "0.2.0"],
-      responses: 2,
+      reports: 2,
       testers: ["bo", "ana"],
       issues: [1, 2, 3],
-      funAverage: 4.5,
-      playAgainPct: 50,
-      rulesClearPct: 100,
-      verdicts: { keep: 1, fix: 1, cut: 0 },
-      difficulty: { "too-easy": 0, "about-right": 1, "too-hard": 1 },
+      versions: ["0.2.1", "0.2.2"],
+      problems: { "not-fun": 1, "confusing-rules": 0, "too-easy": 0, "too-hard": 0, bugs: 0, clone: 0, "too-long": 2 },
+      verdicts: { fix: 1, cut: 1 },
       leaning: "split",
-      notes: [{ text: "Much better", author: "ana", issue: 2, url: "https://github.com/o/r/issues/2", version: "0.2.0" }],
+      notes: [{ text: "Still too long", author: "ana", issue: 2, url: "https://github.com/o/r/issues/2", version: "0.2.2" }],
       lastAt: "2026-12-17T10:00:00Z",
     });
-    expect(fatCat).toMatchObject({ gameId: "fat-cat", responses: 1, funAverage: 3, playAgainPct: null, leaning: null });
-    expect(oddOneOut).toMatchObject({ gameId: "odd-one-out", leaning: "cut" });
-    expect(oddOneOut).not.toHaveProperty("puzzleNumber");
+    expect(priceCheck).toMatchObject({ gameId: "price-check", reports: 0, leaning: "keep", lastAt: null, notes: [] });
+    expect(oldGame).toMatchObject({ gameId: "old-game", gameTitle: "Old Game", puzzleNumber: 9, leaning: "cut" });
   });
 });

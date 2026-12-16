@@ -1,0 +1,31 @@
+{
+  "name": "@purrhaps/game-curiosity",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "purrhaps": {
+    "id": "curiosity",
+    "title": "Curiosity",
+    "tagline": "A famous person's fact file, redacted. Every peek costs a life. Who is it?",
+    "rules": "Today's fact file is about one famous person. You can read the row labels but not the facts. Tap a row to peek at its fact, then type a name and pounce. Every peek and every wrong pounce costs one of your six lives, and your last life is for pouncing, so you can see at most five rows. Name them after one peek or none for a Purrfect score.",
+    "maxTries": 6
+  },
+  "scripts": {
+    "build": "vite build",
+    "typecheck": "tsc -p .",
+    "test": "vitest run",
+    "content": "tsx scripts/fetch-wikidata.ts"
+  },
+  "dependencies": {
+    "@purrhaps/core": "workspace:*",
+    "@purrhaps/game-kit": "workspace:*",
+    "@purrhaps/sdk": "workspace:*",
+    "@purrhaps/theme": "workspace:*"
+  },
+  "devDependencies": {
+    "typescript": "^5.9.3",
+    "vite": "^8.4.4",
+    "vite-plugin-singlefile": "^2.3.4",
+    "vitest": "^5.1.2"
+  }
+}

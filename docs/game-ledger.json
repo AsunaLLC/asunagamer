@@ -225,18 +225,17 @@
       "notes": "Built as Curiosity, renamed to free that id for Infobox Peek. Agent review (purrhaps-game-generation skill): five subjects with four paws let random play win about 16%, so the rules became six subjects (one decoy) and three paws; random now wins about 2%, a shape reader 87%. Not a user verdict."
     },
     {
-      "id": "infobox-peek",
-      "name": "Infobox Peek",
+      "id": "curiosity",
+      "name": "Curiosity",
       "aka": [
-        "Curiosity"
+        "Infobox Peek"
       ],
-      "concept": "A famous person's Wikipedia fact file with the facts hidden; peek at as few rows as possible, then name them.",
+      "concept": "A famous person's Wikipedia-style fact file (Wikidata facts) with every fact hidden; peek at as few rows as possible, then name them.",
       "mechanic": "reveal",
-      "status": "building",
+      "status": "testing",
       "verdictDate": null,
       "feedback": null,
-      "lessons": [],
-      "notes": "Id not final: this build and Wiki Pulse both currently use the id `curiosity`."
+      "lessons": []
     },
     {
       "id": "cat-scan",
@@ -244,12 +243,13 @@
       "aka": [
         "Split"
       ],
-      "concept": "Corner one hidden film out of sixteen with as few yes-or-no scans as possible.",
+      "concept": "Corner one hidden film out of sixteen with yes-or-no scans; each kind of fact (year, runtime, Oscars, look, language, director) can be scanned once, scored against a minimax par.",
       "mechanic": "deduction",
-      "status": "building",
+      "status": "testing",
       "verdictDate": null,
       "feedback": null,
-      "lessons": []
+      "lessons": [],
+      "notes": "Closest existing game: Guess Who? / Twenty Questions (yes/no elimination is the genre). Ours: 16 real films with Wikidata facts (CC0), fixed factual scans with a live split preview, one scan per kind of fact so planning matters, par from a minimax solver. Exact bot sims on the first board (6 scans): random wins 4.4%, blind bisection 25%, tapping down/up the list 0%, careful-but-unplanned 21% Purrfect / 52% Great / 28% Cleared, solver 100% at par 4."
     },
     {
       "id": "scratch-off",
@@ -271,9 +271,9 @@
       "aka": [
         "Contents"
       ],
-      "concept": "Match six real Wikipedia tables of contents to their article titles.",
+      "concept": "Drag six article titles onto six real Wikipedia tables of contents; each pounce only says how many cards are right.",
       "mechanic": "matching",
-      "status": "building",
+      "status": "testing",
       "verdictDate": null,
       "feedback": null,
       "lessons": []
@@ -284,12 +284,13 @@
       "aka": [
         "Closest Kin"
       ],
-      "concept": "Six rounds of four species: pick the two that are each other's closest living relatives.",
+      "concept": "Six rounds of four species: pounce on the two closest living relatives. A miss says whether one of your two was right; 12 paws for all six rounds.",
       "mechanic": "trivia",
-      "status": "building",
+      "status": "testing",
       "verdictDate": null,
       "feedback": null,
-      "lessons": []
+      "lessons": [],
+      "notes": "Trees verified against Open Tree of Life (games/littermates/SOURCES.md). Bot sims: random 2.5%, naive 0%, mechanic-skipper 15%, typical 66%, strong 100% Purrfect."
     },
     {
       "id": "purrtent-pending",
@@ -297,9 +298,9 @@
       "aka": [
         "Patent Sketch"
       ],
-      "concept": "Match five drawings from expired US patents to the everyday inventions they became, with decoys.",
+      "concept": "Match five drawings from expired US patents to the everyday inventions they became, with three decoys; each filing only reveals how many of the five are right.",
       "mechanic": "matching",
-      "status": "building",
+      "status": "testing",
       "verdictDate": null,
       "feedback": null,
       "lessons": []
@@ -315,6 +316,30 @@
       "feedback": null,
       "lessons": [],
       "notes": "First game made end to end with the purrhaps-game-generation skill. Bot simulation (60 routes): random 0%, ignores dark tiles 25%, uses only the latest try 73%, uses every clue 100% (median 3 of 5 tries). Deduction is getting crowded (Tip the Scale, Rule Breaker, Cat Scan); Catwalk is the only spatial one."
+    },
+    {
+      "id": "biscuit-beat",
+      "name": "Biscuit Beat",
+      "aka": [],
+      "concept": "Rhythm: a cat-tail hand sweeps a ring of paw prints once per bar; knead each print with the matching paw on the beat, and swap paws on laps marked FLIP.",
+      "mechanic": "rhythm",
+      "status": "testing",
+      "verdictDate": null,
+      "feedback": null,
+      "lessons": [],
+      "notes": "User asked for a rhythm game. Call-and-response from memory was dropped at the originality gate (Simon, PaRappa): the pattern stays visible, and the skill is timing plus the FLIP swap. Bot simulation (80 days): random 0%, every-beat 0%, masher 0%, ignores FLIP 2.5% (median 34), strong 100% (median 100); timing ladder sigma 20/30/45/60/80 ms scores 97/90/77/66/50."
+    },
+    {
+      "id": "shelf-esteem",
+      "name": "Shelf Esteem",
+      "aka": [],
+      "concept": "One 15-second look at a shelf; the cat knocks it all off and drags in decoys. Drag the right things back into the right cubbies within four checks.",
+      "mechanic": "memory",
+      "status": "testing",
+      "verdictDate": null,
+      "feedback": null,
+      "lessons": [],
+      "notes": "Built with the purrhaps-game-generation skill for the brief 'a game where the user has to do some memorization'. Closest existing games: Kim's Game (public-domain parlour game) and Lumosity's Memory Matrix (tiles flash on a grid); shares only 'a grid'. Marks: right cubby (locks), right shelf, or wrong (another shelf or never there, deliberately ambiguous); colour-twin decoys also differ in finish (spots, stripes). Bot simulation (60 shelves x 5 memories): random 0%, naive glance 21%, never looks but plays the marks perfectly 0.3%, typical 83%, strong memory 99.7% (median 2 of 4 checks, 27% Purrfect), perfect memory always Purrfect. A '6 of 8 back' pass bar let random play win 10% and the naive glance 80%, so the win is the whole shelf."
     }
   ]
 }

@@ -5,7 +5,7 @@
  * origin. It talks to the host only through these postMessage envelopes.
  *
  *   game → host  ready                     (game loaded, waiting for init)
- *   host → game  init                      (puzzle payload + saved state)
+ *   host → game  init                      (puzzle payload + saved state + fonts)
  *   game → host  state | guess | complete | error
  *
  * Bump PROTOCOL_VERSION for breaking changes; hosts must keep supporting old
@@ -25,6 +25,25 @@ export const EMOJI_PATTERN = /(?:\p{Extended_Pictographic}|[0-9#*]\uFE0F?\u20E3|
 /** Upper bound on serialized game state, in characters. */
 export const MAX_STATE_LENGTH = 64_000;
 
+/** Most fonts a host may send, and the largest file it may send. */
+export const MAX_HOST_FONTS = 4;
+export const MAX_HOST_FONT_BYTES = 512 * 1024;
+
+/**
+ * A font file the host hands to the game, so a bundle doesn't have to inline
+ * its own copy. `connectToHost` installs these before it resolves; games
+ * never see them in `init`. Optional and additive within v1: older games
+ * ignore it, and a game that gets none falls back to its CSS font stack.
+ */
+export interface HostFont {
+  family: string;
+  /** The font file itself (woff2), copied to the game. */
+  data: ArrayBuffer;
+  /** CSS font-weight descriptor, e.g. "200 1000" for a variable font. */
+  weight?: string;
+  style?: "normal" | "italic";
+}
+
 export interface InitMessage<P = unknown, S = unknown> {
   type: "init";
   puzzleNumber: number;
@@ -32,6 +51,8 @@ export interface InitMessage<P = unknown, S = unknown> {
   puzzle: P;
   /** State the game previously saved for this puzzle, or null. */
   savedState: S | null;
+  /** Fonts from the host. Consumed by `connectToHost`; absent from the init games receive. */
+  fonts?: HostFont[];
 }
 
 export type HostToGame = InitMessage;

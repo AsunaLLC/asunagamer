@@ -1,4 +1,5 @@
 import {
+  type CatalogDay,
   computePersonalStats,
   computeStats,
   type DailyManifest,
@@ -7,7 +8,7 @@ import {
   type ScheduledPuzzle,
 } from "@purrhaps/core";
 import { useCallback, useEffect, useRef, useState } from "react";
-import { fetchCatalog } from "./cdn";
+import { fetchCatalog, recheckCatalog } from "./cdn";
 import { currentPuzzleNumber, parseRequestedPuzzleNumber } from "./day";
 import { getProfile, PROFILE_KEY } from "./profile";
 import { getResultStore, getStorage } from "./storage";
@@ -66,11 +67,18 @@ export function usePlayer(screen: Screen) {
     const today = currentPuzzleNumber();
     refresh();
     let cancelled = false;
-    fetchCatalog().then(({ days }) => {
-      if (cancelled) return;
+    const applySchedule = (days: readonly CatalogDay[]) => {
       schedule.current = new Map(days.map((day) => [day.puzzleNumber, slotsOf(day)]));
       setTotal(days.length);
       refresh();
+    };
+    fetchCatalog().then(({ days }) => {
+      if (cancelled) return;
+      applySchedule(days);
+      // A copy reused from earlier in this visit may predate a deploy.
+      return recheckCatalog().then((fresh) => {
+        if (fresh && !cancelled) applySchedule(fresh.days);
+      });
     }).catch((error) => {
       if (!cancelled) console.warn("Could not load the puzzle schedule for daily stats.", error);
     });

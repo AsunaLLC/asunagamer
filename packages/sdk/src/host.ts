@@ -67,15 +67,25 @@ export function parseCompleteResult(msg: Record<string, unknown>, maxTries: numb
 
 /**
  * Wire a game iframe to the host. Sends `init` whenever the game says
- * `ready` (including after it reloads). Returns a function that detaches.
+ * `ready` (including after it reloads). `init` may be a promise (e.g. while
+ * fonts load): listening starts at once, so an early `ready` is never missed.
+ * Returns a function that detaches.
  */
 export function attachGame(
   frame: { contentWindow: Pick<Window, "postMessage"> | null },
-  init: Omit<InitMessage, "type">,
+  init: Omit<InitMessage, "type"> | PromiseLike<Omit<InitMessage, "type">>,
   handlers: HostHandlers,
   listenOn: MessageSource = window,
 ): () => void {
   let completed = false;
+  let detached = false;
+  // Known once the init payload is; a game can't finish before it gets init.
+  let maxTries: number | null = null;
+  const payload = Promise.resolve(init).then((p) => {
+    maxTries = p.maxTries;
+    return p;
+  });
+  payload.catch(() => {});
 
   const onMessage = (event: MessageEvent) => {
     // Only trust messages from this iframe's window. The sandboxed game has an
@@ -85,10 +95,20 @@ export function attachGame(
     if (!msg) return;
 
     switch (msg.type) {
-      case "ready":
-        frame.contentWindow.postMessage(wrap({ type: "init", ...init }), "*");
-        handlers.onReady?.();
+      case "ready": {
+        const target = frame.contentWindow;
+        payload.then(
+          (p) => {
+            if (detached) return;
+            target.postMessage(wrap({ type: "init", ...p }), "*");
+            handlers.onReady?.();
+          },
+          () => {
+            if (!detached) handlers.onError?.("Could not start the game.");
+          },
+        );
         break;
+      }
       case "state": {
         let size = 0;
         try {
@@ -103,8 +123,8 @@ export function attachGame(
         if (Number.isInteger(msg.tries)) handlers.onGuess?.(msg.tries as number);
         break;
       case "complete": {
-        if (completed) return;
-        const result = parseCompleteResult(msg, init.maxTries);
+        if (completed || maxTries === null) return;
+        const result = parseCompleteResult(msg, maxTries);
         if (!result) {
           handlers.onError?.("Game sent an invalid result.");
           return;
@@ -120,5 +140,8 @@ export function attachGame(
   };
 
   listenOn.addEventListener("message", onMessage);
-  return () => listenOn.removeEventListener("message", onMessage);
+  return () => {
+    detached = true;
+    listenOn.removeEventListener("message", onMessage);
+  };
 }

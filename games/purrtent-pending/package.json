@@ -1,0 +1,30 @@
+{
+  "name": "@purrhaps/game-purrtent-pending",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "purrhaps": {
+    "id": "purrtent-pending",
+    "title": "Purrtent Pending",
+    "tagline": "Five drawings from old US patents. Work out the everyday thing each one became.",
+    "rules": "Mewtex dug five drawings out of expired US patents. Drag each invention onto the drawing you think it became (the big drawing or its tab), or tap an invention and then tap the drawing. Three inventions are decoys. When every drawing has a match, file your claim. Mewtex only tells you how many of the five are right, never which ones, so change a few and file again to work it out. Each filing costs a paw, and you have five. Match all five to win: the fewer filings, the better, and all five on the first filing is a Purrfect.",
+    "maxTries": 5
+  },
+  "scripts": {
+    "build": "vite build",
+    "typecheck": "tsc -p .",
+    "test": "vitest run"
+  },
+  "dependencies": {
+    "@purrhaps/core": "workspace:*",
+    "@purrhaps/game-kit": "workspace:*",
+    "@purrhaps/sdk": "workspace:*",
+    "@purrhaps/theme": "workspace:*"
+  },
+  "devDependencies": {
+    "typescript": "^5.9.3",
+    "vite": "^8.4.4",
+    "vite-plugin-singlefile": "^2.3.4",
+    "vitest": "^5.1.2"
+  }
+}

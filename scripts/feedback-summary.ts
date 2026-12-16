@@ -1,36 +1,44 @@
 /**
- * Summarize playtest feedback per game. Testers send it from the results
- * screen as prefilled GitHub issues (.github/ISSUE_TEMPLATE/game-feedback.yml,
- * label `feedback`); this reads them back with the GitHub CLI.
+ * Summarize playtest feedback per game. Every published game counts as a keep
+ * unless a tester flags it: they send what's wrong from the results screen as
+ * prefilled GitHub issues (.github/ISSUE_TEMPLATE/game-feedback.yml, label
+ * `feedback`), and this reads them back with the GitHub CLI.
  *
- *   pnpm feedback                      text summary of every game
- *   pnpm feedback --markdown           Markdown table + notes (for the game ledger)
- *   pnpm feedback --json               GameFeedbackSummary[] as JSON
- *   pnpm feedback --ledger             { "<game-id>": "<one line>" } for game-ledger.json `feedback`
- *   pnpm feedback --game pounce        one game only
+ *   pnpm feedback                      text summary: flagged games, then implicit keeps
+ *   pnpm feedback --markdown           Markdown table + notes
+ *   pnpm feedback --json               GameFeedbackSummary[] for every game, keeps included
+ *   pnpm feedback --ledger             { "<game-id>": "Playtest: ..." } for flagged games only
+ *                                      (read by `pnpm ledger --sync-feedback`)
+ *   pnpm feedback --game time-warp     one game only
  *   pnpm feedback --state open         only open issues (default: all)
  *   pnpm feedback --repo owner/name    another repository
+ *   pnpm feedback --catalog <url|file> published games (default: the live site's catalog)
  *   pnpm feedback --input issues.json  read saved `gh issue list --json number,body,url,createdAt,author` output
  *
- * A tester who sends feedback on the same game twice counts once (their latest).
+ * A tester who reports the same game twice counts once (their latest).
  * Needs `gh auth login` unless --input is given.
  */
 import { execFileSync } from "node:child_process";
-import { readFileSync } from "node:fs";
+import { existsSync, readdirSync, readFileSync } from "node:fs";
+import { dirname, join } from "node:path";
+import { fileURLToPath } from "node:url";
 import { parseArgs } from "node:util";
 import {
-  DIFFICULTIES,
-  DIFFICULTY_LABELS,
   FEEDBACK_LABEL,
+  FEEDBACK_PROBLEMS,
   type FeedbackIssue,
   type GameFeedbackSummary,
+  type KnownGame,
+  parseCatalog,
   parseFeedbackIssueBody,
+  PROBLEM_LABELS,
   summarizeFeedback,
   VERDICT_LABELS,
-  VERDICTS,
 } from "../packages/core/src/index";
 
+const root = join(dirname(fileURLToPath(import.meta.url)), "..");
 const DEFAULT_REPO = "AsunaLLC/asunagamer";
+const DEFAULT_CATALOG = "https://asunallc.github.io/asunagamer/cdn/daily/catalog.json";
 const GH_FIELDS = "number,body,url,createdAt,author";
 
 const { values: args } = parseArgs({
@@ -40,6 +48,7 @@ const { values: args } = parseArgs({
     state: { type: "string", default: "all" },
     limit: { type: "string", default: "1000" },
     input: { type: "string" },
+    catalog: { type: "string", default: DEFAULT_CATALOG },
     json: { type: "boolean", default: false },
     markdown: { type: "boolean", default: false },
     ledger: { type: "boolean", default: false },
@@ -71,6 +80,31 @@ function loadRawIssues(): unknown {
   }
 }
 
+/** Published games, so the ones nobody flagged still count as keeps. */
+async function loadKnownGames(): Promise<KnownGame[]> {
+  try {
+    const source = args.catalog;
+    const raw: unknown = /^https?:\/\//.test(source)
+      ? await (await fetch(source, { cache: "no-store" })).json()
+      : JSON.parse(readFileSync(source, "utf8"));
+    return parseCatalog(raw).days.flatMap((d) =>
+      d.puzzles.map((p) => ({ gameId: p.game.id, gameTitle: p.title, puzzleNumber: d.puzzleNumber })),
+    );
+  } catch (err) {
+    const dir = join(root, "content", "daily");
+    console.error(`feedback: could not read the catalog (${(err as Error).message}); using the queue in content/daily/.`);
+    return existsSync(dir)
+      ? readdirSync(dir)
+          .filter((f) => f.endsWith(".json"))
+          .flatMap((f) => {
+            const day = JSON.parse(readFileSync(join(dir, f), "utf8")) as { puzzles?: { game?: unknown }[] };
+            return (day.puzzles ?? []).flatMap((p) => (typeof p.game === "string" ? [{ gameId: p.game }] : []));
+          })
+          .filter((g, i, all) => all.findIndex((o) => o.gameId === g.gameId) === i)
+      : [];
+  }
+}
+
 function toFeedbackIssues(raw: unknown): { issues: FeedbackIssue[]; skipped: number[] } {
   if (!Array.isArray(raw)) fail("expected a JSON array of issues");
   const issues: FeedbackIssue[] = [];
@@ -83,11 +117,10 @@ function toFeedbackIssues(raw: unknown): { issues: FeedbackIssue[]; skipped: num
       skipped.push(number);
       continue;
     }
-    const author = isRecord(item.author) && typeof item.author.login === "string" ? item.author.login : "unknown";
     issues.push({
       number,
       url: typeof item.url === "string" ? item.url : "",
-      author,
+      author: isRecord(item.author) && typeof item.author.login === "string" ? item.author.login : "unknown",
       createdAt: typeof item.createdAt === "string" ? item.createdAt : "",
       report,
     });
@@ -95,87 +128,97 @@ function toFeedbackIssues(raw: unknown): { issues: FeedbackIssue[]; skipped: num
   return { issues, skipped };
 }
 
-const orDash = (v: number | null, suffix = "") => (v === null ? "-" : `${v}${suffix}`);
 const plural = (n: number, word: string) => `${n} ${word}${n === 1 ? "" : "s"}`;
 const oneLine = (s: string) => s.replace(/\s+/g, " ").trim();
+const name = (s: GameFeedbackSummary) => s.gameTitle ?? s.gameId;
+
+/** "Too long 2, Not fun 1": flagged problems, most common first. */
+function problemList(s: GameFeedbackSummary): string {
+  return (
+    FEEDBACK_PROBLEMS.filter((p) => s.problems[p] > 0)
+      .sort((a, b) => s.problems[b] - s.problems[a])
+      .map((p) => `${PROBLEM_LABELS[p]} ${s.problems[p]}`)
+      .join(", ") || "no problems picked"
+  );
+}
 
 function leaningLabel(s: GameFeedbackSummary): string {
-  if (s.leaning === null) return "-";
+  if (s.leaning === "keep") return "Keep";
   return s.leaning === "split" ? "Split" : VERDICT_LABELS[s.leaning];
 }
 
-function gameName(s: GameFeedbackSummary): string {
-  return s.gameTitle ? `${s.gameTitle} (${s.gameId})` : s.gameId;
-}
+const versionsOf = (s: GameFeedbackSummary) => (s.versions.length ? ` on v${s.versions.join(", v")}` : "");
+const verdictTally = (s: GameFeedbackSummary) => `Fix ${s.verdicts.fix} / Cut ${s.verdicts.cut}`;
 
-function formatText(summaries: GameFeedbackSummary[], issueCount: number): string {
-  const testers = new Set(summaries.flatMap((s) => s.testers)).size;
-  const responses = summaries.reduce((n, s) => n + s.responses, 0);
+function formatText(flagged: GameFeedbackSummary[], kept: GameFeedbackSummary[]): string {
+  const reports = flagged.reduce((n, s) => n + s.reports, 0);
+  const testers = new Set(flagged.flatMap((s) => s.testers)).size;
   const lines = [
-    `Playtest feedback on ${args.repo}: ${plural(responses, "response")} from ${plural(testers, "tester")} across ${plural(summaries.length, "game")} (${plural(issueCount, "issue")}).`,
+    `Playtest feedback on ${args.repo}: ${plural(reports, "report")} from ${plural(testers, "tester")}. ` +
+      `${plural(flagged.length, "game")} flagged, ${kept.length} implicitly kept.`,
   ];
-  for (const s of summaries) {
+  for (const s of flagged) {
     lines.push(
       "",
-      `#${s.puzzleNumber ?? "?"} ${gameName(s)}${s.versions.length ? ` · v${s.versions.join(", v")}` : ""}`,
-      `  ${plural(s.responses, "response")} · fun ${orDash(s.funAverage, "/5")} · play again ${orDash(s.playAgainPct, "%")} · rules clear ${orDash(s.rulesClearPct, "%")}`,
-      `  Verdict: ${VERDICTS.map((v) => `${VERDICT_LABELS[v]} ${s.verdicts[v]}`).join(" · ")} (leaning ${leaningLabel(s)})`,
-      `  Difficulty: ${DIFFICULTIES.map((d) => `${DIFFICULTY_LABELS[d]} ${s.difficulty[d]}`).join(" · ")}`,
+      `#${s.puzzleNumber ?? "?"} ${name(s)} (${s.gameId})${versionsOf(s)}`,
+      `  ${plural(s.reports, "report")} · ${verdictTally(s)} · leaning ${leaningLabel(s)}`,
+      `  What's off: ${problemList(s)}`,
     );
-    if (s.notes.length) {
-      lines.push("  Notes:");
-      for (const n of s.notes) lines.push(`    - "${oneLine(n.text)}" (${n.author}, #${n.issue})`);
-    }
+    for (const n of s.notes) lines.push(`    - "${oneLine(n.text)}" (${n.author}, #${n.issue})`);
+  }
+  if (kept.length) {
+    lines.push("", `Implicitly kept (no complaints): ${kept.map((s) => `${name(s)}${s.puzzleNumber ? ` #${s.puzzleNumber}` : ""}`).join(", ")}`);
   }
   return lines.join("\n");
 }
 
-function formatMarkdown(summaries: GameFeedbackSummary[]): string {
+function formatMarkdown(flagged: GameFeedbackSummary[], kept: GameFeedbackSummary[]): string {
   const cell = (s: string) => s.replace(/\|/g, "\\|");
-  const lines = [
-    "| Puzzle | Game | Versions | Responses | Fun (1-5) | Play again | Rules clear | Easy / Right / Hard | Keep / Fix / Cut | Leaning | Issues |",
-    "| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |",
-  ];
-  for (const s of summaries) {
+  const lines: string[] = [];
+  if (flagged.length) {
     lines.push(
-      `| ${s.puzzleNumber ?? "-"} | ${cell(s.gameTitle ?? s.gameId)} (\`${s.gameId}\`) | ${s.versions.join(", ") || "-"} | ${s.responses} | ${orDash(s.funAverage)} | ${orDash(s.playAgainPct, "%")} | ${orDash(s.rulesClearPct, "%")} | ${DIFFICULTIES.map((d) => s.difficulty[d]).join(" / ")} | ${VERDICTS.map((v) => s.verdicts[v]).join(" / ")} | ${leaningLabel(s)} | ${s.issues.map((n) => `#${n}`).join(", ")} |`,
+      "| Puzzle | Game | Versions | Reports | Fix / Cut | Leaning | What's off | Issues |",
+      "| --- | --- | --- | --- | --- | --- | --- | --- |",
     );
+    for (const s of flagged) {
+      lines.push(
+        `| ${s.puzzleNumber ?? "-"} | ${cell(name(s))} (\`${s.gameId}\`) | ${s.versions.join(", ") || "-"} | ${s.reports} | ${s.verdicts.fix} / ${s.verdicts.cut} | ${leaningLabel(s)} | ${problemList(s)} | ${s.issues.map((n) => `#${n}`).join(", ")} |`,
+      );
+    }
+  } else {
+    lines.push("No game has been flagged.");
   }
-  const noted = summaries.filter((s) => s.notes.length > 0);
+  if (kept.length) lines.push("", `**Implicitly kept** (no complaints): ${kept.map((s) => `${name(s)} (\`${s.gameId}\`)`).join(", ")}`);
+  const noted = flagged.filter((s) => s.notes.length > 0);
   if (noted.length) {
     lines.push("", "### Tester notes");
     for (const s of noted) {
-      lines.push("", `**${s.gameTitle ?? s.gameId}** (\`${s.gameId}\`)`, "");
-      for (const n of s.notes) {
-        lines.push(`- "${oneLine(n.text)}" (@${n.author}, #${n.issue}${n.version ? `, v${n.version}` : ""})`);
-      }
+      lines.push("", `**${name(s)}** (\`${s.gameId}\`)`, "");
+      for (const n of s.notes) lines.push(`- "${oneLine(n.text)}" (@${n.author}, #${n.issue}${n.version ? `, v${n.version}` : ""})`);
     }
   }
   return lines.join("\n");
 }
 
-/** One line for a ledger entry's `feedback`: counts, averages and every note, with issue refs. */
+/** One line for a flagged game's ledger `feedback`; `pnpm ledger --sync-feedback` relies on the prefix. */
 function ledgerLine(s: GameFeedbackSummary): string {
-  const parts = [
-    `fun ${orDash(s.funAverage, "/5")}`,
-    `play again ${orDash(s.playAgainPct, "%")}`,
-    `rules clear ${orDash(s.rulesClearPct, "%")}`,
-    `difficulty ${DIFFICULTIES.map((d) => `${s.difficulty[d]} ${DIFFICULTY_LABELS[d].toLowerCase()}`).join(" / ")}`,
-    `verdicts ${VERDICTS.map((v) => `${VERDICT_LABELS[v]} ${s.verdicts[v]}`).join(" / ")}`,
-  ];
-  const versions = s.versions.length ? ` on v${s.versions.join(", v")}` : "";
   const notes = s.notes.map((n) => `"${oneLine(n.text)}" (@${n.author}, #${n.issue})`).join("; ");
-  return `Playtest: ${plural(s.responses, "rating")}${versions}: ${parts.join(", ")}.${notes ? ` Notes: ${notes}.` : ""}`;
+  return `Playtest: ${plural(s.reports, "report")}${versionsOf(s)} (${verdictTally(s)}): ${problemList(s)}.${notes ? ` Notes: ${notes}.` : ""}`;
 }
 
-const { issues, skipped } = toFeedbackIssues(loadRawIssues());
-const scoped = args.game ? issues.filter((i) => i.report.gameId === args.game) : issues;
-const summaries = summarizeFeedback(scoped);
+async function main() {
+  const { issues, skipped } = toFeedbackIssues(loadRawIssues());
+  if (skipped.length) console.error(`feedback: skipped issues without a valid game id: ${skipped.map((n) => `#${n}`).join(", ")}`);
 
-if (skipped.length) console.error(`feedback: skipped issues without a valid game id: ${skipped.map((n) => `#${n}`).join(", ")}`);
+  const all = summarizeFeedback(issues, await loadKnownGames());
+  const summaries = args.game ? all.filter((s) => s.gameId === args.game) : all;
+  const flagged = summaries.filter((s) => s.reports > 0);
+  const kept = summaries.filter((s) => s.reports === 0);
 
-if (args.json) console.log(JSON.stringify(summaries, null, 2));
-else if (args.ledger) console.log(JSON.stringify(Object.fromEntries(summaries.map((s) => [s.gameId, ledgerLine(s)])), null, 2));
-else if (summaries.length === 0) console.log(`No playtest feedback${args.game ? ` for ${args.game}` : ""} on ${args.repo} yet.`);
-else if (args.markdown) console.log(formatMarkdown(summaries));
-else console.log(formatText(summaries, scoped.length));
+  if (args.json) console.log(JSON.stringify(summaries, null, 2));
+  else if (args.ledger) console.log(JSON.stringify(Object.fromEntries(flagged.map((s) => [s.gameId, ledgerLine(s)])), null, 2));
+  else if (args.markdown) console.log(formatMarkdown(flagged, kept));
+  else console.log(formatText(flagged, kept));
+}
+
+main().catch((err: unknown) => fail((err as Error).message));

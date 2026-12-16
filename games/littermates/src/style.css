@@ -1,0 +1,546 @@
+/* Littermates. Colours, font and the sticker look come from @purrhaps/theme/tokens.css. */
+
+#app {
+  min-height: 100%;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 10px;
+  padding: 10px 10px 16px;
+  max-width: 460px;
+  margin: 0 auto;
+  user-select: none;
+}
+
+.top {
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+}
+
+.top .kit-chip {
+  min-height: 44px;
+  padding: 4px 14px;
+}
+
+.play,
+.review {
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 10px;
+}
+
+/* Round header */
+
+.round-head {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.round-head {
+  flex-wrap: wrap;
+  justify-content: center;
+  row-gap: 4px;
+}
+
+.round-title {
+  margin: 0;
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  line-height: 1.15;
+  font-size: 15px;
+}
+
+.level {
+  font-size: 12px;
+  font-weight: 800;
+  color: var(--pp-muted);
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+}
+
+.paws.kit-lives {
+  gap: 3px;
+}
+
+.paws .kit-paw {
+  width: 19px;
+  height: 19px;
+}
+
+.prompt {
+  margin: 2px 0 0;
+  font-size: 20px;
+  font-weight: 900;
+  text-align: center;
+  line-height: 1.2;
+}
+
+.prompt.hit {
+  color: var(--pp-purple-dark);
+}
+
+/* Species cards */
+
+.grid {
+  width: 100%;
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+}
+
+.card {
+  min-height: 84px;
+  min-width: 0;
+  padding: 10px 8px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 3px;
+  border: var(--pp-outline);
+  border-radius: var(--pp-radius);
+  background: var(--pp-paper);
+  box-shadow: var(--pp-shadow);
+  cursor: pointer;
+  touch-action: manipulation;
+  text-align: center;
+  transition:
+    transform 0.12s,
+    box-shadow 0.12s;
+}
+
+.card-name {
+  font-size: 17px;
+  font-weight: 900;
+  line-height: 1.15;
+  overflow-wrap: anywhere;
+}
+
+.card-latin {
+  font-size: 12px;
+  font-style: italic;
+  font-weight: 700;
+  color: var(--pp-muted);
+  overflow-wrap: anywhere;
+}
+
+.card:active:not(:disabled) {
+  transform: translate(2px, 2px);
+  box-shadow: var(--pp-shadow-sm);
+}
+
+.card.selected {
+  background: var(--pp-ink);
+  color: #fff;
+  transform: translate(2px, 2px);
+  box-shadow: var(--pp-shadow-sm);
+}
+
+.card.selected .card-latin {
+  color: var(--pp-lilac);
+}
+
+.card:disabled {
+  cursor: default;
+}
+
+.card.kin {
+  background: var(--pp-hit);
+  color: var(--pp-hit-text);
+}
+
+.card.kin .card-latin {
+  color: var(--pp-hit-text);
+}
+
+.card.dim {
+  background: var(--pp-faint);
+  box-shadow: none;
+  border-color: var(--pp-muted);
+}
+
+.card:focus-visible,
+.kit-btn:focus-visible,
+.kit-chip:focus-visible {
+  outline: 3px solid var(--pp-purple);
+  outline-offset: 3px;
+}
+
+.kit-btn.wide {
+  width: min(260px, 100%);
+  min-height: 48px;
+}
+
+/* Reveal */
+
+.reveal {
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+}
+
+.why {
+  margin: 0;
+  font-size: 14px;
+  font-weight: 700;
+  line-height: 1.35;
+  text-align: center;
+}
+
+/* Family tree */
+
+.tree {
+  margin: 0;
+  width: 100%;
+  padding: 6px 4px 4px;
+  border: 2px solid var(--pp-ink);
+  border-radius: var(--pp-radius-sm);
+  background: var(--pp-paper);
+}
+
+.tree svg {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+
+.branch line {
+  stroke: var(--pp-ink);
+  stroke-width: 3;
+  stroke-linecap: round;
+}
+
+.branch.kin line {
+  stroke: var(--pp-purple);
+  stroke-width: 5;
+}
+
+.tree .node {
+  fill: var(--pp-purple);
+  stroke: var(--pp-ink);
+  stroke-width: 2;
+}
+
+.tree .picked {
+  fill: var(--pp-tangerine);
+  stroke: var(--pp-ink);
+  stroke-width: 2.5;
+}
+
+.leaf {
+  font-family: var(--pp-font);
+  font-size: 15px;
+  font-weight: 800;
+  fill: var(--pp-ink);
+  dominant-baseline: central;
+}
+
+.leaf.kin {
+  fill: var(--pp-purple-dark);
+  font-weight: 900;
+}
+
+.tree-clade {
+  margin-top: 2px;
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--pp-muted);
+  text-align: center;
+}
+
+.tree-clade b {
+  color: var(--pp-purple-dark);
+  font-weight: 900;
+}
+
+/* Results review */
+
+.summary {
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  padding: 12px;
+  border: var(--pp-outline);
+  border-radius: var(--pp-radius);
+  background: var(--pp-paper);
+  box-shadow: var(--pp-shadow);
+}
+
+.summary-score {
+  margin: 0;
+  font-size: 20px;
+  font-weight: 900;
+  text-align: center;
+}
+
+.summary .paws {
+  justify-content: center;
+}
+
+.summary-note {
+  margin: 0;
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--pp-muted);
+  text-align: center;
+}
+
+.review-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  width: 100%;
+  display: grid;
+  gap: 10px;
+}
+
+.review-item {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 10px;
+  border: var(--pp-outline);
+  border-radius: var(--pp-radius);
+  background: var(--pp-cream);
+}
+
+.review-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.review-n {
+  font-size: 13px;
+  font-weight: 900;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+}
+
+.chip {
+  border: 2px solid var(--pp-ink);
+  border-radius: 999px;
+  padding: 2px 10px;
+  font-size: 12px;
+  font-weight: 900;
+}
+
+.chip.hit {
+  background: var(--pp-hit);
+  color: var(--pp-hit-text);
+}
+
+.chip.miss {
+  background: var(--pp-miss);
+  color: var(--pp-miss-text);
+}
+
+.review-kin,
+.review-you {
+  margin: 0;
+  font-size: 15px;
+  font-weight: 900;
+}
+
+.review-you {
+  font-size: 13px;
+  color: var(--pp-muted);
+}
+
+.review-item .why {
+  text-align: left;
+  font-size: 13px;
+}
+
+/* Demo scenes (inside the intro's 16:10 player) */
+
+.demo-col {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+}
+
+.demo-grid {
+  width: min(330px, 100%);
+  gap: 6px;
+}
+
+.demo-grid .card {
+  min-height: 0;
+  padding: 5px 4px;
+  box-shadow: var(--pp-shadow-sm);
+  border-width: 2px;
+  border-radius: var(--pp-radius-sm);
+}
+
+.demo-grid .card-name {
+  font-size: 13px;
+}
+
+.demo-grid .card-latin {
+  font-size: 10px;
+}
+
+.demo-pounce {
+  padding: 4px 16px;
+  font-size: 13px;
+}
+
+.demo-col .tree {
+  width: min(320px, 100%);
+}
+
+.demo-lives .kit-paw {
+  width: 20px;
+  height: 20px;
+}
+
+.demo-log {
+  width: min(330px, 100%);
+}
+
+.demo-log .log-row {
+  padding: 2px 8px;
+  font-size: 12px;
+}
+
+@media (max-width: 359px) {
+  .card {
+    min-height: 76px;
+  }
+
+  .card-name {
+    font-size: 15px;
+  }
+
+  .prompt {
+    font-size: 18px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .card {
+    transition: none;
+  }
+}
+
+.tree-slot {
+  width: 100%;
+}
+
+/* Marks: the on-screen twin of the share grid */
+
+.mark {
+  display: inline-block;
+  flex: none;
+  width: 16px;
+  height: 16px;
+  border: 2px solid var(--pp-ink);
+  border-radius: 4px;
+}
+
+.mark.hit {
+  background: var(--pp-hit);
+}
+
+.mark.near {
+  background: var(--pp-near);
+}
+
+.mark.miss {
+  background: var(--pp-miss);
+}
+
+.marks {
+  display: inline-flex;
+  gap: 3px;
+}
+
+/* Pounce log */
+
+.log-slot {
+  width: 100%;
+}
+
+.log {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 5px;
+}
+
+.log-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 4px 10px;
+  border: 2px solid var(--pp-ink);
+  border-radius: var(--pp-radius-sm);
+  background: var(--pp-paper);
+  font-size: 13px;
+  font-weight: 800;
+}
+
+.log-pair {
+  flex: 1;
+  min-width: 0;
+}
+
+.log-note {
+  color: var(--pp-muted);
+  font-size: 12px;
+  text-align: right;
+}
+
+.log-row.near .log-note {
+  color: var(--pp-ink);
+}
+
+.chip.todo {
+  background: var(--pp-faint);
+  color: var(--pp-muted);
+}
+
+.source {
+  margin: 0;
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--pp-muted);
+  text-align: center;
+}
+
+.card-marks {
+  display: flex;
+  gap: 3px;
+  min-height: 0;
+}
+
+.card-marks .mark {
+  width: 12px;
+  height: 12px;
+  border-radius: 3px;
+}
+
+@media (max-height: 620px) {
+  .card {
+    min-height: 72px;
+    padding: 7px 6px;
+  }
+}

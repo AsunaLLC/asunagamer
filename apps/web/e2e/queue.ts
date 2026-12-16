@@ -66,6 +66,12 @@ export async function serveAsToday(page: Page, request: APIRequestContext, game:
   const days = real.days.map((d) =>
     d.puzzleNumber === TODAY ? { ...d, puzzles: puzzles.map(({ rules: _r, puzzle: _p, ...summary }) => summary) } : d,
   );
+  // The app reuses manifests from sessionStorage for 10 minutes; a test that re-serves
+  // today in the same tab must not get the copy it was served before.
+  await page.addInitScript(() => {
+    if (window !== window.top) return; // game frames are sandboxed: no storage at all
+    for (const key of Object.keys(sessionStorage)) if (key.startsWith("purrhaps:cdn:")) sessionStorage.removeItem(key);
+  });
   await page.route(`**/cdn/${manifestPath(TODAY)}`, (route) => route.fulfill({ json: served }));
   await page.route(`**/cdn/${catalogPath()}`, (route) => route.fulfill({ json: { ...real, days } }));
   return puzzles[0]!;

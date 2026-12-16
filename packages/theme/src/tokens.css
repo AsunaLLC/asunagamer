@@ -1,16 +1,12 @@
 /*
  * Purrhaps design tokens, shared by the host site and every game.
- * Games import this file so Vite inlines it (and the font) into their
- * single-file bundle. Colours mirror palette.ts.
+ * Games import this file so Vite inlines it into their single-file bundle.
+ * Colours mirror palette.ts.
+ *
+ * The font is NOT in here: the host loads it once (font.css) and hands the
+ * same bytes to every game in its init message, so bundles stay small and
+ * the font never downloads twice. See HostFont in @purrhaps/sdk.
  */
-
-@font-face {
-  font-family: "Purrhaps Nunito";
-  font-style: normal;
-  font-display: swap;
-  font-weight: 200 1000;
-  src: url("./fonts/nunito-latin-wght-normal.woff2") format("woff2-variations");
-}
 
 :root {
   /* Palette */

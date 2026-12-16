@@ -1,7 +1,7 @@
 import { describe, expect, it, vi } from "vitest";
 import { connectToHost } from "./game";
 import { attachGame, parseCompleteResult } from "./host";
-import { MAX_SCORE_LABEL_LENGTH, PROTOCOL, unwrap, wrap } from "./protocol";
+import { MAX_HOST_FONT_BYTES, MAX_SCORE_LABEL_LENGTH, PROTOCOL, unwrap, wrap } from "./protocol";
 
 /** Minimal fake of a window pair, enough for postMessage round-trips. */
 function fakeWindows() {
@@ -114,6 +114,59 @@ describe("host <-> game handshake", () => {
 
     expect(onComplete).not.toHaveBeenCalled();
     expect(onError).toHaveBeenCalledWith("Game sent an invalid result.");
+  });
+
+  it("waits for a pending init and ignores results that arrive before it", async () => {
+    const { host, game } = fakeWindows();
+    const onComplete = vi.fn();
+    const onReady = vi.fn();
+    let release!: (value: typeof init) => void;
+    const pending = new Promise<typeof init>((r) => (release = r));
+    attachGame({ contentWindow: game as unknown as Window }, pending, { onComplete, onReady }, host);
+
+    const connecting = connectToHost(game as unknown as Window);
+    host.listeners.forEach((l) =>
+      l({ data: wrap({ type: "complete", outcome: "won", tries: 1, shareBody: "" }), source: game } as unknown as MessageEvent),
+    );
+    await new Promise((r) => setTimeout(r, 0));
+    expect(game.postMessage).not.toHaveBeenCalled();
+    expect(onComplete).not.toHaveBeenCalled();
+
+    release(init);
+    const { init: received } = await connecting;
+    expect(received).toMatchObject(init);
+    expect(onReady).toHaveBeenCalledTimes(1);
+  });
+
+  it("installs the host's fonts before connecting and keeps them out of init", async () => {
+    const { host, game } = fakeWindows();
+    const added: { family: string; descriptors: FontFaceDescriptors }[] = [];
+    class FakeFontFace {
+      constructor(
+        readonly family: string,
+        _data: ArrayBuffer,
+        readonly descriptors: FontFaceDescriptors,
+      ) {}
+      load() {
+        return Promise.resolve(this);
+      }
+    }
+    Object.assign(game, {
+      FontFace: FakeFontFace,
+      document: { fonts: { add: (f: FakeFontFace) => added.push({ family: f.family, descriptors: f.descriptors }) } },
+    });
+    const fonts = [
+      { family: "Purrhaps Nunito", data: new ArrayBuffer(8), weight: "200 1000" },
+      { family: "Bad\"; } body { x", data: new ArrayBuffer(8) },
+      { family: "Too Big", data: new ArrayBuffer(MAX_HOST_FONT_BYTES + 1) },
+      { family: "Not Bytes", data: "AAAA" },
+    ];
+    attachGame({ contentWindow: game as unknown as Window }, { ...init, fonts } as typeof init, { onComplete: vi.fn() }, host);
+
+    const { init: received } = await connectToHost(game as unknown as Window);
+    expect(added).toEqual([{ family: "Purrhaps Nunito", descriptors: { display: "swap", weight: "200 1000" } }]);
+    expect(received).not.toHaveProperty("fonts");
+    expect(received).toMatchObject(init);
   });
 
   it("refuses to connect outside an iframe", async () => {

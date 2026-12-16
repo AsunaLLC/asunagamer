@@ -8,7 +8,9 @@
     "build": "next build",
     "preview": "node ../../scripts/serve-static.mjs out --port 3000",
     "typecheck": "tsc -p .",
-    "e2e": "playwright test"
+    "e2e": "playwright test",
+    "measure": "tsx perf/measure-load.ts",
+    "test": "vitest run src/"
   },
   "dependencies": {
     "@purrhaps/core": "workspace:*",
@@ -23,6 +25,7 @@
     "@types/node": "^22.10.0",
     "@types/react": "^19.3.4",
     "@types/react-dom": "^19.2.0",
-    "typescript": "^5.9.3"
+    "typescript": "^5.9.3",
+    "vitest": "^5.1.2"
   }
 }

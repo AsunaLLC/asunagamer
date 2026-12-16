@@ -4,12 +4,13 @@ import { type DailyManifest, PUZZLES_PER_DAY } from "@purrhaps/core";
 import { CHARACTER, type Mood, pickLine } from "@purrhaps/theme";
 import Link from "next/link";
 import { useEffect, useState } from "react";
-import { fetchCatalog, fetchManifest, PuzzleNotFoundError } from "@/lib/cdn";
+import { fetchCatalog, fetchManifest, prefetchGame, PuzzleNotFoundError } from "@/lib/cdn";
 import { SITE_NAME } from "@/lib/config";
 import { getSimulatedDays, setSimulatedDays } from "@/lib/day";
+import { hostFonts } from "@/lib/fonts";
 import { formatPuzzleDate } from "@/lib/format";
 import { dayComplete, nextSlot, playHref, readDayProgress, type SlotProgress } from "@/lib/progress";
-import { shareDay } from "@/lib/share";
+import { shareDay, shareNote } from "@/lib/share";
 import { usePlayer } from "@/lib/usePlayer";
 import { SocialPanel } from "@/social/SocialPanel";
 import { Countdown } from "./Countdown";
@@ -53,6 +54,11 @@ function reactionFor(today: Today, n: number): { mood: Mood; line: string } | nu
   }
 }
 
+/** A finished day's puzzles as share entries. */
+function entriesOf(progress: readonly SlotProgress[]) {
+  return progress.flatMap((p) => (p.result ? [{ title: p.summary.title, result: p.result }] : []));
+}
+
 export function Landing() {
   const { player, refresh } = usePlayer("landing");
   const puzzleNumber = player?.today ?? null;
@@ -71,7 +77,12 @@ export function Landing() {
       .then((manifest) => {
         if (cancelled) return;
         refresh(manifest);
-        setToday({ status: "ready", manifest, progress: readDayProgress(n, manifest.puzzles) });
+        const progress = readDayProgress(n, manifest.puzzles);
+        setToday({ status: "ready", manifest, progress });
+        // Have the next game ready before the player taps Play.
+        const next = manifest.puzzles.find((p) => p.slot === (nextSlot(progress) ?? 1));
+        if (next) prefetchGame(next.game);
+        void hostFonts();
       })
       .catch((err: Error) => {
         if (cancelled) return;
@@ -94,8 +105,7 @@ export function Landing() {
   }, [puzzleNumber, refresh]);
 
   async function share(n: number, progress: SlotProgress[]) {
-    const entries = progress.map((p) => ({ title: p.summary.title, result: p.result! }));
-    const outcome = await shareDay(n, entries, player?.profile);
+    const outcome = await shareDay(n, entriesOf(progress), player?.profile);
     if (outcome !== "shared") {
       setShareLabel(outcome === "copied" ? "Copied!" : "Not shared");
       setTimeout(() => setShareLabel(`Share all ${PUZZLES_PER_DAY}`), 2000);
@@ -181,7 +191,7 @@ export function Landing() {
                   {shareLabel}
                 </button>
               </div>
-              <p className="share-note">Share your scores and profile in a challenge link.</p>
+              <p className="share-note">{shareNote(entriesOf(today.progress), true)}</p>
             </>
           )}
         </section>

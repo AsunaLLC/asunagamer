@@ -5,7 +5,7 @@ import { PUZZLES_PER_DAY, puzzleNumberAt } from "@purrhaps/core";
  * whole site forward by whole puzzle days. Remove together with
  * PUBLISH_AHEAD_DAYS in scripts/assemble-cdn.ts.
  */
-const SIMULATED_DAYS_KEY = "dg:dev:simulatedDays";
+export const SIMULATED_DAYS_KEY = "dg:dev:simulatedDays";
 
 export function getSimulatedDays(): number {
   try {

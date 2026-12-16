@@ -57,6 +57,65 @@ importers:
       typescript:
         specifier: ^5.9.3
         version: 5.9.3
+      vitest:
+        specifier: ^5.1.2
+        version: 5.1.2(@types/node@22.20.8)(vite@8.4.4(@types/node@22.20.8)(esbuild@0.28.2)(tsx@4.23.16))
+
+  games/biscuit-beat:
+    dependencies:
+      '@purrhaps/core':
+        specifier: workspace:*
+        version: link:../../packages/core
+      '@purrhaps/game-kit':
+        specifier: workspace:*
+        version: link:../../packages/game-kit
+      '@purrhaps/sdk':
+        specifier: workspace:*
+        version: link:../../packages/sdk
+      '@purrhaps/theme':
+        specifier: workspace:*
+        version: link:../../packages/theme
+    devDependencies:
+      typescript:
+        specifier: ^5.9.3
+        version: 5.9.3
+      vite:
+        specifier: ^8.4.4
+        version: 8.4.4(@types/node@22.20.8)(esbuild@0.28.2)(tsx@4.23.16)
+      vite-plugin-singlefile:
+        specifier: ^2.3.4
+        version: 2.3.4(vite@8.4.4(@types/node@22.20.8)(esbuild@0.28.2)(tsx@4.23.16))
+      vitest:
+        specifier: ^5.1.2
+        version: 5.1.2(@types/node@22.20.8)(vite@8.4.4(@types/node@22.20.8)(esbuild@0.28.2)(tsx@4.23.16))
+
+  games/cat-scan:
+    dependencies:
+      '@purrhaps/core':
+        specifier: workspace:*
+        version: link:../../packages/core
+      '@purrhaps/game-kit':
+        specifier: workspace:*
+        version: link:../../packages/game-kit
+      '@purrhaps/sdk':
+        specifier: workspace:*
+        version: link:../../packages/sdk
+      '@purrhaps/theme':
+        specifier: workspace:*
+        version: link:../../packages/theme
+    devDependencies:
+      typescript:
+        specifier: ^5.9.3
+        version: 5.9.3
+      vite:
+        specifier: ^8.4.4
+        version: 8.4.4(@types/node@22.20.8)(esbuild@0.28.2)(tsx@4.23.16)
+      vite-plugin-singlefile:
+        specifier: ^2.3.4
+        version: 2.3.4(vite@8.4.4(@types/node@22.20.8)(esbuild@0.28.2)(tsx@4.23.16))
+      vitest:
+        specifier: ^5.1.2
+        version: 5.1.2(@types/node@22.20.8)(vite@8.4.4(@types/node@22.20.8)(esbuild@0.28.2)(tsx@4.23.16))
 
   games/catwalk:
     dependencies:
@@ -87,6 +146,34 @@ importers:
         version: 5.1.2(@types/node@22.20.8)(vite@8.4.4(@types/node@22.20.8)(esbuild@0.28.2)(tsx@4.23.16))
 
   games/common-thread:
+    dependencies:
+      '@purrhaps/core':
+        specifier: workspace:*
+        version: link:../../packages/core
+      '@purrhaps/game-kit':
+        specifier: workspace:*
+        version: link:../../packages/game-kit
+      '@purrhaps/sdk':
+        specifier: workspace:*
+        version: link:../../packages/sdk
+      '@purrhaps/theme':
+        specifier: workspace:*
+        version: link:../../packages/theme
+    devDependencies:
+      typescript:
+        specifier: ^5.9.3
+        version: 5.9.3
+      vite:
+        specifier: ^8.4.4
+        version: 8.4.4(@types/node@22.20.8)(esbuild@0.28.2)(tsx@4.23.16)
+      vite-plugin-singlefile:
+        specifier: ^2.3.4
+        version: 2.3.4(vite@8.4.4(@types/node@22.20.8)(esbuild@0.28.2)(tsx@4.23.16))
+      vitest:
+        specifier: ^5.1.2
+        version: 5.1.2(@types/node@22.20.8)(vite@8.4.4(@types/node@22.20.8)(esbuild@0.28.2)(tsx@4.23.16))
+
+  games/curiosity:
     dependencies:
       '@purrhaps/core':
         specifier: workspace:*
@@ -149,6 +236,34 @@ importers:
         version: 5.1.2(@types/node@22.20.8)(vite@8.4.4(@types/node@22.20.8)(esbuild@0.28.2)(tsx@4.23.16))
 
   games/fat-cat:
+    dependencies:
+      '@purrhaps/core':
+        specifier: workspace:*
+        version: link:../../packages/core
+      '@purrhaps/game-kit':
+        specifier: workspace:*
+        version: link:../../packages/game-kit
+      '@purrhaps/sdk':
+        specifier: workspace:*
+        version: link:../../packages/sdk
+      '@purrhaps/theme':
+        specifier: workspace:*
+        version: link:../../packages/theme
+    devDependencies:
+      typescript:
+        specifier: ^5.9.3
+        version: 5.9.3
+      vite:
+        specifier: ^8.4.4
+        version: 8.4.4(@types/node@22.20.8)(esbuild@0.28.2)(tsx@4.23.16)
+      vite-plugin-singlefile:
+        specifier: ^2.3.4
+        version: 2.3.4(vite@8.4.4(@types/node@22.20.8)(esbuild@0.28.2)(tsx@4.23.16))
+      vitest:
+        specifier: ^5.1.2
+        version: 5.1.2(@types/node@22.20.8)(vite@8.4.4(@types/node@22.20.8)(esbuild@0.28.2)(tsx@4.23.16))
+
+  games/littermates:
     dependencies:
       '@purrhaps/core':
         specifier: workspace:*
@@ -273,6 +388,34 @@ importers:
         specifier: ^5.1.2
         version: 5.1.2(@types/node@22.20.8)(vite@8.4.4(@types/node@22.20.8)(esbuild@0.28.2)(tsx@4.23.16))
 
+  games/purrtent-pending:
+    dependencies:
+      '@purrhaps/core':
+        specifier: workspace:*
+        version: link:../../packages/core
+      '@purrhaps/game-kit':
+        specifier: workspace:*
+        version: link:../../packages/game-kit
+      '@purrhaps/sdk':
+        specifier: workspace:*
+        version: link:../../packages/sdk
+      '@purrhaps/theme':
+        specifier: workspace:*
+        version: link:../../packages/theme
+    devDependencies:
+      typescript:
+        specifier: ^5.9.3
+        version: 5.9.3
+      vite:
+        specifier: ^8.4.4
+        version: 8.4.4(@types/node@22.20.8)(esbuild@0.28.2)(tsx@4.23.16)
+      vite-plugin-singlefile:
+        specifier: ^2.3.4
+        version: 2.3.4(vite@8.4.4(@types/node@22.20.8)(esbuild@0.28.2)(tsx@4.23.16))
+      vitest:
+        specifier: ^5.1.2
+        version: 5.1.2(@types/node@22.20.8)(vite@8.4.4(@types/node@22.20.8)(esbuild@0.28.2)(tsx@4.23.16))
+
   games/ranked:
     dependencies:
       '@purrhaps/core':
@@ -379,6 +522,34 @@ importers:
         specifier: ^5.1.2
         version: 5.1.2(@types/node@22.20.8)(vite@8.4.4(@types/node@22.20.8)(esbuild@0.28.2)(tsx@4.23.16))
 
+  games/shelf-esteem:
+    dependencies:
+      '@purrhaps/core':
+        specifier: workspace:*
+        version: link:../../packages/core
+      '@purrhaps/game-kit':
+        specifier: workspace:*
+        version: link:../../packages/game-kit
+      '@purrhaps/sdk':
+        specifier: workspace:*
+        version: link:../../packages/sdk
+      '@purrhaps/theme':
+        specifier: workspace:*
+        version: link:../../packages/theme
+    devDependencies:
+      typescript:
+        specifier: ^5.9.3
+        version: 5.9.3
+      vite:
+        specifier: ^8.4.4
+        version: 8.4.4(@types/node@22.20.8)(esbuild@0.28.2)(tsx@4.23.16)
+      vite-plugin-singlefile:
+        specifier: ^2.3.4
+        version: 2.3.4(vite@8.4.4(@types/node@22.20.8)(esbuild@0.28.2)(tsx@4.23.16))
+      vitest:
+        specifier: ^5.1.2
+        version: 5.1.2(@types/node@22.20.8)(vite@8.4.4(@types/node@22.20.8)(esbuild@0.28.2)(tsx@4.23.16))
+
   games/six-degrees:
     dependencies:
       '@purrhaps/core':
@@ -397,6 +568,40 @@ importers:
       vite:
         specifier: ^8.4.4
         version: 8.4.4(@types/node@22.20.8)(esbuild@0.28.2)(tsx@4.23.16)
+      vitest:
+        specifier: ^5.1.2
+        version: 5.1.2(@types/node@22.20.8)(vite@8.4.4(@types/node@22.20.8)(esbuild@0.28.2)(tsx@4.23.16))
+
+  games/tabby-of-contents:
+    dependencies:
+      '@purrhaps/core':
+        specifier: workspace:*
+        version: link:../../packages/core
+      '@purrhaps/game-kit':
+        specifier: workspace:*
+        version: link:../../packages/game-kit
+      '@purrhaps/sdk':
+        specifier: workspace:*
+        version: link:../../packages/sdk
+      '@purrhaps/theme':
+        specifier: workspace:*
+        version: link:../../packages/theme
+    devDependencies:
+      '@types/node':
+        specifier: ^22.10.0
+        version: 22.20.8
+      tsx:
+        specifier: ^4.23.16
+        version: 4.23.16
+      typescript:
+        specifier: ^5.9.3
+        version: 5.9.3
+      vite:
+        specifier: ^8.4.4
+        version: 8.4.4(@types/node@22.20.8)(esbuild@0.28.2)(tsx@4.23.16)
+      vite-plugin-singlefile:
+        specifier: ^2.3.4
+        version: 2.3.4(vite@8.4.4(@types/node@22.20.8)(esbuild@0.28.2)(tsx@4.23.16))
       vitest:
         specifier: ^5.1.2
         version: 5.1.2(@types/node@22.20.8)(vite@8.4.4(@types/node@22.20.8)(esbuild@0.28.2)(tsx@4.23.16))
@@ -506,6 +711,9 @@ importers:
       typescript:
         specifier: ^5.9.3
         version: 5.9.3
+      vitest:
+        specifier: ^5.1.2
+        version: 5.1.2(@types/node@22.20.8)(vite@8.4.4(@types/node@22.20.8)(esbuild@0.28.2)(tsx@4.23.16))
 
   packages/play:
     dependencies:

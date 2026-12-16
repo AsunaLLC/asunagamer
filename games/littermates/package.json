@@ -1,0 +1,31 @@
+{
+  "name": "@purrhaps/game-littermates",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "purrhaps": {
+    "id": "littermates",
+    "title": "Littermates",
+    "tagline": "Four species, one secret pair of closest relatives. Sniff out six littermate pairs before your 12 paws run out.",
+    "rules": "Each round shows four species. Two of them are each other's closest living relatives: tap those two, then pounce. A miss turns orange if one of your two is a littermate, or grey if neither is, so use it to aim your next pounce. Every pounce costs a paw from one pool of 12 for all six rounds. Find all six pairs before the paws run out to win. Six pounces is Purrfect; each extra pounce costs 10 points.",
+    "maxTries": 12
+  },
+  "scripts": {
+    "build": "vite build",
+    "typecheck": "tsc -p .",
+    "test": "vitest run",
+    "verify:phylogeny": "node scripts/verify-phylogeny.mjs"
+  },
+  "dependencies": {
+    "@purrhaps/core": "workspace:*",
+    "@purrhaps/game-kit": "workspace:*",
+    "@purrhaps/sdk": "workspace:*",
+    "@purrhaps/theme": "workspace:*"
+  },
+  "devDependencies": {
+    "typescript": "^5.9.3",
+    "vite": "^8.4.4",
+    "vite-plugin-singlefile": "^2.3.4",
+    "vitest": "^5.1.2"
+  }
+}

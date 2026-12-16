@@ -3,8 +3,8 @@
 import { type CatalogDay, PUZZLES_PER_DAY } from "@purrhaps/core";
 import { CHARACTER, type Mood } from "@purrhaps/theme";
 import Link from "next/link";
-import { useCallback, useEffect, useState } from "react";
-import { fetchCatalog } from "@/lib/cdn";
+import { useCallback, useEffect, useRef, useState } from "react";
+import { fetchCatalog, prefetchPuzzle, recheckCatalog } from "@/lib/cdn";
 import { SITE_NAME } from "@/lib/config";
 import { currentPuzzleNumber } from "@/lib/day";
 import { formatPuzzleDate } from "@/lib/format";
@@ -78,10 +78,15 @@ export function GameBrowser() {
     setTodayNumber(currentPuzzleNumber());
 
     let cancelled = false;
+    const show = (days: CatalogDay[]) => setLoad({ status: "ready", days, progress: readProgress(days) });
     fetchCatalog()
       .then((catalog) => {
         if (cancelled) return;
-        setLoad({ status: "ready", days: catalog.days, progress: readProgress(catalog.days) });
+        show(catalog.days);
+        // A copy reused from earlier in this visit may predate a deploy.
+        return recheckCatalog().then((fresh) => {
+          if (fresh && !cancelled) show(fresh.days);
+        });
       })
       .catch((err: Error) => {
         if (cancelled) return;
@@ -113,6 +118,30 @@ export function GameBrowser() {
 
   const days = load.status === "ready" ? load.days : [];
   const progress = load.status === "ready" ? load.progress : {};
+  const list = useRef<HTMLOListElement>(null);
+
+  // Fetch a game's manifest and bundle as soon as its card is on screen, so
+  // tapping it opens the game straight away. Touching a card (below) does the
+  // same at high priority, which also covers players on data saver.
+  useEffect(() => {
+    const rows = list.current?.querySelectorAll<HTMLElement>("[data-puzzle-number]");
+    const saveData = (navigator as Navigator & { connection?: { saveData?: boolean } }).connection?.saveData;
+    if (!rows || saveData || typeof IntersectionObserver === "undefined") return;
+    const byNumber = new Map(days.map((d) => [d.puzzleNumber, d]));
+    const observer = new IntersectionObserver((seen) => {
+      for (const { isIntersecting, target } of seen) {
+        const day = byNumber.get(Number((target as HTMLElement).dataset.puzzleNumber));
+        if (!isIntersecting || !day) continue;
+        observer.unobserve(target);
+        const dayProgress = progress[day.puzzleNumber];
+        prefetchPuzzle(day, "low", (dayProgress && nextSlot(dayProgress)) ?? 1);
+      }
+    });
+    rows.forEach((row) => observer.observe(row));
+    return () => observer.disconnect();
+    // Progress only picks which bundle goes first; re-observing on every refresh isn't worth it.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [days, filter]);
 
   let completeCount = 0;
   let inProgressCount = 0;
@@ -236,18 +265,22 @@ export function GameBrowser() {
                 </button>
               </section>
             ) : (
-              <ol className="game-list" aria-label="Published days">
+              <ol ref={list} className="game-list" aria-label="Published days">
                 {visibleDays.map((day) => {
                   const dayProgress = progress[day.puzzleNumber];
                   const badge = badgeFor(dayProgress);
                   const isToday = todayNumber !== null && day.puzzleNumber === todayNumber;
                   const slot = (dayProgress && nextSlot(dayProgress)) ?? 1;
+                  const warm = () => prefetchPuzzle(day, "high", slot);
 
                   return (
                     <li key={day.puzzleNumber}>
-                      {/* Plain <a> ensures a clean reload when jumping between /play/?n= puzzles. */}
-                      <a
+                      {/* Client-side navigation: the play page mounts fresh and reuses what was prefetched here. */}
+                      <Link
                         href={playHref(slot, day.puzzleNumber)}
+                        onPointerDown={warm}
+                        onFocus={warm}
+                        onMouseEnter={warm}
                         className={`game-row game-row-${badge.tone}${isToday ? " is-today" : ""}`}
                         data-puzzle-number={day.puzzleNumber}
                         data-game-ids={day.puzzles.map((p) => p.game.id).join(" ")}
@@ -268,7 +301,7 @@ export function GameBrowser() {
                         <span className="game-go" aria-hidden="true">
                           →
                         </span>
-                      </a>
+                      </Link>
                     </li>
                   );
                 })}
