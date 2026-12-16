@@ -1,4 +1,21 @@
-import { dateForPuzzleNumber, puzzleStartsAt } from "@purrhaps/core";
+import { dateForPuzzleNumber, formatResultScore, puzzleStartsAt, type PuzzleResult } from "@purrhaps/core";
+
+/** Keep digits and multilingual names intact, including in older profiles and links. */
+export function withoutEmoji(text: string): string {
+  return text.replace(/[#*0-9]\uFE0F?\u20E3|[\p{Extended_Pictographic}\p{Regional_Indicator}\p{Emoji_Modifier}]\uFE0F?\u200D?|[\uFE0F\u20E3]/gu, "");
+}
+
+export function playerName(player: { displayName: string; id: string }): string {
+  return withoutEmoji(player.displayName).trim() || `Guest ${player.id.slice(0, 4).toUpperCase()}`;
+}
+
+export function groupName(group: { name: string; id: string }): string {
+  return withoutEmoji(group.name).trim() || `Group ${group.id.slice(0, 4).toUpperCase()}`;
+}
+
+export function displayScore(result: PuzzleResult): string {
+  return formatResultScore({ ...result, scoreLabel: withoutEmoji(result.scoreLabel ?? "") });
+}
 
 /** "Wed, Dec 16": the (Pacific) calendar date a puzzle belongs to. */
 export function formatPuzzleDate(puzzleNumber: number): string {

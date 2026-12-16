@@ -72,7 +72,8 @@ Workspace packages are consumed **as TypeScript source** (`exports` points at
   change a `queued` time, and never reuse a game with a new answer. Days past
   the queue show "not ready yet". **TEMPORARY (pre-launch):** removing a game
   renumbers already-played days; lock published days before a real launch.
-  The host drops results another game left on a number (`forgetStale`).
+  Keep results and boards keyed by game ID. `forgetStale` projects results
+  onto the current queue without deleting the original game history.
 - **Check the game ledger before pitching or building a game.** Read
   `docs/game-ledger.md`: never remake a `cut` or `rejected` game (even renamed
   or re-themed), and apply its standing rules and lessons. Every game needs an

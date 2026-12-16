@@ -1,13 +1,13 @@
 "use client";
 
-import { type CatalogEntry, formatResultScore, type PuzzleResult, type PuzzleStatus } from "@purrhaps/core";
+import { type CatalogEntry, normalizedScore, type PuzzleResult, type PuzzleStatus } from "@purrhaps/core";
 import { CHARACTER, type Mood } from "@purrhaps/theme";
 import Link from "next/link";
 import { useCallback, useEffect, useState } from "react";
 import { fetchCatalog } from "@/lib/cdn";
 import { BASE_PATH, SITE_NAME } from "@/lib/config";
 import { currentPuzzleNumber } from "@/lib/day";
-import { formatPuzzleDate } from "@/lib/format";
+import { displayScore, formatPuzzleDate } from "@/lib/format";
 import { getResultStore } from "@/lib/storage";
 import { PawIcon } from "./Mascot";
 import { MewtexSays } from "./MewtexSays";
@@ -28,11 +28,12 @@ type BrowserLoad =
 function readProgress(entries: CatalogEntry[]): Record<number, EntryProgress> {
   const store = getResultStore();
   const progress: Record<number, EntryProgress> = {};
+  const results = new Map(store.all().map((r) => [r.gameId, r]));
   for (const entry of entries) {
-    store.forgetStale(entry.puzzleNumber, entry.game.id);
+    const result = results.get(entry.game.id) ?? null;
     progress[entry.puzzleNumber] = {
-      status: store.status(entry.puzzleNumber),
-      result: store.get(entry.puzzleNumber),
+      status: result?.outcome ?? (store.loadGameState(entry.game.id) === null ? "unplayed" : "in-progress"),
+      result,
     };
   }
   return progress;
@@ -41,10 +42,10 @@ function readProgress(entries: CatalogEntry[]): Record<number, EntryProgress> {
 function badgeFor(progress: EntryProgress | undefined): { label: string; tone: PuzzleStatus } {
   if (!progress) return { label: "Not played", tone: "unplayed" };
   if (progress.status === "won" && progress.result) {
-    return { label: `Won · ${formatResultScore(progress.result)}`, tone: "won" };
+    return { label: `Won · ${displayScore(progress.result)}`, tone: "won" };
   }
   if (progress.status === "lost" && progress.result) {
-    return { label: `Knocked off · ${formatResultScore(progress.result)}`, tone: "lost" };
+    return { label: `Knocked off · ${displayScore(progress.result)}`, tone: "lost" };
   }
   if (progress.status === "in-progress") {
     return { label: "In progress", tone: "in-progress" };
@@ -118,9 +119,11 @@ export function GameBrowser() {
     };
     window.addEventListener("pageshow", refresh);
     window.addEventListener("focus", refresh);
+    window.addEventListener("storage", refresh);
     return () => {
       window.removeEventListener("pageshow", refresh);
       window.removeEventListener("focus", refresh);
+      window.removeEventListener("storage", refresh);
     };
   }, []);
 
@@ -281,7 +284,9 @@ export function GameBrowser() {
                           {entry.tagline && <span className="game-tagline">{entry.tagline}</span>}
                           <span className="game-meta">
                             <span>
-                              {formatPuzzleDate(entry.puzzleNumber)} · {triesLabel(entry.maxTries)}
+                              {formatPuzzleDate(entry.puzzleNumber)} · {itemProgress?.result
+                                ? `Best: ${normalizedScore(itemProgress.result)}/100`
+                                : triesLabel(entry.maxTries)}
                             </span>
                             {isToday && <span className="today-tag">Today</span>}
                           </span>

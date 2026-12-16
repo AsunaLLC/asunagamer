@@ -1,4 +1,36 @@
-import { SCORE_TIERS, type ScoreTier, type Stats } from "@purrhaps/core";
+import { normalizedScore, type PersonalStats, type PuzzleResult, SCORE_TIERS, scoreTier, type ScoreTier, type Stats } from "@purrhaps/core";
+import { useState } from "react";
+import { displayScore, withoutEmoji } from "@/lib/format";
+
+function gameName(gameId: string) {
+  return gameId.split("-").map((part) => part.charAt(0).toUpperCase() + part.slice(1)).join(" ");
+}
+
+function resultLabel(r: PuzzleResult) {
+  if (r.scoreLabel) return displayScore(r);
+  return r.outcome === "won" ? `Solved in ${r.tries}/${r.maxTries}` : `Lost · X/${r.maxTries}`;
+}
+
+export function Yesterday({ personal }: { personal: PersonalStats }) {
+  const { yesterday, previousWinAverage, history } = personal;
+  if (!yesterday) return null;
+  const earlier = history.filter((r) => r.puzzleNumber < yesterday.puzzleNumber);
+  const wins = earlier.filter((r) => r.outcome === "won").length;
+  return (
+    <section className="yesterday" aria-label="Yesterday">
+      <div className="record-row">
+        <h2>Yesterday</h2>
+        <strong>{resultLabel(yesterday)}</strong>
+      </div>
+      <p>#{yesterday.puzzleNumber} · {withoutEmoji(yesterday.gameTitle ?? "").trim() || gameName(yesterday.gameId)}</p>
+      {previousWinAverage !== null ? (
+        <p>Your earlier wins in this game with the same limit averaged {previousWinAverage.toFixed(1)} tries.</p>
+      ) : earlier.length > 0 ? (
+        <p>Before yesterday, you won {wins} of {earlier.length} puzzles played.</p>
+      ) : <p>Your first recorded result.</p>}
+    </section>
+  );
+}
 
 const TIER_META: Record<ScoreTier, { label: string; range: string }> = {
   purrfect: { label: "Purrfect", range: "100" },
@@ -9,6 +41,7 @@ const TIER_META: Record<ScoreTier, { label: string; range: string }> = {
 };
 
 export function StatsPanel({ stats, highlightTier }: { stats: Stats; highlightTier?: ScoreTier }) {
+  if (!stats.played) return <p className="muted">Finish a puzzle to start your history in this browser.</p>;
   const best = Math.max(1, ...SCORE_TIERS.map((tier) => stats.tiers[tier]));
   const tiles: [string, number, string][] = [
     ["Played", stats.played, "stat-played"],
@@ -51,6 +84,36 @@ export function StatsPanel({ stats, highlightTier }: { stats: Stats; highlightTi
           );
         })}
       </ol>
+    </section>
+  );
+}
+
+export function PersonalHistory({ history, stats }: { history: PuzzleResult[]; stats: Stats }) {
+  const [shown, setShown] = useState(7);
+  if (!history.length) return null;
+  return (
+    <section className="stats">
+      <p className="record-totals">
+        {stats.won} won · {stats.played - stats.won} lost · {stats.averageScore}/100 average
+        <br />Best daily streak: <strong data-testid="stat-best">{stats.maxStreak}</strong>
+      </p>
+      <h3>Game history</h3>
+      <ol className="history">
+        {history.slice(0, shown).map((r) => (
+          <li key={r.gameId}>
+            <div className="record-row">
+              <strong>{withoutEmoji(r.gameTitle ?? "").trim() || gameName(r.gameId)}</strong>
+              <strong>{TIER_META[scoreTier(r)].label} · {normalizedScore(r)}/100</strong>
+            </div>
+            <small>
+              {new Date(r.completedAt).toLocaleDateString(undefined, { dateStyle: "medium" })} · {resultLabel(r)}
+            </small>
+          </li>
+        ))}
+      </ol>
+      {shown < history.length && (
+        <button type="button" className="text-button" onClick={() => setShown(shown + 7)}>Show older results</button>
+      )}
     </section>
   );
 }

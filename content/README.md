@@ -34,8 +34,8 @@ How the queue behaves:
   "not ready yet".
 
 **Before a real launch**, days that players have already played must be
-locked: today, removing a game renumbers past days, and players' results are
-keyed by puzzle number (the host drops results left by a different game).
+locked: today, removing a game renumbers past days. The host keeps results and
+boards by game ID, but day numbers in old links can still become stale.
 Pin published days (or only ever append) before this goes live.
 
 These files are the stand-in for the future AI generation pipeline.

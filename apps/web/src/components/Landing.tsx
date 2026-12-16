@@ -1,39 +1,31 @@
 "use client";
 
-import {
-  computeStats,
-  type DailyManifest,
-  formatResultScore,
-  type PuzzleResult,
-  type PuzzleStatus,
-} from "@purrhaps/core";
-import { CHARACTER, type Mood, pickLine } from "@purrhaps/theme";
+import { type DailyManifest, type PuzzleResult, scoreTier } from "@purrhaps/core";
+import { CHARACTER, pickLine, type Reaction } from "@purrhaps/theme";
 import Link from "next/link";
 import { useEffect, useState } from "react";
-import { fetchCatalog, fetchManifest, PuzzleNotFoundError } from "@/lib/cdn";
+import { fetchManifest, PuzzleNotFoundError } from "@/lib/cdn";
 import { SITE_NAME } from "@/lib/config";
-import { currentPuzzleNumber, getSimulatedDays, setSimulatedDays } from "@/lib/day";
-import { formatPuzzleDate } from "@/lib/format";
+import { getSimulatedDays, setSimulatedDays } from "@/lib/day";
+import { displayScore, formatPuzzleDate } from "@/lib/format";
 import { shareResult } from "@/lib/share";
-import { getResultStore } from "@/lib/storage";
+import { usePlayer } from "@/lib/usePlayer";
+import { SocialPanel } from "@/social/SocialPanel";
 import { Countdown } from "./Countdown";
 import { Mascot, PawIcon } from "./Mascot";
 import { MewtexSays } from "./MewtexSays";
+import { PlayerProfile } from "./PlayerProfile";
 import { SimulationBanner } from "./SimulationBanner";
+import { PersonalHistory, StatsPanel, Yesterday } from "./StatsPanel";
 
 type Today =
   | { status: "loading" }
   | { status: "not-ready" }
   | { status: "error"; message: string }
-  | { status: "ready"; manifest: DailyManifest; progress: PuzzleStatus; result: PuzzleResult | null };
-
-interface CatalogSummary {
-  total: number;
-  solved: number;
-}
+  | { status: "ready"; manifest: DailyManifest };
 
 /** What Mewtex says on the landing card. Null while loading. */
-function reactionFor(today: Today, n: number): { mood: Mood; line: string } | null {
+function reactionFor(today: Today, n: number, result: PuzzleResult | null, hasBoard: boolean): Reaction | null {
   switch (today.status) {
     case "loading":
       return null;
@@ -42,59 +34,44 @@ function reactionFor(today: Today, n: number): { mood: Mood; line: string } | nu
     case "error":
       return { mood: "error", line: pickLine("error", n) };
     case "ready":
-      if (today.result) return { mood: today.result.outcome, line: pickLine(today.result.outcome, n) };
-      return { mood: "smug", line: pickLine(today.progress === "in-progress" ? "resume" : "dare", n) };
+      if (result) return { mood: result.outcome, line: pickLine(result.outcome, n) };
+      return { mood: "smug", line: pickLine(hasBoard ? "resume" : "dare", n) };
   }
 }
 
 export function Landing() {
-  const [puzzleNumber, setPuzzleNumber] = useState<number | null>(null);
+  const { player, refresh, total } = usePlayer("landing");
+  const puzzleNumber = player?.today ?? null;
+  const result = player?.result;
+  const streak = player?.personal.stats.currentStreak ?? 0;
   const [today, setToday] = useState<Today>({ status: "loading" });
-  const [catalogSummary, setCatalogSummary] = useState<CatalogSummary | null>(null);
-  const [streak, setStreak] = useState(0);
+  const catalogSummary = total !== null && player ? { total, solved: player.solved } : null;
   const [shareLabel, setShareLabel] = useState("Share");
 
-  // Everything here depends on the clock or localStorage, so it runs after
-  // hydration (the page itself is prerendered at build time).
   useEffect(() => {
-    const n = currentPuzzleNumber();
-    const store = getResultStore();
-    setPuzzleNumber(n);
-    setStreak(computeStats(store.all(), n).currentStreak);
-
+    if (puzzleNumber === null) return;
     let cancelled = false;
-    fetchManifest(n)
+    fetchManifest(puzzleNumber)
       .then((manifest) => {
         if (cancelled) return;
-        store.forgetStale(n, manifest.game.id);
-        setStreak(computeStats(store.all(), n).currentStreak);
-        setToday({ status: "ready", manifest, progress: store.status(n), result: store.get(n) });
+        refresh(manifest);
+        setToday({ status: "ready", manifest });
       })
       .catch((err: Error) => {
         if (cancelled) return;
         setToday(err instanceof PuzzleNotFoundError ? { status: "not-ready" } : { status: "error", message: err.message });
       });
 
-    fetchCatalog()
-      .then((catalog) => {
-        if (cancelled) return;
-        for (const entry of catalog.entries) store.forgetStale(entry.puzzleNumber, entry.game.id);
-        setStreak(computeStats(store.all(), n).currentStreak);
-        const solved = catalog.entries.filter((entry) => store.status(entry.puzzleNumber) === "won").length;
-        setCatalogSummary({ total: catalog.entries.length, solved });
-      })
-      .catch(() => {
-        // Keep the browse link usable even if the optional summary fetch fails.
-      });
-
     return () => {
       cancelled = true;
     };
-  }, []);
+  }, [puzzleNumber, refresh]);
 
   async function share(manifest: DailyManifest, result: PuzzleResult) {
-    if ((await shareResult(manifest.title, result)) === "copied") {
-      setShareLabel("Copied!");
+    if (!player) return;
+    const outcome = await shareResult(manifest.title, result, player.profile);
+    if (outcome !== "shared") {
+      setShareLabel(outcome === "copied" ? "Copied!" : "Not shared");
       setTimeout(() => setShareLabel("Share"), 2000);
     }
   }
@@ -105,17 +82,21 @@ export function Landing() {
     window.location.reload();
   }
 
-  const reaction = puzzleNumber !== null ? reactionFor(today, puzzleNumber) : null;
+  const reaction = player && reactionFor(today, player.today, player.result, player.hasBoard);
 
   return (
     <div className="page">
       <SimulationBanner />
       <header className="site-header">
-        <span className="wordmark">{SITE_NAME}</span>
-        <span className="muted">{puzzleNumber !== null && formatPuzzleDate(puzzleNumber)}</span>
+        <div>
+          <span className="wordmark">{SITE_NAME}</span>
+          {puzzleNumber !== null && <div className="muted">{formatPuzzleDate(puzzleNumber)}</div>}
+        </div>
+        {player && <PlayerProfile profile={player.profile} results={player.history} refresh={refresh} />}
       </header>
 
       <main className="landing" data-puzzle-number={puzzleNumber ?? undefined}>
+        {player && !player.persistent && <p role="alert">Storage is unavailable. Progress will be lost on reload.</p>}
         <section className="today" aria-labelledby="today-title">
           {reaction ? (
             <MewtexSays mood={reaction.mood} line={reaction.line} size="lg" />
@@ -156,32 +137,28 @@ export function Landing() {
             </>
           )}
 
-          {today.status === "ready" && today.result && (
+          {today.status === "ready" && result && (
             <>
               <h2 id="today-title" className="today-title">
                 {today.manifest.title}
               </h2>
               <p className="today-sub">
-                {today.result.outcome === "won" ? "Solved · " : "Knocked off · "}
-                <b>{formatResultScore(today.result)}</b>
+                {result.outcome === "won" ? "Solved · " : "Knocked off · "}
+                <b>{displayScore(result)}</b>
               </p>
-              {today.result.shareBody && (
-                <pre className="share-grid" aria-label="Your result">
-                  {today.result.shareBody}
-                </pre>
-              )}
               <div className="button-row">
                 <button
                   type="button"
                   className="primary-button"
-                  onClick={() => today.result && share(today.manifest, today.result)}
+                  onClick={() => share(today.manifest, result)}
                 >
                   {shareLabel}
                 </button>
                 <Link className="ghost-button" href="/play/">
-                  View board
+                  {player.hasBoard ? "View board" : "View result"}
                 </Link>
               </div>
+              <p className="share-note">Share your score and profile in a challenge link.</p>
               <p className="today-meta">
                 {streak > 0 && (
                   <>
@@ -193,7 +170,7 @@ export function Landing() {
             </>
           )}
 
-          {today.status === "ready" && !today.result && (
+          {today.status === "ready" && !result && (
             <>
               <h2 id="today-title" className="today-title">
                 {today.manifest.title}
@@ -201,7 +178,7 @@ export function Landing() {
               {today.manifest.tagline && <p className="today-sub">{today.manifest.tagline}</p>}
               <div className="button-row">
                 <Link className="primary-button" href="/play/">
-                  {today.progress === "in-progress" ? "Continue" : "Play"}
+                  {player?.hasBoard ? "Continue" : "Play"}
                 </Link>
               </div>
               {streak > 0 && (
@@ -212,6 +189,27 @@ export function Landing() {
             </>
           )}
         </section>
+
+        {player && (
+          <>
+            {today.status !== "loading" && (
+              <SocialPanel
+                placement="landing"
+                profile={player.profile}
+                today={player.today}
+                results={player.personal.history}
+                manifest={today.status === "ready" ? today.manifest : null}
+              />
+            )}
+            <Yesterday personal={player.personal} />
+            <details className="personal">
+              <summary>Stats &amp; history</summary>
+              <StatsPanel stats={player.allStats} highlightTier={result ? scoreTier(result) : undefined} />
+              <PersonalHistory history={player.history} stats={player.allStats} />
+            </details>
+            {player.persistent && <p className="local-note">Your profile and progress are saved in this browser only.</p>}
+          </>
+        )}
 
         <Link href="/games/" className="browse-banner">
           <span className="browse-banner-copy">

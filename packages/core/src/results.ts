@@ -19,6 +19,8 @@ export const SCORE_TIERS: readonly ScoreTier[] = [
 export interface PuzzleResult {
   puzzleNumber: number;
   gameId: string;
+  /** Title at play time; older results only stored the ID. */
+  gameTitle?: string;
   outcome: Outcome;
   /** Number of tries used. */
   tries: number;
@@ -55,11 +57,20 @@ export interface KeyValueStore {
   getItem(key: string): string | null;
   setItem(key: string, value: string): void;
   removeItem(key: string): void;
+  /** Only needed to discover legacy day-keyed boards during migration. */
+  readonly length?: number;
+  key?(index: number): string | null;
 }
 
 /** In-memory store, for tests and when localStorage is unavailable. */
 export class MemoryStore implements KeyValueStore {
   private map = new Map<string, string>();
+  get length() {
+    return this.map.size;
+  }
+  key(index: number) {
+    return [...this.map.keys()][index] ?? null;
+  }
   getItem(key: string) {
     return this.map.get(key) ?? null;
   }
@@ -74,18 +85,49 @@ export class MemoryStore implements KeyValueStore {
 /** Where a player stands on one puzzle. */
 export type PuzzleStatus = "unplayed" | "in-progress" | "won" | "lost";
 
+function validGameId(id: unknown): id is string {
+  return typeof id === "string" && /^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(id);
+}
+
+export function isPuzzleResult(value: unknown): value is PuzzleResult {
+  if (!value || typeof value !== "object") return false;
+  const r = value as Record<string, unknown>;
+  return validGameId(r.gameId) && typeof r.puzzleNumber === "number" && Number.isSafeInteger(r.puzzleNumber)
+    && r.puzzleNumber > 0 && (r.outcome === "won" || r.outcome === "lost")
+    && typeof r.maxTries === "number" && Number.isInteger(r.maxTries) && r.maxTries <= 100
+    && typeof r.tries === "number" && Number.isInteger(r.tries) && r.tries > 0 && r.tries <= r.maxTries
+    && typeof r.shareBody === "string" && r.shareBody.length <= 600
+    && (r.gameTitle === undefined || (typeof r.gameTitle === "string" && !!r.gameTitle.trim()))
+    && (r.scoreLabel === undefined || (typeof r.scoreLabel === "string" && r.scoreLabel.length <= 80))
+    && (r.score === undefined || (typeof r.score === "number" && Number.isInteger(r.score) && r.score >= 0 && r.score <= 100))
+    && (r.perfect === undefined || typeof r.perfect === "boolean")
+    && typeof r.completedAt === "string" && Number.isFinite(Date.parse(r.completedAt));
+}
+
 export class ResultStore {
+  private readonly legacyBoards = new Map<string, string>();
+
   constructor(
     private readonly store: KeyValueStore,
-    // v2: puzzle numbering moved to Seattle days with a new epoch; v1 data is ignored.
-    private readonly namespace = "dg:v2",
-  ) {}
+    private readonly namespace = "dg:v3",
+  ) {
+    if (namespace !== "dg:v3") return;
+    const owners = new Map(this.readResults("dg:v2:results").map((r) => [r.puzzleNumber, r.gameId]));
+    // A bare legacy day number isn't enough to identify a game after a reshuffle.
+    for (let i = 0; i < (store.length ?? 0); i++) {
+      const key = store.key?.(i);
+      const day = key?.match(/^dg:v2:state:(\d+)$/)?.[1];
+      if (!day || !key) continue;
+      const owner = store.getItem(`dg:v2:game:${day}`) ?? owners.get(Number(day));
+      if (validGameId(owner)) this.legacyBoards.set(owner, key);
+    }
+  }
 
-  private readJson<T>(key: string): T | null {
+  private readJson(key: string): unknown {
     const raw = this.store.getItem(key);
     if (raw === null) return null;
     try {
-      return JSON.parse(raw) as T;
+      return JSON.parse(raw);
     } catch {
       return null;
     }
@@ -95,59 +137,78 @@ export class ResultStore {
     return `${this.namespace}:results`;
   }
 
+  private readResults(key: string): PuzzleResult[] {
+    const data = this.readJson(key);
+    return data && typeof data === "object" ? Object.values(data).filter(isPuzzleResult) : [];
+  }
+
+  private resultsByGame() {
+    // Migrate on read; the first subsequent write snapshots all valid results under game IDs.
+    const legacy = this.namespace === "dg:v3" ? this.readResults("dg:v2:results") : [];
+    const current = this.readResults(this.resultsKey);
+    return new Map([...legacy, ...current].map((r) => [r.gameId, r]));
+  }
+
+  private writeResults(results: Map<string, PuzzleResult>) {
+    this.store.setItem(this.resultsKey, JSON.stringify(Object.fromEntries(results)));
+  }
+
   all(): PuzzleResult[] {
-    const map = this.readJson<Record<string, PuzzleResult>>(this.resultsKey) ?? {};
-    return Object.values(map).sort((a, b) => a.puzzleNumber - b.puzzleNumber);
+    return [...this.resultsByGame().values()].sort((a, b) => a.puzzleNumber - b.puzzleNumber);
   }
 
-  get(puzzleNumber: number): PuzzleResult | null {
-    const map = this.readJson<Record<string, PuzzleResult>>(this.resultsKey) ?? {};
-    return map[puzzleNumber] ?? null;
+  get(gameId: string): PuzzleResult | null {
+    return this.resultsByGame().get(gameId) ?? null;
   }
 
-  /** Record a result. The first result for a puzzle wins; later ones are ignored. */
+  /** A game runs once. Reopening its finished board must not replace the result. */
   record(result: PuzzleResult): PuzzleResult {
-    const map = this.readJson<Record<string, PuzzleResult>>(this.resultsKey) ?? {};
-    const existing = map[result.puzzleNumber];
+    const map = this.resultsByGame();
+    const existing = map.get(result.gameId);
     if (existing) return existing;
-    map[result.puzzleNumber] = result;
-    this.store.setItem(this.resultsKey, JSON.stringify(map));
+    map.set(result.gameId, result);
+    this.writeResults(map);
     return result;
   }
 
-  status(puzzleNumber: number): PuzzleStatus {
-    const result = this.get(puzzleNumber);
-    if (result) return result.outcome;
-    return this.loadGameState(puzzleNumber) === null ? "unplayed" : "in-progress";
-  }
-
-  loadGameState(puzzleNumber: number): unknown {
-    return this.readJson<unknown>(`${this.namespace}:state:${puzzleNumber}`);
-  }
-
-  saveGameState(puzzleNumber: number, state: unknown): void {
-    this.store.setItem(`${this.namespace}:state:${puzzleNumber}`, JSON.stringify(state));
-  }
-
-  /**
-   * Puzzle numbers come from the content queue, so (pre-launch) a number can
-   * move to a different game. Drop the result and saved state another game
-   * left at this number, then remember which game owns it. Call this before
-   * reading a puzzle's result or state.
-   */
-  forgetStale(puzzleNumber: number, gameId: string): void {
-    const ownerKey = `${this.namespace}:game:${puzzleNumber}`;
-    if (this.store.getItem(ownerKey) === gameId) return;
-    const map = this.readJson<Record<string, PuzzleResult>>(this.resultsKey) ?? {};
-    const existing = map[puzzleNumber];
-    if (existing?.gameId !== gameId) {
-      if (existing) {
-        delete map[puzzleNumber];
-        this.store.setItem(this.resultsKey, JSON.stringify(map));
-      }
-      this.store.removeItem(`${this.namespace}:state:${puzzleNumber}`);
+  /** Merge a validated backup in one write. Never displace a result or a live board. */
+  importMissing(results: PuzzleResult[]): number {
+    const map = this.resultsByGame();
+    let added = 0;
+    for (const result of results) {
+      if (map.has(result.gameId) || this.loadGameState(result.gameId) !== null) continue;
+      map.set(result.gameId, result);
+      added++;
     }
-    this.store.setItem(ownerKey, gameId);
+    if (added) this.writeResults(map);
+    return added;
+  }
+
+  status(gameId: string): PuzzleStatus {
+    const result = this.get(gameId);
+    if (result) return result.outcome;
+    return this.loadGameState(gameId) === null ? "unplayed" : "in-progress";
+  }
+
+  loadGameState(gameId: string): unknown {
+    const key = `${this.namespace}:state:${gameId}`;
+    const legacy = this.legacyBoards.get(gameId);
+    return this.readJson(legacy && this.store.getItem(key) === null ? legacy : key);
+  }
+
+  saveGameState(gameId: string, state: unknown): void {
+    this.store.setItem(`${this.namespace}:state:${gameId}`, JSON.stringify(state));
+  }
+
+  /** Forget stale day assignments, never the progress belonging to the old game. */
+  forgetStale(schedule: ReadonlyMap<number, string>): PuzzleResult[] {
+    const results = this.resultsByGame();
+    const scheduled: PuzzleResult[] = [];
+    for (const [puzzleNumber, gameId] of schedule) {
+      const result = results.get(gameId);
+      if (result) scheduled.push({ ...result, puzzleNumber });
+    }
+    return scheduled;
   }
 }
 

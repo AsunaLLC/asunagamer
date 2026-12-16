@@ -1,6 +1,7 @@
 import { expect, type Page, test } from "@playwright/test";
 import { basket } from "../../../games/price-check/src/logic";
-import { entryFor, FROZEN_NOW } from "./queue";
+import { catalog, entryFor, FROZEN_NOW } from "./queue";
+import { sharedBody } from "./share";
 
 test.use({ viewport: { width: 390, height: 830 }, hasTouch: true, isMobile: true });
 
@@ -21,7 +22,8 @@ async function openGame(page: Page, title: string) {
 }
 
 async function reloadAfterSave(page: Page, day: number) {
-  await expect.poll(() => page.evaluate((n) => localStorage.getItem(`dg:v2:state:${n}`), day)).not.toBeNull();
+  const id = (await catalog(page.request)).entries.find((e) => e.puzzleNumber === day)!.game.id;
+  await expect.poll(() => page.evaluate((id) => localStorage.getItem(`dg:v3:state:${id}`), id)).not.toBeNull();
   await page.reload();
 }
 
@@ -40,6 +42,7 @@ async function finger(page: Page) {
 async function verifyResult(page: Page, score: string) {
   const dialog = page.getByRole("dialog");
   await expect(dialog).toContainText(score);
+  await expect(dialog).not.toContainText(/\p{Extended_Pictographic}/u);
   await page.reload();
   await expect(dialog).toContainText(score);
   await expect(dialog.getByTestId("stat-played")).toHaveText("1");
@@ -47,6 +50,7 @@ async function verifyResult(page: Page, score: string) {
   await page.getByRole("link", { name: "Purrhaps" }).tap();
   const today = page.locator("section.today");
   await expect(today).toContainText(score);
+  await expect(today).not.toContainText(/\p{Extended_Pictographic}/u);
   await expect(today.locator(".today-sub b")).not.toBeEmpty();
   await expect(page.getByRole("link", { name: "View board" })).toBeVisible();
 }
@@ -91,9 +95,9 @@ test("Time Warp opens on its intro, reorders via drag and reviews both orders", 
 
   await page.reload();
   await verifyResult(page, label);
-  const share = page.getByLabel("Your result");
-  await expect(share).toHaveText(/^\S+ [🟪🟧⬛]{8} 🐾$/u);
-  await expect(share).not.toContainText(secondLabel);
+  const share = await sharedBody(page);
+  expect(share).toMatch(/^\S+ [🟪🟧⬛]{8} 🐾$/u);
+  expect(share).not.toContain(secondLabel);
 });
 
 test("Price Check opens on its intro, restores a partial receipt and wins without exact prices", async ({ page }) => {
@@ -131,7 +135,7 @@ test("One Under banks around the bumpers, saves a hole in one and keeps its scor
   await expect(card).toBeVisible();
   await expect(game.getByRole("dialog", { name: "How to play One Under" })).toHaveCount(0);
   await verifyResult(page, "1 stroke · hole in one");
-  await expect(page.locator("section.today")).toContainText("🐾⛳");
+  expect(await sharedBody(page)).toBe("🐾⛳");
 });
 
 test("Odd One Out locks in one pounce per round across reloads and reviews every round", async ({ page }) => {
@@ -148,7 +152,7 @@ test("Odd One Out locks in one pounce per round across reloads and reviews every
   }
   await verifyResult(page, "5/6 misfits caught");
   // Spoiler-free share card: one mark per round.
-  await expect(page.getByLabel("Your result")).toHaveText("🐾⬛🐾🐾🐾🐾");
+  expect(await sharedBody(page)).toBe("🐾⬛🐾🐾🐾🐾");
   await page.getByRole("link", { name: "View board" }).tap();
   await page.getByRole("dialog").getByLabel("Close").tap();
   const rounds = game.getByRole("list", { name: "Every round" }).locator(".review-round");
@@ -290,7 +294,7 @@ test("Deep Scratch matches typed names, charges only for real answers, resumes a
 
   // Mid-game reload: no intro, answers and paws kept. Wait until both pounces are saved.
   await expect
-    .poll(() => page.evaluate((n) => JSON.parse(localStorage.getItem(`dg:v2:state:${n}`) ?? "{}").pounces?.length, day))
+    .poll(() => page.evaluate(() => JSON.parse(localStorage.getItem("dg:v3:state:deep-scratch") ?? "{}").pounces?.length))
     .toBe(2);
   await reloadAfterSave(page, day);
   await expect(game.getByRole("dialog")).toHaveCount(0);
@@ -307,7 +311,8 @@ test("Deep Scratch matches typed names, charges only for real answers, resumes a
 
   const label = "82/100 deep";
   await expect(page.getByRole("dialog")).toContainText(label);
-  await expect(page.getByRole("dialog")).toContainText("4 deep cuts, 1 paw wasted");
+  await expect(page.getByRole("dialog")).not.toContainText(/\p{Extended_Pictographic}/u);
+  expect(await sharedBody(page)).toContain("4 deep cuts, 1 paw wasted");
 
   // Reopening the finished puzzle keeps the review: score, answers with reads, missed deep cuts.
   await page.reload();

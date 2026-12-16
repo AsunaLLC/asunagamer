@@ -1,12 +1,6 @@
 "use client";
 
-import {
-  computeStats,
-  type DailyManifest,
-  formatResultScore,
-  type PuzzleResult,
-  scoreTier,
-} from "@purrhaps/core";
+import { type DailyManifest, type PuzzleResult, scoreTier } from "@purrhaps/core";
 import type { CompleteResult } from "@purrhaps/sdk";
 import { pickLine, type Reaction, watchReaction } from "@purrhaps/theme";
 import Link from "next/link";
@@ -14,10 +8,12 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { FeedbackPanel } from "@/feedback/FeedbackPanel";
 import { fetchManifest, gameUrl, PuzzleNotFoundError } from "@/lib/cdn";
 import { SITE_NAME } from "@/lib/config";
-import { currentPuzzleNumber, parseRequestedPuzzleNumber } from "@/lib/day";
-import { formatLocalUnlockTime } from "@/lib/format";
+import { currentPuzzleNumber } from "@/lib/day";
+import { displayScore, formatLocalUnlockTime } from "@/lib/format";
 import { shareResult } from "@/lib/share";
 import { getResultStore } from "@/lib/storage";
+import { usePlayer } from "@/lib/usePlayer";
+import { SocialPanel } from "@/social/SocialPanel";
 import { Countdown } from "./Countdown";
 import { Dialog } from "./Dialog";
 import { GameFrame, type GameFrameHandle } from "./GameFrame";
@@ -33,13 +29,15 @@ type Load =
   | { status: "ready"; manifest: DailyManifest; savedState: unknown };
 
 export function DailyGame() {
-  const [puzzleNumber, setPuzzleNumber] = useState<number | null>(null);
-  const [todayNumber, setTodayNumber] = useState<number | null>(null);
+  const { player, refresh } = usePlayer("play");
+  const puzzleNumber = player?.puzzleNumber ?? null;
+  const todayNumber = player?.today ?? null;
+  const result = player?.result;
   const [unlockTime, setUnlockTime] = useState("");
   const [load, setLoad] = useState<Load>({ status: "loading" });
-  const [result, setResult] = useState<PuzzleResult | null>(null);
   const [dialog, setDialog] = useState<"none" | "help" | "results">("none");
-  const [copied, setCopied] = useState(false);
+  const [shareLabel, setShareLabel] = useState("Share");
+  const [saveError, setSaveError] = useState("");
   const [reaction, setReaction] = useState<Reaction | null>(null);
   const reactionTimer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
   const frame = useRef<GameFrameHandle>(null);
@@ -47,24 +45,19 @@ export function DailyGame() {
   useEffect(() => () => clearTimeout(reactionTimer.current), []);
 
   useEffect(() => {
-    const today = currentPuzzleNumber();
-    const requested = parseRequestedPuzzleNumber(window.location.search);
-    const n = requested ?? today;
-    setTodayNumber(today);
-    setPuzzleNumber(n);
-    setUnlockTime(formatLocalUnlockTime(today + 1));
+    if (load.status === "ready" && result) setDialog("results");
+  }, [load.status, result?.puzzleNumber]);
 
-    const store = getResultStore();
-
+  useEffect(() => {
+    if (puzzleNumber === null || todayNumber === null) return;
+    setUnlockTime(formatLocalUnlockTime(todayNumber + 1));
     let cancelled = false;
-    fetchManifest(n)
+    fetchManifest(puzzleNumber)
       .then((manifest) => {
         if (cancelled) return;
-        store.forgetStale(n, manifest.game.id);
-        const existing = store.get(n);
-        setResult(existing);
-        if (existing) setDialog("results");
-        setLoad({ status: "ready", manifest, savedState: store.loadGameState(n) });
+        const store = getResultStore();
+        refresh(manifest);
+        setLoad({ status: "ready", manifest, savedState: store.loadGameState(manifest.game.id) });
       })
       .catch((err: Error) => {
         if (cancelled) return;
@@ -73,11 +66,11 @@ export function DailyGame() {
     return () => {
       cancelled = true;
     };
-  }, []);
+  }, [puzzleNumber, todayNumber, refresh]);
 
   const closeDialog = useCallback(() => {
     setDialog("none");
-    setCopied(false);
+    setShareLabel("Share");
     frame.current?.focus();
   }, []);
 
@@ -96,36 +89,35 @@ export function DailyGame() {
 
   const onComplete = useCallback(
     (r: CompleteResult) => {
-      if (load.status !== "ready") return;
+      if (load.status !== "ready" || todayNumber !== currentPuzzleNumber()) return;
       const { manifest } = load;
-      const recorded = getResultStore().record({
-        puzzleNumber: manifest.puzzleNumber,
-        gameId: manifest.game.id,
-        outcome: r.outcome,
-        tries: r.tries,
-        maxTries: manifest.maxTries,
-        shareBody: r.shareBody,
-        ...(r.scoreLabel !== undefined ? { scoreLabel: r.scoreLabel } : {}),
-        ...(r.score !== undefined ? { score: r.score } : {}),
-        ...(r.perfect !== undefined ? { perfect: r.perfect } : {}),
-        completedAt: new Date().toISOString(),
-      });
       clearTimeout(reactionTimer.current);
       setReaction(null);
-      setResult(recorded);
-      setDialog("results");
+      try {
+        getResultStore().record({
+          puzzleNumber: manifest.puzzleNumber,
+          gameId: manifest.game.id,
+          gameTitle: manifest.title,
+          ...r,
+          maxTries: manifest.maxTries,
+          completedAt: new Date().toISOString(),
+        });
+        refresh();
+      } catch {
+        setSaveError("Could not save your result. Check available browser storage.");
+      }
     },
-    [load],
+    [load, refresh, todayNumber],
   );
 
+  const isToday = puzzleNumber === todayNumber;
   const share = useCallback(async () => {
     if (load.status !== "ready" || !result) return;
-    if ((await shareResult(load.manifest.title, result)) === "copied") setCopied(true);
-  }, [load, result]);
+    const outcome = await shareResult(load.manifest.title, result, isToday ? player.profile : undefined);
+    if (outcome !== "shared") setShareLabel(outcome === "copied" ? "Copied!" : "Not shared");
+  }, [load, result, player, isToday]);
 
   const manifest = load.status === "ready" ? load.manifest : null;
-  const stats = todayNumber !== null ? computeStats(getResultStoreSafe(), todayNumber) : null;
-  const isToday = puzzleNumber === null || todayNumber === null || puzzleNumber === todayNumber;
 
   return (
     <main className="shell" data-puzzle-number={puzzleNumber ?? undefined}>
@@ -163,6 +155,8 @@ export function DailyGame() {
         </nav>
       </header>
 
+      {player && !player.persistent && <p role="alert">Storage is unavailable. Progress will be lost on reload.</p>}
+      {saveError && <p role="alert">{saveError}</p>}
       <section className="stage">
         {load.status === "loading" && (
           <p className="notice">{isToday ? "Loading today's puzzle…" : `Loading puzzle #${puzzleNumber}…`}</p>
@@ -185,7 +179,10 @@ export function DailyGame() {
           </div>
         )}
         {load.status === "error" && <p className="notice error">{load.message}</p>}
-        {load.status === "ready" && (
+        {load.status === "ready" && result && !player.hasBoard && (
+          <p className="notice">This result was saved without a board. <Link href="/">Return home</Link></p>
+        )}
+        {load.status === "ready" && (!result || player.hasBoard) && (
           <GameFrame
             key={load.manifest.puzzleNumber}
             ref={frame}
@@ -194,7 +191,14 @@ export function DailyGame() {
             maxTries={load.manifest.maxTries}
             puzzle={load.manifest.puzzle}
             savedState={load.savedState}
-            onState={(s) => getResultStore().saveGameState(load.manifest.puzzleNumber, s)}
+            onState={(s) => {
+              if (result || currentPuzzleNumber() !== todayNumber) return;
+              try {
+                getResultStore().saveGameState(load.manifest.game.id, s);
+              } catch {
+                setSaveError("Could not save your board. Check available browser storage.");
+              }
+            }}
             onGuess={onGuess}
             onComplete={onComplete}
             onError={(message) => setLoad({ status: "error", message })}
@@ -212,23 +216,26 @@ export function DailyGame() {
 
       <Dialog
         open={dialog === "results"}
-        title={resultDialogTitle(result)}
+        title={resultDialogTitle(result ?? null)}
         onClose={closeDialog}
       >
         {result && (
           <div className="result-summary">
             <MewtexSays mood={result.outcome} line={pickLine(result.outcome, result.puzzleNumber)} />
             <p className="result-score">
-              #{result.puzzleNumber} · {formatResultScore(result)}
+              #{result.puzzleNumber} · {displayScore(result)}
             </p>
-            {result.shareBody && <pre className="share-preview">{result.shareBody}</pre>}
-            <button type="button" className="primary-button" onClick={share}>
-              {copied ? "Copied!" : "Share"}
+            <button type="button" className="primary-button" onClick={share} disabled={!manifest}>
+              {shareLabel}
             </button>
+            {isToday && <p className="share-note">Share your score and profile in a challenge link.</p>}
           </div>
         )}
+        {isToday && result && dialog === "results" && (
+          <SocialPanel placement="result" profile={player.profile} today={player.today} results={player.personal.history} />
+        )}
         {result && manifest?.puzzleNumber === result.puzzleNumber && <FeedbackPanel manifest={manifest} result={result} />}
-        {stats && <StatsPanel stats={stats} highlightTier={result ? scoreTier(result) : undefined} />}
+        {player && <StatsPanel stats={player.allStats} highlightTier={result ? scoreTier(result) : undefined} />}
         <p className="next-puzzle">
           <Countdown />
         </p>
@@ -248,8 +255,4 @@ function resultDialogTitle(result: PuzzleResult | null): string {
   if (tier === "purrfect") return "Purrfect!";
   if (tier === "missed") return "Knocked off the table";
   return "You landed it!";
-}
-
-function getResultStoreSafe(): PuzzleResult[] {
-  return typeof window === "undefined" ? [] : getResultStore().all();
 }

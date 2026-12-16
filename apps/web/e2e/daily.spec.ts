@@ -164,7 +164,10 @@ test("stale results from a game that used to sit on a day are ignored", async ({
   }, TODAY);
   await page.goto("/");
   await expect(page.getByRole("link", { name: "Play", exact: true })).toBeVisible();
-  await expect(page.getByText("Solved in")).toHaveCount(0);
+  await expect(page.locator(".today")).not.toContainText("Solved");
+  await page.getByText("Stats & history").click();
+  await expect(page.locator(".history")).toContainText("Retired Game");
+  await expect(page.getByTestId("stat-streak")).toHaveText("0");
   await page.goto("/play/");
   await expect(page.locator('iframe[title="Daily puzzle"]')).toBeVisible();
   await expect(page.getByRole("dialog")).toHaveCount(0);

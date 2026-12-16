@@ -63,7 +63,7 @@ test("landing → game browser lists every published game, plays one, and tracks
   const game = page.frameLocator('iframe[title="Daily puzzle"]');
   await game.getByRole("button", { name: "Start" }).tap();
   await game.getByText("Catch Me If You Can").tap();
-  await expect.poll(() => page.evaluate((day) => localStorage.getItem(`dg:v2:state:${day}`), n)).not.toBeNull();
+  await expect.poll(() => page.evaluate((id) => localStorage.getItem(`dg:v3:state:${id}`), sixDegrees.game.id)).not.toBeNull();
 
   await page.getByRole("link", { name: "All games" }).click();
   await expect(page).toHaveURL(/\/games\/$/);
@@ -84,6 +84,7 @@ test("landing → game browser lists every published game, plays one, and tracks
   await expect(page).toHaveURL(/\/games\/$/);
   await expect(page.getByText(`1/${total} solved`)).toBeVisible();
   await expect(sixDegreesRow).toContainText("Won · 3 links · shortest trail!");
+  await expect(sixDegreesRow).toContainText("Best: 100/100");
 
   await page.getByRole("button", { name: "Finished (1)" }).click();
   await expect(rows).toHaveCount(1);

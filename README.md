@@ -54,6 +54,54 @@ queued game in `content/daily/` is published together and playable via
 including days already played. Lock published days before a real launch (see
 `content/README.md`).
 
+## Your local profile
+
+A guest name, avatar and color are created in this browser on first visit.
+Select **Profile** to change your name or color. Existing Seattle-day scores and
+unfinished boards stay in the same `ResultStore`; no sign-in or server is involved.
+**Stats & history** includes every finished game, with totals, tiers, and each
+game's score. The game browser shows unfinished boards and best results. Each
+game can be finished once, so its first result is also its best. Daily streaks
+and yesterday's read-only comparison use only the current queue through today.
+
+**Profile → Save or restore progress** downloads a JSON file with your saved
+profile and all completed results. Treat it as private.
+Restoring adds only missing scores, skips games in progress and keeps the current
+profile unless you explicitly replace it. Boards are not transferred: a restored
+score is viewable but does not let you play again. Clearing browser data removes
+local progress; if storage is blocked, changes only last until reload.
+
+**Storage schema and swap point:** `apps/web/src/lib/storage.ts` supplies the
+`KeyValueStore` used by `ResultStore` in `packages/core/src/results.ts`.
+`dg:v3:results` maps game IDs to validated results (including original puzzle
+number and completion time); `dg:v3:state:<gameId>` holds each board as JSON.
+The store reads old `dg:v2:results` and associates a `dg:v2:state:<n>` board
+only with its recorded `dg:v2:game:<n>` owner or matching historical result.
+New writes use v3 without deleting v2. Unidentified boards stay untouched.
+Profile and social keys remain `dg:v2:profile` and `dg:v2:social:<profileId>`.
+For a database, replace the storage adapter with a synchronized local cache
+behind the same interface; games still exchange state only through the SDK.
+
+## Local challenges and groups
+
+After finishing today's game, **Share** includes your score and a challenge link.
+Emoji grids are only included in copied or shared results, not displayed in the app.
+Other games in the browser share a result without opening a daily challenge.
+The browser tracks all games, but daily stats only include days through today. Open a
+friend's link on the same puzzle day to save their challenge in this browser.
+The app hides their score and rank until you finish. **Add friend** keeps them
+in your standings; **Head-to-head** compares days with both results on file.
+
+Create a group under **Friends & groups** and exchange **Share invite** links.
+Joining adds the inviter to your local group, not a live roster. Send an invite
+back to be added on their device. Swap challenge links each day to update scores.
+Wins rank by fewest tries, losses tie and missing scores have no rank.
+
+Links contain your display name, color and random profile ID plus either the
+group ID and name or the puzzle and score. Anyone with the link can read it;
+scores are not verified. No service syncs results or contacts. Friends and
+groups are specific to a profile in this browser and not included in backups.
+
 ## Checks
 
 ```sh
@@ -83,7 +131,7 @@ A day works like this:
 1. The host computes the **puzzle number** from the current date in Seattle (`America/Los_Angeles`; #1 = 2026-12-16).
 2. It fetches `cdn/daily/{n}/manifest.json`, which names a game bundle and carries the puzzle payload.
 3. It loads `cdn/games/{id}/{version}/index.html` in an iframe with `sandbox="allow-scripts"` (an opaque origin, so the game cannot touch the host's storage or DOM).
-4. The game reports state, guesses and its final result through the SDK. The host validates them, stores them in localStorage, and shows the result and share card.
+4. The game reports state, guesses and its final result through the SDK. The host validates them, stores them in localStorage, and shows the result and share button.
 
 `pnpm assemble` generates the `cdn/` tree into `apps/web/public/cdn/` (gitignored).
 That makes it part of the static site, so GitHub Pages hosts everything. The tree

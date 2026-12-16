@@ -34,44 +34,56 @@ describe("ResultStore", () => {
     const store = new ResultStore(new MemoryStore());
     store.record(result(1, "won", 3));
     store.record(result(1, "lost", 6));
-    expect(store.get(1)?.outcome).toBe("won");
+    expect(store.get("common-thread")?.outcome).toBe("won");
     expect(store.all()).toHaveLength(1);
   });
 
   it("round-trips game state", () => {
     const store = new ResultStore(new MemoryStore());
-    expect(store.loadGameState(5)).toBeNull();
-    store.saveGameState(5, { guesses: ["crane"] });
-    expect(store.loadGameState(5)).toEqual({ guesses: ["crane"] });
+    expect(store.loadGameState("common-thread")).toBeNull();
+    store.saveGameState("common-thread", { guesses: ["crane"] });
+    expect(store.loadGameState("common-thread")).toEqual({ guesses: ["crane"] });
+  });
+
+  it("imports missing results without changing completed or unfinished puzzles", () => {
+    const store = new ResultStore(new MemoryStore());
+    store.record(result(3, "lost", 6));
+    store.saveGameState("time-warp", { order: [1, 0] });
+    const added = result(3, "won", 1, { gameId: "price-check" });
+    const backup = [added, result(1, "won"), result(4, "won", 1, { gameId: "time-warp" })];
+    expect(store.importMissing(backup)).toBe(1);
+    expect(store.importMissing(backup)).toBe(0);
+    expect(store.all()).toEqual([result(3, "lost", 6), added]);
+    expect(store.status("time-warp")).toBe("in-progress");
   });
 
   it("reports per-puzzle status", () => {
     const store = new ResultStore(new MemoryStore());
-    expect(store.status(1)).toBe("unplayed");
-    store.saveGameState(1, { guesses: ["slate"] });
-    expect(store.status(1)).toBe("in-progress");
+    expect(store.status("common-thread")).toBe("unplayed");
+    store.saveGameState("common-thread", { guesses: ["slate"] });
+    expect(store.status("common-thread")).toBe("in-progress");
     store.record(result(1, "lost", 6));
-    expect(store.status(1)).toBe("lost");
+    expect(store.status("common-thread")).toBe("lost");
   });
 
-  it("forgets results and state another game left at a puzzle number", () => {
-    const store = new ResultStore(new MemoryStore());
-    store.record(result(1, "won"));
-    store.saveGameState(1, { guesses: ["fire"] });
-    store.saveGameState(2, { picks: [] });
-    store.record(result(3, "lost"));
-
-    store.forgetStale(1, "time-warp");
-    store.forgetStale(2, "price-check");
-    store.forgetStale(3, "common-thread");
-    expect(store.status(1)).toBe("unplayed");
-    expect(store.status(2)).toBe("unplayed");
-    expect(store.status(3)).toBe("lost");
-
-    // Once claimed, the owner's own progress is kept.
-    store.saveGameState(2, { picks: ["a"] });
-    store.forgetStale(2, "price-check");
-    expect(store.status(2)).toBe("in-progress");
+  it("remaps by game without losing legacy results or reassigning unowned boards", () => {
+    const kv = new MemoryStore();
+    kv.setItem("dg:v2:results", JSON.stringify({ 1: result(1, "won"), 3: null, 4: { gameId: 7 } }));
+    kv.setItem("dg:v2:state:1", JSON.stringify({ guesses: ["fire"] }));
+    kv.setItem("dg:v2:game:2", "price-check");
+    kv.setItem("dg:v2:state:2", JSON.stringify({ picks: [1] }));
+    kv.setItem("dg:v2:state:3", JSON.stringify({ unknown: true }));
+    const store = new ResultStore(kv);
+    expect(store.forgetStale(new Map([[1, "price-check"], [3, "common-thread"]]))).toEqual([result(3, "won")]);
+    expect(store.loadGameState("common-thread")).toEqual({ guesses: ["fire"] });
+    expect(store.loadGameState("price-check")).toEqual({ picks: [1] });
+    expect(store.status("time-warp")).toBe("unplayed");
+    store.saveGameState("price-check", { picks: [2] });
+    store.record(result(1, "lost", 1, { gameId: "price-check" }));
+    const reloaded = new ResultStore(kv);
+    expect(reloaded.loadGameState("price-check")).toEqual({ picks: [2] });
+    expect(reloaded.get("common-thread")).toEqual(result(1, "won"));
+    expect(reloaded.get("price-check")?.outcome).toBe("lost");
   });
 
   it("survives corrupt storage", () => {
