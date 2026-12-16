@@ -11,7 +11,8 @@
  *   pnpm --filter @purrhaps/game-wiki-pulse pageviews <file.json>          # fill views + peak
  *   pnpm --filter @purrhaps/game-wiki-pulse pageviews <file.json> --check  # re-fetch and compare
  *
- * <file.json> is a content file (`{ "game": "wiki-pulse", "puzzle": {...} }`)
+ * <file.json> is a day file (`{ "puzzles": [{ "game": "wiki-pulse", "puzzle": {...} }] }`),
+ * a playtest file (`{ "game": "wiki-pulse", "levels": [{ "name", "puzzle" }] }`)
  * or a bare puzzle (like src/demo-data.json). Write the subjects (one more
  * than graphs: the decoy), graphs, stories, notes and decoy text by hand; this script owns `views`, `peak` and
  * `source.fetched`.
@@ -61,17 +62,23 @@ function format(value: unknown): string {
   return `${JSON.stringify(value, null, 2).replace(/\[\s*((?:-?\d+|null)(?:,\s*(?:-?\d+|null))*)\s*\]/g, (_, items: string) => `[${items.split(/,\s*/).join(", ")}]`)}\n`;
 }
 
-async function main() {
-  const [file, flag] = process.argv.slice(2);
-  if (!file) throw new Error("usage: pageviews <file.json> [--check]");
-  const path = resolve(process.env.INIT_CWD ?? process.cwd(), file);
-  const raw = JSON.parse(readFileSync(path, "utf8")) as { puzzle?: PuzzleFile } & PuzzleFile;
-  const puzzle = raw.puzzle ?? raw;
+type FileShape = PuzzleFile & {
+  puzzle?: PuzzleFile;
+  puzzles?: { game: string; puzzle: PuzzleFile }[];
+  levels?: { name: string; puzzle: PuzzleFile }[];
+};
+
+/** Every Wiki Pulse puzzle in a day file, a playtest file, a `{ puzzle }` wrapper or a bare puzzle. */
+function puzzlesIn(raw: FileShape): { label: string; puzzle: PuzzleFile }[] {
+  if (raw.levels) return raw.levels.map((l) => ({ label: l.name, puzzle: l.puzzle }));
+  if (raw.puzzles) return raw.puzzles.filter((p) => p.game === "wiki-pulse").map((p, i) => ({ label: `day puzzle ${i + 1}`, puzzle: p.puzzle }));
+  return [{ label: "puzzle", puzzle: raw.puzzle ?? raw }];
+}
+
+async function bake(puzzle: PuzzleFile, check: boolean): Promise<number> {
   const { source } = puzzle;
   const end = addDays(source.start, source.weeks * 7 - 1);
-  const check = flag === "--check";
   let mismatches = 0;
-
   for (const [i, graph] of puzzle.graphs.entries()) {
     const article = puzzle.subjects[graph.subject]?.article;
     if (!article) throw new Error(`graph ${i}: unknown subject ${graph.subject}`);
@@ -83,22 +90,35 @@ async function main() {
     if (check) {
       const same = JSON.stringify(views) === JSON.stringify(graph.views) && JSON.stringify(peak) === JSON.stringify(graph.peak);
       if (!same) mismatches++;
-      console.log(`${same ? "ok      " : "MISMATCH"} ${label}: peak ${peak.views} on ${peak.date}`);
+      console.log(`  ${same ? "ok      " : "MISMATCH"} ${label}: peak ${peak.views} on ${peak.date}`);
     } else {
       graph.views = views;
       graph.peak = peak;
-      console.log(`fetched ${label}: ${daily.size} days, peak ${peak.views} on ${peak.date}`);
+      console.log(`  fetched ${label}: ${daily.size} days, peak ${peak.views} on ${peak.date}`);
     }
   }
+  if (check) console.log(`  ${mismatches ? `${mismatches} differ` : "all match"}: ${source.project} pageviews ${source.start}..${end}`);
+  else source.fetched = new Date().toISOString().slice(0, 10);
+  return mismatches;
+}
 
+async function main() {
+  const [file, flag] = process.argv.slice(2);
+  if (!file) throw new Error("usage: pageviews <file.json> [--check]");
+  const path = resolve(process.env.INIT_CWD ?? process.cwd(), file);
+  const raw = JSON.parse(readFileSync(path, "utf8")) as FileShape;
+  const check = flag === "--check";
+  let mismatches = 0;
+  for (const { label, puzzle } of puzzlesIn(raw)) {
+    console.log(label);
+    mismatches += await bake(puzzle, check);
+  }
   if (check) {
     if (mismatches > 0) throw new Error(`${mismatches} series differ from the Wikimedia API`);
-    console.log(`All series match ${source.project} pageviews ${source.start}..${end}.`);
     return;
   }
-  source.fetched = new Date().toISOString().slice(0, 10);
   writeFileSync(path, format(raw));
-  console.log(`Wrote ${path} (${source.start}..${end}).`);
+  console.log(`Wrote ${path}.`);
 }
 
 main().catch((err: Error) => {
