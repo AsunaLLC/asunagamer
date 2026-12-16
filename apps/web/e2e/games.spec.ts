@@ -480,3 +480,91 @@ test("Catwalk is lost after five wrong walks and shows the real one", async ({ p
   await expect(frame.locator(".tile.truth")).toHaveCount(board.length);
   await expect(frame.locator(".try")).toHaveCount(5);
 });
+
+test.describe("Littermates", () => {
+  type Frame = ReturnType<Page["frameLocator"]>;
+  const card = (game: Frame, name: string) => game.getByRole("button", { name: new RegExp(`^${name}, `) });
+  async function pounce(game: Frame, a: string, b: string) {
+    await card(game, a).tap();
+    await card(game, b).tap();
+    await expect(card(game, b)).toHaveAttribute("aria-pressed", "true");
+    await game.getByRole("button", { name: "Pounce", exact: true }).tap();
+  }
+  const pairs = [
+    ["Human", "Chimpanzee"],
+    ["Spotted hyena", "House cat"],
+    ["Hippopotamus", "Humpback whale"],
+    ["Red panda", "Raccoon"],
+    ["Peregrine falcon", "Scarlet macaw"],
+    ["Greater flamingo", "Great crested grebe"],
+  ] as const;
+
+  test("a near miss, a resume and a refused repeat, then all six pairs and the review", async ({ page }) => {
+    const { frame: game, day } = await openGame(page, "Littermates");
+    await expect(game.getByRole("dialog", { name: "How to play Littermates" })).toBeVisible({ timeout: 10_000 });
+    await expect(game.getByRole("figure", { name: "Demo" })).toBeVisible();
+    await game.getByRole("button", { name: "Start" }).tap();
+
+    await pounce(game, "Gorilla", "Chimpanzee");
+    const log = game.getByRole("list", { name: "Your pounces this round" });
+    await expect(log).toContainText("Gorilla + Chimpanzee");
+    await expect(log).toContainText("one is a littermate");
+    await expect(game.getByRole("img", { name: "11 lives left" })).toBeVisible();
+
+    // Reloading mid-round keeps the pounce and the paws, and skips the intro.
+    await reloadAfterSave(page, day);
+    await expect(game.getByRole("dialog")).toHaveCount(0);
+    await expect(log).toContainText("Gorilla + Chimpanzee");
+    // The same pair again is refused and costs nothing.
+    await pounce(game, "Gorilla", "Chimpanzee");
+    await expect(game.getByText("You already pounced on that pair.")).toBeVisible();
+    await expect(game.getByRole("img", { name: "11 lives left" })).toBeVisible();
+    await card(game, "Gorilla").tap();
+    await card(game, "Human").tap();
+    await game.getByRole("button", { name: "Pounce", exact: true }).tap();
+    await expect(game.getByText("Found in 2 pounces!")).toBeVisible();
+    await expect(game.getByRole("img", { name: /Human and Chimpanzee are closest/ })).toBeVisible();
+    await game.getByRole("button", { name: "Next round" }).tap();
+
+    for (const [i, [a, b]] of pairs.slice(1).entries()) {
+      await pounce(game, a, b);
+      if (i < 4) await game.getByRole("button", { name: "Next round" }).tap();
+    }
+    await verifyResult(page, "6 pairs in 7 pounces");
+    const share = await sharedBody(page);
+    expect(share).toBe("🟧🟪\n🟪\n🟪\n🟪\n🟪\n🟪\n😺 🐾🐾🐾🐾🐾");
+    expect(share).not.toContain("Chimpanzee");
+    await page.getByRole("link", { name: "View board" }).tap();
+    await page.getByRole("dialog").getByLabel("Close").tap();
+    const rounds = game.getByRole("region", { name: "Your result" }).locator(".review-item");
+    await expect(rounds).toHaveCount(6);
+    await expect(rounds.first()).toContainText("Littermates: Human + Chimpanzee");
+    await expect(rounds.first()).toContainText("Missed: Gorilla + Chimpanzee");
+    await expect(rounds.nth(3)).toContainText("Musteloidea");
+    await expect(game.getByText("Open Tree of Life")).toBeVisible();
+  });
+
+  test("running out of paws knocks you off and the review shows every answer", async ({ page }) => {
+    const { frame: game } = await openGame(page, "Littermates");
+    await game.getByRole("button", { name: "Start" }).tap();
+    const misses = [
+      [["Gorilla", "Human"], ["Gorilla", "Orangutan"], ["Gorilla", "Chimpanzee"], ["Human", "Orangutan"]],
+      [["Spotted hyena", "Gray wolf"], ["Spotted hyena", "Horse"], ["Gray wolf", "Horse"], ["Gray wolf", "House cat"]],
+    ] as const;
+    for (const [i, round] of misses.entries()) {
+      for (const [a, b] of round) await pounce(game, a, b);
+      await pounce(game, pairs[i]![0], pairs[i]![1]);
+      await game.getByRole("button", { name: "Next round" }).tap();
+    }
+    await pounce(game, "Pig", "Hippopotamus");
+    await pounce(game, "Pig", "White rhinoceros");
+    await expect(game.getByText("Out of paws. It was Hippopotamus + Humpback whale.")).toBeVisible();
+    await expect(page.getByRole("dialog")).toContainText("2/6 pairs · out of paws", { timeout: 5000 });
+    await expect(page.getByRole("dialog")).toContainText("Knocked off");
+    await page.getByRole("dialog").getByLabel("Close").tap();
+    await game.getByRole("button", { name: "See results" }).tap();
+    const rounds = game.getByRole("region", { name: "Your result" }).locator(".review-item");
+    await expect(rounds.nth(5)).toContainText("Not reached");
+    await expect(rounds.nth(5)).toContainText("Littermates: Greater flamingo + Great crested grebe");
+  });
+});

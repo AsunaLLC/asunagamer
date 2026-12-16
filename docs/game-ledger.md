@@ -169,6 +169,7 @@ _None._
 | Common Thread | `common-thread` | word | Find the one hidden word that forms a compound word or phrase with every clue. |  |
 | Deep Scratch (Deep Cut) | `deep-scratch` | trivia | Name five answers to a category; the less-read their Wikipedia articles, the more each scores. |  |
 | Fat Cat | `fat-cat` | estimation | One numeric question; guess with higher / lower and closeness feedback until within 5%. |  |
+| Littermates (Closest Kin) | `littermates` | trivia | Six rounds of four species: pounce on the two closest living relatives. A miss says whether one of your two was right; 12 paws for all six rounds. | Trees verified against Open Tree of Life (games/littermates/SOURCES.md). Bot sims: random 2.5%, naive 0%, mechanic-skipper 15%, typical 66%, strong 100% Purrfect. |
 | Odd One Out | `odd-one-out` | connections | Six rounds of four items: three share a hidden connection, pick the misfit. |  |
 | One Under | `one-under` | physics | Tiny mini-golf hole with rails and yarn-ball bumpers; sink the putt in as few strokes as possible. | Agent review (purrhaps-game-generation skill): a "point roughly at the cup" bot clears it about 65% of the time, which fails the depth bar. Not a user verdict. |
 | Pecking Order | `pecking-order` | ordering | Sort six items by a measure over several submissions, with right / one-off / far feedback per item. | Being reworked from tap-to-swap to drag to reorder (standing rule 1). |
@@ -189,7 +190,6 @@ _None._
 | Cat Scan (Split) | `cat-scan` | deduction | Corner one hidden film out of sixteen with as few yes-or-no scans as possible. |  |
 | Catwalk | `catwalk` | deduction | Retrace the cat's hidden walk across a 6x6 garden: draw a walk of the stated length, see which tiles it really stepped on, and find it within five tries. | First game made end to end with the purrhaps-game-generation skill. Bot simulation (60 routes): random 0%, ignores dark tiles 25%, uses only the latest try 73%, uses every clue 100% (median 3 of 5 tries). Deduction is getting crowded (Tip the Scale, Rule Breaker, Cat Scan); Catwalk is the only spatial one. |
 | Infobox Peek (Curiosity) | `infobox-peek` | reveal | A famous person's Wikipedia fact file with the facts hidden; peek at as few rows as possible, then name them. | Id not final: this build and Wiki Pulse both currently use the id `curiosity`. |
-| Littermates (Closest Kin) | `littermates` | trivia | Six rounds of four species: pick the two that are each other's closest living relatives. |  |
 | Purrtent Pending (Patent Sketch) | `purrtent-pending` | matching | Match five drawings from expired US patents to the everyday inventions they became, with decoys. |  |
 | Tabby of Contents (Contents) | `tabby-of-contents` | matching | Match six real Wikipedia tables of contents to their article titles. |  |
 
@@ -202,7 +202,7 @@ _None._
 | physics | One Under (testing), Ricochet (testing), Runout (cut) |
 | deduction | Cat Scan (building), Catwalk (building), Rule Breaker (testing), Tip the Scale (testing) |
 | word | Common Thread (testing), Pounce (cut) |
-| trivia | Deep Scratch (testing), Littermates (building) |
+| trivia | Deep Scratch (testing), Littermates (testing) |
 | connections | Odd One Out (testing), Six Degrees (testing) |
 | matching | Purrtent Pending (building), Tabby of Contents (building), Wiki Pulse (testing) |
 | reveal | Cold Open (rejected), Infobox Peek (building), Scratch Off (testing) |
