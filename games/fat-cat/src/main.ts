@@ -4,7 +4,7 @@ import { connectToHost, type GameClient } from "@purrhaps/sdk/game";
 import { pickLine } from "@purrhaps/theme";
 import "@purrhaps/theme/tokens.css";
 import { INTRO } from "./demo";
-import { bounds, formatNumber, isValidPuzzle, parseGuess, type Puzzle, restoreState, shareBody, type State, statusOf } from "./logic";
+import { bounds, closestIndex, formatNumber, isValidPuzzle, offBy, parseGuess, type Puzzle, restoreState, shareBody, type State, statusOf } from "./logic";
 import "./style.css";
 import { guessRow, questionCard } from "./view";
 
@@ -35,9 +35,11 @@ function start(puzzle: Puzzle, puzzleNumber: number, maxTries: number, state: St
   const lives = createLives(maxTries);
   const list = el("ol", "guesses");
   list.setAttribute("aria-label", "Your guesses");
-  const reveal = el("div", "reveal");
+  // Sits above the guesses so the answer is on screen without scrolling once the game is over.
+  const reveal = el("section", "reveal");
+  reveal.setAttribute("aria-label", "The answer");
 
-  app.replaceChildren(top, form, message, range, lives.node, list, reveal);
+  app.replaceChildren(top, form, message, range, reveal, lives.node, list);
 
   input.addEventListener("keydown", (e) => {
     if (e.key === "Enter") submit();
@@ -72,9 +74,15 @@ function start(puzzle: Puzzle, puzzleNumber: number, maxTries: number, state: St
     button.disabled = over;
     form.hidden = over;
     lives.update(maxTries - state.guesses.length);
-    list.replaceChildren(...state.guesses.map((g) => guessRow(g, answer, unit)).reverse());
+    // While playing the newest guess sits by the input; the review reads in order, try 1 first.
+    list.replaceChildren(
+      ...(over
+        ? state.guesses.map((g, i) => guessRow(g, answer, unit, i + 1))
+        : state.guesses.map((g) => guessRow(g, answer, unit)).reverse()),
+    );
 
     const { above, below } = bounds(state, answer);
+    range.hidden = over;
     range.textContent =
       over || (above === null && below === null)
         ? ""
@@ -88,8 +96,20 @@ function start(puzzle: Puzzle, puzzleNumber: number, maxTries: number, state: St
     else if (status === "lost") message.textContent = pickLine("lost", puzzleNumber);
     else message.textContent = state.guesses.length ? "" : "Within 5% wins.";
 
+    reveal.hidden = !over;
     if (over) {
-      reveal.replaceChildren(el("p", "answer", withUnit(answer)), el("p", "source", `Source: ${puzzle.source}`));
+      const best = closestIndex(state, answer);
+      const guess = state.guesses[best]!;
+      const verdict =
+        status === "won"
+          ? `Pounced on try ${best + 1}: ${withUnit(guess)}, ${offBy(guess, answer).toLowerCase()}.`
+          : `Closest: try ${best + 1}, ${withUnit(guess)}, ${offBy(guess, answer).toLowerCase()}.`;
+      reveal.replaceChildren(
+        el("p", "answer-label", "The answer"),
+        el("p", "answer", withUnit(answer)),
+        el("p", "verdict", verdict),
+        el("p", "source", `Source: ${puzzle.source}`),
+      );
     }
   }
 

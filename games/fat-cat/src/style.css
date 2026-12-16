@@ -115,6 +115,14 @@
   color: var(--pp-miss-text);
 }
 
+.guess-try {
+  width: 22px;
+  flex: none;
+  font-size: 13px;
+  font-weight: 900;
+  opacity: 0.75;
+}
+
 .guess-value {
   font-weight: 900;
   font-size: 17px;
@@ -142,13 +150,36 @@
 }
 
 .reveal {
+  width: 100%;
+  padding: 10px 14px 12px;
+  border: var(--pp-outline);
+  border-radius: var(--pp-radius);
+  box-shadow: var(--pp-shadow-sm);
+  background: var(--pp-paper);
   text-align: center;
+}
+
+.answer-label {
+  margin: 0;
+  font-size: 12px;
+  font-weight: 900;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--pp-muted);
 }
 
 .answer {
   margin: 0;
   font-size: 28px;
   font-weight: 900;
+  font-variant-numeric: tabular-nums;
+}
+
+.verdict {
+  margin: 2px 0 0;
+  font-size: 14px;
+  font-weight: 800;
+  text-wrap: balance;
 }
 
 .source {

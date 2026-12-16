@@ -87,6 +87,32 @@ export function formatNumber(n: number): string {
   return n.toLocaleString("en-US", { maximumFractionDigits: n < 10 ? 2 : n < 1000 ? 1 : 0 });
 }
 
+/** Rounds up, so a guess never looks closer than its colour band says (5.04% shows as 5.1%, not 5.0%). */
+function roundUp(n: number, decimals: number): number {
+  const f = 10 ** decimals;
+  return Math.ceil(Number((n * f).toFixed(6))) / f;
+}
+
+/** How far a guess was from the answer, for the review once the game is over: "3.2% low", "2.6× high". */
+export function offBy(guess: number, answer: number): string {
+  if (guess === answer) return "Spot on";
+  if (guess >= answer * 2) return `${Math.round((guess / answer) * 10) / 10}× high`;
+  const pct = (Math.abs(guess - answer) * 100) / answer;
+  const shown = pct < 10 ? roundUp(pct, 1).toFixed(1) : String(roundUp(pct, 0));
+  return `${shown}% ${guess < answer ? "low" : "high"}`;
+}
+
+/** Index of the guess closest to the answer (relative error), earliest on ties, or -1 with no guesses. */
+export function closestIndex(state: State, answer: number): number {
+  let best = -1;
+  let bestOff = Infinity;
+  state.guesses.forEach((g, i) => {
+    const off = Math.abs(g - answer) / answer;
+    if (off < bestOff) [best, bestOff] = [i, off];
+  });
+  return best;
+}
+
 const ARROWS: Record<Direction, string> = { higher: "⬆️", lower: "⬇️", exact: "🎯" };
 
 export function shareBody(state: State, puzzle: Puzzle): string {

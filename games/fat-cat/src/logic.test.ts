@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { bounds, formatNumber, isValidPuzzle, judge, parseGuess, restoreState, shareBody, statusOf } from "./logic";
+import { bounds, closestIndex, formatNumber, isValidPuzzle, judge, offBy, parseGuess, restoreState, shareBody, statusOf } from "./logic";
 
 const puzzle = { question: "How far is the Moon?", answer: 384_400, unit: "km", source: "NASA" };
 
@@ -47,6 +47,27 @@ describe("judging", () => {
   });
   it("tracks the narrowing range", () => {
     expect(bounds({ guesses: [100_000, 1_000_000, 200_000, 500_000] }, 384_400)).toEqual({ above: 200_000, below: 500_000 });
+  });
+});
+
+describe("review", () => {
+  it("says exactly how far off each guess was", () => {
+    expect(offBy(384_400, 384_400)).toBe("Spot on");
+    expect(offBy(390_000, 384_400)).toBe("1.5% high");
+    expect(offBy(350_000, 384_400)).toBe("9.0% low");
+    expect(offBy(200_000, 384_400)).toBe("48% low");
+    expect(offBy(1_000_000, 384_400)).toBe("2.6× high");
+  });
+  it("never rounds a guess into a closer colour band", () => {
+    expect(judge(105.04, 100).mark).toBe("near");
+    expect(offBy(105.04, 100)).toBe("5.1% high");
+    expect(offBy(105, 100)).toBe("5.0% high");
+    expect(offBy(125.2, 100)).toBe("26% high");
+  });
+  it("finds the closest guess by relative error, earliest on ties", () => {
+    expect(closestIndex({ guesses: [] }, 100)).toBe(-1);
+    expect(closestIndex({ guesses: [200, 80, 120, 90] }, 100)).toBe(3);
+    expect(closestIndex({ guesses: [110, 90] }, 100)).toBe(0);
   });
 });
 
