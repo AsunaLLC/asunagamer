@@ -6,6 +6,7 @@
  *   pnpm feedback                      text summary of every game
  *   pnpm feedback --markdown           Markdown table + notes (for the game ledger)
  *   pnpm feedback --json               GameFeedbackSummary[] as JSON
+ *   pnpm feedback --ledger             { "<game-id>": "<one line>" } for game-ledger.json `feedback`
  *   pnpm feedback --game pounce        one game only
  *   pnpm feedback --state open         only open issues (default: all)
  *   pnpm feedback --repo owner/name    another repository
@@ -41,6 +42,7 @@ const { values: args } = parseArgs({
     input: { type: "string" },
     json: { type: "boolean", default: false },
     markdown: { type: "boolean", default: false },
+    ledger: { type: "boolean", default: false },
   },
 });
 
@@ -152,6 +154,20 @@ function formatMarkdown(summaries: GameFeedbackSummary[]): string {
   return lines.join("\n");
 }
 
+/** One line for a ledger entry's `feedback`: counts, averages and every note, with issue refs. */
+function ledgerLine(s: GameFeedbackSummary): string {
+  const parts = [
+    `fun ${orDash(s.funAverage, "/5")}`,
+    `play again ${orDash(s.playAgainPct, "%")}`,
+    `rules clear ${orDash(s.rulesClearPct, "%")}`,
+    `difficulty ${DIFFICULTIES.map((d) => `${s.difficulty[d]} ${DIFFICULTY_LABELS[d].toLowerCase()}`).join(" / ")}`,
+    `verdicts ${VERDICTS.map((v) => `${VERDICT_LABELS[v]} ${s.verdicts[v]}`).join(" / ")}`,
+  ];
+  const versions = s.versions.length ? ` on v${s.versions.join(", v")}` : "";
+  const notes = s.notes.map((n) => `"${oneLine(n.text)}" (@${n.author}, #${n.issue})`).join("; ");
+  return `Playtest: ${plural(s.responses, "rating")}${versions}: ${parts.join(", ")}.${notes ? ` Notes: ${notes}.` : ""}`;
+}
+
 const { issues, skipped } = toFeedbackIssues(loadRawIssues());
 const scoped = args.game ? issues.filter((i) => i.report.gameId === args.game) : issues;
 const summaries = summarizeFeedback(scoped);
@@ -159,6 +175,7 @@ const summaries = summarizeFeedback(scoped);
 if (skipped.length) console.error(`feedback: skipped issues without a valid game id: ${skipped.map((n) => `#${n}`).join(", ")}`);
 
 if (args.json) console.log(JSON.stringify(summaries, null, 2));
+else if (args.ledger) console.log(JSON.stringify(Object.fromEntries(summaries.map((s) => [s.gameId, ledgerLine(s)])), null, 2));
 else if (summaries.length === 0) console.log(`No playtest feedback${args.game ? ` for ${args.game}` : ""} on ${args.repo} yet.`);
 else if (args.markdown) console.log(formatMarkdown(summaries));
 else console.log(formatText(summaries, scoped.length));

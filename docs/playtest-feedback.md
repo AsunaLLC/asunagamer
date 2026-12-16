@@ -37,6 +37,7 @@ Nothing from the puzzle payload or the player's board is sent.
 pnpm feedback                 # text summary per game
 pnpm feedback --markdown      # table + tester notes, for the game ledger
 pnpm feedback --json          # machine-readable GameFeedbackSummary[]
+pnpm feedback --ledger        # { "<game-id>": "<one line>" } for game-ledger.json `feedback`
 pnpm feedback --game pounce   # one game
 ```
 
@@ -46,7 +47,8 @@ Needs the GitHub CLI (`gh auth login`). `--input <file>` reads saved
 Per game it reports: responses (one per tester, their latest), versions rated,
 average fun, play-again %, rules-clear %, difficulty tally (easy / right / hard),
 Keep / Fix / Cut tally with the leaning verdict (`Split` on a tie), issue numbers
-and every note.
+and every note. The tester verdicts are input, not the decision: see "Feedback loop"
+in [game-ledger.md](game-ledger.md) for how a summary becomes a ledger change.
 
 ## Changing the form
 

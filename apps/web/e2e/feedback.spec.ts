@@ -1,21 +1,26 @@
 import { expect, test } from "@playwright/test";
+import { catalog, FROZEN_NOW } from "./queue";
 
 const EMOJI = /\p{Extended_Pictographic}/u;
-const PUZZLE = 4;
+
+test.beforeEach(async ({ page }) => {
+  await page.clock.setFixedTime(FROZEN_NOW);
+});
 
 test("playtest feedback: rate on a 320×560 phone, keep it on the device, send a prefilled GitHub issue", async ({
   page,
   context,
   request,
 }) => {
-  const manifest = await (await request.get(`/cdn/daily/${PUZZLE}/manifest.json`)).json();
+  const n = (await catalog(request)).entries[0]!.puzzleNumber;
+  const manifest = await (await request.get(`/cdn/daily/${n}/manifest.json`)).json();
   await context.route("https://github.com/**", (route) =>
     route.fulfill({ status: 200, contentType: "text/html", body: "<title>GitHub stub</title>" }),
   );
   await page.setViewportSize({ width: 320, height: 560 });
 
   // Unfinished puzzles have no panel, even in the Statistics dialog.
-  await page.goto(`/play/?n=${PUZZLE}`);
+  await page.goto(`/play/?n=${n}`);
   await page.getByRole("button", { name: "Statistics" }).click();
   await expect(page.getByRole("dialog").getByRole("heading", { name: "Statistics" })).toBeVisible();
   await expect(page.getByRole("region", { name: "Playtest feedback" })).toHaveCount(0);
@@ -39,7 +44,7 @@ test("playtest feedback: rate on a 320×560 phone, keep it on the device, send a
           },
         }),
       ),
-    [PUZZLE, manifest.game.id] as const,
+    [n, manifest.game.id] as const,
   );
   await page.reload();
 
@@ -80,7 +85,7 @@ test("playtest feedback: rate on a 320×560 phone, keep it on the device, send a
   expect(`${href.origin}${href.pathname}`).toBe("https://github.com/AsunaLLC/asunagamer/issues/new");
   expect(Object.fromEntries(href.searchParams)).toMatchObject({
     template: "game-feedback.yml",
-    title: `[feedback] ${manifest.game.id} #${PUZZLE}: Fix, fun 4/5`,
+    title: `[feedback] ${manifest.game.id} #${n}: Fix, fun 4/5`,
     verdict: "Fix",
     fun: "4/5",
     again: "Yes",
@@ -90,7 +95,7 @@ test("playtest feedback: rate on a 320×560 phone, keep it on the device, send a
     game: manifest.game.id,
     game_title: manifest.title,
     version: manifest.game.version,
-    puzzle: String(PUZZLE),
+    puzzle: String(n),
     outcome: "Won",
     result: "Within 4% · Great",
     score: "85",
@@ -103,6 +108,7 @@ test("playtest feedback: rate on a 320×560 phone, keep it on the device, send a
   await expect(panel.getByRole("status")).toContainText("Opened on GitHub");
   await expect(panel.getByRole("link", { name: "Send again on GitHub" })).toBeVisible();
 
+  await page.clock.setFixedTime(new Date(FROZEN_NOW.getTime() + 60_000));
   await answer("Verdict", "Keep");
   await expect(panel.getByRole("status")).toContainText("Changed since you opened it on GitHub");
   expect(await panel.innerText()).not.toMatch(EMOJI);
