@@ -1,6 +1,7 @@
 "use client";
 
-import { computeStats, type DailyManifest, type PuzzleResult, type PuzzleStatus } from "@dg/core";
+import { computeStats, type DailyManifest, type PuzzleResult, type PuzzleStatus } from "@purrhaps/core";
+import { type Mood, PAW, pickLine } from "@purrhaps/theme";
 import Link from "next/link";
 import { useEffect, useState } from "react";
 import { fetchManifest, PuzzleNotFoundError } from "@/lib/cdn";
@@ -10,6 +11,7 @@ import { formatPuzzleDate } from "@/lib/format";
 import { shareResult } from "@/lib/share";
 import { getResultStore } from "@/lib/storage";
 import { Countdown } from "./Countdown";
+import { Mascot } from "./Mascot";
 import { SimulationBanner } from "./SimulationBanner";
 
 type Today =
@@ -20,6 +22,12 @@ type Today =
 
 function score(result: PuzzleResult): string {
   return `${result.outcome === "won" ? result.tries : "X"}/${result.maxTries}`;
+}
+
+function moodFor(today: Today): Mood {
+  if (today.status === "not-ready" || today.status === "error") return "napping";
+  if (today.status === "ready" && today.result) return today.result.outcome;
+  return "smug";
 }
 
 export function Landing() {
@@ -73,6 +81,7 @@ export function Landing() {
 
       <main className="landing" data-puzzle-number={puzzleNumber ?? undefined}>
         <section className="today" aria-labelledby="today-title">
+          <Mascot mood={moodFor(today)} className="mascot-hero" />
           <p className="eyebrow">Today&apos;s daily game{puzzleNumber !== null && ` · #${puzzleNumber}`}</p>
 
           {today.status === "loading" && (
@@ -86,8 +95,8 @@ export function Landing() {
               <h2 id="today-title" className="today-title">
                 Not ready yet
               </h2>
-              <p className="today-sub">Today&apos;s game is still being made. Check back soon.</p>
-              {streak > 0 && <p className="today-meta">🔥 {streak}-day streak</p>}
+              <p className="today-sub">The cat is still making today&apos;s game. Check back soon.</p>
+              {streak > 0 && <p className="today-meta">{PAW} {streak}-day streak</p>}
             </>
           )}
 
@@ -96,7 +105,7 @@ export function Landing() {
               <h2 id="today-title" className="today-title">
                 Back soon
               </h2>
-              <p className="today-sub">{today.message}</p>
+              <p className="today-sub">The cat sat on the keyboard. {today.message}</p>
             </>
           )}
 
@@ -106,8 +115,7 @@ export function Landing() {
                 {today.manifest.title}
               </h2>
               <p className="today-sub">
-                {today.result.outcome === "won" ? "You found it in " : "Not this time · "}
-                <b>{score(today.result)}</b>
+                {pickLine(today.result.outcome, today.result.puzzleNumber)} <b>{score(today.result)}</b>
               </p>
               {today.result.shareBody && (
                 <pre className="share-grid" aria-label="Your result">
@@ -127,7 +135,7 @@ export function Landing() {
                 </Link>
               </div>
               <p className="today-meta">
-                {streak > 0 && <>🔥 {streak}-day streak · </>}
+                {streak > 0 && <>{PAW} {streak}-day streak · </>}
                 <Countdown />
               </p>
             </>
@@ -144,7 +152,7 @@ export function Landing() {
                   {today.progress === "in-progress" ? "Continue" : "Play"}
                 </Link>
               </div>
-              {streak > 0 && <p className="today-meta">🔥 {streak}-day streak</p>}
+              {streak > 0 && <p className="today-meta">{PAW} {streak}-day streak</p>}
             </>
           )}
         </section>

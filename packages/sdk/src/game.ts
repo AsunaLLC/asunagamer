@@ -29,7 +29,7 @@ export function connectToHost<P = unknown, S = unknown>(
 ): Promise<Connection<P, S>> {
   const parent = win.parent;
   if (!parent || parent === win) {
-    return Promise.reject(new Error("Daily Guesser games must run inside the host page."));
+    return Promise.reject(new Error("Purrhaps games must run inside the host page."));
   }
 
   // Games run in an opaque-origin sandbox and cannot know the host origin,

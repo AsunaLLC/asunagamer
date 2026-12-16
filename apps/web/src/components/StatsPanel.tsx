@@ -1,4 +1,4 @@
-import type { Stats } from "@dg/core";
+import type { Stats } from "@purrhaps/core";
 
 export function StatsPanel({ stats, maxTries, highlight }: { stats: Stats; maxTries: number; highlight?: number }) {
   const best = Math.max(1, ...Object.values(stats.distribution));

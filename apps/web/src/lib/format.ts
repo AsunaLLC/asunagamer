@@ -1,4 +1,4 @@
-import { dateForPuzzleNumber, puzzleStartsAt } from "@dg/core";
+import { dateForPuzzleNumber, puzzleStartsAt } from "@purrhaps/core";
 
 /** "Wed, Dec 16": the (Pacific) calendar date a puzzle belongs to. */
 export function formatPuzzleDate(puzzleNumber: number): string {

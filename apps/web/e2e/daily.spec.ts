@@ -13,10 +13,10 @@ async function todaysAnswer(page: Page, request: import("@playwright/test").APIR
 
 test("landing → play → solve → landing shows the result", async ({ page, request }) => {
   await page.goto("/");
-  const today = page.getByRole("region", { name: "Word Hunt" });
+  const today = page.getByRole("region", { name: "Pounce" });
   await expect(today).toBeVisible();
   await expect(page.getByText(/Today's daily game · #\d+/)).toBeVisible();
-  await expect(today).toContainText("Find the hidden five-letter word in six tries.");
+  await expect(today).toContainText("Pounce on the hidden five-letter word. Six lives.");
 
   const { answer } = await todaysAnswer(page, request);
   const miss = answer === "slate" ? "crane" : "slate";
@@ -27,26 +27,26 @@ test("landing → play → solve → landing shows the result", async ({ page, r
   await typeWord(game, miss);
 
   // Half-way through: the landing page offers to continue.
-  await page.getByRole("link", { name: "Daily Guesser" }).click();
-  await expect(page.getByRole("region", { name: "Word Hunt" }).getByRole("link", { name: "Continue" })).toBeVisible();
+  await page.getByRole("link", { name: "Purrhaps" }).click();
+  await expect(page.getByRole("region", { name: "Pounce" }).getByRole("link", { name: "Continue" })).toBeVisible();
   await page.getByRole("link", { name: "Continue" }).click();
 
   await typeWord(page.frameLocator('iframe[title="Daily puzzle"]'), answer);
-  const results = page.getByRole("dialog", { name: /solved/i });
-  await expect(results).toContainText("2/6");
+  const results = page.getByRole("dialog").filter({ hasText: /#\d+ · 2\/6/ });
+  await expect(results).toBeVisible();
   await expect(results.getByTestId("stat-played")).toHaveText("1");
 
   await page.goto("/");
-  const solved = page.getByRole("region", { name: "Word Hunt" });
-  await expect(solved).toContainText("You found it in 2/6");
+  const solved = page.getByRole("region", { name: "Pounce" });
+  await expect(solved).toContainText(/\. 2\/6/);
   await expect(solved.getByRole("button", { name: "Share" })).toBeVisible();
-  await expect(solved).toContainText("Next puzzle in");
+  await expect(solved).toContainText("Next pounce in");
 
   // The result survives a reload, and View board reopens the finished game.
   await page.reload();
-  await expect(page.getByRole("region", { name: "Word Hunt" })).toContainText("You found it in 2/6");
+  await expect(page.getByRole("region", { name: "Pounce" })).toContainText(/\. 2\/6/);
   await page.getByRole("link", { name: "View board" }).click();
-  await expect(page.getByRole("dialog", { name: /solved/i })).toBeVisible();
+  await expect(page.getByRole("dialog").filter({ hasText: "2/6" })).toBeVisible();
   await expect(page.frameLocator('iframe[title="Daily puzzle"]').locator(".tile.hit")).toHaveCount(
     5 + [...miss].filter((c, i) => answer[i] === c).length,
   );
@@ -67,7 +67,7 @@ test("a day without its own game shows 'not ready' (via the Next day simulator)"
   await page.getByRole("button", { name: "Next day →" }).click();
   await expect(main).toHaveAttribute("data-puzzle-number", String(n + 1));
   await expect(page.getByRole("status").filter({ hasText: "simulating 1 day ahead" })).toBeVisible();
-  // Word Hunt is never offered again: the next day has no game yet.
+  // Pounce is never offered again: the next day has no game yet.
   await expect(page.getByRole("heading", { name: "Not ready yet" })).toBeVisible();
   await expect(page.getByRole("link", { name: "Play", exact: true })).toHaveCount(0);
 
@@ -78,7 +78,7 @@ test("a day without its own game shows 'not ready' (via the Next day simulator)"
   await page.getByRole("button", { name: "Back to real today" }).click();
   await expect(page).toHaveURL(/\/$/);
   await expect(page.locator("main[data-puzzle-number]")).toHaveAttribute("data-puzzle-number", String(n));
-  await expect(page.getByRole("heading", { name: "Word Hunt" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Pounce" })).toBeVisible();
 });
 
 test("game runs in an opaque-origin sandbox", async ({ page }) => {

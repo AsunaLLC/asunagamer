@@ -1,6 +1,7 @@
-# asunagamer: Daily Guesser
+# asunagamer: Purrhaps
 
-One shared guessing game a day, for everyone. Every player in the world gets the
+One shared guessing game a day, for everyone, hosted by a smug cat who is
+usually wrong. Every player in the world gets the
 same puzzle, with a limited number of tries, in the spirit of daily word, map and
 number games. The puzzle day is Seattle's: a new puzzle unlocks for everyone at
 midnight Pacific time.
@@ -8,8 +9,8 @@ midnight Pacific time.
 It is built as a **platform**: the site is a host shell, and each day's game
 is a separate sandboxed bundle that talks to the host through a small SDK.
 **Every day is a brand-new game** (eventually AI-generated): a game is played on
-exactly one day and never comes back. Day #1 is **Word Hunt**, a five-letter
-word guesser with a single answer. Days without a game show "not ready yet".
+exactly one day and never comes back. Day #1 is **Pounce**, a five-letter
+word guesser with a single answer (game id `word-hunt`). Days without a game show "not ready yet".
 
 ## Quick start
 
@@ -47,7 +48,7 @@ with `apps/web/src/lib/day.ts`, `SimulationBanner` and the button in `Landing.ts
 ```sh
 pnpm check      # typecheck + unit tests + full build
 pnpm e2e        # Playwright against the built site (run `pnpm build` first;
-                # first time: pnpm --filter @dg/web exec playwright install chromium)
+                # first time: pnpm --filter @purrhaps/web exec playwright install chromium)
 ```
 
 ## How it fits together
@@ -58,7 +59,8 @@ apps/web            Next.js host shell (static export). `/` landing page, `/play
                     owns stats/streaks/share.
 packages/core       Puzzle numbering, manifest contract, results & stats (no DOM, no React).
 packages/sdk        Host↔game postMessage protocol: game side + host side.
-games/word-hunt     Word Hunt bundle (Vite → one self-contained index.html).
+packages/theme      Purrhaps brand kit: design tokens, mascot, voice (host + games).
+games/word-hunt     Pounce bundle (Vite → one self-contained index.html).
 content/daily/      One file per puzzle day: which game, and its puzzle payload.
 scripts/            assemble-cdn.ts (publishes games + daily manifests),
                     serve-static.mjs (local GitHub Pages-like server).

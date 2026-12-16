@@ -1,4 +1,4 @@
-import { puzzleNumberAt } from "@dg/core";
+import { puzzleNumberAt } from "@purrhaps/core";
 
 /**
  * TEMPORARY testing aid: the landing page's "Next day" button shifts the

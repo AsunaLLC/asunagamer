@@ -1,4 +1,6 @@
-import { connectToHost, type GameClient } from "@dg/sdk/game";
+import { connectToHost, type GameClient } from "@purrhaps/sdk/game";
+import { PAW_SVG, pickLine } from "@purrhaps/theme";
+import "@purrhaps/theme/tokens.css";
 import {
   isAllowedGuess,
   isValidPuzzle,
@@ -24,7 +26,7 @@ function el<K extends keyof HTMLElementTagNameMap>(tag: K, className = "", text 
   return node;
 }
 
-function start(puzzle: Puzzle, maxTries: number, saved: unknown, client: GameClient<State>) {
+function start(puzzle: Puzzle, puzzleNumber: number, maxTries: number, saved: unknown, client: GameClient<State>) {
   const answer = puzzle.answer;
   const state = restoreState(saved, maxTries);
   let current = "";
@@ -33,7 +35,16 @@ function start(puzzle: Puzzle, maxTries: number, saved: unknown, client: GameCli
   const message = el("p", "message");
   const board = el("div", "board");
   const keyboard = el("div", "keyboard");
-  app.replaceChildren(message, board, keyboard);
+  const lives = el("div", "lives");
+  lives.setAttribute("role", "img");
+  app.replaceChildren(message, board, lives, keyboard);
+
+  // One paw per life; a guess spends one. PAW_SVG is a static constant.
+  const paws = Array.from({ length: maxTries }, () => {
+    const paw = lives.appendChild(el("span", "paw"));
+    paw.innerHTML = PAW_SVG;
+    return paw;
+  });
 
   const rows = Array.from({ length: maxTries }, () => {
     const row = el("div", "row");
@@ -69,12 +80,15 @@ function start(puzzle: Puzzle, maxTries: number, saved: unknown, client: GameCli
       });
     });
     revealedRows = state.guesses.length;
+    const left = maxTries - state.guesses.length;
+    paws.forEach((paw, i) => paw.classList.toggle("spent", i >= left));
+    lives.setAttribute("aria-label", `${left} ${left === 1 ? "life" : "lives"} left`);
     for (const [letter, mark] of letterMarks(state, answer)) {
       keys.get(letter)?.classList.add(mark);
     }
     const status = statusOf(state, answer, maxTries);
-    if (status === "won") message.textContent = "Found it!";
-    else if (status === "lost") message.textContent = `The word was ${answer.toUpperCase()}.`;
+    if (status === "won") message.textContent = pickLine("won", puzzleNumber);
+    else if (status === "lost") message.textContent = `${pickLine("lost", puzzleNumber)} It was ${answer.toUpperCase()}.`;
   }
 
   function flash(text: string) {
@@ -91,8 +105,8 @@ function start(puzzle: Puzzle, maxTries: number, saved: unknown, client: GameCli
   function press(key: string) {
     if (statusOf(state, answer, maxTries) !== "playing") return;
     if (key === "Enter") {
-      if (current.length < WORD_LENGTH) return flash("Not enough letters");
-      if (!isAllowedGuess(current, answer)) return flash("Not in word list");
+      if (current.length < WORD_LENGTH) return flash("Not enough letters. Hiss.");
+      if (!isAllowedGuess(current, answer)) return flash("Not a word, purrhaps?");
       state.guesses.push(current);
       current = "";
       client.saveState(state);
@@ -132,10 +146,10 @@ function start(puzzle: Puzzle, maxTries: number, saved: unknown, client: GameCli
 connectToHost<unknown, State>()
   .then(({ init, client }) => {
     if (!isValidPuzzle(init.puzzle)) {
-      client.reportError("Word Hunt received an invalid puzzle.");
+      client.reportError("Pounce received an invalid puzzle.");
       return;
     }
-    start(init.puzzle, init.maxTries, init.savedState, client);
+    start(init.puzzle, init.puzzleNumber, init.maxTries, init.savedState, client);
   })
   .catch((err: Error) => {
     app.replaceChildren(el("p", "message", err.message));

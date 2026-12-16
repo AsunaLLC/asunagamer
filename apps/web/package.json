@@ -1,5 +1,5 @@
 {
-  "name": "@dg/web",
+  "name": "@purrhaps/web",
   "version": "0.1.0",
   "private": true,
   "type": "module",
@@ -11,8 +11,9 @@
     "e2e": "playwright test"
   },
   "dependencies": {
-    "@dg/core": "workspace:*",
-    "@dg/sdk": "workspace:*",
+    "@purrhaps/core": "workspace:*",
+    "@purrhaps/sdk": "workspace:*",
+    "@purrhaps/theme": "workspace:*",
     "next": "^16.5.2",
     "react": "^19.3.1",
     "react-dom": "^19.3.1"

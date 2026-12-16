@@ -1,13 +1,13 @@
 {
-  "name": "@dg/game-word-hunt",
-  "version": "0.2.0",
+  "name": "@purrhaps/game-pounce",
+  "version": "0.3.0",
   "private": true,
   "type": "module",
-  "dailyGuesser": {
+  "purrhaps": {
     "id": "word-hunt",
-    "title": "Word Hunt",
-    "tagline": "Find the hidden five-letter word in six tries.",
-    "rules": "Find the hidden five-letter word in six tries. After each guess, blue tiles are in the right spot, yellow tiles are in the word but in a different spot, and grey tiles are not in the word.",
+    "title": "Pounce",
+    "tagline": "Pounce on the hidden five-letter word. Six lives.",
+    "rules": "Pounce on the hidden five-letter word. You have six lives, and every guess costs one. After each guess, purple tiles are in the right spot, orange tiles are in the word but in a different spot, and grey tiles are not in the word.",
     "maxTries": 6
   },
   "scripts": {
@@ -16,7 +16,8 @@
     "test": "vitest run"
   },
   "dependencies": {
-    "@dg/sdk": "workspace:*"
+    "@purrhaps/sdk": "workspace:*",
+    "@purrhaps/theme": "workspace:*"
   },
   "devDependencies": {
     "typescript": "^5.9.3",

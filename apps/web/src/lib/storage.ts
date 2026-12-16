@@ -1,4 +1,4 @@
-import { type KeyValueStore, MemoryStore, ResultStore } from "@dg/core";
+import { type KeyValueStore, MemoryStore, ResultStore } from "@purrhaps/core";
 
 /** localStorage when usable (it throws in some private modes), memory otherwise. */
 function browserStore(): KeyValueStore {

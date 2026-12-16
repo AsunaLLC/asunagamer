@@ -12,7 +12,7 @@ A game is a folder under `games/` that builds to **one self-contained
 ## Contract
 
 ```ts
-import { connectToHost } from "@dg/sdk/game";
+import { connectToHost } from "@purrhaps/sdk/game";
 
 const { init, client } = await connectToHost<MyPuzzle, MyState>();
 // init.puzzle       – the manifest's `puzzle` payload (validate it!)
@@ -37,12 +37,33 @@ before it was recorded.
 The host owns everything around the game: the header, rules dialog, stats,
 streaks, share text and the countdown. The game draws only its own screen and
 should fill the frame (`height: 100%`) at sizes from about 320×560 up, and
-match the site's light paper theme (see the colour variables in
-`games/word-hunt/src/style.css`).
+follow the Purrhaps style below.
+
+## Purrhaps style
+
+Every game is cat-themed. Depend on `@purrhaps/theme` and:
+
+- **Look.** `import "@purrhaps/theme/tokens.css"` (Vite inlines it and the font
+  into your bundle) and build from its variables: `--pp-cream` background,
+  `--pp-ink` text and outlines, `--pp-outline` / `--pp-shadow` for the sticker
+  look, `--pp-font`. Don't introduce other palettes or fonts.
+- **Marks.** Right / close / wrong states use `--pp-hit` (purple),
+  `--pp-near` (tangerine) and `--pp-miss` (lilac), and the share grid uses
+  `SHARE_EMOJI` (🟪 🟧 ⬛) when that fits the game.
+- **Lives.** Show tries as paw lives (`PAW_SVG`), spent ones faded.
+- **Voice.** Frame the mechanics as a cat would: guesses are pounces, tries are
+  lives, a loss is "knocked it off the table". For the end-of-game message use
+  `pickLine("won" | "lost", puzzleNumber)`, never a random pick.
+- **Mascot.** `mascotSvg(mood)` is available if the game wants the cat on
+  screen. The host already shows it on the landing page and results dialog.
+- Puzzles don't have to be about cats. Never use existing cat characters from
+  other brands.
+
+`games/word-hunt` (Pounce) is the reference implementation.
 
 ## Registering it
 
-1. `package.json` needs a `dailyGuesser` block (`id`, `title`, `tagline`,
+1. `package.json` needs a `purrhaps` block (`id`, `title`, `tagline`,
    `rules`, `maxTries`) and a `build` script that writes `dist/index.html`.
    The `tagline` (one line, ≤ 140 chars) appears on the landing page; `rules`
    appear in the game page's help dialog.

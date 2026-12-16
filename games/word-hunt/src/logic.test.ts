@@ -45,7 +45,7 @@ describe("game status", () => {
   });
 
   it("builds a spoiler-free share grid", () => {
-    expect(shareBody({ guesses: ["slate", "crane"] }, "crane")).toBe("⬛⬛🟦⬛🟦\n🟦🟦🟦🟦🟦");
+    expect(shareBody({ guesses: ["slate", "crane"] }, "crane")).toBe("⬛⬛🟪⬛🟪\n🟪🟪🟪🟪🟪");
   });
 
   it("sanitizes restored state", () => {
