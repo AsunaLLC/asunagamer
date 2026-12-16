@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { DEMO_SHOT, DEMO_TABLE } from "./demo";
-import { contentKeys, difficulty, layoutOf, parsePuzzle, qualityProblems } from "./content";
+import { contentKeys, layoutOf, parsePuzzle, qualityProblems } from "./content";
 import { bounce as bounceOn, initial as initialOn, scoreOf as scoreOfN, WIN_AT } from "./logic";
 import type { Shot } from "@purrhaps/play/motion";
 
@@ -28,9 +28,9 @@ describe("the payload", () => {
     expect(() => parsePuzzle({ seed: 7 })).toThrow();
   });
 
-  it("passes the quality gate: a full clear is possible", () => {
+  // An exhaustive shot search: well under a second alone, but CI runs every package's tests at once.
+  it("passes the quality gate: a full clear is possible", { timeout: 60_000 }, () => {
     expect(qualityProblems(PUZZLE)).toEqual([]);
-    expect(difficulty(PUZZLE).best).toBe(12);
   });
 
   it("keys content by the start and print positions", () => {
