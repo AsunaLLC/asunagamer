@@ -20,5 +20,8 @@ The canonical instructions for AI assistants in this repository are in
   `assemble` gives it the next day. Never hand-number days or change `queued`.
   Days past the queue show "not ready yet". Bump a game's version when changing
   a live game.
+- Check `docs/game-ledger.md` before pitching or building a game: never remake
+  a cut or rejected game, apply its lessons, and add a ledger entry for every
+  new game (`pnpm ledger`).
 - Time- and storage-dependent UI runs in `useEffect`, never during render
   (prerendered pages, hydration).

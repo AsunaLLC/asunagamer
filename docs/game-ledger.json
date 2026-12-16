@@ -1,0 +1,309 @@
+{
+  "$comment": "Purrhaps game ledger: every game and pitched idea with its verdict and lessons. See docs/game-ledger.md for the rules. Edit this file, then run `pnpm ledger` to regenerate the Markdown view.",
+  "principles": [
+    {
+      "rule": "Ordering and ranking games use drag to reorder with live reflow, never tap-to-swap (keep an accessible move up/down or keyboard fallback).",
+      "quote": "for pecking order we need dragging not swapping (maybe we shouldhave some standardized rules for games)",
+      "date": "2026-12-16"
+    },
+    {
+      "rule": "No emoji anywhere in a game's UI, rules, tagline, intro, review or scoreLabel. Emoji are allowed only in the copied share text (shareBody). Use SVG or CSS marks instead.",
+      "quote": "NO EMOJIS EMOJIS ARE BANNED EXCEPT FOR IN THE SHARING THING",
+      "date": "2026-12-16"
+    },
+    {
+      "rule": "No direct clones of a well-known daily game's core mechanic, even renamed and re-themed. The core loop has to be our own.",
+      "quote": "pounce is just a wordle clone so can't do that.",
+      "date": "2026-12-16"
+    },
+    {
+      "rule": "Physics games need a high-quality simulation, an intuitive and well-balanced power curve, and the controls the real sport relies on (for example spin in pool).",
+      "quote": "the game physics were too low quality and power was not intuitively balanced and I wanted spin also on the ball to matter but that wasn't included.",
+      "date": "2026-12-16"
+    }
+  ],
+  "entries": [
+    {
+      "id": "word-hunt",
+      "name": "Pounce",
+      "concept": "Guess a hidden five-letter word in six tries with per-letter right-spot / wrong-spot / absent colour feedback.",
+      "mechanic": "word",
+      "status": "cut",
+      "verdictDate": "2026-12-16",
+      "feedback": "pounce is just a wordle clone so can't do that.",
+      "lessons": [
+        "No direct clones of well-known daily games' core mechanics. A new name, cat theme and colours do not make a cloned loop ours.",
+        "Before building, name the closest well-known game; if the core loop is the same, rework it or drop it."
+      ]
+    },
+    {
+      "id": "runout",
+      "name": "Runout",
+      "concept": "Pool puzzle: sink the 7, 8 and 9 in order on a fixed table layout in as few shots as possible.",
+      "mechanic": "physics",
+      "status": "cut",
+      "verdictDate": "2026-12-16",
+      "feedback": "the game physics were too low quality and power was not intuitively balanced and I wanted spin also on the ball to matter but that wasn't included.",
+      "lessons": [
+        "Physics games live or die on simulation quality: collisions, friction and rebounds must feel believable before anything else ships.",
+        "Power must be intuitive and balanced: the drag-to-power mapping should be predictable, with the useful range easy to hit.",
+        "Include the controls the real sport relies on. Pool needs spin (follow, draw, side); a cue-ball game without it is not pool.",
+        "Apply these checks to every physics game in testing (One Under, Ricochet), not just new ones."
+      ]
+    },
+    {
+      "id": "cold-open",
+      "name": "Cold Open",
+      "concept": "Guess a movie from increasingly revealing clues: a prop, a location, a character, a frame, then the synopsis.",
+      "mechanic": "reveal",
+      "status": "rejected",
+      "verdictDate": "2026-12-16",
+      "feedback": "Pitched, never built. The user passed on it: \"don't really like cold open, pinpoint\". No specific reason recorded.",
+      "lessons": [
+        "Reason not recorded. Ask the user why before pitching a close variant (a guess-the-movie game driven by escalating clues)."
+      ]
+    },
+    {
+      "id": "pinpoint",
+      "name": "Pinpoint",
+      "concept": "Place a pin on a world map from visual and contextual clues, scored by distance from the true spot.",
+      "mechanic": "estimation",
+      "status": "rejected",
+      "verdictDate": "2026-12-16",
+      "feedback": "Pitched, never built. The user passed on it: \"don't really like cold open, pinpoint\". No specific reason recorded.",
+      "lessons": [
+        "Reason not recorded. Ask the user why before pitching a close variant (a map-pin geography guess scored by distance)."
+      ]
+    },
+    {
+      "id": "time-warp",
+      "name": "Time Warp",
+      "concept": "Put eight pop culture milestones in chronological order; one point per correctly ordered pair.",
+      "mechanic": "ordering",
+      "status": "testing",
+      "verdictDate": null,
+      "feedback": null,
+      "lessons": []
+    },
+    {
+      "id": "price-check",
+      "name": "Price Check",
+      "concept": "Estimate the 2024 US average prices of five groceries; scored by percentage error.",
+      "mechanic": "estimation",
+      "status": "testing",
+      "verdictDate": null,
+      "feedback": null,
+      "lessons": []
+    },
+    {
+      "id": "one-under",
+      "name": "One Under",
+      "concept": "Tiny mini-golf hole with rails and yarn-ball bumpers; sink the putt in as few strokes as possible.",
+      "mechanic": "physics",
+      "status": "testing",
+      "verdictDate": null,
+      "feedback": null,
+      "lessons": [],
+      "notes": "Agent review (purrhaps-game-generation skill): a \"point roughly at the cup\" bot clears it about 65% of the time, which fails the depth bar. Not a user verdict."
+    },
+    {
+      "id": "odd-one-out",
+      "name": "Odd One Out",
+      "concept": "Six rounds of four items: three share a hidden connection, pick the misfit.",
+      "mechanic": "connections",
+      "status": "testing",
+      "verdictDate": null,
+      "feedback": null,
+      "lessons": []
+    },
+    {
+      "id": "ricochet",
+      "name": "Ricochet",
+      "concept": "One launch: bank a ball off the walls through as many paw prints as possible.",
+      "mechanic": "physics",
+      "status": "testing",
+      "verdictDate": null,
+      "feedback": null,
+      "lessons": [],
+      "notes": "Agent review (purrhaps-game-generation skill): one random shot wins about 30% of the time, which fails the depth bar. Not a user verdict."
+    },
+    {
+      "id": "six-degrees",
+      "name": "Six Degrees",
+      "concept": "Link two movies through shared cast members in six links or fewer.",
+      "mechanic": "connections",
+      "status": "testing",
+      "verdictDate": null,
+      "feedback": null,
+      "lessons": []
+    },
+    {
+      "id": "ranked",
+      "name": "Ranked",
+      "concept": "Rank eight items by a hidden measure (planets by diameter); one point per correctly ordered pair.",
+      "mechanic": "ordering",
+      "status": "testing",
+      "verdictDate": null,
+      "feedback": null,
+      "lessons": []
+    },
+    {
+      "id": "tip-the-scale",
+      "name": "Tip the Scale",
+      "concept": "Deduce five shapes' secret weights with as few balance-scale weighings as possible.",
+      "mechanic": "deduction",
+      "status": "testing",
+      "verdictDate": null,
+      "feedback": null,
+      "lessons": [],
+      "notes": "Agent review (purrhaps-game-generation skill): tap-to-cycle shape placement should be drag onto the pan. Not a user verdict."
+    },
+    {
+      "id": "pecking-order",
+      "name": "Pecking Order",
+      "concept": "Sort six items by a measure over several submissions, with right / one-off / far feedback per item.",
+      "mechanic": "ordering",
+      "status": "testing",
+      "verdictDate": null,
+      "feedback": null,
+      "lessons": [],
+      "notes": "Being reworked from tap-to-swap to drag to reorder (standing rule 1)."
+    },
+    {
+      "id": "fat-cat",
+      "name": "Fat Cat",
+      "concept": "One numeric question; guess with higher / lower and closeness feedback until within 5%.",
+      "mechanic": "estimation",
+      "status": "testing",
+      "verdictDate": null,
+      "feedback": null,
+      "lessons": []
+    },
+    {
+      "id": "rule-breaker",
+      "name": "Rule Breaker",
+      "concept": "Discover a secret rule by testing tiles you build, then sort six mystery tiles by it.",
+      "mechanic": "deduction",
+      "status": "testing",
+      "verdictDate": null,
+      "feedback": null,
+      "lessons": []
+    },
+    {
+      "id": "common-thread",
+      "name": "Common Thread",
+      "concept": "Find the one hidden word that forms a compound word or phrase with every clue.",
+      "mechanic": "word",
+      "status": "testing",
+      "verdictDate": null,
+      "feedback": null,
+      "lessons": []
+    },
+    {
+      "id": "deep-scratch",
+      "name": "Deep Scratch",
+      "aka": [
+        "Deep Cut"
+      ],
+      "concept": "Name five answers to a category; the less-read their Wikipedia articles, the more each scores.",
+      "mechanic": "trivia",
+      "status": "building",
+      "verdictDate": null,
+      "feedback": null,
+      "lessons": []
+    },
+    {
+      "id": "wiki-pulse",
+      "name": "Wiki Pulse",
+      "aka": [
+        "Curiosity"
+      ],
+      "concept": "Match five mystery Wikipedia page-view graphs to five famous subjects by reading their spikes.",
+      "mechanic": "matching",
+      "status": "building",
+      "verdictDate": null,
+      "feedback": null,
+      "lessons": [],
+      "notes": "Id not final: this build and Infobox Peek both currently use the id `curiosity`."
+    },
+    {
+      "id": "infobox-peek",
+      "name": "Infobox Peek",
+      "aka": [
+        "Curiosity"
+      ],
+      "concept": "A famous person's Wikipedia fact file with the facts hidden; peek at as few rows as possible, then name them.",
+      "mechanic": "reveal",
+      "status": "building",
+      "verdictDate": null,
+      "feedback": null,
+      "lessons": [],
+      "notes": "Id not final: this build and Wiki Pulse both currently use the id `curiosity`."
+    },
+    {
+      "id": "cat-scan",
+      "name": "Cat Scan",
+      "aka": [
+        "Split"
+      ],
+      "concept": "Corner one hidden film out of sixteen with as few yes-or-no scans as possible.",
+      "mechanic": "deduction",
+      "status": "building",
+      "verdictDate": null,
+      "feedback": null,
+      "lessons": []
+    },
+    {
+      "id": "scratch-off",
+      "name": "Scratch Off",
+      "aka": [
+        "Blackout"
+      ],
+      "concept": "A real Wikipedia intro with its key words blacked out; reveal as few as possible, then name the article.",
+      "mechanic": "reveal",
+      "status": "building",
+      "verdictDate": null,
+      "feedback": null,
+      "lessons": []
+    },
+    {
+      "id": "tabby-of-contents",
+      "name": "Tabby of Contents",
+      "aka": [
+        "Contents"
+      ],
+      "concept": "Match six real Wikipedia tables of contents to their article titles.",
+      "mechanic": "matching",
+      "status": "building",
+      "verdictDate": null,
+      "feedback": null,
+      "lessons": []
+    },
+    {
+      "id": "littermates",
+      "name": "Littermates",
+      "aka": [
+        "Closest Kin"
+      ],
+      "concept": "Six rounds of four species: pick the two that are each other's closest living relatives.",
+      "mechanic": "trivia",
+      "status": "building",
+      "verdictDate": null,
+      "feedback": null,
+      "lessons": []
+    },
+    {
+      "id": "purrtent-pending",
+      "name": "Purrtent Pending",
+      "aka": [
+        "Patent Sketch"
+      ],
+      "concept": "Match five drawings from expired US patents to the everyday inventions they became, with decoys.",
+      "mechanic": "matching",
+      "status": "building",
+      "verdictDate": null,
+      "feedback": null,
+      "lessons": []
+    }
+  ]
+}

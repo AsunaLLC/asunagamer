@@ -30,6 +30,7 @@ pnpm check        # typecheck + unit tests + full build. Run before you finish.
 pnpm e2e          # Playwright against apps/web/out (needs `pnpm build` first)
 pnpm start        # production-like local deploy on :3000
 pnpm assemble     # regenerate apps/web/public/cdn/ (games + daily manifests)
+pnpm ledger       # validate docs/game-ledger.json and regenerate docs/game-ledger.md
 pnpm --filter <pkg> test   # one package, e.g. @purrhaps/core, @purrhaps/game-common-thread
 ```
 
@@ -49,6 +50,7 @@ Node 22+, pnpm 9. Package manager is **pnpm only**: never add npm or yarn lockfi
 | `content/daily/` | The puzzle queue: one `<game-id>.json` per game (game id, `queued` time, payload). See `content/README.md`. |
 | `scripts/assemble-cdn.ts` | Numbers the queue into days and builds the `cdn/` tree; stand-in for the future AI pipeline. |
 | `scripts/serve-static.mjs` | Local server with GitHub Pages semantics. |
+| `docs/game-ledger.*` | Every game and pitched idea with its verdict and lessons (`scripts/game-ledger.ts` checks it). |
 
 Workspace packages are consumed **as TypeScript source** (`exports` points at
 `src/*.ts`). There is no per-package build step except for games and the web app.
@@ -70,6 +72,12 @@ Workspace packages are consumed **as TypeScript source** (`exports` points at
   the queue show "not ready yet". **TEMPORARY (pre-launch):** removing a game
   renumbers already-played days; lock published days before a real launch.
   The host drops results another game left on a number (`forgetStale`).
+- **Check the game ledger before pitching or building a game.** Read
+  `docs/game-ledger.md`: never remake a `cut` or `rejected` game (even renamed
+  or re-themed), and apply its standing rules and lessons. Every game needs an
+  entry in `docs/game-ledger.json` (`building` when you start), ideas the user
+  passes on get a `rejected` entry with their words, then run `pnpm ledger`.
+  `pnpm check` fails on a game or queue file without an entry, or a cut one.
 - **Game iframes use `sandbox="allow-scripts"` only.** Never add
   `allow-same-origin`, `allow-top-navigation`, `allow-popups` or `allow-forms`
   without an explicit decision from the maintainers.

@@ -47,6 +47,10 @@ go back and change the design; don't paper over it in the UI.
   Several agents and people work in this repo at once; the shared checkout can
   switch branches under you mid-task.
 - Read `docs/creating-a-game.md`, `AGENTS.md` and `content/README.md`.
+- Read `docs/game-ledger.md` first: never re-pitch a `cut` or `rejected` game
+  (even renamed or re-themed) and apply its standing rules and lessons. Add a
+  `building` entry to `docs/game-ledger.json` when you start, and a `rejected`
+  entry with the user's words for any brief they pass on (`pnpm ledger`).
 - Survey what exists so you don't duplicate it:
   ```sh
   for p in games/*/package.json; do node -e 'const p=require("./'$p'");console.log(p.purrhaps.id.padEnd(16),p.version.padEnd(7),p.purrhaps.title.padEnd(16),p.purrhaps.tagline)'; done

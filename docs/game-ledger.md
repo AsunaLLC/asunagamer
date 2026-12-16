@@ -1,0 +1,187 @@
+# Game ledger
+
+Every Purrhaps game and every pitched idea, with the user's verdict and the
+lessons it taught. It exists so we never remake a game that was cut or
+rejected, and so a lesson learned on one game applies to the next. Over time
+it becomes the rubric for an agent reviewer that can judge whether a game is
+fun.
+
+The data lives in [`game-ledger.json`](game-ledger.json). The
+[ledger section](#ledger) below is generated from it.
+
+## Before you pitch or build a game
+
+1. Read the standing rules and the cut and rejected entries below.
+2. Don't remake a cut or rejected game, even under a new name, theme or id.
+   If your idea shares a cut game's core loop, it is a remake.
+3. Apply every standing rule and lesson. In a pitch, name the closest existing
+   entries and say how yours differs.
+4. Add an entry when you start building (status `building`), and add a
+   `rejected` entry when the user passes on a pitch, with their words verbatim
+   (even if no reason was given).
+5. After editing the JSON, run `pnpm ledger` to regenerate this page.
+   `pnpm check` fails when a `games/*` folder or a `content/daily/<game-id>.json`
+   queue file has no entry, when a cut or rejected game comes back by id or by
+   title, or when this page is stale.
+
+## Fields
+
+| Field | Meaning |
+| --- | --- |
+| `id` | The game's `purrhaps.id` (its `games/` folder id). For ideas that were never built, a kebab-case slug. |
+| `name` | Player-facing title. `aka` lists working titles and other names. |
+| `concept` | One line: what the player does. |
+| `mechanic` | Mechanic family, see below. |
+| `status` | See below. |
+| `verdictDate` | `YYYY-MM-DD` of the latest human verdict, or `null`. |
+| `feedback` | The human feedback behind the verdict: quote the user verbatim, or summarize playtest ratings. |
+| `lessons` | What to do or avoid next time, written so they apply beyond this one game. |
+| `notes` | Optional working notes (an id that isn't final, a rework in progress). |
+
+Statuses:
+
+- `building`: in development, not yet on `main`.
+- `testing`: playable, no verdict yet.
+- `live`: kept after playtesting.
+- `fix`: kept, but something specific must change first.
+- `cut`: removed. Never remake it.
+- `rejected`: pitched and passed on, never built. Never pitch it again as is.
+
+Mechanic families: `ordering` (sort or rank), `estimation` (guess a number or a
+place), `physics` (aim and shoot), `deduction` (logic from feedback), `word`
+(letters and words), `trivia` (knowledge recall), `connections` (find the hidden
+link), `matching` (pair items up) and `reveal` (uncover clues, then name the
+answer). Check the "By mechanic" table before adding another game to a crowded
+family.
+
+## Feedback loop
+
+Playtest ratings from the in-site feedback panel arrive as GitHub issues, and
+`pnpm feedback` summarizes them per game (both are being built separately).
+After reviewing a summary, the user decides each game's verdict: keep, fix or
+cut. Agents may draft the ledger change from the summary, but only the user's
+verdict changes a status to `live`, `fix` or `cut`, and the reason must be
+theirs, never invented.
+
+| Verdict | Ledger change |
+| --- | --- |
+| Keep | `status: "live"`, `verdictDate`, `feedback` = the summary (number of ratings, averages, the most telling quotes) and `lessons` = what made it fun. |
+| Fix | `status: "fix"`, `verdictDate`, `feedback` and `lessons` saying what must change. Once the fix ships (with a version bump) set it back to `testing` and keep the feedback. |
+| Cut | `status: "cut"`, `verdictDate`, the user's reason verbatim in `feedback` and generalized `lessons`. In the same change, delete `games/<id>/` and its `content/daily/<id>.json` queue file. The entry stays forever. |
+
+Never delete an entry: update it in place and add to `feedback` and `lessons`
+rather than overwriting them. When a lesson applies to every game, promote it to
+a standing rule (`principles` in the JSON). Positive lessons from `live` games
+matter as much as cuts: together they are what the future fun reviewer learns
+from.
+
+## Ledger
+
+<!-- ledger:start -->
+
+_Generated from [`game-ledger.json`](game-ledger.json) by `pnpm ledger`. Edit the JSON, not this section._
+
+### Standing rules
+
+1. Ordering and ranking games use drag to reorder with live reflow, never tap-to-swap (keep an accessible move up/down or keyboard fallback). User, 2026-12-16: "for pecking order we need dragging not swapping (maybe we shouldhave some standardized rules for games)"
+2. No emoji anywhere in a game's UI, rules, tagline, intro, review or scoreLabel. Emoji are allowed only in the copied share text (shareBody). Use SVG or CSS marks instead. User, 2026-12-16: "NO EMOJIS EMOJIS ARE BANNED EXCEPT FOR IN THE SHARING THING"
+3. No direct clones of a well-known daily game's core mechanic, even renamed and re-themed. The core loop has to be our own. User, 2026-12-16: "pounce is just a wordle clone so can't do that."
+4. Physics games need a high-quality simulation, an intuitive and well-balanced power curve, and the controls the real sport relies on (for example spin in pool). User, 2026-12-16: "the game physics were too low quality and power was not intuitively balanced and I wanted spin also on the ball to matter but that wasn't included."
+
+### Cut (never remake)
+
+#### Pounce (`word-hunt`)
+
+- **Concept:** Guess a hidden five-letter word in six tries with per-letter right-spot / wrong-spot / absent colour feedback.
+- **Mechanic:** word
+- **Verdict:** cut on 2026-12-16
+- **Feedback:** pounce is just a wordle clone so can't do that.
+- **Lessons:**
+  - No direct clones of well-known daily games' core mechanics. A new name, cat theme and colours do not make a cloned loop ours.
+  - Before building, name the closest well-known game; if the core loop is the same, rework it or drop it.
+
+#### Runout (`runout`)
+
+- **Concept:** Pool puzzle: sink the 7, 8 and 9 in order on a fixed table layout in as few shots as possible.
+- **Mechanic:** physics
+- **Verdict:** cut on 2026-12-16
+- **Feedback:** the game physics were too low quality and power was not intuitively balanced and I wanted spin also on the ball to matter but that wasn't included.
+- **Lessons:**
+  - Physics games live or die on simulation quality: collisions, friction and rebounds must feel believable before anything else ships.
+  - Power must be intuitive and balanced: the drag-to-power mapping should be predictable, with the useful range easy to hit.
+  - Include the controls the real sport relies on. Pool needs spin (follow, draw, side); a cue-ball game without it is not pool.
+  - Apply these checks to every physics game in testing (One Under, Ricochet), not just new ones.
+
+### Rejected ideas (never built)
+
+#### Cold Open (`cold-open`)
+
+- **Concept:** Guess a movie from increasingly revealing clues: a prop, a location, a character, a frame, then the synopsis.
+- **Mechanic:** reveal
+- **Verdict:** rejected on 2026-12-16
+- **Feedback:** Pitched, never built. The user passed on it: "don't really like cold open, pinpoint". No specific reason recorded.
+- **Lessons:**
+  - Reason not recorded. Ask the user why before pitching a close variant (a guess-the-movie game driven by escalating clues).
+
+#### Pinpoint (`pinpoint`)
+
+- **Concept:** Place a pin on a world map from visual and contextual clues, scored by distance from the true spot.
+- **Mechanic:** estimation
+- **Verdict:** rejected on 2026-12-16
+- **Feedback:** Pitched, never built. The user passed on it: "don't really like cold open, pinpoint". No specific reason recorded.
+- **Lessons:**
+  - Reason not recorded. Ask the user why before pitching a close variant (a map-pin geography guess scored by distance).
+
+### Fix
+
+_None._
+
+### Live (keep)
+
+_None._
+
+### Testing (no verdict yet)
+
+| Game | Id | Mechanic | Concept | Notes |
+| --- | --- | --- | --- | --- |
+| Common Thread | `common-thread` | word | Find the one hidden word that forms a compound word or phrase with every clue. |  |
+| Fat Cat | `fat-cat` | estimation | One numeric question; guess with higher / lower and closeness feedback until within 5%. |  |
+| Odd One Out | `odd-one-out` | connections | Six rounds of four items: three share a hidden connection, pick the misfit. |  |
+| One Under | `one-under` | physics | Tiny mini-golf hole with rails and yarn-ball bumpers; sink the putt in as few strokes as possible. | Agent review (purrhaps-game-generation skill): a "point roughly at the cup" bot clears it about 65% of the time, which fails the depth bar. Not a user verdict. |
+| Pecking Order | `pecking-order` | ordering | Sort six items by a measure over several submissions, with right / one-off / far feedback per item. | Being reworked from tap-to-swap to drag to reorder (standing rule 1). |
+| Price Check | `price-check` | estimation | Estimate the 2024 US average prices of five groceries; scored by percentage error. |  |
+| Ranked | `ranked` | ordering | Rank eight items by a hidden measure (planets by diameter); one point per correctly ordered pair. |  |
+| Ricochet | `ricochet` | physics | One launch: bank a ball off the walls through as many paw prints as possible. | Agent review (purrhaps-game-generation skill): one random shot wins about 30% of the time, which fails the depth bar. Not a user verdict. |
+| Rule Breaker | `rule-breaker` | deduction | Discover a secret rule by testing tiles you build, then sort six mystery tiles by it. |  |
+| Six Degrees | `six-degrees` | connections | Link two movies through shared cast members in six links or fewer. |  |
+| Time Warp | `time-warp` | ordering | Put eight pop culture milestones in chronological order; one point per correctly ordered pair. |  |
+| Tip the Scale | `tip-the-scale` | deduction | Deduce five shapes' secret weights with as few balance-scale weighings as possible. | Agent review (purrhaps-game-generation skill): tap-to-cycle shape placement should be drag onto the pan. Not a user verdict. |
+
+### In development
+
+| Game | Id | Mechanic | Concept | Notes |
+| --- | --- | --- | --- | --- |
+| Cat Scan (Split) | `cat-scan` | deduction | Corner one hidden film out of sixteen with as few yes-or-no scans as possible. |  |
+| Deep Scratch (Deep Cut) | `deep-scratch` | trivia | Name five answers to a category; the less-read their Wikipedia articles, the more each scores. |  |
+| Infobox Peek (Curiosity) | `infobox-peek` | reveal | A famous person's Wikipedia fact file with the facts hidden; peek at as few rows as possible, then name them. | Id not final: this build and Wiki Pulse both currently use the id `curiosity`. |
+| Littermates (Closest Kin) | `littermates` | trivia | Six rounds of four species: pick the two that are each other's closest living relatives. |  |
+| Purrtent Pending (Patent Sketch) | `purrtent-pending` | matching | Match five drawings from expired US patents to the everyday inventions they became, with decoys. |  |
+| Scratch Off (Blackout) | `scratch-off` | reveal | A real Wikipedia intro with its key words blacked out; reveal as few as possible, then name the article. |  |
+| Tabby of Contents (Contents) | `tabby-of-contents` | matching | Match six real Wikipedia tables of contents to their article titles. |  |
+| Wiki Pulse (Curiosity) | `wiki-pulse` | matching | Match five mystery Wikipedia page-view graphs to five famous subjects by reading their spikes. | Id not final: this build and Infobox Peek both currently use the id `curiosity`. |
+
+### By mechanic
+
+| Mechanic | Games |
+| --- | --- |
+| ordering | Pecking Order (testing), Ranked (testing), Time Warp (testing) |
+| estimation | Fat Cat (testing), Pinpoint (rejected), Price Check (testing) |
+| physics | One Under (testing), Ricochet (testing), Runout (cut) |
+| deduction | Cat Scan (building), Rule Breaker (testing), Tip the Scale (testing) |
+| word | Common Thread (testing), Pounce (cut) |
+| trivia | Deep Scratch (building), Littermates (building) |
+| connections | Odd One Out (testing), Six Degrees (testing) |
+| matching | Purrtent Pending (building), Tabby of Contents (building), Wiki Pulse (building) |
+| reveal | Cold Open (rejected), Infobox Peek (building), Scratch Off (building) |
+
+<!-- ledger:end -->

@@ -14,6 +14,15 @@ A game is a folder under `games/` that builds to **one self-contained
   in `games/tip-the-scale/vite.config.ts`);
 - it must not load third-party scripts, trackers, or remote assets.
 
+## Check the game ledger first
+
+Before you pitch or build anything, read [`game-ledger.md`](game-ledger.md).
+Don't remake a game that was cut or an idea that was rejected, even under a
+new name or theme, and apply every standing rule and lesson listed there. Add
+your game to [`game-ledger.json`](game-ledger.json) when you start (status
+`building`) and run `pnpm ledger`; `pnpm check` fails for a game without an
+entry.
+
 ## Contract
 
 ```ts
@@ -264,3 +273,4 @@ Verify every item before publishing a new game or bumping an existing game's ver
 - [ ] **Reload & state safety:** `saveState()` runs after every meaningful move with cloned arrays; mid-game reload resumes cleanly; post-completion reload restores the review view and calls `complete()` again.
 - [ ] **Sandbox, theme & 320×560 fit:** validates `init.puzzle` and `savedState`; no `<form>` submit or remote assets; `@purrhaps/theme` tokens + deterministic `pickLine()`; ≥ 44×44px touch targets; zero horizontal overflow at 320×560; respects `prefers-reduced-motion`.
 - [ ] **Tests & version bump:** DOM-free rules & scoring edge cases (threshold boundary, `perfect`, loss) tested in `src/logic.test.ts`; live game edits bump `package.json` `version`; `pnpm check` and `pnpm e2e` pass.
+- [ ] **Game ledger:** not a remake of a cut or rejected game in `docs/game-ledger.md`; its standing rules and lessons are applied; its `docs/game-ledger.json` entry is current (`pnpm ledger`).
