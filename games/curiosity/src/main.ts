@@ -245,7 +245,7 @@ function start(puzzle: Puzzle, puzzleNumber: number, maxTries: number, initial: 
 connectToHost<unknown, State>()
   .then(async ({ init, client }) => {
     if (!isValidPuzzle(init.puzzle)) {
-      client.reportError("Curiosity received an invalid fact file.");
+      client.reportError("Purrsona received an invalid fact file.");
       return;
     }
     const state = restoreState(init.savedState, init.puzzle, init.maxTries);

@@ -83,7 +83,7 @@ const FIRST_TRY = ["House cat", "Horse", "Giraffe", "Human"];
 const FIRST_MARKS: Mark[] = ["hit", "near", "near", "miss"];
 
 export const INTRO: IntroOptions = {
-  title: "Pecking Order",
+  title: "Purrecedence",
   tagline: "Six things, one hidden order.",
   rules: [
     "Sort the items by the measure at the top, from the top of the list to the bottom.",

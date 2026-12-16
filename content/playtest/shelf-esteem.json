@@ -1,0 +1,41 @@
+{
+  "game": "shelf-esteem",
+  "levels": [
+    {
+      "name": "Tidy shelf",
+      "puzzle": {
+        "seconds": 15,
+        "shelf": [
+          ["apple-pink", null, null, "vase-purple"],
+          [null, "trophy-tangerine", "sock-lilac", null],
+          ["mouse-lilac", null, "hourglass-tangerine", null]
+        ],
+        "decoys": ["vase-tangerine", "sock-purple", "bell-purple", "candle-pink", "lamp-lilac"]
+      }
+    },
+    {
+      "name": "Odd socks",
+      "puzzle": {
+        "seconds": 15,
+        "shelf": [
+          ["book-lilac", null, "sock-pink", "hourglass-purple"],
+          ["mouse-tangerine", null, null, "apple-purple"],
+          [null, "teapot-pink", "trophy-lilac", null]
+        ],
+        "decoys": ["sock-purple", "apple-tangerine", "plant-lilac", "fish-pink"]
+      }
+    },
+    {
+      "name": "Packed shelf",
+      "puzzle": {
+        "seconds": 20,
+        "shelf": [
+          ["candle-purple", "mug-tangerine", null, "bell-lilac"],
+          [null, "vase-pink", "yarn-lilac", "clock-purple"],
+          ["plant-tangerine", null, "fish-lilac", "trophy-pink"]
+        ],
+        "decoys": ["mug-purple", "fish-pink", "vase-purple"]
+      }
+    }
+  ]
+}

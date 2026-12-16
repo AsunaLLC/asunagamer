@@ -8,10 +8,12 @@ import {
   type ScheduledPuzzle,
 } from "@purrhaps/core";
 import { useCallback, useEffect, useRef, useState } from "react";
+import { startAccount } from "./account";
 import { fetchCatalog, recheckCatalog } from "./cdn";
 import { currentPuzzleNumber, parseRequestedPuzzleNumber } from "./day";
 import { getProfile, PROFILE_KEY } from "./profile";
 import { getResultStore, getStorage } from "./storage";
+import { useResultsChanged } from "./sync";
 
 type Screen = "landing" | "play" | "browse";
 
@@ -62,6 +64,11 @@ export function usePlayer(screen: Screen) {
     if (active.current) schedule.current.set(active.current.puzzleNumber, slotsOf(active.current));
     setPlayer(readPlayer(screen, schedule.current));
   }, [screen]);
+
+  // Signed-in players: sync with the account, and re-read when it brings results in.
+  const reread = useCallback(() => refresh(), [refresh]);
+  useResultsChanged(reread);
+  useEffect(() => startAccount(), []);
 
   useEffect(() => {
     const today = currentPuzzleNumber();

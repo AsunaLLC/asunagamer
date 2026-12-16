@@ -1,3 +1,4 @@
+import { findRepeats, type KeyedPuzzle } from "@purrhaps/core";
 import { PAW, SHARE_EMOJI } from "@purrhaps/theme";
 import { describe, expect, it } from "vitest";
 import { contentKeys, parsePuzzle } from "./content";
@@ -73,5 +74,29 @@ describe("summarize", () => {
     expect(shareBody).toBe(`${PAW} ${hit}${hit}${near}${miss}${miss}`);
     expect(shareBody).not.toMatch(/[\d$]/);
     expect([band(90), band(89.9), band(60), band(59.9)]).toEqual(["spot", "close", "close", "off"]);
+  });
+});
+
+describe("playtest levels", () => {
+  const files = import.meta.glob<{ game: string; levels: { name: string; puzzle: unknown }[] }>(
+    "../../../content/playtest/price-check.json", { eager: true, import: "default" },
+  );
+  const days = import.meta.glob<{ puzzles: { game: string; puzzle: unknown }[] }>(
+    "../../../content/daily/*.json", { eager: true, import: "default" },
+  );
+  const playtest = Object.values(files)[0]!;
+  const levels = playtest.levels.map((l) => [l.name, l.puzzle] as const);
+
+  it("are three named Price Check levels", () => {
+    expect(playtest.game).toBe("price-check");
+    expect(levels).toHaveLength(3);
+    expect(new Set(levels.map(([name]) => name)).size).toBe(3);
+  });
+  it.each(levels)("%s is a valid puzzle", (_, puzzle) => expect(() => parsePuzzle(puzzle)).not.toThrow());
+  it("repeat nothing already queued, or each other, so any level can become a real day", () => {
+    const queued = Object.values(days).flatMap((d) => d.puzzles).filter((p) => p.game === "price-check");
+    const keyed: KeyedPuzzle[] = [...queued.map((p) => p.puzzle), ...levels.map(([, p]) => p)]
+      .map((p, i) => ({ puzzleNumber: i + 1, slot: 1, game: "price-check", keys: contentKeys(parsePuzzle(p)) }));
+    expect(findRepeats(keyed)).toEqual([]);
   });
 });

@@ -1,4 +1,4 @@
-/** Pure rules for Pecking Order. No DOM here, so it is easy to test. */
+/** Pure rules for Purrecedence. No DOM here, so it is easy to test. */
 import type { CompleteResult } from "@purrhaps/sdk";
 import { PAW, SHARE_EMOJI } from "@purrhaps/theme";
 

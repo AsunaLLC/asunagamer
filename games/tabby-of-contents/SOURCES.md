@@ -44,3 +44,8 @@ pnpm --filter @purrhaps/game-tabby-of-contents fetch-contents -- \
 | [Kentucky meat shower](https://en.wikipedia.org/w/index.php?oldid=1391218156) | 1391218156 | 2026-12-13 | First four headings |
 | [Boaty McBoatface](https://en.wikipedia.org/w/index.php?oldid=1388586499) | 1388586499 | 2026-11-28 | Title only |
 | [Mike the Headless Chicken](https://en.wikipedia.org/w/index.php?oldid=1385410423) | 1385410423 | 2026-11-13 | Title only |
+
+## Playtest levels (`content/playtest/tabby-of-contents.json`)
+
+Eighteen more articles, three levels of six, credited with their revisions in
+[PLAYTEST.md](PLAYTEST.md).

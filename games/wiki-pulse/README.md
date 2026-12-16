@@ -23,7 +23,7 @@ fetched at play time.
   `fetched`) and each subject's exact `article` title, and the results review
   shows the source line to players.
 
-### Launch puzzle (`content/daily/wiki-pulse.json`)
+### Launch puzzle (`content/daily/2026-12-16T10-59-48Z.json`)
 
 English Wikipedia, `user` agent, 2019-12-30 to 2025-12-28 (313 weeks), fetched
 2026-12-16.
@@ -40,6 +40,11 @@ English Wikipedia, `user` agent, 2019-12-30 to 2025-12-28 (313 weeks), fetched
 Notes and stories were checked against the series (each note sits on a visible
 bump; see the content tests) and against the events' dates.
 
+### Playtest levels (`content/playtest/wiki-pulse.json`)
+
+Three more puzzles (approachable, typical, hard) with their sources, title
+checks and per-level simulations in [PLAYTEST.md](PLAYTEST.md).
+
 ### Demo data (`src/demo-data.json`)
 
 The how-to-play demo uses real series for subjects that are not in the launch
@@ -53,9 +58,10 @@ with Halloween as the decoy), same window and filter.
    each, and a `decoy` sentence for the subject with no graph. Leave `views`
    as `[]` and `peak` as `{ "date": "", "views": 0 }`.
 2. Bake the data:
-   `pnpm --filter @purrhaps/game-wiki-pulse pageviews content/daily/<file>.json`
+   `pnpm --filter @purrhaps/game-wiki-pulse pageviews <file>.json` (a day file, a
+   playtest file or a bare puzzle)
 3. Verify it against the API at any time:
-   `pnpm --filter @purrhaps/game-wiki-pulse pageviews content/daily/<file>.json --check`
+   `pnpm --filter @purrhaps/game-wiki-pulse pageviews <file>.json --check`
 4. `pnpm --filter @purrhaps/game-wiki-pulse test` checks the payload, that notes
    land on bumps, that no two curves look alike, and the difficulty bots.
 

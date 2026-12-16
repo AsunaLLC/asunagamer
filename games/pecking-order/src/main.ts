@@ -195,7 +195,7 @@ function start(puzzle: Puzzle, puzzleNumber: number, maxTries: number, state: St
 connectToHost<unknown, State>()
   .then(async ({ init, client }) => {
     if (!isValidPuzzle(init.puzzle)) {
-      client.reportError("Pecking Order received an invalid puzzle.");
+      client.reportError("Purrecedence received an invalid puzzle.");
       return;
     }
     const state = restoreState(init.savedState, init.puzzle, init.maxTries);

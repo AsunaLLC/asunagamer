@@ -21,8 +21,10 @@ import { displayScore, formatLocalUnlockTime } from "@/lib/format";
 import { dayComplete, nextSlot, playHref, readDayProgress, type SlotProgress } from "@/lib/progress";
 import { shareDay, shareNote } from "@/lib/share";
 import { getResultStore } from "@/lib/storage";
+import { pushResult, useResultsChanged } from "@/lib/sync";
 import { usePlayer } from "@/lib/usePlayer";
 import { SocialPanel } from "@/social/SocialPanel";
+import { AccountButton } from "./AccountButton";
 import { Countdown } from "./Countdown";
 import { DayList } from "./DayList";
 import { Dialog } from "./Dialog";
@@ -135,6 +137,17 @@ export function DailyGame() {
     [load],
   );
 
+  // An account sync can bring in this puzzle's result from another device,
+  // and signing out clears it: show what the device holds now.
+  const onResultsChanged = useCallback(() => {
+    if (load.status !== "ready") return;
+    const stored = getResultStore().get(load.slot.puzzleId);
+    if (stored && !result) setDialog("results");
+    setResult(stored);
+    setLoad({ ...load, progress: readDayProgress(load.manifest.puzzleNumber, load.manifest.puzzles) });
+  }, [load, result]);
+  useResultsChanged(onResultsChanged);
+
   const onComplete = useCallback(
     (r: CompleteResult) => {
       // A puzzle left open past midnight is no longer today's: don't record it.
@@ -162,6 +175,7 @@ export function DailyGame() {
         setSaveError("Could not save your result. Check available browser storage.");
         return;
       }
+      pushResult(recorded);
       clearTimeout(reactionTimer.current);
       setReaction(null);
       setResult(recorded);
@@ -337,6 +351,7 @@ export function DailyGame() {
         <p className="next-puzzle">
           <Countdown />
         </p>
+        <AccountButton />
         <p className="dialog-footer-link">
           <Link href="/games/" className="text-button">
             Browse all days →

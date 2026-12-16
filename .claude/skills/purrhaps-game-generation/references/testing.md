@@ -131,6 +131,10 @@ paws, pale tiles); wait ~1s before judging colours.
 
 ## 6. Project checks
 
+**Run e2e with `CI=true pnpm e2e`.** Without it, Playwright reuses any server
+already listening on port 3100, which may be another session's build of a
+different branch: tests then fail (or pass) against code that isn't yours.
+
 ```sh
 pnpm check     # typecheck + unit tests (incl. content + difficulty) + full build
 pnpm e2e       # needs a build; CI runs it with CI=true

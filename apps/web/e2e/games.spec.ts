@@ -177,9 +177,9 @@ test("Ricochet gives one launch, counts unique paw prints and reviews the board"
   await verifyResult(page, "2 of 12 paw prints");
 });
 
-test("Six Degrees opens on its intro, restores the first link and reviews the shortest trail", async ({ page }) => {
-  const { frame: game, day } = await openGame(page, "Six Degrees");
-  await expect(game.getByRole("dialog", { name: "How to play Six Degrees" })).toBeVisible();
+test("Reel Prowl opens on its intro, restores the first link and reviews the shortest trail", async ({ page }) => {
+  const { frame: game, day } = await openGame(page, "Reel Prowl");
+  await expect(game.getByRole("dialog", { name: "How to play Reel Prowl" })).toBeVisible();
   await game.getByRole("button", { name: "Start" }).tap();
   await game.getByText("Catch Me If You Can").tap();
   await reloadAfterSave(page, day);
@@ -219,9 +219,9 @@ test("Ranked scores the eight planets by equatorial diameter", async ({ page }) 
   await verifyResult(page, "28/28 pairs in order");
 });
 
-test("Pecking Order drags to reorder, falls back to keys and arrows, and reviews the real order", async ({ page }) => {
-  const { frame, day } = await openGame(page, "Pecking Order");
-  await expect(frame.getByRole("dialog", { name: "How to play Pecking Order" })).toBeVisible({ timeout: 10_000 });
+test("Purrecedence drags to reorder, falls back to keys and arrows, and reviews the real order", async ({ page }) => {
+  const { frame, day } = await openGame(page, "Purrecedence");
+  await expect(frame.getByRole("dialog", { name: "How to play Purrecedence" })).toBeVisible({ timeout: 10_000 });
   await frame.getByRole("button", { name: "Start" }).tap();
   const slots = frame.locator(".slot");
   const labels = frame.locator(".slot .card-label");

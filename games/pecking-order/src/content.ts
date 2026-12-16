@@ -1,4 +1,4 @@
-/** Pecking Order's daily payload checks and uniqueness keys. DOM-free: `pnpm assemble` imports it. */
+/** Purrecedence's daily payload checks and uniqueness keys. DOM-free: `pnpm assemble` imports it. */
 import type { ContentKeys } from "@purrhaps/core";
 import { isValidPuzzle, type Puzzle, solution } from "./logic";
 

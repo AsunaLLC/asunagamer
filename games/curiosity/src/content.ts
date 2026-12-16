@@ -1,4 +1,4 @@
-/** Curiosity's daily payload checks and uniqueness keys. DOM-free: `pnpm assemble` imports it. */
+/** Purrsona's daily payload checks and uniqueness keys. DOM-free: `pnpm assemble` imports it. */
 import type { ContentKeys } from "@purrhaps/core";
 import { isValidPuzzle, type Puzzle } from "./logic";
 

@@ -1,11 +1,11 @@
 {
   "name": "@purrhaps/game-pecking-order",
-  "version": "0.2.0",
+  "version": "0.3.0",
   "private": true,
   "type": "module",
   "purrhaps": {
     "id": "pecking-order",
-    "title": "Pecking Order",
+    "title": "Purrecedence",
     "tagline": "Six things, one hidden order. Sort them before you run out of lives.",
     "rules": "Put the six items in order by the measure shown, then submit. Drag an item to move it and the others make room, or use its up and down arrows. Purple items are in the right place, orange items are one place away, and grey items are further off. Every submission costs a life, and you have five. Sort them all to win; the fewer lives you use, the better your score.",
     "maxTries": 5

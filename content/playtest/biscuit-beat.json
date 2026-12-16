@@ -1,0 +1,52 @@
+{
+  "game": "biscuit-beat",
+  "levels": [
+    {
+      "name": "Slow Stretch",
+      "puzzle": {
+        "tempo": 84,
+        "key": 7,
+        "mode": "major",
+        "sections": [
+          { "ring": "L...R...", "cards": "CCFF" },
+          { "ring": "L.R.R...", "cards": "CCCF" },
+          { "ring": "R...L.L.", "cards": "CCFF" },
+          { "ring": "L.L.R.R.", "cards": "CFCC" }
+        ]
+      }
+    },
+    {
+      "name": "Afternoon Knead",
+      "puzzle": {
+        "tempo": 96,
+        "key": 9,
+        "mode": "minor",
+        "sections": [
+          { "ring": "L.R..RL.", "cards": "CCFC" },
+          { "ring": "R.L.RL..", "cards": "CFCF" },
+          { "ring": "L..L.R.R", "cards": "FCCF" },
+          { "ring": "LRL...R.", "cards": "CFFC" },
+          { "ring": ".L.RL.R.", "cards": "FCFC" },
+          { "ring": "L.RRL.RL", "cards": "CFCF" }
+        ]
+      }
+    },
+    {
+      "name": "Midnight Zoomies",
+      "puzzle": {
+        "tempo": 110,
+        "key": 4,
+        "mode": "minor",
+        "sections": [
+          { "ring": "LR.RL.RL", "cards": "CFCF" },
+          { "ring": ".RL.RLR.", "cards": "FCFFC" },
+          { "ring": "LLR.RRL.", "cards": "CFCFC" },
+          { "ring": "L.RL.RLR", "cards": "FFCF" },
+          { "ring": "RL.LR.LR", "cards": "CFFCF" },
+          { "ring": ".LRL.RLR", "cards": "FCFC" },
+          { "ring": "LRLR.RLR", "cards": "CFCFC" }
+        ]
+      }
+    }
+  ]
+}
