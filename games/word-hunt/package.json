@@ -1,12 +1,13 @@
 {
   "name": "@dg/game-word-hunt",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "private": true,
   "type": "module",
   "dailyGuesser": {
     "id": "word-hunt",
     "title": "Word Hunt",
-    "rules": "Find the hidden five-letter word in six tries. After each guess, blue tiles are in the right spot, yellow tiles are in the word but in a different spot, and dark tiles are not in the word.",
+    "tagline": "Find the hidden five-letter word in six tries.",
+    "rules": "Find the hidden five-letter word in six tries. After each guess, blue tiles are in the right spot, yellow tiles are in the word but in a different spot, and grey tiles are not in the word.",
     "maxTries": 6
   },
   "scripts": {

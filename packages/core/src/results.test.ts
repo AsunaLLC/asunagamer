@@ -29,9 +29,18 @@ describe("ResultStore", () => {
     expect(store.loadGameState(5)).toEqual({ guesses: ["crane"] });
   });
 
+  it("reports per-puzzle status", () => {
+    const store = new ResultStore(new MemoryStore());
+    expect(store.status(1)).toBe("unplayed");
+    store.saveGameState(1, { guesses: ["slate"] });
+    expect(store.status(1)).toBe("in-progress");
+    store.record(result(1, "lost", 6));
+    expect(store.status(1)).toBe("lost");
+  });
+
   it("survives corrupt storage", () => {
     const kv = new MemoryStore();
-    kv.setItem("dg:v1:results", "{not json");
+    kv.setItem("dg:v2:results", "{not json");
     expect(new ResultStore(kv).all()).toEqual([]);
   });
 });

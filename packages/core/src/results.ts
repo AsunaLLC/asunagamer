@@ -48,10 +48,14 @@ export class MemoryStore implements KeyValueStore {
   }
 }
 
+/** Where a player stands on one puzzle. */
+export type PuzzleStatus = "unplayed" | "in-progress" | "won" | "lost";
+
 export class ResultStore {
   constructor(
     private readonly store: KeyValueStore,
-    private readonly namespace = "dg:v1",
+    // v2: puzzle numbering moved to Seattle days with a new epoch; v1 data is ignored.
+    private readonly namespace = "dg:v2",
   ) {}
 
   private readJson<T>(key: string): T | null {
@@ -86,6 +90,12 @@ export class ResultStore {
     map[result.puzzleNumber] = result;
     this.store.setItem(this.resultsKey, JSON.stringify(map));
     return result;
+  }
+
+  status(puzzleNumber: number): PuzzleStatus {
+    const result = this.get(puzzleNumber);
+    if (result) return result.outcome;
+    return this.loadGameState(puzzleNumber) === null ? "unplayed" : "in-progress";
   }
 
   loadGameState(puzzleNumber: number): unknown {

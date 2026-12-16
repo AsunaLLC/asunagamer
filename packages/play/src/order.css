@@ -14,8 +14,8 @@
   line-height: 1.25;
 }
 .ordering li button[aria-pressed=true], .ordering li .dragging {
-  background: #22458a;
-  border-color: #9abbff;
+  background: #e1edff;
+  border-color: #2f6fe4;
 }
 .ordering .rank { text-align: center; color: var(--gold); }
 .ordering .handle {

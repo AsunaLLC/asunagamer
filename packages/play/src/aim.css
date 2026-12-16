@@ -15,6 +15,6 @@
 .aim .row { width: 100%; max-width: 380px; }
 .aim label { color: var(--muted); font-size: 15px; }
 .aim label strong { width: 4ch; }
-.aim input { flex: 1; margin: 0 6px; accent-color: #75e1c1; }
+.aim input { flex: 1; margin: 0 6px; accent-color: var(--good); }
 .aim button { min-width: 60px; min-height: 48px; font-size: 24px; padding: 4px; }
 .aim button.primary { flex: 1; font-size: 17px; }

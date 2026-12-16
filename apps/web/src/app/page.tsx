@@ -1,5 +1,5 @@
-import { DailyGame } from "@/components/DailyGame";
+import { Landing } from "@/components/Landing";
 
 export default function Home() {
-  return <DailyGame />;
+  return <Landing />;
 }

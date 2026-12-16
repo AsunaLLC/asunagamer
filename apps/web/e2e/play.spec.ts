@@ -2,6 +2,10 @@ import { expect, type Page, test } from "@playwright/test";
 
 test.use({ viewport: { width: 390, height: 770 }, hasTouch: true, isMobile: true });
 
+test.beforeEach(async ({ page }) => {
+  await page.clock.setFixedTime(new Date("2026-12-16T18:00:00Z"));
+});
+
 async function reloadAfterSave(page: Page) {
   // The iframe sends state to the parent asynchronously via postMessage.
   await expect.poll(() => page.evaluate(() => Object.keys(localStorage).some((key) => key.endsWith(":state:1")))).toBe(true);
@@ -9,7 +13,7 @@ async function reloadAfterSave(page: Page) {
 }
 
 test("runs the first rack perfectly by touch, saves shots and locks the result", async ({ page }) => {
-  await page.goto("/play/?game=runout&n=1");
+  await page.goto("/playtest/?game=runout");
   const frame = page.frameLocator("iframe");
   const table = frame.locator("canvas");
   const power = frame.getByRole("slider");
@@ -30,7 +34,7 @@ test("runs the first rack perfectly by touch, saves shots and locks the result",
 });
 
 test("switches games without losing the timeline or polluting the daily result", async ({ page }) => {
-  await page.goto("/play/?game=time-warp&n=1");
+  await page.goto("/playtest/?game=time-warp");
   const frame = page.frameLocator("iframe");
   const rows = frame.locator("li button");
   await expect(rows).toHaveCount(8);
@@ -52,5 +56,5 @@ test("switches games without losing the timeline or polluting the daily result",
     await expect(frame.locator(".receipt").nth(i + 1)).toContainText("100.0%");
   }
   await expect(page.locator("footer")).toHaveText("100.0% accuracy");
-  expect(await page.evaluate(() => localStorage.getItem("dg:v1:results"))).toBeNull();
+  expect(await page.evaluate(() => localStorage.getItem("dg:v2:results"))).toBeNull();
 });

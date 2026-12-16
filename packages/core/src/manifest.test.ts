@@ -25,9 +25,16 @@ describe("parseManifest", () => {
     ["bad version", { ...valid, game: { id: "word-hunt", version: "1/../2" } }],
     ["too many tries", { ...valid, maxTries: 1000 }],
     ["missing puzzle", { ...valid, puzzle: undefined }],
+    ["non-string tagline", { ...valid, tagline: 42 }],
+    ["overlong tagline", { ...valid, tagline: "x".repeat(141) }],
     ["not an object", "nope"],
   ])("rejects %s", (_label, input) => {
     expect(() => parseManifest(input)).toThrow(ManifestError);
+  });
+
+  it("keeps an optional tagline", () => {
+    expect(parseManifest({ ...valid, tagline: "Find the word." }).tagline).toBe("Find the word.");
+    expect("tagline" in parseManifest(valid)).toBe(false);
   });
 
   it("builds CDN paths", () => {

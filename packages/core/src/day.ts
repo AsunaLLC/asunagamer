@@ -1,47 +1,84 @@
 /**
  * Puzzle numbering.
  *
- * Every player plays puzzle #N on their own *local* calendar day, the same way
- * the classic daily word games work. Puzzle #1 is the epoch date below.
- * Never change the epoch after launch: it would renumber every puzzle.
+ * There is ONE global puzzle day, defined by the calendar in Seattle
+ * (America/Los_Angeles, including daylight saving). Every player in the world
+ * switches to the next puzzle at the same instant: midnight Pacific time.
+ * Puzzle #1 is the epoch date below.
+ *
+ * Never change EPOCH_DATE or PUZZLE_TIME_ZONE after launch: they renumber
+ * (or re-time) every puzzle.
  */
-export const EPOCH_DATE = "2026-12-01";
+export const PUZZLE_TIME_ZONE = "America/Los_Angeles";
+export const EPOCH_DATE = "2026-12-16";
 
 const MS_PER_DAY = 86_400_000;
-const EPOCH_UTC_MS = Date.UTC(2026, 11, 1);
+const EPOCH_UTC_MS = Date.UTC(2026, 11, 16);
 
-function dayIndex(utcMidnightMs: number): number {
-  return Math.round((utcMidnightMs - EPOCH_UTC_MS) / MS_PER_DAY) + 1;
+const partsFormatter = new Intl.DateTimeFormat("en-US", {
+  timeZone: PUZZLE_TIME_ZONE,
+  year: "numeric",
+  month: "numeric",
+  day: "numeric",
+  hour: "numeric",
+  minute: "numeric",
+  second: "numeric",
+  hourCycle: "h23",
+});
+
+/** Wall-clock fields of `date` in the puzzle time zone. */
+function zonedParts(date: Date) {
+  const get = (type: Intl.DateTimeFormatPartTypes) =>
+    Number(partsFormatter.formatToParts(date).find((p) => p.type === type)?.value);
+  return {
+    year: get("year"),
+    month: get("month"),
+    day: get("day"),
+    hour: get("hour"),
+    minute: get("minute"),
+    second: get("second"),
+  };
 }
 
-/** Puzzle number for the player's local calendar date (DST-safe). */
-export function puzzleNumberForLocalDate(date: Date = new Date()): number {
-  return dayIndex(Date.UTC(date.getFullYear(), date.getMonth(), date.getDate()));
+/** Offset of the puzzle time zone from UTC at `date`, in ms (e.g. -8h for PST). */
+function zoneOffsetMs(date: Date): number {
+  const p = zonedParts(date);
+  const wallAsUtc = Date.UTC(p.year, p.month - 1, p.day, p.hour, p.minute, p.second);
+  return wallAsUtc - Math.floor(date.getTime() / 1000) * 1000;
 }
 
-/** Puzzle number for the UTC calendar date of the given instant. */
-export function puzzleNumberForUtcDate(date: Date = new Date()): number {
-  return dayIndex(Date.UTC(date.getUTCFullYear(), date.getUTCMonth(), date.getUTCDate()));
+/** Puzzle number in effect at the instant `now` (Pacific calendar day). */
+export function puzzleNumberAt(now: Date = new Date()): number {
+  const p = zonedParts(now);
+  return Math.round((Date.UTC(p.year, p.month - 1, p.day) - EPOCH_UTC_MS) / MS_PER_DAY) + 1;
+}
+
+/** The instant puzzle `n` unlocks: midnight Pacific on its date. */
+export function puzzleStartsAt(n: number): Date {
+  const dateUtcMs = EPOCH_UTC_MS + (n - 1) * MS_PER_DAY;
+  // Midnight is never inside a DST transition (those happen at 2am), so the
+  // offset at 08:00 UTC that day — always within the same Pacific date's
+  // first hours — is the offset in effect at midnight.
+  const offset = zoneOffsetMs(new Date(dateUtcMs + 8 * 3_600_000));
+  return new Date(dateUtcMs - offset);
+}
+
+/** Milliseconds until the next puzzle unlocks (next midnight in Seattle). */
+export function msUntilNextPuzzle(now: Date = new Date()): number {
+  return puzzleStartsAt(puzzleNumberAt(now) + 1).getTime() - now.getTime();
 }
 
 /**
- * The highest puzzle number that may be published at `now`.
- *
- * The earliest time zone (UTC+14) is at most one calendar day ahead of UTC,
- * so publishing through "UTC date + 1" guarantees every player has their
- * puzzle, while leaking a future answer by at most ~a day.
+ * The highest puzzle number that may be published at `now`. `aheadDays` of
+ * future puzzles are included so a delayed deploy never leaves players
+ * without a puzzle at midnight; their answers are visible early to anyone who
+ * looks, which is the accepted trade-off of client-side answers.
  */
-export function latestPublishablePuzzleNumber(now: Date = new Date()): number {
-  return puzzleNumberForUtcDate(now) + 1;
+export function latestPublishablePuzzleNumber(now: Date = new Date(), aheadDays = 1): number {
+  return puzzleNumberAt(now) + aheadDays;
 }
 
-/** ISO calendar date (YYYY-MM-DD) that puzzle `n` belongs to. */
+/** Calendar date (YYYY-MM-DD, Pacific) that puzzle `n` belongs to. */
 export function dateForPuzzleNumber(n: number): string {
   return new Date(EPOCH_UTC_MS + (n - 1) * MS_PER_DAY).toISOString().slice(0, 10);
-}
-
-/** Milliseconds until the player's next local midnight (when a new puzzle unlocks). */
-export function msUntilNextLocalPuzzle(now: Date = new Date()): number {
-  const next = new Date(now.getFullYear(), now.getMonth(), now.getDate() + 1);
-  return next.getTime() - now.getTime();
 }

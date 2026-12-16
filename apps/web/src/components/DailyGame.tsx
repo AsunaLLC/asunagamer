@@ -1,20 +1,19 @@
 "use client";
 
-import {
-  buildShareText,
-  computeStats,
-  type DailyManifest,
-  type PuzzleResult,
-  puzzleNumberForLocalDate,
-} from "@dg/core";
+import { computeStats, type DailyManifest, type PuzzleResult } from "@dg/core";
 import type { CompleteResult } from "@dg/sdk";
+import Link from "next/link";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { fetchManifest, gameUrl } from "@/lib/cdn";
-import { BASE_PATH, SITE_NAME } from "@/lib/config";
+import { SITE_NAME } from "@/lib/config";
+import { currentPuzzleNumber } from "@/lib/day";
+import { formatLocalUnlockTime } from "@/lib/format";
+import { shareResult } from "@/lib/share";
 import { getResultStore } from "@/lib/storage";
 import { Countdown } from "./Countdown";
 import { Dialog } from "./Dialog";
 import { GameFrame, type GameFrameHandle } from "./GameFrame";
+import { SimulationBanner } from "./SimulationBanner";
 import { StatsPanel } from "./StatsPanel";
 
 type Load =
@@ -22,15 +21,9 @@ type Load =
   | { status: "error"; message: string }
   | { status: "ready"; manifest: DailyManifest; savedState: unknown };
 
-/** Which puzzle to show: today's, or an earlier one via ?n= (archive). */
-function choosePuzzle(today: number): number {
-  const n = Number(new URLSearchParams(window.location.search).get("n"));
-  return Number.isInteger(n) && n >= 1 && n <= today ? n : today;
-}
-
 export function DailyGame() {
-  const [today, setToday] = useState<number | null>(null);
   const [puzzleNumber, setPuzzleNumber] = useState<number | null>(null);
+  const [unlockTime, setUnlockTime] = useState("");
   const [load, setLoad] = useState<Load>({ status: "loading" });
   const [result, setResult] = useState<PuzzleResult | null>(null);
   const [dialog, setDialog] = useState<"none" | "help" | "results">("none");
@@ -38,10 +31,10 @@ export function DailyGame() {
   const frame = useRef<GameFrameHandle>(null);
 
   useEffect(() => {
-    const t = puzzleNumberForLocalDate();
-    const n = choosePuzzle(t);
-    setToday(t);
+    // Always today's puzzle: past puzzles are not playable.
+    const n = currentPuzzleNumber();
     setPuzzleNumber(n);
+    setUnlockTime(formatLocalUnlockTime(n + 1));
 
     const store = getResultStore();
     const existing = store.get(n);
@@ -88,47 +81,30 @@ export function DailyGame() {
 
   const share = useCallback(async () => {
     if (load.status !== "ready" || !result) return;
-    const text = buildShareText({
-      siteName: SITE_NAME,
-      title: load.manifest.title,
-      result,
-      url: `${window.location.origin}${BASE_PATH}/`,
-    });
-    try {
-      if (navigator.share && matchMedia("(pointer: coarse)").matches) {
-        await navigator.share({ text });
-      } else {
-        await navigator.clipboard.writeText(text);
-        setCopied(true);
-      }
-    } catch {
-      // User cancelled the share sheet, or clipboard is blocked: nothing to do.
-    }
+    if ((await shareResult(load.manifest.title, result)) === "copied") setCopied(true);
   }, [load, result]);
 
   const manifest = load.status === "ready" ? load.manifest : null;
-  const isArchive = today !== null && puzzleNumber !== null && puzzleNumber !== today;
-  const stats = today !== null ? computeStats(getResultStoreSafe(), today) : null;
+  const stats = puzzleNumber !== null ? computeStats(getResultStoreSafe(), puzzleNumber) : null;
 
   return (
     <main className="shell" data-puzzle-number={puzzleNumber ?? undefined}>
+      <SimulationBanner />
       <header className="topbar">
         <div className="brand">
-          <h1>{SITE_NAME}</h1>
+          <h1>
+            <Link href="/" className="home-link">
+              {SITE_NAME}
+            </Link>
+          </h1>
           {puzzleNumber !== null && (
             <span className="puzzle-meta">
               #{puzzleNumber}
               {manifest ? ` · ${manifest.title}` : ""}
-              {isArchive && " · archive"}
             </span>
           )}
         </div>
         <nav className="actions">
-          {isArchive && (
-            <a className="link-button" href={`${BASE_PATH}/`}>
-              Today
-            </a>
-          )}
           <button type="button" className="icon-button" aria-label="How to play" onClick={() => setDialog("help")}>
             ?
           </button>
@@ -158,7 +134,10 @@ export function DailyGame() {
 
       <Dialog open={dialog === "help"} title={manifest ? `How to play ${manifest.title}` : "How to play"} onClose={closeDialog}>
         <p>{manifest?.rules ?? "A new puzzle every day. Everyone gets the same one."}</p>
-        <p className="muted">A new puzzle unlocks every day at midnight, your local time.</p>
+        <p className="muted">
+          Everyone plays the same puzzle. A new one unlocks every day at midnight Seattle time
+          {unlockTime && ` (${unlockTime} where you are)`}.
+        </p>
       </Dialog>
 
       <Dialog
@@ -178,11 +157,9 @@ export function DailyGame() {
           </div>
         )}
         {stats && <StatsPanel stats={stats} maxTries={manifest?.maxTries ?? 6} highlight={result?.outcome === "won" ? result.tries : undefined} />}
-        {!isArchive && (
-          <p className="next-puzzle">
-            Next puzzle in <Countdown />
-          </p>
-        )}
+        <p className="next-puzzle">
+          <Countdown />
+        </p>
       </Dialog>
     </main>
   );

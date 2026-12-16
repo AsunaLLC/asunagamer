@@ -1,0 +1,159 @@
+"use client";
+
+import { computeStats, type DailyManifest, type PuzzleResult, type PuzzleStatus } from "@dg/core";
+import Link from "next/link";
+import { useEffect, useState } from "react";
+import { fetchManifest } from "@/lib/cdn";
+import { SITE_NAME } from "@/lib/config";
+import { currentPuzzleNumber, getSimulatedDays, setSimulatedDays } from "@/lib/day";
+import { formatPuzzleDate } from "@/lib/format";
+import { shareResult } from "@/lib/share";
+import { getResultStore } from "@/lib/storage";
+import { Countdown } from "./Countdown";
+import { SimulationBanner } from "./SimulationBanner";
+
+type Today =
+  | { status: "loading" }
+  | { status: "error"; message: string }
+  | { status: "ready"; manifest: DailyManifest; progress: PuzzleStatus; result: PuzzleResult | null };
+
+function score(result: PuzzleResult): string {
+  return `${result.outcome === "won" ? result.tries : "X"}/${result.maxTries}`;
+}
+
+export function Landing() {
+  const [puzzleNumber, setPuzzleNumber] = useState<number | null>(null);
+  const [today, setToday] = useState<Today>({ status: "loading" });
+  const [streak, setStreak] = useState(0);
+  const [shareLabel, setShareLabel] = useState("Share");
+  const [devMessage, setDevMessage] = useState("");
+
+  // Everything here depends on the clock or localStorage, so it runs after
+  // hydration (the page itself is prerendered at build time).
+  useEffect(() => {
+    const n = currentPuzzleNumber();
+    const store = getResultStore();
+    setPuzzleNumber(n);
+    setStreak(computeStats(store.all(), n).currentStreak);
+
+    let cancelled = false;
+    fetchManifest(n)
+      .then((manifest) => {
+        if (!cancelled) setToday({ status: "ready", manifest, progress: store.status(n), result: store.get(n) });
+      })
+      .catch((err: Error) => {
+        if (!cancelled) setToday({ status: "error", message: err.message });
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, []);
+
+  async function share(manifest: DailyManifest, result: PuzzleResult) {
+    if ((await shareResult(manifest.title, result)) === "copied") {
+      setShareLabel("Copied!");
+      setTimeout(() => setShareLabel("Share"), 2000);
+    }
+  }
+
+  // TEMPORARY testing aid: jump to the next day's puzzle if it is published.
+  async function simulateNextDay() {
+    if (puzzleNumber === null) return;
+    try {
+      await fetchManifest(puzzleNumber + 1);
+    } catch {
+      setDevMessage(`Puzzle #${puzzleNumber + 1} isn't published yet.`);
+      return;
+    }
+    setSimulatedDays(getSimulatedDays() + 1);
+    window.location.reload();
+  }
+
+  return (
+    <div className="page">
+      <SimulationBanner />
+      <header className="site-header">
+        <span className="wordmark">{SITE_NAME}</span>
+        <span className="muted">{puzzleNumber !== null && formatPuzzleDate(puzzleNumber)}</span>
+      </header>
+
+      <main className="landing" data-puzzle-number={puzzleNumber ?? undefined}>
+        <section className="today" aria-labelledby="today-title">
+          <p className="eyebrow">Today&apos;s daily game{puzzleNumber !== null && ` · #${puzzleNumber}`}</p>
+
+          {today.status === "loading" && (
+            <h2 id="today-title" className="today-title" aria-busy="true">
+              &nbsp;
+            </h2>
+          )}
+
+          {today.status === "error" && (
+            <>
+              <h2 id="today-title" className="today-title">
+                Back soon
+              </h2>
+              <p className="today-sub">{today.message}</p>
+            </>
+          )}
+
+          {today.status === "ready" && today.result && (
+            <>
+              <h2 id="today-title" className="today-title">
+                {today.manifest.title}
+              </h2>
+              <p className="today-sub">
+                {today.result.outcome === "won" ? "You found it in " : "Not this time · "}
+                <b>{score(today.result)}</b>
+              </p>
+              {today.result.shareBody && (
+                <pre className="share-grid" aria-label="Your result">
+                  {today.result.shareBody}
+                </pre>
+              )}
+              <div className="button-row">
+                <button
+                  type="button"
+                  className="primary-button"
+                  onClick={() => today.result && share(today.manifest, today.result)}
+                >
+                  {shareLabel}
+                </button>
+                <Link className="ghost-button" href="/play/">
+                  View board
+                </Link>
+              </div>
+              <p className="today-meta">
+                {streak > 0 && <>🔥 {streak}-day streak · </>}
+                <Countdown />
+              </p>
+            </>
+          )}
+
+          {today.status === "ready" && !today.result && (
+            <>
+              <h2 id="today-title" className="today-title">
+                {today.manifest.title}
+              </h2>
+              {today.manifest.tagline && <p className="today-sub">{today.manifest.tagline}</p>}
+              <div className="button-row">
+                <Link className="primary-button" href="/play/">
+                  {today.progress === "in-progress" ? "Continue" : "Play"}
+                </Link>
+              </div>
+              {streak > 0 && <p className="today-meta">🔥 {streak}-day streak</p>}
+            </>
+          )}
+        </section>
+
+        {/* TEMPORARY testing aid. Remove with lib/day.ts's simulator. */}
+        <div className="dev-tools">
+          <span>Testing</span>
+          <button type="button" className="ghost-button" onClick={simulateNextDay}>
+            Next day →
+          </button>
+          {devMessage && <span role="status">{devMessage}</span>}
+        </div>
+      </main>
+    </div>
+  );
+}

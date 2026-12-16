@@ -1,8 +1,9 @@
 name: Deploy to GitHub Pages
 
-# Runs on every push to main, and daily so the next day's puzzle is always
-# published before the earliest time zone (UTC+14) reaches it. See
-# latestPublishablePuzzleNumber() in packages/core/src/day.ts.
+# Runs on every push to main, and daily so upcoming puzzles are always
+# published well before they unlock at midnight Seattle time. See
+# latestPublishablePuzzleNumber() in packages/core/src/day.ts and
+# PUBLISH_AHEAD_DAYS in scripts/assemble-cdn.ts.
 on:
   push:
     branches: [main]

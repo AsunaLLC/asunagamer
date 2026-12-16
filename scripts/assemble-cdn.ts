@@ -11,8 +11,8 @@
  * (e.g. Azure Blob behind Front Door) would hold, so moving it later is a
  * config change (NEXT_PUBLIC_CDN_BASE_URL), not a code change.
  *
- * Puzzles are published through latestPublishablePuzzleNumber(): never more
- * than one day ahead of UTC.
+ * Puzzles #1 (launch day) through latestPublishablePuzzleNumber() are
+ * published: today in Seattle plus PUBLISH_AHEAD_DAYS.
  *
  * This file is the placeholder for the future AI content pipeline: today it
  * schedules Word Hunt every day from content/word-hunt/answers.txt.
@@ -32,6 +32,13 @@ import {
   parseManifest,
 } from "../packages/core/src/index";
 
+/**
+ * TEMPORARY: 7 days ahead so the landing page's "Next day" simulator has
+ * puzzles to show. Set back to 1 when the simulator is removed: future answers
+ * are readable by anyone who looks at the published files.
+ */
+const PUBLISH_AHEAD_DAYS = 7;
+
 const root = join(dirname(fileURLToPath(import.meta.url)), "..");
 const outDir = join(root, "apps/web/public/cdn");
 
@@ -40,6 +47,7 @@ interface GameMeta {
   id: string;
   version: string;
   title: string;
+  tagline?: string;
   rules: string;
   maxTries: number;
 }
@@ -53,7 +61,15 @@ function readGames(): Map<string, GameMeta> {
     const pkg = JSON.parse(readFileSync(pkgPath, "utf8"));
     const meta = pkg.dailyGuesser;
     if (!meta) continue;
-    games.set(meta.id, { dir, id: meta.id, version: pkg.version, title: meta.title, rules: meta.rules, maxTries: meta.maxTries });
+    games.set(meta.id, {
+      dir,
+      id: meta.id,
+      version: pkg.version,
+      title: meta.title,
+      tagline: meta.tagline,
+      rules: meta.rules,
+      maxTries: meta.maxTries,
+    });
   }
   return games;
 }
@@ -72,7 +88,7 @@ function wordHuntSchedule(): (n: number) => { answer: string } {
 
 function parseThrough(): number {
   const i = process.argv.indexOf("--through");
-  if (i === -1) return latestPublishablePuzzleNumber();
+  if (i === -1) return latestPublishablePuzzleNumber(new Date(), PUBLISH_AHEAD_DAYS);
   const n = Number(process.argv[i + 1]);
   if (!Number.isInteger(n) || n < 1) throw new Error("--through expects a positive integer");
   return n;
@@ -111,6 +127,7 @@ function main() {
       date: dateForPuzzleNumber(n),
       game: { id: wordHunt.id, version: wordHunt.version },
       title: wordHunt.title,
+      ...(wordHunt.tagline ? { tagline: wordHunt.tagline } : {}),
       rules: wordHunt.rules,
       maxTries: wordHunt.maxTries,
       puzzle: puzzleFor(n),
@@ -120,10 +137,10 @@ function main() {
     mkdirSync(dirname(file), { recursive: true });
     writeFileSync(file, JSON.stringify(manifest, null, 2) + "\n");
 
-    const catalog = previews.map(({ id, version, title, rules, maxTries }) =>
+    const catalog = previews.map(({ id, version, title, tagline, rules, maxTries }) =>
       parseManifest({
         schemaVersion: 1, puzzleNumber: n, date: dateForPuzzleNumber(n),
-        game: { id, version }, title, rules, maxTries, puzzle: { seed: n },
+        game: { id, version }, title, tagline, rules, maxTries, puzzle: { seed: n },
       }),
     );
     writeFileSync(join(outDir, "play", `${n}.json`), JSON.stringify(catalog) + "\n");

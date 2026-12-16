@@ -1,7 +1,7 @@
 import { type KeyValueStore, MemoryStore, ResultStore } from "@dg/core";
 
 /** localStorage when usable (it throws in some private modes), memory otherwise. */
-function browserStore(): KeyValueStore {
+export function browserStore(): KeyValueStore {
   try {
     const probe = "dg:probe";
     window.localStorage.setItem(probe, probe);
@@ -12,13 +12,9 @@ function browserStore(): KeyValueStore {
   }
 }
 
-const stores = new Map<string, ResultStore>();
+let instance: ResultStore | null = null;
 
-export function getResultStore(namespace = "dg:v1"): ResultStore {
-  let store = stores.get(namespace);
-  if (!store) {
-    store = new ResultStore(browserStore(), namespace);
-    stores.set(namespace, store);
-  }
-  return store;
+export function getResultStore(): ResultStore {
+  instance ??= new ResultStore(browserStore());
+  return instance;
 }

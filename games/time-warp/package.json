@@ -1,11 +1,12 @@
 {
   "name": "@dg/game-time-warp",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "private": true,
   "type": "module",
   "dailyGuesser": {
     "id": "time-warp",
     "title": "Time Warp",
+    "tagline": "Put eight pop culture milestones in chronological order.",
     "rules": "Arrange eight pop culture milestones from earliest to latest. Drag a handle or tap two rows to swap them. Lock in once. Each correctly ordered pair earns one point, up to 28.",
     "maxTries": 1
   },

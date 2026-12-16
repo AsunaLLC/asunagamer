@@ -1,11 +1,12 @@
 {
   "name": "@dg/game-price-check",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "private": true,
   "type": "module",
   "dailyGuesser": {
     "id": "price-check",
     "title": "Price Check",
+    "tagline": "Estimate the 2024 US prices of five groceries.",
     "rules": "Estimate five U.S. city average retail prices in USD for December 2024. Each item scores 100% minus your absolute percentage error, with a floor of zero. Your score is the mean of all five, rounded to one decimal. Prices from the U.S. Bureau of Labor Statistics, rounded to cents.",
     "maxTries": 5
   },
