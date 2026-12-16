@@ -7,7 +7,7 @@ test.beforeEach(async ({ page }) => {
   await page.clock.setFixedTime(FROZEN_NOW);
 });
 
-test("playtest feedback: rate on a 320×560 phone, keep it on the device, send a prefilled GitHub issue", async ({
+test("playtest feedback stays out of the way, then sends what's wrong as a prefilled GitHub issue on a 320×560 phone", async ({
   page,
   context,
   request,
@@ -19,11 +19,11 @@ test("playtest feedback: rate on a 320×560 phone, keep it on the device, send a
   );
   await page.setViewportSize({ width: 320, height: 560 });
 
-  // Unfinished puzzles have no panel, even in the Statistics dialog.
+  // Unfinished puzzles have no feedback control, even in the Statistics dialog.
   await page.goto(`/play/?n=${n}`);
   await page.getByRole("button", { name: "Statistics" }).click();
   await expect(page.getByRole("dialog").getByRole("heading", { name: "Statistics" })).toBeVisible();
-  await expect(page.getByRole("region", { name: "Playtest feedback" })).toHaveCount(0);
+  await expect(page.getByRole("button", { name: "Something off? Tell us" })).toHaveCount(0);
 
   await page.evaluate(
     ([n, gameId]) =>
@@ -37,8 +37,8 @@ test("playtest feedback: rate on a 320×560 phone, keep it on the device, send a
             tries: 1,
             maxTries: 1,
             shareBody: "x",
-            scoreLabel: "Within 4% · Great",
-            score: 85,
+            scoreLabel: "24/28 pairs",
+            score: 86,
             perfect: false,
             completedAt: "2026-12-16T18:00:00Z",
           },
@@ -48,10 +48,23 @@ test("playtest feedback: rate on a 320×560 phone, keep it on the device, send a
   );
   await page.reload();
 
+  // By default there is no form: every game is a keep unless someone says otherwise.
   const dialog = page.getByRole("dialog");
+  const toggle = dialog.getByRole("button", { name: "Something off? Tell us" });
+  await expect(toggle).toBeVisible();
+  await expect(toggle).toHaveAttribute("aria-expanded", "false");
+  await expect(dialog.getByRole("region", { name: "Playtest feedback" })).toHaveCount(0);
+  await expect(dialog.getByRole("radio")).toHaveCount(0);
+  await expect(dialog).not.toContainText("How fun");
+  expect((await toggle.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+
+  await toggle.click();
+  await expect(toggle).toHaveAttribute("aria-expanded", "true");
   const panel = dialog.getByRole("region", { name: "Playtest feedback" });
-  await expect(panel.getByRole("heading", { name: `Rate ${manifest.title}` })).toBeVisible();
-  await expect(panel).toContainText("Playtest feedback");
+  await expect(panel.getByRole("heading", { name: `What's off with ${manifest.title}?` })).toBeVisible();
+  await expect(panel.getByRole("radio", { name: /keep/i })).toHaveCount(0);
+  const verdict = panel.getByRole("radiogroup", { name: "What should happen?" });
+  await expect(verdict.getByRole("radio", { name: "Fix it" })).toBeChecked();
   await expect(panel.getByRole("button", { name: "Send on GitHub" })).toBeDisabled();
 
   // Every option is a 44px touch target, nothing overflows, and no emoji anywhere.
@@ -63,21 +76,24 @@ test("playtest feedback: rate on a 320×560 phone, keep it on the device, send a
   expect(await dialog.evaluate((el) => el.scrollWidth > el.clientWidth)).toBe(false);
   expect(await panel.innerText()).not.toMatch(EMOJI);
 
-  const answer = (group: string, option: string) =>
-    panel.getByRole("radiogroup", { name: group }).getByRole("radio", { name: option, exact: true }).check();
-  await answer("How fun was it?", "4 out of 5, Fun");
-  await answer("Would you play this again tomorrow?", "Yes");
-  await answer("Difficulty", "Too hard");
-  await expect(panel.getByRole("button", { name: "Send on GitHub" })).toBeDisabled();
-  await answer("Were the rules clear?", "No");
-  await answer("Verdict", "Fix");
-  await panel.getByRole("textbox", { name: "Note (optional)" }).fill("Fun, but the prices felt random.");
+  const problems = panel.getByRole("group", { name: "What's wrong?" });
+  await problems.getByRole("checkbox", { name: "Too long" }).check();
+  await expect(panel.getByRole("link", { name: "Send on GitHub" })).toBeVisible();
+  await problems.getByRole("checkbox", { name: "Not fun" }).check();
+  await problems.getByRole("checkbox", { name: "Bugs or controls" }).check();
+  await problems.getByRole("checkbox", { name: "Bugs or controls" }).uncheck();
+  await verdict.getByRole("radio", { name: "Cut the game" }).check();
+  await panel.getByRole("textbox", { name: "Note (optional)" }).fill("Dragged on after the third round.");
 
-  // Answers stay on the device.
+  // Answers stay on the device; the control stays collapsed and notes the draft.
   await page.reload();
-  await expect(panel.getByRole("radio", { name: "4 out of 5, Fun" })).toBeChecked();
-  await expect(panel.getByRole("radiogroup", { name: "Verdict" }).getByRole("radio", { name: "Fix" })).toBeChecked();
-  await expect(panel.getByRole("textbox", { name: "Note (optional)" })).toHaveValue("Fun, but the prices felt random.");
+  await expect(dialog.getByRole("region", { name: "Playtest feedback" })).toHaveCount(0);
+  await expect(dialog).toContainText("Draft saved on this device");
+  await toggle.click();
+  await expect(problems.getByRole("checkbox", { name: "Too long" })).toBeChecked();
+  await expect(problems.getByRole("checkbox", { name: "Bugs or controls" })).not.toBeChecked();
+  await expect(verdict.getByRole("radio", { name: "Cut the game" })).toBeChecked();
+  await expect(panel.getByRole("textbox", { name: "Note (optional)" })).toHaveValue("Dragged on after the third round.");
 
   const send = panel.getByRole("link", { name: "Send on GitHub" });
   await expect(send).toHaveAttribute("target", "_blank");
@@ -85,22 +101,20 @@ test("playtest feedback: rate on a 320×560 phone, keep it on the device, send a
   expect(`${href.origin}${href.pathname}`).toBe("https://github.com/AsunaLLC/asunagamer/issues/new");
   expect(Object.fromEntries(href.searchParams)).toMatchObject({
     template: "game-feedback.yml",
-    title: `[feedback] ${manifest.game.id} #${n}: Fix, fun 4/5`,
-    verdict: "Fix",
-    fun: "4/5",
-    again: "Yes",
-    difficulty: "Too hard",
-    rules: "No",
-    note: "Fun, but the prices felt random.",
+    title: `[feedback] ${manifest.game.id} #${n}: Cut: Not fun, Too long`,
+    problems: "Not fun, Too long",
+    verdict: "Cut",
+    note: "Dragged on after the third round.",
     game: manifest.game.id,
     game_title: manifest.title,
     version: manifest.game.version,
     puzzle: String(n),
     outcome: "Won",
-    result: "Within 4% · Great",
-    score: "85",
+    result: "24/28 pairs",
+    score: "86",
   });
   expect(href.searchParams.has("labels")).toBe(false);
+  expect(href.searchParams.has("fun")).toBe(false);
 
   const [popup] = await Promise.all([page.waitForEvent("popup"), send.click()]);
   expect(popup.url()).toBe(href.toString());
@@ -109,7 +123,11 @@ test("playtest feedback: rate on a 320×560 phone, keep it on the device, send a
   await expect(panel.getByRole("link", { name: "Send again on GitHub" })).toBeVisible();
 
   await page.clock.setFixedTime(new Date(FROZEN_NOW.getTime() + 60_000));
-  await answer("Verdict", "Keep");
+  await problems.getByRole("checkbox", { name: "Too hard" }).check();
   await expect(panel.getByRole("status")).toContainText("Changed since you opened it on GitHub");
   expect(await panel.innerText()).not.toMatch(EMOJI);
+
+  await toggle.click();
+  await expect(dialog.getByRole("region", { name: "Playtest feedback" })).toHaveCount(0);
+  await expect(dialog).toContainText("Opened on GitHub");
 });

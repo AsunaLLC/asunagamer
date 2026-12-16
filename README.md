@@ -157,6 +157,7 @@ See [docs/creating-a-game.md](docs/creating-a-game.md).
 
 ## Playtest feedback
 
-Finished games show a playtest panel on the results screen; testers send their
-ratings as prefilled GitHub issues and `pnpm feedback` summarizes them per game. See
+Every game counts as a keep unless a tester flags it. The results screen has a
+small "Something off? Tell us" control; what testers flag arrives as prefilled GitHub
+issues, and `pnpm feedback` summarizes them per game. See
 [docs/playtest-feedback.md](docs/playtest-feedback.md).
