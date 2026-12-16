@@ -96,14 +96,23 @@ test("Price Check opens on its intro, restores a partial receipt and wins withou
   await expect(page.frameLocator("iframe").locator(".receipt")).toHaveCount(6);
 });
 
-test("One Under banks around the bumpers and saves a hole in one", async ({ page }) => {
-  const game = await openDay(page, 5, "One Under");
+test("One Under banks around the bumpers, saves a hole in one and keeps its scorecard", async ({ page }) => {
+  const catalog = await (await page.request.get("/cdn/daily/catalog.json")).json();
+  const day = catalog.entries.find((e: { game: { id: string } }) => e.game.id === "one-under").puzzleNumber;
+  const game = await openDay(page, day, "One Under");
+  await game.getByRole("dialog", { name: "How to play One Under" }).getByRole("button", { name: "Start" }).tap();
   const canvas = game.locator("canvas");
   const box = (await canvas.boundingBox())!;
   await canvas.tap({ position: { x: 296 * box.width / 332, y: 40 * box.height / 512 } });
   await game.getByRole("slider").fill("66");
   await game.getByRole("button", { name: "Putt" }).tap();
-  await verifyResult(page, "Hole in one!");
+  const card = game.getByRole("region", { name: "Scorecard: 1 stroke · hole in one" });
+  await expect(card).toContainText("Par 3");
+  await page.reload();
+  await expect(card).toBeVisible();
+  await expect(game.getByRole("dialog", { name: "How to play One Under" })).toHaveCount(0);
+  await verifyResult(page, "1 stroke · hole in one");
+  await expect(page.locator("section.today")).toContainText("🐾⛳");
 });
 
 test("Odd One Out locks in one pounce per round across reloads and reviews every round", async ({ page }) => {
