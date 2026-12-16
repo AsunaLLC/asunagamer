@@ -1,0 +1,78 @@
+/*
+ * Drag-to-place (place.ts). Import after kit.css in games that use placeable().
+ * Games style their own items and targets; this adds the drag states only.
+ */
+
+[data-place-item] {
+  min-width: 44px;
+  min-height: 44px;
+  touch-action: none;
+  cursor: grab;
+  -webkit-user-select: none;
+  user-select: none;
+}
+
+[data-place-target] {
+  min-width: 44px;
+  min-height: 44px;
+}
+
+/* Picked up by tap or keyboard: lifted, with a purple ring. */
+.kit-place-held {
+  outline: 3px solid var(--pp-purple);
+  outline-offset: 2px;
+  transform: translateY(-2px);
+}
+
+/* The item's own spot while its ghost is being dragged. */
+.kit-place-source {
+  opacity: 0.35;
+}
+
+.kit-place-ghost {
+  position: fixed;
+  z-index: 1000;
+  margin: 0;
+  pointer-events: none;
+  cursor: grabbing;
+  box-shadow: var(--pp-shadow);
+  rotate: -2deg;
+  scale: 1.04;
+}
+
+.kit-place-ghost.kit-place-return {
+  transition: transform 0.16s ease-out;
+}
+
+/* While something is held or dragged, every target shows as a drop zone. */
+.kit-place-active [data-place-target]:not(.kit-place-reject) {
+  outline: 3px dashed var(--pp-purple);
+  outline-offset: -3px;
+}
+
+.kit-place-active [data-place-target].kit-place-over {
+  outline-style: solid;
+  outline-width: 4px;
+}
+
+/* Visually hidden, still read by screen readers. */
+.kit-sr {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .kit-place-held {
+    transform: none;
+  }
+
+  .kit-place-ghost {
+    rotate: none;
+    scale: none;
+  }
+}
