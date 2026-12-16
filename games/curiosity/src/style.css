@@ -1,0 +1,484 @@
+/* Curiosity. Colours, font and the sticker look come from @purrhaps/theme/tokens.css. */
+
+#app {
+  min-height: 100%;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 0 10px 18px;
+  max-width: 480px;
+  margin: 0 auto;
+  font-family: var(--pp-font);
+}
+
+/* The bar stays put while the file scrolls under it, so the guess box is
+   always on screen (also with a phone keyboard up). */
+.bar {
+  position: sticky;
+  top: 0;
+  z-index: 3;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 10px 0 8px;
+  background: var(--pp-cream);
+  box-shadow: 0 8px 8px -8px rgb(42 27 61 / 0.25);
+}
+
+.top {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.top .kit-chip {
+  flex: none;
+  white-space: nowrap;
+}
+
+.top .kit-message {
+  flex: 1;
+  text-align: left;
+  font-size: 14px;
+  line-height: 1.25;
+}
+
+/* Guess */
+
+.guess {
+  position: relative;
+}
+
+.guess-row {
+  display: flex;
+  gap: 8px;
+}
+
+.guess-input {
+  flex: 1;
+  min-width: 0;
+  min-height: 48px;
+  padding: 0 12px;
+  border: var(--pp-outline);
+  border-radius: var(--pp-radius-sm);
+  background: var(--pp-paper);
+  color: var(--pp-ink);
+  font: inherit;
+  font-size: 16px; /* 16px stops iOS zooming in on focus */
+  font-weight: 800;
+}
+
+.guess-input::placeholder {
+  color: var(--pp-muted);
+  font-weight: 700;
+}
+
+.guess-input:focus-visible {
+  outline: 3px solid var(--pp-purple);
+  outline-offset: 1px;
+}
+
+.pounce {
+  flex: none;
+  min-height: 48px;
+}
+
+.suggest {
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: calc(100% + 4px);
+  z-index: 4;
+  margin: 0;
+  padding: 4px;
+  list-style: none;
+  border: var(--pp-outline);
+  border-radius: var(--pp-radius-sm);
+  background: var(--pp-paper);
+  box-shadow: var(--pp-shadow);
+}
+
+.option {
+  min-height: 44px;
+  display: flex;
+  align-items: center;
+  padding: 0 10px;
+  border-radius: 8px;
+  font-weight: 800;
+  cursor: pointer;
+  touch-action: manipulation;
+}
+
+.option + .option {
+  border-top: 2px dashed var(--pp-faint);
+}
+
+.option.active,
+.option:hover {
+  background: var(--pp-purple);
+  color: #fff;
+}
+
+/* Lives and misses */
+
+.status {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px 10px;
+}
+
+.status .kit-lives {
+  gap: 3px;
+}
+
+.status .kit-paw {
+  width: 20px;
+  height: 20px;
+}
+
+.misses {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.miss {
+  padding: 2px 8px;
+  border: 2px solid var(--pp-ink);
+  border-radius: 999px;
+  background: var(--pp-miss);
+  color: var(--pp-miss-text);
+  font-size: 12px;
+  font-weight: 800;
+  text-decoration: line-through;
+}
+
+/* The fact file */
+
+.file {
+  border: var(--pp-outline);
+  border-radius: var(--pp-radius);
+  box-shadow: var(--pp-shadow);
+  background: var(--pp-paper);
+  overflow: hidden;
+}
+
+.file-head {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  padding: 10px 12px 12px;
+  background: var(--pp-ink);
+  color: #fff;
+  text-align: center;
+}
+
+.file-kicker {
+  font-size: 11px;
+  font-weight: 900;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--pp-tangerine);
+}
+
+.redacted {
+  display: inline-block;
+  padding: 3px 26px;
+  border-radius: 4px;
+  background: repeating-linear-gradient(-45deg, #000 0 8px, #1a1026 8px 16px);
+  color: var(--pp-lilac);
+  font-size: 13px;
+  font-weight: 900;
+  letter-spacing: 0.2em;
+  text-transform: uppercase;
+}
+
+.file-name {
+  margin: 0;
+  font-size: 24px;
+  font-weight: 900;
+  line-height: 1.1;
+}
+
+.file-desc {
+  margin: 0;
+  max-width: 34em;
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--pp-lilac);
+}
+
+.file-rows {
+  margin: 0;
+}
+
+.file-row {
+  display: grid;
+  grid-template-columns: minmax(84px, 34%) 1fr;
+  align-items: stretch;
+  border-top: 2px solid var(--pp-faint);
+}
+
+.file-row:first-child {
+  border-top: 0;
+}
+
+.file-label {
+  display: flex;
+  align-items: center;
+  padding: 6px 8px 6px 12px;
+  font-size: 13px;
+  font-weight: 900;
+  background: var(--pp-cream);
+  border-right: 2px solid var(--pp-faint);
+}
+
+.file-cell {
+  margin: 0;
+  min-height: 50px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 3px 8px;
+}
+
+.file-value {
+  flex: 1;
+  font-size: 15px;
+  font-weight: 800;
+  line-height: 1.25;
+  overflow-wrap: anywhere;
+}
+
+.file-value:focus {
+  outline: none;
+}
+
+.file-value.flip {
+  animation: flip 0.45s cubic-bezier(0.16, 1, 0.3, 1);
+  transform-origin: center top;
+}
+
+@keyframes flip {
+  from {
+    transform: rotateX(90deg);
+    opacity: 0;
+  }
+}
+
+.peek {
+  flex: 1;
+  min-height: 44px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  border: 2px solid var(--pp-ink);
+  border-radius: 8px;
+  background: repeating-linear-gradient(-45deg, var(--pp-ink) 0 6px, #3a2a52 6px 12px);
+  color: #fff;
+  font-size: 14px;
+  font-weight: 900;
+  cursor: pointer;
+  touch-action: manipulation;
+}
+
+.peek:active:not(:disabled) {
+  transform: translate(1px, 1px);
+}
+
+.peek:focus-visible {
+  outline: 3px solid var(--pp-purple);
+  outline-offset: 2px;
+}
+
+.peek:disabled {
+  cursor: not-allowed;
+  opacity: 0.5;
+}
+
+.paw-icon {
+  display: inline-block;
+  width: 16px;
+  height: 16px;
+  color: var(--pp-pink);
+}
+
+.paw-icon svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+.order {
+  flex: none;
+  width: 22px;
+  height: 22px;
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  background: var(--pp-purple);
+  color: #fff;
+  font-size: 12px;
+  font-weight: 900;
+}
+
+.file-row.open .file-label {
+  background: #f1eaff;
+}
+
+.file-row.unseen .file-cell {
+  flex-direction: column;
+  align-items: flex-start;
+  justify-content: center;
+  gap: 3px;
+  padding-block: 6px;
+}
+
+.file-row.unseen .file-value {
+  flex: none;
+  color: var(--pp-muted);
+  font-weight: 700;
+}
+
+.unseen-tag {
+  flex: none;
+  padding: 1px 6px;
+  border: 2px dashed var(--pp-lilac);
+  border-radius: 999px;
+  color: var(--pp-muted);
+  font-size: 10px;
+  font-weight: 900;
+  text-transform: uppercase;
+  white-space: nowrap;
+}
+
+/* Results review */
+
+.review {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  text-align: center;
+}
+
+.review p {
+  margin: 0;
+}
+
+.review-score {
+  font-size: 18px;
+  font-weight: 900;
+}
+
+.review-line {
+  font-size: 14px;
+  font-weight: 700;
+}
+
+.review-source {
+  margin-top: 6px !important;
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--pp-muted);
+}
+
+/* Demo scenes */
+
+.demo-col {
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+}
+
+.file.mini {
+  width: min(300px, 100%);
+  border-width: 2px;
+  box-shadow: var(--pp-shadow-sm);
+}
+
+.file.mini .file-head {
+  padding: 4px 8px 5px;
+  gap: 2px;
+}
+
+.file.mini .file-name {
+  font-size: 16px;
+}
+
+.file.mini .redacted {
+  font-size: 10px;
+}
+
+.file.mini .file-kicker {
+  font-size: 9px;
+}
+
+.file.mini .file-label {
+  padding: 2px 6px 2px 8px;
+  font-size: 11px;
+}
+
+.file.mini .file-cell {
+  min-height: 24px;
+  padding: 2px 6px;
+}
+
+.file.mini .file-value {
+  font-size: 12px;
+}
+
+.file.mini .peek {
+  min-height: 20px;
+  font-size: 11px;
+}
+
+.file.mini .order {
+  width: 16px;
+  height: 16px;
+  font-size: 10px;
+}
+
+.file.mini .unseen-tag {
+  display: none;
+}
+
+.demo-lives .kit-paw {
+  width: 14px;
+  height: 14px;
+}
+
+.demo-guess {
+  width: min(300px, 100%);
+}
+
+.guess-input.fake {
+  display: flex;
+  align-items: center;
+  min-height: 40px;
+}
+
+.demo-guess .pounce {
+  min-height: 40px;
+  display: flex;
+  align-items: center;
+}
+
+.suggest.demo-suggest {
+  position: static;
+  width: min(300px, 100%);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .file-value.flip {
+    animation: none;
+  }
+}

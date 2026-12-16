@@ -1,0 +1,109 @@
+{
+  "game": "curiosity",
+  "queued": "2026-12-16T10:42:20Z",
+  "puzzle": {
+    "answer": "Freddie Mercury",
+    "accept": [
+      "Freddie Mercury",
+      "Larry Lurex",
+      "Farrokh Bulsara",
+      "Freddy Mercury"
+    ],
+    "description": "British singer, songwriter and musician, frontman of the rock band Queen (1946–1991)",
+    "fields": [
+      {
+        "label": "Occupation",
+        "value": "singer-songwriter, pianist, record producer, graphic designer",
+        "sources": [
+          "P106:Q488205",
+          "P106:Q486748",
+          "P106:Q183945",
+          "P106:Q627325"
+        ]
+      },
+      {
+        "label": "Instruments",
+        "value": "voice, piano, guitar",
+        "sources": [
+          "P1303:Q17172850",
+          "P1303:Q5994",
+          "P1303:Q6607"
+        ]
+      },
+      {
+        "label": "Genres",
+        "value": "hard rock, glam rock, pop rock, progressive rock",
+        "sources": [
+          "P136:Q83270",
+          "P136:Q76092",
+          "P136:Q484641",
+          "P136:Q49451"
+        ]
+      },
+      {
+        "label": "Record labels",
+        "value": "EMI, Parlophone, Polydor, Columbia, Hollywood",
+        "sources": [
+          "P264:Q183412",
+          "P264:Q208909",
+          "P264:Q155152",
+          "P264:Q183387",
+          "P264:Q387539"
+        ]
+      },
+      {
+        "label": "Award",
+        "value": "Grammy Lifetime Achievement Award",
+        "sources": [
+          "P166:Q935843"
+        ]
+      },
+      {
+        "label": "Notable work",
+        "value": "Love of My Life",
+        "sources": [
+          "P800:Q2572"
+        ]
+      },
+      {
+        "label": "Education",
+        "value": "Ealing Art College",
+        "sources": [
+          "P69:Q5325472"
+        ]
+      },
+      {
+        "label": "Born",
+        "value": "5 September 1946",
+        "sources": [
+          "P569"
+        ]
+      },
+      {
+        "label": "Birthplace",
+        "value": "Zanzibar City, Sultanate of Zanzibar",
+        "sources": [
+          "P19:Q2222874",
+          "Q2222874/P17:Q157904"
+        ]
+      },
+      {
+        "label": "Died",
+        "value": "24 November 1991 (aged 45), Kensington, London",
+        "sources": [
+          "P20:Q288781",
+          "Q288781/P131:Q188801",
+          "Q188801/P131:Q23306",
+          "P570"
+        ]
+      }
+    ],
+    "source": {
+      "name": "Wikidata",
+      "license": "CC0-1.0",
+      "item": "Q15869",
+      "revision": 2576864783,
+      "retrieved": "2026-12-16"
+    }
+  }
+}
