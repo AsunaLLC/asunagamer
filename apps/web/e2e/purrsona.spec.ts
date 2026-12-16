@@ -4,10 +4,10 @@ import { sharedBody } from "./share";
 
 test.use({ viewport: { width: 390, height: 830 }, hasTouch: true, isMobile: true });
 
-const TITLE = "Curiosity";
+const TITLE = "Purrsona";
 
-/** Open Curiosity as today's first puzzle, wherever the queue put it. */
-async function openCuriosity(page: Page) {
+/** Open Purrsona as today's first puzzle, wherever the queue put it. */
+async function openPurrsona(page: Page) {
   await page.clock.setFixedTime(FROZEN_NOW);
   const slot = await serveAsToday(page, page.request, "curiosity");
   await page.goto("/");
@@ -18,7 +18,7 @@ async function openCuriosity(page: Page) {
 }
 
 async function start(page: Page) {
-  const { frame, puzzle } = await openCuriosity(page);
+  const { frame, puzzle } = await openPurrsona(page);
   const intro = frame.getByRole("dialog", { name: `How to play ${TITLE}` });
   await expect(intro).toBeVisible({ timeout: 10_000 });
   await expect(intro.getByRole("figure", { name: "Demo" })).toBeVisible();
@@ -29,7 +29,7 @@ async function start(page: Page) {
 
 const lives = (frame: ReturnType<Page["frameLocator"]>) => frame.locator(".kit-lives");
 
-test("Curiosity peeks rows, resumes, forgives names, refuses free guesses and reviews the file", async ({ page }) => {
+test("Purrsona peeks rows, resumes, forgives names, refuses free guesses and reviews the file", async ({ page }) => {
   const { frame, puzzle } = await start(page);
   await expect(frame.locator(".file-row")).toHaveCount(puzzle.fields.length);
   await expect(frame.locator(".redacted")).toBeVisible();
@@ -94,7 +94,7 @@ test("Curiosity peeks rows, resumes, forgives names, refuses free guesses and re
   await expect(frame.locator("main")).not.toContainText(/\p{Extended_Pictographic}/u);
 });
 
-test("Curiosity saves the last life for a pounce and knocks you off on a miss", async ({ page }) => {
+test("Purrsona saves the last life for a pounce and knocks you off on a miss", async ({ page }) => {
   const { frame, puzzle } = await start(page);
   for (const f of puzzle.fields.slice(0, 5)) {
     await frame.getByRole("button", { name: `Peek at ${f.label}. Costs a life.` }).tap();

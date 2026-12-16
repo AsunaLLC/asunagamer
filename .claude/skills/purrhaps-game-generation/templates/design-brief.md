@@ -30,6 +30,28 @@
 | 4. Pitch without "like X"? | |
 | 5. Every asset/data set licensed and noted? | |
 | 6. No logos, characters, likenesses, copied content? | |
+| 7. Prior-art search found no game with the same core loop? | |
+| 8. Title clear (web search; trademark classes 9, 28, 41)? | |
+
+#### Prior-art search
+
+Core loop in one sentence (input, feedback, win condition):
+
+| Search query | Mode |
+| --- | --- |
+| | |
+
+| Closest existing game (link) | What it shares with ours | What differs |
+| --- | --- | --- |
+| | | |
+| | | |
+| | | |
+
+#### Title clearance
+
+| Title | Web search | Trademark search (9 / 28 / 41) | Verdict |
+| --- | --- | --- | --- |
+| | | | |
 
 ### Depth (`references/depth-and-difficulty.md`)
 

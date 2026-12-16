@@ -20,6 +20,11 @@
       "rule": "Physics games need a high-quality simulation, an intuitive and well-balanced power curve, and the controls the real sport relies on (for example spin in pool).",
       "quote": "the game physics were too low quality and power was not intuitively balanced and I wanted spin also on the ball to matter but that wasn't included.",
       "date": "2026-12-16"
+    },
+    {
+      "rule": "Before building, every game must clear a legal-risk check: a web search for existing daily games with the same core loop (if one matches, rework or drop the idea), and a trademark and game-title search on its name. Never match a specific existing game's rules, name or look.",
+      "quote": "We cannot generate games that will get us sued. Word Hunt should have been blocked since NYT would have sued us ... I am mostly worried about being sued.",
+      "date": "2026-12-16"
     }
   ],
   "entries": [
@@ -129,13 +134,17 @@
     },
     {
       "id": "six-degrees",
-      "name": "Six Degrees",
+      "name": "Reel Prowl",
       "concept": "Link two movies through shared cast members in six links or fewer.",
       "mechanic": "connections",
       "status": "testing",
       "verdictDate": null,
       "feedback": null,
-      "lessons": []
+      "lessons": [],
+      "aka": [
+        "Six Degrees"
+      ],
+      "notes": "Renamed from Six Degrees on 2026-12-16 to avoid a title trademark risk (legal review). \"SIX DEGREES\" is a registered US mark and \"Six Degrees of Kevin Bacon\" a published board game. The mechanic is also close to Typecasted's \"Make the Cut\" and Hollywoodle."
     },
     {
       "id": "ranked",
@@ -160,24 +169,30 @@
     },
     {
       "id": "pecking-order",
-      "name": "Pecking Order",
+      "name": "Purrecedence",
       "concept": "Sort six items by a measure over several submissions, with right / one-off / far feedback per item.",
       "mechanic": "ordering",
       "status": "testing",
       "verdictDate": null,
       "feedback": null,
       "lessons": [],
-      "notes": "Being reworked from tap-to-swap to drag to reorder (standing rule 1)."
+      "notes": "Being reworked from tap-to-swap to drag to reorder (standing rule 1). Renamed from Pecking Order on 2026-12-16 to avoid a title trademark risk (legal review). Winning Moves holds a \"Pecking Order\" mark for board games. Closest existing games: RUNDLE, Rough Draft.",
+      "aka": [
+        "Pecking Order"
+      ]
     },
     {
       "id": "fat-cat",
       "name": "Fat Cat",
       "concept": "One numeric question; guess with higher / lower and closeness feedback until within 5%.",
       "mechanic": "estimation",
-      "status": "testing",
-      "verdictDate": null,
-      "feedback": null,
-      "lessons": []
+      "status": "fix",
+      "verdictDate": "2026-12-16",
+      "feedback": "Legal-risk review of clones: the user chose \"Rework it\" because \"I am mostly worried about being sued\". It copies Costcodle's exact rules (six tries, higher or lower, \"close\" within 25%, win within 5%) on HowMany's trivia numbers, and halving the range always wins.",
+      "lessons": [
+        "Matching a specific existing game's exact rules (Costcodle and HowMany) is a clone even when the subject differs. Rework the core loop, not the numbers."
+      ],
+      "notes": "Rework in design: keep the id, change the core loop, bump the version."
     },
     {
       "id": "rule-breaker",
@@ -207,10 +222,13 @@
       ],
       "concept": "Name five answers to a category; the less-read their Wikipedia articles, the more each scores.",
       "mechanic": "trivia",
-      "status": "testing",
-      "verdictDate": null,
-      "feedback": null,
-      "lessons": []
+      "status": "fix",
+      "verdictDate": "2026-12-16",
+      "feedback": "Legal-risk review of clones: the user chose \"Rework it\" because \"I am mostly worried about being sued\". It has Krillion's core loop (name valid answers; rarer answers score more). Krillion is new, has a paid tier and is the most likely source of a complaint.",
+      "lessons": [
+        "Matching a specific existing game's exact rules (Krillion and BBC Pointless) is a clone even when the subject differs. Rework the core loop, not the numbers."
+      ],
+      "notes": "Rework in design: keep the id, change the core loop, bump the version."
     },
     {
       "id": "wiki-pulse",
@@ -226,8 +244,9 @@
     },
     {
       "id": "curiosity",
-      "name": "Curiosity",
+      "name": "Purrsona",
       "aka": [
+        "Curiosity",
         "Infobox Peek"
       ],
       "concept": "A famous person's Wikipedia-style fact file (Wikidata facts) with every fact hidden; peek at as few rows as possible, then name them.",
@@ -235,7 +254,8 @@
       "status": "testing",
       "verdictDate": null,
       "feedback": null,
-      "lessons": []
+      "lessons": [],
+      "notes": "Renamed from Curiosity on 2026-12-16 to avoid a title trademark risk (legal review). \"Curiosity\" also collides with NASA's rover (22cans had to rename a game for that). The mechanic is close to Whokipedia; the user kept it."
     },
     {
       "id": "cat-scan",
@@ -259,10 +279,13 @@
       ],
       "concept": "A real Wikipedia intro with its key words hidden under paw stickers; scratch off as few as you can (each costs a paw), then name the article.",
       "mechanic": "reveal",
-      "status": "testing",
-      "verdictDate": null,
-      "feedback": null,
-      "lessons": [],
+      "status": "cut",
+      "verdictDate": "2026-12-16",
+      "feedback": "Legal-risk review of clones: the user chose \"Cut Scratch Off, rename Curiosity\" because \"I am mostly worried about being sued\". Scratch Off has Redactle's core loop (a redacted Wikipedia article, reveal words, name the article); the restyle changed its look, not its loop.",
+      "lessons": [
+        "Restyling a cloned core loop does not make it ours: Scratch Off still played as Redactle after its black bars became paw stickers.",
+        "Search for existing daily games with the same loop before building, not after. Redactle was findable with one web search."
+      ],
       "notes": "Closest existing game: Redactle (whole article redacted, type words to reveal every occurrence, unlimited guesses). Ours: one short lead, tap a sticker and scratch it off for a paw (5 paws), title locked. Black bars read as Redactle, so on 2026-12-16 the user decided (relayed by the coordinator): restyle, then push. Hidden words are now tilted pink paw stickers that peel off, and the answer's stickers are purple with cat ears. The same decision required Naive at most 40% wins, so grammar-guessable stickers (the ▮ record) were added. Bot sim (600 runs, src/difficulty.test.ts): random 0%, naive 35% (median Knocked off), skipper 0%, strong 100% in 3/5 (Good), expert Purrfect. Text: Wikipedia 'Platypus' rev 1385840908, CC BY-SA 4.0."
     },
     {

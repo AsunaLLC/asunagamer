@@ -162,6 +162,10 @@ Workspace packages are consumed **as TypeScript source** (`exports` points at
 - Prefer small, focused files. Add a dependency only when it clearly pays for itself.
 - Don't recreate a specific existing commercial game's name, branding or look.
   Genre mechanics are fine; our games have their own names and visual identity.
+  Every new game and title must pass the prior-art search and title clearance
+  in the game-generation skill (`references/originality-and-legal.md`) before
+  it is built: matching another game's core loop, exact rules or a protected
+  name is how we get sued.
 
 ## Deployment
 
