@@ -19,7 +19,7 @@ function result(
 ): PuzzleResult {
   return {
     puzzleNumber: n,
-    gameId: "word-hunt",
+    gameId: "common-thread",
     outcome,
     tries,
     maxTries: 6,
@@ -52,6 +52,26 @@ describe("ResultStore", () => {
     expect(store.status(1)).toBe("in-progress");
     store.record(result(1, "lost", 6));
     expect(store.status(1)).toBe("lost");
+  });
+
+  it("forgets results and state another game left at a puzzle number", () => {
+    const store = new ResultStore(new MemoryStore());
+    store.record(result(1, "won"));
+    store.saveGameState(1, { guesses: ["fire"] });
+    store.saveGameState(2, { picks: [] });
+    store.record(result(3, "lost"));
+
+    store.forgetStale(1, "time-warp");
+    store.forgetStale(2, "price-check");
+    store.forgetStale(3, "common-thread");
+    expect(store.status(1)).toBe("unplayed");
+    expect(store.status(2)).toBe("unplayed");
+    expect(store.status(3)).toBe("lost");
+
+    // Once claimed, the owner's own progress is kept.
+    store.saveGameState(2, { picks: ["a"] });
+    store.forgetStale(2, "price-check");
+    expect(store.status(2)).toBe("in-progress");
   });
 
   it("survives corrupt storage", () => {

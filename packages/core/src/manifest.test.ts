@@ -5,11 +5,11 @@ const valid = {
   schemaVersion: 1,
   puzzleNumber: 3,
   date: "2026-12-03",
-  game: { id: "word-hunt", version: "0.1.0" },
-  title: "Word Hunt",
-  rules: "Guess the word.",
+  game: { id: "common-thread", version: "0.1.0" },
+  title: "Common Thread",
+  rules: "Find the word that links all four clues.",
   maxTries: 6,
-  puzzle: { answer: "crane" },
+  puzzle: { clues: ["CEASE", "BRAND", "FLY", "CAMP"], answer: "FIRE" },
 };
 
 describe("parseManifest", () => {
@@ -22,7 +22,7 @@ describe("parseManifest", () => {
     ["bad puzzle number", { ...valid, puzzleNumber: 0 }],
     ["bad date", { ...valid, date: "Dec 3" }],
     ["path traversal in game id", { ...valid, game: { id: "../x", version: "1" } }],
-    ["bad version", { ...valid, game: { id: "word-hunt", version: "1/../2" } }],
+    ["bad version", { ...valid, game: { id: "common-thread", version: "1/../2" } }],
     ["too many tries", { ...valid, maxTries: 1000 }],
     ["missing puzzle", { ...valid, puzzle: undefined }],
     ["non-string tagline", { ...valid, tagline: 42 }],
@@ -40,7 +40,7 @@ describe("parseManifest", () => {
   it("builds CDN paths", () => {
     expect(manifestPath(7)).toBe("daily/7/manifest.json");
     expect(catalogPath()).toBe("daily/catalog.json");
-    expect(gameEntryPath(valid.game)).toBe("games/word-hunt/0.1.0/index.html");
+    expect(gameEntryPath(valid.game)).toBe("games/common-thread/0.1.0/index.html");
   });
 });
 
@@ -48,16 +48,16 @@ describe("parseCatalog", () => {
   const entryA = {
     puzzleNumber: 1,
     date: "2026-12-16",
-    game: { id: "word-hunt", version: "0.4.0" },
-    title: "Pounce",
-    tagline: "Pounce on the hidden word.",
+    game: { id: "time-warp", version: "0.1.1" },
+    title: "Time Warp",
+    tagline: "Put the moments back in order.",
     maxTries: 6,
   };
   const entryB = {
     puzzleNumber: 2,
     date: "2026-12-17",
-    game: { id: "runout", version: "0.1.1" },
-    title: "Runout",
+    game: { id: "price-check", version: "0.1.1" },
+    title: "Price Check",
     maxTries: 9,
   };
 

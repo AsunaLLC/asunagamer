@@ -9,8 +9,9 @@ midnight Pacific time.
 It is built as a **platform**: the site is a host shell, and each day's game
 is a separate sandboxed bundle that talks to the host through a small SDK.
 **Every day is a brand-new game** (eventually AI-generated): a game is played on
-exactly one day and never comes back. Day #1 is **Pounce**, a five-letter
-word guesser with a single answer (game id `word-hunt`). Days without a game show "not ready yet".
+exactly one day and never comes back. Games join a queue in `content/daily/`
+and are assigned days automatically, in order, from #1. Days past the end of
+the queue show "not ready yet".
 
 ## Quick start
 
@@ -45,9 +46,13 @@ with "Back to real today"). Days with no game show "not ready yet". Remove it
 with `apps/web/src/lib/day.ts`, `SimulationBanner` and the button in `Landing.tsx`.
 
 **Temporary publish-all mode:** `scripts/assemble-cdn.ts` currently disables the
-1-day `PUBLISH_AHEAD_DAYS` cutoff (`PUBLISH_ALL_SCHEDULED = true`) so all
-scheduled games in `content/daily/` are published together and playable via
+1-day `PUBLISH_AHEAD_DAYS` cutoff (`PUBLISH_ALL_SCHEDULED = true`) so every
+queued game in `content/daily/` is published together and playable via
 `/games/`. Pass `pnpm assemble --through <n>` to cap publication explicitly.
+
+**Temporary unlocked queue:** removing a game shifts every later day earlier,
+including days already played. Lock published days before a real launch (see
+`content/README.md`).
 
 ## Checks
 
@@ -67,8 +72,8 @@ packages/core       Puzzle numbering, manifest contract, results & stats (no DOM
 packages/sdk        Host↔game postMessage protocol: game side + host side.
 packages/theme      Purrhaps brand kit: design tokens, mascot, voice (host + games).
 packages/game-kit   Game-side DOM helpers: how-to-play intro + demo player, lives, kit.css.
-games/word-hunt     Pounce bundle (Vite → one self-contained index.html).
-content/daily/      One file per puzzle day: which game, and its puzzle payload.
+games/*            One bundle per game (Vite → one self-contained index.html).
+content/daily/      The puzzle queue: one <game-id>.json per game; days are assigned in order.
 scripts/            assemble-cdn.ts (publishes games + daily manifests),
                     serve-static.mjs (local GitHub Pages-like server).
 ```

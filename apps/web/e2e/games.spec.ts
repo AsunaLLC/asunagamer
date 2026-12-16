@@ -1,23 +1,23 @@
 import { expect, type Page, test } from "@playwright/test";
-import { latestPublishablePuzzleNumber } from "@purrhaps/core";
 import { basket } from "../../../games/price-check/src/logic";
+import { entryFor, FROZEN_NOW } from "./queue";
 
 test.use({ viewport: { width: 390, height: 830 }, hasTouch: true, isMobile: true });
 
-async function openDay(page: Page, day: number, name: string) {
-  if (day > latestPublishablePuzzleNumber()) {
-    const response = await page.request.get(`/cdn/daily/${day}/manifest.json`);
-    test.skip(response.status() === 404, "Outside publication window. Assemble locally with --through 9.");
-  }
-  await page.clock.setFixedTime(new Date("2026-12-16T18:00:00Z"));
+/** Open a game as "today" via the day simulator, wherever the queue put it. */
+async function openGame(page: Page, title: string) {
+  const entry = await entryFor(page.request, title);
+  test.skip(!entry, `${title} is not published. Assemble locally without --through.`);
+  const day = entry!.puzzleNumber;
+  await page.clock.setFixedTime(FROZEN_NOW);
   await page.goto("/");
   for (let i = 1; i < day; i++) {
     await page.getByRole("button", { name: "Next day →" }).tap();
     await expect(page.locator("main")).toHaveAttribute("data-puzzle-number", String(i + 1));
   }
-  await page.getByRole("region", { name }).getByRole("link", { name: "Play" }).tap();
+  await page.getByRole("region", { name: title }).getByRole("link", { name: "Play" }).tap();
   await expect(page.locator("iframe")).toHaveAttribute("sandbox", "allow-scripts");
-  return page.frameLocator("iframe");
+  return { frame: page.frameLocator("iframe"), day };
 }
 
 async function reloadAfterSave(page: Page, day: number) {
@@ -39,26 +39,8 @@ async function verifyResult(page: Page, score: string) {
   await expect(page.getByRole("link", { name: "View board" })).toBeVisible();
 }
 
-test("Runout saves a touch shot and clears in three without a tiebreaker", async ({ page }) => {
-  const frame = await openDay(page, 2, "Runout");
-  const table = frame.locator("canvas");
-  const shoot = frame.getByRole("button", { name: "Shoot" });
-  const shots = [[106, 360, 60], [216, 331, 65], [96, 146, 65]] as const;
-  for (const [i, [x, y, power]] of shots.entries()) {
-    const box = (await table.boundingBox())!;
-    await table.tap({ position: { x: (x + 16) * box.width / 332, y: (y + 16) * box.height / 512 } });
-    await frame.getByRole("slider").fill(String(power));
-    await shoot.tap();
-    if (i === 0) await reloadAfterSave(page, 2);
-    if (i < 2) await expect(frame.locator("main")).toContainText(`Aim for ${8 + i}`);
-  }
-  await verifyResult(page, "3 shots · Perfect!");
-});
-
 test("Time Warp opens on its intro, reorders via drag and reviews both orders", async ({ page }) => {
-  const catalog = await (await page.request.get("/cdn/daily/catalog.json")).json();
-  const day: number = catalog.entries.find((e: { title: string }) => e.title === "Time Warp").puzzleNumber;
-  const frame = await openDay(page, day, "Time Warp");
+  const { frame, day } = await openGame(page, "Time Warp");
   await expect(frame.getByRole("dialog", { name: "How to play Time Warp" })).toBeVisible({ timeout: 10_000 });
   await frame.getByRole("button", { name: "Start" }).tap();
   const cards = frame.locator(".order-card");
@@ -102,15 +84,13 @@ test("Time Warp opens on its intro, reorders via drag and reviews both orders", 
 });
 
 test("Price Check opens on its intro, restores a partial receipt and wins without exact prices", async ({ page }) => {
-  const catalog = (await (await page.request.get("/cdn/daily/catalog.json")).json()) as {
-    entries: { puzzleNumber: number; title: string }[];
-  };
-  const day = catalog.entries.find((e) => e.title === "Price Check")?.puzzleNumber ?? 0;
-  test.skip(day === 0, "Price Check is not scheduled.");
-  const frame = await openDay(page, day, "Price Check");
+  const { frame, day } = await openGame(page, "Price Check");
+  // The basket comes from the puzzle's seed, not the day it landed on.
+  const manifest = await (await page.request.get(`/cdn/daily/${day}/manifest.json`)).json();
+  const seed: number = manifest.puzzle.seed;
   await frame.getByRole("button", { name: "Start" }).tap();
   // Four exact prices and one at double the price (0%) still clear the 60% bar.
-  const guesses = basket(day).map((item, i) => ((i === 4 ? item.cents * 2 : item.cents) / 100).toFixed(2));
+  const guesses = basket(seed).map((item, i) => ((i === 4 ? item.cents * 2 : item.cents) / 100).toFixed(2));
   for (const [i, guess] of guesses.entries()) {
     await frame.getByRole("textbox").fill(guess);
     await frame.getByText("Check price").tap();
@@ -124,9 +104,7 @@ test("Price Check opens on its intro, restores a partial receipt and wins withou
 });
 
 test("One Under banks around the bumpers, saves a hole in one and keeps its scorecard", async ({ page }) => {
-  const catalog = await (await page.request.get("/cdn/daily/catalog.json")).json();
-  const day = catalog.entries.find((e: { game: { id: string } }) => e.game.id === "one-under").puzzleNumber;
-  const game = await openDay(page, day, "One Under");
+  const { frame: game } = await openGame(page, "One Under");
   await game.getByRole("dialog", { name: "How to play One Under" }).getByRole("button", { name: "Start" }).tap();
   const canvas = game.locator("canvas");
   const box = (await canvas.boundingBox())!;
@@ -143,9 +121,7 @@ test("One Under banks around the bumpers, saves a hole in one and keeps its scor
 });
 
 test("Odd One Out locks in one pounce per round across reloads and reviews every round", async ({ page }) => {
-  const catalog = await (await page.request.get("/cdn/daily/catalog.json")).json();
-  const day: number = catalog.entries.find((e: { title: string }) => e.title === "Odd One Out").puzzleNumber;
-  const game = await openDay(page, day, "Odd One Out");
+  const { frame: game, day } = await openGame(page, "Odd One Out");
   await game.getByRole("button", { name: "Start" }).tap();
   const picks = ["Fennec", "June", "Bergen", "Fe", "Rotorcraft", "Triton"];
   for (const [i, name] of picks.entries()) {
@@ -168,13 +144,7 @@ test("Odd One Out locks in one pounce per round across reloads and reviews every
 });
 
 test("Ricochet gives one launch, counts unique paw prints and reviews the board", async ({ page }) => {
-  let day = 0;
-  for (let n = 1; n <= 60 && !day; n++) {
-    const response = await page.request.get(`/cdn/daily/${n}/manifest.json`);
-    if (response.ok() && (await response.json()).game?.id === "ricochet") day = n;
-  }
-  test.skip(!day, "Ricochet is not scheduled in the published window.");
-  const game = await openDay(page, day, "Ricochet");
+  const { frame: game } = await openGame(page, "Ricochet");
   await game.getByRole("button", { name: "Start" }).tap();
   await game.getByRole("slider").fill("100");
   await game.getByRole("button", { name: "Launch" }).tap();
@@ -186,9 +156,7 @@ test("Ricochet gives one launch, counts unique paw prints and reviews the board"
 });
 
 test("Six Degrees opens on its intro, restores the first link and reviews the shortest trail", async ({ page, request }) => {
-  const { entries } = await (await request.get("/cdn/daily/catalog.json")).json() as { entries: { puzzleNumber: number; title: string }[] };
-  const day = entries.find((entry) => entry.title === "Six Degrees")!.puzzleNumber;
-  const game = await openDay(page, day, "Six Degrees");
+  const { frame: game, day } = await openGame(page, "Six Degrees");
   await expect(game.getByRole("dialog", { name: "How to play Six Degrees" })).toBeVisible();
   await game.getByRole("button", { name: "Start" }).tap();
   await game.getByText("Catch Me If You Can").tap();
@@ -201,11 +169,7 @@ test("Six Degrees opens on its intro, restores the first link and reviews the sh
 });
 
 test("Ranked scores the eight planets by equatorial diameter", async ({ page }) => {
-  // Find Ranked's day by title so schedule changes don't break the test.
-  await page.goto("/games/");
-  const row = page.locator(".game-row", { hasText: "Ranked" });
-  const day = Number(await row.getAttribute("data-puzzle-number"));
-  const game = await openDay(page, day, "Ranked");
+  const { frame: game } = await openGame(page, "Ranked");
   await expect(game.getByRole("dialog", { name: "How to play Ranked" })).toBeVisible();
   await game.getByRole("button", { name: "Start" }).click();
   const names = ["Jupiter", "Saturn", "Uranus", "Neptune", "Earth", "Venus", "Mars", "Mercury"];

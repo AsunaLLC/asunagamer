@@ -54,14 +54,16 @@ export function DailyGame() {
     setUnlockTime(formatLocalUnlockTime(today + 1));
 
     const store = getResultStore();
-    const existing = store.get(n);
-    setResult(existing);
-    if (existing) setDialog("results");
 
     let cancelled = false;
     fetchManifest(n)
       .then((manifest) => {
-        if (!cancelled) setLoad({ status: "ready", manifest, savedState: store.loadGameState(n) });
+        if (cancelled) return;
+        store.forgetStale(n, manifest.game.id);
+        const existing = store.get(n);
+        setResult(existing);
+        if (existing) setDialog("results");
+        setLoad({ status: "ready", manifest, savedState: store.loadGameState(n) });
       })
       .catch((err: Error) => {
         if (cancelled) return;

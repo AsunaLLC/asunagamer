@@ -1,52 +1,60 @@
-import { expect, type FrameLocator, type Page, test } from "@playwright/test";
+import { expect, type FrameLocator, test } from "@playwright/test";
+import { catalog, entryFor, FROZEN_NOW, queuedGameIds, serveAsToday, TODAY } from "./queue";
 
 test.beforeEach(async ({ page }) => {
-  await page.clock.setFixedTime(new Date("2026-12-16T18:00:00Z"));
+  await page.clock.setFixedTime(FROZEN_NOW);
 });
 
-async function typeWord(game: FrameLocator, word: string) {
-  for (const ch of word) await game.getByRole("button", { name: ch, exact: true }).click();
-  await game.getByRole("button", { name: "Enter", exact: true }).click();
+async function guess(game: FrameLocator, word: string) {
+  await game.getByRole("textbox", { name: "Your guess" }).fill(word);
+  await game.getByRole("button", { name: "Pounce", exact: true }).click();
 }
 
-async function todaysAnswer(page: Page, request: import("@playwright/test").APIRequestContext) {
-  const n = await page.locator("[data-puzzle-number]").first().getAttribute("data-puzzle-number");
-  const manifest = await (await request.get(`/cdn/daily/${n}/manifest.json`)).json();
-  return { n, answer: manifest.puzzle.answer as string };
-}
+test("landing shows the first game in the queue as today's game", async ({ page, request }) => {
+  const first = (await catalog(request)).entries[0]!;
+  expect(first.puzzleNumber).toBe(TODAY);
+  await page.goto("/");
+  const today = page.getByRole("region", { name: first.title });
+  await expect(today).toBeVisible();
+  await expect(page.getByText(`Today's game by Mewtex · #${TODAY}`)).toBeVisible();
+  if (first.tagline) await expect(today).toContainText(first.tagline);
+  await today.getByRole("link", { name: "Play" }).click();
+  await expect(page).toHaveURL(/\/play\/$/);
+  await expect(page.locator(".puzzle-meta")).toContainText(`#${TODAY} · ${first.title}`);
+});
 
 test("landing → play → solve → landing shows the result", async ({ page, request }) => {
+  // Drive one known game through the daily flow, wherever the queue put it.
+  const manifest = await serveAsToday(page, request, "common-thread");
+  const answer = (manifest.puzzle as { answer: string }).answer;
+  const max = manifest.maxTries;
+
   await page.goto("/");
-  const today = page.getByRole("region", { name: "Pounce" });
+  const today = page.getByRole("region", { name: "Common Thread" });
   await expect(today).toBeVisible();
-  await expect(page.getByText(/Today's game by Mewtex · #\d+/)).toBeVisible();
-  await expect(today).toContainText("Pounce on the hidden five-letter word. Six lives.");
-
-  const { answer } = await todaysAnswer(page, request);
-  const miss = answer === "slate" ? "crane" : "slate";
-
   await today.getByRole("link", { name: "Play" }).click();
   await expect(page).toHaveURL(/\/play\/$/);
   const game = page.frameLocator('iframe[title="Daily puzzle"]');
   // A fresh puzzle opens on the how-to-play screen, with its demo and Mewtex's dare.
-  await expect(game.getByRole("dialog", { name: "How to play Pounce" })).toBeVisible();
+  await expect(game.getByRole("dialog", { name: "How to play Common Thread" })).toBeVisible();
   await expect(game.getByRole("figure", { name: "Demo" })).toBeVisible();
   await expect(game.getByText(/^Mewtex:/)).toBeVisible();
   await game.getByRole("button", { name: "Start" }).click();
-  await typeWord(game, miss);
+  await guess(game, "whiskers");
   // Mewtex watches from the top bar and reacts to the guess.
   await expect(page.locator(".watcher-bubble.visible")).not.toBeEmpty();
 
   // Half-way through: the landing page offers to continue.
   await page.getByRole("link", { name: "Purrhaps" }).click();
-  await expect(page.getByRole("region", { name: "Pounce" }).getByRole("link", { name: "Continue" })).toBeVisible();
+  await expect(page.getByRole("region", { name: "Common Thread" }).getByRole("link", { name: "Continue" })).toBeVisible();
   await page.getByRole("link", { name: "Continue" }).click();
   // Resuming skips the intro.
-  await expect(page.frameLocator('iframe[title="Daily puzzle"]').locator(".tile.miss, .tile.near, .tile.hit").first()).toBeVisible();
-  await expect(page.frameLocator('iframe[title="Daily puzzle"]').getByRole("dialog")).toHaveCount(0);
+  const resumed = page.frameLocator('iframe[title="Daily puzzle"]');
+  await expect(resumed.getByRole("list", { name: "Wrong guesses" })).toContainText("WHISKERS");
+  await expect(resumed.getByRole("dialog")).toHaveCount(0);
 
-  await typeWord(page.frameLocator('iframe[title="Daily puzzle"]'), answer);
-  const results = page.getByRole("dialog").filter({ hasText: /#\d+ · 2\/6/ });
+  await guess(resumed, answer.toLowerCase());
+  const results = page.getByRole("dialog").filter({ hasText: `#${TODAY} · Pounced in 2/${max}` });
   await expect(results).toBeVisible();
   await expect(results.getByRole("heading", { name: "You landed it!" })).toBeVisible();
   await expect(results.getByRole("heading", { name: "Score tiers" })).toBeVisible();
@@ -56,34 +64,38 @@ test("landing → play → solve → landing shows the result", async ({ page, r
   await expect(results.getByTestId("tier-great")).toHaveClass(/\bcurrent\b/);
 
   await page.goto("/");
-  const solved = page.getByRole("region", { name: "Pounce" });
-  await expect(solved).toContainText("Solved · 2/6");
+  const solved = page.getByRole("region", { name: "Common Thread" });
+  await expect(solved).toContainText(`Solved · Pounced in 2/${max}`);
   await expect(solved.getByRole("button", { name: "Share" })).toBeVisible();
   await expect(solved).toContainText("Next pounce in");
 
   // The result survives a reload, and View board reopens the finished game.
   await page.reload();
-  await expect(page.getByRole("region", { name: "Pounce" })).toContainText("Solved · 2/6");
+  await expect(page.getByRole("region", { name: "Common Thread" })).toContainText(`Solved · Pounced in 2/${max}`);
   await page.getByRole("link", { name: "View board" }).click();
-  await expect(page.getByRole("dialog").filter({ hasText: "2/6" })).toBeVisible();
-  await expect(page.frameLocator('iframe[title="Daily puzzle"]').locator(".tile.hit")).toHaveCount(
-    5 + [...miss].filter((c, i) => answer[i] === c).length,
-  );
+  await expect(page.getByRole("dialog").filter({ hasText: `2/${max}` })).toBeVisible();
+  // The finished board shows the miss and the revealed answer.
+  const board = page.frameLocator('iframe[title="Daily puzzle"]').locator("body");
+  await expect(board).toContainText("WHISKERS");
+  await expect(board).toContainText(answer.toUpperCase());
 });
 
-test("Score tiers and custom scoreLabel render across dialog, landing, and browser on 320px mobile", async ({ page }) => {
+test("Score tiers and custom scoreLabel render across dialog, landing, and browser on 320px mobile", async ({ page, request }) => {
   await page.setViewportSize({ width: 320, height: 640 });
   await page.goto("/");
   const todayN = Number(await page.locator("main[data-puzzle-number]").getAttribute("data-puzzle-number"));
   const otherN = todayN === 3 ? 4 : 3;
+  // Results must belong to the game the queue put on each day, or the host drops them as stale.
+  const { entries } = await catalog(request);
+  const gameAt = (n: number) => entries.find((e) => e.puzzleNumber === n)!.game.id;
   await page.evaluate(
-    ([first, second]) => {
+    ([first, second, firstGame, secondGame]) => {
       localStorage.setItem(
         "dg:v2:results",
         JSON.stringify({
           [first]: {
             puzzleNumber: first,
-            gameId: "test-perfect",
+            gameId: firstGame,
             outcome: "won",
             tries: 1,
             maxTries: 6,
@@ -95,7 +107,7 @@ test("Score tiers and custom scoreLabel render across dialog, landing, and brows
           },
           [second]: {
             puzzleNumber: second,
-            gameId: "time-warp",
+            gameId: secondGame,
             outcome: "lost",
             tries: 1,
             maxTries: 1,
@@ -108,7 +120,7 @@ test("Score tiers and custom scoreLabel render across dialog, landing, and brows
         }),
       );
     },
-    [todayN, otherN] as const,
+    [todayN, otherN, gameAt(todayN), gameAt(otherN)] as const,
   );
 
   await page.reload();
@@ -141,13 +153,30 @@ test("Score tiers and custom scoreLabel render across dialog, landing, and brows
   expect(browserOverflow).toBe(false);
 });
 
-test("/play/?n= loads a published puzzle and falls back to today for invalid params", async ({ page }) => {
+test("stale results from a game that used to sit on a day are ignored", async ({ page }) => {
+  // A different game finished today's number before the queue shifted.
+  await page.addInitScript((n) => {
+    if (localStorage.getItem("dg:v2:game:" + n)) return;
+    const stale = { puzzleNumber: n, gameId: "retired-game", outcome: "won", tries: 2, maxTries: 6, shareBody: "", completedAt: "2026-12-16T10:00:00Z" };
+    localStorage.setItem("dg:v2:results", JSON.stringify({ [n]: stale }));
+    localStorage.setItem("dg:v2:state:" + n, JSON.stringify({ guesses: ["crane", "chalk"] }));
+  }, TODAY);
+  await page.goto("/");
+  await expect(page.getByRole("link", { name: "Play", exact: true })).toBeVisible();
+  await expect(page.getByText("Solved in")).toHaveCount(0);
+  await page.goto("/play/");
+  await expect(page.locator('iframe[title="Daily puzzle"]')).toBeVisible();
+  await expect(page.getByRole("dialog")).toHaveCount(0);
+});
+
+test("/play/?n= loads a published puzzle and falls back to today for invalid params", async ({ page, request }) => {
   await page.goto("/");
   const today = await page.locator("[data-puzzle-number]").getAttribute("data-puzzle-number");
+  const n = (await entryFor(request, "price-check"))!.puzzleNumber;
 
-  await page.goto("/play/?n=4");
-  await expect(page.locator("main[data-puzzle-number]")).toHaveAttribute("data-puzzle-number", "4");
-  await expect(page.locator(".puzzle-meta")).toContainText("#4 · Price Check");
+  await page.goto(`/play/?n=${n}`);
+  await expect(page.locator("main[data-puzzle-number]")).toHaveAttribute("data-puzzle-number", String(n));
+  await expect(page.locator(".puzzle-meta")).toContainText(`#${n} · Price Check`);
   await expect(page.locator('iframe[title="Daily puzzle"]')).toHaveAttribute("sandbox", "allow-scripts");
 
   await page.goto("/play/?n=0");
@@ -157,31 +186,32 @@ test("/play/?n= loads a published puzzle and falls back to today for invalid par
   await expect(page.locator("main[data-puzzle-number]")).toHaveAttribute("data-puzzle-number", today!);
 });
 
-test("all 14 scheduled games are published, while unscheduled future days show 'not ready'", async ({ page, request }) => {
-  const catalogRes = await request.get("/cdn/daily/catalog.json");
-  expect(catalogRes.ok()).toBe(true);
-  const catalog = await catalogRes.json();
-  expect(catalog.entries).toHaveLength(14);
-  expect(catalog.entries.map((e: { puzzleNumber: number }) => e.puzzleNumber)).toEqual(Array.from({ length: 14 }, (_, i) => i + 1));
+test("every queued game is published on consecutive days, and later days show 'not ready'", async ({ page, request }) => {
+  const queued = queuedGameIds();
+  const { entries } = await catalog(request);
+  expect(entries.map((e) => e.game.id).sort()).toEqual([...queued].sort());
+  expect(entries.map((e) => e.puzzleNumber)).toEqual(queued.map((_, i) => i + 1));
 
-  const futureRes = await request.get("/cdn/daily/15/manifest.json");
+  const next = queued.length + 1;
+  const futureRes = await request.get(`/cdn/daily/${next}/manifest.json`);
   expect(futureRes.status()).toBe(404);
 
-  await page.goto("/play/?n=15");
-  await expect(page.getByText("Puzzle #15's game isn't ready yet.")).toBeVisible();
+  await page.goto(`/play/?n=${next}`);
+  await expect(page.getByText(`Puzzle #${next}'s game isn't ready yet.`)).toBeVisible();
   await expect(page.locator('iframe[title="Daily puzzle"]')).toHaveCount(0);
   await expect(page.getByRole("link", { name: "Browse all games" })).toBeVisible();
 });
 
-test("each new game opens on its how-to-play intro", async ({ page }) => {
-  const games: [number, string, string][] = [
-    [10, "Tip the Scale", "Weigh"],
-    [11, "Pecking Order", "Submit order"],
-    [12, "Fat Cat", "Pounce"],
-    [13, "Rule Breaker", "Test this tile"],
-    [14, "Common Thread", "Pounce"],
+test("each new game opens on its how-to-play intro", async ({ page, request }) => {
+  const games: [string, string, string][] = [
+    ["tip-the-scale", "Tip the Scale", "Weigh"],
+    ["pecking-order", "Pecking Order", "Submit order"],
+    ["fat-cat", "Fat Cat", "Pounce"],
+    ["rule-breaker", "Rule Breaker", "Test this tile"],
+    ["common-thread", "Common Thread", "Pounce"],
   ];
-  for (const [n, title, action] of games) {
+  for (const [id, title, action] of games) {
+    const n = (await entryFor(request, id))!.puzzleNumber;
     await page.goto(`/play/?n=${n}`);
     await expect(page.locator(".puzzle-meta")).toContainText(`#${n} · ${title}`);
     const game = page.frameLocator('iframe[title="Daily puzzle"]');
@@ -192,8 +222,9 @@ test("each new game opens on its how-to-play intro", async ({ page }) => {
   }
 });
 
-test("a day without its own game shows 'not ready' (via the Next day simulator)", async ({ page }) => {
-  await page.route("**/cdn/daily/2/manifest.json", (route) => route.fulfill({ status: 404 }));
+test("a day without its own game shows 'not ready' (via the Next day simulator)", async ({ page, request }) => {
+  const first = (await catalog(request)).entries[0]!;
+  await page.route(`**/cdn/daily/${TODAY + 1}/manifest.json`, (route) => route.fulfill({ status: 404 }));
   await page.goto("/");
   const main = page.locator("main[data-puzzle-number]");
   const n = Number(await main.getAttribute("data-puzzle-number"));
@@ -201,7 +232,7 @@ test("a day without its own game shows 'not ready' (via the Next day simulator)"
   await page.getByRole("button", { name: "Next day →" }).click();
   await expect(main).toHaveAttribute("data-puzzle-number", String(n + 1));
   await expect(page.getByRole("status").filter({ hasText: "simulating 1 day ahead" })).toBeVisible();
-  // An unpublished day must not repeat Pounce.
+  // An unpublished day must not repeat today's game.
   await expect(page.getByRole("heading", { name: "Not ready yet" })).toBeVisible();
   await expect(page.getByRole("link", { name: "Play", exact: true })).toHaveCount(0);
 
@@ -212,7 +243,7 @@ test("a day without its own game shows 'not ready' (via the Next day simulator)"
   await page.getByRole("button", { name: "Back to real today" }).click();
   await expect(page).toHaveURL(/\/$/);
   await expect(page.locator("main[data-puzzle-number]")).toHaveAttribute("data-puzzle-number", String(n));
-  await expect(page.getByRole("heading", { name: "Pounce" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: first.title })).toBeVisible();
 });
 
 test("game runs in an opaque-origin sandbox", async ({ page }) => {

@@ -6,7 +6,7 @@ A game is a folder under `games/` that builds to **one self-contained
 - it has **no** access to `localStorage`, cookies, or the host page. Persist
   state with `client.saveState()` instead;
 - fetching other files needs CORS. Inline everything (see `vite-plugin-singlefile`
-  in `games/word-hunt/vite.config.ts`);
+  in `games/tip-the-scale/vite.config.ts`);
 - it must not load third-party scripts, trackers, or remote assets.
 
 ## Contract
@@ -193,9 +193,13 @@ Import `@purrhaps/game-kit/kit.css` after the theme tokens. It also makes the
 - **Copy arrays before saving them into state.** If live UI state is pushed
   into `State`, later edits silently rewrite history.
 
-`games/word-hunt` (Pounce) is the reference implementation for the contract;
-`games/tip-the-scale` and `games/rule-breaker` show games with more than one
-kind of move (each move costs a life).
+`games/tip-the-scale` (Tip the Scale) is the reference implementation for the
+contract and the game-kit how-to-play intro; it and `games/rule-breaker` show
+games with more than one kind of move (each move costs a life).
+`games/common-thread` is the simplest typed-guess game. Seeded games built on
+`@purrhaps/play` (e.g. `games/time-warp`) take `{ "seed": n }` as their puzzle;
+`start()` hands that seed to the game, and it is independent of the puzzle
+number.
 
 ## Registering it
 
@@ -206,12 +210,24 @@ kind of move (each move costs a life).
 2. The bundle is published at `games/{id}/{version}/`, where version comes from
    `package.json`. **Bump the version on every change once it is live.** Old
    manifests point at old versions.
-3. Schedule it on **one** day: add `content/daily/<n>.json` with
-   `{ "game": "<id>", "puzzle": { ... } }`. A game is played on exactly one
-   day and never scheduled again (`pnpm assemble` rejects reuse). See
-   `content/README.md`.
+3. Queue it: add `content/daily/<id>.json` (named after the game id) with
 
-Keep game rules in a DOM-free module (like `games/word-hunt/src/logic.ts`) with
+   ```json
+   { "game": "<id>", "queued": "<current UTC time>", "puzzle": { ... } }
+   ```
+
+   Get the timestamp with `date -u +%Y-%m-%dT%H:%M:%SZ`. That's all: the day is
+   assigned automatically, after every game already queued, and nothing else
+   needs editing. Never hand-number a file (`15.json`) or reuse an older
+   `queued` time. A game gets exactly one day (one file per game).
+   See `content/README.md`.
+4. Run `pnpm assemble` (or `pnpm build`); it prints the day each game landed
+   on. Validate your own scheduled puzzle in `src/logic.test.ts` by globbing
+   `content/daily/*.json` and filtering on `game`, as existing games do.
+   In e2e specs, find a game by title or id through the published catalog
+   (`apps/web/e2e/queue.ts`), never by a hard-coded day number.
+
+Keep game rules in a DOM-free module (like `games/tip-the-scale/src/logic.ts`) with
 Vitest tests next to it.
 
 ## Game QA checklist

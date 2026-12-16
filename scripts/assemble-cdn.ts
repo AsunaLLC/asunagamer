@@ -3,7 +3,7 @@
  *
  *   apps/web/public/cdn/
  *     games/{id}/{version}/index.html     ← games/<pkg>/dist
- *     daily/{n}/manifest.json             ← content/daily/<n>.json + game metadata
+ *     daily/{n}/manifest.json             ← content/daily/<game-id>.json + game metadata
  *     daily/catalog.json                  ← published games index for the game browser
  *
  * Next.js copies public/ into the static export, so GitHub Pages serves the
@@ -11,12 +11,14 @@
  * (e.g. Azure Blob behind Front Door) would hold, so moving it later is a
  * config change (NEXT_PUBLIC_CDN_BASE_URL), not a code change.
  *
- * Each puzzle day is a brand-new game: a game id may be scheduled on exactly
- * one day. A day with no content file gets no manifest, and players see
- * "not ready yet".
+ * Days are assigned automatically: each game has one puzzle file,
+ * content/daily/<game-id>.json, and the files are numbered #1, #2, … in
+ * `queued` order (see packages/core/src/queue.ts). Each puzzle day is a
+ * brand-new game. A day past the end of the queue gets no manifest, and
+ * players see "not ready yet".
  *
  * TEMPORARY: the 1-day publish-ahead cutoff (`PUBLISH_AHEAD_DAYS`) is disabled
- * by default so all scheduled days in content/daily/ are live and browsable.
+ * by default so every queued day in content/daily/ is live and browsable.
  * Pass `--through <puzzleNumber>` to cap publication explicitly, or flip
  * `PUBLISH_ALL_SCHEDULED` back to `false` to re-enable day-by-day gating.
  *
@@ -39,13 +41,16 @@ import {
   manifestPath,
   parseCatalog,
   parseManifest,
+  parseQueuedPuzzle,
+  type ScheduledPuzzle,
+  scheduleQueue,
 } from "../packages/core/src/index";
 
 /** Publish tomorrow too, so a late deploy never leaves midnight without a game. */
 const PUBLISH_AHEAD_DAYS = 1;
 
 /**
- * TEMPORARY: publish every scheduled day in content/daily/ by default so all
+ * TEMPORARY: publish every queued day in content/daily/ by default so all
  * current games are live in the game browser. Set back to `false` to restore
  * the 1-day `PUBLISH_AHEAD_DAYS` cutoff.
  */
@@ -63,12 +68,6 @@ interface GameMeta {
   tagline?: string;
   rules: string;
   maxTries: number;
-}
-
-interface DayContent {
-  puzzleNumber: number;
-  game: string;
-  puzzle: unknown;
 }
 
 function readGames(): Map<string, GameMeta> {
@@ -93,28 +92,20 @@ function readGames(): Map<string, GameMeta> {
   return games;
 }
 
-function readSchedule(games: Map<string, GameMeta>): DayContent[] {
-  const days: DayContent[] = [];
-  const usedBy = new Map<string, number>();
-  for (const file of readdirSync(contentDir)) {
-    const match = /^([1-9][0-9]*)\.json$/.exec(file);
-    if (!match) throw new Error(`content/daily/${file}: expected <puzzleNumber>.json`);
-    const puzzleNumber = Number(match[1]);
-    const raw = JSON.parse(readFileSync(join(contentDir, file), "utf8"));
-    if (typeof raw.game !== "string" || !games.has(raw.game)) {
-      throw new Error(`content/daily/${file}: unknown game "${raw.game}"`);
+function readSchedule(games: Map<string, GameMeta>): ScheduledPuzzle[] {
+  const queue = readdirSync(contentDir).map((file) => {
+    const where = `content/daily/${file}`;
+    try {
+      if (!file.endsWith(".json")) throw new Error("expected <game-id>.json");
+      const id = file.slice(0, -".json".length);
+      const queued = parseQueuedPuzzle(JSON.parse(readFileSync(join(contentDir, file), "utf8")), id);
+      if (!games.has(id)) throw new Error(`unknown game "${id}" (no games/*/package.json with that purrhaps.id)`);
+      return queued;
+    } catch (err) {
+      throw new Error(`${where}: ${err instanceof Error ? err.message : String(err)}`);
     }
-    if (raw.puzzle === undefined) throw new Error(`content/daily/${file}: missing "puzzle"`);
-    const previous = usedBy.get(raw.game);
-    if (previous !== undefined) {
-      throw new Error(
-        `content/daily/${file}: game "${raw.game}" is already puzzle #${previous}. Every day must be a new game.`,
-      );
-    }
-    usedBy.set(raw.game, puzzleNumber);
-    days.push({ puzzleNumber, game: raw.game, puzzle: raw.puzzle });
-  }
-  return days.sort((a, b) => a.puzzleNumber - b.puzzleNumber);
+  });
+  return scheduleQueue(queue);
 }
 
 function parseThrough(): number | null {
@@ -184,12 +175,14 @@ function main() {
 
   const days = published.map((d) => `#${d.puzzleNumber} ${d.game}`).join(", ") || "none";
   if (through === null) {
-    console.log(`Published all ${published.length} scheduled day(s): ${days}`);
+    console.log(`Published all ${published.length} queued day(s): ${days}`);
   } else {
     console.log(`Published through #${through}: ${days}`);
     const waiting = schedule.filter((d) => d.puzzleNumber > through).length;
-    if (waiting) console.log(`${waiting} scheduled day(s) not yet published.`);
+    if (waiting) console.log(`${waiting} queued day(s) not yet published.`);
   }
+  const unqueued = [...games.keys()].filter((id) => !schedule.some((d) => d.game === id));
+  if (unqueued.length) console.log(`Not queued (no content/daily/<id>.json): ${unqueued.join(", ")}`);
 }
 
 main();

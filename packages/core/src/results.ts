@@ -128,6 +128,27 @@ export class ResultStore {
   saveGameState(puzzleNumber: number, state: unknown): void {
     this.store.setItem(`${this.namespace}:state:${puzzleNumber}`, JSON.stringify(state));
   }
+
+  /**
+   * Puzzle numbers come from the content queue, so (pre-launch) a number can
+   * move to a different game. Drop the result and saved state another game
+   * left at this number, then remember which game owns it. Call this before
+   * reading a puzzle's result or state.
+   */
+  forgetStale(puzzleNumber: number, gameId: string): void {
+    const ownerKey = `${this.namespace}:game:${puzzleNumber}`;
+    if (this.store.getItem(ownerKey) === gameId) return;
+    const map = this.readJson<Record<string, PuzzleResult>>(this.resultsKey) ?? {};
+    const existing = map[puzzleNumber];
+    if (existing?.gameId !== gameId) {
+      if (existing) {
+        delete map[puzzleNumber];
+        this.store.setItem(this.resultsKey, JSON.stringify(map));
+      }
+      this.store.removeItem(`${this.namespace}:state:${puzzleNumber}`);
+    }
+    this.store.setItem(ownerKey, gameId);
+  }
 }
 
 /** Human-readable result headline: game's `scoreLabel`, or legacy `tries/maxTries`. */

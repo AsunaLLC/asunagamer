@@ -1,5 +1,6 @@
 {
   "game": "fat-cat",
+  "queued": "2026-12-16T00:10:00Z",
   "puzzle": {
     "question": "On average, how far is the Moon from Earth, in kilometres?",
     "answer": 384400,

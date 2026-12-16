@@ -8,7 +8,7 @@ export const MANIFEST_SCHEMA_VERSION = 1;
 export const CATALOG_SCHEMA_VERSION = 1;
 
 export interface GameRef {
-  /** Stable game id, e.g. "word-hunt". Lowercase letters, digits and dashes. */
+  /** Stable game id, e.g. "common-thread". Lowercase letters, digits and dashes. */
   id: string;
   /** Immutable bundle version, e.g. "0.1.0". */
   version: string;

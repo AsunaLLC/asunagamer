@@ -15,8 +15,10 @@ The canonical instructions for AI assistants in this repository are in
 - One global puzzle day: Seattle midnight (`America/Los_Angeles`). Use
   `puzzleNumberAt()` / `currentPuzzleNumber()`, never the player's local date.
 - Never change `EPOCH_DATE` or `PUZZLE_TIME_ZONE`.
-- Every day is a brand-new game: `content/daily/<n>.json`, one game id per day,
-  never reused. Missing days show "not ready yet". Never edit a published day.
-  Bump a game's version when changing a live game.
+- Every day is a brand-new game, assigned automatically: add one
+  `content/daily/<game-id>.json` (`game`, `queued` UTC timestamp, `puzzle`) and
+  `assemble` gives it the next day. Never hand-number days or change `queued`.
+  Days past the queue show "not ready yet". Bump a game's version when changing
+  a live game.
 - Time- and storage-dependent UI runs in `useEffect`, never during render
   (prerendered pages, hydration).

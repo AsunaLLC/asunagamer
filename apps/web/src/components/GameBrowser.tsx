@@ -28,6 +28,7 @@ function readProgress(entries: CatalogEntry[]): Record<number, EntryProgress> {
   const store = getResultStore();
   const progress: Record<number, EntryProgress> = {};
   for (const entry of entries) {
+    store.forgetStale(entry.puzzleNumber, entry.game.id);
     progress[entry.puzzleNumber] = {
       status: store.status(entry.puzzleNumber),
       result: store.get(entry.puzzleNumber),

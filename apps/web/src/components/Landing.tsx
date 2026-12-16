@@ -65,7 +65,10 @@ export function Landing() {
     let cancelled = false;
     fetchManifest(n)
       .then((manifest) => {
-        if (!cancelled) setToday({ status: "ready", manifest, progress: store.status(n), result: store.get(n) });
+        if (cancelled) return;
+        store.forgetStale(n, manifest.game.id);
+        setStreak(computeStats(store.all(), n).currentStreak);
+        setToday({ status: "ready", manifest, progress: store.status(n), result: store.get(n) });
       })
       .catch((err: Error) => {
         if (cancelled) return;
@@ -75,6 +78,8 @@ export function Landing() {
     fetchCatalog()
       .then((catalog) => {
         if (cancelled) return;
+        for (const entry of catalog.entries) store.forgetStale(entry.puzzleNumber, entry.game.id);
+        setStreak(computeStats(store.all(), n).currentStreak);
         const solved = catalog.entries.filter((entry) => store.status(entry.puzzleNumber) === "won").length;
         setCatalogSummary({ total: catalog.entries.length, solved });
       })

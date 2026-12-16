@@ -25,7 +25,7 @@ pnpm check        # typecheck + unit tests + full build. Run before you finish.
 pnpm e2e          # Playwright against apps/web/out (needs `pnpm build` first)
 pnpm start        # production-like local deploy on :3000
 pnpm assemble     # regenerate apps/web/public/cdn/ (games + daily manifests)
-pnpm --filter <pkg> test   # one package, e.g. @purrhaps/core, @purrhaps/game-pounce
+pnpm --filter <pkg> test   # one package, e.g. @purrhaps/core, @purrhaps/game-common-thread
 ```
 
 Node 22+, pnpm 9. Package manager is **pnpm only**: never add npm or yarn lockfiles.
@@ -41,8 +41,8 @@ Node 22+, pnpm 9. Package manager is **pnpm only**: never add npm or yarn lockfi
 | `packages/game-kit` | DOM helpers for games only: the how-to-play intro and its demo player, paw lives, `kit.css`. |
 | `packages/play` | Shared game engines/helpers (`orderGame`, `course`, `aim`, `motion`, `pairs`) with structured result builder hooks. |
 | `games/*` | Game bundles. Vite, single-file output. |
-| `content/daily/` | One file per puzzle day (game id + payload). See `content/README.md`. |
-| `scripts/assemble-cdn.ts` | Builds the `cdn/` tree from `content/daily/`; stand-in for the future AI pipeline. |
+| `content/daily/` | The puzzle queue: one `<game-id>.json` per game (game id, `queued` time, payload). See `content/README.md`. |
+| `scripts/assemble-cdn.ts` | Numbers the queue into days and builds the `cdn/` tree; stand-in for the future AI pipeline. |
 | `scripts/serve-static.mjs` | Local server with GitHub Pages semantics. |
 
 Workspace packages are consumed **as TypeScript source** (`exports` points at
@@ -57,10 +57,14 @@ Workspace packages are consumed **as TypeScript source** (`exports` points at
   `msUntilNextPuzzle()`. Never derive puzzle numbers from the player's local date.
   In the web app use `currentPuzzleNumber()` (it includes the day simulator).
 - **Only today's puzzle is playable.** No archive or `?n=` for now.
-- **Every day is a brand-new game.** `content/daily/<n>.json` names the game
-  and payload for puzzle `n`; a game id may be scheduled on exactly one day
-  (`assemble` fails otherwise). A day with no file shows "not ready yet". Never
-  reuse a game with a new answer to fill a gap, and never edit a published day.
+- **Every day is a brand-new game, assigned from the queue.** Each game has one
+  `content/daily/<game-id>.json` (game id, `queued` UTC timestamp, payload).
+  `assemble` numbers the files from #1 in `queued` order, so a new game joins
+  the end and a removed game closes its gap. Never hand-number days, never
+  change a `queued` time, and never reuse a game with a new answer. Days past
+  the queue show "not ready yet". **TEMPORARY (pre-launch):** removing a game
+  renumbers already-played days; lock published days before a real launch.
+  The host drops results another game left on a number (`forgetStale`).
 - **Game iframes use `sandbox="allow-scripts"` only.** Never add
   `allow-same-origin`, `allow-top-navigation`, `allow-popups` or `allow-forms`
   without an explicit decision from the maintainers.

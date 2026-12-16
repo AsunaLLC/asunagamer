@@ -37,8 +37,10 @@ export function start(
 ) {
   void connectToHost().then(async ({ init, client }) => {
     const { puzzle, puzzleNumber, savedState } = init;
-    if (!record(puzzle) || puzzle.seed !== puzzleNumber || !Number.isSafeInteger(puzzleNumber)
-      || puzzleNumber < 1 || init.maxTries !== maxTries) {
+    // The seed lives in the puzzle file, not the day, so a game keeps its
+    // content when the queue assigns it a different puzzle number.
+    const seed = record(puzzle) ? puzzle.seed : undefined;
+    if (typeof seed !== "number" || !Number.isSafeInteger(seed) || seed < 1 || init.maxTries !== maxTries) {
       client.reportError("This puzzle does not match the game.");
       return;
     }
@@ -49,7 +51,7 @@ export function start(
         if (savedState === null) await showIntro(introOpts);
         reopen = createIntroButton(introOpts);
       }
-      play(puzzleNumber, savedState, client, { introButton: reopen });
+      play(seed, savedState, client, { introButton: reopen });
       if (reopen && !reopen.isConnected) {
         document.querySelector("main")?.prepend(reopen);
       }
