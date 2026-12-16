@@ -248,3 +248,77 @@ test("Pecking Order drags to reorder, falls back to keys and arrows, and reviews
   await page.reload();
   await verifyResult(page, label);
 });
+
+test("Deep Scratch matches typed names, charges only for real answers, resumes and reviews deep cuts", async ({ page }) => {
+  const { frame: game, day } = await openGame(page, "Deep Scratch");
+  await expect(game.getByRole("dialog", { name: "How to play Deep Scratch" })).toBeVisible();
+  await expect(game.getByRole("figure", { name: "Demo" })).toBeVisible();
+  await game.getByRole("button", { name: "Start" }).tap();
+
+  const input = game.getByRole("textbox", { name: "Your answer" });
+  const feedback = game.locator(".feedback");
+  const lives = game.locator(".kit-lives");
+  const pounce = async (text: string) => {
+    await input.fill(text);
+    await input.press("Enter");
+  };
+
+  await pounce("england");
+  await expect(feedback).toContainText("Counted as United Kingdom: 6.8M reads, +2.");
+  await expect(game.getByRole("list", { name: "Your answers" })).toContainText("United Kingdom");
+  await pounce("Hong Kong");
+  await expect(feedback).toContainText("No paw spent");
+  await pounce("Narnia");
+  await expect(feedback).toContainText("doesn't recognize");
+  await expect(lives).toHaveAttribute("aria-label", "7 lives left");
+  await pounce("Canada");
+  await expect(feedback).toContainText("Canada drives on the right. Paw spent.");
+  await expect(lives).toHaveAttribute("aria-label", "6 lives left");
+
+  // Mid-game reload: no intro, answers and paws kept.
+  await reloadAfterSave(page, day);
+  await expect(game.getByRole("dialog")).toHaveCount(0);
+  await expect(game.getByRole("list", { name: "Your answers" })).toContainText("United Kingdom");
+  await expect(game.getByRole("list", { name: "Wrong answers" })).toContainText("Canada");
+  await expect(lives).toHaveAttribute("aria-label", "6 lives left");
+
+  await pounce("Tuvalu");
+  await expect(feedback).toContainText("Deep cut!");
+  await pounce("st vincent");
+  await pounce("Antigua");
+  await input.fill("Solomon Islands");
+  await game.getByRole("button", { name: "Pounce" }).tap();
+
+  const label = "82/100 deep";
+  await expect(page.getByRole("dialog")).toContainText(label);
+  await expect(page.getByRole("dialog")).toContainText("4 deep cuts, 1 paw wasted");
+
+  // Reopening the finished puzzle keeps the review: score, answers with reads, missed deep cuts.
+  await page.reload();
+  await expect(page.getByRole("dialog")).toContainText(label);
+  await page.getByRole("dialog").getByLabel("Close").tap();
+  await expect(game.locator(".review-score")).toContainText("5 of 5 found · 4 deep cuts · 6 paws spent");
+  await expect(game.getByRole("list", { name: "Your answers" })).toContainText("736K reads");
+  const missed = game.getByRole("region", { name: "Deep cuts you missed" });
+  await expect(missed.locator(".answer-line").first()).toContainText("Malawi");
+  await expect(input).toBeHidden();
+  await page.reload();
+  await verifyResult(page, label);
+});
+
+test("Deep Scratch knocks you off after eight wrong answers and still shows the deep cuts", async ({ page }) => {
+  const { frame: game } = await openGame(page, "Deep Scratch");
+  await game.getByRole("button", { name: "Start" }).tap();
+  const input = game.getByRole("textbox", { name: "Your answer" });
+  for (const country of ["France", "Canada", "Belize", "Ghana", "Nigeria", "Vanuatu", "Rwanda", "Philippines"]) {
+    await input.fill(country);
+    await input.press("Enter");
+  }
+  const dialog = page.getByRole("dialog");
+  await expect(dialog).toContainText("0/5 found · 0/100 deep");
+  await expect(dialog).toContainText("Knocked off");
+  await dialog.getByLabel("Close").tap();
+  await expect(game.getByRole("region", { name: "Deep cuts you missed" }).locator(".answer-line").first()).toContainText(
+    "Saint Vincent and the Grenadines",
+  );
+});
