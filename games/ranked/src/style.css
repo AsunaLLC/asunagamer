@@ -76,9 +76,6 @@
   .review-summary, .review-key { font-size: 12px; }
 }
 
-/* orderGame still draws its own answer list; the review above replaces it. */
-.ordering .play-review:not([hidden]) ~ ol { display: none; }
-
 /* Demo scenes, sized to fit the intro's 16:10 screen from 320px wide. */
 
 .demo-order { width: 100%; max-width: 300px; display: grid; gap: 4px; }

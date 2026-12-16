@@ -25,6 +25,18 @@ async function reloadAfterSave(page: Page, day: number) {
   await page.reload();
 }
 
+/** A real one-finger touchscreen (Playwright only taps), so touch-action and scrolling apply. */
+async function finger(page: Page) {
+  const cdp = await page.context().newCDPSession(page);
+  const send = (type: "touchStart" | "touchMove" | "touchEnd", points: { x: number; y: number }[]) =>
+    cdp.send("Input.dispatchTouchEvent", { type, touchPoints: points });
+  return {
+    down: (x: number, y: number) => send("touchStart", [{ x, y }]),
+    move: (x: number, y: number) => send("touchMove", [{ x, y }]),
+    up: () => send("touchEnd", []),
+  };
+}
+
 async function verifyResult(page: Page, score: string) {
   const dialog = page.getByRole("dialog");
   await expect(dialog).toContainText(score);
@@ -51,8 +63,9 @@ test("Time Warp opens on its intro, reorders via drag and reviews both orders", 
   await page.mouse.move(secondBox.x + secondBox.width * 0.35, secondBox.y + secondBox.height / 2);
   await page.mouse.down();
   await page.mouse.move(firstBox.x + firstBox.width * 0.35, firstBox.y + firstBox.height * 0.25, { steps: 8 });
-  // Live reflow moves the dragged item to position #1 before release.
-  await expect(cards.first()).toContainText(secondLabel);
+  // Live reflow ranks the dragged item #1 before release.
+  await expect(cards.nth(1).locator(".rank")).toHaveText("1");
+  await expect(cards.first().locator(".rank")).toHaveText("2");
   await page.mouse.up();
   await reloadAfterSave(page, day);
   await expect(cards.first()).toContainText(secondLabel);
@@ -324,4 +337,38 @@ test("Deep Scratch knocks you off after eight wrong answers and still shows the 
   await expect(game.getByRole("region", { name: "Deep cuts you missed" }).locator(".answer-line").first()).toContainText(
     "Saint Vincent and the Grenadines",
   );
+});
+
+test.describe("on a 320×560 phone", () => {
+  test.use({ viewport: { width: 320, height: 560 } });
+
+  test("Ranked drags a row by touch past the fold and keeps the order after reload", async ({ page }) => {
+    const { frame: game, day } = await openGame(page, "Ranked");
+    await game.getByRole("button", { name: "Start" }).tap();
+    const cards = game.locator(".order-card");
+    await expect(cards).toHaveCount(8);
+    const labels = () => cards.locator(".order-label").allInnerTexts();
+    const before = await labels();
+    const dropped = [...before.slice(1), before[0]];
+
+    // The list is taller than the frame: hold the first row's grip at the bottom
+    // edge and the frame scrolls until the row can land last.
+    const grip = (await cards.first().locator(".order-grip").boundingBox())!;
+    const x = grip.x + grip.width / 2;
+    const y = grip.y + grip.height / 2;
+    const edge = page.viewportSize()!.height - 6;
+    const touch = await finger(page);
+    await touch.down(x, y);
+    for (let i = 1; i <= 12; i++) await touch.move(x, y + ((edge - y) * i) / 12);
+    await expect(cards.first().locator(".rank")).toHaveText("8");
+    await expect(cards.first().locator(".rank")).toBeInViewport();
+    await touch.up();
+    await expect.poll(labels).toEqual(dropped);
+    await expect(game.getByRole("status")).toHaveText(`Moved ${before[0]} to #8.`);
+
+    await reloadAfterSave(page, day);
+    await expect(cards).toHaveCount(8);
+    expect(await labels()).toEqual(dropped);
+    await expect(game.getByRole("dialog")).toHaveCount(0);
+  });
 });
