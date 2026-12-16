@@ -1,48 +1,48 @@
 import "@purrhaps/play/style.css";
 import "./style.css";
-import { element, lives, start } from "@purrhaps/play";
+import { element, start } from "@purrhaps/play";
 import { seededShuffle } from "@purrhaps/play/shuffle";
 import { pickLine } from "@purrhaps/theme";
-import { first, goal, limit, link, options, restore } from "./logic";
+import { INTRO } from "./demo";
+import { first, goal, limit, link, options, restore, scoreOf, shareBody, status, trail } from "./logic";
+import { review } from "./review";
+import { choice, progress, title, trailList } from "./view";
 
-start(limit, (seed, saved, client) => {
+start(limit, (seed, saved, client, { introButton }) => {
   const path = restore(saved);
   const main = document.querySelector("main")!;
-  function render() {
-    const title = element("h2", `${first} → ${goal}`);
-    const progress = element("div", "", "row");
-    progress.append(element("strong", `${path.length} of ${limit} links`), lives(limit, path.length));
-    const chain = element("ol", "");
-    let last = first;
-    chain.append(element("li", first));
-    for (const movie of path) {
-      const step = element("li", "");
-      step.append(element("span", `↓ ${link(last, movie)}`), element("strong", movie));
-      chain.append(step);
-      last = movie;
-    }
-    main.replaceChildren(title, progress, chain);
-    const choices = seededShuffle(options(path), seed + path.length);
-    if (choices.length === 0) {
-      const outcome = last === goal ? "won" : "lost";
-      main.append(element("strong", pickLine(outcome, seed)));
-      if (outcome === "lost") main.append(element("p", "The trail went cold. No more links."));
-      const result = outcome === "won" ? `${path.length} links` : "No connection";
-      client.complete({ outcome, tries: path.length, shareBody: result });
-      return;
-    }
-    main.append(element("p", "Pick a shared cast member’s film. No take-backs. Shortest chain wins."));
-    for (const movie of choices) {
-      const button = element("button", "", "row");
-      button.append(element("strong", movie), element("span", link(last, movie)!));
+
+  function header() {
+    const bar = element("div", "", "play-bar");
+    if (introButton) bar.append(introButton);
+    return [bar, title(first, goal), progress(path.length, limit)];
+  }
+
+  function finish(fresh: boolean) {
+    const outcome = status(path) === "won" ? "won" : "lost";
+    main.replaceChildren(...header(), element("strong", pickLine(outcome, seed), "verdict"), review(path));
+    const { scoreLabel, score, perfect } = scoreOf(path);
+    const complete = () => client.complete({ outcome, tries: path.length, shareBody: shareBody(path), scoreLabel, score, perfect });
+    // Let the last link land before the host's results dialog covers it.
+    if (fresh) setTimeout(complete, 700);
+    else complete();
+  }
+
+  function render(fresh: boolean) {
+    if (status(path) !== "playing") return finish(fresh);
+    const last = path.at(-1) ?? first;
+    main.replaceChildren(...header(), trailList(first, trail(path)));
+    main.append(element("p", "Pick a film that shares a cast member. No take-backs. Shortest trail wins."));
+    for (const movie of seededShuffle(options(path), seed + path.length)) {
+      const button = choice("button", { actor: link(last, movie)!, movie });
       button.onclick = () => {
         path.push(movie);
         client.saveState(path);
         client.reportGuess(path.length);
-        render();
+        render(true);
       };
       main.append(button);
     }
   }
-  render();
-});
+  render(false);
+}, { intro: INTRO });

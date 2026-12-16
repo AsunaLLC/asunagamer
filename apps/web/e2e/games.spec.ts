@@ -139,13 +139,19 @@ test("Ricochet gives one launch and counts unique paw prints", async ({ page }) 
   await verifyResult(page, "2/12 paws");
 });
 
-test("Six Degrees allows a shortest route and restores the first link", async ({ page }) => {
-  const game = await openDay(page, 8, "Six Degrees");
+test("Six Degrees opens on its intro, restores the first link and reviews the shortest trail", async ({ page, request }) => {
+  const { entries } = await (await request.get("/cdn/daily/catalog.json")).json() as { entries: { puzzleNumber: number; title: string }[] };
+  const day = entries.find((entry) => entry.title === "Six Degrees")!.puzzleNumber;
+  const game = await openDay(page, day, "Six Degrees");
+  await expect(game.getByRole("dialog", { name: "How to play Six Degrees" })).toBeVisible();
+  await game.getByRole("button", { name: "Start" }).tap();
   await game.getByText("Catch Me If You Can").tap();
-  await reloadAfterSave(page, 8);
+  await reloadAfterSave(page, day);
+  await expect(game.getByRole("dialog")).toHaveCount(0);
   await game.getByText("The Wolf of Wall Street").tap();
   await game.getByRole("button", { name: /Barbie/ }).tap();
-  await verifyResult(page, "3 links");
+  await expect(game.getByText("That’s the shortest trail there is.", { exact: false })).toBeVisible();
+  await verifyResult(page, "3 links · shortest trail!");
 });
 
 test("Ranked scores the eight planets by equatorial diameter", async ({ page }) => {

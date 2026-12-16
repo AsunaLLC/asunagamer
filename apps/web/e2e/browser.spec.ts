@@ -34,48 +34,49 @@ test("landing → game browser lists all 14 games, plays one, and tracks local s
   await expect(firstRow).toContainText("Today");
   await expect(firstRow).toContainText("Not played");
 
-  const eighthRow = page.locator('.game-row[data-puzzle-number="8"]');
-  await expect(eighthRow).toContainText("#8");
-  await expect(eighthRow).toContainText("Six Degrees");
-  await expect(eighthRow).toContainText("Toy Story");
-  await expect(eighthRow).toContainText("Not played");
+  const sixRow = page.locator(".game-row", { hasText: "Six Degrees" });
+  const six = (await sixRow.getAttribute("data-puzzle-number"))!;
+  await expect(sixRow).toContainText(`#${six}`);
+  await expect(sixRow).toContainText("Toy Story");
+  await expect(sixRow).toContainText("Not played");
 
   const ninthRow = page.locator('.game-row[data-puzzle-number="9"]');
   await expect(ninthRow).toContainText("#9");
   await expect(ninthRow).toContainText("Ranked");
   await expect(ninthRow).toContainText("Not played");
 
-  // Launch puzzle #8 (Six Degrees) directly from the browser.
-  await eighthRow.click();
-  await expect(page).toHaveURL(/\/play\/\?n=8$/);
-  await expect(page.locator("main[data-puzzle-number]")).toHaveAttribute("data-puzzle-number", "8");
-  await expect(page.locator(".puzzle-meta")).toContainText("#8 · Six Degrees");
+  // Launch Six Degrees directly from the browser.
+  await sixRow.click();
+  await expect(page).toHaveURL(new RegExp(`/play/\\?n=${six}$`));
+  await expect(page.locator("main[data-puzzle-number]")).toHaveAttribute("data-puzzle-number", six);
+  await expect(page.locator(".puzzle-meta")).toContainText(`#${six} · Six Degrees`);
   await expect(page.locator('iframe[title="Daily puzzle"]')).toHaveAttribute("sandbox", "allow-scripts");
 
   // Make one move so state saves as in-progress, then return via topbar All games link.
   const game = page.frameLocator('iframe[title="Daily puzzle"]');
+  await game.getByRole("button", { name: "Start" }).tap();
   await game.getByText("Catch Me If You Can").tap();
-  await expect.poll(() => page.evaluate(() => localStorage.getItem("dg:v2:state:8"))).not.toBeNull();
+  await expect.poll(() => page.evaluate((n) => localStorage.getItem(`dg:v2:state:${n}`), six)).not.toBeNull();
 
   await page.getByRole("link", { name: "All games" }).click();
   await expect(page).toHaveURL(/\/games\/$/);
-  await expect(page.locator('.game-row[data-puzzle-number="8"]')).toContainText("In progress");
+  await expect(sixRow).toContainText("In progress");
 
-  // Reopen #8 and complete it.
-  await page.locator('.game-row[data-puzzle-number="8"]').click();
-  await expect(page).toHaveURL(/\/play\/\?n=8$/);
+  // Reopen Six Degrees (resuming skips the intro) and complete it.
+  await sixRow.click();
+  await expect(page).toHaveURL(new RegExp(`/play/\\?n=${six}$`));
   const resumed = page.frameLocator('iframe[title="Daily puzzle"]');
   await resumed.getByText("The Wolf of Wall Street").tap();
   await resumed.getByRole("button", { name: /Barbie/ }).tap();
 
   const dialog = page.getByRole("dialog");
-  await expect(dialog).toContainText("#8 · 3/6");
+  await expect(dialog).toContainText(`#${six} · 3 links · shortest trail!`);
   await dialog.getByRole("link", { name: /Browse all games/ }).click();
 
   // Browser now shows Won status, updated tally, and working filters.
   await expect(page).toHaveURL(/\/games\/$/);
   await expect(page.getByText("1/14 solved")).toBeVisible();
-  await expect(page.locator('.game-row[data-puzzle-number="8"]')).toContainText("Won · 3/6");
+  await expect(sixRow).toContainText("Won · 3 links · shortest trail!");
 
   await page.getByRole("button", { name: "Finished (1)" }).click();
   await expect(rows).toHaveCount(1);
