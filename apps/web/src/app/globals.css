@@ -300,12 +300,15 @@ a {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  padding: 18px 20px;
+  min-height: 74px;
+  padding: 14px 20px;
+  gap: 12px;
   font-size: 14px;
   font-weight: 700;
 }
 
 .wordmark {
+  white-space: nowrap;
   font-size: 22px;
   font-weight: 900;
   letter-spacing: -0.01em;
@@ -346,17 +349,6 @@ a {
   color: var(--text);
 }
 
-.share-grid {
-  margin: -8px 0 24px;
-  max-width: 100%;
-  font-family: inherit;
-  font-size: 18px;
-  line-height: 1.3;
-  letter-spacing: 0.04em;
-  white-space: pre-wrap;
-  overflow-wrap: anywhere;
-}
-
 .button-row {
   display: flex;
   justify-content: center;
@@ -369,6 +361,191 @@ a {
   color: var(--muted);
   font-size: 14px;
   font-weight: 600;
+}
+
+/* ---------- Player and results ---------- */
+
+.profile-button {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+  min-height: 44px;
+  padding: 0;
+  color: var(--text);
+  background: none;
+  border: 0;
+  font: inherit;
+  cursor: pointer;
+}
+
+.profile-button bdi {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-weight: 600;
+}
+
+.profile-button span {
+  font-size: 13px;
+  color: var(--muted);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+.avatar {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  border: 2px solid var(--pp-ink);
+  border-radius: 50%;
+  padding: 2px;
+}
+
+.profile-editor, .backup, .record-totals, .history, .yesterday {
+  font-size: 14px;
+  overflow-wrap: anywhere;
+}
+
+.profile-editor label, .profile-editor legend, .backup > label {
+  font-weight: 600;
+}
+
+.name-row {
+  display: flex;
+  gap: 12px;
+  margin: 8px 0;
+  align-items: center;
+}
+
+.name-row input {
+  flex: 1;
+  min-width: 0;
+  border: 2px solid var(--pp-ink);
+  border-radius: var(--pp-radius-sm);
+  padding: 10px;
+  font: 700 16px var(--pp-font);
+  background: var(--bg);
+  color: var(--text);
+}
+
+.profile-editor fieldset, .profile-editor legend {
+  margin: 0;
+  padding: 0;
+  border: none;
+}
+
+.profile-editor fieldset {
+  margin: 16px 0;
+}
+
+.profile-editor fieldset label {
+  display: inline-grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  cursor: pointer;
+}
+
+.profile-editor input[type="radio"] {
+  appearance: none;
+  border: 2px solid var(--pp-ink);
+  margin: 0;
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+  cursor: pointer;
+}
+
+.profile-editor input:checked {
+  box-shadow: 0 0 0 3px var(--surface), 0 0 0 5px var(--text);
+}
+
+button:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+
+[role="alert"] {
+  font-size: 14px;
+  color: var(--danger);
+  text-align: center;
+}
+
+.backup, .personal, .yesterday {
+  border-top: 2px solid var(--pp-faint);
+  padding: 18px 0;
+}
+
+.landing > section + .personal, .yesterday {
+  margin-top: 18px;
+}
+
+.share-note {
+  margin: 12px 0 0;
+  color: var(--muted);
+  text-align: center;
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.result-summary .share-note {
+  margin: 0;
+}
+
+.backup {
+  margin-top: 24px;
+  padding-bottom: 0;
+}
+
+.backup label, .backup input[type="file"] {
+  display: block;
+  max-width: 100%;
+  margin: 14px 0;
+}
+
+.backup summary, .personal summary {
+  cursor: pointer;
+  font-weight: 600;
+}
+
+.yesterday h2, .personal summary {
+  margin: 0;
+  font: 900 20px var(--pp-font);
+}
+
+.record-row {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 6px 12px;
+  flex-wrap: wrap;
+}
+
+.yesterday p, .history small, .local-note {
+  display: block;
+  margin: 4px 0 0;
+  font-size: 13px;
+  line-height: 1.5;
+  color: var(--muted);
+}
+
+.local-note {
+  text-align: center;
+  margin-top: 16px;
+}
+
+.history {
+  list-style: none;
+  padding: 0;
+  margin: 0;
+}
+
+.history li {
+  padding: 10px 0;
+  border-bottom: 1px solid var(--pp-faint);
 }
 
 .browse-banner {
@@ -1017,6 +1194,7 @@ a.day-row:focus-visible {
 
 .result-summary {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   justify-items: center;
   gap: 10px;
   margin: 8px 0 4px;
@@ -1027,18 +1205,6 @@ a.day-row:focus-visible {
   font-size: 20px;
   font-weight: 800;
   text-align: center;
-  overflow-wrap: anywhere;
-}
-
-.share-preview {
-  margin: 0;
-  max-width: 100%;
-  font-family: inherit;
-  font-size: 18px;
-  line-height: 1.3;
-  letter-spacing: 0.04em;
-  text-align: center;
-  white-space: pre-wrap;
   overflow-wrap: anywhere;
 }
 

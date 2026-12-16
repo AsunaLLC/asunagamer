@@ -64,8 +64,9 @@ Days past the end of the queue have no manifest, and players see
 puzzles are finished, won or lost.
 
 **Before a real launch**, days that players have already played must be
-locked: today, removing a day renumbers later days, and players' results are
-keyed by puzzle number and slot (the host drops results left by a different
-game). Pin published days (or only ever append) before this goes live.
+locked: today, removing a day renumbers later days. The host keeps results and
+boards by puzzle id (a game's first puzzle is its game id; later ones add the
+day's `queued` time), but day numbers in old links can still become stale.
+Pin published days (or only ever append) before this goes live.
 
 These files are the stand-in for the future AI generation pipeline.

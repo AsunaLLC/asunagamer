@@ -1,5 +1,6 @@
 import { expect, test } from "@playwright/test";
-import { FROZEN_NOW, serveAsToday, TODAY } from "./queue";
+import { FROZEN_NOW, serveAsToday } from "./queue";
+import { sharedBody } from "./share";
 
 test.use({ viewport: { width: 320, height: 560 }, hasTouch: true, isMobile: true });
 
@@ -30,7 +31,7 @@ test("Scratch Off scratches a sticker, resumes, forgives the guess and reviews t
   await game.getByRole("button", { name: "Pounce", exact: true }).tap();
   await expect(game.getByText("You already pounced on that one.")).toBeVisible();
 
-  await expect.poll(() => page.evaluate((n) => localStorage.getItem(`dg:v2:state:${n}`), TODAY)).toContain("kangaroo");
+  await expect.poll(() => page.evaluate(() => localStorage.getItem("dg:v3:state:scratch-off"))).toContain("kangaroo");
   await page.reload();
   await expect(game.locator(".word.scratched")).toHaveText("Australia");
   await expect(game.getByRole("dialog")).toHaveCount(0);
@@ -40,7 +41,7 @@ test("Scratch Off scratches a sticker, resumes, forgives the guess and reviews t
   await game.getByRole("textbox", { name: /Your guess/ }).press("Enter");
   const dialog = page.getByRole("dialog");
   await expect(dialog).toContainText("Pounced in 3/5 · 1 scratch");
-  await expect(dialog).toContainText("Pounces ⬛🟪");
+  expect(await sharedBody(page)).toContain("Pounces ⬛🟪");
   await expect(dialog).not.toContainText(/platypus|australia/i);
   await dialog.getByLabel("Close").tap();
 

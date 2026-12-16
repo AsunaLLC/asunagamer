@@ -303,6 +303,18 @@
       "verdictDate": null,
       "feedback": null,
       "lessons": []
+    },
+    {
+      "id": "catwalk",
+      "name": "Catwalk",
+      "aka": [],
+      "concept": "Retrace the cat's hidden walk across a 6x6 garden: draw a walk of the stated length, see which tiles it really stepped on, and find it within five tries.",
+      "mechanic": "deduction",
+      "status": "testing",
+      "verdictDate": null,
+      "feedback": null,
+      "lessons": [],
+      "notes": "First game made end to end with the purrhaps-game-generation skill. Bot simulation (60 routes): random 0%, ignores dark tiles 25%, uses only the latest try 73%, uses every clue 100% (median 3 of 5 tries). Deduction is getting crowded (Tip the Scale, Rule Breaker, Cat Scan); Catwalk is the only spatial one."
     }
   ]
 }

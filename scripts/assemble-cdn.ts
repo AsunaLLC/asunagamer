@@ -99,6 +99,7 @@ async function main() {
       return {
         slot: i + 1,
         game: { id: game.id, version: game.version },
+        puzzleId: slot.puzzleId,
         title: game.title,
         ...(tagline ? { tagline } : {}),
         maxTries: game.maxTries,

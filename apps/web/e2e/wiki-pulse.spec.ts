@@ -1,5 +1,6 @@
 import { expect, type FrameLocator, type Page, test } from "@playwright/test";
-import { FROZEN_NOW, serveAsToday, TODAY } from "./queue";
+import { FROZEN_NOW, serveAsToday } from "./queue";
+import { sharedBody } from "./share";
 
 test.use({ viewport: { width: 390, height: 830 }, hasTouch: true, isMobile: true });
 
@@ -37,7 +38,7 @@ async function pounce(game: FrameLocator, g: number, name: string) {
 }
 
 async function reloadAfterSave(page: Page) {
-  await expect.poll(() => page.evaluate((n) => localStorage.getItem(`dg:v2:state:${n}`), TODAY)).not.toBeNull();
+  await expect.poll(() => page.evaluate(() => localStorage.getItem("dg:v3:state:wiki-pulse"))).not.toBeNull();
   await page.reload();
 }
 
@@ -66,7 +67,7 @@ test("Wiki Pulse: scrub, a missed pounce that survives reload, a win and the cas
 
   const dialog = page.getByRole("dialog");
   await expect(dialog).toContainText("5/5 matched · 1 missed pounce");
-  await expect(dialog).toContainText("📈 A⬛🟪 B🟪 C🟪 D🟪 E🟪");
+  expect(await sharedBody(page)).toContain("📈 A⬛🟪 B🟪 C🟪 D🟪 E🟪");
   await dialog.getByLabel("Close").tap();
 
   const review = game.getByRole("region", { name: "Results review" });
@@ -93,7 +94,7 @@ test("Wiki Pulse: three missed pounces knock you off and the review shows the tr
   const dialog = page.getByRole("dialog");
   await expect(dialog).toContainText("Knocked off");
   await expect(dialog).toContainText("0/5 matched · out of paws");
-  await expect(dialog).toContainText("📈 A⬛ B⬛ C⬛ D⬜ E⬜");
+  expect(await sharedBody(page)).toContain("📈 A⬛ B⬛ C⬛ D⬜ E⬜");
   await dialog.getByLabel("Close").tap();
 
   const cards = game.getByRole("region", { name: "Results review" }).locator(".review-card");

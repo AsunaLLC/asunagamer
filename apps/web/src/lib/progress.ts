@@ -11,14 +11,18 @@ export interface SlotProgress {
   locked: boolean;
 }
 
-/** Read the player's progress through a day's puzzles. Browser only (localStorage). */
+/**
+ * Read the player's progress through a day's puzzles. Browser only (localStorage).
+ * Results are found by puzzle id and placed on this day and slot, wherever the
+ * queue had the puzzle when it was played.
+ */
 export function readDayProgress(puzzleNumber: number, puzzles: readonly SlotSummary[]): SlotProgress[] {
   const store = getResultStore();
   let open = true;
   return puzzles.map((summary) => {
-    store.forgetStale(puzzleNumber, summary.slot, summary.game.id);
-    const result = store.get(puzzleNumber, summary.slot);
-    const progress = { summary, status: store.status(puzzleNumber, summary.slot), result, locked: !open };
+    const saved = store.get(summary.puzzleId);
+    const result = saved && { ...saved, puzzleNumber, slot: summary.slot };
+    const progress = { summary, status: store.status(summary.puzzleId), result, locked: !open };
     if (!result) open = false;
     return progress;
   });

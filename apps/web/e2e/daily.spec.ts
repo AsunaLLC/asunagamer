@@ -148,7 +148,8 @@ test("finishing all three keeps the streak and shares one card for the day", asy
     "🐾🐾",
     "",
   ]);
-  expect(text.split("\n").at(-1)).toMatch(/^http:\/\/localhost:\d+\/$/);
+  // Today's card carries a challenge link with all three scores.
+  expect(text.split("\n").at(-1)).toMatch(/^http:\/\/localhost:\d+\/#challenge=[A-Za-z0-9_-]+$/);
 
   // The results dialog of the last puzzle offers the same combined share, and the streak counts the day.
   await page.goto("/play/?p=3");
@@ -220,7 +221,11 @@ test("stale results from a game that used to sit in a slot are ignored", async (
   }, TODAY);
   await page.goto("/");
   await expect(page.locator("section.today").getByRole("link", { name: "Play", exact: true })).toBeVisible();
-  await expect(page.getByText("Won ·")).toHaveCount(0);
+  await expect(page.locator("section.today")).not.toContainText("Won ·");
+  // The retired game's result stays in the player's history, but not on today's list or in the streak.
+  await page.getByText("Stats & history").click();
+  await expect(page.locator(".history")).toContainText("Retired Game");
+  await expect(page.getByTestId("stat-streak")).toHaveText("0");
   await page.goto("/play/");
   await expect(page.locator('iframe[title="Daily puzzle"]')).toBeVisible();
   await expect(page.getByRole("dialog")).toHaveCount(0);
@@ -271,6 +276,7 @@ test("each game opens on its how-to-play intro", async ({ page, request }) => {
     ["fat-cat", "Fat Cat", "Pounce"],
     ["rule-breaker", "Rule Breaker", "Test this tile"],
     ["common-thread", "Common Thread", "Pounce"],
+    ["catwalk", "Catwalk", "Send the cat"],
   ];
   for (const [id, title, action] of games) {
     await page.unrouteAll();

@@ -1,0 +1,30 @@
+{
+  "name": "@purrhaps/game-catwalk",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "purrhaps": {
+    "id": "catwalk",
+    "title": "Catwalk",
+    "tagline": "Mewtex's cat took a secret stroll across the garden. Retrace every step.",
+    "rules": "The cat walked from the cat flap to its bowl without stepping on any tile twice, and Mewtex tells you how many tiles it stepped on. Drag from the flap to draw a walk exactly that long. Tiles the cat stepped on light up; tiles it didn't go dark. Lit and dark tiles stay marked, so use every clue. Find the walk within five tries; two tries is Purrfect.",
+    "maxTries": 5
+  },
+  "scripts": {
+    "build": "vite build",
+    "typecheck": "tsc -p .",
+    "test": "vitest run"
+  },
+  "dependencies": {
+    "@purrhaps/core": "workspace:*",
+    "@purrhaps/game-kit": "workspace:*",
+    "@purrhaps/sdk": "workspace:*",
+    "@purrhaps/theme": "workspace:*"
+  },
+  "devDependencies": {
+    "typescript": "^5.9.3",
+    "vite": "^8.4.4",
+    "vite-plugin-singlefile": "^2.3.4",
+    "vitest": "^5.1.2"
+  }
+}

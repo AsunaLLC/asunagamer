@@ -1,0 +1,144 @@
+.panel {
+  margin: 22px auto 0;
+  text-align: left;
+  overflow-wrap: anywhere;
+  color: var(--pp-ink);
+  font-variant-numeric: tabular-nums;
+}
+
+.panel :is(p, h2, h3) {
+  margin: 0;
+}
+
+.panel h2 {
+  font-size: 22px;
+  font-weight: 900;
+}
+
+.panel h3 {
+  margin-top: 8px;
+  font-size: 17px;
+}
+
+.panel :is(p, small) {
+  line-height: 1.4;
+}
+
+.panel small {
+  display: block;
+  color: var(--pp-lilac-ink);
+  font-size: 14px;
+}
+
+.lead {
+  padding: 14px 16px;
+  margin-bottom: 14px;
+  background: var(--pp-paper);
+  border: var(--pp-outline);
+  border-radius: var(--pp-radius);
+  box-shadow: var(--pp-shadow-sm);
+}
+
+.lead strong {
+  font-weight: 900;
+  font-size: 18px;
+  background: linear-gradient(transparent 60%, var(--pp-tangerine) 60%);
+}
+
+.lead small {
+  margin-top: 6px;
+}
+
+.board {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 10px;
+}
+
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px 12px;
+}
+
+.panel :is(input, select) {
+  min-width: 0;
+  flex: 1 1 145px;
+  padding: 8px;
+  background: var(--pp-paper);
+  border: 2px solid var(--pp-ink);
+  border-radius: var(--pp-radius-sm);
+  font: inherit;
+  font-weight: 700;
+  color: inherit;
+}
+
+.panel :is(input, select, button, summary) {
+  min-height: 44px;
+  max-width: 100%;
+}
+
+.panel button {
+  min-width: 0;
+  padding-inline: 12px;
+}
+
+.panel :global(.text-button) {
+  padding-inline: 0;
+  justify-self: start;
+  color: var(--pp-purple-dark);
+}
+
+.panel :is(summary, :global(.text-button)):hover {
+  text-decoration: underline;
+}
+
+.panel :focus-visible {
+  outline: 3px solid var(--pp-purple-dark);
+  outline-offset: 2px;
+}
+
+.list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  border-top: var(--pp-outline);
+}
+
+.list li {
+  padding: 10px 0;
+  border-bottom: 1px solid var(--pp-lilac);
+}
+
+.row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-weight: 800;
+}
+
+.row bdi {
+  flex: 1;
+}
+
+.rank {
+  min-width: 2ch;
+  text-align: center;
+}
+
+.dot {
+  flex: 0 0 14px;
+  height: 14px;
+  border: 2px solid var(--pp-ink);
+  border-radius: 50%;
+}
+
+.list summary {
+  cursor: pointer;
+  font-size: 14px;
+  font-weight: 700;
+  padding-block: 12px;
+  color: var(--pp-lilac-ink);
+}

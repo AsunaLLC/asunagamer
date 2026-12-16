@@ -36,8 +36,23 @@ export interface QueuedDay {
   puzzles: QueuedSlot[];
 }
 
-export interface ScheduledDay extends QueuedDay {
+export interface ScheduledSlot extends QueuedSlot {
+  /** Stable id for results and saved boards: see `makePuzzleId`. */
+  puzzleId: string;
+}
+
+export interface ScheduledDay extends Omit<QueuedDay, "puzzles"> {
   puzzleNumber: number;
+  puzzles: ScheduledSlot[];
+}
+
+/**
+ * The id of a scheduled puzzle. A game's first puzzle is just its game id,
+ * which is what every result saved before games could return is keyed by;
+ * a returning game's later puzzles add the day's `queued` time.
+ */
+export function makePuzzleId(gameId: string, queued: string, first: boolean): string {
+  return first ? gameId : `${gameId}@${queued}`;
 }
 
 export class QueueError extends Error {
@@ -110,7 +125,16 @@ export function scheduleDays(days: readonly QueuedDay[]): ScheduledDay[] {
     if (seen.has(day.queued)) throw new QueueError(`two days are queued at ${day.queued}`);
     seen.add(day.queued);
   }
+  const played = new Set<string>();
   return [...days]
     .sort((a, b) => Date.parse(a.queued) - Date.parse(b.queued))
-    .map((day, i) => ({ ...day, puzzleNumber: i + 1 }));
+    .map((day, i) => ({
+      ...day,
+      puzzleNumber: i + 1,
+      puzzles: day.puzzles.map((slot) => {
+        const puzzleId = makePuzzleId(slot.game, day.queued, !played.has(slot.game));
+        played.add(slot.game);
+        return { ...slot, puzzleId };
+      }),
+    }));
 }

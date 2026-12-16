@@ -103,9 +103,11 @@ export function GameBrowser() {
     };
     window.addEventListener("pageshow", refresh);
     window.addEventListener("focus", refresh);
+    window.addEventListener("storage", refresh);
     return () => {
       window.removeEventListener("pageshow", refresh);
       window.removeEventListener("focus", refresh);
+      window.removeEventListener("storage", refresh);
     };
   }, []);
 

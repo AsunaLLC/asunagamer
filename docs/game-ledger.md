@@ -166,6 +166,7 @@ _None._
 
 | Game | Id | Mechanic | Concept | Notes |
 | --- | --- | --- | --- | --- |
+| Catwalk | `catwalk` | deduction | Retrace the cat's hidden walk across a 6x6 garden: draw a walk of the stated length, see which tiles it really stepped on, and find it within five tries. | First game made end to end with the purrhaps-game-generation skill. Bot simulation (60 routes): random 0%, ignores dark tiles 25%, uses only the latest try 73%, uses every clue 100% (median 3 of 5 tries). Deduction is getting crowded (Tip the Scale, Rule Breaker, Cat Scan); Catwalk is the only spatial one. |
 | Common Thread | `common-thread` | word | Find the one hidden word that forms a compound word or phrase with every clue. |  |
 | Deep Scratch (Deep Cut) | `deep-scratch` | trivia | Name five answers to a category; the less-read their Wikipedia articles, the more each scores. |  |
 | Fat Cat | `fat-cat` | estimation | One numeric question; guess with higher / lower and closeness feedback until within 5%. |  |
@@ -199,7 +200,7 @@ _None._
 | ordering | Pecking Order (testing), Ranked (testing), Time Warp (testing) |
 | estimation | Fat Cat (testing), Pinpoint (rejected), Price Check (testing) |
 | physics | One Under (testing), Ricochet (testing), Runout (cut) |
-| deduction | Cat Scan (building), Rule Breaker (testing), Tip the Scale (testing) |
+| deduction | Cat Scan (building), Catwalk (testing), Rule Breaker (testing), Tip the Scale (testing) |
 | word | Common Thread (testing), Pounce (cut) |
 | trivia | Deep Scratch (testing), Littermates (building) |
 | connections | Odd One Out (testing), Six Degrees (testing) |

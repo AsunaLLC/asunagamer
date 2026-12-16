@@ -5,6 +5,7 @@
  * order: each names its game bundle and carries the game-specific payload.
  */
 import { MAX_NOTE_LENGTH, MAX_TAGLINE_LENGTH, PUZZLES_PER_DAY } from "./queue";
+import { isPuzzleId } from "./results";
 
 export const MANIFEST_SCHEMA_VERSION = 2;
 export const CATALOG_SCHEMA_VERSION = 2;
@@ -21,6 +22,8 @@ export interface SlotSummary {
   /** 1..PUZZLES_PER_DAY, the order it is played in. */
   slot: number;
   game: GameRef;
+  /** Stable id for this puzzle's result and saved board (`makePuzzleId`), unchanged when the queue renumbers days. */
+  puzzleId: string;
   title: string;
   /** Optional one-line pitch shown on the landing page and game browser. Plain text. */
   tagline?: string;
@@ -66,13 +69,16 @@ function isRecord(v: unknown): v is Record<string, unknown> {
 
 function parseSlotSummary(json: unknown, expectedSlot: number): SlotSummary {
   if (!isRecord(json)) throw new ManifestError("puzzle must be an object");
-  const { slot, game, title, tagline, maxTries } = json;
+  const { slot, game, puzzleId, title, tagline, maxTries } = json;
   if (slot !== expectedSlot) throw new ManifestError(`puzzles must be listed in slot order (expected slot ${expectedSlot})`);
   if (!isRecord(game) || typeof game.id !== "string" || !SLUG.test(game.id)) {
     throw new ManifestError("game.id must be a lowercase slug");
   }
   if (typeof game.version !== "string" || !VERSION.test(game.version)) {
     throw new ManifestError("game.version is invalid");
+  }
+  if (!isPuzzleId(puzzleId) || puzzleId.split("@")[0] !== game.id) {
+    throw new ManifestError("puzzleId must be the game id, optionally followed by @<queued time>");
   }
   if (typeof title !== "string" || title.length === 0) throw new ManifestError("title is required");
   if (tagline !== undefined && (typeof tagline !== "string" || tagline.length > MAX_TAGLINE_LENGTH)) {
@@ -84,6 +90,7 @@ function parseSlotSummary(json: unknown, expectedSlot: number): SlotSummary {
   return {
     slot: expectedSlot,
     game: { id: game.id, version: game.version },
+    puzzleId,
     title,
     ...(tagline !== undefined ? { tagline } : {}),
     maxTries: maxTries as number,

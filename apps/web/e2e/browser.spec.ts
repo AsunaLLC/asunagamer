@@ -59,7 +59,7 @@ test("landing → browser lists every published day, plays one of its puzzles, a
   const game = page.frameLocator('iframe[title="Daily puzzle"]');
   await game.getByRole("button", { name: "Start" }).tap();
   await game.getByText("Catch Me If You Can").tap();
-  await reloadAfterSave(page, n, 1);
+  await reloadAfterSave(page, found.slot.puzzleId);
 
   await page.getByRole("link", { name: "All days" }).click();
   await expect(page).toHaveURL(/\/games\/$/);

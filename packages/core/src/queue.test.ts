@@ -61,4 +61,14 @@ describe("scheduleDays", () => {
   it("rejects two days queued at the same time", () => {
     expect(() => scheduleDays([a, { ...a }])).toThrow(/two days/);
   });
+
+  it("gives a game's first puzzle its game id and a returning game's puzzles the day's queued time", () => {
+    const slot = (game: string) => ({ game, puzzle: {} });
+    const later = { queued: "2026-12-18T08:00:00Z", puzzles: [slot("fat-cat"), slot("ranked"), slot("ricochet")] };
+    const first = { queued: "2026-12-16T09:00:00Z", puzzles: [slot("time-warp"), slot("fat-cat"), slot("one-under")] };
+    expect(scheduleDays([later, first]).map((d) => d.puzzles.map((p) => p.puzzleId))).toEqual([
+      ["time-warp", "fat-cat", "one-under"],
+      ["fat-cat@2026-12-18T08:00:00Z", "ranked", "ricochet"],
+    ]);
+  });
 });

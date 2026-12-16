@@ -91,21 +91,16 @@ export function finished(
   };
 }
 
-/** Results storage key for a slot: slot 1 keeps the bare number (see `puzzleKey` in core). */
-export function resultKey(puzzleNumber: number, slot: number): string {
-  return slot === 1 ? String(puzzleNumber) : `${puzzleNumber}.${slot}`;
-}
-
-/** Replace the device's results with these, then reload. */
+/** Replace the device's results with these, then reload. Results are kept by puzzle id (see `ResultStore`). */
 export async function seedResults(page: Page, results: readonly PuzzleResult[]): Promise<void> {
-  const map = Object.fromEntries(results.map((r) => [resultKey(r.puzzleNumber, r.slot ?? 1), r]));
-  await page.evaluate((json) => localStorage.setItem("dg:v2:results", json), JSON.stringify(map));
+  const map = Object.fromEntries(results.map((r) => [r.puzzleId ?? r.gameId, r]));
+  await page.evaluate((json) => localStorage.setItem("dg:v3:results", json), JSON.stringify(map));
   await page.reload();
 }
 
-/** Wait until the game in `slot` of day `n` has saved state, then reload. */
-export async function reloadAfterSave(page: Page, n: number, slot = 1): Promise<void> {
-  const key = `dg:v2:state:${resultKey(n, slot)}`;
+/** Wait until the puzzle has a saved board, then reload. */
+export async function reloadAfterSave(page: Page, puzzleId: string): Promise<void> {
+  const key = `dg:v3:state:${puzzleId}`;
   await expect.poll(() => page.evaluate((k) => localStorage.getItem(k), key)).not.toBeNull();
   await page.reload();
 }

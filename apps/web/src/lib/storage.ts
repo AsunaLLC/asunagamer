@@ -12,9 +12,14 @@ export function browserStore(): KeyValueStore {
   }
 }
 
-let instance: ResultStore | null = null;
+let storage: KeyValueStore | undefined;
+let instance: ResultStore | undefined;
+
+export function getStorage(): KeyValueStore {
+  return (storage ??= browserStore());
+}
 
 export function getResultStore(): ResultStore {
-  instance ??= new ResultStore(browserStore());
+  instance ??= new ResultStore(getStorage());
   return instance;
 }

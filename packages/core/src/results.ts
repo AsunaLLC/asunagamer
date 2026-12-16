@@ -5,6 +5,8 @@
  */
 import { PUZZLES_PER_DAY } from "./queue";
 
+export { makePuzzleId } from "./queue";
+
 export type Outcome = "won" | "lost";
 
 export type ScoreTier = "purrfect" | "great" | "good" | "cleared" | "missed";
@@ -19,10 +21,19 @@ export const SCORE_TIERS: readonly ScoreTier[] = [
 ] as const;
 
 export interface PuzzleResult {
+  /** The day it was played on (the queue may renumber days pre-launch; see `ResultStore.forgetStale`). */
   puzzleNumber: number;
   /** Which of the day's puzzles (1..PUZZLES_PER_DAY). Absent on results saved before days had three: slot 1. */
   slot?: number;
   gameId: string;
+  /**
+   * Which puzzle this is, stable across queue changes (`SlotSummary.puzzleId`).
+   * Absent means the game's first puzzle, whose id is the game id: every
+   * result saved before games could return.
+   */
+  puzzleId?: string;
+  /** Title at play time; older results only stored the ID. */
+  gameTitle?: string;
   outcome: Outcome;
   /** Number of tries used. */
   tries: number;
@@ -62,11 +73,20 @@ export interface KeyValueStore {
   getItem(key: string): string | null;
   setItem(key: string, value: string): void;
   removeItem(key: string): void;
+  /** Only needed to discover legacy day-keyed boards during migration. */
+  readonly length?: number;
+  key?(index: number): string | null;
 }
 
 /** In-memory store, for tests and when localStorage is unavailable. */
 export class MemoryStore implements KeyValueStore {
   private map = new Map<string, string>();
+  get length() {
+    return this.map.size;
+  }
+  key(index: number) {
+    return [...this.map.keys()][index] ?? null;
+  }
   getItem(key: string) {
     return this.map.get(key) ?? null;
   }
@@ -81,32 +101,85 @@ export class MemoryStore implements KeyValueStore {
 /** Where a player stands on one puzzle. */
 export type PuzzleStatus = "unplayed" | "in-progress" | "won" | "lost";
 
+const GAME_ID = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
+/** A returning game's puzzle: `<game-id>@<queued UTC time>`. */
+const PUZZLE_ID = /^[a-z0-9]+(?:-[a-z0-9]+)*(?:@\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}Z)?$/;
+
+function validGameId(id: unknown): id is string {
+  return typeof id === "string" && GAME_ID.test(id);
+}
+
+export function isPuzzleId(id: unknown): id is string {
+  return typeof id === "string" && id.length <= 96 && PUZZLE_ID.test(id);
+}
+
+/** The puzzle a stored result belongs to. */
+export function puzzleIdOf(result: Pick<PuzzleResult, "gameId" | "puzzleId">): string {
+  return result.puzzleId ?? result.gameId;
+}
+
 /** The slot a stored result belongs to. Results saved before days had three puzzles are slot 1. */
 export function slotOf(result: Pick<PuzzleResult, "slot">): number {
   return result.slot ?? 1;
 }
 
-/**
- * Storage key for one puzzle of a day. Slot 1 keeps the bare puzzle number,
- * the key every result used before days had three puzzles, so existing
- * results and saved games carry over untouched.
- */
+/** Storage key for one puzzle of a day, for data kept per day and slot (feedback). Slot 1 is the bare number. */
 export function puzzleKey(puzzleNumber: number, slot: number): string {
   return slot === 1 ? String(puzzleNumber) : `${puzzleNumber}.${slot}`;
 }
 
+export function isPuzzleResult(value: unknown): value is PuzzleResult {
+  if (!value || typeof value !== "object") return false;
+  const r = value as Record<string, unknown>;
+  return validGameId(r.gameId) && typeof r.puzzleNumber === "number" && Number.isSafeInteger(r.puzzleNumber)
+    && r.puzzleNumber > 0 && (r.outcome === "won" || r.outcome === "lost")
+    && (r.slot === undefined || (typeof r.slot === "number" && Number.isInteger(r.slot) && r.slot >= 1 && r.slot <= PUZZLES_PER_DAY))
+    && (r.puzzleId === undefined || (isPuzzleId(r.puzzleId) && r.puzzleId.split("@")[0] === r.gameId))
+    && typeof r.maxTries === "number" && Number.isInteger(r.maxTries) && r.maxTries <= 100
+    && typeof r.tries === "number" && Number.isInteger(r.tries) && r.tries > 0 && r.tries <= r.maxTries
+    && typeof r.shareBody === "string" && r.shareBody.length <= 600
+    && (r.gameTitle === undefined || (typeof r.gameTitle === "string" && !!r.gameTitle.trim()))
+    && (r.scoreLabel === undefined || (typeof r.scoreLabel === "string" && r.scoreLabel.length <= 80))
+    && (r.score === undefined || (typeof r.score === "number" && Number.isInteger(r.score) && r.score >= 0 && r.score <= 100))
+    && (r.perfect === undefined || typeof r.perfect === "boolean")
+    && typeof r.completedAt === "string" && Number.isFinite(Date.parse(r.completedAt));
+}
+
+/** Where a puzzle sits in the current queue. */
+export interface ScheduledPuzzle {
+  puzzleNumber: number;
+  slot: number;
+  puzzleId: string;
+}
+
+/**
+ * Results and saved boards, keyed by puzzle id so they survive queue changes.
+ * Reads `dg:v2` data (keyed by day, one game a day) as each game's first puzzle.
+ */
 export class ResultStore {
+  private readonly legacyBoards = new Map<string, string>();
+
   constructor(
     private readonly store: KeyValueStore,
-    // v2: puzzle numbering moved to Seattle days with a new epoch; v1 data is ignored.
-    private readonly namespace = "dg:v2",
-  ) {}
+    private readonly namespace = "dg:v3",
+  ) {
+    if (namespace !== "dg:v3") return;
+    const owners = new Map(this.readResults("dg:v2:results").map((r) => [r.puzzleNumber, r.gameId]));
+    // A bare legacy day number isn't enough to identify a game after a reshuffle.
+    for (let i = 0; i < (store.length ?? 0); i++) {
+      const key = store.key?.(i);
+      const day = key?.match(/^dg:v2:state:(\d+)$/)?.[1];
+      if (!day || !key) continue;
+      const owner = store.getItem(`dg:v2:game:${day}`) ?? owners.get(Number(day));
+      if (validGameId(owner)) this.legacyBoards.set(owner, key);
+    }
+  }
 
-  private readJson<T>(key: string): T | null {
+  private readJson(key: string): unknown {
     const raw = this.store.getItem(key);
     if (raw === null) return null;
     try {
-      return JSON.parse(raw) as T;
+      return JSON.parse(raw);
     } catch {
       return null;
     }
@@ -116,73 +189,84 @@ export class ResultStore {
     return `${this.namespace}:results`;
   }
 
-  private readResults(): Record<string, PuzzleResult> {
-    return this.readJson<Record<string, PuzzleResult>>(this.resultsKey) ?? {};
+  private readResults(key: string): PuzzleResult[] {
+    const data = this.readJson(key);
+    return data && typeof data === "object" ? Object.values(data).filter(isPuzzleResult) : [];
   }
 
-  private stateKey(puzzleNumber: number, slot: number) {
-    return `${this.namespace}:state:${puzzleKey(puzzleNumber, slot)}`;
+  private resultsById() {
+    // Migrate on read; the first subsequent write snapshots all valid results under puzzle ids.
+    const legacy = this.namespace === "dg:v3" ? this.readResults("dg:v2:results") : [];
+    const current = this.readResults(this.resultsKey);
+    return new Map([...legacy, ...current].map((r) => [puzzleIdOf(r), r]));
+  }
+
+  private writeResults(results: Map<string, PuzzleResult>) {
+    this.store.setItem(this.resultsKey, JSON.stringify(Object.fromEntries(results)));
   }
 
   all(): PuzzleResult[] {
-    return Object.values(this.readResults()).sort((a, b) => a.puzzleNumber - b.puzzleNumber || slotOf(a) - slotOf(b));
+    return [...this.resultsById().values()].sort((a, b) => a.puzzleNumber - b.puzzleNumber || slotOf(a) - slotOf(b));
   }
 
-  get(puzzleNumber: number, slot: number): PuzzleResult | null {
-    return this.readResults()[puzzleKey(puzzleNumber, slot)] ?? null;
+  get(puzzleId: string): PuzzleResult | null {
+    return this.resultsById().get(puzzleId) ?? null;
   }
 
-  /** A day's results by slot (index 0 is slot 1); null where unfinished. */
-  day(puzzleNumber: number, slots: number = PUZZLES_PER_DAY): (PuzzleResult | null)[] {
-    const map = this.readResults();
-    return Array.from({ length: slots }, (_, i) => map[puzzleKey(puzzleNumber, i + 1)] ?? null);
-  }
-
-  /** Record a result. The first result for a puzzle wins; later ones are ignored. */
+  /** A puzzle is played once. Reopening its finished board must not replace the result. */
   record(result: PuzzleResult): PuzzleResult {
-    const map = this.readResults();
-    const key = puzzleKey(result.puzzleNumber, slotOf(result));
-    const existing = map[key];
+    const map = this.resultsById();
+    const id = puzzleIdOf(result);
+    const existing = map.get(id);
     if (existing) return existing;
-    map[key] = result;
-    this.store.setItem(this.resultsKey, JSON.stringify(map));
+    map.set(id, result);
+    this.writeResults(map);
     return result;
   }
 
-  status(puzzleNumber: number, slot: number): PuzzleStatus {
-    const result = this.get(puzzleNumber, slot);
+  /** Merge a validated backup in one write. Never displace a result or a live board. */
+  importMissing(results: PuzzleResult[]): number {
+    const map = this.resultsById();
+    let added = 0;
+    for (const result of results) {
+      const id = puzzleIdOf(result);
+      if (map.has(id) || this.loadGameState(id) !== null) continue;
+      map.set(id, result);
+      added++;
+    }
+    if (added) this.writeResults(map);
+    return added;
+  }
+
+  status(puzzleId: string): PuzzleStatus {
+    const result = this.get(puzzleId);
     if (result) return result.outcome;
-    return this.loadGameState(puzzleNumber, slot) === null ? "unplayed" : "in-progress";
+    return this.loadGameState(puzzleId) === null ? "unplayed" : "in-progress";
   }
 
-  loadGameState(puzzleNumber: number, slot: number): unknown {
-    return this.readJson<unknown>(this.stateKey(puzzleNumber, slot));
+  loadGameState(puzzleId: string): unknown {
+    const key = `${this.namespace}:state:${puzzleId}`;
+    const legacy = this.legacyBoards.get(puzzleId);
+    return this.readJson(legacy && this.store.getItem(key) === null ? legacy : key);
   }
 
-  saveGameState(puzzleNumber: number, slot: number, state: unknown): void {
-    this.store.setItem(this.stateKey(puzzleNumber, slot), JSON.stringify(state));
+  saveGameState(puzzleId: string, state: unknown): void {
+    this.store.setItem(`${this.namespace}:state:${puzzleId}`, JSON.stringify(state));
   }
 
   /**
-   * Puzzle numbers come from the content queue, so (pre-launch) a puzzle can
-   * move to a different game. Drop the result and saved state another game
-   * left in this slot, then remember which game owns it. Call this before
-   * reading a puzzle's result or state.
+   * Results for the puzzles in the current queue, moved to the day and slot
+   * the queue gives them now. Nothing is deleted: a puzzle that leaves the
+   * queue keeps its result in `all()`.
    */
-  forgetStale(puzzleNumber: number, slot: number, gameId: string): void {
-    const key = puzzleKey(puzzleNumber, slot);
-    const ownerKey = `${this.namespace}:game:${key}`;
-    if (this.store.getItem(ownerKey) === gameId) return;
-    const map = this.readResults();
-    const existing = map[key];
-    if (existing?.gameId !== gameId) {
-      if (existing) {
-        delete map[key];
-        this.store.setItem(this.resultsKey, JSON.stringify(map));
-      }
-      this.store.removeItem(this.stateKey(puzzleNumber, slot));
+  forgetStale(schedule: Iterable<ScheduledPuzzle>): PuzzleResult[] {
+    const results = this.resultsById();
+    const scheduled: PuzzleResult[] = [];
+    for (const { puzzleNumber, slot, puzzleId } of schedule) {
+      const result = results.get(puzzleId);
+      if (result) scheduled.push({ ...result, puzzleNumber, slot });
     }
-    this.store.setItem(ownerKey, gameId);
+    return scheduled.sort((a, b) => a.puzzleNumber - b.puzzleNumber || slotOf(a) - slotOf(b));
   }
 }
 
@@ -220,7 +304,11 @@ export function scoreTier(
   return "cleared";
 }
 
-/** Compute stats as of puzzle `today` (the player's current puzzle number). */
+/**
+ * Compute stats as of puzzle `today` (the player's current puzzle number).
+ * Streaks count days with all of their puzzles finished, won or lost, so
+ * pass results placed on the current queue (`ResultStore.forgetStale`).
+ */
 export function computeStats(results: PuzzleResult[], today: number, puzzlesPerDay: number = PUZZLES_PER_DAY): Stats {
   const won = results.filter((r) => r.outcome === "won");
 

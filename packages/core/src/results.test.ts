@@ -3,6 +3,7 @@ import {
   buildDayShareText,
   computeStats,
   formatResultScore,
+  makePuzzleId,
   MemoryStore,
   normalizedScore,
   type PuzzleResult,
@@ -30,64 +31,84 @@ function result(
 }
 
 describe("ResultStore", () => {
-  it("keeps the first result for each puzzle of a day", () => {
+  it("keeps the first result for a puzzle", () => {
     const store = new ResultStore(new MemoryStore());
     store.record(result(1, "won", 3));
     store.record(result(1, "lost", 6));
-    store.record(result(1, "lost", 6, { slot: 2 }));
-    expect(store.get(1, 1)?.outcome).toBe("won");
-    expect(store.get(1, 2)?.outcome).toBe("lost");
-    expect(store.get(1, 3)).toBeNull();
-    expect(store.day(1).map((r) => r?.outcome ?? null)).toEqual(["won", "lost", null]);
-    expect(store.all()).toHaveLength(2);
+    expect(store.get("common-thread")?.outcome).toBe("won");
+    expect(store.all()).toHaveLength(1);
   });
 
-  it("keeps slot 1 on the keys used before days had three puzzles", () => {
-    const kv = new MemoryStore();
-    kv.setItem("dg:v2:results", JSON.stringify({ 4: result(4, "won") }));
-    kv.setItem("dg:v2:state:5", JSON.stringify({ picks: ["a"] }));
-    const store = new ResultStore(kv);
-    expect(store.get(4, 1)?.outcome).toBe("won");
-    expect(store.status(5, 1)).toBe("in-progress");
-    store.saveGameState(5, 2, { picks: [] });
-    expect(kv.getItem("dg:v2:state:5.2")).toBe('{"picks":[]}');
-  });
-
-  it("round-trips game state per slot", () => {
+  it("keeps a returning game's puzzles apart", () => {
     const store = new ResultStore(new MemoryStore());
-    expect(store.loadGameState(5, 1)).toBeNull();
-    store.saveGameState(5, 3, { guesses: ["crane"] });
-    expect(store.loadGameState(5, 3)).toEqual({ guesses: ["crane"] });
-    expect(store.loadGameState(5, 1)).toBeNull();
+    const later = makePuzzleId("common-thread", "2027-01-02T03:04:05Z", false);
+    expect(later).toBe("common-thread@2027-01-02T03:04:05Z");
+    expect(makePuzzleId("common-thread", "2026-12-16T00:01:00Z", true)).toBe("common-thread");
+    store.record(result(1, "won", 3));
+    store.record(result(9, "lost", 6, { slot: 2, puzzleId: later }));
+    expect(store.get("common-thread")?.outcome).toBe("won");
+    expect(store.get(later)?.outcome).toBe("lost");
+    store.saveGameState(later, { guesses: ["slate"] });
+    expect(store.loadGameState("common-thread")).toBeNull();
+    expect(store.all().map((r) => r.puzzleNumber)).toEqual([1, 9]);
+  });
+
+  it("ignores results whose puzzle id names another game", () => {
+    const kv = new MemoryStore();
+    kv.setItem("dg:v3:results", JSON.stringify({ x: result(1, "won", 3, { puzzleId: "time-warp@2027-01-02T03:04:05Z" }) }));
+    expect(new ResultStore(kv).all()).toEqual([]);
+  });
+
+  it("round-trips game state", () => {
+    const store = new ResultStore(new MemoryStore());
+    expect(store.loadGameState("common-thread")).toBeNull();
+    store.saveGameState("common-thread", { guesses: ["crane"] });
+    expect(store.loadGameState("common-thread")).toEqual({ guesses: ["crane"] });
+  });
+
+  it("imports missing results without changing completed or unfinished puzzles", () => {
+    const store = new ResultStore(new MemoryStore());
+    store.record(result(3, "lost", 6));
+    store.saveGameState("time-warp", { order: [1, 0] });
+    const added = result(3, "won", 1, { gameId: "price-check" });
+    const backup = [added, result(1, "won"), result(4, "won", 1, { gameId: "time-warp" })];
+    expect(store.importMissing(backup)).toBe(1);
+    expect(store.importMissing(backup)).toBe(0);
+    expect(store.all()).toEqual([result(3, "lost", 6), added]);
+    expect(store.status("time-warp")).toBe("in-progress");
   });
 
   it("reports per-puzzle status", () => {
     const store = new ResultStore(new MemoryStore());
-    expect(store.status(1, 2)).toBe("unplayed");
-    store.saveGameState(1, 2, { guesses: ["slate"] });
-    expect(store.status(1, 2)).toBe("in-progress");
-    store.record(result(1, "lost", 6, { slot: 2 }));
-    expect(store.status(1, 2)).toBe("lost");
+    expect(store.status("common-thread")).toBe("unplayed");
+    store.saveGameState("common-thread", { guesses: ["slate"] });
+    expect(store.status("common-thread")).toBe("in-progress");
+    store.record(result(1, "lost", 6));
+    expect(store.status("common-thread")).toBe("lost");
   });
 
-  it("forgets results and state another game left in a slot", () => {
-    const store = new ResultStore(new MemoryStore());
-    store.record(result(1, "won"));
-    store.saveGameState(1, 1, { guesses: ["fire"] });
-    store.saveGameState(2, 2, { picks: [] });
-    store.record(result(3, "lost", 4, { slot: 3 }));
-
-    store.forgetStale(1, 1, "time-warp");
-    store.forgetStale(2, 2, "price-check");
-    store.forgetStale(3, 3, "common-thread");
-    expect(store.status(1, 1)).toBe("unplayed");
-    expect(store.status(2, 2)).toBe("unplayed");
-    expect(store.status(3, 3)).toBe("lost");
-
-    // Once claimed, the owner's own progress is kept.
-    store.saveGameState(2, 2, { picks: ["a"] });
-    store.forgetStale(2, 2, "price-check");
-    expect(store.status(2, 2)).toBe("in-progress");
+  it("places results on today's queue without losing legacy results or reassigning unowned boards", () => {
+    const kv = new MemoryStore();
+    kv.setItem("dg:v2:results", JSON.stringify({ 1: result(1, "won"), 3: null, 4: { gameId: 7 } }));
+    kv.setItem("dg:v2:state:1", JSON.stringify({ guesses: ["fire"] }));
+    kv.setItem("dg:v2:game:2", "price-check");
+    kv.setItem("dg:v2:state:2", JSON.stringify({ picks: [1] }));
+    kv.setItem("dg:v2:state:3", JSON.stringify({ unknown: true }));
+    const store = new ResultStore(kv);
+    const schedule = [
+      { puzzleNumber: 1, slot: 1, puzzleId: "price-check" },
+      { puzzleNumber: 3, slot: 2, puzzleId: "common-thread" },
+    ];
+    expect(store.forgetStale(schedule)).toEqual([result(3, "won", 4, { slot: 2 })]);
+    expect(store.loadGameState("common-thread")).toEqual({ guesses: ["fire"] });
+    expect(store.loadGameState("price-check")).toEqual({ picks: [1] });
+    expect(store.status("time-warp")).toBe("unplayed");
+    store.saveGameState("price-check", { picks: [2] });
+    store.record(result(1, "lost", 1, { gameId: "price-check" }));
+    const reloaded = new ResultStore(kv);
+    expect(reloaded.loadGameState("price-check")).toEqual({ picks: [2] });
+    expect(reloaded.get("common-thread")).toEqual(result(1, "won"));
+    expect(reloaded.get("price-check")?.outcome).toBe("lost");
   });
 
   it("survives corrupt storage", () => {

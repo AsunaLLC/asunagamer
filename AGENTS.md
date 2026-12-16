@@ -81,11 +81,13 @@ Workspace packages are consumed **as TypeScript source** (`exports` points at
   DOM-free `src/content.ts` (`parsePuzzle`, `contentKeys`) and `assemble`
   rejects repeats. Payloads are explicit: no built-in puzzle banks or seeds.
   Puzzle 2 unlocks when puzzle 1 is finished, and so on; a streak day needs
-  all three finished. Results are keyed by puzzle number and slot (slot 1 keeps
-  the bare number). Days past the queue show "not ready yet".
+  all three finished. Days past the queue show "not ready yet".
+  **Keep results and boards keyed by puzzle id** (`SlotSummary.puzzleId`): a
+  game's first puzzle is its game id (so `dg:v2` and older `dg:v3` data stays
+  attached), a returning game's puzzles are `<game-id>@<queued>`.
+  `forgetStale` places results on the current queue without deleting history.
   **TEMPORARY (pre-launch):** removing a day renumbers already-played days;
-  lock published days before a real launch. The host drops results another
-  game left in a slot (`forgetStale`).
+  lock published days before a real launch.
 - **Check the game ledger before pitching or building a game.** Read
   `docs/game-ledger.md`: never remake a `cut` or `rejected` game (even renamed
   or re-themed), and apply its standing rules and lessons. Every game needs an
