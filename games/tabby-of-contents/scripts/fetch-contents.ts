@@ -13,8 +13,14 @@
  * `Title@revid` pins an older revision. Without `--out` the content JSON is
  * printed. The output is a bare payload; the mewtex-daily skill puts it into a
  * day in content/daily/. Section headings are CC BY-SA 4.0; see SOURCES.md.
+ *
+ * With `--playtest "<level name>"` the puzzle is written as that level of
+ * content/playtest/tabby-of-contents.json instead (replacing a level of the
+ * same name, else appended). See PLAYTEST.md.
  */
-import { writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
+import { dirname, join } from "node:path";
+import { fileURLToPath } from "node:url";
 import { type Article, isValidPuzzle, LEAVE_OUT, MAX_DEPTH, type Puzzle } from "../src/logic";
 
 const API = "https://en.wikipedia.org/w/api.php";
@@ -92,20 +98,39 @@ async function fetchArticle(spec: string): Promise<Article> {
 
 async function main() {
   const args = process.argv.slice(2).filter((a) => a !== "--");
-  const outAt = args.indexOf("--out");
-  const out = outAt === -1 ? null : args[outAt + 1];
-  const specs = outAt === -1 ? args : args.filter((_, i) => i !== outAt && i !== outAt + 1);
-  if (specs.length === 0) throw new Error('Usage: fetch-contents [--out <file>] "Title" ["Title@revid" ...]');
+  const flag = (name: string) => {
+    const at = args.indexOf(name);
+    if (at === -1) return null;
+    const value = args[at + 1] ?? null;
+    args.splice(at, 2);
+    return value;
+  };
+  const out = flag("--out");
+  const level = flag("--playtest");
+  const specs = args;
+  if (specs.length === 0) throw new Error('Usage: fetch-contents [--out <file> | --playtest <level name>] "Title" ["Title@revid" ...]');
 
   const articles: Article[] = [];
   for (const spec of specs) articles.push(await fetchArticle(spec));
   const puzzle: Puzzle = { articles };
   if (!isValidPuzzle(puzzle)) throw new Error("The fetched articles don't make a valid puzzle. Check counts and lengths.");
 
-  // A bare payload: the mewtex-daily skill puts it into a day in content/daily/.
-  const json = JSON.stringify(puzzle, null, 2) + "\n";
-  if (out) writeFileSync(out, json);
-  else process.stdout.write(json);
+  if (level) {
+    const file = join(dirname(fileURLToPath(import.meta.url)), "../../../content/playtest/tabby-of-contents.json");
+    const current = existsSync(file)
+      ? (JSON.parse(readFileSync(file, "utf8")) as { levels: { name: string; puzzle: Puzzle }[] })
+      : { levels: [] };
+    const levels = current.levels.filter((l) => l.name !== level);
+    const at = current.levels.findIndex((l) => l.name === level);
+    levels.splice(at === -1 ? levels.length : at, 0, { name: level, puzzle });
+    mkdirSync(dirname(file), { recursive: true });
+    writeFileSync(file, JSON.stringify({ game: "tabby-of-contents", levels }, null, 2) + "\n");
+  } else {
+    // A bare payload: the mewtex-daily skill puts it into a day in content/daily/.
+    const json = JSON.stringify(puzzle, null, 2) + "\n";
+    if (out) writeFileSync(out, json);
+    else process.stdout.write(json);
+  }
   for (const a of articles) {
     console.error(`${a.title} · revision ${a.revision} (${a.date}) · ${a.sections.length} headings`);
   }
