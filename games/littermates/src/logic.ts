@@ -35,8 +35,8 @@ export const MAX_ROUNDS = 8;
 /** Two species indices, ascending. */
 export type Pick = [number, number];
 
-/** hit: the littermates. near: one of the two is a littermate. miss: neither is. */
-export type Mark = "hit" | "near" | "miss";
+/** A pounce either finds the pair or misses. */
+export type Mark = "hit" | "miss";
 
 export interface State {
   /** Every pounce in order. Rounds are played one after another. */
@@ -109,8 +109,7 @@ export function kinOf(round: Round): Pick {
 
 export function markOf(round: Round, pick: Pick): Mark {
   const kin = kinOf(round);
-  const shared = pick.filter((i) => kin.includes(i)).length;
-  return shared === 2 ? "hit" : shared === 1 ? "near" : "miss";
+  return pick.every((i) => kin.includes(i)) ? "hit" : "miss";
 }
 
 const samePick = (a: Pick, b: Pick) => a[0] === b[0] && a[1] === b[1];
@@ -281,8 +280,7 @@ export function restoreState(saved: unknown, puzzle: Puzzle, maxPaws: number): S
 const LINES: Record<Mark | "late", readonly string[]> = {
   hit: ["Lucky pounce.", "Fine. That one was easy.", "Hmph. Noted.", "You've been reading Wikipedia."],
   late: ["Took you long enough.", "Got there eventually.", "Sniffed it out. Barely."],
-  near: ["Warm.", "Getting warmer. Keep sniffing.", "Half right. Which half?"],
-  miss: ["Cold.", "Wrong litter entirely.", "Ha. Not even close kin."],
+  miss: ["Not that pair.", "Keep sniffing.", "Try another pair."],
 };
 
 /** `late` is a find after at least one miss in the round. */

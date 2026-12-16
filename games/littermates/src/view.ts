@@ -46,8 +46,7 @@ export function revealState(round: Round, i: number): CardState {
 
 export const MARK_TEXT: Record<Mark, string> = {
   hit: "littermates",
-  near: "one is a littermate",
-  miss: "neither is a littermate",
+  miss: "not the pair",
 };
 
 /** A small square in the mark's colour, the on-screen twin of the share grid. */
