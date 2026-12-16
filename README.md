@@ -8,10 +8,12 @@ midnight Pacific time.
 
 It is built as a **platform**: the site is a host shell, and each day's game
 is a separate sandboxed bundle that talks to the host through a small SDK.
-**Every day is a brand-new game** (eventually AI-generated): a game is played on
-exactly one day and never comes back. Games join a queue in `content/daily/`
-and are assigned days automatically, in order, from #1. Days past the end of
-the queue show "not ready yet".
+**Every day is three puzzles** written by Mewtex (for now with the
+`mewtex-daily` skill, run by hand), played in order. A game can come back on a
+later day, but never with an answer or content it has used before. Days join a
+queue in `content/daily/` and are numbered automatically, in order, from #1.
+Days past the end of the queue show "not ready yet". Finish all three to keep
+your streak; the day shares as one combined card.
 
 ## Quick start
 
@@ -36,9 +38,10 @@ node scripts/serve-static.mjs apps/web/out --port 3000 --base /asunagamer
 # http://localhost:3000/asunagamer/
 ```
 
-`/` is the landing page with today's game and your streak; `/games/` is the
-game browser listing all published games; the game itself is at `/play/` (or
-`/play/?n=<puzzleNumber>` when launched from the game browser).
+`/` is the landing page with today's three puzzles and your streak; `/games/`
+lists all published days; a puzzle is played at `/play/?p=<1|2|3>` (plus
+`n=<puzzleNumber>` when launched from the browser of days). Without `p`, the
+play page opens the next unfinished puzzle.
 
 **Temporary testing aid:** the landing page's **Next day →** button makes the whole
 site act as if it were the next day (a yellow banner shows while it's active,
@@ -73,17 +76,18 @@ packages/sdk        Host↔game postMessage protocol: game side + host side.
 packages/theme      Purrhaps brand kit: design tokens, mascot, voice (host + games).
 packages/game-kit   Game-side DOM helpers: how-to-play intro + demo player, lives, kit.css.
 games/*            One bundle per game (Vite → one self-contained index.html).
-content/daily/      The puzzle queue: one <game-id>.json per game; days are assigned in order.
-scripts/            assemble-cdn.ts (publishes games + daily manifests),
+content/daily/      The puzzle queue: one <queued>.json per day of three puzzles; numbered in order.
+scripts/            assemble-cdn.ts (validates content, publishes games + daily manifests),
+                    mewtex.ts (status/check for the mewtex-daily skill),
                     serve-static.mjs (local GitHub Pages-like server).
 ```
 
 A day works like this:
 
 1. The host computes the **puzzle number** from the current date in Seattle (`America/Los_Angeles`; #1 = 2026-12-16).
-2. It fetches `cdn/daily/{n}/manifest.json`, which names a game bundle and carries the puzzle payload.
-3. It loads `cdn/games/{id}/{version}/index.html` in an iframe with `sandbox="allow-scripts"` (an opaque origin, so the game cannot touch the host's storage or DOM).
-4. The game reports state, guesses and its final result through the SDK. The host validates them, stores them in localStorage, and shows the result and share card.
+2. It fetches `cdn/daily/{n}/manifest.json`, which lists the day's three puzzles: each names a game bundle and carries its puzzle payload.
+3. For the puzzle being played (the next unfinished one, unless `?p=` picks a finished one), it loads `cdn/games/{id}/{version}/index.html` in an iframe with `sandbox="allow-scripts"` (an opaque origin, so the game cannot touch the host's storage or DOM).
+4. The game reports state, guesses and its final result through the SDK. The host validates them, stores them in localStorage per puzzle, unlocks the next puzzle, and once all three are done offers one combined share card.
 
 `pnpm assemble` generates the `cdn/` tree into `apps/web/public/cdn/` (gitignored).
 That makes it part of the static site, so GitHub Pages hosts everything. The tree
@@ -106,3 +110,10 @@ activity. If the site stops getting new puzzles, re-enable the workflow.
 ## Adding a game
 
 See [docs/creating-a-game.md](docs/creating-a-game.md).
+
+## Writing a day
+
+Run the `mewtex-daily` skill (`/mewtex-daily` in Claude Code). It reads
+`pnpm mewtex status`, picks three eligible games from different mechanic
+families, writes new content for each, and validates the day with
+`pnpm mewtex check`. See [content/README.md](content/README.md) for the format.

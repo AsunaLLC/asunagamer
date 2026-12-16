@@ -1,0 +1,111 @@
+{
+  "queued": "2026-12-16T00:01:00Z",
+  "note": "Three puzzles, one cat, zero mercy. Start with the timeline.",
+  "puzzles": [
+    {
+      "game": "time-warp",
+      "tagline": "Put eight pop culture milestones in chronological order.",
+      "puzzle": {
+        "entries": [
+          {
+            "label": "Toy Story opens in the US",
+            "date": "1995-11-22"
+          },
+          {
+            "label": "Titanic opens in the US",
+            "date": "1997-12-19"
+          },
+          {
+            "label": "First YouTube video uploaded",
+            "date": "2005-04-23"
+          },
+          {
+            "label": "First iPhone goes on sale in the US",
+            "date": "2007-06-29"
+          },
+          {
+            "label": "Minecraft 1.0 releases",
+            "date": "2011-11-18"
+          },
+          {
+            "label": "The Avengers opens in the US",
+            "date": "2012-05-04"
+          },
+          {
+            "label": "Frozen opens in the US",
+            "date": "2013-11-27"
+          },
+          {
+            "label": "Black Panther opens in the US",
+            "date": "2018-02-16"
+          }
+        ]
+      }
+    },
+    {
+      "game": "price-check",
+      "tagline": "Estimate the 2024 US prices of five groceries.",
+      "puzzle": {
+        "market": "US city average · Dec 2024",
+        "source": "US Bureau of Labor Statistics, Average Price Data, U.S. city average, December 2024. Prices rounded to the nearest cent.",
+        "items": [
+          {
+            "name": "Ground beef",
+            "unit": "1 lb · 100% beef",
+            "cents": 561
+          },
+          {
+            "name": "Whole chicken",
+            "unit": "1 lb · Fresh",
+            "cents": 206
+          },
+          {
+            "name": "Bacon",
+            "unit": "1 lb · Sliced",
+            "cents": 692
+          },
+          {
+            "name": "White flour",
+            "unit": "1 lb · All-purpose",
+            "cents": 55
+          },
+          {
+            "name": "Bananas",
+            "unit": "1 lb · Fresh",
+            "cents": 62
+          }
+        ]
+      }
+    },
+    {
+      "game": "one-under",
+      "puzzle": {
+        "tee": {
+          "x": 150,
+          "y": 424
+        },
+        "cup": {
+          "x": 150,
+          "y": 56
+        },
+        "yarn": [
+          {
+            "x": 150,
+            "y": 240,
+            "radius": 48
+          },
+          {
+            "x": 70,
+            "y": 139,
+            "radius": 30
+          },
+          {
+            "x": 230,
+            "y": 341,
+            "radius": 30
+          }
+        ]
+      }
+    }
+  ]
+}

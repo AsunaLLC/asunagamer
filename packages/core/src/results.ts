@@ -3,6 +3,8 @@
  * Storage is abstracted behind a sync key-value interface so the same code
  * works with localStorage on the web and MMKV (or similar) on mobile.
  */
+import { PUZZLES_PER_DAY } from "./queue";
+
 export type Outcome = "won" | "lost";
 
 export type ScoreTier = "purrfect" | "great" | "good" | "cleared" | "missed";
@@ -18,6 +20,8 @@ export const SCORE_TIERS: readonly ScoreTier[] = [
 
 export interface PuzzleResult {
   puzzleNumber: number;
+  /** Which of the day's puzzles (1..PUZZLES_PER_DAY). Absent on results saved before days had three: slot 1. */
+  slot?: number;
   gameId: string;
   outcome: Outcome;
   /** Number of tries used. */
@@ -39,8 +43,11 @@ export interface Stats {
   won: number;
   /** 0–100, rounded. */
   winRate: number;
+  /** Consecutive days, ending today (or yesterday), with all of the day's puzzles finished. */
   currentStreak: number;
   maxStreak: number;
+  /** Days with all of their puzzles finished. */
+  daysCompleted: number;
   /** Wins keyed by number of tries used (kept for legacy compatibility). */
   distribution: Record<number, number>;
   /** Number of puzzles finished in the Purrfect tier. */
@@ -74,6 +81,20 @@ export class MemoryStore implements KeyValueStore {
 /** Where a player stands on one puzzle. */
 export type PuzzleStatus = "unplayed" | "in-progress" | "won" | "lost";
 
+/** The slot a stored result belongs to. Results saved before days had three puzzles are slot 1. */
+export function slotOf(result: Pick<PuzzleResult, "slot">): number {
+  return result.slot ?? 1;
+}
+
+/**
+ * Storage key for one puzzle of a day. Slot 1 keeps the bare puzzle number,
+ * the key every result used before days had three puzzles, so existing
+ * results and saved games carry over untouched.
+ */
+export function puzzleKey(puzzleNumber: number, slot: number): string {
+  return slot === 1 ? String(puzzleNumber) : `${puzzleNumber}.${slot}`;
+}
+
 export class ResultStore {
   constructor(
     private readonly store: KeyValueStore,
@@ -95,57 +116,71 @@ export class ResultStore {
     return `${this.namespace}:results`;
   }
 
-  all(): PuzzleResult[] {
-    const map = this.readJson<Record<string, PuzzleResult>>(this.resultsKey) ?? {};
-    return Object.values(map).sort((a, b) => a.puzzleNumber - b.puzzleNumber);
+  private readResults(): Record<string, PuzzleResult> {
+    return this.readJson<Record<string, PuzzleResult>>(this.resultsKey) ?? {};
   }
 
-  get(puzzleNumber: number): PuzzleResult | null {
-    const map = this.readJson<Record<string, PuzzleResult>>(this.resultsKey) ?? {};
-    return map[puzzleNumber] ?? null;
+  private stateKey(puzzleNumber: number, slot: number) {
+    return `${this.namespace}:state:${puzzleKey(puzzleNumber, slot)}`;
+  }
+
+  all(): PuzzleResult[] {
+    return Object.values(this.readResults()).sort((a, b) => a.puzzleNumber - b.puzzleNumber || slotOf(a) - slotOf(b));
+  }
+
+  get(puzzleNumber: number, slot: number): PuzzleResult | null {
+    return this.readResults()[puzzleKey(puzzleNumber, slot)] ?? null;
+  }
+
+  /** A day's results by slot (index 0 is slot 1); null where unfinished. */
+  day(puzzleNumber: number, slots: number = PUZZLES_PER_DAY): (PuzzleResult | null)[] {
+    const map = this.readResults();
+    return Array.from({ length: slots }, (_, i) => map[puzzleKey(puzzleNumber, i + 1)] ?? null);
   }
 
   /** Record a result. The first result for a puzzle wins; later ones are ignored. */
   record(result: PuzzleResult): PuzzleResult {
-    const map = this.readJson<Record<string, PuzzleResult>>(this.resultsKey) ?? {};
-    const existing = map[result.puzzleNumber];
+    const map = this.readResults();
+    const key = puzzleKey(result.puzzleNumber, slotOf(result));
+    const existing = map[key];
     if (existing) return existing;
-    map[result.puzzleNumber] = result;
+    map[key] = result;
     this.store.setItem(this.resultsKey, JSON.stringify(map));
     return result;
   }
 
-  status(puzzleNumber: number): PuzzleStatus {
-    const result = this.get(puzzleNumber);
+  status(puzzleNumber: number, slot: number): PuzzleStatus {
+    const result = this.get(puzzleNumber, slot);
     if (result) return result.outcome;
-    return this.loadGameState(puzzleNumber) === null ? "unplayed" : "in-progress";
+    return this.loadGameState(puzzleNumber, slot) === null ? "unplayed" : "in-progress";
   }
 
-  loadGameState(puzzleNumber: number): unknown {
-    return this.readJson<unknown>(`${this.namespace}:state:${puzzleNumber}`);
+  loadGameState(puzzleNumber: number, slot: number): unknown {
+    return this.readJson<unknown>(this.stateKey(puzzleNumber, slot));
   }
 
-  saveGameState(puzzleNumber: number, state: unknown): void {
-    this.store.setItem(`${this.namespace}:state:${puzzleNumber}`, JSON.stringify(state));
+  saveGameState(puzzleNumber: number, slot: number, state: unknown): void {
+    this.store.setItem(this.stateKey(puzzleNumber, slot), JSON.stringify(state));
   }
 
   /**
-   * Puzzle numbers come from the content queue, so (pre-launch) a number can
+   * Puzzle numbers come from the content queue, so (pre-launch) a puzzle can
    * move to a different game. Drop the result and saved state another game
-   * left at this number, then remember which game owns it. Call this before
+   * left in this slot, then remember which game owns it. Call this before
    * reading a puzzle's result or state.
    */
-  forgetStale(puzzleNumber: number, gameId: string): void {
-    const ownerKey = `${this.namespace}:game:${puzzleNumber}`;
+  forgetStale(puzzleNumber: number, slot: number, gameId: string): void {
+    const key = puzzleKey(puzzleNumber, slot);
+    const ownerKey = `${this.namespace}:game:${key}`;
     if (this.store.getItem(ownerKey) === gameId) return;
-    const map = this.readJson<Record<string, PuzzleResult>>(this.resultsKey) ?? {};
-    const existing = map[puzzleNumber];
+    const map = this.readResults();
+    const existing = map[key];
     if (existing?.gameId !== gameId) {
       if (existing) {
-        delete map[puzzleNumber];
+        delete map[key];
         this.store.setItem(this.resultsKey, JSON.stringify(map));
       }
-      this.store.removeItem(`${this.namespace}:state:${puzzleNumber}`);
+      this.store.removeItem(this.stateKey(puzzleNumber, slot));
     }
     this.store.setItem(ownerKey, gameId);
   }
@@ -186,8 +221,7 @@ export function scoreTier(
 }
 
 /** Compute stats as of puzzle `today` (the player's current puzzle number). */
-export function computeStats(results: PuzzleResult[], today: number): Stats {
-  const byNumber = new Map(results.map((r) => [r.puzzleNumber, r]));
+export function computeStats(results: PuzzleResult[], today: number, puzzlesPerDay: number = PUZZLES_PER_DAY): Stats {
   const won = results.filter((r) => r.outcome === "won");
 
   const distribution: Record<number, number> = {};
@@ -206,20 +240,31 @@ export function computeStats(results: PuzzleResult[], today: number): Stats {
     totalScore += normalizedScore(r);
   }
 
-  // Longest run of consecutive puzzle numbers that were all won.
+  // A day counts toward the streak once all of its puzzles are finished, won or lost.
+  const finished = new Map<number, Set<number>>();
+  for (const r of results) {
+    const slots = finished.get(r.puzzleNumber) ?? new Set<number>();
+    slots.add(slotOf(r));
+    finished.set(r.puzzleNumber, slots);
+  }
+  const complete = new Set(
+    [...finished].filter(([, slots]) => slots.size >= puzzlesPerDay).map(([n]) => n),
+  );
+
+  // Longest run of consecutive completed days.
   let maxStreak = 0;
   let run = 0;
   let prev: number | null = null;
-  for (const r of [...won].sort((a, b) => a.puzzleNumber - b.puzzleNumber)) {
-    run = prev !== null && r.puzzleNumber === prev + 1 ? run + 1 : 1;
+  for (const n of [...complete].sort((a, b) => a - b)) {
+    run = prev !== null && n === prev + 1 ? run + 1 : 1;
     maxStreak = Math.max(maxStreak, run);
-    prev = r.puzzleNumber;
+    prev = n;
   }
 
   // Current streak ends today, or yesterday if today is not finished yet.
-  let cursor = byNumber.has(today) ? today : today - 1;
+  let cursor = complete.has(today) ? today : today - 1;
   let currentStreak = 0;
-  while (byNumber.get(cursor)?.outcome === "won") {
+  while (complete.has(cursor)) {
     currentStreak++;
     cursor--;
   }
@@ -230,6 +275,7 @@ export function computeStats(results: PuzzleResult[], today: number): Stats {
     winRate: results.length === 0 ? 0 : Math.round((won.length / results.length) * 100),
     currentStreak,
     maxStreak,
+    daysCompleted: complete.size,
     distribution,
     purrfects: tiers.purrfect,
     averageScore: results.length === 0 ? 0 : Math.round(totalScore / results.length),
@@ -237,15 +283,25 @@ export function computeStats(results: PuzzleResult[], today: number): Stats {
   };
 }
 
-export function buildShareText(opts: {
-  siteName: string;
+export interface DayShareEntry {
   title: string;
   result: PuzzleResult;
+}
+
+/** One combined, spoiler-free share card for a whole day: every puzzle's headline and share body. */
+export function buildDayShareText(opts: {
+  siteName: string;
+  puzzleNumber: number;
+  entries: readonly DayShareEntry[];
   url?: string;
 }): string {
-  const { siteName, title, result, url } = opts;
-  const lines = [`${siteName} #${result.puzzleNumber} · ${title} · ${formatResultScore(result)}`];
-  if (result.shareBody) lines.push("", result.shareBody);
+  const { siteName, puzzleNumber, entries, url } = opts;
+  const won = entries.filter((e) => e.result.outcome === "won").length;
+  const lines = [`${siteName} #${puzzleNumber} · ${won}/${entries.length} beaten`];
+  entries.forEach(({ title, result }, i) => {
+    lines.push("", `${i + 1}. ${title} · ${formatResultScore(result)}`);
+    if (result.shareBody) lines.push(result.shareBody);
+  });
   if (url) lines.push("", url);
   return lines.join("\n");
 }

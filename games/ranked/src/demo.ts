@@ -47,16 +47,16 @@ function icon(svg: string, className: string) {
 
 export const INTRO: IntroOptions = {
   title: "Ranked",
-  tagline: "Which planet would take the biggest paw to knock off a shelf?",
+  tagline: "Mewtex lines up eight things. Put them in order before it knocks them off the shelf.",
   rules: [
-    "Rank the eight planets from widest to narrowest at the equator. Rings don't count.",
-    "Drag a planet up or down, or use its arrow buttons.",
-    "Lock in once. Every pair of planets in the right order scores a point, 28 in all.",
+    "Rank eight things by today's measure, shown above the shelf.",
+    "Drag a row up or down, or use its arrow buttons.",
+    "Lock in once. Every pair in the right order scores a point, 28 in all.",
     `Score ${PASS_PAIRS} to beat Mewtex. All 28 is purrfect.`,
   ],
   demo: [
     {
-      caption: "Mewtex shuffles a shelf. Rank it biggest first. Today it's planets.",
+      caption: "Mewtex shuffles a shelf. Rank it by the measure on top. Here it's planets, largest first.",
       render(stage) {
         const list = scene(stage).appendChild(shelf([2, 0, 3, 1]));
         list.querySelectorAll("li").forEach((li, i) => {

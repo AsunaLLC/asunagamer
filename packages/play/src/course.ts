@@ -2,7 +2,7 @@ import type { IntroOptions } from "@purrhaps/game-kit";
 import type { CompleteResult } from "@purrhaps/sdk";
 import { PALETTE as colors, pickLine } from "@purrhaps/theme";
 import { aim, disc, line } from "./aim";
-import { start } from "./game";
+import { type ParsePuzzle, start } from "./game";
 import { history, type Point, type Shot } from "./motion";
 
 export type { IntroOptions };
@@ -53,8 +53,6 @@ export interface CourseBase<State extends Point> {
   score?(state: State, used: number): string;
   /** Structured result builder for standardized Purrhaps scoring. */
   result?(state: State, used: number): CourseResult;
-  /** Animated how-to-play intro shown before a fresh puzzle and reopenable anytime. */
-  intro?: IntroOptions;
   /** Optional results review renderer shown below the canvas once finished and on reopen. */
   review?(container: HTMLElement, state: State, used: number, result: CourseResult): void;
 }
@@ -62,8 +60,18 @@ export interface CourseBase<State extends Point> {
 export type Course<State extends Point> = CourseBase<State> &
   ({ result(state: State, used: number): CourseResult } | { score(state: State, used: number): string });
 
-export function course<State extends Point>(limit: number, game: Course<State>) {
-  start(limit, (seed, saved, client, { introButton }) => {
+/**
+ * An aim-and-shoot game. `parse` validates the day's payload; `build` turns
+ * it into the course (layout, physics and drawing for that puzzle).
+ */
+export function course<P, State extends Point>(
+  limit: number,
+  parse: ParsePuzzle<P>,
+  build: (puzzle: P) => Course<State>,
+  options: { intro?: IntroOptions } = {},
+) {
+  start(limit, parse, (puzzle, saved, client, { introButton, seed }) => {
+    const game = build(puzzle);
     const shots = history(saved, limit);
     const state = game.initial();
     for (const shot of shots) {
@@ -106,5 +114,5 @@ export function course<State extends Point>(limit: number, game: Course<State>) 
         client.complete({ ...resolveResult(), tries: shots.length });
       },
     });
-  }, { intro: game.intro });
+  }, { intro: options.intro });
 }

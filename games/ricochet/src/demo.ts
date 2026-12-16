@@ -2,7 +2,8 @@
 import { el, type IntroOptions } from "@purrhaps/game-kit";
 import type { Shot } from "@purrhaps/play/motion";
 import { PALETTE as colors } from "@purrhaps/theme";
-import { type Ball, BOARD, bounce, initial, type Layout, WIN_AT } from "./logic";
+import { PRINTS } from "./content";
+import { type Ball, bounce, initial, type Layout, WIN_AT } from "./logic";
 import { drawPrint, drawTable } from "./view";
 
 /** A small landscape table, not today's board. The demo shot lights 5 of its 7 prints. */
@@ -121,7 +122,7 @@ export const INTRO: IntroOptions = {
     "Tap or drag on the table to aim (the turn buttons fine-tune it), then set the power.",
     "You get one launch. The yarn ball banks off the walls until it stops.",
     "Every paw print it rolls through lights up purple. Each counts once.",
-    `Hit ${WIN_AT} of ${BOARD.prints.length} to win. Light up all ${BOARD.prints.length} for a Purrfect score.`,
+    `Hit ${WIN_AT} of ${PRINTS} to win. Light up all ${PRINTS} for a Purrfect score.`,
   ],
   demo: [
     {

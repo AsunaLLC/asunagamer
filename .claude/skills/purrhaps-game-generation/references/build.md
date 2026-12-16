@@ -11,10 +11,9 @@ The contract (SDK messages, result fields, Game Standard) is in
 | Shots on a course (aim + power physics) | `course()` + `aim()` from `@purrhaps/play`, but read the depth case studies first |
 | Anything else | Custom `main.ts` with `@purrhaps/sdk/game` + `@purrhaps/game-kit` (see Tip the Scale, Rule Breaker, Common Thread) |
 
-`@purrhaps/play`'s `start()` expects `puzzle.seed === puzzleNumber`. Seed-based
-games generate their puzzle in the bundle; custom games take their puzzle from
-the payload. Prefer the payload for anything authored or fact-based, so content
-can be validated and reviewed without reading game code.
+`@purrhaps/play`'s `start()`, `course()` and `orderGame()` take your
+`parsePuzzle` and hand the game the validated payload (plus a `seed` hashed
+from it, for shuffles). Every game takes its puzzle from the payload.
 
 ## Files
 
@@ -24,14 +23,14 @@ games/<id>/
   index.html          <main id="app"><p class="loading">Loading…</p></main> + module script
   vite.config.ts      copy from an existing game (vite-plugin-singlefile)
   tsconfig.json       extends ../../tsconfig.base.json, types: ["vite/client"]
-  src/logic.ts        DOM-free rules: Puzzle, validator, State, restoreState, moves, status, resultOf, shareBody
+  src/content.ts      DOM-free Puzzle, parsePuzzle, contentKeys (+ qualityProblems for simulated fairness)
+  src/logic.ts        DOM-free rules: State, restoreState, moves, status, resultOf, shareBody
   src/logic.test.ts   rules, scoring boundaries, restore, scheduled-content check
   src/difficulty.test.ts  bot simulations (templates/difficulty.sim.test.ts)
   src/view.ts         render functions shared by the game and the demo
   src/demo.ts         INTRO: title, tagline, rules, demo steps
   src/main.ts         wiring: connectToHost, intro, input handling, render, complete
   src/style.css       game styles from --pp-* tokens
-content/daily/<id>.json  { "game": "<id>", "queued": "<UTC now>", "puzzle": { … } }
 ```
 
 Copy the scaffolding files from the most similar existing game, then run
@@ -98,18 +97,14 @@ The iframe is `sandbox="allow-scripts"` only, with an opaque origin.
 | Default UI state is invalid | Test button disabled on load because the default tile was an example (Rule Breaker) | Derive defaults from the puzzle (first valid option) |
 | UI state not cleared after a move | Scale snapped back to level and hid the result (Tip the Scale) | Decide explicitly what the board shows after each commit |
 | Keyboard handlers during the intro | Typing reaches the game under the intro | `showIntro` stops key events; register game listeners after it resolves |
-| `Math.random()` in content or copy | Different text on reload | Seeded choice from `puzzleNumber` |
+| `Math.random()` in content or copy | Different text on reload | Seeded choice (the `seed` from `start()`, or `puzzleNumber`) |
 
 ## Registering and scheduling
 
 1. `pnpm install`, then `pnpm --filter @purrhaps/game-<id> build` and check the
    bundle size (aim < 150 kB; most of it is the inlined font).
-2. Add `content/daily/<id>.json` with `"queued"` set to the current UTC time
-   (`date -u +%Y-%m-%dT%H:%M:%SZ`). The day is assigned automatically: the
-   queue is numbered from #1 in `queued` order, so the game lands after every
-   game already queued (`pnpm assemble` prints where). Never hand-number a
-   day, change `queued`, or reuse an id. Every queued day is published on deploy
-   right now.
+2. Add the ledger entry (`testing`) and write a day that includes the game
+   with the `mewtex-daily` skill. `pnpm assemble` prints where it landed.
 3. In e2e, look the game up by title or id through the catalog (`entryFor()`
    / `openGame()` in `apps/web/e2e/queue.ts`); never hard-code its day or a
    game count.

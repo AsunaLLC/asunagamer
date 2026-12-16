@@ -1,22 +1,7 @@
-// Featured credits only, not exhaustive cast lists. Every pairing below is a real credit.
-const cast: Record<string, string[]> = {
-  "Toy Story": ["Tom Hanks", "Tim Allen"],
-  "Catch Me If You Can": ["Tom Hanks", "Leonardo DiCaprio"],
-  "The Wolf of Wall Street": ["Leonardo DiCaprio", "Margot Robbie"],
-  "Cast Away": ["Tom Hanks", "Helen Hunt"],
-  "What Women Want": ["Helen Hunt", "Marisa Tomei"],
-  "Crazy, Stupid, Love": ["Marisa Tomei", "Ryan Gosling", "Emma Stone"],
-  "Galaxy Quest": ["Tim Allen", "Sigourney Weaver"],
-  "Avatar": ["Sigourney Weaver", "Zoe Saldaña"],
-  "Titanic": ["Kate Winslet", "Leonardo DiCaprio"],
-  "Avatar: The Way of Water": ["Kate Winslet", "Zoe Saldaña", "Sigourney Weaver"],
-  "La La Land": ["Emma Stone", "Ryan Gosling"],
-  "Barbie": ["Margot Robbie", "Ryan Gosling"],
-};
+import { LIMIT, type Puzzle } from "./content";
 
-export const first = "Toy Story";
-export const goal = "Barbie";
-export const limit = 6;
+export type { Puzzle };
+export const limit = LIMIT;
 
 export type Status = "playing" | "won" | "lost";
 
@@ -26,49 +11,49 @@ export interface Step {
   movie: string;
 }
 
-export function link(a: string, b: string) {
-  return cast[a]!.find((actor) => cast[b]!.includes(actor));
+export function link(p: Puzzle, a: string, b: string) {
+  return p.cast[a]!.find((actor) => p.cast[b]!.includes(actor));
 }
 
-export function options(path: string[]) {
-  const last = path.at(-1) ?? first;
-  if (last === goal || path.length >= limit) return [];
-  return Object.keys(cast).filter((name) =>
-    name !== first && !path.includes(name) && link(last, name));
+export function options(p: Puzzle, path: string[]) {
+  const last = path.at(-1) ?? p.start;
+  if (last === p.goal || path.length >= limit) return [];
+  return Object.keys(p.cast).filter((name) =>
+    name !== p.start && !path.includes(name) && link(p, last, name));
 }
 
-export function restore(value: unknown) {
+export function restore(p: Puzzle, value: unknown) {
   const path: string[] = [];
   if (value === null) return path;
   if (!Array.isArray(value) || value.length > limit) throw new Error("Invalid saved chain.");
   for (const name of value) {
-    if (!options(path).includes(name)) throw new Error("Invalid movie link.");
+    if (!options(p, path).includes(name)) throw new Error("Invalid movie link.");
     path.push(name);
   }
   return path;
 }
 
-export function status(path: string[]): Status {
-  if (path.at(-1) === goal) return "won";
-  return options(path).length === 0 ? "lost" : "playing";
+export function status(p: Puzzle, path: string[]): Status {
+  if (path.at(-1) === p.goal) return "won";
+  return options(p, path).length === 0 ? "lost" : "playing";
 }
 
 /** The trail as shared-actor links, for display. */
-export function trail(path: string[]): Step[] {
-  let last = first;
+export function trail(p: Puzzle, path: string[]): Step[] {
+  let last = p.start;
   return path.map((movie) => {
-    const step = { actor: link(last, movie)!, movie };
+    const step = { actor: link(p, last, movie)!, movie };
     last = movie;
     return step;
   });
 }
 
-/** The shortest legal chain from `first` to `goal` (breadth-first, cast order breaks ties). */
-export function shortest(): string[] {
+/** The shortest legal chain from start to goal (breadth-first, cast order breaks ties). */
+export function shortest(p: Puzzle): string[] {
   const queue: string[][] = [[]];
   for (let path = queue.shift(); path; path = queue.shift()) {
-    if (path.at(-1) === goal) return path;
-    for (const movie of options(path)) queue.push([...path, movie]);
+    if (path.at(-1) === p.goal) return path;
+    for (const movie of options(p, path)) queue.push([...path, movie]);
   }
   throw new Error("No chain reaches the goal.");
 }
@@ -92,12 +77,12 @@ export const DETOUR_COST = 15;
  * three-link optimum and a six-link limit: 3 → 100, 4 → 85, 5 → 70, 6 → 55.
  * Losing the scent (no route to the goal) scores 0.
  */
-export function scoreOf(path: string[]): Score {
+export function scoreOf(p: Puzzle, path: string[]): Score {
   const links = path.length;
-  if (status(path) !== "won") {
+  if (status(p, path) !== "won") {
     return { links, detours: 0, score: 0, perfect: false, scoreLabel: "Lost the scent" };
   }
-  const detours = Math.max(0, links - shortest().length);
+  const detours = Math.max(0, links - shortest(p).length);
   const perfect = detours === 0;
   const linkText = `${links} ${links === 1 ? "link" : "links"}`;
   return {
@@ -112,11 +97,11 @@ export function scoreOf(path: string[]): Score {
 }
 
 /** Spoiler-free share text: a reel per movie and a paw print per link, never their names. */
-export function shareBody(path: string[]): string {
-  const won = status(path) === "won";
-  const reels = path.map((movie) => (movie === goal ? "🏁" : "🎞️"));
+export function shareBody(p: Puzzle, path: string[]): string {
+  const won = status(p, path) === "won";
+  const reels = path.map((movie) => (movie === p.goal ? "🏁" : "🎞️"));
   const line = `🎬${reels.map((reel) => `🐾${reel}`).join("")}${won ? "" : "🙀"}`;
-  const { detours, perfect } = scoreOf(path);
+  const { detours, perfect } = scoreOf(p, path);
   const note = !won
     ? "Lost the scent before the credits."
     : perfect

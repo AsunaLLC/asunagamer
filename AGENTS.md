@@ -21,6 +21,10 @@ contract.
 covers the originality/legal gate, the depth bar with bot simulations,
 intuitive interactions, theme and Mewtex, and testing.
 
+**Writing a puzzle day?** Use the `mewtex-daily` skill (`/mewtex-daily`, run
+manually; `.claude/skills/mewtex-daily/SKILL.md`). It picks three existing
+games, writes new content for each, and validates the day.
+
 ## Commands
 
 ```sh
@@ -31,6 +35,8 @@ pnpm e2e          # Playwright against apps/web/out (needs `pnpm build` first)
 pnpm start        # production-like local deploy on :3000
 pnpm assemble     # regenerate apps/web/public/cdn/ (games + daily manifests)
 pnpm ledger       # validate docs/game-ledger.json and regenerate docs/game-ledger.md
+pnpm mewtex status   # next day to write, eligible games, answers already used
+pnpm mewtex check    # every rule a day must pass (part of pnpm check)
 pnpm --filter <pkg> test   # one package, e.g. @purrhaps/core, @purrhaps/game-common-thread
 ```
 
@@ -47,8 +53,9 @@ Node 22+, pnpm 9. Package manager is **pnpm only**: never add npm or yarn lockfi
 | `packages/game-kit` | DOM helpers for games only: the how-to-play intro and its demo player, paw lives, `kit.css`. |
 | `packages/play` | Shared game engines/helpers (`orderGame`, `course`, `aim`, `motion`, `pairs`) with structured result builder hooks. |
 | `games/*` | Game bundles. Vite, single-file output. |
-| `content/daily/` | The puzzle queue: one `<game-id>.json` per game (game id, `queued` time, payload). See `content/README.md`. |
-| `scripts/assemble-cdn.ts` | Numbers the queue into days and builds the `cdn/` tree; stand-in for the future AI pipeline. |
+| `content/daily/` | The puzzle queue: one `<queued>.json` per day, holding its three puzzles. See `content/README.md`. |
+| `scripts/assemble-cdn.ts` | Numbers the queue into days, validates every payload and builds the `cdn/` tree; stand-in for the future AI pipeline. |
+| `scripts/mewtex.ts` | `pnpm mewtex status / check`: the tool behind the `mewtex-daily` skill. |
 | `scripts/serve-static.mjs` | Local server with GitHub Pages semantics. |
 | `docs/game-ledger.*` | Every game and pitched idea with its verdict and lessons (`scripts/game-ledger.ts` checks it). |
 
@@ -64,20 +71,26 @@ Workspace packages are consumed **as TypeScript source** (`exports` points at
   `msUntilNextPuzzle()`. Never derive puzzle numbers from the player's local date.
   In the web app use `currentPuzzleNumber()` (it includes the day simulator).
 - **Only today's puzzle is playable.** No archive or `?n=` for now.
-- **Every day is a brand-new game, assigned from the queue.** Each game has one
-  `content/daily/<game-id>.json` (game id, `queued` UTC timestamp, payload).
-  `assemble` numbers the files from #1 in `queued` order, so a new game joins
-  the end and a removed game closes its gap. Never hand-number days, never
-  change a `queued` time, and never reuse a game with a new answer. Days past
-  the queue show "not ready yet". **TEMPORARY (pre-launch):** removing a game
-  renumbers already-played days; lock published days before a real launch.
-  The host drops results another game left on a number (`forgetStale`).
+- **Every day is three puzzles, written by Mewtex and played in order.** Each
+  day is one `content/daily/<queued>.json` (`queued` UTC timestamp, `note`,
+  three `puzzles` of `game` + payload). `assemble` numbers the files from #1
+  in `queued` order, so a new day joins the end. Never hand-number days, never
+  change a `queued` time, never edit a published day. **A game may come back,
+  but never with an answer or content it has used before**: every game has a
+  DOM-free `src/content.ts` (`parsePuzzle`, `contentKeys`) and `assemble`
+  rejects repeats. Payloads are explicit: no built-in puzzle banks or seeds.
+  Puzzle 2 unlocks when puzzle 1 is finished, and so on; a streak day needs
+  all three finished. Results are keyed by puzzle number and slot (slot 1 keeps
+  the bare number). Days past the queue show "not ready yet".
+  **TEMPORARY (pre-launch):** removing a day renumbers already-played days;
+  lock published days before a real launch. The host drops results another
+  game left in a slot (`forgetStale`).
 - **Check the game ledger before pitching or building a game.** Read
   `docs/game-ledger.md`: never remake a `cut` or `rejected` game (even renamed
   or re-themed), and apply its standing rules and lessons. Every game needs an
   entry in `docs/game-ledger.json` (`building` when you start), ideas the user
   passes on get a `rejected` entry with their words, then run `pnpm ledger`.
-  `pnpm check` fails on a game or queue file without an entry, or a cut one.
+  `pnpm check` fails on a game folder or scheduled game without an entry, or a cut one.
 - **Game iframes use `sandbox="allow-scripts"` only.** Never add
   `allow-same-origin`, `allow-top-navigation`, `allow-popups` or `allow-forms`
   without an explicit decision from the maintainers.

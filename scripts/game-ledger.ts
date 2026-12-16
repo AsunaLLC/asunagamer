@@ -6,7 +6,7 @@
  *   pnpm ledger:check   validate and fail if docs/game-ledger.md is stale (part of `pnpm check`)
  *
  * Checks: the JSON is well formed; every games/* folder and every
- * content/daily/<game-id>.json queue file has an entry; neither is a cut or
+ * game scheduled in a content/daily/ day file has an entry; neither is a cut or
  * rejected entry, by id or (for game folders) by title, to catch renamed remakes.
  */
 import { existsSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
@@ -209,12 +209,17 @@ function readGameFolders(): GameFolder[] {
   return folders;
 }
 
+/** Game ids scheduled in the day files of content/daily/ (each day lists three puzzles). */
 function readQueuedIds(): string[] {
   const dir = join(root, "content/daily");
   if (!existsSync(dir)) return [];
-  return readdirSync(dir)
-    .filter((file) => file.endsWith(".json"))
-    .map((file) => file.slice(0, -".json".length));
+  const ids = new Set<string>();
+  for (const file of readdirSync(dir).filter((f) => f.endsWith(".json"))) {
+    const day: unknown = JSON.parse(readFileSync(join(dir, file), "utf8"));
+    const puzzles = isRecord(day) && Array.isArray(day.puzzles) ? day.puzzles : [];
+    for (const p of puzzles) if (isRecord(p) && typeof p.game === "string") ids.add(p.game);
+  }
+  return [...ids].sort();
 }
 
 function checkRepo(ledger: Ledger, folders: GameFolder[], queuedIds: string[], errors: string[]): void {
@@ -242,7 +247,7 @@ function checkRepo(ledger: Ledger, folders: GameFolder[], queuedIds: string[], e
       errors.push(`${where}: title "${game.title}" matches ${twin.status} game "${twin.id}" in the game ledger. Don't remake it.`);
     }
   }
-  for (const id of queuedIds) checkId(`content/daily/${id}.json`, id, "the puzzle queue");
+  for (const id of queuedIds) checkId(`content/daily (game "${id}")`, id, "the puzzle queue");
 }
 
 function cell(value: string): string {

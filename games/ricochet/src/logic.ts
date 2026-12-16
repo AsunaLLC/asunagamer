@@ -9,18 +9,6 @@ export interface Layout {
   prints: readonly Point[];
 }
 
-export const BOARD: Layout = {
-  width: 300,
-  height: 480,
-  start: { x: 150, y: 432 },
-  prints: [
-    { x: 45, y: 49 }, { x: 168, y: 76 }, { x: 251, y: 41 },
-    { x: 91, y: 146 }, { x: 239, y: 158 }, { x: 40, y: 236 },
-    { x: 151, y: 213 }, { x: 262, y: 260 }, { x: 105, y: 296 },
-    { x: 207, y: 339 }, { x: 48, y: 390 }, { x: 255, y: 427 },
-  ],
-};
-
 export const WIN_AT = 5;
 export const BALL_RADIUS = 10;
 const HIT_RADIUS = 29;
@@ -34,12 +22,12 @@ export interface Ball extends Body {
   walls: number;
 }
 
-export function initial(layout = BOARD): Ball {
+export function initial(layout: Layout): Ball {
   const { x, y } = layout.start;
   return { x, y, vx: 0, vy: 0, hits: new Set(), path: [], walls: 0 };
 }
 
-export function bounce(ball: Ball, shot: Shot, capture?: (ball: Ball) => void, layout = BOARD) {
+export function bounce(ball: Ball, shot: Shot, capture: ((ball: Ball) => void) | undefined, layout: Layout) {
   launch(ball, shot);
   ball.path.push({ x: ball.x, y: ball.y });
   for (let tick = 0; ball.vx || ball.vy; tick++) {
@@ -69,7 +57,7 @@ export interface Score {
   shareBody: string;
 }
 
-export function scoreOf(hits: number, total = BOARD.prints.length): Score {
+export function scoreOf(hits: number, total: number): Score {
   const perfect = hits === total;
   const outcome = hits >= WIN_AT ? "won" : "lost";
   const bar = SHARE_EMOJI.hit.repeat(hits) + SHARE_EMOJI.miss.repeat(total - hits);

@@ -1,7 +1,7 @@
 import type { IntroOptions } from "@purrhaps/game-kit";
 import type { CompleteResult } from "@purrhaps/sdk";
 import { pickLine } from "@purrhaps/theme";
-import { element, lives, record, start } from "./game";
+import { element, lives, type ParsePuzzle, record, start } from "./game";
 import { type Entry, pairs, permutation } from "./pairs";
 import { seededShuffle } from "./shuffle";
 import "./order.css";
@@ -16,6 +16,7 @@ export interface OrderSummary {
   totalPairs: number;
   exactPositions: number;
   size: number;
+  /** The puzzle's content seed (see `PlayContext.seed`). */
   seed: number;
 }
 
@@ -70,12 +71,12 @@ function flipRow(row: HTMLElement, fromTop: number) {
   row.addEventListener("transitionend", cleanup);
 }
 
+/** A sort-it-into-order game. `parse` validates the day's payload into its entries, listed in answer order. */
 export function orderGame(
-  puzzle: (seed: number) => OrderPuzzle,
+  parse: ParsePuzzle<OrderPuzzle>,
   options: OrderGameOptions = {},
 ) {
-  start(1, (seed, saved, client, { introButton }) => {
-    const resolved = puzzle(seed);
+  start(1, parse, (resolved, saved, client, { introButton, seed }) => {
     const { title, entries } = resolved;
     const size = entries.length;
     const total = size * (size - 1) / 2;

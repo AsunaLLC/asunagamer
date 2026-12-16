@@ -16,6 +16,7 @@
     "test": "vitest run"
   },
   "dependencies": {
+    "@purrhaps/core": "workspace:*",
     "@purrhaps/game-kit": "workspace:*",
     "@purrhaps/sdk": "workspace:*",
     "@purrhaps/theme": "workspace:*"

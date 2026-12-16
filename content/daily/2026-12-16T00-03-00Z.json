@@ -1,0 +1,118 @@
+{
+  "queued": "2026-12-16T00:03:00Z",
+  "note": "Movies, planets and the Moon. I compiled the whole universe for you.",
+  "puzzles": [
+    {
+      "game": "six-degrees",
+      "tagline": "From Toy Story to Barbie in six links or fewer. The cat knows the cast.",
+      "puzzle": {
+        "start": "Toy Story",
+        "goal": "Barbie",
+        "cast": {
+          "Toy Story": [
+            "Tom Hanks",
+            "Tim Allen"
+          ],
+          "Catch Me If You Can": [
+            "Tom Hanks",
+            "Leonardo DiCaprio"
+          ],
+          "The Wolf of Wall Street": [
+            "Leonardo DiCaprio",
+            "Margot Robbie"
+          ],
+          "Cast Away": [
+            "Tom Hanks",
+            "Helen Hunt"
+          ],
+          "What Women Want": [
+            "Helen Hunt",
+            "Marisa Tomei"
+          ],
+          "Crazy, Stupid, Love": [
+            "Marisa Tomei",
+            "Ryan Gosling",
+            "Emma Stone"
+          ],
+          "Galaxy Quest": [
+            "Tim Allen",
+            "Sigourney Weaver"
+          ],
+          "Avatar": [
+            "Sigourney Weaver",
+            "Zoe Saldaña"
+          ],
+          "Titanic": [
+            "Kate Winslet",
+            "Leonardo DiCaprio"
+          ],
+          "Avatar: The Way of Water": [
+            "Kate Winslet",
+            "Zoe Saldaña",
+            "Sigourney Weaver"
+          ],
+          "La La Land": [
+            "Emma Stone",
+            "Ryan Gosling"
+          ],
+          "Barbie": [
+            "Margot Robbie",
+            "Ryan Gosling"
+          ]
+        }
+      }
+    },
+    {
+      "game": "ranked",
+      "tagline": "Rank the eight planets by size before Mewtex knocks them off the shelf.",
+      "puzzle": {
+        "title": "Equatorial diameter: largest first",
+        "unit": "km",
+        "source": "NASA, Planet Sizes and Locations in Our Solar System (April 2025)",
+        "entries": [
+          {
+            "label": "Jupiter",
+            "value": 142984
+          },
+          {
+            "label": "Saturn",
+            "value": 120536
+          },
+          {
+            "label": "Uranus",
+            "value": 51118
+          },
+          {
+            "label": "Neptune",
+            "value": 49528
+          },
+          {
+            "label": "Earth",
+            "value": 12756
+          },
+          {
+            "label": "Venus",
+            "value": 12104
+          },
+          {
+            "label": "Mars",
+            "value": 6792
+          },
+          {
+            "label": "Mercury",
+            "value": 4880
+          }
+        ]
+      }
+    },
+    {
+      "game": "fat-cat",
+      "puzzle": {
+        "question": "On average, how far is the Moon from Earth, in kilometres?",
+        "answer": 384400,
+        "unit": "km",
+        "source": "NASA, Moon fact sheet (mean Earth–Moon distance)"
+      }
+    }
+  ]
+}

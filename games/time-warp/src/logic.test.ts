@@ -1,27 +1,41 @@
 import { describe, expect, it } from "vitest";
 import { pairs, permutation } from "@purrhaps/play/pairs";
+import { contentKeys, parsePuzzle } from "./content";
 import { marks, orderResult, PASS_PAIRS, scoreOrder, shareBody, timeline, trueOrder, yourOrder } from "./logic";
 
 const identity = [0, 1, 2, 3, 4, 5, 6, 7];
 
-it("draws eight distinct chronological milestones with a close call", () => {
-  for (let seed = 1; seed <= 40; seed++) {
-    const dates = timeline(seed).entries.map((e) => Date.parse(`${e.date}T00:00:00Z`));
-    expect(new Set(dates).size).toBe(8);
-    expect(dates).toEqual([...dates].sort((a, b) => a - b));
-    expect(dates[5]! - dates[4]!).toBeLessThan(240 * 86400000);
-  }
+const puzzle = parsePuzzle({
+  entries: [
+    { label: "Toy Story opens in the US", date: "1995-11-22" },
+    { label: "Titanic opens in the US", date: "1997-12-19" },
+    { label: "First YouTube video uploaded", date: "2005-04-23" },
+    { label: "First iPhone goes on sale in the US", date: "2007-06-29" },
+    { label: "Minecraft 1.0 releases", date: "2011-11-18" },
+    { label: "The Avengers opens in the US", date: "2012-05-04" },
+    { label: "Frozen opens in the US", date: "2013-11-27" },
+    { label: "Black Panther opens in the US", date: "2018-02-16" },
+  ],
 });
 
-it("keeps the scheduled timeline stable and shows full dates", () => {
-  const { entries } = timeline(3);
-  expect(entries.map((e) => e.label)).toEqual([
-    "Toy Story opens in the US", "Titanic opens in the US", "First YouTube video uploaded",
-    "First iPhone goes on sale in the US", "Minecraft 1.0 releases", "The Avengers opens in the US",
-    "Frozen opens in the US", "Black Panther opens in the US",
-  ]);
+it("shows the payload's milestones in true order with full dates", () => {
+  const { entries } = timeline(puzzle);
+  expect(entries.map((e) => e.label)).toEqual(puzzle.entries.map((e) => e.label));
   expect(entries[0]!.value).toBe("Nov 22, 1995");
   expect(entries[7]!.value).toBe("Feb 16, 2018");
+});
+
+it("rejects payloads that are not eight distinct milestones, earliest first", () => {
+  const entries = puzzle.entries;
+  expect(() => parsePuzzle({ entries: entries.slice(1) })).toThrow(/exactly 8/);
+  expect(() => parsePuzzle({ entries: [entries[1], entries[0], ...entries.slice(2)] })).toThrow(/earliest first/);
+  expect(() => parsePuzzle({ entries: [{ ...entries[0], date: "Nov 1995" }, ...entries.slice(1)] })).toThrow(/YYYY-MM-DD/);
+  expect(() => parsePuzzle({ seed: 3 })).toThrow();
+});
+
+it("keys content by its milestones", () => {
+  expect(contentKeys(puzzle).options).toHaveLength(8);
+  expect(contentKeys(puzzle).answer).toContain("Toy Story opens in the US > Titanic");
 });
 
 it("preserves partial credit and rejects duplicate saved picks", () => {
@@ -55,7 +69,7 @@ describe("scoreOrder", () => {
 });
 
 describe("review", () => {
-  const { entries } = timeline(3);
+  const { entries } = timeline(puzzle);
   const order = [1, 0, 2, 3, 7, 4, 5, 6];
 
   it("marks each slot by how far it is from home", () => {

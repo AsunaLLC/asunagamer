@@ -1,6 +1,6 @@
 {
   "name": "@purrhaps/game-one-under",
-  "version": "0.2.1",
+  "version": "0.3.0",
   "private": true,
   "type": "module",
   "purrhaps": {
@@ -16,6 +16,7 @@
     "test": "vitest run"
   },
   "dependencies": {
+    "@purrhaps/core": "workspace:*",
     "@purrhaps/game-kit": "workspace:*",
     "@purrhaps/play": "workspace:*",
     "@purrhaps/theme": "workspace:*"

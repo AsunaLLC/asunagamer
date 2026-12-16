@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import {
-  buildShareText,
+  buildDayShareText,
   computeStats,
   formatResultScore,
   MemoryStore,
@@ -30,48 +30,64 @@ function result(
 }
 
 describe("ResultStore", () => {
-  it("keeps the first result for a puzzle", () => {
+  it("keeps the first result for each puzzle of a day", () => {
     const store = new ResultStore(new MemoryStore());
     store.record(result(1, "won", 3));
     store.record(result(1, "lost", 6));
-    expect(store.get(1)?.outcome).toBe("won");
-    expect(store.all()).toHaveLength(1);
+    store.record(result(1, "lost", 6, { slot: 2 }));
+    expect(store.get(1, 1)?.outcome).toBe("won");
+    expect(store.get(1, 2)?.outcome).toBe("lost");
+    expect(store.get(1, 3)).toBeNull();
+    expect(store.day(1).map((r) => r?.outcome ?? null)).toEqual(["won", "lost", null]);
+    expect(store.all()).toHaveLength(2);
   });
 
-  it("round-trips game state", () => {
+  it("keeps slot 1 on the keys used before days had three puzzles", () => {
+    const kv = new MemoryStore();
+    kv.setItem("dg:v2:results", JSON.stringify({ 4: result(4, "won") }));
+    kv.setItem("dg:v2:state:5", JSON.stringify({ picks: ["a"] }));
+    const store = new ResultStore(kv);
+    expect(store.get(4, 1)?.outcome).toBe("won");
+    expect(store.status(5, 1)).toBe("in-progress");
+    store.saveGameState(5, 2, { picks: [] });
+    expect(kv.getItem("dg:v2:state:5.2")).toBe('{"picks":[]}');
+  });
+
+  it("round-trips game state per slot", () => {
     const store = new ResultStore(new MemoryStore());
-    expect(store.loadGameState(5)).toBeNull();
-    store.saveGameState(5, { guesses: ["crane"] });
-    expect(store.loadGameState(5)).toEqual({ guesses: ["crane"] });
+    expect(store.loadGameState(5, 1)).toBeNull();
+    store.saveGameState(5, 3, { guesses: ["crane"] });
+    expect(store.loadGameState(5, 3)).toEqual({ guesses: ["crane"] });
+    expect(store.loadGameState(5, 1)).toBeNull();
   });
 
   it("reports per-puzzle status", () => {
     const store = new ResultStore(new MemoryStore());
-    expect(store.status(1)).toBe("unplayed");
-    store.saveGameState(1, { guesses: ["slate"] });
-    expect(store.status(1)).toBe("in-progress");
-    store.record(result(1, "lost", 6));
-    expect(store.status(1)).toBe("lost");
+    expect(store.status(1, 2)).toBe("unplayed");
+    store.saveGameState(1, 2, { guesses: ["slate"] });
+    expect(store.status(1, 2)).toBe("in-progress");
+    store.record(result(1, "lost", 6, { slot: 2 }));
+    expect(store.status(1, 2)).toBe("lost");
   });
 
-  it("forgets results and state another game left at a puzzle number", () => {
+  it("forgets results and state another game left in a slot", () => {
     const store = new ResultStore(new MemoryStore());
     store.record(result(1, "won"));
-    store.saveGameState(1, { guesses: ["fire"] });
-    store.saveGameState(2, { picks: [] });
-    store.record(result(3, "lost"));
+    store.saveGameState(1, 1, { guesses: ["fire"] });
+    store.saveGameState(2, 2, { picks: [] });
+    store.record(result(3, "lost", 4, { slot: 3 }));
 
-    store.forgetStale(1, "time-warp");
-    store.forgetStale(2, "price-check");
-    store.forgetStale(3, "common-thread");
-    expect(store.status(1)).toBe("unplayed");
-    expect(store.status(2)).toBe("unplayed");
-    expect(store.status(3)).toBe("lost");
+    store.forgetStale(1, 1, "time-warp");
+    store.forgetStale(2, 2, "price-check");
+    store.forgetStale(3, 3, "common-thread");
+    expect(store.status(1, 1)).toBe("unplayed");
+    expect(store.status(2, 2)).toBe("unplayed");
+    expect(store.status(3, 3)).toBe("lost");
 
     // Once claimed, the owner's own progress is kept.
-    store.saveGameState(2, { picks: ["a"] });
-    store.forgetStale(2, "price-check");
-    expect(store.status(2)).toBe("in-progress");
+    store.saveGameState(2, 2, { picks: ["a"] });
+    store.forgetStale(2, 2, "price-check");
+    expect(store.status(2, 2)).toBe("in-progress");
   });
 
   it("survives corrupt storage", () => {
@@ -140,6 +156,11 @@ describe("scoreTier", () => {
   });
 });
 
+/** All three puzzles of day `n`, with the given outcomes. */
+function fullDay(n: number, outcomes: ("won" | "lost")[] = ["won", "won", "won"]): PuzzleResult[] {
+  return outcomes.map((o, i) => result(n, o, 4, { slot: i + 1 }));
+}
+
 describe("computeStats", () => {
   it("is empty with no results", () => {
     expect(computeStats([], 10)).toEqual({
@@ -148,6 +169,7 @@ describe("computeStats", () => {
       winRate: 0,
       currentStreak: 0,
       maxStreak: 0,
+      daysCompleted: 0,
       distribution: {},
       purrfects: 0,
       averageScore: 0,
@@ -155,21 +177,35 @@ describe("computeStats", () => {
     });
   });
 
-  it("counts the current streak through yesterday when today is unplayed", () => {
-    const stats = computeStats([result(7, "won"), result(8, "won"), result(9, "won")], 10);
+  it("counts the current streak through yesterday when today is unfinished", () => {
+    const stats = computeStats([...fullDay(7), ...fullDay(8), ...fullDay(9), result(10, "won")], 10);
     expect(stats.currentStreak).toBe(3);
     expect(stats.maxStreak).toBe(3);
+    expect(stats.daysCompleted).toBe(3);
   });
 
-  it("breaks streaks on losses and gaps", () => {
+  it("counts a day once all three puzzles are finished, won or lost", () => {
+    const stats = computeStats([...fullDay(9, ["lost", "lost", "won"]), ...fullDay(10, ["lost", "lost", "lost"])], 10);
+    expect(stats.currentStreak).toBe(2);
+  });
+
+  it("breaks streaks on unfinished days and gaps", () => {
     const stats = computeStats(
-      [result(1, "won"), result(2, "won"), result(3, "won"), result(4, "lost"), result(6, "won"), result(7, "won")],
+      [
+        ...fullDay(1),
+        ...fullDay(2),
+        ...fullDay(3),
+        result(4, "won"),
+        result(4, "won", 4, { slot: 2 }),
+        ...fullDay(6),
+        ...fullDay(7, ["won", "lost", "won"]),
+      ],
       7,
     );
     expect(stats.currentStreak).toBe(2);
     expect(stats.maxStreak).toBe(3);
-    expect(stats.played).toBe(6);
-    expect(stats.winRate).toBe(83);
+    expect(stats.played).toBe(17);
+    expect(stats.winRate).toBe(94);
   });
 
   it("builds both legacy try distribution and cross-game score tiers", () => {
@@ -190,26 +226,27 @@ describe("computeStats", () => {
   });
 });
 
-describe("buildShareText", () => {
-  it("formats legacy wins and losses with the fallback score", () => {
-    const won = { ...result(12, "won", 4), shareBody: "🟦🟨⬛" };
-    expect(buildShareText({ siteName: "Daily", title: "Word Hunt", result: won, url: "https://x" })).toBe(
-      "Daily #12 · Word Hunt · 4/6\n\n🟦🟨⬛\n\nhttps://x",
-    );
-    expect(buildShareText({ siteName: "Daily", title: "Word Hunt", result: result(12, "lost", 6) })).toBe(
-      "Daily #12 · Word Hunt · X/6",
-    );
-  });
-
-  it("uses scoreLabel instead of tries/maxTries when provided", () => {
-    const res = result(4, "won", 1, {
-      maxTries: 1,
-      scoreLabel: "91.4% accuracy",
-      score: 91,
-      shareBody: "🐾🧾 🟪🟪🟪🟧🟪",
-    });
-    expect(buildShareText({ siteName: "Purrhaps", title: "Price Check", result: res, url: "https://purrhaps.test/" })).toBe(
-      "Purrhaps #4 · Price Check · 91.4% accuracy\n\n🐾🧾 🟪🟪🟪🟧🟪\n\nhttps://purrhaps.test/",
+describe("buildDayShareText", () => {
+  it("combines the day's three puzzles into one card", () => {
+    const entries = [
+      { title: "Time Warp", result: result(4, "won", 1, { slot: 1, scoreLabel: "22/28 pairs", shareBody: "🟪🟧" }) },
+      { title: "Price Check", result: result(4, "lost", 5, { slot: 2, maxTries: 5 }) },
+      { title: "One Under", result: result(4, "won", 2, { slot: 3, shareBody: "🐾🐾⛳" }) },
+    ];
+    expect(buildDayShareText({ siteName: "Purrhaps", puzzleNumber: 4, entries, url: "https://purrhaps.test/" })).toBe(
+      [
+        "Purrhaps #4 · 2/3 beaten",
+        "",
+        "1. Time Warp · 22/28 pairs",
+        "🟪🟧",
+        "",
+        "2. Price Check · X/5",
+        "",
+        "3. One Under · 2/6",
+        "🐾🐾⛳",
+        "",
+        "https://purrhaps.test/",
+      ].join("\n"),
     );
   });
 });

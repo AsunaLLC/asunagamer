@@ -1,11 +1,13 @@
 /**
  * The daily manifest is the contract between the content pipeline and the
  * host app. One manifest is published per puzzle number at
- * `daily/{n}/manifest.json`; it names the game bundle to load and carries the
- * game-specific puzzle payload.
+ * `daily/{n}/manifest.json`. It carries the day's three puzzles, in play
+ * order: each names its game bundle and carries the game-specific payload.
  */
-export const MANIFEST_SCHEMA_VERSION = 1;
-export const CATALOG_SCHEMA_VERSION = 1;
+import { MAX_NOTE_LENGTH, MAX_TAGLINE_LENGTH, PUZZLES_PER_DAY } from "./queue";
+
+export const MANIFEST_SCHEMA_VERSION = 2;
+export const CATALOG_SCHEMA_VERSION = 2;
 
 export interface GameRef {
   /** Stable game id, e.g. "common-thread". Lowercase letters, digits and dashes. */
@@ -14,10 +16,10 @@ export interface GameRef {
   version: string;
 }
 
-export interface CatalogEntry {
-  puzzleNumber: number;
-  /** Calendar date (YYYY-MM-DD) of the puzzle. Informational. */
-  date: string;
+/** One of a day's puzzles, as listed in the catalog. */
+export interface SlotSummary {
+  /** 1..PUZZLES_PER_DAY, the order it is played in. */
+  slot: number;
   game: GameRef;
   title: string;
   /** Optional one-line pitch shown on the landing page and game browser. Plain text. */
@@ -25,17 +27,30 @@ export interface CatalogEntry {
   maxTries: number;
 }
 
-export interface DailyCatalog {
-  schemaVersion: typeof CATALOG_SCHEMA_VERSION;
-  entries: CatalogEntry[];
-}
-
-export interface DailyManifest<P = unknown> extends CatalogEntry {
-  schemaVersion: typeof MANIFEST_SCHEMA_VERSION;
+export interface SlotManifest<P = unknown> extends SlotSummary {
   /** Short rules shown by the host in its help dialog. Plain text. */
   rules: string;
   /** Game-specific payload. Only the game bundle interprets it. */
   puzzle: P;
+}
+
+export interface CatalogDay {
+  puzzleNumber: number;
+  /** Calendar date (YYYY-MM-DD) of the puzzle. Informational. */
+  date: string;
+  /** Mewtex's one-line dare for the day. Plain text. */
+  note?: string;
+  puzzles: SlotSummary[];
+}
+
+export interface DailyCatalog {
+  schemaVersion: typeof CATALOG_SCHEMA_VERSION;
+  days: CatalogDay[];
+}
+
+export interface DailyManifest<P = unknown> extends Omit<CatalogDay, "puzzles"> {
+  schemaVersion: typeof MANIFEST_SCHEMA_VERSION;
+  puzzles: SlotManifest<P>[];
 }
 
 export class ManifestError extends Error {
@@ -49,16 +64,10 @@ function isRecord(v: unknown): v is Record<string, unknown> {
   return typeof v === "object" && v !== null && !Array.isArray(v);
 }
 
-function parseEntry(json: unknown): CatalogEntry {
-  if (!isRecord(json)) throw new ManifestError("manifest must be an object");
-  const { puzzleNumber, date, game, title, tagline, maxTries } = json;
-
-  if (!Number.isInteger(puzzleNumber) || (puzzleNumber as number) < 1) {
-    throw new ManifestError("puzzleNumber must be a positive integer");
-  }
-  if (typeof date !== "string" || !/^\d{4}-\d{2}-\d{2}$/.test(date)) {
-    throw new ManifestError("date must be YYYY-MM-DD");
-  }
+function parseSlotSummary(json: unknown, expectedSlot: number): SlotSummary {
+  if (!isRecord(json)) throw new ManifestError("puzzle must be an object");
+  const { slot, game, title, tagline, maxTries } = json;
+  if (slot !== expectedSlot) throw new ManifestError(`puzzles must be listed in slot order (expected slot ${expectedSlot})`);
   if (!isRecord(game) || typeof game.id !== "string" || !SLUG.test(game.id)) {
     throw new ManifestError("game.id must be a lowercase slug");
   }
@@ -66,16 +75,14 @@ function parseEntry(json: unknown): CatalogEntry {
     throw new ManifestError("game.version is invalid");
   }
   if (typeof title !== "string" || title.length === 0) throw new ManifestError("title is required");
-  if (tagline !== undefined && (typeof tagline !== "string" || tagline.length > 140)) {
-    throw new ManifestError("tagline must be a string of at most 140 characters");
+  if (tagline !== undefined && (typeof tagline !== "string" || tagline.length > MAX_TAGLINE_LENGTH)) {
+    throw new ManifestError(`tagline must be a string of at most ${MAX_TAGLINE_LENGTH} characters`);
   }
   if (!Number.isInteger(maxTries) || (maxTries as number) < 1 || (maxTries as number) > 100) {
     throw new ManifestError("maxTries must be an integer between 1 and 100");
   }
-
   return {
-    puzzleNumber: puzzleNumber as number,
-    date,
+    slot: expectedSlot,
     game: { id: game.id, version: game.version },
     title,
     ...(tagline !== undefined ? { tagline } : {}),
@@ -83,63 +90,74 @@ function parseEntry(json: unknown): CatalogEntry {
   };
 }
 
+function parseDayFields(json: Record<string, unknown>): Omit<CatalogDay, "puzzles"> & { puzzles: unknown[] } {
+  const { puzzleNumber, date, note, puzzles } = json;
+  if (!Number.isInteger(puzzleNumber) || (puzzleNumber as number) < 1) {
+    throw new ManifestError("puzzleNumber must be a positive integer");
+  }
+  if (typeof date !== "string" || !/^\d{4}-\d{2}-\d{2}$/.test(date)) {
+    throw new ManifestError("date must be YYYY-MM-DD");
+  }
+  if (note !== undefined && (typeof note !== "string" || note.length > MAX_NOTE_LENGTH)) {
+    throw new ManifestError(`note must be a string of at most ${MAX_NOTE_LENGTH} characters`);
+  }
+  if (!Array.isArray(puzzles) || puzzles.length !== PUZZLES_PER_DAY) {
+    throw new ManifestError(`a day must have exactly ${PUZZLES_PER_DAY} puzzles`);
+  }
+  return { puzzleNumber: puzzleNumber as number, date, ...(note !== undefined ? { note } : {}), puzzles };
+}
+
+function parseCatalogDay(json: unknown): CatalogDay {
+  if (!isRecord(json)) throw new ManifestError("catalog day must be an object");
+  const { puzzles, ...day } = parseDayFields(json);
+  return { ...day, puzzles: puzzles.map((p, i) => parseSlotSummary(p, i + 1)) };
+}
+
 /** Validate untrusted JSON into a DailyManifest, or throw ManifestError. */
 export function parseManifest(json: unknown): DailyManifest {
   if (!isRecord(json)) throw new ManifestError("manifest must be an object");
-  const { schemaVersion, rules, puzzle } = json;
-
-  if (schemaVersion !== MANIFEST_SCHEMA_VERSION) {
-    throw new ManifestError(`unsupported schemaVersion: ${String(schemaVersion)}`);
+  if (json.schemaVersion !== MANIFEST_SCHEMA_VERSION) {
+    throw new ManifestError(`unsupported schemaVersion: ${String(json.schemaVersion)}`);
   }
-  const entry = parseEntry(json);
-  if (typeof rules !== "string") throw new ManifestError("rules must be a string");
-  if (puzzle === undefined) throw new ManifestError("puzzle is required");
-
+  const { puzzles, ...day } = parseDayFields(json);
   return {
     schemaVersion: MANIFEST_SCHEMA_VERSION,
-    ...entry,
-    rules,
-    puzzle,
+    ...day,
+    puzzles: puzzles.map((raw, i) => {
+      const summary = parseSlotSummary(raw, i + 1);
+      const { rules, puzzle } = raw as Record<string, unknown>;
+      if (typeof rules !== "string") throw new ManifestError("rules must be a string");
+      if (puzzle === undefined) throw new ManifestError("puzzle is required");
+      return { ...summary, rules, puzzle };
+    }),
   };
 }
 
 /** Validate untrusted JSON into a DailyCatalog, or throw ManifestError. */
 export function parseCatalog(json: unknown): DailyCatalog {
   if (!isRecord(json)) throw new ManifestError("catalog must be an object");
-  const { schemaVersion, entries } = json;
-
+  const { schemaVersion, days } = json;
   if (schemaVersion !== CATALOG_SCHEMA_VERSION) {
     throw new ManifestError(`unsupported catalog schemaVersion: ${String(schemaVersion)}`);
   }
-  if (!Array.isArray(entries)) throw new ManifestError("catalog entries must be an array");
+  if (!Array.isArray(days)) throw new ManifestError("catalog days must be an array");
 
-  const seenNumbers = new Set<number>();
-  const seenGames = new Set<string>();
-  const parsed: CatalogEntry[] = [];
-
-  for (const raw of entries) {
-    const entry = parseEntry(raw);
-    if (seenNumbers.has(entry.puzzleNumber)) {
-      throw new ManifestError(`duplicate puzzleNumber in catalog: ${entry.puzzleNumber}`);
-    }
-    if (seenGames.has(entry.game.id)) {
-      throw new ManifestError(`duplicate game.id in catalog: ${entry.game.id}`);
-    }
-    seenNumbers.add(entry.puzzleNumber);
-    seenGames.add(entry.game.id);
-    parsed.push(entry);
+  const seen = new Set<number>();
+  const parsed = days.map(parseCatalogDay);
+  for (const day of parsed) {
+    if (seen.has(day.puzzleNumber)) throw new ManifestError(`duplicate puzzleNumber in catalog: ${day.puzzleNumber}`);
+    seen.add(day.puzzleNumber);
   }
-
   parsed.sort((a, b) => a.puzzleNumber - b.puzzleNumber);
-  return { schemaVersion: CATALOG_SCHEMA_VERSION, entries: parsed };
+  return { schemaVersion: CATALOG_SCHEMA_VERSION, days: parsed };
 }
 
-/** Path of a puzzle's manifest, relative to the CDN base. */
+/** Path of a puzzle day's manifest, relative to the CDN base. */
 export function manifestPath(puzzleNumber: number): string {
   return `daily/${puzzleNumber}/manifest.json`;
 }
 
-/** Path of the published games catalog, relative to the CDN base. */
+/** Path of the published days catalog, relative to the CDN base. */
 export function catalogPath(): string {
   return "daily/catalog.json";
 }

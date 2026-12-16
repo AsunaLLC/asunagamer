@@ -5,8 +5,9 @@ description: Use when designing, generating, building or reviewing a new Purrhap
 
 # Purrhaps game generation
 
-Purrhaps ships a **brand-new game every day**: a sandboxed single-file bundle
-plus one puzzle payload, played once by everyone and never again. This skill is
+Purrhaps ships **three puzzles a day**, written by Mewtex from a pool of
+games. Each game is a sandboxed single-file bundle; each day hands it a new
+puzzle payload with a new answer (the `mewtex-daily` skill writes the days). This skill is
 the end-to-end recipe for producing one that is **original, deep, intuitive and
 verified**. It was written from what went wrong and right in the first fourteen
 games; the case studies in the references are real.
@@ -97,8 +98,14 @@ Before any UI:
 
 ### Phase 3: Content
 
-- Put everything that defines today's puzzle in the payload
-  (`content/daily/<game-id>.json`), not hard-coded in the bundle.
+- Put everything that defines a puzzle in the payload, not hard-coded in the
+  bundle: the game will be handed a new payload every time it plays. Define it
+  in `src/content.ts` (`parsePuzzle`, `contentKeys`, optional
+  `qualityProblems`; see "Content" in `docs/creating-a-game.md`), and keep
+  the tagline, rules and intro generic.
+- Make sure Mewtex can write **many** good puzzles for it, not just one: if
+  you can't sketch three more payloads with different answers, the game won't
+  last.
 - Facts must be **verifiable and stable**: cite a source in the payload where
   players will see it (Fat Cat shows NASA). Prefer quantities that don't
   change (opening years, distances) over ones that do (prices, populations).
@@ -131,15 +138,11 @@ Run everything in `references/testing.md` and keep the evidence:
 ### Phase 6: Register, schedule, hand off
 
 - `package.json` `purrhaps` block (`id`, `title`, `tagline` ≤ 140, `rules`, `maxTries`).
-- Queue it: add `content/daily/<game-id>.json` with `"queued"` set to the
-  current UTC time (`date -u +%Y-%m-%dT%H:%M:%SZ`). Days are assigned
-  automatically, after every game already queued (`content/README.md`).
-  Never hand-number a day, never change `queued`, never reuse a game id.
-  Every queued day is currently published, so the file is live as soon as it
-  deploys.
-- e2e specs find games and totals through the catalog (`entryFor()` /
-  `openGame()` in `apps/web/e2e/queue.ts`); never hard-code a day number or a
-  game count.
+- Ledger entry `testing` puts it in Mewtex's pool (`pnpm mewtex status`).
+  Don't write a queue file by hand: to schedule its first puzzle, write a day
+  with the `mewtex-daily` skill (three games from different families).
+- e2e specs find games through the catalog (`findGame()` / `serveAsToday()`
+  in `apps/web/e2e/queue.ts`); never hard-code a day, slot or count.
 - Editing a live game: bump its version.
 - Report to the user: the brief, gate results, **simulation numbers**,
   screenshots reviewed, test results, and anything borderline. Never claim it
@@ -150,7 +153,7 @@ Run everything in `references/testing.md` and keep the evidence:
 | You notice… | It means |
 | --- | --- |
 | "It's like X but with cats" | Originality gate failed. Theme is paint; change the mechanic or its signature. |
-| The answer is the same every day / the seed is ignored | Not a daily puzzle. Put the content in the payload. |
+| The bundle carries its own puzzle (a bank, a seed, a fixed board) | Not a daily puzzle. Put the content in the payload. |
 | A single action decides the outcome | Too shallow (Ricochet). |
 | Random or "roughly right" play wins often | Too easy (One Under). |
 | A bot that skips the core mechanic does as well | Feedback leaks; the mechanic is decoration (Tip the Scale answers). |

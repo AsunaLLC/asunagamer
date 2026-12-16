@@ -2,10 +2,23 @@ import { expect, it } from "vitest";
 import { pairs } from "@purrhaps/play/pairs";
 import pkg from "../package.json";
 import { INTRO } from "./demo";
-import { diameters, PASS_PAIRS } from "./logic";
+import { contentKeys, parsePuzzle } from "./content";
+import { PASS_PAIRS, shelf } from "./logic";
+
+const PUZZLE = parsePuzzle({
+  title: "Equatorial diameter: largest first",
+  unit: "km",
+  source: "NASA, Planet Sizes and Locations in Our Solar System (April 2025)",
+  entries: [
+    { label: "Jupiter", value: 142984 }, { label: "Saturn", value: 120536 },
+    { label: "Uranus", value: 51118 }, { label: "Neptune", value: 49528 },
+    { label: "Earth", value: 12756 }, { label: "Venus", value: 12104 },
+    { label: "Mars", value: 6792 }, { label: "Mercury", value: 4880 },
+  ],
+});
 import { outcomeOf, reviewRows } from "./score";
 
-const { entries } = diameters();
+const { entries } = shelf(PUZZLE);
 const ids = (names: string[]) => names.map((name) => entries.findIndex((e) => e.label === name));
 const BY_SIZE = ["Jupiter", "Saturn", "Uranus", "Neptune", "Earth", "Venus", "Mars", "Mercury"];
 const FROM_SUN = ["Mercury", "Venus", "Earth", "Mars", "Jupiter", "Saturn", "Uranus", "Neptune"];
@@ -37,9 +50,9 @@ it("shares squares per spot and a cat face, never a planet, diameter or the head
   const order = ids(["Saturn", "Jupiter", "Uranus", "Neptune", "Earth", "Venus", "Mercury", "Mars"]);
   const { shareBody, exact } = outcomeOf(order, PASS_PAIRS);
   expect(exact).toBe(4);
-  expect(shareBody).toBe("🟧🟧🟪🟪🟪🟪🟧🟧\n😼 4/8 planets in the right spot");
-  expect(outcomeOf(ids(BY_SIZE), PASS_PAIRS).shareBody).toBe("🟪🟪🟪🟪🟪🟪🟪🟪\n😻 8/8 planets in the right spot");
-  expect(outcomeOf([7, 6, 5, 4, 3, 2, 1, 0], PASS_PAIRS).shareBody).toBe("⬛⬛⬛🟧🟧⬛⬛⬛\n🙀 0/8 planets in the right spot");
+  expect(shareBody).toBe("🟧🟧🟪🟪🟪🟪🟧🟧\n😼 4/8 in the right spot");
+  expect(outcomeOf(ids(BY_SIZE), PASS_PAIRS).shareBody).toBe("🟪🟪🟪🟪🟪🟪🟪🟪\n😻 8/8 in the right spot");
+  expect(outcomeOf([7, 6, 5, 4, 3, 2, 1, 0], PASS_PAIRS).shareBody).toBe("⬛⬛⬛🟧🟧⬛⬛⬛\n🙀 0/8 in the right spot");
   expect(shareBody).not.toContain("pairs");
   for (const { label } of entries) expect(shareBody).not.toContain(label);
   expect(shareBody).not.toMatch(/km|\d{3}/);
@@ -56,6 +69,21 @@ it("puts each pick beside the answer with both diameters", () => {
   expect(rows[7]!.answer).toMatchObject({ label: "Mercury", value: "4,880 km" });
   const far = reviewRows([7, 1, 2, 3, 4, 5, 6, 0], entries);
   expect(far[0]!.yours).toMatchObject({ label: "Mercury", mark: "miss", off: 7 });
+});
+
+it("rejects shelves that aren't eight entries in strict answer order", () => {
+  const e = PUZZLE.entries;
+  expect(() => parsePuzzle({ ...PUZZLE, entries: e.slice(1) })).toThrow(/exactly 8/);
+  expect(() => parsePuzzle({ ...PUZZLE, entries: [e[1], e[0], ...e.slice(2)] })).toThrow(/answer order/);
+  expect(() => parsePuzzle({ ...PUZZLE, entries: [e[0], { ...e[1], value: e[0]!.value }, ...e.slice(2)] })).toThrow(/no ties/);
+  expect(() => parsePuzzle({ ...PUZZLE, source: "" })).toThrow(/source/);
+  expect(() => parsePuzzle({ seed: 9 })).toThrow();
+  // Smallest first is fine too.
+  expect(parsePuzzle({ ...PUZZLE, entries: [...e].reverse() }).entries[0]!.label).toBe("Mercury");
+});
+
+it("keys content by the ranking and its entries", () => {
+  expect(contentKeys(PUZZLE).answer).toMatch(/^Equatorial diameter: largest first: Jupiter > Saturn/);
 });
 
 it("lists NASA's equatorial diameters, largest first", () => {

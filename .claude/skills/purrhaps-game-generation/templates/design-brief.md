@@ -49,7 +49,7 @@
 
 ### Daily fit
 
-- Puzzle payload shape (`content/daily/<game-id>.json`, `puzzle` field):
+- Puzzle payload shape (`src/content.ts` `Puzzle`; what `contentKeys` treats as the answer and the options):
 - How a new puzzle is authored or generated, and how it's validated:
 - Content sources (if factual):
 

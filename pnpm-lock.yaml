@@ -60,6 +60,9 @@ importers:
 
   games/common-thread:
     dependencies:
+      '@purrhaps/core':
+        specifier: workspace:*
+        version: link:../../packages/core
       '@purrhaps/game-kit':
         specifier: workspace:*
         version: link:../../packages/game-kit
@@ -85,6 +88,9 @@ importers:
 
   games/fat-cat:
     dependencies:
+      '@purrhaps/core':
+        specifier: workspace:*
+        version: link:../../packages/core
       '@purrhaps/game-kit':
         specifier: workspace:*
         version: link:../../packages/game-kit
@@ -110,6 +116,9 @@ importers:
 
   games/odd-one-out:
     dependencies:
+      '@purrhaps/core':
+        specifier: workspace:*
+        version: link:../../packages/core
       '@purrhaps/play':
         specifier: workspace:*
         version: link:../../packages/play
@@ -129,6 +138,9 @@ importers:
 
   games/one-under:
     dependencies:
+      '@purrhaps/core':
+        specifier: workspace:*
+        version: link:../../packages/core
       '@purrhaps/game-kit':
         specifier: workspace:*
         version: link:../../packages/game-kit
@@ -151,6 +163,9 @@ importers:
 
   games/pecking-order:
     dependencies:
+      '@purrhaps/core':
+        specifier: workspace:*
+        version: link:../../packages/core
       '@purrhaps/game-kit':
         specifier: workspace:*
         version: link:../../packages/game-kit
@@ -176,6 +191,9 @@ importers:
 
   games/price-check:
     dependencies:
+      '@purrhaps/core':
+        specifier: workspace:*
+        version: link:../../packages/core
       '@purrhaps/play':
         specifier: workspace:*
         version: link:../../packages/play
@@ -195,6 +213,9 @@ importers:
 
   games/ranked:
     dependencies:
+      '@purrhaps/core':
+        specifier: workspace:*
+        version: link:../../packages/core
       '@purrhaps/game-kit':
         specifier: workspace:*
         version: link:../../packages/game-kit
@@ -217,6 +238,9 @@ importers:
 
   games/ricochet:
     dependencies:
+      '@purrhaps/core':
+        specifier: workspace:*
+        version: link:../../packages/core
       '@purrhaps/game-kit':
         specifier: workspace:*
         version: link:../../packages/game-kit
@@ -239,6 +263,9 @@ importers:
 
   games/rule-breaker:
     dependencies:
+      '@purrhaps/core':
+        specifier: workspace:*
+        version: link:../../packages/core
       '@purrhaps/game-kit':
         specifier: workspace:*
         version: link:../../packages/game-kit
@@ -264,6 +291,9 @@ importers:
 
   games/six-degrees:
     dependencies:
+      '@purrhaps/core':
+        specifier: workspace:*
+        version: link:../../packages/core
       '@purrhaps/play':
         specifier: workspace:*
         version: link:../../packages/play
@@ -283,6 +313,9 @@ importers:
 
   games/time-warp:
     dependencies:
+      '@purrhaps/core':
+        specifier: workspace:*
+        version: link:../../packages/core
       '@purrhaps/game-kit':
         specifier: workspace:*
         version: link:../../packages/game-kit
@@ -305,6 +338,9 @@ importers:
 
   games/tip-the-scale:
     dependencies:
+      '@purrhaps/core':
+        specifier: workspace:*
+        version: link:../../packages/core
       '@purrhaps/game-kit':
         specifier: workspace:*
         version: link:../../packages/game-kit

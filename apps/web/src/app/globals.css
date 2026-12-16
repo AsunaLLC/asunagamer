@@ -678,6 +678,111 @@ a {
   color: var(--pp-ink);
 }
 
+.status-pill-locked {
+  background: var(--pp-cream);
+  color: var(--muted);
+  border-style: dashed;
+}
+
+/* The day's puzzles, in play order (landing card, results dialog, locked notice). */
+.day-list {
+  list-style: none;
+  margin: 14px 0 4px;
+  padding: 0;
+  display: grid;
+  gap: 10px;
+  text-align: left;
+}
+
+.day-row {
+  display: grid;
+  grid-template-columns: 36px minmax(0, 1fr);
+  align-items: center;
+  gap: 12px;
+  min-height: 52px;
+  padding: 8px 12px;
+  background: var(--pp-cream);
+  border: 2.5px solid var(--pp-ink);
+  border-radius: 14px;
+  text-decoration: none;
+  transition: transform 0.08s, box-shadow 0.08s;
+}
+
+a.day-row:hover {
+  background: #fff;
+  transform: translate(-1px, -1px);
+  box-shadow: 3px 3px 0 var(--pp-ink);
+}
+
+a.day-row:focus-visible {
+  outline: 3px solid var(--pp-pink);
+  outline-offset: 3px;
+}
+
+.day-row.is-current {
+  background: #fff;
+  box-shadow: 3px 3px 0 var(--pp-ink);
+}
+
+.day-row-locked {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+
+.day-slot {
+  width: 36px;
+  height: 36px;
+  display: grid;
+  place-items: center;
+  border: 2.5px solid var(--pp-ink);
+  border-radius: 50%;
+  background: var(--pp-paper);
+  font-weight: 900;
+}
+
+.day-row-won .day-slot {
+  background: var(--pp-purple-dark);
+  color: #fff;
+}
+
+.day-row-lost .day-slot {
+  background: var(--pp-pink);
+}
+
+.day-row-in-progress .day-slot,
+.day-row-unplayed.is-current .day-slot {
+  background: var(--pp-tangerine);
+}
+
+.day-info {
+  display: grid;
+  justify-items: start;
+  gap: 4px;
+  min-width: 0;
+}
+
+.day-title {
+  font-weight: 900;
+  font-size: 16px;
+  line-height: 1.2;
+}
+
+.day-tagline {
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--muted);
+  line-height: 1.35;
+}
+
+.dialog .day-list {
+  margin: 4px 0 16px;
+}
+
+.notice .day-list {
+  width: min(100%, 420px);
+}
+
+
 .game-tagline {
   font-size: 14px;
   font-weight: 600;

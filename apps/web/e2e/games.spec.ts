@@ -1,28 +1,20 @@
 import { expect, type Page, test } from "@playwright/test";
-import { basket } from "../../../games/price-check/src/logic";
-import { entryFor, FROZEN_NOW } from "./queue";
+import { FROZEN_NOW, reloadAfterSave as reloadSlot, serveAsToday, TODAY } from "./queue";
 
 test.use({ viewport: { width: 390, height: 830 }, hasTouch: true, isMobile: true });
 
-/** Open a game as "today" via the day simulator, wherever the queue put it. */
+/** Open a game as today's first puzzle, wherever the queue put it. */
 async function openGame(page: Page, title: string) {
-  const entry = await entryFor(page.request, title);
-  test.skip(!entry, `${title} is not published. Assemble locally without --through.`);
-  const day = entry!.puzzleNumber;
   await page.clock.setFixedTime(FROZEN_NOW);
+  const slot = await serveAsToday(page, page.request, title);
   await page.goto("/");
-  for (let i = 1; i < day; i++) {
-    await page.getByRole("button", { name: "Next day →" }).tap();
-    await expect(page.locator("main")).toHaveAttribute("data-puzzle-number", String(i + 1));
-  }
-  await page.getByRole("region", { name: title }).getByRole("link", { name: "Play" }).tap();
+  await page.locator("section.today").getByRole("link", { name: "Play", exact: true }).tap();
   await expect(page.locator("iframe")).toHaveAttribute("sandbox", "allow-scripts");
-  return { frame: page.frameLocator("iframe"), day };
+  return { frame: page.frameLocator("iframe"), day: TODAY, slot };
 }
 
 async function reloadAfterSave(page: Page, day: number) {
-  await expect.poll(() => page.evaluate((n) => localStorage.getItem(`dg:v2:state:${n}`), day)).not.toBeNull();
-  await page.reload();
+  await reloadSlot(page, day, 1);
 }
 
 async function verifyResult(page: Page, score: string) {
@@ -31,12 +23,18 @@ async function verifyResult(page: Page, score: string) {
   await page.reload();
   await expect(dialog).toContainText(score);
   await expect(dialog.getByTestId("stat-played")).toHaveText("1");
+  // Puzzle 2 is up next.
+  await expect(dialog.getByRole("link", { name: /^Next: / })).toBeVisible();
   await dialog.getByLabel("Close").tap();
   await page.getByRole("link", { name: "Purrhaps" }).tap();
-  const today = page.locator("section.today");
-  await expect(today).toContainText(score);
-  await expect(today.locator(".today-sub b")).not.toBeEmpty();
-  await expect(page.getByRole("link", { name: "View board" })).toBeVisible();
+  const first = page.locator("section.today .day-list li").first();
+  await expect(first).toContainText(score);
+  await expect(page.locator("section.today").getByRole("link", { name: "Play next" })).toBeVisible();
+}
+
+/** Reopen today's finished first puzzle from the landing page's list. */
+async function viewBoard(page: Page) {
+  await page.locator("section.today").getByRole("link", { name: /^Puzzle 1:/ }).tap();
 }
 
 test("Time Warp opens on its intro, reorders via drag and reviews both orders", async ({ page }) => {
@@ -58,8 +56,9 @@ test("Time Warp opens on its intro, reorders via drag and reviews both orders", 
   await expect(cards.first()).toContainText(secondLabel);
   await expect(frame.getByRole("dialog")).toHaveCount(0);
   await frame.getByText("Lock in order").tap();
-  const label = "11/28 pairs in purrfect order";
-  await expect(page.getByRole("dialog")).toContainText(label);
+  // The starting shuffle comes from the puzzle's content, so read the score back.
+  await expect(page.getByRole("dialog")).toContainText(/\d+\/28 pairs in purrfect order/);
+  const label = (await page.getByRole("dialog").textContent())!.match(/\d+\/28 pairs in purrfect order/)![0];
 
   // Reopening the finished puzzle restores the review: real timeline with dates, then the player's order.
   await page.reload();
@@ -71,26 +70,26 @@ test("Time Warp opens on its intro, reorders via drag and reviews both orders", 
   await expect(rows).toHaveCount(8);
   await expect(rows.first()).toContainText("Nov 22, 1995");
   await expect(rows.first()).toContainText("Toy Story");
-  await expect(rows.first()).toContainText("you #7");
+  await expect(rows.first()).toContainText(/you #\d/);
   await review.getByRole("tab", { name: "Your order" }).tap();
   await expect(rows.first()).toContainText(secondLabel);
   await expect(frame.locator(".order-card")).toHaveCount(0);
 
   await page.reload();
   await verifyResult(page, label);
-  const share = page.getByLabel("Your result");
+  await viewBoard(page);
+  const share = page.getByRole("dialog").locator(".share-preview");
   await expect(share).toHaveText(/^\S+ [🟪🟧⬛]{8} 🐾$/u);
   await expect(share).not.toContainText(secondLabel);
 });
 
 test("Price Check opens on its intro, restores a partial receipt and wins without exact prices", async ({ page }) => {
-  const { frame, day } = await openGame(page, "Price Check");
-  // The basket comes from the puzzle's seed, not the day it landed on.
-  const manifest = await (await page.request.get(`/cdn/daily/${day}/manifest.json`)).json();
-  const seed: number = manifest.puzzle.seed;
+  const { frame, day, slot } = await openGame(page, "Price Check");
+  // The basket comes from the day's payload.
+  const { items } = slot.puzzle as { items: { cents: number }[] };
   await frame.getByRole("button", { name: "Start" }).tap();
   // Four exact prices and one at double the price (0%) still clear the 60% bar.
-  const guesses = basket(seed).map((item, i) => ((i === 4 ? item.cents * 2 : item.cents) / 100).toFixed(2));
+  const guesses = items.map((item, i) => ((i === 4 ? item.cents * 2 : item.cents) / 100).toFixed(2));
   for (const [i, guess] of guesses.entries()) {
     await frame.getByRole("textbox").fill(guess);
     await frame.getByText("Check price").tap();
@@ -99,7 +98,7 @@ test("Price Check opens on its intro, restores a partial receipt and wins withou
   }
   await expect(frame.getByText("Beat Mewtex's 60% bar.")).toBeAttached();
   await verifyResult(page, "80.0% accuracy");
-  await page.getByRole("link", { name: "View board" }).tap();
+  await viewBoard(page);
   await expect(page.frameLocator("iframe").locator(".receipt")).toHaveCount(6);
 });
 
@@ -118,7 +117,8 @@ test("One Under banks around the bumpers, saves a hole in one and keeps its scor
   await expect(card).toBeVisible();
   await expect(game.getByRole("dialog", { name: "How to play One Under" })).toHaveCount(0);
   await verifyResult(page, "1 stroke · hole in one");
-  await expect(page.locator("section.today")).toContainText("🐾⛳");
+  await viewBoard(page);
+  await expect(page.getByRole("dialog").locator(".share-preview")).toHaveText("🐾⛳");
 });
 
 test("Odd One Out locks in one pounce per round across reloads and reviews every round", async ({ page }) => {
@@ -134,9 +134,9 @@ test("Odd One Out locks in one pounce per round across reloads and reviews every
     if (i < 5) await game.getByText("Next round").tap();
   }
   await verifyResult(page, "5/6 misfits caught");
+  await viewBoard(page);
   // Spoiler-free share card: one mark per round.
-  await expect(page.getByLabel("Your result")).toHaveText("🐾⬛🐾🐾🐾🐾");
-  await page.getByRole("link", { name: "View board" }).tap();
+  await expect(page.getByRole("dialog").locator(".share-preview")).toHaveText("🐾⬛🐾🐾🐾🐾");
   await page.getByRole("dialog").getByLabel("Close").tap();
   const rounds = game.getByRole("list", { name: "Every round" }).locator(".review-round");
   await expect(rounds).toHaveCount(6);
@@ -156,7 +156,7 @@ test("Ricochet gives one launch, counts unique paw prints and reviews the board"
   await verifyResult(page, "2 of 12 paw prints");
 });
 
-test("Six Degrees opens on its intro, restores the first link and reviews the shortest trail", async ({ page, request }) => {
+test("Six Degrees opens on its intro, restores the first link and reviews the shortest trail", async ({ page }) => {
   const { frame: game, day } = await openGame(page, "Six Degrees");
   await expect(game.getByRole("dialog", { name: "How to play Six Degrees" })).toBeVisible();
   await game.getByRole("button", { name: "Start" }).tap();

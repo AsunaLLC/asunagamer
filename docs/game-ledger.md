@@ -20,8 +20,8 @@ The data lives in [`game-ledger.json`](game-ledger.json). The
    `rejected` entry when the user passes on a pitch, with their words verbatim
    (even if no reason was given).
 5. After editing the JSON, run `pnpm ledger` to regenerate this page.
-   `pnpm check` fails when a `games/*` folder or a `content/daily/<game-id>.json`
-   queue file has no entry, when a cut or rejected game comes back by id or by
+   `pnpm check` fails when a `games/*` folder or a game scheduled in a
+   `content/daily/` day file has no entry, when a cut or rejected game comes back by id or by
    title, or when this page is stale.
 
 ## Fields
@@ -67,7 +67,7 @@ theirs, never invented.
 | --- | --- |
 | Keep | `status: "live"`, `verdictDate`, `feedback` = the summary (number of ratings, averages, the most telling quotes) and `lessons` = what made it fun. |
 | Fix | `status: "fix"`, `verdictDate`, `feedback` and `lessons` saying what must change. Once the fix ships (with a version bump) set it back to `testing` and keep the feedback. |
-| Cut | `status: "cut"`, `verdictDate`, the user's reason verbatim in `feedback` and generalized `lessons`. In the same change, delete `games/<id>/` and its `content/daily/<id>.json` queue file. The entry stays forever. |
+| Cut | `status: "cut"`, `verdictDate`, the user's reason verbatim in `feedback` and generalized `lessons`. In the same change, delete `games/<id>/` and take it out of every unpublished day in `content/daily/` (Mewtex writes a replacement puzzle). The entry stays forever. |
 
 Never delete an entry: update it in place and add to `feedback` and `lessons`
 rather than overwriting them. When a lesson applies to every game, promote it to

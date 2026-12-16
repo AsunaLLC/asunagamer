@@ -49,7 +49,7 @@ function slideUp(stage: HTMLElement, before: number[], from: number, after: numb
 
 export const INTRO: IntroOptions = {
   title: "Time Warp",
-  tagline: "Eight pop culture milestones, one shot at the right order.",
+  tagline: "Eight milestones, one shot at the right order.",
   rules: [
     "Sort eight milestones from earliest at the top to latest at the bottom.",
     "Drag a card to move it, or use its arrow buttons.",

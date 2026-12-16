@@ -15,11 +15,13 @@ The canonical instructions for AI assistants in this repository are in
 - One global puzzle day: Seattle midnight (`America/Los_Angeles`). Use
   `puzzleNumberAt()` / `currentPuzzleNumber()`, never the player's local date.
 - Never change `EPOCH_DATE` or `PUZZLE_TIME_ZONE`.
-- Every day is a brand-new game, assigned automatically: add one
-  `content/daily/<game-id>.json` (`game`, `queued` UTC timestamp, `puzzle`) and
-  `assemble` gives it the next day. Never hand-number days or change `queued`.
-  Days past the queue show "not ready yet". Bump a game's version when changing
-  a live game.
+- Every day is three puzzles, played in order: add one
+  `content/daily/<queued>.json` (`queued` UTC timestamp, `note`, three
+  `puzzles`) and `assemble` gives it the next day. A game may return, but never
+  with an answer or content it used before (`games/<id>/src/content.ts`,
+  checked by `pnpm assemble` and `pnpm mewtex check`). Never hand-number days,
+  change `queued` or edit a published day. Days past the queue show "not ready
+  yet". Bump a game's version when changing a live game.
 - Check `docs/game-ledger.md` before pitching or building a game: never remake
   a cut or rejected game, apply its lessons, and add a ledger entry for every
   new game (`pnpm ledger`).

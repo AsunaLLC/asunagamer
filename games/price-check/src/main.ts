@@ -2,17 +2,18 @@ import "@purrhaps/play/style.css";
 import "./style.css";
 import { element, start } from "@purrhaps/play";
 import { INTRO } from "./demo";
-import { basket, PASS_ACCURACY, parsePrice, rounds, summarize } from "./logic";
+import { parsePuzzle } from "./content";
+import { PASS_ACCURACY, parsePrice, rounds, summarize } from "./logic";
 import { finalCard, itemCard, priceField, receipt } from "./view";
 
-start(rounds, (seed, saved, client, { introButton }) => {
+start(rounds, parsePuzzle, (puzzle, saved, client, { introButton, seed }) => {
   const guesses: number[] = [];
   if (saved !== null) {
     if (!Array.isArray(saved) || saved.length > rounds ||
       !saved.every((g) => Number.isInteger(g) && g > 0 && g < 1000000)) throw new Error("Invalid price history.");
     guesses.push(...saved);
   }
-  const items = basket(seed);
+  const items = puzzle.items;
   const prices = items.map((i) => i.cents);
   const main = document.querySelector("main")!;
   const bill = element("section", "", "bill");
@@ -28,9 +29,9 @@ start(rounds, (seed, saved, client, { introButton }) => {
   const field = priceField(input);
   const top = element("div", "", "top");
   if (introButton) top.append(introButton);
-  top.append(element("p", "US city average · Dec 2024"));
+  top.append(element("p", puzzle.market));
   main.append(top, prompt, bill,
-    element("p", "Source: US Bureau of Labor Statistics. Prices rounded to the nearest cent.", "source"));
+    element("p", `Source: ${puzzle.source}`, "source"));
   bill.setAttribute("aria-live", "polite");
 
   function finish() {

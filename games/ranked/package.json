@@ -1,13 +1,13 @@
 {
   "name": "@purrhaps/game-ranked",
-  "version": "0.2.1",
+  "version": "0.3.0",
   "private": true,
   "type": "module",
   "purrhaps": {
     "id": "ranked",
     "title": "Ranked",
-    "tagline": "Which planet would take the biggest paw to knock off a shelf?",
-    "rules": "Rank the eight planets from largest to smallest by equatorial diameter, excluding rings. Drag the handles or tap two rows to swap, then lock in once. Each pair of planets in the right order scores a point, out of 28: 20 beats Mewtex and 28 is purrfect. Diameters from NASA, rounded to kilometers.",
+    "tagline": "Mewtex lines up eight things. Put them in order before it knocks them off the shelf.",
+    "rules": "Rank eight things by the measure shown above the shelf. Drag the handles or use the arrow buttons, then lock in once. Each pair in the right order scores a point, out of 28: 20 beats Mewtex and 28 is purrfect. The real values and their source appear afterwards.",
     "maxTries": 1
   },
   "scripts": {
@@ -16,6 +16,7 @@
     "test": "vitest run"
   },
   "dependencies": {
+    "@purrhaps/core": "workspace:*",
     "@purrhaps/game-kit": "workspace:*",
     "@purrhaps/play": "workspace:*",
     "@purrhaps/theme": "workspace:*"

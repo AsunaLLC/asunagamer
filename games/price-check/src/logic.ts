@@ -1,39 +1,12 @@
-import { seededShuffle } from "@purrhaps/play/shuffle";
 import { PAW, SHARE_EMOJI } from "@purrhaps/theme";
 
-export interface Item {
-  series: string;
-  name: string;
-  unit: string;
-  cents: number;
-}
-
-// BLS Average Price Data, U.S. city average, December 2024. Prices rounded
-// to cents. Series: https://fred.stlouisfed.org/series/APU0000{series}
-const items: Item[] = [
-  { series: "708111", name: "Large eggs", unit: "1 dozen · Grade A", cents: 415 },
-  { series: "709112", name: "Whole milk", unit: "1 US gallon · Fresh, fortified", cents: 410 },
-  { series: "702111", name: "White bread", unit: "1 lb · Pan bread", cents: 191 },
-  { series: "717311", name: "Ground coffee", unit: "1 lb · 100% roasted coffee", cents: 678 },
-  { series: "711211", name: "Bananas", unit: "1 lb · Fresh", cents: 62 },
-  { series: "703112", name: "Ground beef", unit: "1 lb · 100% beef", cents: 561 },
-  { series: "704111", name: "Bacon", unit: "1 lb · Sliced", cents: 692 },
-  { series: "706111", name: "Whole chicken", unit: "1 lb · Fresh", cents: 206 },
-  { series: "712112", name: "White potatoes", unit: "1 lb · Fresh", cents: 95 },
-  { series: "701111", name: "White flour", unit: "1 lb · All-purpose", cents: 55 },
-  { series: "701312", name: "White rice", unit: "1 lb · Uncooked, long grain", cents: 103 },
-  { series: "718311", name: "Potato chips", unit: "16 oz", cents: 632 },
-];
+export type { Item } from "./content";
 
 export const rounds = 5;
 /** Average accuracy needed to beat Mewtex. */
 export const PASS_ACCURACY = 60;
 /** An item this accurate or better counts as spot on. */
 export const SPOT_ACCURACY = 90;
-
-export function basket(seed: number) {
-  return seededShuffle(items, seed).slice(0, rounds);
-}
 
 export function parsePrice(text: string) {
   const value = text.trim().replace(",", ".");

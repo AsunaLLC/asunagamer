@@ -1,75 +1,64 @@
 "use client";
 
-import { type CatalogEntry, formatResultScore, type PuzzleResult, type PuzzleStatus } from "@purrhaps/core";
+import { type CatalogDay, PUZZLES_PER_DAY } from "@purrhaps/core";
 import { CHARACTER, type Mood } from "@purrhaps/theme";
 import Link from "next/link";
 import { useCallback, useEffect, useState } from "react";
 import { fetchCatalog } from "@/lib/cdn";
-import { BASE_PATH, SITE_NAME } from "@/lib/config";
+import { SITE_NAME } from "@/lib/config";
 import { currentPuzzleNumber } from "@/lib/day";
 import { formatPuzzleDate } from "@/lib/format";
-import { getResultStore } from "@/lib/storage";
+import { dayComplete, nextSlot, playHref, readDayProgress, type SlotProgress } from "@/lib/progress";
 import { PawIcon } from "./Mascot";
 import { MewtexSays } from "./MewtexSays";
 import { SimulationBanner } from "./SimulationBanner";
 
 type Filter = "all" | "to-play" | "finished";
 
-interface EntryProgress {
-  status: PuzzleStatus;
-  result: PuzzleResult | null;
-}
+type DayStatus = "unplayed" | "in-progress" | "complete";
 
 type BrowserLoad =
   | { status: "loading" }
   | { status: "error"; message: string }
-  | { status: "ready"; entries: CatalogEntry[]; progress: Record<number, EntryProgress> };
+  | { status: "ready"; days: CatalogDay[]; progress: Record<number, SlotProgress[]> };
 
-function readProgress(entries: CatalogEntry[]): Record<number, EntryProgress> {
-  const store = getResultStore();
-  const progress: Record<number, EntryProgress> = {};
-  for (const entry of entries) {
-    store.forgetStale(entry.puzzleNumber, entry.game.id);
-    progress[entry.puzzleNumber] = {
-      status: store.status(entry.puzzleNumber),
-      result: store.get(entry.puzzleNumber),
-    };
-  }
+function readProgress(days: CatalogDay[]): Record<number, SlotProgress[]> {
+  const progress: Record<number, SlotProgress[]> = {};
+  for (const day of days) progress[day.puzzleNumber] = readDayProgress(day.puzzleNumber, day.puzzles);
   return progress;
 }
 
-function badgeFor(progress: EntryProgress | undefined): { label: string; tone: PuzzleStatus } {
-  if (!progress) return { label: "Not played", tone: "unplayed" };
-  if (progress.status === "won" && progress.result) {
-    return { label: `Won · ${formatResultScore(progress.result)}`, tone: "won" };
+function dayStatus(progress: SlotProgress[] | undefined): DayStatus {
+  if (!progress) return "unplayed";
+  if (dayComplete(progress)) return "complete";
+  return progress.some((p) => p.status !== "unplayed") ? "in-progress" : "unplayed";
+}
+
+function badgeFor(progress: SlotProgress[] | undefined): { label: string; tone: string } {
+  const status = dayStatus(progress);
+  const finished = progress?.filter((p) => p.result).length ?? 0;
+  if (status === "complete") {
+    const won = progress!.filter((p) => p.result?.outcome === "won").length;
+    return { label: `Done · ${won}/${PUZZLES_PER_DAY} beaten`, tone: won > 0 ? "won" : "lost" };
   }
-  if (progress.status === "lost" && progress.result) {
-    return { label: `Knocked off · ${formatResultScore(progress.result)}`, tone: "lost" };
-  }
-  if (progress.status === "in-progress") {
-    return { label: "In progress", tone: "in-progress" };
-  }
+  if (status === "in-progress") return { label: `${finished}/${PUZZLES_PER_DAY} done`, tone: "in-progress" };
   return { label: "Not played", tone: "unplayed" };
 }
 
-function browserReaction(total: number, won: number, inProgress: number): { mood: Mood; line: string } {
+function browserReaction(total: number, complete: number, inProgress: number): { mood: Mood; line: string } {
   if (total === 0) {
     return { mood: "napping", line: "Nothing in the arcade yet. Still compiling…" };
   }
-  if (won === total) {
-    return { mood: "won", line: `You beat all ${total}. Clearly a fluke.` };
+  if (complete === total) {
+    return { mood: "won", line: `You finished all ${total} days. Clearly a fluke.` };
   }
-  if (won > 0) {
-    return { mood: "smug", line: `${won} of ${total} beaten. The rest are waiting.` };
+  if (complete > 0) {
+    return { mood: "smug", line: `${complete} of ${total} days done. The rest are waiting.` };
   }
   if (inProgress > 0) {
     return { mood: "smug", line: "Unfinished business? Your lives are right where you left them." };
   }
-  return { mood: "smug", line: `${total} games, zero mercy. Pick one and try to beat me.` };
-}
-
-function triesLabel(maxTries: number): string {
-  return maxTries === 1 ? "1 try" : `${maxTries} tries`;
+  return { mood: "smug", line: `${total * PUZZLES_PER_DAY} puzzles, zero mercy. Pick a day and try to beat me.` };
 }
 
 export function GameBrowser() {
@@ -92,11 +81,7 @@ export function GameBrowser() {
     fetchCatalog()
       .then((catalog) => {
         if (cancelled) return;
-        setLoad({
-          status: "ready",
-          entries: catalog.entries,
-          progress: readProgress(catalog.entries),
-        });
+        setLoad({ status: "ready", days: catalog.days, progress: readProgress(catalog.days) });
       })
       .catch((err: Error) => {
         if (cancelled) return;
@@ -113,7 +98,7 @@ export function GameBrowser() {
     const refresh = () => {
       setTodayNumber(currentPuzzleNumber());
       setLoad((current) =>
-        current.status === "ready" ? { ...current, progress: readProgress(current.entries) } : current,
+        current.status === "ready" ? { ...current, progress: readProgress(current.days) } : current,
       );
     };
     window.addEventListener("pageshow", refresh);
@@ -124,35 +109,28 @@ export function GameBrowser() {
     };
   }, []);
 
-  const entries = load.status === "ready" ? load.entries : [];
+  const days = load.status === "ready" ? load.days : [];
   const progress = load.status === "ready" ? load.progress : {};
 
-  let wonCount = 0;
-  let finishedCount = 0;
+  let completeCount = 0;
   let inProgressCount = 0;
-  for (const entry of entries) {
-    const status = progress[entry.puzzleNumber]?.status ?? "unplayed";
-    if (status === "won") {
-      wonCount++;
-      finishedCount++;
-    } else if (status === "lost") {
-      finishedCount++;
-    } else if (status === "in-progress") {
-      inProgressCount++;
-    }
+  for (const day of days) {
+    const status = dayStatus(progress[day.puzzleNumber]);
+    if (status === "complete") completeCount++;
+    else if (status === "in-progress") inProgressCount++;
   }
-  const toPlayCount = entries.length - finishedCount;
+  const toPlayCount = days.length - completeCount;
 
-  const visibleEntries = entries.filter((entry) => {
-    const status = progress[entry.puzzleNumber]?.status ?? "unplayed";
-    if (filter === "to-play") return status === "unplayed" || status === "in-progress";
-    if (filter === "finished") return status === "won" || status === "lost";
+  const visibleDays = days.filter((day) => {
+    const status = dayStatus(progress[day.puzzleNumber]);
+    if (filter === "to-play") return status !== "complete";
+    if (filter === "finished") return status === "complete";
     return true;
   });
 
   const reaction =
     load.status === "ready"
-      ? browserReaction(entries.length, wonCount, inProgressCount)
+      ? browserReaction(days.length, completeCount, inProgressCount)
       : load.status === "error"
         ? { mood: "error" as const, line: "Catalog crashed. Blame the cables." }
         : null;
@@ -173,11 +151,11 @@ export function GameBrowser() {
         <section className="browser-hero" aria-labelledby="browser-title">
           <div className="browser-heading-row">
             <h1 id="browser-title" className="browser-title">
-              All games
+              All days
             </h1>
             {load.status === "ready" && (
-              <span className="browser-tally" aria-label={`${wonCount} of ${entries.length} games won`}>
-                <PawIcon /> {wonCount}/{entries.length} solved
+              <span className="browser-tally" aria-label={`${completeCount} of ${days.length} days complete`}>
+                <PawIcon /> {completeCount}/{days.length} complete
               </span>
             )}
           </div>
@@ -185,7 +163,7 @@ export function GameBrowser() {
         </section>
 
         {load.status === "loading" && (
-          <div className="browser-skeletons" aria-busy="true" aria-label="Loading games">
+          <div className="browser-skeletons" aria-busy="true" aria-label="Loading days">
             <div className="game-row-skeleton" />
             <div className="game-row-skeleton" />
             <div className="game-row-skeleton" />
@@ -194,7 +172,7 @@ export function GameBrowser() {
 
         {load.status === "error" && (
           <section className="browser-empty" role="alert">
-            <p className="browser-empty-title">Could not load the game list</p>
+            <p className="browser-empty-title">Could not load the list of days</p>
             <p className="muted">{load.message}</p>
             <button type="button" className="primary-button" onClick={retry}>
               Try again
@@ -202,9 +180,9 @@ export function GameBrowser() {
           </section>
         )}
 
-        {load.status === "ready" && entries.length === 0 && (
+        {load.status === "ready" && days.length === 0 && (
           <section className="browser-empty">
-            <p className="browser-empty-title">No games published yet</p>
+            <p className="browser-empty-title">No days published yet</p>
             <p className="muted">{CHARACTER.name} is still writing the first puzzle.</p>
             <Link href="/" className="ghost-button">
               Back to today
@@ -212,16 +190,16 @@ export function GameBrowser() {
           </section>
         )}
 
-        {load.status === "ready" && entries.length > 0 && (
+        {load.status === "ready" && days.length > 0 && (
           <>
-            <div className="filter-bar" role="group" aria-label="Filter games">
+            <div className="filter-bar" role="group" aria-label="Filter days">
               <button
                 type="button"
                 className="filter-pill"
                 aria-pressed={filter === "all"}
                 onClick={() => setFilter("all")}
               >
-                All ({entries.length})
+                All ({days.length})
               </button>
               <button
                 type="button"
@@ -237,52 +215,51 @@ export function GameBrowser() {
                 aria-pressed={filter === "finished"}
                 onClick={() => setFilter("finished")}
               >
-                Finished ({finishedCount})
+                Finished ({completeCount})
               </button>
             </div>
 
-            {visibleEntries.length === 0 ? (
+            {visibleDays.length === 0 ? (
               <section className="browser-empty">
                 <p className="browser-empty-title">
-                  {filter === "finished" ? "No finished games yet" : "You finished every game!"}
+                  {filter === "finished" ? "No finished days yet" : "You finished every day!"}
                 </p>
                 <p className="muted">
                   {filter === "finished"
-                    ? "Pick any game from the list and take a shot."
+                    ? "Pick any day from the list and take a shot."
                     : `${CHARACTER.name} is already plotting tomorrow's revenge.`}
                 </p>
                 <button type="button" className="ghost-button" onClick={() => setFilter("all")}>
-                  Show all games
+                  Show all days
                 </button>
               </section>
             ) : (
-              <ol className="game-list" aria-label="Published games">
-                {visibleEntries.map((entry) => {
-                  const itemProgress = progress[entry.puzzleNumber];
-                  const badge = badgeFor(itemProgress);
-                  const isToday = todayNumber !== null && entry.puzzleNumber === todayNumber;
+              <ol className="game-list" aria-label="Published days">
+                {visibleDays.map((day) => {
+                  const dayProgress = progress[day.puzzleNumber];
+                  const badge = badgeFor(dayProgress);
+                  const isToday = todayNumber !== null && day.puzzleNumber === todayNumber;
+                  const slot = (dayProgress && nextSlot(dayProgress)) ?? 1;
 
                   return (
-                    <li key={entry.puzzleNumber}>
+                    <li key={day.puzzleNumber}>
                       {/* Plain <a> ensures a clean reload when jumping between /play/?n= puzzles. */}
                       <a
-                        href={`${BASE_PATH}/play/?n=${entry.puzzleNumber}`}
+                        href={playHref(slot, day.puzzleNumber)}
                         className={`game-row game-row-${badge.tone}${isToday ? " is-today" : ""}`}
-                        data-puzzle-number={entry.puzzleNumber}
-                        data-game-id={entry.game.id}
-                        data-status={badge.tone}
+                        data-puzzle-number={day.puzzleNumber}
+                        data-game-ids={day.puzzles.map((p) => p.game.id).join(" ")}
+                        data-status={dayStatus(dayProgress)}
                       >
-                        <span className="game-stamp">#{entry.puzzleNumber}</span>
+                        <span className="game-stamp">#{day.puzzleNumber}</span>
                         <span className="game-info">
                           <span className="game-row-head">
-                            <span className="game-title">{entry.title}</span>
+                            <span className="game-title">{day.puzzles.map((p) => p.title).join(" · ")}</span>
                             <span className={`status-pill status-pill-${badge.tone}`}>{badge.label}</span>
                           </span>
-                          {entry.tagline && <span className="game-tagline">{entry.tagline}</span>}
+                          {day.note && <span className="game-tagline">{day.note}</span>}
                           <span className="game-meta">
-                            <span>
-                              {formatPuzzleDate(entry.puzzleNumber)} · {triesLabel(entry.maxTries)}
-                            </span>
+                            <span>{formatPuzzleDate(day.puzzleNumber)}</span>
                             {isToday && <span className="today-tag">Today</span>}
                           </span>
                         </span>

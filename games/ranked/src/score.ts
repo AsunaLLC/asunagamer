@@ -40,7 +40,7 @@ export interface Outcome {
   outcome: "won" | "lost";
   pairs: number;
   total: number;
-  /** Planets in exactly the right spot. */
+  /** Entries in exactly the right spot. */
   exact: number;
   /** 0..100, the share of pairs in order. */
   score: number;
@@ -72,6 +72,6 @@ export function outcomeOf(order: readonly number[], pass: number): Outcome {
     scoreLabel,
     // Squares per spot, never names, so the share text gives nothing away.
     // The host header already carries scoreLabel, so the card adds the spot count.
-    shareBody: `${spots.map((m) => SHARE_EMOJI[m]).join("")}\n${face} ${exact}/${order.length} planets in the right spot`,
+    shareBody: `${spots.map((m) => SHARE_EMOJI[m]).join("")}\n${face} ${exact}/${order.length} in the right spot`,
   };
 }

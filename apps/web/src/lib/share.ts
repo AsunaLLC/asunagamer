@@ -1,14 +1,14 @@
-import { buildShareText, type PuzzleResult } from "@purrhaps/core";
+import { buildDayShareText, type DayShareEntry } from "@purrhaps/core";
 import { BASE_PATH, SITE_NAME } from "./config";
 
 export type ShareOutcome = "shared" | "copied" | "failed";
 
-/** Share a result: native share sheet on touch devices, clipboard elsewhere. */
-export async function shareResult(title: string, result: PuzzleResult): Promise<ShareOutcome> {
-  const text = buildShareText({
+/** Share a finished day as one card: native share sheet on touch devices, clipboard elsewhere. */
+export async function shareDay(puzzleNumber: number, entries: readonly DayShareEntry[]): Promise<ShareOutcome> {
+  const text = buildDayShareText({
     siteName: SITE_NAME,
-    title,
-    result,
+    puzzleNumber,
+    entries,
     url: `${window.location.origin}${BASE_PATH}/`,
   });
   try {
