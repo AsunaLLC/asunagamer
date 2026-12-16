@@ -2,13 +2,15 @@ name: Label game feedback
 
 # Playtest feedback issues (.github/ISSUE_TEMPLATE/game-feedback.yml) get the
 # `feedback` label from the form. This adds a per-game `game:<id>` label read
-# from the form's "Game id" field. The issue body is untrusted: it is passed
-# through the environment and the id must be a plain slug.
+# from the form's "Game id" field. Anyone can open these issues, so the body is
+# untrusted: it is passed through the environment, the id must be a plain slug,
+# and labels are only made for games queued in content/daily/<id>.json.
 on:
   issues:
     types: [opened, edited, labeled]
 
 permissions:
+  contents: read
   issues: write
 
 jobs:
@@ -24,6 +26,7 @@ jobs:
           GH_REPO: ${{ github.repository }}
           NUMBER: ${{ github.event.issue.number }}
           BODY: ${{ github.event.issue.body }}
+          LABELS: ${{ toJSON(github.event.issue.labels.*.name) }}
         run: |
           game=$(printf '%s\n' "$BODY" | tr -d '\r' \
             | awk '/^### Game id[[:space:]]*$/ { found = 1; next } found && NF { print; exit }' \
@@ -32,6 +35,14 @@ jobs:
             echo "No valid game id in issue #$NUMBER; leaving labels alone."
             exit 0
           fi
+          if ! gh api "repos/$GH_REPO/contents/content/daily/$game.json" --silent 2>/dev/null; then
+            echo "\"$game\" is not a queued game; leaving labels alone."
+            exit 0
+          fi
           label="game:$game"
           gh label create "$label" --color fff3dc --description "Playtest feedback for $game" 2>/dev/null || true
-          gh issue edit "$NUMBER" --add-label "$label"
+          args=(--add-label "$label")
+          while IFS= read -r old; do
+            [[ -n "$old" && "$old" != "$label" ]] && args+=(--remove-label "$old")
+          done < <(printf '%s' "$LABELS" | jq -r '.[] | select(startswith("game:"))')
+          gh issue edit "$NUMBER" "${args[@]}"

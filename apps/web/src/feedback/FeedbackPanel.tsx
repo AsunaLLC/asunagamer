@@ -7,6 +7,7 @@ import {
   FEEDBACK_NOTE_MAX,
   type FeedbackAnswers,
   feedbackIssueUrl,
+  fitFeedbackNote,
   formatResultScore,
   FUN_LABELS,
   FUN_RATINGS,
@@ -149,7 +150,7 @@ export function FeedbackPanel({ manifest, result }: Props) {
           maxLength={FEEDBACK_NOTE_MAX}
           value={feedback?.note ?? ""}
           placeholder="What worked? What would make it more fun?"
-          onChange={(e) => update({ note: e.target.value })}
+          onChange={(e) => update({ note: fitFeedbackNote(e.target.value) })}
         />
       </label>
 

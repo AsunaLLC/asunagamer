@@ -27,7 +27,10 @@ tester's latest issue per game.
   site commit (`GITHUB_SHA` at build time, via `NEXT_PUBLIC_SITE_COMMIT`).
 - Title convention: `[feedback] <game-id> #<puzzle>: <Verdict>, fun <n>/5`.
 - Labels: the form applies `feedback`; `.github/workflows/feedback-labels.yml` adds
-  `game:<id>` from the "Game id" field.
+  `game:<id>` from the "Game id" field when that id has a `content/daily/<id>.json`
+  queue file (so nobody can mint arbitrary labels), replacing any older `game:` label.
+- Long notes are trimmed to fit GitHub's URL limit (about 1000 ASCII characters,
+  fewer for other scripts).
 
 Nothing from the puzzle payload or the player's board is sent.
 

@@ -5,9 +5,11 @@ import {
   FEEDBACK_FIELDS,
   FEEDBACK_LABEL,
   FEEDBACK_NOTE_MAX,
+  FEEDBACK_NOTE_URL_BUDGET,
   type FeedbackContext,
   feedbackIssueUrl,
   FeedbackStore,
+  fitFeedbackNote,
   isFeedbackComplete,
   type SavedFeedback,
 } from "./feedback";
@@ -74,6 +76,19 @@ describe("feedbackIssueUrl", () => {
     expect(url.searchParams.get("note")).toHaveLength(FEEDBACK_NOTE_MAX);
     expect(() => feedbackIssueUrl("not a repo", answers, context)).toThrow();
     expect(() => feedbackIssueUrl("o/r/../x", answers, context)).toThrow();
+  });
+});
+
+describe("fitFeedbackNote", () => {
+  it("keeps long non-ASCII notes inside GitHub's URL limit without splitting characters", () => {
+    const cjk = "猫".repeat(FEEDBACK_NOTE_MAX);
+    const url = feedbackIssueUrl("AsunaLLC/asunagamer", { ...answers, note: cjk }, context);
+    expect(url.length).toBeLessThan(6000);
+    expect(new URL(url).searchParams.get("note")).toBe("猫".repeat(FEEDBACK_NOTE_URL_BUDGET / 9));
+
+    const paws = fitFeedbackNote("\u{1F43E}".repeat(FEEDBACK_NOTE_MAX));
+    expect(paws).toBe("\u{1F43E}".repeat(FEEDBACK_NOTE_URL_BUDGET / 12));
+    expect(fitFeedbackNote("short note")).toBe("short note");
   });
 });
 

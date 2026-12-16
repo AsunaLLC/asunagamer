@@ -32,8 +32,13 @@ export type Verdict = "keep" | "fix" | "cut";
 export const VERDICTS: readonly Verdict[] = ["keep", "fix", "cut"];
 export const VERDICT_LABELS: Record<Verdict, string> = { keep: "Keep", fix: "Fix", cut: "Cut" };
 
-/** Longest note the panel accepts, so the prefilled issue URL stays well under GitHub's limit. */
+/** Longest note the panel accepts, in characters. */
 export const FEEDBACK_NOTE_MAX = 1000;
+/**
+ * Most URL-encoded characters a note may take. GitHub rejects issue URLs past
+ * roughly 7k characters, and a non-ASCII character can encode to 9.
+ */
+export const FEEDBACK_NOTE_URL_BUDGET = 3000;
 
 /** File name of the issue form under .github/ISSUE_TEMPLATE/. */
 export const FEEDBACK_TEMPLATE = "game-feedback.yml";
@@ -108,6 +113,24 @@ export function isFeedbackComplete(answers: FeedbackAnswers): answers is Complet
   );
 }
 
+/** Cut a note to FEEDBACK_NOTE_MAX characters and the URL budget, never splitting a character. */
+export function fitFeedbackNote(note: string): string {
+  const chars = Array.from(note).slice(0, FEEDBACK_NOTE_MAX);
+  let used = 0;
+  let end = 0;
+  for (; end < chars.length; end++) {
+    let cost = 9; // a lone surrogate becomes U+FFFD
+    try {
+      cost = encodeURIComponent(chars[end] ?? "").length;
+    } catch {
+      // keep the U+FFFD cost
+    }
+    if (used + cost > FEEDBACK_NOTE_URL_BUDGET) break;
+    used += cost;
+  }
+  return chars.slice(0, end).join("");
+}
+
 const yesNo = (v: boolean) => (v ? "Yes" : "No");
 const REPO = /^[A-Za-z0-9_.-]+\/[A-Za-z0-9_.-]+$/;
 
@@ -133,7 +156,7 @@ export function feedbackIssueUrl(repo: string, answers: CompleteFeedbackAnswers,
   set("again", yesNo(answers.again));
   set("difficulty", DIFFICULTY_LABELS[answers.difficulty]);
   set("rulesClear", yesNo(answers.rulesClear));
-  set("note", (answers.note ?? "").trim().slice(0, FEEDBACK_NOTE_MAX));
+  set("note", fitFeedbackNote((answers.note ?? "").trim()));
   set("gameId", context.gameId);
   set("gameTitle", context.gameTitle);
   set("gameVersion", context.gameVersion);
@@ -171,7 +194,7 @@ export function parseSavedFeedback(json: unknown): SavedFeedback | null {
     ...(isDifficulty(difficulty) ? { difficulty } : {}),
     ...(typeof rulesClear === "boolean" ? { rulesClear } : {}),
     ...(isVerdict(verdict) ? { verdict } : {}),
-    ...(typeof note === "string" ? { note: note.slice(0, FEEDBACK_NOTE_MAX) } : {}),
+    ...(typeof note === "string" ? { note: fitFeedbackNote(note) } : {}),
   };
 }
 
