@@ -5,6 +5,7 @@
  */
 import {
   type CompleteResult,
+  EMOJI_PATTERN,
   type InitMessage,
   MAX_SCORE_LABEL_LENGTH,
   MAX_SHARE_BODY_LENGTH,
@@ -39,7 +40,8 @@ export function parseCompleteResult(msg: Record<string, unknown>, maxTries: numb
     if (
       typeof scoreLabel !== "string" ||
       scoreLabel.length > MAX_SCORE_LABEL_LENGTH ||
-      /[\r\n]/.test(scoreLabel)
+      /[\r\n]/.test(scoreLabel) ||
+      EMOJI_PATTERN.test(scoreLabel)
     ) {
       return null;
     }

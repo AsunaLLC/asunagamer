@@ -10,7 +10,7 @@ export interface StartOptions {
 }
 
 export interface PlayContext {
-  /** Reopen control ("▶ How to play") when `options.intro` was supplied, else null. */
+  /** Reopen control ("How to play") when `options.intro` was supplied, else null. */
   introButton: HTMLButtonElement | null;
 }
 

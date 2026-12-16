@@ -103,6 +103,12 @@ Workspace packages are consumed **as TypeScript source** (`exports` points at
   player to beat it (smug when you struggle, a sore loser when you win). Its
   face is a screen; moods are `smug`, `won`, `lost`, `napping`, `error`.
   Games must follow the "Purrhaps style" rules in `docs/creating-a-game.md`.
+- **No emoji outside share text (strict rule).** Emoji are banned everywhere
+  except copied/shared result text (`shareBody` and host share text). Never put
+  emoji in host pages, `scoreLabel` (rejected by `@purrhaps/sdk`), rules,
+  taglines, intros, demos, results reviews, buttons, CSS, HTML, or `content/`.
+  Use inline SVG/CSS (such as `PAW_SVG` from `@purrhaps/theme`) instead.
+  Enforced automatically by `pnpm lint:emoji` (part of `pnpm check`).
 - **Purrhaps Game Standard.** Every game must include an animated how-to-play
   intro (shown before a fresh puzzle, reopenable), a results review view after
   finishing and on reopen (where relevant), mechanic-standard interactions

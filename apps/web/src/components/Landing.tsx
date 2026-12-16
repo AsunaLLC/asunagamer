@@ -7,7 +7,7 @@ import {
   type PuzzleResult,
   type PuzzleStatus,
 } from "@purrhaps/core";
-import { CHARACTER, type Mood, PAW, pickLine } from "@purrhaps/theme";
+import { CHARACTER, type Mood, pickLine } from "@purrhaps/theme";
 import Link from "next/link";
 import { useEffect, useState } from "react";
 import { fetchCatalog, fetchManifest, PuzzleNotFoundError } from "@/lib/cdn";
@@ -17,7 +17,7 @@ import { formatPuzzleDate } from "@/lib/format";
 import { shareResult } from "@/lib/share";
 import { getResultStore } from "@/lib/storage";
 import { Countdown } from "./Countdown";
-import { Mascot } from "./Mascot";
+import { Mascot, PawIcon } from "./Mascot";
 import { MewtexSays } from "./MewtexSays";
 import { SimulationBanner } from "./SimulationBanner";
 
@@ -139,7 +139,11 @@ export function Landing() {
                 Not ready yet
               </h2>
               <p className="today-sub">{CHARACTER.name} is still writing today&apos;s game. Check back soon.</p>
-              {streak > 0 && <p className="today-meta">{PAW} {streak}-day streak</p>}
+              {streak > 0 && (
+                <p className="today-meta">
+                  <PawIcon /> {streak}-day streak
+                </p>
+              )}
             </>
           )}
 
@@ -179,7 +183,11 @@ export function Landing() {
                 </Link>
               </div>
               <p className="today-meta">
-                {streak > 0 && <>{PAW} {streak}-day streak · </>}
+                {streak > 0 && (
+                  <>
+                    <PawIcon /> {streak}-day streak ·{" "}
+                  </>
+                )}
                 <Countdown />
               </p>
             </>
@@ -196,7 +204,11 @@ export function Landing() {
                   {today.progress === "in-progress" ? "Continue" : "Play"}
                 </Link>
               </div>
-              {streak > 0 && <p className="today-meta">{PAW} {streak}-day streak</p>}
+              {streak > 0 && (
+                <p className="today-meta">
+                  <PawIcon /> {streak}-day streak
+                </p>
+              )}
             </>
           )}
         </section>
@@ -205,11 +217,17 @@ export function Landing() {
           <span className="browse-banner-copy">
             <span className="browse-banner-title">Browse all games</span>
             <span className="browse-banner-sub">
-              {catalogSummary
-                ? catalogSummary.solved > 0
-                  ? `${catalogSummary.total} games · ${PAW} ${catalogSummary.solved} solved`
-                  : `${catalogSummary.total} games · Play any day`
-                : `Every game by ${CHARACTER.name}`}
+              {catalogSummary ? (
+                catalogSummary.solved > 0 ? (
+                  <>
+                    {catalogSummary.total} games · <PawIcon /> {catalogSummary.solved} solved
+                  </>
+                ) : (
+                  `${catalogSummary.total} games · Play any day`
+                )
+              ) : (
+                `Every game by ${CHARACTER.name}`
+              )}
             </span>
           </span>
           <span className="browse-banner-cta" aria-hidden="true">

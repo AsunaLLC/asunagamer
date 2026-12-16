@@ -53,6 +53,21 @@ a {
   height: auto;
 }
 
+.paw-icon {
+  display: inline-block;
+  width: 1em;
+  height: 1em;
+  vertical-align: -0.14em;
+  color: var(--pp-purple-dark);
+  line-height: 0;
+}
+
+.paw-icon svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
 .mascot-hero {
   width: clamp(110px, 30vw, 150px);
   margin-bottom: 8px;
@@ -478,6 +493,7 @@ a {
 .browser-tally {
   display: inline-flex;
   align-items: center;
+  gap: 5px;
   padding: 5px 12px;
   background: var(--surface);
   border: 2.5px solid var(--pp-ink);
@@ -634,13 +650,12 @@ a {
   max-width: 100%;
   padding: 2px 10px;
   border: 2px solid var(--pp-ink);
-  border-radius: 999px;
+  border-radius: 12px;
   font-size: 12px;
   font-weight: 800;
   line-height: 1.35;
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
+  white-space: normal;
+  overflow-wrap: anywhere;
 }
 
 .status-pill-unplayed {

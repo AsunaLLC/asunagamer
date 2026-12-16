@@ -1,7 +1,7 @@
 "use client";
 
 import { type CatalogEntry, formatResultScore, type PuzzleResult, type PuzzleStatus } from "@purrhaps/core";
-import { CHARACTER, type Mood, PAW } from "@purrhaps/theme";
+import { CHARACTER, type Mood } from "@purrhaps/theme";
 import Link from "next/link";
 import { useCallback, useEffect, useState } from "react";
 import { fetchCatalog } from "@/lib/cdn";
@@ -9,6 +9,7 @@ import { BASE_PATH, SITE_NAME } from "@/lib/config";
 import { currentPuzzleNumber } from "@/lib/day";
 import { formatPuzzleDate } from "@/lib/format";
 import { getResultStore } from "@/lib/storage";
+import { PawIcon } from "./Mascot";
 import { MewtexSays } from "./MewtexSays";
 import { SimulationBanner } from "./SimulationBanner";
 
@@ -176,7 +177,7 @@ export function GameBrowser() {
             </h1>
             {load.status === "ready" && (
               <span className="browser-tally" aria-label={`${wonCount} of ${entries.length} games won`}>
-                {PAW} {wonCount}/{entries.length} solved
+                <PawIcon /> {wonCount}/{entries.length} solved
               </span>
             )}
           </div>

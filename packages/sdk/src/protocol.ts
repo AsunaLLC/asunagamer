@@ -20,6 +20,8 @@ export type Outcome = "won" | "lost";
 export const MAX_SHARE_BODY_LENGTH = 600;
 /** Upper bound on the single-line score label a game may send, in characters. */
 export const MAX_SCORE_LABEL_LENGTH = 80;
+/** Matches emoji (Extended_Pictographic, keycap sequences, and regional flags). */
+export const EMOJI_PATTERN = /(?:\p{Extended_Pictographic}|[0-9#*]\uFE0F?\u20E3|\p{Regional_Indicator}{2})/u;
 /** Upper bound on serialized game state, in characters. */
 export const MAX_STATE_LENGTH = 64_000;
 

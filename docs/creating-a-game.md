@@ -56,19 +56,34 @@ accessibility rules.
 
 - **Animated how-to-play intro (required):** Every fresh puzzle (`savedState === null`)
   must open on a `showIntro()` screen from `@purrhaps/game-kit` with a live demo
-  and Mewtex's dare, and provide an `introButton()` (`▶ How to play`) so players
-  can reopen it anytime. Resuming or reopening skips the intro.
-  Games using `@purrhaps/play` pass `intro: INTRO` to `start()`, `orderGame()`,
-  or `course()`.
+  and Mewtex's dare, and provide an `introButton()` (`How to play`, with inline
+  SVG play icon) so players can reopen it anytime. Resuming or reopening skips
+  the intro. Games using `@purrhaps/play` pass `intro: INTRO` to `start()`,
+  `orderGame()`, or `course()`.
 - **Results review (required where relevant):** After finishing a puzzle — and
   whenever the player reopens a finished puzzle — show the player's answers
   alongside the true answers/outcomes (e.g. player pick vs. true rank/value,
   item-by-item receipt, round-by-round breakdown, or final board state).
   `orderGame()` renders the true order with each item's value and player pick
-  automatically and accepts an optional `review(container, summary, result)` hook;
-  `course()` accepts an optional `review(container, state, used, result)` hook.
+  automatically, or replaces it with a game-supplied `review(container, summary, result)`
+  hook when provided; `course()` accepts an optional `review(container, state, used, result)` hook.
 
-### 2. Standard interactions per mechanic
+### 2. No emoji outside share text (strict rule)
+
+- **Emoji are banned everywhere except the copied/shared result text** (`shareBody`
+  and the share text the host builds).
+- **Never use emoji** in host pages (landing, play, `/games/` browser, results
+  dialog chrome, stats/tiers), **`scoreLabel`** (validated and rejected by the
+  SDK!), rules, taglines, intros, demos, results reviews, buttons, tabs, status
+  messages, CSS, HTML, or `content/daily/*.json`.
+- **Use inline SVG or CSS** for all on-screen icons and marks — e.g. `PAW_SVG`
+  and `mascotSvg()` from `@purrhaps/theme`, or CSS shapes styled with `--pp-hit`,
+  `--pp-near`, `--pp-miss`.
+- `pnpm check` runs `pnpm lint:emoji` (`scripts/check-no-emoji.ts`) and fails
+  automatically on any emoji or `PAW`/`SHARE_EMOJI` reference outside share-text
+  builders.
+
+### 3. Standard interactions per mechanic
 
 - **Ordering / ranking:** **Drag to reorder with live reflow** is the primary
   input — never tap-to-swap. Sibling rows reflow live under the dragged card.
@@ -82,7 +97,7 @@ accessibility rules.
 - **Submission:** One-tap lock-in/submit; add a confirmation step only where an
   action is irreversible and easy to trigger accidentally.
 
-### 3. Layout, touch targets & motion
+### 4. Layout, touch targets & motion
 
 - **Touch targets:** At least **44×44px** on every interactive control.
 - **Viewport:** Fill the frame (`height: 100%`) cleanly with zero horizontal
@@ -91,7 +106,7 @@ accessibility rules.
   `matchMedia("(prefers-reduced-motion: reduce)")` — disable non-essential
   animations and FLIP/shake transitions.
 
-### 4. Scoring & Result Standard
+### 5. Scoring & Result Standard
 
 Because Purrhaps ships a brand-new mechanic every day, a fixed `tries/maxTries`
 fraction or guess-count bar chart does not fit every game. Each game owns its
@@ -133,7 +148,7 @@ Pick the model that naturally matches your game's rules:
 All new and updated games must send all four result metadata fields (legacy v1
 bundles that omit the optional fields continue to work via host fallbacks):
 
-- **`scoreLabel`** (single line, non-empty, ≤ 80 chars, no `\r`/`\n`): shown in the results dialog (`#N · <scoreLabel>`), the share header (`Purrhaps #N · Title · <scoreLabel>`), the landing page, and the `/games/` browser pill. Keep it concise and do **not** repeat the site name, puzzle number, or game title.
+- **`scoreLabel`** (single line, non-empty, ≤ 80 chars, no `\r`/`\n`, **no emoji**): shown in the results dialog (`#N · <scoreLabel>`), the share header (`Purrhaps #N · Title · <scoreLabel>`), the landing page, and the `/games/` browser pill. Keep it concise and do **not** repeat the site name, puzzle number, or game title.
 - **`shareBody`** (spoiler-free, ≤ 600 chars): game-defined, cat-themed summary using `🐾` and/or `SHARE_EMOJI` (`🟪` hit, `🟧` close, `⬛` miss) so players can copy-paste a recognizable card without spoiling the puzzle. Do not repeat the host header line.
 - **`score`** (integer `0..100`): normalized performance score. Even on a loss, partial-credit games may report their actual earned `0..100` score (the host still classifies `outcome: "lost"` as **Knocked off**).
 - **`perfect`** (boolean): `true` only when `outcome === "won"` and the player achieved the top mastery bar.
@@ -239,10 +254,11 @@ Vitest tests next to it.
 
 Verify every item before publishing a new game or bumping an existing game's version:
 
-- [ ] **Animated intro & reopen:** fresh puzzle opens on `showIntro()` demo; resuming/reopening skips it; `▶ How to play` button reopens it anytime.
+- [ ] **Animated intro & reopen:** fresh puzzle opens on `showIntro()` demo; resuming/reopening skips it; `How to play` button (≥ 44×44px, SVG play icon) reopens it anytime.
+- [ ] **No emoji outside share text:** zero emoji (and no `PAW`/`SHARE_EMOJI` imports) in UI buttons, tabs, headings, `scoreLabel`, rules, taglines, intros, demos, reviews, CSS, HTML, or `content/daily/*.json` — SVG/CSS only (`pnpm lint:emoji` passes).
 - [ ] **Standard interactions:** ordering/ranking uses drag-to-reorder with live reflow (no tap-to-swap) plus 44px up/down or keyboard fallback; aim/physics uses drag-to-aim + fine-tune controls; picks use single tap with clear selected state; one-tap submit (confirm only if irreversible).
 - [ ] **Results review:** after finishing and when reopening a finished puzzle, the game displays the player's answers vs. the correct answers/outcomes (where relevant).
-- [ ] **Complete scoring payload:** `client.complete()` sends `outcome`, `tries` (`1..maxTries`), single-line `scoreLabel` (≤ 80 chars, no puzzle number or title), integer `score` (`0..100`), `perfect` boolean, and a cat-themed, spoiler-free `shareBody` (≤ 600 chars).
+- [ ] **Complete scoring payload:** `client.complete()` sends `outcome`, `tries` (`1..maxTries`), single-line emoji-free `scoreLabel` (≤ 80 chars, no puzzle number or title), integer `score` (`0..100`), `perfect` boolean, and a cat-themed, spoiler-free `shareBody` (≤ 600 chars).
 - [ ] **Fair win threshold:** pass/fail matches the stated rules; partial-credit, estimation, and ordering games award `"won"` at a fair threshold (no exact-penny or all-or-nothing traps), reserving `perfect: true` for top mastery.
 - [ ] **Copyable share card:** `Purrhaps #N · <Title> · <scoreLabel>` + `shareBody` reads cleanly on its own, reveals no answers, and has no awkward `X/1` or duplicated headers.
 - [ ] **Reload & state safety:** `saveState()` runs after every meaningful move with cloned arrays; mid-game reload resumes cleanly; post-completion reload restores the review view and calls `complete()` again.

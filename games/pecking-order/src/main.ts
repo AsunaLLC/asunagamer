@@ -1,7 +1,7 @@
 import { createLives, el, introButton, onTap, showIntro } from "@purrhaps/game-kit";
 import "@purrhaps/game-kit/kit.css";
 import { connectToHost, type GameClient } from "@purrhaps/sdk/game";
-import { pickLine, SHARE_EMOJI } from "@purrhaps/theme";
+import { pickLine } from "@purrhaps/theme";
 import "@purrhaps/theme/tokens.css";
 import { INTRO } from "./demo";
 import { isValidPuzzle, markOrder, type Puzzle, restoreState, shareBody, solution, type State, statusOf, swap } from "./logic";
@@ -80,7 +80,11 @@ function start(puzzle: Puzzle, puzzleNumber: number, maxTries: number, state: St
     lives.update(maxTries - state.guesses.length);
 
     history.replaceChildren(
-      ...state.guesses.map((g) => el("div", "history-row", markOrder(g, puzzle).map((m) => SHARE_EMOJI[m]).join(""))),
+      ...state.guesses.map((g) => {
+        const row = el("div", "history-row");
+        for (const m of markOrder(g, puzzle)) row.appendChild(el("span", `history-pip ${m}`));
+        return row;
+      }),
     );
 
     if (status === "won") message.textContent = pickLine("won", puzzleNumber);

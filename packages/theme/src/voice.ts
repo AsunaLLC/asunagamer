@@ -53,5 +53,5 @@ export function pickLine(kind: LineKind, seed: number): string {
 /** Share-grid squares for games that mark guesses as right spot / wrong spot / absent. */
 export const SHARE_EMOJI = { hit: "🟪", near: "🟧", miss: "⬛" } as const;
 
-/** Lives and streaks are counted in paws. */
+/** Paw emoji for copied/shared result text (`shareBody`) only. For UI, use `PAW_SVG`. */
 export const PAW = "🐾";

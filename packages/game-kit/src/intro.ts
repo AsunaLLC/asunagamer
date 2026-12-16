@@ -31,6 +31,13 @@ export interface IntroOptions {
 
 const DEFAULT_STEP_MS = 3000;
 
+const PLAY_SVG =
+  '<svg class="kit-icon" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 16 16" width="12" height="12" fill="currentColor" aria-hidden="true" focusable="false"><path d="M4 2.5 L13.5 8 L4 13.5 Z"/></svg>';
+const PAUSE_SVG =
+  '<svg class="kit-icon" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 16 16" width="12" height="12" fill="currentColor" aria-hidden="true" focusable="false"><rect x="3.5" y="2.5" width="3.5" height="11" rx="1"/><rect x="9" y="2.5" width="3.5" height="11" rx="1"/></svg>';
+const REPLAY_SVG =
+  '<svg class="kit-icon" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 16 16" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M13 8a5 5 0 1 1-1.46-3.54"/><path d="M13 2.5v3h-3"/></svg>';
+
 function reducedMotion(): boolean {
   return window.matchMedia?.("(prefers-reduced-motion: reduce)").matches ?? false;
 }
@@ -88,9 +95,13 @@ export function showIntro(opts: IntroOptions): Promise<void> {
 
 /** A small "How to play" button that reopens the intro. */
 export function introButton(opts: IntroOptions): HTMLButtonElement {
-  const button = onTap("▶ How to play", "kit-chip", () => {
+  const button = onTap("", "kit-chip", () => {
     void showIntro({ ...opts, startLabel: "Back to the game" }).then(() => button.focus());
   });
+  const icon = el("span", "kit-chip-icon");
+  icon.setAttribute("aria-hidden", "true");
+  icon.innerHTML = PLAY_SVG;
+  button.append(icon, el("span", "", "How to play"));
   return button;
 }
 
@@ -157,7 +168,7 @@ function createPlayer(steps: DemoStep[]): HTMLElement {
     playing = true;
     root.classList.add("playing");
     root.classList.remove("ended");
-    toggle.textContent = "❚❚";
+    toggle.innerHTML = PAUSE_SVG;
     toggle.setAttribute("aria-label", "Pause demo");
     schedule();
   }
@@ -168,7 +179,7 @@ function createPlayer(steps: DemoStep[]): HTMLElement {
     root.classList.remove("playing");
     root.classList.toggle("ended", ended);
     if (ended) segments.forEach((seg) => seg.classList.add("done"));
-    toggle.textContent = ended ? "↻" : "▶";
+    toggle.innerHTML = ended ? REPLAY_SVG : PLAY_SVG;
     toggle.setAttribute("aria-label", ended ? "Replay demo" : "Play demo");
   }
 

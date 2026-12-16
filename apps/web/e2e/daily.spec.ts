@@ -88,8 +88,9 @@ test("Score tiers and custom scoreLabel render across dialog, landing, and brows
   // Results must belong to the game the queue put on each day, or the host drops them as stale.
   const { entries } = await catalog(request);
   const gameAt = (n: number) => entries.find((e) => e.puzzleNumber === n)!.game.id;
+  const longLabel = "80-char label: landed cleanly with plenty of room to wrap at 320px width ok!";
   await page.evaluate(
-    ([first, second, firstGame, secondGame]) => {
+    ([first, second, firstGame, secondGame, label]) => {
       localStorage.setItem(
         "dg:v2:results",
         JSON.stringify({
@@ -100,7 +101,7 @@ test("Score tiers and custom scoreLabel render across dialog, landing, and brows
             tries: 1,
             maxTries: 6,
             shareBody: "🐾 🟪🟪🟪🟪🟪",
-            scoreLabel: "1 shot · Purrfect!",
+            scoreLabel: label,
             score: 100,
             perfect: true,
             completedAt: "2026-12-16T18:00:00Z",
@@ -120,16 +121,16 @@ test("Score tiers and custom scoreLabel render across dialog, landing, and brows
         }),
       );
     },
-    [todayN, otherN, gameAt(todayN), gameAt(otherN)] as const,
+    [todayN, otherN, gameAt(todayN), gameAt(otherN), longLabel] as const,
   );
 
   await page.reload();
-  await expect(page.locator("section.today")).toContainText("Solved · 1 shot · Purrfect!");
+  await expect(page.locator("section.today")).toContainText(`Solved · ${longLabel}`);
 
   await page.goto(`/play/?n=${todayN}`);
   const purrfectDialog = page.getByRole("dialog");
   await expect(purrfectDialog.getByRole("heading", { name: "Purrfect!" })).toBeVisible();
-  await expect(purrfectDialog).toContainText(`#${todayN} · 1 shot · Purrfect!`);
+  await expect(purrfectDialog).toContainText(`#${todayN} · ${longLabel}`);
   await expect(purrfectDialog.getByTestId("stat-played")).toHaveText("2");
   await expect(purrfectDialog.getByTestId("stat-purrfects")).toHaveText("1");
   await expect(purrfectDialog.getByTestId("tier-purrfect")).toHaveText("1");
@@ -145,7 +146,7 @@ test("Score tiers and custom scoreLabel render across dialog, landing, and brows
   await expect(missedDialog.getByTestId("tier-missed")).toHaveClass(/\bcurrent\b/);
 
   await page.goto("/games/");
-  await expect(page.locator(`.game-row[data-puzzle-number="${todayN}"]`)).toContainText("Won · 1 shot · Purrfect!");
+  await expect(page.locator(`.game-row[data-puzzle-number="${todayN}"]`)).toContainText(`Won · ${longLabel}`);
   await expect(page.locator(`.game-row[data-puzzle-number="${otherN}"]`)).toContainText("Knocked off · 11/28 pairs");
   const browserOverflow = await page.evaluate(
     () => document.documentElement.scrollWidth > document.documentElement.clientWidth,
@@ -218,7 +219,7 @@ test("each new game opens on its how-to-play intro", async ({ page, request }) =
     await expect(game.getByRole("dialog", { name: `How to play ${title}` })).toBeVisible();
     await game.getByRole("button", { name: "Start" }).click();
     await expect(game.getByRole("button", { name: action, exact: true })).toBeVisible();
-    await expect(game.getByRole("button", { name: "▶ How to play" })).toBeVisible();
+    await expect(game.getByRole("button", { name: "How to play", exact: true })).toBeVisible();
   }
 });
 

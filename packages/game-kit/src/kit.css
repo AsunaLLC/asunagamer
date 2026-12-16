@@ -70,13 +70,31 @@ button {
 }
 
 .kit-chip {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-height: 44px;
+  min-width: 44px;
   border: 2px solid var(--pp-ink);
   border-radius: 999px;
   background: var(--pp-paper);
-  padding: 3px 10px;
-  font-size: 12px;
+  padding: 8px 14px;
+  font-size: 13px;
   font-weight: 800;
   cursor: pointer;
+  touch-action: manipulation;
+}
+
+.kit-chip-icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  line-height: 0;
+}
+
+.kit-icon {
+  display: block;
 }
 
 /* Lives */
@@ -252,15 +270,17 @@ button {
 
 .kit-player-toggle {
   flex: none;
-  width: 30px;
-  height: 30px;
+  display: inline-grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  padding: 0;
   border-radius: 50%;
   border: 2px solid #fff;
   background: transparent;
   color: #fff;
-  font-size: 12px;
-  font-weight: 900;
   cursor: pointer;
+  touch-action: manipulation;
 }
 
 .kit-player-chapters {

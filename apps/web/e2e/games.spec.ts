@@ -113,6 +113,7 @@ test("One Under banks around the bumpers, saves a hole in one and keeps its scor
   await game.getByRole("button", { name: "Putt" }).tap();
   const card = game.getByRole("region", { name: "Scorecard: 1 stroke · hole in one" });
   await expect(card).toContainText("Par 3");
+  await expect(page.getByRole("dialog")).toContainText("1 stroke · hole in one");
   await page.reload();
   await expect(card).toBeVisible();
   await expect(game.getByRole("dialog", { name: "How to play One Under" })).toHaveCount(0);
@@ -189,6 +190,7 @@ test("Ranked scores the eight planets by equatorial diameter", async ({ page }) 
   await expect(review.locator(".review-pick.hit")).toHaveCount(8);
   await expect(review.locator(".review-truth").first()).toContainText("Jupiter");
   await expect(review.locator(".review-truth").first()).toContainText("142,984 km");
+  await expect(page.getByRole("dialog")).toContainText("28/28 pairs in order");
   // Reopening a finished puzzle skips the intro and keeps the review.
   await page.reload();
   await expect(review.locator(".review-pick.hit")).toHaveCount(8);

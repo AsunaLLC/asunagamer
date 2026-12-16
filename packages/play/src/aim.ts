@@ -27,7 +27,7 @@ interface Controls {
   play(shot: Shot): Array<(ctx: CanvasRenderingContext2D) => void>;
   status(): { title: string; hint: string; finished: boolean; limit: number; used: number };
   finish(): void;
-  /** Optional "▶ How to play" button shown in the header. */
+  /** Optional "How to play" button shown in the header. */
   intro?: HTMLButtonElement | null;
   /** Optional finished-state results review renderer (shown on completion and reopen). */
   review?(container: HTMLElement): void;

@@ -164,7 +164,7 @@ describe("parseCompleteResult", () => {
       scoreLabel: "trimmed",
     });
 
-    // Invalid scoreLabel: non-string, empty, whitespace-only, multiline, too long.
+    // Invalid scoreLabel: non-string, empty, whitespace-only, multiline, too long, or contains emoji.
     expect(parseCompleteResult({ ...base, scoreLabel: 123 }, 6)).toBeNull();
     expect(parseCompleteResult({ ...base, scoreLabel: null }, 6)).toBeNull();
     expect(parseCompleteResult({ ...base, scoreLabel: "" }, 6)).toBeNull();
@@ -172,6 +172,10 @@ describe("parseCompleteResult", () => {
     expect(parseCompleteResult({ ...base, scoreLabel: "line 1\nline 2" }, 6)).toBeNull();
     expect(parseCompleteResult({ ...base, scoreLabel: "line 1\rline 2" }, 6)).toBeNull();
     expect(parseCompleteResult({ ...base, scoreLabel: "a".repeat(MAX_SCORE_LABEL_LENGTH + 1) }, 6)).toBeNull();
+    expect(parseCompleteResult({ ...base, scoreLabel: "3 shots 🐾" }, 6)).toBeNull();
+    expect(parseCompleteResult({ ...base, scoreLabel: "⚖️ 2 weighings" }, 6)).toBeNull();
+    expect(parseCompleteResult({ ...base, scoreLabel: "1️⃣ try" }, 6)).toBeNull();
+    expect(parseCompleteResult({ ...base, scoreLabel: "🇺🇸 win" }, 6)).toBeNull();
 
     // Invalid score: non-number, float, NaN, out of 0..100.
     expect(parseCompleteResult({ ...base, score: "80" }, 6)).toBeNull();

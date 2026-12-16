@@ -13,9 +13,10 @@
     "preview": "pnpm --filter @purrhaps/web preview",
     "start": "pnpm build && pnpm preview",
     "typecheck": "turbo run typecheck && tsc -p .",
+    "lint:emoji": "tsx scripts/check-no-emoji.ts",
     "test": "turbo run test",
     "e2e": "pnpm --filter @purrhaps/web e2e",
-    "check": "pnpm typecheck && pnpm test && pnpm build"
+    "check": "pnpm lint:emoji && pnpm typecheck && pnpm test && pnpm build"
   },
   "devDependencies": {
     "@types/node": "^22.10.0",

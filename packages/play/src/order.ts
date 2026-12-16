@@ -160,20 +160,6 @@ export function orderGame(
       lock.hidden = locked;
 
       if (locked) {
-        entries.forEach((entry, i) => {
-          const li = element("li", "");
-          const position = order.indexOf(i);
-          const exact = position === i;
-          li.className = `answer${exact ? " exact" : ""}`;
-          li.append(
-            element("span", `#${i + 1}`, "rank"),
-            element("strong", entry.label),
-            element("span", entry.value, "good"),
-            element("span", exact ? "✓" : `You #${position + 1}`, exact ? "pick exact" : "pick off"),
-          );
-          list.append(li);
-        });
-
         const summary = summarizeOrder(order, entries, seed);
         const buildResult = options.result ?? resolved.result;
         const finalResult: OrderResult = buildResult
@@ -187,14 +173,35 @@ export function orderGame(
           review.replaceChildren();
           renderReview(review, summary, finalResult);
           review.hidden = review.childNodes.length === 0;
+          list.hidden = !review.hidden;
+          hint.hidden = !review.hidden;
         } else {
           review.hidden = true;
+          list.hidden = false;
+          hint.hidden = false;
+        }
+        if (!list.hidden) {
+          entries.forEach((entry, i) => {
+            const li = element("li", "");
+            const position = order.indexOf(i);
+            const exact = position === i;
+            li.className = `answer${exact ? " exact" : ""}`;
+            li.append(
+              element("span", `#${i + 1}`, "rank"),
+              element("strong", entry.label),
+              element("span", entry.value, "good"),
+              element("span", exact ? "✓" : `You #${position + 1}`, exact ? "pick exact" : "pick off"),
+            );
+            list.append(li);
+          });
         }
         heading.replaceChildren(pickLine(finalResult.outcome, seed), lives(1, 1));
         client.complete({ ...finalResult, tries: 1 });
         return;
       }
 
+      list.hidden = false;
+      hint.hidden = false;
       review.hidden = true;
       order.forEach((id, i) => {
         const entry = entries[id]!;
