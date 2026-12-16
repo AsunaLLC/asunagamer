@@ -9,7 +9,10 @@ The canonical instructions for AI assistants in this repository are in
 - The web app must stay a static export (GitHub Pages). No server features.
 - Game iframes are `sandbox="allow-scripts"` only. Treat game messages and
   manifests as untrusted and validate them via `@dg/sdk/host` / `parseManifest`.
-- Never change `EPOCH_DATE`. `content/word-hunt/answers.txt` is append-only.
+- One global puzzle day: Seattle midnight (`America/Los_Angeles`). Use
+  `puzzleNumberAt()` / `currentPuzzleNumber()`, never the player's local date.
+- Never change `EPOCH_DATE` or `PUZZLE_TIME_ZONE`. `content/word-hunt/answers.txt`
+  is append-only.
   Bump a game's version when changing a live game.
 - Time- and storage-dependent UI runs in `useEffect`, never during render
   (prerendered pages, hydration).

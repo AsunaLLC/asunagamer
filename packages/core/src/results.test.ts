@@ -40,7 +40,7 @@ describe("ResultStore", () => {
 
   it("survives corrupt storage", () => {
     const kv = new MemoryStore();
-    kv.setItem("dg:v1:results", "{not json");
+    kv.setItem("dg:v2:results", "{not json");
     expect(new ResultStore(kv).all()).toEqual([]);
   });
 });

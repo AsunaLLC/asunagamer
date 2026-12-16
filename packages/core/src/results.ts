@@ -54,7 +54,8 @@ export type PuzzleStatus = "unplayed" | "in-progress" | "won" | "lost";
 export class ResultStore {
   constructor(
     private readonly store: KeyValueStore,
-    private readonly namespace = "dg:v1",
+    // v2: puzzle numbering moved to Seattle days with a new epoch; v1 data is ignored.
+    private readonly namespace = "dg:v2",
   ) {}
 
   private readJson<T>(key: string): T | null {

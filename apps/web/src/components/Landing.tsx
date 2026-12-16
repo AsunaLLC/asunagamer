@@ -1,37 +1,21 @@
 "use client";
 
-import {
-  computeStats,
-  type DailyManifest,
-  type PuzzleResult,
-  type PuzzleStatus,
-  puzzleNumberForLocalDate,
-  recentPuzzleNumbers,
-  type Stats,
-} from "@dg/core";
+import { computeStats, type DailyManifest, type PuzzleResult, type PuzzleStatus } from "@dg/core";
 import Link from "next/link";
 import { useEffect, useState } from "react";
 import { fetchManifest } from "@/lib/cdn";
-import { BASE_PATH, SITE_NAME } from "@/lib/config";
-import { formatPuzzleDate, formatToday } from "@/lib/format";
+import { SITE_NAME } from "@/lib/config";
+import { currentPuzzleNumber, getSimulatedDays, setSimulatedDays } from "@/lib/day";
+import { formatPuzzleDate } from "@/lib/format";
 import { shareResult } from "@/lib/share";
 import { getResultStore } from "@/lib/storage";
 import { Countdown } from "./Countdown";
-
-const RECENT_COUNT = 5;
+import { SimulationBanner } from "./SimulationBanner";
 
 type Today =
   | { status: "loading" }
   | { status: "error"; message: string }
   | { status: "ready"; manifest: DailyManifest; progress: PuzzleStatus; result: PuzzleResult | null };
-
-interface RecentRow {
-  puzzleNumber: number;
-  date: string;
-  title?: string;
-  progress: PuzzleStatus;
-  result: PuzzleResult | null;
-}
 
 function score(result: PuzzleResult): string {
   return `${result.outcome === "won" ? result.tries : "X"}/${result.maxTries}`;
@@ -39,35 +23,18 @@ function score(result: PuzzleResult): string {
 
 export function Landing() {
   const [puzzleNumber, setPuzzleNumber] = useState<number | null>(null);
-  const [dateLabel, setDateLabel] = useState("");
   const [today, setToday] = useState<Today>({ status: "loading" });
-  const [stats, setStats] = useState<Stats | null>(null);
-  const [recent, setRecent] = useState<RecentRow[]>([]);
+  const [streak, setStreak] = useState(0);
   const [shareLabel, setShareLabel] = useState("Share");
+  const [devMessage, setDevMessage] = useState("");
 
   // Everything here depends on the clock or localStorage, so it runs after
   // hydration (the page itself is prerendered at build time).
   useEffect(() => {
-    // Before the landing page existed, /?n=12 opened puzzle #12. Keep those links working.
-    const legacy = new URLSearchParams(window.location.search).get("n");
-    if (legacy) {
-      window.location.replace(`${BASE_PATH}/play/?n=${encodeURIComponent(legacy)}`);
-      return;
-    }
-
-    const n = puzzleNumberForLocalDate();
+    const n = currentPuzzleNumber();
     const store = getResultStore();
     setPuzzleNumber(n);
-    setDateLabel(formatToday());
-    setStats(computeStats(store.all(), n));
-
-    const rows: RecentRow[] = recentPuzzleNumbers(n, RECENT_COUNT).map((p) => ({
-      puzzleNumber: p,
-      date: formatPuzzleDate(p),
-      progress: store.status(p),
-      result: store.get(p),
-    }));
-    setRecent(rows);
+    setStreak(computeStats(store.all(), n).currentStreak);
 
     let cancelled = false;
     fetchManifest(n)
@@ -77,32 +44,37 @@ export function Landing() {
       .catch((err: Error) => {
         if (!cancelled) setToday({ status: "error", message: err.message });
       });
-    // Titles for the archive rows; a row without one falls back to its date.
-    Promise.all(rows.map((r) => fetchManifest(r.puzzleNumber).then((m) => m.title, () => undefined))).then(
-      (titles) => {
-        if (!cancelled) setRecent(rows.map((r, i) => ({ ...r, title: titles[i] })));
-      },
-    );
     return () => {
       cancelled = true;
     };
   }, []);
 
-  const streak = stats?.currentStreak ?? 0;
-
   async function share(manifest: DailyManifest, result: PuzzleResult) {
-    const outcome = await shareResult(manifest.title, result);
-    if (outcome === "copied") {
+    if ((await shareResult(manifest.title, result)) === "copied") {
       setShareLabel("Copied!");
       setTimeout(() => setShareLabel("Share"), 2000);
     }
   }
 
+  // TEMPORARY testing aid: jump to the next day's puzzle if it is published.
+  async function simulateNextDay() {
+    if (puzzleNumber === null) return;
+    try {
+      await fetchManifest(puzzleNumber + 1);
+    } catch {
+      setDevMessage(`Puzzle #${puzzleNumber + 1} isn't published yet.`);
+      return;
+    }
+    setSimulatedDays(getSimulatedDays() + 1);
+    window.location.reload();
+  }
+
   return (
     <div className="page">
+      <SimulationBanner />
       <header className="site-header">
         <span className="wordmark">{SITE_NAME}</span>
-        <span className="muted">{dateLabel}</span>
+        <span className="muted">{puzzleNumber !== null && formatPuzzleDate(puzzleNumber)}</span>
       </header>
 
       <main className="landing" data-puzzle-number={puzzleNumber ?? undefined}>
@@ -152,7 +124,7 @@ export function Landing() {
               </div>
               <p className="today-meta">
                 {streak > 0 && <>🔥 {streak}-day streak · </>}
-                Next puzzle in <Countdown />
+                <Countdown />
               </p>
             </>
           )}
@@ -173,28 +145,14 @@ export function Landing() {
           )}
         </section>
 
-        {recent.length > 0 && (
-          <section className="recent" aria-labelledby="recent-title">
-            <h3 id="recent-title" className="eyebrow">
-              Recent puzzles
-            </h3>
-            <ul>
-              {recent.map((row) => (
-                <li key={row.puzzleNumber}>
-                  <Link className="recent-row" href={`/play/?n=${row.puzzleNumber}`}>
-                    <span>
-                      #{row.puzzleNumber}
-                      {row.title && ` · ${row.title}`} <span className="muted">· {row.date}</span>
-                    </span>
-                    <span className={row.result ? "recent-score" : "muted"}>
-                      {row.result ? score(row.result) : row.progress === "in-progress" ? "Continue →" : "Play →"}
-                    </span>
-                  </Link>
-                </li>
-              ))}
-            </ul>
-          </section>
-        )}
+        {/* TEMPORARY testing aid. Remove with lib/day.ts's simulator. */}
+        <div className="dev-tools">
+          <span>Testing</span>
+          <button type="button" className="ghost-button" onClick={simulateNextDay}>
+            Next day →
+          </button>
+          {devMessage && <span role="status">{devMessage}</span>}
+        </div>
       </main>
     </div>
   );
