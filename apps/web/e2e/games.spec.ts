@@ -275,7 +275,10 @@ test("Deep Scratch matches typed names, charges only for real answers, resumes a
   await expect(feedback).toContainText("Canada drives on the right. Paw spent.");
   await expect(lives).toHaveAttribute("aria-label", "6 lives left");
 
-  // Mid-game reload: no intro, answers and paws kept.
+  // Mid-game reload: no intro, answers and paws kept. Wait until both pounces are saved.
+  await expect
+    .poll(() => page.evaluate((n) => JSON.parse(localStorage.getItem(`dg:v2:state:${n}`) ?? "{}").pounces?.length, day))
+    .toBe(2);
   await reloadAfterSave(page, day);
   await expect(game.getByRole("dialog")).toHaveCount(0);
   await expect(game.getByRole("list", { name: "Your answers" })).toContainText("United Kingdom");
