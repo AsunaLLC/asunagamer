@@ -47,9 +47,13 @@ Workspace packages are consumed **as TypeScript source** (`exports` points at
 
 ## Invariants: do not break these
 
-- **Never change `EPOCH_DATE`** in `packages/core/src/day.ts`. It renumbers every puzzle.
-- **Puzzle numbers come from the player's local date.** Publish at most through
-  `latestPublishablePuzzleNumber()` (UTC date + 1).
+- **Never change `EPOCH_DATE` or `PUZZLE_TIME_ZONE`** in `packages/core/src/day.ts`.
+  They renumber or re-time every puzzle.
+- **There is one global puzzle day: Seattle's** (`America/Los_Angeles`, with DST).
+  Everyone switches puzzles at midnight Pacific. Use `puzzleNumberAt()` /
+  `msUntilNextPuzzle()`. Never derive puzzle numbers from the player's local date.
+  In the web app use `currentPuzzleNumber()` (it includes the day simulator).
+- **Only today's puzzle is playable.** No archive or `?n=` for now.
 - **`content/word-hunt/answers.txt` is append-only.** Reordering or removing
   lines changes past puzzles.
 - **Game iframes use `sandbox="allow-scripts"` only.** Never add
@@ -78,8 +82,10 @@ Workspace packages are consumed **as TypeScript source** (`exports` points at
 - Plain CSS (`globals.css` in web, `style.css` per game). No CSS framework yet.
   The site uses a light "paper" theme (serif headlines, `#f7f4ee` background);
   games should match it.
-- Navigating between `/play/?n=` values on the same route needs a full page load
-  (plain `<a>`): the game page reads `?n=` once, on mount.
+- **TEMPORARY day simulator:** `apps/web/src/lib/day.ts` (`dg:dev:simulatedDays`),
+  the "Next day" button in `Landing.tsx`, `SimulationBanner`, and
+  `PUBLISH_AHEAD_DAYS = 7` in `scripts/assemble-cdn.ts`. When asked to remove
+  it, remove all of these and set publishing back to 1 day ahead.
 - Keep `packages/core` free of DOM and React, so the future Expo app can reuse it.
   Storage goes through the `KeyValueStore` interface.
 - Prefer small, focused files. Add a dependency only when it clearly pays for itself.
@@ -88,8 +94,8 @@ Workspace packages are consumed **as TypeScript source** (`exports` points at
 
 ## Deployment
 
-GitHub Pages via `.github/workflows/pages.yml`: on push to `main`, daily at
-00:05 UTC (to publish tomorrow's puzzle), and on manual dispatch. CI
+GitHub Pages via `.github/workflows/pages.yml`: on push to `main`, daily (to
+keep upcoming puzzles published), and on manual dispatch. CI
 (`.github/workflows/ci.yml`) runs `pnpm check` and the e2e suite. Azure is
 the planned home for the future content pipeline and CDN. Keep the CDN layout
 (`games/{id}/{version}/`, `daily/{n}/manifest.json`) stable so that move is

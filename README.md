@@ -1,8 +1,9 @@
 # asunagamer: Daily Guesser
 
-One shared guessing game a day, for everyone. Players around the world get the
-same puzzle on their local calendar day, with a limited number of tries, in the
-spirit of daily word, map and number games.
+One shared guessing game a day, for everyone. Every player in the world gets the
+same puzzle, with a limited number of tries, in the spirit of daily word, map and
+number games. The puzzle day is Seattle's: a new puzzle unlocks for everyone at
+midnight Pacific time.
 
 It is built as a **platform**: the site is a host shell, and each day's game
 is a separate sandboxed bundle that talks to the host through a small SDK. Any
@@ -32,8 +33,14 @@ node scripts/serve-static.mjs apps/web/out --port 3000 --base /asunagamer
 # http://localhost:3000/asunagamer/
 ```
 
-`/` is the landing page with today's game, your streak and recent puzzles; the game
-itself is at `/play/`. Play an earlier puzzle with `/play/?n=<puzzle number>`.
+`/` is the landing page with today's game and your streak; the game itself is at
+`/play/`. Only today's puzzle is playable.
+
+**Temporary testing aid:** the landing page's **Next day →** button makes the whole
+site act as if it were the next day (a yellow banner shows while it's active,
+with "Back to real today"). It works through the 7 days of puzzles published
+ahead. Remove it with `apps/web/src/lib/day.ts`'s simulator and set
+`PUBLISH_AHEAD_DAYS` back to 1 in `scripts/assemble-cdn.ts`.
 
 ## Checks
 
@@ -59,7 +66,7 @@ scripts/            assemble-cdn.ts (publishes games + daily manifests),
 
 A day works like this:
 
-1. The host computes the **puzzle number** from the player's local date (#1 = 2026-12-01).
+1. The host computes the **puzzle number** from the current date in Seattle (`America/Los_Angeles`; #1 = 2026-12-16).
 2. It fetches `cdn/daily/{n}/manifest.json`, which names a game bundle and carries the puzzle payload.
 3. It loads `cdn/games/{id}/{version}/index.html` in an iframe with `sandbox="allow-scripts"` (an opaque origin, so the game cannot touch the host's storage or DOM).
 4. The game reports state, guesses and its final result through the SDK. The host validates them, stores them in localStorage, and shows the result and share card.
@@ -70,13 +77,14 @@ has the same layout a real CDN would hold, so moving it to Azure later means
 setting `NEXT_PUBLIC_CDN_BASE_URL`.
 
 Answers are client-side by design (the same trade-off the classic daily word games
-make): the manifest contains the answer. Puzzles are only published through
-"UTC date + 1", so a future answer leaks at most about a day early.
+make): the manifest contains the answer. Puzzles are published from #1 through
+today + `PUBLISH_AHEAD_DAYS` (7 while the day simulator exists, 1 after), so
+future answers are readable that far ahead by anyone who looks.
 
 ## Deployment
 
 `.github/workflows/pages.yml` deploys to GitHub Pages on every push to `main` and
-daily at 00:05 UTC, so tomorrow's puzzle is always published in time. In the
+daily, so upcoming puzzles are always published before midnight Seattle time. In the
 repository settings, Pages → Source must be **GitHub Actions**.
 
 Note: GitHub pauses scheduled workflows in public repos after 60 days without

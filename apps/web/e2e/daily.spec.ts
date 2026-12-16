@@ -52,21 +52,30 @@ test("landing → play → solve → landing shows the result", async ({ page, r
   );
 });
 
-test("recent puzzles link to the archive", async ({ page }) => {
+test("only today's puzzle is playable: /play/?n= is ignored", async ({ page }) => {
   await page.goto("/");
-  const recent = page.getByRole("region", { name: "Recent puzzles" });
-  const rows = recent.getByRole("link");
-  await expect(rows.first()).toContainText("Word Hunt");
-  await expect(rows.first()).toContainText("Play →");
-  await rows.first().click();
-  await expect(page).toHaveURL(/\/play\/\?n=\d+$/);
-  await expect(page.getByText(/archive/)).toBeVisible();
+  const n = await page.locator("[data-puzzle-number]").getAttribute("data-puzzle-number");
+  await page.goto(`/play/?n=${Number(n) + 3}`);
+  await expect(page.locator("main[data-puzzle-number]")).toHaveAttribute("data-puzzle-number", n!);
 });
 
-test("old /?n= links redirect to the game", async ({ page }) => {
-  await page.goto("/?n=3");
-  await expect(page).toHaveURL(/\/play\/\?n=3$/);
-  await expect(page.locator("main[data-puzzle-number='3']")).toBeVisible();
+test("the Next day simulator moves the whole site forward and back", async ({ page }) => {
+  await page.goto("/");
+  const main = page.locator("main[data-puzzle-number]");
+  const n = Number(await main.getAttribute("data-puzzle-number"));
+
+  await page.getByRole("button", { name: "Next day →" }).click();
+  await expect(main).toHaveAttribute("data-puzzle-number", String(n + 1));
+  await expect(page.getByRole("status").filter({ hasText: "simulating 1 day ahead" })).toBeVisible();
+
+  await page.getByRole("link", { name: "Play", exact: true }).click();
+  await expect(page.locator("main[data-puzzle-number]")).toHaveAttribute("data-puzzle-number", String(n + 1));
+  await expect(page.getByText(`#${n + 1} · Word Hunt`)).toBeVisible();
+
+  await page.getByRole("button", { name: "Back to real today" }).click();
+  await expect(page).toHaveURL(/\/$/);
+  await expect(page.locator("main[data-puzzle-number]")).toHaveAttribute("data-puzzle-number", String(n));
+  await expect(page.getByText("simulating")).toHaveCount(0);
 });
 
 test("game runs in an opaque-origin sandbox", async ({ page }) => {
