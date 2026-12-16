@@ -1,0 +1,29 @@
+{
+  "name": "@purrhaps/game-pecking-order",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "purrhaps": {
+    "id": "pecking-order",
+    "title": "Pecking Order",
+    "tagline": "Six things, one hidden order. Sort them before you run out of lives.",
+    "rules": "Put the six items in order by the measure shown, then submit. Purple items are in the right place, orange items are one place away, and grey items are further off. Swap items by tapping one, then another. Every submission costs a life, and you have five.",
+    "maxTries": 5
+  },
+  "scripts": {
+    "build": "vite build",
+    "typecheck": "tsc -p .",
+    "test": "vitest run"
+  },
+  "dependencies": {
+    "@purrhaps/game-kit": "workspace:*",
+    "@purrhaps/sdk": "workspace:*",
+    "@purrhaps/theme": "workspace:*"
+  },
+  "devDependencies": {
+    "typescript": "^5.9.3",
+    "vite": "^8.4.4",
+    "vite-plugin-singlefile": "^2.3.4",
+    "vitest": "^5.1.2"
+  }
+}

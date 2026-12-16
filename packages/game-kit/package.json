@@ -1,0 +1,20 @@
+{
+  "name": "@purrhaps/game-kit",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "DOM helpers shared by game bundles: lives, buttons and the animated how-to-play intro.",
+  "exports": {
+    ".": "./src/index.ts",
+    "./kit.css": "./src/kit.css"
+  },
+  "scripts": {
+    "typecheck": "tsc -p ."
+  },
+  "dependencies": {
+    "@purrhaps/theme": "workspace:*"
+  },
+  "devDependencies": {
+    "typescript": "^5.9.3"
+  }
+}

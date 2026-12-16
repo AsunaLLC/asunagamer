@@ -6,22 +6,22 @@ test.beforeEach(async ({ page }) => {
   await page.clock.setFixedTime(new Date("2026-12-16T18:00:00Z"));
 });
 
-test("landing → game browser lists all 9 games, plays one, and tracks local status", async ({ page }) => {
+test("landing → game browser lists all 14 games, plays one, and tracks local status", async ({ page }) => {
   const consoleErrors: string[] = [];
   page.on("pageerror", (err) => consoleErrors.push(err.message));
 
   await page.goto("/");
   const browseLink = page.getByRole("link", { name: /Browse all games/ });
   await expect(browseLink).toBeVisible();
-  await expect(browseLink).toContainText("9 games · Play any day");
+  await expect(browseLink).toContainText("14 games · Play any day");
   await browseLink.click();
 
   await expect(page).toHaveURL(/\/games\/$/);
   await expect(page.getByRole("heading", { name: "All games" })).toBeVisible();
-  await expect(page.getByText("0/9 solved")).toBeVisible();
+  await expect(page.getByText("0/14 solved")).toBeVisible();
 
   const rows = page.locator(".game-list .game-row");
-  await expect(rows).toHaveCount(9);
+  await expect(rows).toHaveCount(14);
 
   // Verify no horizontal overflow on mobile.
   const hasOverflow = await page.evaluate(() => document.documentElement.scrollWidth > document.documentElement.clientWidth);
@@ -74,18 +74,18 @@ test("landing → game browser lists all 9 games, plays one, and tracks local st
 
   // Browser now shows Won status, updated tally, and working filters.
   await expect(page).toHaveURL(/\/games\/$/);
-  await expect(page.getByText("1/9 solved")).toBeVisible();
+  await expect(page.getByText("1/14 solved")).toBeVisible();
   await expect(page.locator('.game-row[data-puzzle-number="8"]')).toContainText("Won · 3/6");
 
   await page.getByRole("button", { name: "Finished (1)" }).click();
   await expect(rows).toHaveCount(1);
   await expect(rows.first()).toContainText("Six Degrees");
 
-  await page.getByRole("button", { name: "To play (8)" }).click();
-  await expect(rows).toHaveCount(8);
+  await page.getByRole("button", { name: "To play (13)" }).click();
+  await expect(rows).toHaveCount(13);
 
-  await page.getByRole("button", { name: "All (9)" }).click();
-  await expect(rows).toHaveCount(9);
+  await page.getByRole("button", { name: "All (14)" }).click();
+  await expect(rows).toHaveCount(14);
 
   expect(consoleErrors).toEqual([]);
 });

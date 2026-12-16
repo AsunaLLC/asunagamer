@@ -1,3 +1,5 @@
+import { introButton, showIntro } from "@purrhaps/game-kit";
+import "@purrhaps/game-kit/kit.css";
 import { connectToHost, type GameClient } from "@purrhaps/sdk/game";
 import { PAW_SVG, pickLine } from "@purrhaps/theme";
 import "@purrhaps/theme/tokens.css";
@@ -14,6 +16,7 @@ import {
   WORD_LENGTH,
 } from "./logic";
 import "./style.css";
+import { INTRO } from "./demo";
 
 const KEY_ROWS = ["qwertyuiop", "asdfghjkl", "+zxcvbnm-"]; // + = enter, - = backspace
 
@@ -32,12 +35,13 @@ function start(puzzle: Puzzle, puzzleNumber: number, maxTries: number, saved: un
   let current = "";
   let revealedRows = state.guesses.length; // rows restored from storage don't animate
 
+  const help = introButton({ ...INTRO, puzzleNumber });
   const message = el("p", "message");
   const board = el("div", "board");
   const keyboard = el("div", "keyboard");
   const lives = el("div", "lives");
   lives.setAttribute("role", "img");
-  app.replaceChildren(message, board, lives, keyboard);
+  app.replaceChildren(help, message, board, lives, keyboard);
 
   // One paw per life; a guess spends one. PAW_SVG is a static constant.
   const paws = Array.from({ length: maxTries }, () => {
@@ -144,11 +148,13 @@ function start(puzzle: Puzzle, puzzleNumber: number, maxTries: number, saved: un
 }
 
 connectToHost<unknown, State>()
-  .then(({ init, client }) => {
+  .then(async ({ init, client }) => {
     if (!isValidPuzzle(init.puzzle)) {
       client.reportError("Pounce received an invalid puzzle.");
       return;
     }
+    // A fresh puzzle starts with the how-to-play screen.
+    if (restoreState(init.savedState, init.maxTries).guesses.length === 0) await showIntro({ ...INTRO, puzzleNumber: init.puzzleNumber });
     start(init.puzzle, init.puzzleNumber, init.maxTries, init.savedState, client);
   })
   .catch((err: Error) => {

@@ -1,0 +1,216 @@
+/* Fat Cat. Colours, font and the sticker look come from @purrhaps/theme/tokens.css. */
+
+#app {
+  min-height: 100%;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 10px;
+  padding: 10px 10px 16px;
+  max-width: 460px;
+  margin: 0 auto;
+}
+
+.top {
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+}
+
+.question {
+  margin: 0;
+  width: 100%;
+  padding: 14px 16px;
+  border: var(--pp-outline);
+  border-radius: var(--pp-radius);
+  box-shadow: var(--pp-shadow);
+  background: var(--pp-paper);
+  font-size: 19px;
+  font-weight: 900;
+  line-height: 1.25;
+  text-align: center;
+}
+
+.entry {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+}
+
+.entry.shake {
+  animation: shake 0.35s;
+}
+
+.number-input,
+.fake-input {
+  flex: 1;
+  min-width: 0;
+  height: 48px;
+  padding: 0 12px;
+  border: var(--pp-outline);
+  border-radius: var(--pp-radius-sm);
+  background: #fff;
+  font: inherit;
+  font-size: 20px;
+  font-weight: 900;
+  color: var(--pp-ink);
+}
+
+.fake-input {
+  display: flex;
+  align-items: center;
+}
+
+.number-input:focus {
+  outline: 3px solid var(--pp-tangerine);
+  outline-offset: 1px;
+}
+
+.unit {
+  font-weight: 900;
+  color: var(--pp-muted);
+}
+
+.range {
+  margin: 0;
+  font-weight: 800;
+  font-size: 14px;
+  color: var(--pp-ink);
+  min-height: 1.2em;
+}
+
+.guesses {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  width: 100%;
+  display: grid;
+  gap: 6px;
+}
+
+.guess {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 8px 12px;
+  border: var(--pp-outline);
+  border-radius: var(--pp-radius-sm);
+}
+
+.guess.hit {
+  background: var(--pp-hit);
+  color: var(--pp-hit-text);
+}
+
+.guess.near {
+  background: var(--pp-near);
+  color: var(--pp-near-text);
+}
+
+.guess.miss {
+  background: var(--pp-miss);
+  color: var(--pp-miss-text);
+}
+
+.guess-value {
+  font-weight: 900;
+  font-size: 17px;
+  font-variant-numeric: tabular-nums;
+}
+
+.guess-band {
+  flex: 1;
+  font-size: 13px;
+  font-weight: 700;
+  text-align: right;
+}
+
+.guess-arrow {
+  width: 30px;
+  height: 30px;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  background: var(--pp-paper);
+  color: var(--pp-ink);
+  border: 2px solid var(--pp-ink);
+  font-weight: 900;
+  font-size: 18px;
+}
+
+.reveal {
+  text-align: center;
+}
+
+.answer {
+  margin: 0;
+  font-size: 28px;
+  font-weight: 900;
+}
+
+.source {
+  margin: 2px 0 0;
+  color: var(--pp-muted);
+  font-size: 13px;
+  font-weight: 700;
+}
+
+@keyframes shake {
+  25% {
+    transform: translateX(-6px);
+  }
+  75% {
+    transform: translateX(6px);
+  }
+}
+
+/* Demo */
+
+.demo {
+  width: min(330px, 100%);
+  display: grid;
+  gap: 6px;
+}
+
+.demo .question {
+  font-size: 14px;
+  padding: 8px 10px;
+  box-shadow: var(--pp-shadow-sm);
+}
+
+.demo .fake-input {
+  height: 34px;
+  font-size: 16px;
+}
+
+.demo .kit-btn {
+  padding: 6px 12px;
+  font-size: 14px;
+}
+
+.demo .guess {
+  padding: 3px 10px;
+  border-width: 2px;
+}
+
+.demo .guess-value {
+  font-size: 14px;
+}
+
+.demo .guess-band {
+  font-size: 11px;
+}
+
+.demo .guess-arrow {
+  width: 22px;
+  height: 22px;
+  font-size: 13px;
+}
+
+.demo-lives .kit-paw {
+  width: 30px;
+  height: 30px;
+}

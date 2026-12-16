@@ -1,0 +1,8 @@
+{
+  "game": "common-thread",
+  "puzzle": {
+    "clues": ["CEASE", "BRAND", "FLY", "CAMP"],
+    "answer": "FIRE",
+    "links": ["ceasefire", "firebrand", "firefly", "campfire"]
+  }
+}

@@ -1,6 +1,6 @@
 {
   "name": "@purrhaps/game-pounce",
-  "version": "0.4.0",
+  "version": "0.5.0",
   "private": true,
   "type": "module",
   "purrhaps": {
@@ -16,6 +16,7 @@
     "test": "vitest run"
   },
   "dependencies": {
+    "@purrhaps/game-kit": "workspace:*",
     "@purrhaps/sdk": "workspace:*",
     "@purrhaps/theme": "workspace:*"
   },

@@ -1,0 +1,16 @@
+{
+  "game": "pecking-order",
+  "puzzle": {
+    "prompt": "Sort these landmarks by the year they opened.",
+    "top": "Earliest",
+    "bottom": "Latest",
+    "items": [
+      { "label": "Golden Gate Bridge", "value": 1937, "display": "1937" },
+      { "label": "Statue of Liberty", "value": 1886, "display": "1886" },
+      { "label": "Sydney Opera House", "value": 1973, "display": "1973" },
+      { "label": "Brooklyn Bridge", "value": 1883, "display": "1883" },
+      { "label": "Empire State Building", "value": 1931, "display": "1931" },
+      { "label": "Eiffel Tower", "value": 1889, "display": "1889" }
+    ]
+  }
+}

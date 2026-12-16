@@ -1,0 +1,29 @@
+{
+  "name": "@purrhaps/game-rule-breaker",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "purrhaps": {
+    "id": "rule-breaker",
+    "title": "Rule Breaker",
+    "tagline": "A secret rule sorts the tiles. Test your theory, then sort six new tiles.",
+    "rules": "A secret rule decides which tiles follow it, based on shape, colour, how many shapes there are and whether they are filled. Study the examples, then build tiles to test them: each test tells you whether that tile follows the rule. When you're sure, sort the six mystery tiles and submit. A submission tells you how many you got right. Every test and every submission costs a life, and you have eight.",
+    "maxTries": 8
+  },
+  "scripts": {
+    "build": "vite build",
+    "typecheck": "tsc -p .",
+    "test": "vitest run"
+  },
+  "dependencies": {
+    "@purrhaps/game-kit": "workspace:*",
+    "@purrhaps/sdk": "workspace:*",
+    "@purrhaps/theme": "workspace:*"
+  },
+  "devDependencies": {
+    "typescript": "^5.9.3",
+    "vite": "^8.4.4",
+    "vite-plugin-singlefile": "^2.3.4",
+    "vitest": "^5.1.2"
+  }
+}

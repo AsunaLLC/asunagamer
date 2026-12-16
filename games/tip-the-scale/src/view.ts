@@ -1,0 +1,151 @@
+/** Drawing helpers shared by the game and its how-to-play demo. */
+import { el } from "@purrhaps/game-kit";
+import { PALETTE } from "@purrhaps/theme";
+import { type Mark, SHAPES, type Shape, type Tilt } from "./logic";
+
+const PATHS: Record<Shape, string> = {
+  circle: `<circle cx="12" cy="12" r="9"/>`,
+  triangle: `<path d="M12 2.5 L21.5 20.5 H2.5 Z"/>`,
+  square: `<rect x="3.5" y="3.5" width="17" height="17" rx="2"/>`,
+  diamond: `<path d="M12 1.5 L22.5 12 L12 22.5 L1.5 12 Z"/>`,
+  star: `<path d="M12 1.8l3 6.4 7 .8-5.2 4.8 1.4 6.9L12 17.2l-6.2 3.5 1.4-6.9L2 9l7-.8z"/>`,
+};
+
+const FILLS: Record<Shape, string> = {
+  circle: PALETTE.tangerine,
+  triangle: PALETTE.pink,
+  square: PALETTE.purple,
+  diamond: PALETTE.lilac,
+  star: PALETTE.paper,
+};
+
+export const SHAPE_NAMES: Record<Shape, string> = {
+  circle: "circle",
+  triangle: "triangle",
+  square: "square",
+  diamond: "diamond",
+  star: "star",
+};
+
+function shapeOf(index: number): Shape {
+  return SHAPES[index] ?? "circle";
+}
+
+/** Inner SVG markup for one shape. Built only from the constants above. */
+function shapeMarkup(index: number): string {
+  const shape = shapeOf(index);
+  return `<g fill="${FILLS[shape]}" stroke="${PALETTE.ink}" stroke-width="2" stroke-linejoin="round">${PATHS[shape]}</g>`;
+}
+
+/** A standalone shape icon. */
+export function shapeIcon(index: number, className = "shape"): HTMLElement {
+  const span = el("span", className);
+  span.innerHTML = `<svg viewBox="0 0 24 24" aria-hidden="true" focusable="false">${shapeMarkup(index)}</svg>`;
+  return span;
+}
+
+export function shapeName(index: number): string {
+  return SHAPE_NAMES[shapeOf(index)];
+}
+
+const PIVOT_X = 120;
+const PIVOT_Y = 30;
+const ARM = 86;
+const TILT_DEG = 11;
+
+export interface ScaleView {
+  node: HTMLElement;
+  set(left: number[], right: number[], tilt: Tilt): void;
+}
+
+/** A balance scale. Pans hang level while the beam tilts toward the heavier side. */
+export function createScale(): ScaleView {
+  const node = el("div", "scale");
+  const { ink, paper, tangerine } = PALETTE;
+  const pan = (side: "left" | "right", x: number) => `
+    <g class="pan pan-${side}">
+      <path d="M${x} ${PIVOT_Y} L${x - 30} ${PIVOT_Y + 56} M${x} ${PIVOT_Y} L${x + 30} ${PIVOT_Y + 56}" stroke="${ink}" stroke-width="2"/>
+      <g class="pan-load" transform="translate(${x} ${PIVOT_Y + 56})"></g>
+      <path d="M${x - 38} ${PIVOT_Y + 56} Q${x} ${PIVOT_Y + 78} ${x + 38} ${PIVOT_Y + 56} Z" fill="${tangerine}" stroke="${ink}" stroke-width="3" stroke-linejoin="round"/>
+    </g>`;
+  node.innerHTML = `
+    <svg viewBox="0 0 240 140" aria-hidden="true" focusable="false">
+      <path d="M${PIVOT_X} ${PIVOT_Y} L${PIVOT_X - 10} 128 H${PIVOT_X + 10} Z" fill="${ink}"/>
+      <rect x="${PIVOT_X - 34}" y="124" width="68" height="10" rx="5" fill="${ink}"/>
+      <g class="beam">
+        <rect x="${PIVOT_X - ARM - 4}" y="${PIVOT_Y - 4}" width="${2 * ARM + 8}" height="8" rx="4" fill="${paper}" stroke="${ink}" stroke-width="3"/>
+      </g>
+      ${pan("left", PIVOT_X - ARM)}
+      ${pan("right", PIVOT_X + ARM)}
+      <circle cx="${PIVOT_X}" cy="${PIVOT_Y}" r="6" fill="${tangerine}" stroke="${ink}" stroke-width="3"/>
+    </svg>`;
+
+  const svg = node.querySelector("svg")!;
+  const beam = svg.querySelector<SVGGElement>(".beam")!;
+  const pans = {
+    left: svg.querySelector<SVGGElement>(".pan-left")!,
+    right: svg.querySelector<SVGGElement>(".pan-right")!,
+  };
+
+  function load(group: SVGGElement, shapes: number[]) {
+    const g = group.querySelector(".pan-load")!;
+    const size = 20;
+    g.innerHTML = shapes
+      .map((s, i) => {
+        // Stack in two rows when crowded.
+        const row = shapes.length > 3 && i >= Math.ceil(shapes.length / 2) ? 1 : 0;
+        const perRow = shapes.length > 3 ? Math.ceil(shapes.length / 2) : shapes.length;
+        const col = row ? i - perRow : i;
+        const rowWidth = (row ? shapes.length - perRow : perRow) * (size - 2);
+        const x = -rowWidth / 2 + col * (size - 2) - 1;
+        const y = -size - row * (size - 4) + 2;
+        return `<svg x="${x}" y="${y}" width="${size}" height="${size}" viewBox="0 0 24 24">${shapeMarkup(s)}</svg>`;
+      })
+      .join("");
+  }
+
+  return {
+    node,
+    set(left, right, tilt) {
+      load(pans.left, left);
+      load(pans.right, right);
+      const deg = tilt === "left" ? -TILT_DEG : tilt === "right" ? TILT_DEG : 0;
+      const drop = Math.sin((deg * Math.PI) / 180) * ARM;
+      beam.style.transform = `rotate(${deg}deg)`;
+      pans.left.style.transform = `translateY(${-drop}px)`;
+      pans.right.style.transform = `translateY(${drop}px)`;
+    },
+  };
+}
+
+export function tiltText(tilt: Tilt): string {
+  return tilt === "left" ? "left is heavier" : tilt === "right" ? "right is heavier" : "they balance";
+}
+
+/** One line of the weighing log: left shapes, a tilt sign, right shapes. */
+export function weighingRow(left: number[], right: number[], tilt: Tilt, n: number): HTMLElement {
+  const row = el("li", "log-row");
+  row.appendChild(el("span", "log-n", `${n}`));
+  const l = row.appendChild(el("span", "log-pan"));
+  for (const s of left) l.appendChild(shapeIcon(s, "shape sm"));
+  row.appendChild(el("span", `log-sign ${tilt}`, tilt === "left" ? ">" : tilt === "right" ? "<" : "="));
+  const r = row.appendChild(el("span", "log-pan"));
+  for (const s of right) r.appendChild(shapeIcon(s, "shape sm"));
+  const names = (xs: number[]) => xs.map(shapeName).join(" + ");
+  row.setAttribute("aria-label", `Weighing ${n}: ${names(left)} against ${names(right)}: ${tiltText(tilt)}`);
+  return row;
+}
+
+/** One line of the log for an answer: each guessed weight, marked. */
+export function answerRow(weights: number[], marks: Mark[], n: number): HTMLElement {
+  const row = el("li", "log-row answer");
+  row.appendChild(el("span", "log-n", `${n}`));
+  weights.forEach((w, i) => {
+    const cell = row.appendChild(el("span", `log-answer ${marks[i] ?? "miss"}`));
+    cell.appendChild(shapeIcon(i, "shape xs"));
+    cell.appendChild(el("b", "", String(w)));
+  });
+  const hits = marks.filter((m) => m === "hit").length;
+  row.setAttribute("aria-label", `Answer ${n}: ${weights.map((w, i) => `${shapeName(i)} ${w}`).join(", ")}. ${hits} of 5 right.`);
+  return row;
+}

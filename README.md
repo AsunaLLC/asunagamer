@@ -66,6 +66,7 @@ apps/web            Next.js host shell (static export). `/` landing page, `/play
 packages/core       Puzzle numbering, manifest contract, results & stats (no DOM, no React).
 packages/sdk        Host↔game postMessage protocol: game side + host side.
 packages/theme      Purrhaps brand kit: design tokens, mascot, voice (host + games).
+packages/game-kit   Game-side DOM helpers: how-to-play intro + demo player, lives, kit.css.
 games/word-hunt     Pounce bundle (Vite → one self-contained index.html).
 content/daily/      One file per puzzle day: which game, and its puzzle payload.
 scripts/            assemble-cdn.ts (publishes games + daily manifests),

@@ -38,6 +38,7 @@ Node 22+, pnpm 9. Package manager is **pnpm only**: never add npm or yarn lockfi
 | `packages/core` | Puzzle numbering, manifest schema, results/stats. Pure TS, no DOM or React. |
 | `packages/sdk` | postMessage protocol. `@purrhaps/sdk/game` (in games), `@purrhaps/sdk/host` (in web). |
 | `packages/theme` | Brand kit shared by host and games: `tokens.css`, mascot SVGs, voice lines, share emoji. DOM-free. |
+| `packages/game-kit` | DOM helpers for games only: the how-to-play intro and its demo player, paw lives, `kit.css`. |
 | `games/*` | Game bundles. Vite, single-file output. |
 | `content/daily/` | One file per puzzle day (game id + payload). See `content/README.md`. |
 | `scripts/assemble-cdn.ts` | Builds the `cdn/` tree from `content/daily/`; stand-in for the future AI pipeline. |
