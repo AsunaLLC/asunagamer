@@ -409,7 +409,8 @@ button.badge::before {
 
 .chips {
   display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
+  /* Three columns on phones, two when the frame is narrower (the speedrun docks results beside it). */
+  grid-template-columns: repeat(auto-fill, minmax(92px, 1fr));
   gap: 6px;
 }
 
@@ -451,9 +452,6 @@ button.badge::before {
 
 .chip-name {
   min-width: 0;
-  overflow-wrap: break-word;
-  hyphens: auto;
-  -webkit-hyphens: auto;
 }
 
 .chip-order:empty {
