@@ -77,7 +77,8 @@ Cover:
 
 - **Intro:** a fresh puzzle shows `dialog` "How to play <Title>" with the
   `figure` "Demo" and Mewtex's dare; `Start` dismisses it.
-- **Win path:** read the answer from the manifest
+- **Win path:** find the game's day with `entryFor(request, "<id>")` from
+  `apps/web/e2e/queue.ts`, read the answer from its manifest
   (`/cdn/daily/<n>/manifest.json`) and play to a win using the **primary
   gesture** (drag where the mechanic is drag). Assert the results dialog shows
   the expected `scoreLabel` and the share text.
@@ -89,8 +90,9 @@ Cover:
   isn't recorded twice.
 - **Fallback input:** the tap-to-place or keyboard path works.
 - **Guard rails:** invalid moves don't cost a life (refusals, disabled buttons).
-- **Counts:** adding a day changes hard-coded totals in `daily.spec.ts` and
-  `browser.spec.ts`; update them.
+- **No hard-coded days:** the queue renumbers days when games are added or
+  removed, so locate games by title or id (`entryFor()` / `openGame()`), and
+  derive totals from the catalog.
 
 Locator tips: tabs are `role="tab"`; use `exact: true` for short button names
 ("Weigh" also matches "circle weighs 4"); toggles that clear when re-tapped
@@ -103,6 +105,8 @@ pnpm build:games && pnpm assemble --through <n> && pnpm --filter @purrhaps/web b
 node scripts/serve-static.mjs apps/web/out --port 3200 &
 node .claude/skills/purrhaps-game-generation/scripts/playthrough.mjs --days <n> --out <scratch dir>
 ```
+
+`<n>` is the day `pnpm assemble` printed for your game.
 
 It screenshots the intro (early and mid-demo) and the game at **320×560** and
 **390×780**, and flags console errors, horizontal overflow, missing intro or

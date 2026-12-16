@@ -20,7 +20,8 @@ before anyone builds them.
 
 1. **Original.** Not recognizably someone else's game. Pounce (`word-hunt`) is a
    five-letter word, six guesses, purple/orange/grey positional feedback: that
-   is Wordle's signature in different paint, and it should never have shipped.
+   is Wordle's signature in different paint; it should never have shipped, and
+   it has since been dropped.
    → `references/originality-and-legal.md`
 2. **Deep.** A daily puzzle is a few minutes of real thinking with a skill
    ceiling, not a two-second toy. One random Ricochet shot wins 30% of the
@@ -49,7 +50,7 @@ go back and change the design; don't paper over it in the UI.
 - Survey what exists so you don't duplicate it:
   ```sh
   for p in games/*/package.json; do node -e 'const p=require("./'$p'");console.log(p.purrhaps.id.padEnd(16),p.version.padEnd(7),p.purrhaps.title.padEnd(16),p.purrhaps.tagline)'; done
-  ls content/daily | sort -n | tail -3      # next free day = highest + 1
+  grep -H '"queued"' content/daily/*.json | sort -t'"' -k4 | tail -5   # last games in the queue
   ```
   Note the mechanic family of each recent game (ordering, estimation, deduction,
   word, spatial, physics…). Avoid repeating a family within ~5 days of itself
@@ -93,7 +94,7 @@ Before any UI:
 ### Phase 3: Content
 
 - Put everything that defines today's puzzle in the payload
-  (`content/daily/<n>.json`), not hard-coded in the bundle.
+  (`content/daily/<game-id>.json`), not hard-coded in the bundle.
 - Facts must be **verifiable and stable**: cite a source in the payload where
   players will see it (Fat Cat shows NASA). Prefer quantities that don't
   change (opening years, distances) over ones that do (prices, populations).
@@ -126,11 +127,15 @@ Run everything in `references/testing.md` and keep the evidence:
 ### Phase 6: Register, schedule, hand off
 
 - `package.json` `purrhaps` block (`id`, `title`, `tagline` ≤ 140, `rules`, `maxTries`).
-- Schedule on the **next free day only**; never edit a published day; never
-  reuse a game id. All scheduled days are currently published, so a scheduled
-  file is live as soon as it deploys.
-- Adding a day changes hard-coded counts in e2e (`catalog` length, "N games",
-  "All (N)", "To play (N)"): update them.
+- Queue it: add `content/daily/<game-id>.json` with `"queued"` set to the
+  current UTC time (`date -u +%Y-%m-%dT%H:%M:%SZ`). Days are assigned
+  automatically, after every game already queued (`content/README.md`).
+  Never hand-number a day, never change `queued`, never reuse a game id.
+  Every queued day is currently published, so the file is live as soon as it
+  deploys.
+- e2e specs find games and totals through the catalog (`entryFor()` /
+  `openGame()` in `apps/web/e2e/queue.ts`); never hard-code a day number or a
+  game count.
 - Editing a live game: bump its version.
 - Report to the user: the brief, gate results, **simulation numbers**,
   screenshots reviewed, test results, and anything borderline. Never claim it

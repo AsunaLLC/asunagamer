@@ -31,7 +31,7 @@ games/<id>/
   src/demo.ts         INTRO: title, tagline, rules, demo steps
   src/main.ts         wiring: connectToHost, intro, input handling, render, complete
   src/style.css       game styles from --pp-* tokens
-content/daily/<n>.json  { "game": "<id>", "puzzle": { … } }
+content/daily/<id>.json  { "game": "<id>", "queued": "<UTC now>", "puzzle": { … } }
 ```
 
 Copy the scaffolding files from the most similar existing game, then run
@@ -104,9 +104,14 @@ The iframe is `sandbox="allow-scripts"` only, with an opaque origin.
 
 1. `pnpm install`, then `pnpm --filter @purrhaps/game-<id> build` and check the
    bundle size (aim < 150 kB; most of it is the inlined font).
-2. Add `content/daily/<next free n>.json`. Never edit a published day; never
-   reuse an id. The schedule is published in full on deploy right now.
-3. Update the hard-coded counts in `apps/web/e2e/*.spec.ts` (catalog length,
-   "N games", "All (N)", "To play (N)").
+2. Add `content/daily/<id>.json` with `"queued"` set to the current UTC time
+   (`date -u +%Y-%m-%dT%H:%M:%SZ`). The day is assigned automatically: the
+   queue is numbered from #1 in `queued` order, so the game lands after every
+   game already queued (`pnpm assemble` prints where). Never hand-number a
+   day, change `queued`, or reuse an id. Every queued day is published on deploy
+   right now.
+3. In e2e, look the game up by title or id through the catalog (`entryFor()`
+   / `openGame()` in `apps/web/e2e/queue.ts`); never hard-code its day or a
+   game count.
 4. Changing a game that's already live: bump `version` (published bundles are
    immutable and old manifests point at old versions).

@@ -16,7 +16,7 @@ format together make a game recognizable.
 
 ## Case study: Pounce should have been blocked
 
-Pounce (`word-hunt`, puzzle #1): guess a hidden **five-letter word** in **six
+Pounce (`word-hunt`, the original puzzle #1, since dropped): guess a hidden **five-letter word** in **six
 tries**, each guess shown as a **row of tiles** that turn **right-spot /
 wrong-spot / absent** colours, with an **on-screen keyboard** that colours
 used letters, and an **emoji grid** to share. Changing green/yellow to
