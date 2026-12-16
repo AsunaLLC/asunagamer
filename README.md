@@ -249,3 +249,7 @@ Every game counts as a keep unless a tester flags it. The results screen has a
 small "Something off? Tell us" control; what testers flag arrives as prefilled GitHub
 issues, and `pnpm feedback` summarizes them per game. See
 [docs/playtest-feedback.md](docs/playtest-feedback.md).
+
+To judge every game in one sitting, `pnpm speedrun` serves `/speedrun/`: all
+games back to back on fresh levels from `content/playtest/`, with a quick
+Keep-by-default feedback step after each, saved to `.speedrun/feedback.json`.

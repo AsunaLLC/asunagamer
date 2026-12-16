@@ -39,6 +39,7 @@ pnpm mewtex status   # next day to write, eligible games, answers already used
 pnpm mewtex check    # every rule a day must pass (part of pnpm check)
 pnpm measure      # time landing → play and /games/ → game on a throttled phone (after `pnpm build`; `--url` for live)
 pnpm feedback     # per-game summary of negative playtest feedback; unflagged games are implicit keeps (needs gh)
+pnpm speedrun     # build (or reuse) and serve /speedrun/ on 0.0.0.0:3200: every game back to back on content/playtest/ levels; feedback to .speedrun/
 pnpm --filter <pkg> test   # one package, e.g. @purrhaps/core, @purrhaps/game-common-thread
 ```
 
@@ -56,6 +57,7 @@ Node 22+, pnpm 9. Package manager is **pnpm only**: never add npm or yarn lockfi
 | `packages/play` | Shared game engines/helpers (`orderGame`, `course`, `aim`, `motion`, `pairs`) with structured result builder hooks. |
 | `games/*` | Game bundles. Vite, single-file output. |
 | `content/daily/` | The puzzle queue: one `<queued>.json` per day, holding its three puzzles. See `content/README.md`. |
+| `content/playtest/` | Fresh levels for the local speedrun, one `<game-id>.json` each; never part of the queue. See `content/README.md`. |
 | `supabase/migrations/` | Database schema for optional accounts (results table, merge and delete functions). |
 | `scripts/assemble-cdn.ts` | Numbers the queue into days, validates every payload and builds the `cdn/` tree; stand-in for the future AI pipeline. |
 | `scripts/mewtex.ts` | `pnpm mewtex status / check`: the tool behind the `mewtex-daily` skill. |

@@ -4,6 +4,8 @@ export * from "./feedback";
 export * from "./feedback-report";
 export * from "./manifest";
 export * from "./personal";
+export * from "./playtest";
 export * from "./queue";
 export * from "./results";
+export * from "./speedrun";
 export * from "./sync";

@@ -120,6 +120,15 @@ function parseCatalogDay(json: unknown): CatalogDay {
   return { ...day, puzzles: puzzles.map((p, i) => parseSlotSummary(p, i + 1)) };
 }
 
+/** Validate one untrusted puzzle of a manifest (listed at `expectedSlot`), or throw ManifestError. */
+export function parseSlotManifest(json: unknown, expectedSlot: number): SlotManifest {
+  const summary = parseSlotSummary(json, expectedSlot);
+  const { rules, puzzle } = json as Record<string, unknown>;
+  if (typeof rules !== "string") throw new ManifestError("rules must be a string");
+  if (puzzle === undefined) throw new ManifestError("puzzle is required");
+  return { ...summary, rules, puzzle };
+}
+
 /** Validate untrusted JSON into a DailyManifest, or throw ManifestError. */
 export function parseManifest(json: unknown): DailyManifest {
   if (!isRecord(json)) throw new ManifestError("manifest must be an object");
@@ -130,13 +139,7 @@ export function parseManifest(json: unknown): DailyManifest {
   return {
     schemaVersion: MANIFEST_SCHEMA_VERSION,
     ...day,
-    puzzles: puzzles.map((raw, i) => {
-      const summary = parseSlotSummary(raw, i + 1);
-      const { rules, puzzle } = raw as Record<string, unknown>;
-      if (typeof rules !== "string") throw new ManifestError("rules must be a string");
-      if (puzzle === undefined) throw new ManifestError("puzzle is required");
-      return { ...summary, rules, puzzle };
-    }),
+    puzzles: puzzles.map((raw, i) => parseSlotManifest(raw, i + 1)),
   };
 }
 

@@ -8,6 +8,13 @@ import {
   manifestPath,
   parseCatalog,
   parseManifest,
+  parsePlaytestCatalog,
+  parsePlaytestManifest,
+  type PlaytestCatalog,
+  playtestCatalogPath,
+  type PlaytestLevel,
+  type PlaytestManifest,
+  playtestManifestPath,
 } from "@purrhaps/core";
 import { CDN_BASE_URL } from "./config";
 
@@ -179,6 +186,35 @@ export function recheckCatalog(): Promise<DailyCatalog | null> {
 
 export function gameUrl(game: GameRef): string {
   return `${CDN_BASE_URL}/${gameEntryPath(game)}`;
+}
+
+const playtestNotFound = () => new PuzzleNotFoundError("No playtest levels are published.");
+
+// Playtest files change with every local rebuild, so these always ask the network.
+
+/** The speedrun's games and levels (`pnpm assemble` writes it from content/playtest/). */
+export async function fetchPlaytestCatalog(): Promise<PlaytestCatalog> {
+  try {
+    return (await load(`${CDN_BASE_URL}/${playtestCatalogPath()}`, parsePlaytestCatalog, playtestNotFound, true)).value;
+  } catch (err) {
+    if (err instanceof PuzzleNotFoundError) throw err;
+    throw new Error(`Could not load the playtest levels (${err instanceof Error ? err.message : String(err)}).`);
+  }
+}
+
+export async function fetchPlaytestManifest(level: PlaytestLevel): Promise<PlaytestManifest> {
+  const parse = (json: unknown) => {
+    const manifest = parsePlaytestManifest(json);
+    if (manifest.level.id !== level.id || manifest.level.puzzleNumber !== level.puzzleNumber) {
+      throw new Error("Level manifest does not match its level.");
+    }
+    return manifest;
+  };
+  try {
+    return (await load(`${CDN_BASE_URL}/${playtestManifestPath(level.puzzleNumber)}`, parse, playtestNotFound, true)).value;
+  } catch (err) {
+    throw new Error(`Could not load level "${level.name}" (${err instanceof Error ? err.message : String(err)}).`);
+  }
 }
 
 const prefetched = new Set<string>();

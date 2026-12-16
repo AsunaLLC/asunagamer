@@ -70,3 +70,32 @@ day's `queued` time), but day numbers in old links can still become stale.
 Pin published days (or only ever append) before this goes live.
 
 These files are the stand-in for the future AI generation pipeline.
+
+## Playtest levels
+
+`playtest/` holds fresh, unseen levels for the local speedrun (`pnpm speedrun`,
+`/speedrun/`). They never join the queue. One file per game,
+`playtest/<game-id>.json`:
+
+```json
+{
+  "game": "common-thread",
+  "levels": [
+    { "name": "Loose knot", "puzzle": { "clues": ["…"], "answer": "…", "links": ["…"] } },
+    { "name": "Double knot", "puzzle": { } }
+  ]
+}
+```
+
+- `game`: the game id; the file must be named after it.
+- `levels`: 2 to 20, played in this order (level 1 is the speedrun's default;
+  the rest are in its level switcher). Each has a `name` (1 to 60 characters,
+  unique in the file) and a `puzzle` in the same shape as the game's daily
+  payload.
+
+`pnpm assemble` checks every payload with the game's `parsePuzzle` and fails
+on any invalid file. It warns (without failing) when a level reuses an answer
+or content already in the queue or in an earlier level. It doesn't run the
+slow `qualityProblems` sims: check those when writing the levels. Levels are published under `cdn/playtest/` with puzzle
+numbers from 9001, so they never collide with a real day. A game without a
+playtest file falls back to its published daily puzzles, marked "Daily (seen)".
