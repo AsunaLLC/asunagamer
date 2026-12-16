@@ -1,0 +1,26 @@
+{
+  "game": "scratch-off",
+  "queued": "2026-12-16T10:27:44Z",
+  "puzzle": {
+    "text": "The {{platypus}} ({{Ornithorhynchus anatinus}}), sometimes {referred} to as the {{duck-billed platypus}}, is a {semiaquatic}, {egg-laying} {mammal} {endemic} to {eastern} {Australia}, including {Tasmania}. The {{platypus}} is the {sole} {living} representative of the {family} {Ornithorhynchidae} and {genus} {Ornithorhynchus}, though a {number} of {related} {species} appear in the {fossil} {record}. Together with the four species of {echidna}, it is one of the five {extant} species of {monotremes}, {mammals} that {lay eggs instead of giving birth to live young}.",
+    "answer": "Platypus",
+    "aliases": [
+      "duck-billed platypus",
+      "duckbill platypus",
+      "duckbill",
+      "Ornithorhynchus anatinus",
+      "platypuses",
+      "platypi",
+      "platypodes"
+    ],
+    "source": {
+      "title": "Platypus",
+      "url": "https://en.wikipedia.org/w/index.php?title=Platypus&oldid=1385840908",
+      "revisionId": 1385840908,
+      "revisionDate": "2026-11-15",
+      "license": "CC BY-SA 4.0",
+      "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0/",
+      "changes": "First three sentences of the lead; key words covered with stickers for the game."
+    }
+  }
+}
