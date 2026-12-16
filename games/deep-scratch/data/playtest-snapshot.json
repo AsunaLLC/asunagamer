@@ -1,0 +1,3169 @@
+{
+ "fetchedAt": "2026-12-16T14:38:41.620Z",
+ "window": {
+  "start": "2025-12-01",
+  "end": "2026-11-30"
+ },
+ "sources": {
+  "landlocked": "https://en.wikipedia.org/w/index.php?title=Landlocked_country&oldid=1390506701 (list of landlocked countries)",
+  "chinaBorders": "https://en.wikipedia.org/w/index.php?title=Borders_of_China&oldid=1390380088 (land border by polity)",
+  "wikidata": "https://www.wikidata.org/w/api.php wbgetentities and https://query.wikidata.org/sparql (CC0): labels, English aliases, enwiki sitelinks, authors",
+  "pageviews": "https://wikimedia.org/api/rest_v1/metrics/pageviews/per-article/en.wikipedia/all-access/user/{article}/monthly/20251201/20261130"
+ },
+ "landlocked": {
+  "article": "Landlocked country",
+  "revision": 1390506701,
+  "names": [
+   "Afghanistan",
+   "Andorra",
+   "Armenia",
+   "Austria",
+   "Azerbaijan",
+   "Belarus",
+   "Bhutan",
+   "Bolivia",
+   "Botswana",
+   "Burkina Faso",
+   "Burundi",
+   "Central African Republic",
+   "Chad",
+   "Czech Republic",
+   "Eswatini",
+   "Ethiopia",
+   "Hungary",
+   "Kazakhstan",
+   "Kosovo",
+   "Kyrgyzstan",
+   "Laos",
+   "Lesotho",
+   "Liechtenstein",
+   "Luxembourg",
+   "Malawi",
+   "Mali",
+   "Moldova",
+   "Mongolia",
+   "Nepal",
+   "Niger",
+   "North Macedonia",
+   "Paraguay",
+   "Transnistria",
+   "Rwanda",
+   "San Marino",
+   "Serbia",
+   "Slovakia",
+   "South Ossetia",
+   "South Sudan",
+   "Switzerland",
+   "Tajikistan",
+   "Turkmenistan",
+   "Uganda",
+   "Uzbekistan",
+   "Vatican City",
+   "Zambia",
+   "Zimbabwe"
+  ]
+ },
+ "chinaBorders": {
+  "article": "Borders of China",
+  "revision": 1390380088,
+  "names": [
+   "North Korea",
+   "Russia",
+   "Mongolia",
+   "Kazakhstan",
+   "Kyrgyzstan",
+   "Tajikistan",
+   "Afghanistan",
+   "Pakistan",
+   "India",
+   "Nepal",
+   "Bhutan",
+   "Myanmar",
+   "Laos",
+   "Vietnam"
+  ]
+ },
+ "countryViews": {
+  "Afghanistan": [
+   210069,
+   237354,
+   248378,
+   319751,
+   199130,
+   185028,
+   195515,
+   192168,
+   221238,
+   223084,
+   174902,
+   179323
+  ],
+  "Andorra": [
+   115688,
+   115536,
+   146901,
+   101042,
+   104616,
+   102358,
+   99079,
+   131129,
+   122474,
+   126607,
+   107294,
+   102841
+  ],
+  "Armenia": [
+   167141,
+   178609,
+   176396,
+   202949,
+   186370,
+   207803,
+   207942,
+   172509,
+   171286,
+   185644,
+   175675,
+   147308
+  ],
+  "Austria": [
+   166063,
+   162373,
+   152034,
+   153357,
+   149539,
+   156865,
+   199707,
+   172350,
+   139980,
+   141963,
+   140180,
+   133024
+  ],
+  "Azerbaijan": [
+   153496,
+   170585,
+   158808,
+   276929,
+   152978,
+   150759,
+   149697,
+   134805,
+   145132,
+   247056,
+   231593,
+   140037
+  ],
+  "Belarus": [
+   169810,
+   220198,
+   159397,
+   153320,
+   134728,
+   145382,
+   152333,
+   155859,
+   137571,
+   194789,
+   130871,
+   120757
+  ],
+  "Bhutan": [
+   116442,
+   124506,
+   103238,
+   120119,
+   110234,
+   122875,
+   112401,
+   104638,
+   135374,
+   112781,
+   107043,
+   104774
+  ],
+  "Bolivia": [
+   94638,
+   122265,
+   80366,
+   91126,
+   81132,
+   100247,
+   120779,
+   107341,
+   83517,
+   97614,
+   86813,
+   74096
+  ],
+  "Botswana": [
+   91266,
+   85877,
+   70256,
+   73550,
+   72708,
+   85623,
+   71280,
+   77502,
+   75191,
+   76778,
+   81707,
+   64350
+  ],
+  "Burkina Faso": [
+   166510,
+   188346,
+   117114,
+   128343,
+   152085,
+   124912,
+   141281,
+   171456,
+   125458,
+   124513,
+   212806,
+   116162
+  ],
+  "Burundi": [
+   69571,
+   67743,
+   54096,
+   59371,
+   66108,
+   66378,
+   76832,
+   69272,
+   58777,
+   79560,
+   65779,
+   56316
+  ],
+  "Central African Republic": [
+   77016,
+   101011,
+   56304,
+   66053,
+   70043,
+   63661,
+   93721,
+   85956,
+   79511,
+   67961,
+   70790,
+   56854
+  ],
+  "Chad": [
+   77245,
+   75656,
+   60726,
+   72051,
+   68624,
+   69466,
+   70358,
+   69960,
+   65742,
+   64564,
+   66961,
+   55850
+  ],
+  "Czech Republic": [
+   210079,
+   234059,
+   442872,
+   239404,
+   210604,
+   222721,
+   623742,
+   249934,
+   200511,
+   204422,
+   200333,
+   165814
+  ],
+  "Eswatini": [
+   98933,
+   106419,
+   101200,
+   111405,
+   123759,
+   168009,
+   104807,
+   121149,
+   116543,
+   122308,
+   173122,
+   106929
+  ],
+  "Ethiopia": [
+   210090,
+   178680,
+   151544,
+   160177,
+   157549,
+   150122,
+   142288,
+   150852,
+   145508,
+   177041,
+   186599,
+   129272
+  ],
+  "Hungary": [
+   137437,
+   147966,
+   138795,
+   153556,
+   452368,
+   183546,
+   135917,
+   149472,
+   133785,
+   118640,
+   126006,
+   112831
+  ],
+  "Kazakhstan": [
+   201665,
+   264635,
+   287359,
+   226847,
+   200539,
+   212523,
+   211502,
+   204075,
+   211858,
+   287981,
+   208259,
+   171241
+  ],
+  "Kyrgyzstan": [
+   135184,
+   148447,
+   129052,
+   145903,
+   129564,
+   148275,
+   142906,
+   131110,
+   162319,
+   187558,
+   139121,
+   122751
+  ],
+  "Laos": [
+   114041,
+   103875,
+   91042,
+   103930,
+   98071,
+   104685,
+   87312,
+   94392,
+   97186,
+   96026,
+   97670,
+   97029
+  ],
+  "Lesotho": [
+   67891,
+   67066,
+   65495,
+   68826,
+   64412,
+   64959,
+   69414,
+   77487,
+   70482,
+   72250,
+   68069,
+   58766
+  ],
+  "Liechtenstein": [
+   125035,
+   137428,
+   133023,
+   126112,
+   117670,
+   137534,
+   131604,
+   140651,
+   164898,
+   164325,
+   158875,
+   139986
+  ],
+  "Luxembourg": [
+   129048,
+   136947,
+   123498,
+   129921,
+   132918,
+   135262,
+   134801,
+   147442,
+   134711,
+   135011,
+   128497,
+   113844
+  ],
+  "Malawi": [
+   52292,
+   50839,
+   56238,
+   50444,
+   53861,
+   55741,
+   66496,
+   61485,
+   62124,
+   57022,
+   51033,
+   54170
+  ],
+  "Mali": [
+   97829,
+   105377,
+   74281,
+   74830,
+   169180,
+   112550,
+   118345,
+   148284,
+   74102,
+   73664,
+   71885,
+   62349
+  ],
+  "Moldova": [
+   106876,
+   129227,
+   87600,
+   103693,
+   104223,
+   132786,
+   107365,
+   103532,
+   105212,
+   111182,
+   108584,
+   101438
+  ],
+  "Mongolia": [
+   158223,
+   150139,
+   122897,
+   139224,
+   138204,
+   147615,
+   122516,
+   123005,
+   132569,
+   142184,
+   139220,
+   129498
+  ],
+  "Nepal": [
+   151937,
+   154899,
+   157688,
+   220233,
+   179249,
+   148269,
+   137532,
+   134440,
+   548850,
+   216098,
+   126549,
+   117991
+  ],
+  "Niger": [
+   103249,
+   83365,
+   71697,
+   71244,
+   72671,
+   77055,
+   87190,
+   79995,
+   84588,
+   79153,
+   67070,
+   60262
+  ],
+  "North Macedonia": [
+   121051,
+   124371,
+   117691,
+   138882,
+   123469,
+   123798,
+   144102,
+   142898,
+   128849,
+   123387,
+   142176,
+   108514
+  ],
+  "Paraguay": [
+   89945,
+   84685,
+   65237,
+   66332,
+   68285,
+   71196,
+   466193,
+   344929,
+   64825,
+   60983,
+   62050,
+   133464
+  ],
+  "Rwanda": [
+   102729,
+   106731,
+   85680,
+   94983,
+   106062,
+   105491,
+   96047,
+   104551,
+   92442,
+   92929,
+   138098,
+   98307
+  ],
+  "San Marino": [
+   88477,
+   76236,
+   86393,
+   85424,
+   88827,
+   113913,
+   111509,
+   113118,
+   96168,
+   110284,
+   107991,
+   99452
+  ],
+  "Serbia": [
+   171613,
+   172065,
+   158505,
+   159892,
+   164449,
+   170023,
+   186067,
+   193194,
+   164861,
+   171415,
+   242658,
+   151287
+  ],
+  "Slovakia": [
+   123332,
+   128414,
+   188483,
+   115500,
+   129094,
+   116198,
+   144325,
+   121259,
+   114363,
+   124832,
+   116394,
+   98078
+  ],
+  "South Sudan": [
+   120047,
+   102676,
+   82686,
+   94633,
+   95944,
+   95377,
+   93838,
+   96358,
+   83656,
+   90639,
+   84482,
+   71457
+  ],
+  "Switzerland": [
+   220886,
+   283475,
+   245836,
+   202212,
+   196560,
+   210882,
+   281483,
+   351240,
+   194924,
+   188055,
+   178076,
+   161056
+  ],
+  "Tajikistan": [
+   99557,
+   95342,
+   86970,
+   110779,
+   87396,
+   88601,
+   93867,
+   87582,
+   97879,
+   92521,
+   86683,
+   78593
+  ],
+  "Turkmenistan": [
+   122209,
+   116805,
+   109269,
+   157136,
+   163879,
+   124519,
+   113815,
+   106882,
+   118528,
+   121581,
+   125223,
+   109585
+  ],
+  "Uganda": [
+   99520,
+   135378,
+   83083,
+   138420,
+   143376,
+   101509,
+   98969,
+   105064,
+   121633,
+   109477,
+   93320,
+   86336
+  ],
+  "Uzbekistan": [
+   157334,
+   152233,
+   173562,
+   162751,
+   167837,
+   167987,
+   529352,
+   162329,
+   156275,
+   170102,
+   164078,
+   138188
+  ],
+  "Zambia": [
+   80577,
+   71138,
+   60245,
+   63162,
+   65140,
+   65498,
+   66029,
+   78134,
+   85632,
+   60334,
+   61022,
+   55950
+  ],
+  "Zimbabwe": [
+   121359,
+   119835,
+   182974,
+   118182,
+   112967,
+   112189,
+   118183,
+   139513,
+   124966,
+   128021,
+   118649,
+   96596
+  ],
+  "North Korea": [
+   206836,
+   243488,
+   241577,
+   382270,
+   219971,
+   209893,
+   218264,
+   200410,
+   210654,
+   195703,
+   273671,
+   232507
+  ],
+  "Russia": [
+   411514,
+   420207,
+   329853,
+   368804,
+   331109,
+   336980,
+   332627,
+   337942,
+   329907,
+   353929,
+   344334,
+   307012
+  ],
+  "Pakistan": [
+   298528,
+   288216,
+   304256,
+   371240,
+   348512,
+   253137,
+   238497,
+   239281,
+   281963,
+   224285,
+   207578,
+   194535
+  ],
+  "India": [
+   552063,
+   587341,
+   495937,
+   548862,
+   493425,
+   490573,
+   625971,
+   597507,
+   539656,
+   444301,
+   427998,
+   387212
+  ],
+  "Myanmar": [
+   214622,
+   210708,
+   161855,
+   182160,
+   185564,
+   197115,
+   179017,
+   169286,
+   190060,
+   202010,
+   177729,
+   193747
+  ],
+  "Vietnam": [
+   232554,
+   261132,
+   196479,
+   232411,
+   221042,
+   211643,
+   183826,
+   190244,
+   203090,
+   188394,
+   196300,
+   187827
+  ]
+ },
+ "plays": [
+  {
+   "qid": "Q506865",
+   "label": "All's Well That Ends Well",
+   "article": "All's Well That Ends Well",
+   "aliases": [
+    "All's Well, that Ends Well"
+   ],
+   "monthly": [
+    5997,
+    6599,
+    6273,
+    6272,
+    6283,
+    6353,
+    5703,
+    6461,
+    5877,
+    6706,
+    5713,
+    5492
+   ],
+   "views": 73729
+  },
+  {
+   "qid": "Q606830",
+   "label": "Antony and Cleopatra",
+   "article": "Antony and Cleopatra",
+   "aliases": [
+    "Anthonie and Cleopatra",
+    "Anthony and Cleopatra",
+    "The Tragedy of Anthony and Cleopatra",
+    "Tragedy of Anthony and Cleopatra"
+   ],
+   "monthly": [
+    12296,
+    15728,
+    14541,
+    14518,
+    13765,
+    13618,
+    10522,
+    10701,
+    12263,
+    12025,
+    14329,
+    12225
+   ],
+   "views": 156531
+  },
+  {
+   "qid": "Q237572",
+   "label": "As You Like It",
+   "article": "As You Like It",
+   "aliases": [],
+   "monthly": [
+    18765,
+    21373,
+    22016,
+    25346,
+    22764,
+    21509,
+    23440,
+    25765,
+    30023,
+    25728,
+    31793,
+    19855
+   ],
+   "views": 288377
+  },
+  {
+   "qid": "Q506505",
+   "label": "The Comedy of Errors",
+   "article": "The Comedy of Errors",
+   "aliases": [
+    "Comedy of Errors"
+   ],
+   "monthly": [
+    9606,
+    11030,
+    10028,
+    10474,
+    9930,
+    9930,
+    10392,
+    10752,
+    15353,
+    10796,
+    8712,
+    7153
+   ],
+   "views": 124156
+  },
+  {
+   "qid": "Q463126",
+   "label": "Coriolanus",
+   "article": "Coriolanus",
+   "aliases": [
+    "Caius Marcius Coriolanus",
+    "The Tragedy of Coriolanus",
+    "Tragedy of Coriolanus"
+   ],
+   "monthly": [
+    16016,
+    14715,
+    14207,
+    12553,
+    12407,
+    12094,
+    12166,
+    15578,
+    12184,
+    11081,
+    12577,
+    18137
+   ],
+   "views": 163715
+  },
+  {
+   "qid": "Q730212",
+   "label": "Cymbeline",
+   "article": "Cymbeline",
+   "aliases": [
+    "Cymbeline King of Britaine",
+    "The Tragedy of Cymbeline",
+    "Tragedy of Cymbeline"
+   ],
+   "monthly": [
+    7562,
+    7798,
+    7298,
+    7345,
+    7540,
+    7511,
+    7664,
+    8011,
+    6699,
+    6859,
+    7147,
+    6386
+   ],
+   "views": 87820
+  },
+  {
+   "qid": "Q41567",
+   "label": "Hamlet",
+   "article": "Hamlet",
+   "aliases": [
+    "Hamlet, Prince of Denmark",
+    "The Tragedy of Hamlet, Prince of Denmark",
+    "The Tragicall Hiſtorie of Hamlet, Prince of Denmarke",
+    "Tragedy of Hamlet"
+   ],
+   "monthly": [
+    159322,
+    254942,
+    223474,
+    237204,
+    121104,
+    100310,
+    75955,
+    97762,
+    90619,
+    82818,
+    89055,
+    85957
+   ],
+   "views": 1618522
+  },
+  {
+   "qid": "Q631855",
+   "label": "Henry IV, Part 1",
+   "article": "Henry IV, Part 1",
+   "aliases": [
+    "1 Henry IV",
+    "First Part of Henry the Fourth",
+    "First Part of King Henry the Fourth",
+    "Henry IV Part 1",
+    "The First Part of Henry the Fourth",
+    "The First Part of King Henry the Fourth"
+   ],
+   "monthly": [
+    9044,
+    10809,
+    10749,
+    10412,
+    9086,
+    8601,
+    8603,
+    9762,
+    9488,
+    8532,
+    8174,
+    7862
+   ],
+   "views": 111122
+  },
+  {
+   "qid": "Q1232349",
+   "label": "Henry IV, Part 2",
+   "article": "Henry IV, Part 2",
+   "aliases": [
+    "2 Henry IV",
+    "Henry IV Part 2",
+    "Second Part of Henry the Fourth",
+    "Second Part of King Henry the Fourth",
+    "The Second Part of Henry the Fourth",
+    "The Second Part of King Henry the Fourth"
+   ],
+   "monthly": [
+    3143,
+    4125,
+    3876,
+    3740,
+    3363,
+    3058,
+    2677,
+    3343,
+    3478,
+    3212,
+    2833,
+    3049
+   ],
+   "views": 39897
+  },
+  {
+   "qid": "Q495954",
+   "label": "Henry V",
+   "article": "Henry V (play)",
+   "aliases": [
+    "King Henry V",
+    "Life of Henry the Fifth",
+    "Life of King Henry the Fifth",
+    "The Life of Henry the Fifth",
+    "The Life of King Henry the Fifth"
+   ],
+   "monthly": [
+    12853,
+    16222,
+    14142,
+    17768,
+    15564,
+    10811,
+    9851,
+    10982,
+    11236,
+    9962,
+    11016,
+    10560
+   ],
+   "views": 150967
+  },
+  {
+   "qid": "Q643236",
+   "label": "Henry VI, Part 1",
+   "article": "Henry VI, Part 1",
+   "aliases": [
+    "1 Henry VI",
+    "First Part of Henry the Sixth",
+    "First Part of King Henry the Sixth",
+    "The First Part of Henry the Sixth",
+    "The First Part of King Henry the Sixth"
+   ],
+   "monthly": [
+    4444,
+    5131,
+    4584,
+    4660,
+    4010,
+    3857,
+    3967,
+    4111,
+    4189,
+    3452,
+    3254,
+    3274
+   ],
+   "views": 48933
+  },
+  {
+   "qid": "Q1236216",
+   "label": "Henry VI, Part 2",
+   "article": "Henry VI, Part 2",
+   "aliases": [
+    "2 Henry VI",
+    "Second Part of Henry the Sixth",
+    "Second Part of King Henry the Sixth",
+    "The Second Part of Henry the Sixth",
+    "The Second Part of King Henry the Sixth"
+   ],
+   "monthly": [
+    1777,
+    2123,
+    2075,
+    2245,
+    1842,
+    1938,
+    1873,
+    2026,
+    1943,
+    2063,
+    1770,
+    1690
+   ],
+   "views": 23365
+  },
+  {
+   "qid": "Q1241754",
+   "label": "Henry VI, Part 3",
+   "article": "Henry VI, Part 3",
+   "aliases": [
+    "3 Henry VI",
+    "The Third Part of Henry the Sixth",
+    "The Third Part of King Henry the Sixth",
+    "Third Part of Henry the Sixth",
+    "Third Part of King Henry the Sixth"
+   ],
+   "monthly": [
+    2025,
+    2189,
+    2110,
+    2357,
+    2181,
+    1954,
+    1779,
+    1974,
+    2045,
+    1981,
+    1817,
+    1691
+   ],
+   "views": 24103
+  },
+  {
+   "qid": "Q672059",
+   "label": "Henry VIII",
+   "article": "Henry VIII (play)",
+   "aliases": [
+    "Henry the Eighth",
+    "Life of King Henry the Eighth",
+    "The Life of King Henry the Eighth"
+   ],
+   "monthly": [
+    4258,
+    5175,
+    5305,
+    4594,
+    4466,
+    3851,
+    3848,
+    3700,
+    3816,
+    4036,
+    3585,
+    3779
+   ],
+   "views": 50413
+  },
+  {
+   "qid": "Q215750",
+   "label": "Julius Caesar",
+   "article": "Julius Caesar (play)",
+   "aliases": [
+    "The Tragedy of Julius Caesar",
+    "Tragedy of Julius Caesar"
+   ],
+   "monthly": [
+    18510,
+    20542,
+    22781,
+    27021,
+    21753,
+    21835,
+    18368,
+    17228,
+    25553,
+    17433,
+    17411,
+    16873
+   ],
+   "views": 245308
+  },
+  {
+   "qid": "Q661222",
+   "label": "King John",
+   "article": "King John (play)",
+   "aliases": [
+    "Life and Death of King John",
+    "The Life and Death of King John"
+   ],
+   "monthly": [
+    4503,
+    5604,
+    4667,
+    5042,
+    4083,
+    3996,
+    3314,
+    3481,
+    3524,
+    3554,
+    3240,
+    3400
+   ],
+   "views": 48408
+  },
+  {
+   "qid": "Q181598",
+   "label": "King Lear",
+   "article": "King Lear",
+   "aliases": [
+    "Life and death of king lear",
+    "The Life and Death of King Lear",
+    "The Tragedie of King Lear",
+    "The Tragedy of King Lear",
+    "Tragedy of King Lear"
+   ],
+   "monthly": [
+    41500,
+    45678,
+    41194,
+    57018,
+    38781,
+    39755,
+    32778,
+    36823,
+    43090,
+    39310,
+    38871,
+    40252
+   ],
+   "views": 495050
+  },
+  {
+   "qid": "Q128610",
+   "label": "Love's Labour's Lost",
+   "article": "Love's Labour's Lost",
+   "aliases": [
+    "Love's Labor's Lost"
+   ],
+   "monthly": [
+    6220,
+    7681,
+    8359,
+    8493,
+    7782,
+    7631,
+    9184,
+    14640,
+    11617,
+    10208,
+    5810,
+    5037
+   ],
+   "views": 102662
+  },
+  {
+   "qid": "Q130283",
+   "label": "Macbeth",
+   "article": "Macbeth",
+   "aliases": [
+    "The Bard's Play",
+    "The Scottish Play",
+    "The Tragedy of Macbeth",
+    "Tragedy of Macbeth"
+   ],
+   "monthly": [
+    71204,
+    81028,
+    81484,
+    83108,
+    69603,
+    72162,
+    58326,
+    60771,
+    68664,
+    66387,
+    72772,
+    67011
+   ],
+   "views": 852520
+  },
+  {
+   "qid": "Q665446",
+   "label": "Measure for Measure",
+   "article": "Measure for Measure",
+   "aliases": [
+    "Measure, for Measure"
+   ],
+   "monthly": [
+    7180,
+    7969,
+    7547,
+    8715,
+    7739,
+    7572,
+    7629,
+    7583,
+    6935,
+    9269,
+    9407,
+    6493
+   ],
+   "views": 94038
+  },
+  {
+   "qid": "Q206400",
+   "label": "The Merchant of Venice",
+   "article": "The Merchant of Venice",
+   "aliases": [
+    "Merchant of Venice",
+    "The comicall Hiſtorie of the Merchant of Venice",
+    "The moſt excellent Hiſtorie of the Merchant of Venice"
+   ],
+   "monthly": [
+    30070,
+    33398,
+    29073,
+    29958,
+    27931,
+    27776,
+    24784,
+    24768,
+    29447,
+    30217,
+    30558,
+    23465
+   ],
+   "views": 341445
+  },
+  {
+   "qid": "Q844836",
+   "label": "The Merry Wives of Windsor",
+   "article": "The Merry Wives of Windsor",
+   "aliases": [
+    "Merry Wives of Windsor"
+   ],
+   "monthly": [
+    7091,
+    7085,
+    7509,
+    7791,
+    8868,
+    7087,
+    7046,
+    10429,
+    8467,
+    6745,
+    5409,
+    5727
+   ],
+   "views": 89254
+  },
+  {
+   "qid": "Q104871",
+   "label": "A Midsummer Night's Dream",
+   "article": "A Midsummer Night's Dream",
+   "aliases": [
+    "A Midſommer nights Dreame"
+   ],
+   "monthly": [
+    48848,
+    56318,
+    60082,
+    60072,
+    57215,
+    70528,
+    71054,
+    68634,
+    60589,
+    49221,
+    49336,
+    41203
+   ],
+   "views": 693100
+  },
+  {
+   "qid": "Q130851",
+   "label": "Much Ado About Nothing",
+   "article": "Much Ado About Nothing",
+   "aliases": [
+    "Much Ado"
+   ],
+   "monthly": [
+    31684,
+    34617,
+    36580,
+    34121,
+    30202,
+    35371,
+    32294,
+    39744,
+    42047,
+    40218,
+    35470,
+    41489
+   ],
+   "views": 433837
+  },
+  {
+   "qid": "Q26833",
+   "label": "Othello",
+   "article": "Othello",
+   "aliases": [
+    "Othello, the Moor of Venice",
+    "The Tragedie of Othello, the Moore of Venice",
+    "The Tragedy of Othello",
+    "Tragedy of Othello"
+   ],
+   "monthly": [
+    51329,
+    56837,
+    50684,
+    53943,
+    47657,
+    64697,
+    54939,
+    54631,
+    46914,
+    44508,
+    53618,
+    58911
+   ],
+   "views": 638668
+  },
+  {
+   "qid": "Q584729",
+   "label": "Pericles, Prince of Tyre",
+   "article": "Pericles, Prince of Tyre",
+   "aliases": [
+    "Pericles"
+   ],
+   "monthly": [
+    3868,
+    4305,
+    3832,
+    4300,
+    5221,
+    4293,
+    4745,
+    5534,
+    3964,
+    4457,
+    3883,
+    3690
+   ],
+   "views": 52092
+  },
+  {
+   "qid": "Q649562",
+   "label": "Richard II",
+   "article": "Richard II (play)",
+   "aliases": [
+    "King Richard II",
+    "Life and Death of Richard the Second",
+    "The Life and Death of Richard the Second",
+    "The Tragedy of King Richard the Second",
+    "Tragedy of King Richard the Second"
+   ],
+   "monthly": [
+    11120,
+    9858,
+    9201,
+    9450,
+    7957,
+    7825,
+    7073,
+    8662,
+    8046,
+    9331,
+    9008,
+    9063
+   ],
+   "views": 106594
+  },
+  {
+   "qid": "Q652011",
+   "label": "Richard III",
+   "article": "Richard III (play)",
+   "aliases": [
+    "King Richard III",
+    "The Tragedy of Richard the Third",
+    "Tragedy of Richard the Third"
+   ],
+   "monthly": [
+    18813,
+    20160,
+    19286,
+    20272,
+    17227,
+    16013,
+    14667,
+    16570,
+    16040,
+    15516,
+    15780,
+    14078
+   ],
+   "views": 204422
+  },
+  {
+   "qid": "Q83186",
+   "label": "Romeo and Juliet",
+   "article": "Romeo and Juliet",
+   "aliases": [
+    "La excelentísima y lamentable tragedia de Romeo y Julieta",
+    "La tragedia de Romeo y Julieta",
+    "Una excelente tragedia engreída de Romeo y Iuliet"
+   ],
+   "monthly": [
+    86828,
+    101832,
+    102074,
+    97648,
+    84684,
+    85748,
+    75229,
+    78873,
+    99476,
+    82115,
+    74873,
+    69001
+   ],
+   "views": 1038381
+  },
+  {
+   "qid": "Q332387",
+   "label": "The Taming of the Shrew",
+   "article": "The Taming of the Shrew",
+   "aliases": [],
+   "monthly": [
+    27104,
+    30010,
+    31156,
+    28478,
+    25448,
+    26847,
+    24990,
+    27651,
+    29535,
+    50176,
+    33777,
+    24442
+   ],
+   "views": 359614
+  },
+  {
+   "qid": "Q86440",
+   "label": "The Tempest",
+   "article": "The Tempest",
+   "aliases": [
+    "Tempest"
+   ],
+   "monthly": [
+    36326,
+    42184,
+    41273,
+    44867,
+    37093,
+    44424,
+    42472,
+    38181,
+    36360,
+    34488,
+    34083,
+    30248
+   ],
+   "views": 461999
+  },
+  {
+   "qid": "Q284641",
+   "label": "Timon of Athens",
+   "article": "Timon of Athens",
+   "aliases": [
+    "Life of Timon of Athens",
+    "The Life of Timon of Athens",
+    "The Life of Tymon of Athens"
+   ],
+   "monthly": [
+    3925,
+    4389,
+    4370,
+    4461,
+    4754,
+    4389,
+    3523,
+    4160,
+    4298,
+    4243,
+    4134,
+    4910
+   ],
+   "views": 51556
+  },
+  {
+   "qid": "Q272169",
+   "label": "Titus Andronicus",
+   "article": "Titus Andronicus",
+   "aliases": [
+    "The Lamentable Tragedy of Titus Andronicus",
+    "The Tragedy of Titus Andronicus"
+   ],
+   "monthly": [
+    15155,
+    16838,
+    15932,
+    17499,
+    20043,
+    16014,
+    12864,
+    18149,
+    16396,
+    16198,
+    17850,
+    14841
+   ],
+   "views": 197779
+  },
+  {
+   "qid": "Q183304",
+   "label": "Troilus and Cressida",
+   "article": "Troilus and Cressida",
+   "aliases": [
+    "The Famous Historie of Troylus and Cresseid",
+    "The Tragedy of Troilus and Cressida",
+    "Tragedy of Troilus and Cressida"
+   ],
+   "monthly": [
+    7415,
+    8224,
+    7619,
+    7254,
+    7664,
+    8818,
+    7215,
+    15844,
+    12128,
+    7694,
+    6443,
+    7026
+   ],
+   "views": 103344
+  },
+  {
+   "qid": "Q221211",
+   "label": "Twelfth Night",
+   "article": "Twelfth Night",
+   "aliases": [
+    "12th Night",
+    "Twelfth Night, or What You Will"
+   ],
+   "monthly": [
+    48573,
+    59575,
+    40842,
+    37045,
+    29399,
+    29747,
+    30857,
+    38670,
+    37873,
+    31844,
+    29314,
+    30747
+   ],
+   "views": 444486
+  },
+  {
+   "qid": "Q232042",
+   "label": "The Two Gentlemen of Verona",
+   "article": "The Two Gentlemen of Verona",
+   "aliases": [
+    "Two Gentlemen of Verona"
+   ],
+   "monthly": [
+    5770,
+    6398,
+    6765,
+    6225,
+    9112,
+    5851,
+    5753,
+    5894,
+    6396,
+    5566,
+    5083,
+    4519
+   ],
+   "views": 73332
+  },
+  {
+   "qid": "Q53590",
+   "label": "The Two Noble Kinsmen",
+   "article": "The Two Noble Kinsmen",
+   "aliases": [],
+   "monthly": [
+    2594,
+    2992,
+    2700,
+    2659,
+    3378,
+    2637,
+    2280,
+    2609,
+    2329,
+    2522,
+    2263,
+    2024
+   ],
+   "views": 30987
+  },
+  {
+   "qid": "Q743194",
+   "label": "The Winter's Tale",
+   "article": "The Winter's Tale",
+   "aliases": [
+    "The Winters Tale",
+    "Winter's Tale"
+   ],
+   "monthly": [
+    14767,
+    14305,
+    13022,
+    13273,
+    11952,
+    11642,
+    13835,
+    15941,
+    24423,
+    11469,
+    12080,
+    11454
+   ],
+   "views": 168163
+  }
+ ],
+ "poems": [
+  {
+   "qid": "Q1066765",
+   "label": "Venus and Adonis",
+   "article": "Venus and Adonis (Shakespeare poem)",
+   "aliases": []
+  },
+  {
+   "qid": "Q1398793",
+   "label": "The Rape of Lucrece",
+   "article": "The Rape of Lucrece",
+   "aliases": []
+  },
+  {
+   "qid": "Q1196220",
+   "label": "The Phoenix and the Turtle",
+   "article": "The Phoenix and the Turtle",
+   "aliases": []
+  },
+  {
+   "qid": "Q1195233",
+   "label": "A Lover's Complaint",
+   "article": "A Lover's Complaint",
+   "aliases": [
+    "A Louers Complaint"
+   ]
+  },
+  {
+   "qid": "Q1199790",
+   "label": "The Passionate Pilgrim",
+   "article": "The Passionate Pilgrim",
+   "aliases": []
+  },
+  {
+   "qid": "Q662550",
+   "label": "Shakespeare's sonnets",
+   "article": "Shakespeare's sonnets",
+   "aliases": [
+    "Sonnets",
+    "The Sonnets"
+   ]
+  }
+ ],
+ "apocrypha": [
+  {
+   "qid": "Q1232635",
+   "label": "Edward III",
+   "article": "Edward III (play)",
+   "aliases": [
+    "Raigne of King Edward the Third",
+    "The Raigne of King Edward the Third"
+   ]
+  },
+  {
+   "qid": "Q2448770",
+   "label": "The History of Cardenio",
+   "article": "The History of Cardenio",
+   "aliases": [
+    "Cardenio"
+   ]
+  },
+  {
+   "qid": "Q2749746",
+   "label": "Love's Labour's Won",
+   "article": "Love's Labour's Won",
+   "aliases": [
+    "Loue labours wonne"
+   ]
+  },
+  {
+   "qid": "Q1625343",
+   "label": "Arden of Faversham",
+   "article": "Arden of Faversham",
+   "aliases": []
+  },
+  {
+   "qid": "Q3048108",
+   "label": "Edmund Ironside",
+   "article": "Edmund Ironside (play)",
+   "aliases": []
+  },
+  {
+   "qid": "Q6131445",
+   "label": "Locrine",
+   "article": "Locrine",
+   "aliases": []
+  },
+  {
+   "qid": "Q4383498",
+   "label": "A Yorkshire Tragedy",
+   "article": "A Yorkshire Tragedy",
+   "aliases": []
+  },
+  {
+   "qid": "Q4383488",
+   "label": "Thomas Lord Cromwell",
+   "article": "Thomas Lord Cromwell",
+   "aliases": []
+  },
+  {
+   "qid": "Q6131327",
+   "label": "The Second Maiden's Tragedy",
+   "article": "The Second Maiden's Tragedy",
+   "aliases": []
+  },
+  {
+   "qid": "Q2747111",
+   "label": "Ur-Hamlet",
+   "article": "Ur-Hamlet",
+   "aliases": [
+    "Hamlet"
+   ]
+  },
+  {
+   "qid": "Q542055",
+   "label": "Sir Thomas More",
+   "article": "Sir Thomas More (play)",
+   "aliases": [
+    "Tommaso Moro"
+   ]
+  },
+  {
+   "qid": "Q2265870",
+   "label": "Double Falsehood",
+   "article": "Double Falsehood",
+   "aliases": []
+  }
+ ],
+ "traps": [
+  {
+   "qid": "Q50919",
+   "label": "The Tragical History of Doctor Faustus",
+   "article": "Doctor Faustus (play)",
+   "aliases": [
+    "Doctor Faustus",
+    "Dr. Faustus",
+    "The Tragical History of the Life and Death of Doctor Faustus",
+    "Tragedy of Doctor Faustus"
+   ],
+   "note": "is by Christopher Marlowe"
+  },
+  {
+   "qid": "Q1214597",
+   "label": "Tamburlaine",
+   "article": "Tamburlaine",
+   "aliases": [],
+   "note": "is by Christopher Marlowe"
+  },
+  {
+   "qid": "Q649741",
+   "label": "The Jew of Malta",
+   "article": "The Jew of Malta",
+   "aliases": [
+    "The Famous Tragedy of the Rich Jew of Malta"
+   ],
+   "note": "is by Christopher Marlowe"
+  },
+  {
+   "qid": "Q195219",
+   "label": "Edward II",
+   "article": "Edward II (play)",
+   "aliases": [
+    "The Troublesome Reign and Lamentable Death of Edward the Second, King of England, with the Tragical Fall of Proud Mortimer"
+   ],
+   "note": "is by Christopher Marlowe"
+  },
+  {
+   "qid": "Q857989",
+   "label": "Dido, Queen of Carthage",
+   "article": "Dido, Queen of Carthage (play)",
+   "aliases": [],
+   "note": "is by Christopher Marlowe"
+  },
+  {
+   "qid": "Q1189332",
+   "label": "Volpone",
+   "article": "Volpone",
+   "aliases": [
+    "Volpone or The fox",
+    "Volpone, or the Foxe"
+   ],
+   "note": "is by Ben Jonson"
+  },
+  {
+   "qid": "Q647411",
+   "label": "The Alchemist",
+   "article": "The Alchemist (play)",
+   "aliases": [
+    "Alchemist"
+   ],
+   "note": "is by Ben Jonson"
+  },
+  {
+   "qid": "Q5417547",
+   "label": "Every Man in His Humour",
+   "article": "Every Man in His Humour",
+   "aliases": [],
+   "note": "is by Ben Jonson"
+  },
+  {
+   "qid": "Q4865247",
+   "label": "Bartholomew Fair",
+   "article": "Bartholomew Fair",
+   "aliases": [],
+   "note": "is by Ben Jonson"
+  },
+  {
+   "qid": "Q1115255",
+   "label": "The Spanish Tragedy",
+   "article": "The Spanish Tragedy",
+   "aliases": [
+    "The Spanish Tragedie or Hieronimo is Mad Again"
+   ],
+   "note": "is by Thomas Kyd"
+  },
+  {
+   "qid": "Q3408612",
+   "label": "The Duchess of Malfi",
+   "article": "The Duchess of Malfi",
+   "aliases": [],
+   "note": "is by John Webster"
+  },
+  {
+   "qid": "Q1117565",
+   "label": "The White Devil",
+   "article": "The White Devil",
+   "aliases": [],
+   "note": "is by John Webster"
+  },
+  {
+   "qid": "Q7722086",
+   "label": "The Changeling",
+   "article": "The Changeling (play)",
+   "aliases": [
+    "Changeling"
+   ],
+   "note": "is by Thomas Middleton and William Rowley"
+  },
+  {
+   "qid": "Q3569768",
+   "label": "Women Beware Women",
+   "article": "Women Beware Women",
+   "aliases": [],
+   "note": "is by Thomas Middleton"
+  },
+  {
+   "qid": "Q7760512",
+   "label": "The Revenger's Tragedy",
+   "article": "The Revenger's Tragedy",
+   "aliases": [],
+   "note": "is by Thomas Middleton"
+  },
+  {
+   "qid": "Q602623",
+   "label": "'Tis Pity She's a Whore",
+   "article": "'Tis Pity She's a Whore",
+   "aliases": [
+    "’Tis Pitty Shee’s a Whore"
+   ],
+   "note": "is by John Ford"
+  },
+  {
+   "qid": "Q7744852",
+   "label": "The Knight of the Burning Pestle",
+   "article": "The Knight of the Burning Pestle",
+   "aliases": [],
+   "note": "is by Francis Beaumont"
+  },
+  {
+   "qid": "Q7763896",
+   "label": "The Shoemaker's Holiday",
+   "article": "The Shoemaker's Holiday",
+   "aliases": [
+    "The Shoemaker's Holiday or the Gentle Craft"
+   ],
+   "note": "is by Thomas Dekker"
+  },
+  {
+   "qid": "Q2517513",
+   "label": "Rosencrantz and Guildenstern Are Dead",
+   "article": "Rosencrantz and Guildenstern Are Dead",
+   "aliases": [],
+   "note": "is by Tom Stoppard"
+  },
+  {
+   "qid": "Q820862",
+   "label": "Death of a Salesman",
+   "article": "Death of a Salesman",
+   "aliases": [
+    "Death of a salesman"
+   ],
+   "note": "is by Arthur Miller"
+  },
+  {
+   "qid": "Q1183443",
+   "label": "The Crucible",
+   "article": "The Crucible",
+   "aliases": [],
+   "note": "is by Arthur Miller"
+  },
+  {
+   "qid": "Q842106",
+   "label": "A Streetcar Named Desire",
+   "article": "A Streetcar Named Desire",
+   "aliases": [],
+   "note": "is by Tennessee Williams"
+  },
+  {
+   "qid": "Q678832",
+   "label": "The Glass Menagerie",
+   "article": "The Glass Menagerie",
+   "aliases": [],
+   "note": "is by Tennessee Williams"
+  },
+  {
+   "qid": "Q606930",
+   "label": "Cat on a Hot Tin Roof",
+   "article": "Cat on a Hot Tin Roof",
+   "aliases": [],
+   "note": "is by Tennessee Williams"
+  },
+  {
+   "qid": "Q19871",
+   "label": "Waiting for Godot",
+   "article": "Waiting for Godot",
+   "aliases": [],
+   "note": "is by Samuel Beckett"
+  },
+  {
+   "qid": "Q1755219",
+   "label": "Our Town",
+   "article": "Our Town",
+   "aliases": [],
+   "note": "is by Thornton Wilder"
+  },
+  {
+   "qid": "Q618430",
+   "label": "Long Day's Journey into Night",
+   "article": "Long Day's Journey into Night",
+   "aliases": [],
+   "note": "is by Eugene O'Neill"
+  },
+  {
+   "qid": "Q856274",
+   "label": "Who's Afraid of Virginia Woolf?",
+   "article": "Who's Afraid of Virginia Woolf?",
+   "aliases": [],
+   "note": "is by Edward Albee"
+  },
+  {
+   "qid": "Q1048916",
+   "label": "Cyrano de Bergerac",
+   "article": "Cyrano de Bergerac (play)",
+   "aliases": [],
+   "note": "is by Edmond Rostand"
+  },
+  {
+   "qid": "Q29478",
+   "label": "Faust",
+   "article": "Goethe's Faust",
+   "aliases": [
+    "Johann Wolfgang von Goethe's Faust"
+   ],
+   "note": "is by Johann Wolfgang von Goethe"
+  },
+  {
+   "qid": "Q1051472",
+   "label": "The Mousetrap",
+   "article": "The Mousetrap",
+   "aliases": [
+    "Mousetrap"
+   ],
+   "note": "is by Agatha Christie"
+  },
+  {
+   "qid": "Q300532",
+   "label": "A Raisin in the Sun",
+   "article": "A Raisin in the Sun",
+   "aliases": [
+    "A Raisin In The Sun",
+    "A Raisin In the Sun",
+    "A raisin in the sun",
+    "Beneatha Younger",
+    "Raisin in the Sun",
+    "Raisin in the sun",
+    "Walter Lee Younger",
+    "Younger family"
+   ],
+   "note": "is by Lorraine Hansberry"
+  },
+  {
+   "qid": "Q669010",
+   "label": "West Side Story",
+   "article": "West Side Story",
+   "aliases": [],
+   "note": "is a musical by Leonard Bernstein and Stephen Sondheim"
+  },
+  {
+   "qid": "Q1330969",
+   "label": "Kiss Me, Kate",
+   "article": "Kiss Me, Kate",
+   "aliases": [],
+   "note": "is a musical by Cole Porter"
+  },
+  {
+   "qid": "Q19320959",
+   "label": "Hamilton",
+   "article": "Hamilton (musical)",
+   "aliases": [
+    "Hamilton: An American Musical"
+   ],
+   "note": "is a musical by Lin-Manuel Miranda"
+  },
+  {
+   "qid": "Q28754",
+   "label": "Paradise Lost",
+   "article": "Paradise Lost",
+   "aliases": [
+    "Paradise Lost (1667)"
+   ],
+   "note": "is a poem by John Milton"
+  },
+  {
+   "qid": "Q191663",
+   "label": "The Canterbury Tales",
+   "article": "The Canterbury Tales",
+   "aliases": [],
+   "note": "is by Geoffrey Chaucer"
+  },
+  {
+   "qid": "Q1813771",
+   "label": "The Faerie Queene",
+   "article": "The Faerie Queene",
+   "aliases": [],
+   "note": "is a poem by Edmund Spenser"
+  },
+  {
+   "qid": "Q3320792",
+   "label": "Agamemnon",
+   "article": "Agamemnon (Aeschylus)",
+   "aliases": [
+    "Aesch. Ag."
+   ],
+   "note": "is by Aeschylus"
+  },
+  {
+   "qid": "Q3429324",
+   "label": "Mṛcchakaṭikā",
+   "article": "Mṛcchakatika",
+   "aliases": [
+    "Mrcchakatika",
+    "Mrichchakati",
+    "The Clay Cart",
+    "The Little Clay Cart",
+    "The Toy Cart"
+   ],
+   "note": "is by Shudraka"
+  },
+  {
+   "qid": "Q11688406",
+   "label": "The Libation Bearers",
+   "article": "Choephori",
+   "aliases": [
+    "Aesch. Lib.",
+    "Choephori",
+    "Choephoroe",
+    "Choëphori",
+    "Libation-Bearers",
+    "The Choephori",
+    "The Choephoræ",
+    "The Choephorœ",
+    "The Libation-Pourers",
+    "The Mourners"
+   ],
+   "note": "is by Aeschylus"
+  },
+  {
+   "qid": "Q148643",
+   "label": "Oedipus Rex",
+   "article": "Oedipus Rex",
+   "aliases": [
+    "Oedipus Tyrannus",
+    "Oedipus the King",
+    "Oidipous Tyrannus",
+    "Soph. OT"
+   ],
+   "note": "is by Sophocles"
+  },
+  {
+   "qid": "Q205875",
+   "label": "Tartuffe",
+   "article": "Tartuffe",
+   "aliases": [
+    "Tartuffe, or the Impostor",
+    "The Impostor"
+   ],
+   "note": "is by Molière"
+  },
+  {
+   "qid": "Q241077",
+   "label": "Antigone",
+   "article": "Antigone (Sophocles play)",
+   "aliases": [
+    "Soph. Ant."
+   ],
+   "note": "is by Sophocles"
+  },
+  {
+   "qid": "Q249769",
+   "label": "Oresteia",
+   "article": "Oresteia",
+   "aliases": [
+    "The Oresteia"
+   ],
+   "note": "is by Aeschylus"
+  },
+  {
+   "qid": "Q286381",
+   "label": "Medea",
+   "article": "Medea (play)",
+   "aliases": [
+    "Eur. Med."
+   ],
+   "note": "is by Euripides"
+  },
+  {
+   "qid": "Q294001",
+   "label": "Oedipus at Colonus",
+   "article": "Oedipus at Colonus",
+   "aliases": [
+    "OEdipe a Colone",
+    "Oedipus at Colonna",
+    "Oedipus at Colonos",
+    "Oedipus at colonus",
+    "Oedipus on Kolonos",
+    "Oidipous at Colonos",
+    "Soph. OC",
+    "Œdipus Coloneus"
+   ],
+   "note": "is by Sophocles"
+  },
+  {
+   "qid": "Q320594",
+   "label": "Abhigyanashakuntalam",
+   "article": "Shakuntala (play)",
+   "aliases": [
+    "Sakuntalā",
+    "Shakuntala",
+    "The Recognition of Shakuntala",
+    "Śakuntalā"
+   ],
+   "note": "is by Kalidasa"
+  },
+  {
+   "qid": "Q355342",
+   "label": "Adelphoe",
+   "article": "Adelphoe",
+   "aliases": [
+    "Adelphi",
+    "Adelphoi",
+    "Ter. Ad.",
+    "The Brothers"
+   ],
+   "note": "is by Terence"
+  },
+  {
+   "qid": "Q512802",
+   "label": "Andromache",
+   "article": "Andromache (play)",
+   "aliases": [
+    "Eur. Andr."
+   ],
+   "note": "is by Euripides"
+  },
+  {
+   "qid": "Q523227",
+   "label": "Iphigenia in Tauris",
+   "article": "Iphigenia in Tauris",
+   "aliases": [
+    "Eur. IT",
+    "Iphigeneia in Taurica",
+    "Iphigenia among the Tauri"
+   ],
+   "note": "is by Euripides"
+  },
+  {
+   "qid": "Q540161",
+   "label": "Electra",
+   "article": "Electra (Euripides play)",
+   "aliases": [
+    "Eur. El."
+   ],
+   "note": "is by Euripides"
+  },
+  {
+   "qid": "Q545258",
+   "label": "Hecyra",
+   "article": "Hecyra",
+   "aliases": [
+    "Mother-in-Law",
+    "Ter. Hec."
+   ],
+   "note": "is by Terence"
+  },
+  {
+   "qid": "Q588161",
+   "label": "The Imaginary Invalid",
+   "article": "The Imaginary Invalid",
+   "aliases": [
+    "Le Malade imaginaire"
+   ],
+   "note": "is by Molière"
+  },
+  {
+   "qid": "Q608261",
+   "label": "Assemblywomen",
+   "article": "Assemblywomen",
+   "aliases": [
+    "Aristoph. Eccl.",
+    "Ecclesiazusae",
+    "The Ecclesiazusæ",
+    "The Female Haranguers",
+    "Women in Council"
+   ],
+   "note": "is by Aristophanes"
+  },
+  {
+   "qid": "Q614607",
+   "label": "Ion",
+   "article": "Ion (play)",
+   "aliases": [
+    "Eur. Ion"
+   ],
+   "note": "is by Euripides"
+  },
+  {
+   "qid": "Q650063",
+   "label": "The Seagull",
+   "article": "The Seagull",
+   "aliases": [
+    "Seagull",
+    "The Sea-Gull"
+   ],
+   "note": "is by Anton Chekhov"
+  },
+  {
+   "qid": "Q663716",
+   "label": "Le Médecin malgré lui",
+   "article": "Le Médecin malgré lui",
+   "aliases": [
+    "Doctor in spite of himself",
+    "Le Medecin malgre lui"
+   ],
+   "note": "is by Molière"
+  },
+  {
+   "qid": "Q375786",
+   "label": "Hippolytus",
+   "article": "Hippolytus (play)",
+   "aliases": [
+    "Eur. Hipp.",
+    "Hippolytos"
+   ],
+   "note": "is by Euripides"
+  },
+  {
+   "qid": "Q412341",
+   "label": "Ajax",
+   "article": "Ajax (play)",
+   "aliases": [
+    "Aias",
+    "Soph. Aj.",
+    "The Death of Ajax"
+   ],
+   "note": "is by Sophocles"
+  },
+  {
+   "qid": "Q451517",
+   "label": "The Playboy of the Western World",
+   "article": "The Playboy of the Western World",
+   "aliases": [
+    "Playboy of the Western World"
+   ],
+   "note": "is by John Millington Synge"
+  },
+  {
+   "qid": "Q471118",
+   "label": "The School for Scandal",
+   "article": "The School for Scandal",
+   "aliases": [
+    "School for Scandal"
+   ],
+   "note": "is by Richard Brinsley Sheridan"
+  },
+  {
+   "qid": "Q506546",
+   "label": "Seven against Thebes",
+   "article": "Seven Against Thebes (play)",
+   "aliases": [
+    "Aesch. Seven",
+    "The Seven Against Thebes",
+    "The Seven Chiefs against Thebes",
+    "The Seven Who Fought Against Thebes",
+    "The Seven against Thebes"
+   ],
+   "note": "is by Aeschylus"
+  },
+  {
+   "qid": "Q663886",
+   "label": "Orestes",
+   "article": "Orestes (play)",
+   "aliases": [
+    "Eur. Orest."
+   ],
+   "note": "is by Euripides"
+  },
+  {
+   "qid": "Q667750",
+   "label": "Rhesus",
+   "article": "Rhesus (play)",
+   "aliases": [
+    "Eur. Rh.",
+    "Rhesos"
+   ],
+   "note": "is by Pseudo-Euripides and Euripides"
+  },
+  {
+   "qid": "Q672319",
+   "label": "The Suppliants",
+   "article": "The Suppliants (Euripides)",
+   "aliases": [
+    "Eur. Supp.",
+    "Suppliants",
+    "Supplices",
+    "The Suppliant Women"
+   ],
+   "note": "is by Euripides"
+  },
+  {
+   "qid": "Q733158",
+   "label": "Ichneutae",
+   "article": "Ichneutae",
+   "aliases": [
+    "Ichneutai",
+    "Searchers",
+    "Soph. Ich.",
+    "The Searchers",
+    "The Trackers",
+    "Trackers"
+   ],
+   "note": "is by Sophocles"
+  },
+  {
+   "qid": "Q733444",
+   "label": "Electra",
+   "article": "Electra (Sophocles play)",
+   "aliases": [
+    "Soph. El."
+   ],
+   "note": "is by Sophocles"
+  },
+  {
+   "qid": "Q753907",
+   "label": "Lysistrata",
+   "article": "Lysistrata",
+   "aliases": [
+    "Aristoph. Lys.",
+    "The Revolt of the Women"
+   ],
+   "note": "is by Aristophanes"
+  },
+  {
+   "qid": "Q761731",
+   "label": "Thesmophoriazusae",
+   "article": "Thesmophoriazusae",
+   "aliases": [
+    "Aristoph. Thes.",
+    "Festival Women",
+    "Ladies' Day",
+    "The Thesmophoriazusæ",
+    "The Women's Festival"
+   ],
+   "note": "is by Aristophanes"
+  },
+  {
+   "qid": "Q788458",
+   "label": "The Persians",
+   "article": "The Persians",
+   "aliases": [
+    "Aesch. Pers.",
+    "Persae",
+    "Persians"
+   ],
+   "note": "is by Aeschylus"
+  },
+  {
+   "qid": "Q793366",
+   "label": "Bérénice",
+   "article": "Bérénice",
+   "aliases": [
+    "Berenice"
+   ],
+   "note": "is by Jean Racine"
+  },
+  {
+   "qid": "Q815376",
+   "label": "The Frogs",
+   "article": "The Frogs",
+   "aliases": [
+    "Aristoph. Frogs",
+    "Frogs"
+   ],
+   "note": "is by Aristophanes"
+  },
+  {
+   "qid": "Q846870",
+   "label": "Prometheus Bound",
+   "article": "Prometheus Bound",
+   "aliases": [
+    "Aesch. PB",
+    "Prometheus Chain'd",
+    "Prometheus Chained",
+    "Prometheus in Chains"
+   ],
+   "note": "is by Aeschylus"
+  },
+  {
+   "qid": "Q1054372",
+   "label": "Le Bourgeois gentilhomme",
+   "article": "Le Bourgeois gentilhomme",
+   "aliases": [
+    "The Bourgeois Gentleman",
+    "The Middle-Class Gentleman",
+    "The Would-Be Gentleman",
+    "The Would-Be Noble"
+   ],
+   "note": "is by Molière"
+  },
+  {
+   "qid": "Q1059987",
+   "label": "The Acharnians",
+   "article": "The Acharnians",
+   "aliases": [
+    "Acharnians",
+    "Aristoph. Ach."
+   ],
+   "note": "is by Aristophanes"
+  },
+  {
+   "qid": "Q1075072",
+   "label": "Ivanov",
+   "article": "Ivanov (play)",
+   "aliases": [
+    "Ivanoff"
+   ],
+   "note": "is by Anton Chekhov"
+  },
+  {
+   "qid": "Q1115611",
+   "label": "Hecuba",
+   "article": "Hecuba (play)",
+   "aliases": [
+    "Eur. Hec."
+   ],
+   "note": "is by Euripides"
+  },
+  {
+   "qid": "Q1149498",
+   "label": "Salome",
+   "article": "Salome (play)",
+   "aliases": [
+    "Salomé"
+   ],
+   "note": "is by Oscar Wilde"
+  },
+  {
+   "qid": "Q1164079",
+   "label": "The Birds",
+   "article": "The Birds (play)",
+   "aliases": [
+    "Aristoph. Birds",
+    "Birds"
+   ],
+   "note": "is by Aristophanes"
+  },
+  {
+   "qid": "Q1164094",
+   "label": "R.U.R.",
+   "article": "R.U.R.",
+   "aliases": [
+    "Rossum's Universal Robot's",
+    "Rossum's Universal Robots"
+   ],
+   "note": "is by Karel Čapek"
+  },
+  {
+   "qid": "Q868447",
+   "label": "The Clouds",
+   "article": "The Clouds",
+   "aliases": [
+    "Aristoph. Cl.",
+    "Clouds"
+   ],
+   "note": "is by Aristophanes"
+  },
+  {
+   "qid": "Q934597",
+   "label": "The Bacchae",
+   "article": "The Bacchae",
+   "aliases": [
+    "Bacchae",
+    "Bacchanals",
+    "Bakkhai",
+    "Eur. Ba.",
+    "The Bacchanals",
+    "The Bacchantes",
+    "The Bacchæ"
+   ],
+   "note": "is by Euripides"
+  },
+  {
+   "qid": "Q945342",
+   "label": "Trachiniae",
+   "article": "Women of Trachis",
+   "aliases": [
+    "Maidens of Trachis",
+    "Soph. Trach.",
+    "The Maidens of Trachis",
+    "The Trachinian Maidens",
+    "Trachinian Women",
+    "Women of Trachis"
+   ],
+   "note": "is by Sophocles"
+  },
+  {
+   "qid": "Q955587",
+   "label": "Mrs. Warren's Profession",
+   "article": "Mrs. Warren's Profession",
+   "aliases": [
+    "Mrs Warren’s Profession"
+   ],
+   "note": "is by George Bernard Shaw"
+  },
+  {
+   "qid": "Q969098",
+   "label": "Phèdre",
+   "article": "Phèdre",
+   "aliases": [
+    "Phedre",
+    "Phedre et Hippolyte",
+    "Phèdre et Hippolyte"
+   ],
+   "note": "is by Jean Racine"
+  },
+  {
+   "qid": "Q1053387",
+   "label": "The Misanthrope",
+   "article": "The Misanthrope",
+   "aliases": [
+    "the Cantankerous Lover"
+   ],
+   "note": "is by Molière"
+  },
+  {
+   "qid": "Q1233203",
+   "label": "Herakles' Children",
+   "article": "Children of Heracles",
+   "aliases": [
+    "Children of Heracles",
+    "Children of Herakles",
+    "Eur. Heraclid.",
+    "Heracleidae",
+    "Heraclidae"
+   ],
+   "note": "is by Euripides"
+  },
+  {
+   "qid": "Q1233598",
+   "label": "Eunuchus",
+   "article": "Eunuchus",
+   "aliases": [
+    "Eunuch",
+    "Ter. Eu."
+   ],
+   "note": "is by Terence"
+  },
+  {
+   "qid": "Q1233645",
+   "label": "Andria",
+   "article": "Andria (comedy)",
+   "aliases": [
+    "Girl from Andros",
+    "Ter. An.",
+    "The Woman from Andros"
+   ],
+   "note": "is by Terence"
+  },
+  {
+   "qid": "Q1233660",
+   "label": "The Phoenician Women",
+   "article": "The Phoenician Women",
+   "aliases": [
+    "Eur. Phoen.",
+    "Phoenissae",
+    "The Phoenician Maidens",
+    "The Phœnician Maidens",
+    "The Phœnician Virgins"
+   ],
+   "note": "is by Euripides"
+  },
+  {
+   "qid": "Q1233770",
+   "label": "Iphigenia in Aulis",
+   "article": "Iphigenia in Aulis",
+   "aliases": [
+    "Eur. IA",
+    "Iphigeneia at Aulis",
+    "Iphigeneia in Aulis",
+    "Iphigenia at Aulis"
+   ],
+   "note": "is by Euripides"
+  },
+  {
+   "qid": "Q1233835",
+   "label": "Herakles",
+   "article": "Herakles (Euripides)",
+   "aliases": [
+    "Eur. Her.",
+    "Heracles",
+    "Heracles Mad",
+    "Hercules",
+    "Hercules Furens",
+    "The Madness of Herakles"
+   ],
+   "note": "is by Euripides"
+  },
+  {
+   "qid": "Q1246408",
+   "label": "Alcestis",
+   "article": "Alcestis (play)",
+   "aliases": [
+    "Eur. Alc."
+   ],
+   "note": "is by Euripides"
+  },
+  {
+   "qid": "Q1248766",
+   "label": "Dyskolos",
+   "article": "Dyskolos",
+   "aliases": [
+    "Dyscolus",
+    "Misanthrope",
+    "Old Cantankerous",
+    "The Bad-tempered Man",
+    "The Grouch",
+    "The Misanthrope"
+   ],
+   "note": "is by Menander"
+  },
+  {
+   "qid": "Q1248812",
+   "label": "Helen",
+   "article": "Helen (play)",
+   "aliases": [
+    "Eur. Hel."
+   ],
+   "note": "is by Euripides"
+  },
+  {
+   "qid": "Q1415903",
+   "label": "Philoctetes",
+   "article": "Philoctetes (Sophocles play)",
+   "aliases": [
+    "Soph. Phil."
+   ],
+   "note": "is by Sophocles"
+  },
+  {
+   "qid": "Q1774700",
+   "label": "The Pillars of Society",
+   "article": "The Pillars of Society",
+   "aliases": [
+    "Pillars of the Community"
+   ],
+   "note": "is by Henrik Ibsen"
+  },
+  {
+   "qid": "Q2469735",
+   "label": "Scapin the Schemer",
+   "article": "Scapin the Schemer",
+   "aliases": [
+    "The Impostures of Scapin"
+   ],
+   "note": "is by Molière"
+  },
+  {
+   "qid": "Q1193602",
+   "label": "Peace",
+   "article": "Peace (play)",
+   "aliases": [
+    "Aristoph. Peace",
+    "Pax",
+    "The Peace"
+   ],
+   "note": "is by Aristophanes"
+  },
+  {
+   "qid": "Q1194195",
+   "label": "A Marriage Proposal",
+   "article": "A Marriage Proposal",
+   "aliases": [
+    "The Proposal"
+   ],
+   "note": "is by Anton Chekhov"
+  },
+  {
+   "qid": "Q1196456",
+   "label": "Plutus",
+   "article": "Plutus (play)",
+   "aliases": [
+    "Aristoph. Pl.",
+    "The Plutus",
+    "Wealth"
+   ],
+   "note": "is by Aristophanes"
+  },
+  {
+   "qid": "Q1206121",
+   "label": "Cyclops",
+   "article": "Cyclops (play)",
+   "aliases": [
+    "Eur. Cycl.",
+    "The Cyclops"
+   ],
+   "note": "is by Euripides"
+  },
+  {
+   "qid": "Q1215817",
+   "label": "The Knights",
+   "article": "The Knights",
+   "aliases": [
+    "Aristoph. Kn.",
+    "Knights",
+    "The Demagogues"
+   ],
+   "note": "is by Aristophanes"
+  },
+  {
+   "qid": "Q1216139",
+   "label": "Suppliants",
+   "article": "The Suppliants (Aeschylus)",
+   "aliases": [
+    "Aesch. Supp.",
+    "Suppliant Women",
+    "Supplices",
+    "The Suppliant Maidens",
+    "The Suppliants",
+    "The Supplicants"
+   ],
+   "note": "is by Aeschylus"
+  },
+  {
+   "qid": "Q1216943",
+   "label": "The Trojan Women",
+   "article": "The Trojan Women",
+   "aliases": [
+    "Daughters of Troy",
+    "Eur. Tro.",
+    "The Daughters of Troy",
+    "Troades",
+    "Trojan Women"
+   ],
+   "note": "is by Euripides"
+  },
+  {
+   "qid": "Q1217045",
+   "label": "Phormio",
+   "article": "Phormio (play)",
+   "aliases": [
+    "Ter. Ph."
+   ],
+   "note": "is by Terence"
+  },
+  {
+   "qid": "Q1217552",
+   "label": "The Wasps",
+   "article": "The Wasps",
+   "aliases": [
+    "Aristoph. Wasps",
+    "Wasps"
+   ],
+   "note": "is by Aristophanes"
+  },
+  {
+   "qid": "Q1218375",
+   "label": "Les Femmes Savantes",
+   "article": "Les Femmes Savantes",
+   "aliases": [
+    "Femmes Savantes",
+    "The Learned Women"
+   ],
+   "note": "is by Molière"
+  },
+  {
+   "qid": "Q1219041",
+   "label": "Les Précieuses ridicules",
+   "article": "Les Précieuses ridicules",
+   "aliases": [
+    "Les Precieuses ridicules",
+    "Précieuses Ridicules"
+   ],
+   "note": "is by Molière"
+  },
+  {
+   "qid": "Q1233164",
+   "label": "Eumenides",
+   "article": "The Eumenides",
+   "aliases": [
+    "Aesch. Eum.",
+    "The Eumenides",
+    "The Furies",
+    "The Kindly Ones",
+    "The Reconciliation"
+   ],
+   "note": "is by Aeschylus"
+  },
+  {
+   "qid": "Q176465",
+   "label": "Hedda Gabler",
+   "article": "Hedda Gabler",
+   "aliases": [],
+   "note": "is by Henrik Ibsen"
+  },
+  {
+   "qid": "Q179485",
+   "label": "Don Juan",
+   "article": "Don Juan (Molière play)",
+   "aliases": [],
+   "note": "is by Molière"
+  },
+  {
+   "qid": "Q203585",
+   "label": "A Woman of No Importance",
+   "article": "A Woman of No Importance",
+   "aliases": [],
+   "note": "is by Oscar Wilde"
+  },
+  {
+   "qid": "Q208094",
+   "label": "Peer Gynt",
+   "article": "Peer Gynt",
+   "aliases": [],
+   "note": "is by Henrik Ibsen"
+  },
+  {
+   "qid": "Q289117",
+   "label": "John Gabriel Borkman",
+   "article": "John Gabriel Borkman",
+   "aliases": [],
+   "note": "is by Henrik Ibsen"
+  },
+  {
+   "qid": "Q389933",
+   "label": "The Miser",
+   "article": "The Miser",
+   "aliases": [],
+   "note": "is by Molière"
+  },
+  {
+   "qid": "Q477823",
+   "label": "Three Sisters",
+   "article": "Three Sisters (play)",
+   "aliases": [],
+   "note": "is by Anton Chekhov"
+  },
+  {
+   "qid": "Q478381",
+   "label": "The Cherry Orchard",
+   "article": "The Cherry Orchard",
+   "aliases": [],
+   "note": "is by Anton Chekhov"
+  },
+  {
+   "qid": "Q512807",
+   "label": "Andromaque",
+   "article": "Andromaque",
+   "aliases": [],
+   "note": "is by Jean Racine"
+  },
+  {
+   "qid": "Q637200",
+   "label": "Pygmalion",
+   "article": "Pygmalion (play)",
+   "aliases": [],
+   "note": "is by George Bernard Shaw"
+  },
+  {
+   "qid": "Q641378",
+   "label": "The Master Builder",
+   "article": "The Master Builder",
+   "aliases": [],
+   "note": "is by Henrik Ibsen"
+  },
+  {
+   "qid": "Q669694",
+   "label": "A Doll's House",
+   "article": "A Doll's House",
+   "aliases": [],
+   "note": "is by Henrik Ibsen"
+  },
+  {
+   "qid": "Q753298",
+   "label": "Uncle Vanya",
+   "article": "Uncle Vanya",
+   "aliases": [],
+   "note": "is by Anton Chekhov"
+  },
+  {
+   "qid": "Q830501",
+   "label": "The Importance of Being Earnest",
+   "article": "The Importance of Being Earnest",
+   "aliases": [],
+   "note": "is by Oscar Wilde"
+  },
+  {
+   "qid": "Q893665",
+   "label": "Boris Godunov",
+   "article": "Boris Godunov (play)",
+   "aliases": [],
+   "note": "is by Alexander Pushkin"
+  },
+  {
+   "qid": "Q919540",
+   "label": "George Dandin ou le Mari confondu",
+   "article": "George Dandin ou le Mari confondu",
+   "aliases": [],
+   "note": "is by Molière"
+  },
+  {
+   "qid": "Q937443",
+   "label": "The School for Wives",
+   "article": "The School for Wives",
+   "aliases": [],
+   "note": "is by Molière"
+  },
+  {
+   "qid": "Q983970",
+   "label": "Little Eyolf",
+   "article": "Little Eyolf",
+   "aliases": [],
+   "note": "is by Henrik Ibsen"
+  },
+  {
+   "qid": "Q1143075",
+   "label": "An Ideal Husband",
+   "article": "An Ideal Husband",
+   "aliases": [],
+   "note": "is by Oscar Wilde"
+  },
+  {
+   "qid": "Q1192719",
+   "label": "The Bear",
+   "article": "The Bear (play)",
+   "aliases": [],
+   "note": "is by Anton Chekhov"
+  },
+  {
+   "qid": "Q1212719",
+   "label": "The Lady from the Sea",
+   "article": "The Lady from the Sea",
+   "aliases": [],
+   "note": "is by Henrik Ibsen"
+  },
+  {
+   "qid": "Q1217608",
+   "label": "The Wild Duck",
+   "article": "The Wild Duck",
+   "aliases": [],
+   "note": "is by Henrik Ibsen"
+  },
+  {
+   "qid": "Q1218620",
+   "label": "Saint Joan",
+   "article": "Saint Joan (play)",
+   "aliases": [],
+   "note": "is by George Bernard Shaw"
+  },
+  {
+   "qid": "Q1305319",
+   "label": "An Enemy of the People",
+   "article": "An Enemy of the People",
+   "aliases": [],
+   "note": "is by Henrik Ibsen"
+  },
+  {
+   "qid": "Q1432009",
+   "label": "Rosmersholm",
+   "article": "Rosmersholm",
+   "aliases": [],
+   "note": "is by Henrik Ibsen"
+  },
+  {
+   "qid": "Q1434818",
+   "label": "Ghosts",
+   "article": "Ghosts (play)",
+   "aliases": [],
+   "note": "is by Henrik Ibsen"
+  },
+  {
+   "qid": "Q1469224",
+   "label": "Lady Windermere's Fan",
+   "article": "Lady Windermere's Fan",
+   "aliases": [],
+   "note": "is by Oscar Wilde"
+  },
+  {
+   "qid": "Q1728632",
+   "label": "When We Dead Awaken",
+   "article": "When We Dead Awaken",
+   "aliases": [],
+   "note": "is by Henrik Ibsen"
+  },
+  {
+   "qid": "Q2022683",
+   "label": "On the Harmful Effects of Tobacco",
+   "article": "On the Harmful Effects of Tobacco",
+   "aliases": [],
+   "note": "is by Anton Chekhov"
+  },
+  {
+   "qid": "Q2456214",
+   "label": "Monsieur de Pourceaugnac",
+   "article": "Monsieur de Pourceaugnac",
+   "aliases": [],
+   "note": "is by Molière"
+  },
+  {
+   "qid": "Q2646905",
+   "label": "Arms and the Man",
+   "article": "Arms and the Man",
+   "aliases": [],
+   "note": "is by George Bernard Shaw"
+  },
+  {
+   "qid": "Q2660511",
+   "label": "Brand",
+   "article": "Brand (play)",
+   "aliases": [],
+   "note": "is by Henrik Ibsen"
+  },
+  {
+   "qid": "Q3501409",
+   "label": "Caesar and Cleopatra",
+   "article": "Caesar and Cleopatra (play)",
+   "aliases": [],
+   "note": "is by George Bernard Shaw"
+  }
+ ]
+}

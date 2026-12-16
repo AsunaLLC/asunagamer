@@ -180,7 +180,7 @@ function start(puzzle: Puzzle, puzzleNumber: number, maxTries: number, state: St
     const source = el(
       "p",
       "review-source",
-      `Reads are English Wikipedia pageviews, ${puzzle.period}. List from Wikidata.`,
+      `Reads are English Wikipedia pageviews, ${puzzle.period}. ${puzzle.source ?? "List from Wikidata."}`,
     );
     review.replaceChildren(missedTitle, missed, all, source);
   }

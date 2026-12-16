@@ -34,6 +34,8 @@ export interface Puzzle {
   deepCuts: number;
   /** Human-readable pageview window, e.g. "Dec 2025 to Nov 2026". */
   period: string;
+  /** Where the list comes from, shown in the results review. Defaults to Wikidata. */
+  source?: string;
   answers: Answer[];
   others: Other[];
 }
@@ -71,8 +73,9 @@ function isOther(v: unknown): v is Other {
 
 export function isValidPuzzle(p: unknown): p is Puzzle {
   if (!isRecord(p)) return false;
-  const { prompt, detail, picks, deepCuts, period, answers, others } = p;
+  const { prompt, detail, picks, deepCuts, period, source, answers, others } = p;
   if (!isString(prompt) || typeof detail !== "string" || !isString(period)) return false;
+  if (source !== undefined && !isString(source)) return false;
   if (!Array.isArray(answers) || !answers.every(isAnswer) || !Array.isArray(others) || !others.every(isOther)) return false;
   if (!Number.isInteger(picks) || (picks as number) < 1 || !Number.isInteger(deepCuts)) return false;
   // Enough deep cuts for a perfect score, and enough ordinary answers to rank.

@@ -34,7 +34,7 @@ export const INTRO: IntroOptions = {
     "Mewtex names a category. Pounce on five answers that fit it.",
     "Each answer scores 2 to 20 points: the fewer people read its English Wikipedia article last year, the more it's worth.",
     "The least-read answers are deep cuts worth 20. Five deep cuts make a perfect 100.",
-    "Every answer costs one of eight paws, and a wrong one wastes it. Typos, repeats and places that don't qualify are free.",
+    "Every answer costs one of eight paws, and a wrong one wastes it. Typos, repeats and near misses (a territory instead of a country) are free.",
     "Name five answers to clear the puzzle.",
   ],
   demo: [
@@ -64,7 +64,7 @@ export const INTRO: IntroOptions = {
       },
     },
     {
-      caption: "A wrong answer wastes a paw. Typos, repeats and places that don't qualify are free.",
+      caption: "A wrong answer wastes a paw. Typos, repeats and near misses are free.",
       duration: 3800,
       render(stage) {
         const col = stage.appendChild(el("div", "demo-col"));

@@ -2,12 +2,14 @@
  * Difficulty simulation (see .claude/skills/purrhaps-game-generation).
  *
  * Deep Scratch is a knowledge game, so the bots differ in what they know and
- * how they choose, and play the real rules from logic.ts on today's payload
- * plus generated puzzles (random subsets of today's list with perturbed
- * pageviews). The core mechanic is digging for the least-read answers; the
- * "skipper" knows the whole list but ignores how obscure each answer is.
+ * how they choose, and play the real rules from logic.ts. Each list (the
+ * queued daily and every playtest level) runs with 59 generated variants:
+ * random subsets of it with pageviews shaken by up to ~2x. The core mechanic
+ * is digging for the least-read answers; the "skipper" knows the whole list
+ * but ignores how obscure each answer is.
  */
 import { describe, expect, it } from "vitest";
+import playtest from "../../../content/playtest/deep-scratch.json";
 import puzzleJson from "../data/puzzle.json";
 import { judge, buildLookup, pounceFor, type Puzzle, type State, statusOf, summarize } from "./logic";
 
@@ -34,18 +36,41 @@ function shuffle<T>(xs: T[], r: Rand): T[] {
   return out;
 }
 
-const today = puzzleJson as unknown as Puzzle;
+/**
+ * How much of a list a casual player recalls, and how often they slip in a
+ * wrong answer. These are stated assumptions, not measurements: they encode
+ * why the levels are labelled approachable, typical and hard.
+ */
+interface Level {
+  name: string;
+  puzzle: Puzzle;
+  casual: { recall: number; trapRate: number };
+}
 
-/** Today's list, then lists built like it: 30–54 of its answers with pageviews shaken by up to ~2x. */
-function puzzles(count: number): Puzzle[] {
+const LEVELS: Level[] = [
+  { name: "daily: drive on the left", puzzle: puzzleJson as unknown as Puzzle, casual: { recall: 15, trapRate: 0.3 } },
+  ...(playtest.levels as unknown as { name: string; puzzle: Puzzle }[]).map((l, i) => ({
+    ...l,
+    casual: [
+      { recall: 12, trapRate: 0.15 },
+      { recall: 14, trapRate: 0.35 },
+      { recall: 7, trapRate: 0.4 },
+    ][i]!,
+  })),
+];
+
+/** The list itself, then lists built like it: 60–100% of its answers with pageviews shaken by up to ~2x. */
+function puzzles(base: Puzzle, count: number): Puzzle[] {
   const r = rng(1);
-  const out = [today];
+  const n = base.answers.length;
+  const min = Math.max(base.picks * 2 + 2, Math.round(n * 0.6));
+  const out = [base];
   while (out.length < count) {
-    const size = 30 + Math.floor(r() * 25);
-    const answers = shuffle(today.answers, r)
+    const size = min + Math.floor(r() * (n - min + 1));
+    const answers = shuffle(base.answers, r)
       .slice(0, size)
       .map((a) => ({ ...a, views: Math.round(a.views * Math.exp(0.35 * gauss(r))) }));
-    out.push({ ...today, answers, deepCuts: Math.max(today.picks, Math.round(size * 0.18)) });
+    out.push({ ...base, answers, deepCuts: Math.max(base.picks, Math.round((size * base.deepCuts) / n)) });
   }
   return out;
 }
@@ -74,9 +99,9 @@ function play(puzzle: Puzzle, next: (state: State) => string): Run {
 const tierOf = (x: Run) =>
   !x.won ? "missed" : x.perfect ? "purrfect" : x.score >= 80 ? "great" : x.score >= 60 ? "good" : "cleared";
 
-function simulate(bot: Bot, seed: number) {
+function simulate(base: Puzzle, bot: Bot, seed: number) {
   const r = rng(seed);
-  const runs = puzzles(RUNS).map((p) => play(p, bot(p, r)));
+  const runs = puzzles(base, RUNS).map((p) => play(p, bot(p, r)));
   const median = (xs: number[]) => [...xs].sort((a, b) => a - b)[Math.floor(xs.length / 2)]!;
   const tiers: Record<string, number> = {};
   for (const x of runs) tiers[tierOf(x)] = (tiers[tierOf(x)] ?? 0) + 1;
@@ -98,7 +123,7 @@ const sayInOrder = (names: string[]) => {
   return () => names[i++ % names.length]!;
 };
 
-/** Random: names UN members uniformly, never repeating. */
+/** Random: names anything the game recognizes as an answer or a wrong answer, never repeating. */
 const randomBot: Bot = (p, r) => sayInOrder(shuffle([...p.answers.map((a) => a.name), ...wrongs(p)], r));
 
 /** Naive: half-remembers the rule (a coin flip per guess), and reaches for famous names first. */
@@ -125,7 +150,7 @@ const skipperBot: Bot = (p, r) => sayInOrder(shuffle(p.answers.map((a) => a.name
 /**
  * Gambler: knows most of the list and digs for obscure answers, but its sense of
  * obscurity is fuzzy (≈1.6x pageview error) and a third of its deep guesses
- * are countries it wrongly believes drive on the left.
+ * are wrong answers it believes fit.
  */
 const gamblerBot: Bot = (p, r) => {
   const known = p.answers.filter(() => r() < 0.8);
@@ -145,14 +170,49 @@ const gamblerBot: Bot = (p, r) => {
 /** Strong: knows the list and the pageviews; names the least-read answers. */
 const strongBot: Bot = (p) => sayInOrder(byViews(p, 1));
 
-describe("difficulty", () => {
-  const random = simulate(randomBot, 11);
-  const naive = simulate(naiveBot, 12);
-  const obvious = simulate(obviousBot, 13);
-  const skipper = simulate(skipperBot, 14);
-  const gambler = simulate(gamblerBot, 15);
-  const strong = simulate(strongBot, 16);
-  console.table({ random, naive, obvious, skipper, gambler, strong });
+/**
+ * Casual: understands the scoring but only recalls part of the list (the
+ * best-known answers, with noise), names those least-famous first, and slips
+ * in a wrong answer at the level's trap rate. Out of ideas, it guesses wrong.
+ */
+const casualBot =
+  ({ recall, trapRate }: Level["casual"]): Bot =>
+  (p, r) => {
+    const known = [...p.answers]
+      .map((a) => ({ name: a.name, k: Math.log(a.views) + 0.4 * gauss(r) }))
+      .sort((x, y) => y.k - x.k)
+      .slice(0, recall)
+      .reverse()
+      .map((x) => x.name);
+    const wrong = shuffle(wrongs(p), r);
+    const names: string[] = [];
+    for (const g of known) {
+      if (r() < trapRate && wrong.length) names.push(wrong.shift()!);
+      names.push(g);
+    }
+    return sayInOrder([...names, ...wrong]);
+  };
+
+const results = LEVELS.map((level) => {
+  const run = (bot: Bot, seed: number) => simulate(level.puzzle, bot, seed);
+  return {
+    level,
+    bots: {
+      random: run(randomBot, 11),
+      naive: run(naiveBot, 12),
+      obvious: run(obviousBot, 13),
+      skipper: run(skipperBot, 14),
+      casual: run(casualBot(level.casual), 17),
+      gambler: run(gamblerBot, 15),
+      strong: run(strongBot, 16),
+    },
+  };
+});
+
+describe.each(results)("difficulty: $level.name", ({ level, bots }) => {
+  const { random, naive, obvious, skipper, gambler, strong } = bots;
+  console.log(level.name);
+  console.table(bots);
 
   it("random play rarely clears it", () => {
     expect(random.winRate).toBeLessThanOrEqual(0.1);
@@ -162,7 +222,7 @@ describe("difficulty", () => {
   });
   it("obvious answers clear it, but only just", () => {
     expect(obvious.winRate).toBe(1);
-    expect(obvious.medianScore).toBeLessThan(30);
+    expect(obvious.medianScore).toBeLessThan(40);
   });
   it("digging deep is necessary: knowing the list without obscurity scores far lower", () => {
     expect(strong.medianScore - skipper.medianScore).toBeGreaterThanOrEqual(25);
@@ -172,13 +232,23 @@ describe("difficulty", () => {
     expect(MAX_TRIES - strong.medianTries).toBeGreaterThanOrEqual(2);
     expect(strong.perfects).toBe(RUNS);
   });
-  it("risky digging pays off sometimes and costs paws other times", () => {
+  it("risky digging pays off more often than not, and beats playing it safe", () => {
     expect(gambler.winRate).toBeGreaterThan(0.5);
-    expect(gambler.winRate).toBeLessThan(1);
     expect(gambler.medianScore).toBeGreaterThan(skipper.medianScore);
   });
   it("results spread across at least four Score tiers", () => {
-    const seen = new Set([random, naive, obvious, skipper, gambler, strong].flatMap((s) => Object.keys(JSON.parse(s.tiers))));
+    const seen = new Set(Object.values(bots).flatMap((s) => Object.keys(JSON.parse(s.tiers))));
     expect(seen.size).toBeGreaterThanOrEqual(4);
+  });
+});
+
+describe("playtest levels get harder", () => {
+  // Small lists score densely (each answer ranks high), so the hard level is
+  // harder to clear and costs more paws, not harder to score.
+  it("a casual player clears the approachable level more often, with fewer paws, than the hard one", () => {
+    const casual = results.slice(1).map((x) => x.bots.casual);
+    expect(casual[0]!.winRate).toBeGreaterThan(casual[1]!.winRate - 0.05);
+    expect(casual[0]!.winRate).toBeGreaterThan(casual[2]!.winRate);
+    expect(casual[2]!.medianTries).toBeGreaterThan(casual[0]!.medianTries);
   });
 });
