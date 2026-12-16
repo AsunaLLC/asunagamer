@@ -118,7 +118,7 @@ export const INTRO: IntroOptions = {
   title: "Ricochet",
   tagline: "One pounce. Bank your yarn ball through as many paw prints as you can.",
   rules: [
-    "Tap or drag on the table to aim (↶ ↷ nudge it), then set the power.",
+    "Tap or drag on the table to aim (the turn buttons fine-tune it), then set the power.",
     "You get one launch. The yarn ball banks off the walls until it stops.",
     "Every paw print it rolls through lights up purple. Each counts once.",
     `Hit ${WIN_AT} of ${BOARD.prints.length} to win. Light up all ${BOARD.prints.length} for a Purrfect score.`,

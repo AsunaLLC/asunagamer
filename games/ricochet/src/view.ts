@@ -2,7 +2,7 @@
 import { disc } from "@purrhaps/play/aim";
 import { drawBall } from "@purrhaps/play/course";
 import type { Point, Shot } from "@purrhaps/play/motion";
-import { PALETTE as colors } from "@purrhaps/theme";
+import { PALETTE as colors, PAW_SVG } from "@purrhaps/theme";
 import { BALL_RADIUS, type Ball, type Layout } from "./logic";
 
 type Context = CanvasRenderingContext2D;
@@ -72,4 +72,28 @@ export function drawTable(ctx: Context, layout: Layout, ball: Ball, shot: Shot |
   }
   drawBall(ctx, ball, shot);
   drawYarn(ctx, ball);
+}
+
+function key(kind: "hit" | "missed" | "thread", text: string) {
+  const item = document.createElement("span");
+  item.className = `ricochet-key ${kind}`;
+  const swatch = item.appendChild(document.createElement("span"));
+  swatch.className = "ricochet-swatch";
+  swatch.setAttribute("aria-hidden", "true");
+  if (kind !== "thread") swatch.innerHTML = PAW_SVG; // static SVG from the theme
+  item.append(text);
+  return item;
+}
+
+/** The finished board's legend: which prints lit, which were missed, and how the yarn rolled. */
+export function renderReview(container: HTMLElement, layout: Layout, ball: Ball) {
+  const hits = ball.hits.size;
+  const legend = document.createElement("p");
+  legend.className = "ricochet-legend";
+  legend.append(
+    key("hit", `${hits} lit`),
+    key("missed", `${layout.prints.length - hits} missed`),
+    key("thread", `${ball.walls} wall ${ball.walls === 1 ? "bank" : "banks"}`),
+  );
+  container.append(legend);
 }

@@ -30,11 +30,13 @@ export interface Ball extends Body {
   hits: Set<number>;
   /** Where the ball has been, sampled once per animation frame. */
   path: Point[];
+  /** How many times it has banked off a wall. */
+  walls: number;
 }
 
 export function initial(layout = BOARD): Ball {
   const { x, y } = layout.start;
-  return { x, y, vx: 0, vy: 0, hits: new Set(), path: [] };
+  return { x, y, vx: 0, vy: 0, hits: new Set(), path: [], walls: 0 };
 }
 
 export function bounce(ball: Ball, shot: Shot, capture?: (ball: Ball) => void, layout = BOARD) {
@@ -42,7 +44,9 @@ export function bounce(ball: Ball, shot: Shot, capture?: (ball: Ball) => void, l
   ball.path.push({ x: ball.x, y: ball.y });
   for (let tick = 0; ball.vx || ball.vy; tick++) {
     roll(ball, 132);
+    const { vx, vy } = ball;
     rails(ball, BALL_RADIUS, layout.width, layout.height, .98);
+    if (Math.sign(ball.vx) !== Math.sign(vx) || Math.sign(ball.vy) !== Math.sign(vy)) ball.walls++;
     for (const [i, p] of layout.prints.entries()) {
       if (distance(ball, p) <= HIT_RADIUS) ball.hits.add(i);
     }
@@ -61,19 +65,22 @@ export interface Score {
   /** 0..100: the share of paw prints hit. A full clear is reachable, so 100 means perfect. */
   score: number;
   perfect: boolean;
-  /** Spoiler-free: a count and a sorted bar, never which prints or the shot. */
+  /** Spoiler-free: a sorted bar and Mewtex's reaction, never which prints or the shot. */
   shareBody: string;
 }
 
 export function scoreOf(hits: number, total = BOARD.prints.length): Score {
   const perfect = hits === total;
+  const outcome = hits >= WIN_AT ? "won" : "lost";
   const bar = SHARE_EMOJI.hit.repeat(hits) + SHARE_EMOJI.miss.repeat(total - hits);
-  const headline = perfect ? `🧶 All ${total} paw prints. Purrfect bank shot!` : `🧶 ${hits} of ${total} paw prints`;
+  const line = perfect
+    ? "🧶 Every paw print lit. Mewtex is filing a bug report."
+    : outcome === "won" ? "🧶 Banked it past Mewtex. 🐾" : "🧶 Mewtex keeps the yarn. 😼";
   return {
-    outcome: hits >= WIN_AT ? "won" : "lost",
+    outcome,
     scoreLabel: `${hits} of ${total} paw prints`,
     score: Math.round((hits / total) * 100),
     perfect,
-    shareBody: `${headline}\n${bar}`,
+    shareBody: `${bar}\n${line}`,
   };
 }
