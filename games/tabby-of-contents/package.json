@@ -1,0 +1,32 @@
+{
+  "name": "@purrhaps/game-tabby-of-contents",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "purrhaps": {
+    "id": "tabby-of-contents",
+    "title": "Tabby of Contents",
+    "tagline": "Six real Wikipedia tables of contents, six article titles. Shelve each title on its contents, then pounce.",
+    "rules": "Each card is the real table of contents of a Wikipedia article, with the reference sections left out. Drag each title onto the card it belongs to, or tap a title and then a card. Moving titles is free. When every card has a title, pounce: Mewtex tells you how many cards are right, but not which. Each pounce costs a paw, and you have four. All six on the first pounce is Purrfect; each extra pounce scores a little less.",
+    "maxTries": 4
+  },
+  "scripts": {
+    "build": "vite build",
+    "typecheck": "tsc -p .",
+    "test": "vitest run",
+    "fetch-contents": "tsx scripts/fetch-contents.ts"
+  },
+  "dependencies": {
+    "@purrhaps/game-kit": "workspace:*",
+    "@purrhaps/sdk": "workspace:*",
+    "@purrhaps/theme": "workspace:*"
+  },
+  "devDependencies": {
+    "@types/node": "^22.10.0",
+    "tsx": "^4.23.16",
+    "typescript": "^5.9.3",
+    "vite": "^8.4.4",
+    "vite-plugin-singlefile": "^2.3.4",
+    "vitest": "^5.1.2"
+  }
+}

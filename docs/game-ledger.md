@@ -179,6 +179,7 @@ _None._
 | Rule Breaker | `rule-breaker` | deduction | Discover a secret rule by testing tiles you build, then sort six mystery tiles by it. |  |
 | Scratch Off (Blackout) | `scratch-off` | reveal | A real Wikipedia intro with its key words hidden under paw stickers; scratch off as few as you can (each costs a paw), then name the article. | Closest existing game: Redactle (whole article redacted, type words to reveal every occurrence, unlimited guesses). Ours: one short lead, tap a sticker and scratch it off for a paw (5 paws), title locked. Black bars read as Redactle, so on 2026-12-16 the user decided (relayed by the coordinator): restyle, then push. Hidden words are now tilted pink paw stickers that peel off, and the answer's stickers are purple with cat ears. The same decision required Naive at most 40% wins, so grammar-guessable stickers (the ▮ record) were added. Bot sim (600 runs, src/difficulty.test.ts): random 0%, naive 35% (median Knocked off), skipper 0%, strong 100% in 3/5 (Good), expert Purrfect. Text: Wikipedia 'Platypus' rev 1385840908, CC BY-SA 4.0. |
 | Six Degrees | `six-degrees` | connections | Link two movies through shared cast members in six links or fewer. |  |
+| Tabby of Contents (Contents) | `tabby-of-contents` | matching | Drag six article titles onto six real Wikipedia tables of contents; each pounce only says how many cards are right. |  |
 | Time Warp | `time-warp` | ordering | Put eight pop culture milestones in chronological order; one point per correctly ordered pair. |  |
 | Tip the Scale | `tip-the-scale` | deduction | Deduce five shapes' secret weights with as few balance-scale weighings as possible. | Agent review (purrhaps-game-generation skill): tap-to-cycle shape placement should be drag onto the pan. Not a user verdict. |
 | Wiki Pulse | `wiki-pulse` | matching | Match five mystery Wikipedia page-view graphs to six famous names (one a decoy) by reading their spikes and dates. | Built as Curiosity, renamed to free that id for Infobox Peek. Agent review (purrhaps-game-generation skill): five subjects with four paws let random play win about 16%, so the rules became six subjects (one decoy) and three paws; random now wins about 2%, a shape reader 87%. Not a user verdict. |
@@ -191,7 +192,6 @@ _None._
 | Catwalk | `catwalk` | deduction | Retrace the cat's hidden walk across a 6x6 garden: draw a walk of the stated length, see which tiles it really stepped on, and find it within five tries. | First game made end to end with the purrhaps-game-generation skill. Bot simulation (60 routes): random 0%, ignores dark tiles 25%, uses only the latest try 73%, uses every clue 100% (median 3 of 5 tries). Deduction is getting crowded (Tip the Scale, Rule Breaker, Cat Scan); Catwalk is the only spatial one. |
 | Infobox Peek (Curiosity) | `infobox-peek` | reveal | A famous person's Wikipedia fact file with the facts hidden; peek at as few rows as possible, then name them. | Id not final: this build and Wiki Pulse both currently use the id `curiosity`. |
 | Purrtent Pending (Patent Sketch) | `purrtent-pending` | matching | Match five drawings from expired US patents to the everyday inventions they became, with decoys. |  |
-| Tabby of Contents (Contents) | `tabby-of-contents` | matching | Match six real Wikipedia tables of contents to their article titles. |  |
 
 ### By mechanic
 
@@ -204,7 +204,7 @@ _None._
 | word | Common Thread (testing), Pounce (cut) |
 | trivia | Deep Scratch (testing), Littermates (testing) |
 | connections | Odd One Out (testing), Six Degrees (testing) |
-| matching | Purrtent Pending (building), Tabby of Contents (building), Wiki Pulse (testing) |
+| matching | Purrtent Pending (building), Tabby of Contents (testing), Wiki Pulse (testing) |
 | reveal | Cold Open (rejected), Infobox Peek (building), Scratch Off (testing) |
 
 <!-- ledger:end -->

@@ -271,9 +271,9 @@
       "aka": [
         "Contents"
       ],
-      "concept": "Match six real Wikipedia tables of contents to their article titles.",
+      "concept": "Drag six article titles onto six real Wikipedia tables of contents; each pounce only says how many cards are right.",
       "mechanic": "matching",
-      "status": "building",
+      "status": "testing",
       "verdictDate": null,
       "feedback": null,
       "lessons": []
