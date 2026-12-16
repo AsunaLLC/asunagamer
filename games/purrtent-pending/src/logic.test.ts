@@ -1,204 +1,280 @@
+import { findRepeats } from "@purrhaps/core";
 import { describe, expect, it } from "vitest";
-// The first day Mewtex scheduled this game on (content/daily/ holds days of three puzzles).
-const content = Object.values(
-  import.meta.glob<{ puzzles: { game: string; puzzle: Puzzle }[] }>("../../../content/daily/*.json", { eager: true, import: "default" }),
-).flatMap((d) => d.puzzles).find((p) => p.game === "purrtent-pending")!;
 import pkg from "../package.json";
+import { contentKeys, parsePuzzle } from "./content";
 import {
-  assign,
-  cardsOf,
-  countsOf,
-  isRepeat,
-  isValidFiling,
-  isValidPuzzle,
-  matchCount,
+  choicesOf,
+  decoysOf,
+  isValidRun,
+  isWasted,
+  knowledgeOf,
+  type Machine,
+  pawsOf,
+  puzzleProblem,
   type Puzzle,
+  reach,
   restoreState,
   resultOf,
+  type Run,
   startingDraft,
   type State,
   statusOf,
-  unassign,
+  togglePart,
+  works,
 } from "./logic";
 
-const puzzle = content.puzzle as Puzzle;
+const days = import.meta.glob<{ puzzles: { game: string; puzzle: unknown }[] }>("../../../content/daily/*.json", {
+  eager: true,
+  import: "default",
+});
+const scheduled = Object.values(days)
+  .flatMap((d) => d.puzzles)
+  .filter((p) => p.game === pkg.purrhaps.id)
+  .map((p) => p.puzzle);
+
 const MAX = pkg.purrhaps.maxTries;
-// Today's drawings: mousetrap, barcode, straw, mouse, spring.
-const ANSWER = ["Mousetrap", "Barcode", "Bendy straw", "Computer mouse", "Walking spring toy"];
-// Barcode and mouse filed as decoys: 3 of 5.
-const THREE = ["Mousetrap", "Vinyl record", "Bendy straw", "Tape measure", "Walking spring toy"];
-// Straw and spring swapped: 3 of 5.
-const SWAPPED = ["Mousetrap", "Barcode", "Walking spring toy", "Computer mouse", "Bendy straw"];
-const NONE = ["Barcode", "Mousetrap", "Dartboard", "Vinyl record", "Tape measure"];
-const play = (...filings: string[][]): State => ({ filings });
+/** The test puzzle has two machines, so six paws. */
+const PAWS = 6;
+const IMG = (n: number) => `data:image/webp;base64,${"A".repeat(n)}`;
+
+function machine(over: Partial<Machine> = {}, n = 1): Machine {
+  return {
+    image: IMG(n),
+    title: "Coffee-mill",
+    patent: `35${n},290`,
+    year: 1886,
+    inventors: "Ferdinand Stamm",
+    figure: "Fig. 1",
+    action: "Turn the crank",
+    job: "grind the beans",
+    parts: [
+      { id: "A", name: "Crank", x: 90, y: 5 },
+      { id: "B", name: "Shank", x: 50, y: 40 },
+      { id: "C", name: "Nut", x: 50, y: 70 },
+      { id: "D", name: "Hopper", x: 30, y: 30 },
+      { id: "E", name: "Box", x: 10, y: 80 },
+    ],
+    start: "A",
+    chain: ["B", "C"],
+    note: "The crank turns the nut.",
+    ...over,
+  };
+}
+
+// Machine 0: A > B > C (decoys D, E). Machine 1: A > D > B > E (decoys C, F, G).
+const puzzle: Puzzle = {
+  machines: [
+    machine({}, 1),
+    machine(
+      {
+        parts: [
+          { id: "A", name: "Crank", x: 1, y: 1 },
+          { id: "B", name: "Pinion", x: 2, y: 2 },
+          { id: "C", name: "Frame", x: 3, y: 3 },
+          { id: "D", name: "Gear", x: 4, y: 4 },
+          { id: "E", name: "Blades", x: 5, y: 5 },
+          { id: "F", name: "Handle", x: 6, y: 6 },
+          { id: "G", name: "Bearing", x: 7, y: 7 },
+        ],
+        chain: ["D", "B", "E"],
+      },
+      2,
+    ),
+  ],
+  source: "Expired US patents.",
+};
+const run = (machine: number, ...links: string[]): Run => ({ machine, links });
+const RIGHT0 = run(0, "B", "C");
+const RIGHT1 = run(1, "D", "B", "E");
+const play = (...runs: Run[]): State => ({ runs });
+/** Eight different wrong layouts for machine 1. */
+const MISSES = [["C", "B", "E"], ["E", "B", "D"], ["F", "B", "E"], ["G", "B", "E"], ["B", "D", "E"], ["D", "E", "B"], ["D", "G", "E"], ["D", "C", "E"]].map((l) => run(1, ...l));
 
 describe("scheduled content", () => {
-  it("is today's valid puzzle", () => {
-    expect(content.game).toBe(pkg.purrhaps.id);
-    expect(isValidPuzzle(content.puzzle)).toBe(true);
+  it("is scheduled at least once, and every puzzle passes validation", () => {
+    expect(scheduled.length).toBeGreaterThan(0);
+    for (const p of scheduled) {
+      expect(puzzleProblem(p)).toBeNull();
+      expect(() => parsePuzzle(p)).not.toThrow();
+    }
   });
 
-  it("never uses a brand name as an answer or decoy", () => {
-    const brands = /slinky|lego|velcro|flexi?-?straw|victor|xerox|frisbee|hula/i;
-    for (const card of cardsOf(puzzle)) expect(card).not.toMatch(brands);
+  it("never repeats an answer or a set of machines", () => {
+    const keyed = scheduled.map((p, i) => ({ puzzleNumber: i + 1, slot: 1, game: "purrtent-pending", keys: contentKeys(p as Puzzle) }));
+    expect(findRepeats(keyed)).toEqual([]);
   });
 });
 
 describe("puzzle validation", () => {
-  const drawing = puzzle.drawings[0]!;
+  const m = puzzle.machines[0]!;
+  const other = puzzle.machines[1]!;
   it.each([
     ["not an object", null],
-    ["four drawings", { ...puzzle, drawings: puzzle.drawings.slice(0, 4) }],
-    ["an unbundled image", { ...puzzle, drawings: [{ ...drawing, image: "toaster" }, ...puzzle.drawings.slice(1)] }],
-    ["a prototype key as image", { ...puzzle, drawings: [{ ...drawing, image: "constructor" }, ...puzzle.drawings.slice(1)] }],
-    ["the same image twice", { ...puzzle, drawings: [drawing, drawing, ...puzzle.drawings.slice(2)] }],
-    ["a bad patent number", { ...puzzle, drawings: [{ ...drawing, patent: "528671" }, ...puzzle.drawings.slice(1)] }],
-    ["a bad year", { ...puzzle, drawings: [{ ...drawing, year: 1894.5 }, ...puzzle.drawings.slice(1)] }],
-    ["a multi-line note", { ...puzzle, drawings: [{ ...drawing, note: "a\nb" }, ...puzzle.drawings.slice(1)] }],
-    ["one decoy", { ...puzzle, decoys: ["Dartboard"] }],
-    ["five decoys", { ...puzzle, decoys: ["a", "b", "c", "d", "e"] }],
-    ["a decoy that is an answer", { ...puzzle, decoys: ["Dartboard", "barcode"] }],
-    ["a padded decoy", { ...puzzle, decoys: ["Dartboard", " Stapler"] }],
+    ["one machine", { ...puzzle, machines: [m] }],
+    ["four machines", { ...puzzle, machines: [m, other, machine({}, 3), machine({}, 4)] }],
+    ["a remote image", { ...puzzle, machines: [{ ...m, image: "https://example.com/a.webp" }, other] }],
+    ["a PNG image", { ...puzzle, machines: [{ ...m, image: "data:image/png;base64,AAAA" }, other] }],
+    ["a huge image", { ...puzzle, machines: [{ ...m, image: IMG(70_000) }, other] }],
+    ["a start that isn't a part", { ...puzzle, machines: [{ ...m, start: "Z" }, other] }],
+    ["the start in its own chain", { ...puzzle, machines: [{ ...m, chain: ["A", "B"] }, other] }],
+    ["a one-part chain", { ...puzzle, machines: [{ ...m, chain: ["B"] }, other] }],
+    ["a repeated link", { ...puzzle, machines: [{ ...m, chain: ["B", "B"] }, other] }],
+    ["too few decoys", { ...puzzle, machines: [{ ...m, chain: ["B", "C", "D"] }, other] }],
+    ["repeated part ids", { ...puzzle, machines: [{ ...m, parts: [...m.parts.slice(0, 4), { ...m.parts[4]!, id: "A" }] }, other] }],
+    ["a part off the drawing", { ...puzzle, machines: [{ ...m, parts: [...m.parts.slice(0, 4), { ...m.parts[4]!, x: 101 }] }, other] }],
+    ["a bad patent number", { ...puzzle, machines: [{ ...m, patent: "351290" }, other] }],
+    ["a multi-line note", { ...puzzle, machines: [{ ...m, note: "a\nb" }, other] }],
+    ["the same patent twice", { ...puzzle, machines: [m, { ...other, patent: m.patent }] }],
     ["no source", { ...puzzle, source: "" }],
-  ])("rejects %s", (_, p) => expect(isValidPuzzle(p)).toBe(false));
-
-  it("lists every card once, in a fixed order", () => {
-    expect(cardsOf(puzzle)).toEqual([
-      "Barcode",
-      "Bendy straw",
-      "Computer mouse",
-      "Dartboard",
-      "Mousetrap",
-      "Tape measure",
-      "Vinyl record",
-      "Walking spring toy",
-    ]);
+  ])("rejects %s", (_, p) => {
+    expect(puzzleProblem(p)).not.toBeNull();
+    expect(() => parsePuzzle(p)).toThrow();
   });
 
-  it("only files five different cards from today's set", () => {
-    expect(isValidFiling(ANSWER, puzzle)).toBe(true);
-    expect(isValidFiling(["Mousetrap", "Mousetrap", "Bendy straw", "Computer mouse", "Barcode"], puzzle)).toBe(false);
-    expect(isValidFiling(["Toaster", "Barcode", "Bendy straw", "Computer mouse", "Mousetrap"], puzzle)).toBe(false);
-    expect(isValidFiling(ANSWER.slice(0, 4), puzzle)).toBe(false);
+  it("lists choices and decoys", () => {
+    expect(choicesOf(m)).toEqual(["B", "C", "D", "E"]);
+    expect(decoysOf(other)).toEqual(["C", "F", "G"]);
+  });
+
+  it("keys the answer by chain and the content by patents", () => {
+    const keys = contentKeys(puzzle);
+    expect(keys.answer).toBe("US 351,290: Crank > Shank > Nut / US 352,290: Crank > Gear > Pinion > Blades");
+    expect(keys.options).toEqual(["US 351,290", "US 352,290"]);
   });
 });
 
-describe("filing feedback", () => {
-  it("counts matches without saying which", () => {
-    expect(countsOf(play(ANSWER, THREE, SWAPPED, NONE), puzzle)).toEqual([5, 3, 3, 0]);
-    expect(matchCount(["Mousetrap", null, null, null, null], ANSWER)).toBe(1);
+describe("runs", () => {
+  const m = puzzle.machines[1]!;
+
+  it("goes as far as the first wrong link", () => {
+    expect(reach(m, ["D", "B", "E"])).toBe(3);
+    expect(reach(m, ["D", "E", "B"])).toBe(1);
+    expect(reach(m, ["C", "B", "E"])).toBe(0);
+    expect(works(m, ["D", "B", "E"])).toBe(true);
+    expect(works(m, ["D", "B"])).toBe(false);
   });
 
-  it("wins on a full match and loses exactly at the last paw", () => {
-    expect(statusOf(play(THREE), puzzle, MAX)).toBe("playing");
-    expect(statusOf(play(THREE, ANSWER), puzzle, MAX)).toBe("won");
-    expect(statusOf(play(THREE, THREE, SWAPPED, NONE), puzzle, MAX)).toBe("playing");
-    expect(statusOf(play(THREE, THREE, SWAPPED, NONE, SWAPPED), puzzle, MAX)).toBe("lost");
+  it("learns the working prefix and what jammed where", () => {
+    const k = knowledgeOf(play(run(1, "D", "E", "B"), run(1, "C", "B", "E"), run(1, "D", "G", "B")), puzzle, 1);
+    expect(k).toEqual({ solved: false, known: 1, jammed: [["C"], ["E", "G"], []], runs: 3 });
+    expect(knowledgeOf(play(RIGHT1), puzzle, 1).solved).toBe(true);
+    expect(knowledgeOf(play(RIGHT1), puzzle, 0).runs).toBe(0);
   });
 
-  it("starts the next filing from the last one", () => {
-    expect(startingDraft(play())).toEqual([null, null, null, null, null]);
-    const state = play(THREE);
-    const draft = startingDraft(state);
-    expect(draft).toEqual(THREE);
-    draft[0] = "Barcode";
-    expect(state.filings[0]![0]).toBe("Mousetrap");
+  it("only accepts full layouts of real, distinct parts", () => {
+    expect(isValidRun(RIGHT0, puzzle)).toBe(true);
+    expect(isValidRun(run(0, "B"), puzzle)).toBe(false);
+    expect(isValidRun(run(0, "B", "B"), puzzle)).toBe(false);
+    expect(isValidRun(run(0, "A", "B"), puzzle)).toBe(false);
+    expect(isValidRun(run(0, "B", "Z"), puzzle)).toBe(false);
+    expect(isValidRun(run(2, "B", "C"), puzzle)).toBe(false);
+    expect(isValidRun({ machine: 0.5, links: ["B", "C"] }, puzzle)).toBe(false);
   });
 
-  it("spots a filing that repeats an earlier one", () => {
-    expect(isRepeat([...THREE], play(SWAPPED, THREE))).toBe(true);
-    expect(isRepeat([...ANSWER], play(SWAPPED, THREE))).toBe(false);
+  it("calls a repeat or a solved machine a wasted run", () => {
+    const state = play(run(0, "C", "B"), RIGHT1);
+    expect(isWasted(run(0, "C", "B"), state, puzzle)).toBe(true);
+    expect(isWasted(run(0, "B", "C"), state, puzzle)).toBe(false);
+    expect(isWasted(run(1, "D", "E", "B"), state, puzzle)).toBe(true);
+  });
+
+  it("starts a new layout from the confirmed links", () => {
+    expect(startingDraft(play(), puzzle, 1)).toEqual([]);
+    expect(startingDraft(play(run(1, "D", "E", "B")), puzzle, 1)).toEqual(["D"]);
   });
 });
 
-describe("placing cards", () => {
-  it("moves a card from one drawing to another and toggles it off", () => {
-    let d = assign([null, null, null, null, null], 0, "Barcode");
-    expect(d).toEqual(["Barcode", null, null, null, null]);
-    d = assign(d, 3, "Barcode");
-    expect(d).toEqual([null, null, null, "Barcode", null]);
-    expect(assign(d, 3, "Barcode")).toEqual([null, null, null, null, null]);
+describe("laying out parts", () => {
+  const m = puzzle.machines[1]!;
+  it("adds to the end, takes out and closes the gap, and stops when full", () => {
+    let d = togglePart([], "D", m, 0);
+    d = togglePart(d, "B", m, 0);
+    expect(d).toEqual(["D", "B"]);
+    expect(togglePart(d, "D", m, 0)).toEqual(["B"]);
+    d = togglePart(d, "E", m, 0);
+    expect(togglePart(d, "C", m, 0)).toEqual(["D", "B", "E"]);
   });
 
-  it("swaps out the card a drawing had", () => {
-    expect(assign(["Barcode", "Dartboard", null, null, null], 0, "Dartboard")).toEqual(["Dartboard", null, null, null, null]);
+  it("ignores the start, unknown parts and confirmed links", () => {
+    expect(togglePart([], "A", m, 0)).toEqual([]);
+    expect(togglePart([], "Z", m, 0)).toEqual([]);
+    expect(togglePart(["D", "B"], "D", m, 1)).toEqual(["D", "B"]);
   });
 
-  it("takes a card back off the drawings", () => {
-    const d = ["Barcode", null, null, null, null];
-    expect(unassign(d, "Barcode")).toEqual([null, null, null, null, null]);
-    expect(d[0]).toBe("Barcode");
+  it("never mutates the draft it was given", () => {
+    const d = ["D"];
+    togglePart(d, "B", m, 0);
+    expect(d).toEqual(["D"]);
+  });
+});
+
+describe("paws", () => {
+  it("gives three per machine, capped by the host", () => {
+    expect(pawsOf(puzzle, MAX)).toBe(PAWS);
+    expect(pawsOf({ ...puzzle, machines: [...puzzle.machines, machine({}, 3)] }, MAX)).toBe(9);
+    expect(pawsOf(puzzle, 4)).toBe(4);
   });
 });
 
 describe("results", () => {
-  it("is Purrfect on the first filing", () => {
-    expect(resultOf(play(ANSWER), puzzle, MAX)).toEqual({
+  it("is Purrfect with one run per machine", () => {
+    expect(resultOf(play(RIGHT0, RIGHT1), puzzle, MAX)).toEqual({
       outcome: "won",
-      tries: 1,
+      tries: 2,
       score: 100,
       perfect: true,
-      scoreLabel: "1/5 filings · Purrfect claim",
-      shareBody: "📜🟪🟪🟪🟪🟪\n🐾🐾🐾🐾",
+      scoreLabel: `2/${PAWS} runs · Purrfect patent`,
+      shareBody: `⚙️🟪\n⚙️🟪\n${"🐾".repeat(PAWS - 2)}`,
     });
   });
 
-  it("steps the score down through the tiers", () => {
-    expect(resultOf(play(THREE, ANSWER), puzzle, MAX)).toMatchObject({ score: 85, perfect: false, tries: 2 });
-    expect(resultOf(play(THREE, SWAPPED, ANSWER), puzzle, MAX)).toMatchObject({ score: 70 });
-    expect(resultOf(play(THREE, SWAPPED, NONE, ANSWER), puzzle, MAX)).toMatchObject({ score: 55 });
-    const last = resultOf(play(THREE, SWAPPED, NONE, THREE, ANSWER), puzzle, MAX)!;
-    expect(last).toMatchObject({ outcome: "won", score: 40, tries: 5, scoreLabel: "5/5 filings · Claim approved" });
-    expect(last.shareBody).toBe("📜🟪🟪🟪⬛⬛\n📜🟪🟪🟪⬛⬛\n📜⬛⬛⬛⬛⬛\n📜🟪🟪🟪⬛⬛\n📜🟪🟪🟪🟪🟪\n🙀");
+  it("steps the score down to 40 on the last paw", () => {
+    expect(resultOf(play(RIGHT0, MISSES[0]!, RIGHT1), puzzle, MAX)).toMatchObject({ score: 85, tries: 3, perfect: false });
+    const last = resultOf(play(RIGHT0, ...MISSES.slice(0, PAWS - 2), RIGHT1), puzzle, MAX)!;
+    expect(last).toMatchObject({ outcome: "won", score: 40, tries: PAWS, scoreLabel: `${PAWS}/${PAWS} runs · Patent granted` });
+    expect(last.shareBody.split("\n").at(-1)).toBe("🙀");
   });
 
-  it("is lost after five wrong filings, keeping partial credit", () => {
-    const result = resultOf(play(THREE, SWAPPED, NONE, THREE, NONE), puzzle, MAX)!;
-    expect(result).toMatchObject({ outcome: "lost", tries: 5, score: 18, perfect: false, scoreLabel: "Claim rejected · best 3/5 matched" });
-    expect(result.shareBody.split("\n").at(-1)).toBe("😼");
+  it("is lost when the paws run out, with partial credit for running machines", () => {
+    expect(statusOf(play(RIGHT0, ...MISSES.slice(0, PAWS - 2)), puzzle, MAX)).toBe("playing");
+    const state = play(RIGHT0, ...MISSES.slice(0, PAWS - 1));
+    expect(statusOf(state, puzzle, MAX)).toBe("lost");
+    const result = resultOf(state, puzzle, MAX)!;
+    expect(result).toMatchObject({ outcome: "lost", tries: PAWS, score: 15, perfect: false, scoreLabel: "Patent denied · 1/2 machines running" });
+    expect(result.shareBody).toBe(`⚙️🟪\n⚙️${"⬛".repeat(PAWS - 1)}\n😼`);
   });
 
-  it("keeps labels short and share text spoiler-free", () => {
-    for (const state of [play(ANSWER), play(THREE, SWAPPED, NONE, THREE, NONE)]) {
-      const { shareBody, scoreLabel } = resultOf(state, puzzle, MAX)!;
-      expect(scoreLabel.length).toBeLessThanOrEqual(80);
-      expect(scoreLabel).not.toMatch(/\n|\p{Extended_Pictographic}/u);
-      expect(shareBody.length).toBeLessThanOrEqual(600);
-      for (const card of cardsOf(puzzle)) expect(shareBody).not.toContain(card);
-      // The host forwards only emoji-only bodies in this shape (publicShareBody's grid format).
-      expect(shareBody).toMatch(/^[\p{Extended_Pictographic}\uFE0F \n]+$/u);
-    }
+  it("keeps labels short and share text spoiler-free and emoji-only", () => {
+    const { shareBody, scoreLabel } = resultOf(play(RIGHT0, RIGHT1), puzzle, MAX)!;
+    expect(scoreLabel.length).toBeLessThanOrEqual(80);
+    expect(scoreLabel).not.toMatch(/\n|\p{Extended_Pictographic}/u);
+    expect(shareBody.length).toBeLessThanOrEqual(600);
+    expect(shareBody).toMatch(/^[\p{Extended_Pictographic}\uFE0F \n]+$/u);
   });
 
   it("has no result while playing", () => {
-    expect(resultOf(play(THREE), puzzle, MAX)).toBeNull();
+    expect(resultOf(play(RIGHT0), puzzle, MAX)).toBeNull();
   });
 });
 
 describe("restoreState", () => {
-  const empty = [null, null, null, null, null];
-
-  it("drops junk and stops at the end of the game", () => {
-    expect(restoreState(null, puzzle, MAX)).toEqual({ filings: [], draft: empty });
-    expect(restoreState("x", puzzle, MAX)).toEqual({ filings: [], draft: empty });
-    expect(restoreState({ filings: "x" }, puzzle, MAX)).toEqual({ filings: [], draft: empty });
-    const saved = { filings: [THREE, ["Mousetrap"], 7, ANSWER, SWAPPED] };
-    expect(restoreState(saved, puzzle, MAX)).toEqual({ filings: [THREE, ANSWER] });
-    const long = { filings: [THREE, THREE, THREE, THREE, THREE, THREE, ANSWER] };
-    expect(restoreState(long, puzzle, MAX).filings).toHaveLength(MAX);
+  it("drops junk, wasted runs and anything after the end", () => {
+    expect(restoreState(null, puzzle, MAX)).toEqual({ runs: [], drafts: [[], []] });
+    expect(restoreState({ runs: "x" }, puzzle, MAX)).toEqual({ runs: [], drafts: [[], []] });
+    const saved = { runs: [run(0, "C", "B"), run(0, "C", "B"), { machine: 0 }, RIGHT0, run(0, "B", "D"), RIGHT1, run(1, "D", "B", "E")] };
+    expect(restoreState(saved, puzzle, MAX)).toEqual({ runs: [run(0, "C", "B"), RIGHT0, RIGHT1] });
   });
 
-  it("keeps a valid draft and replaces a broken one", () => {
-    const draft = ["Mousetrap", "Barcode", null, null, "Walking spring toy"];
-    expect(restoreState({ filings: [THREE], draft }, puzzle, MAX).draft).toEqual(draft);
-    expect(restoreState({ filings: [THREE], draft: ["Barcode", "Barcode", null, null, null] }, puzzle, MAX).draft).toEqual(THREE);
-    expect(restoreState({ filings: [], draft: ["Toaster", null, null, null, null] }, puzzle, MAX).draft).toEqual(empty);
+  it("keeps a valid draft and rebuilds one that drops a confirmed link", () => {
+    const state = { runs: [run(1, "D", "E", "B")] };
+    expect(restoreState({ ...state, drafts: [["C"], ["D", "B"]] }, puzzle, MAX).drafts).toEqual([["C"], ["D", "B"]]);
+    expect(restoreState({ ...state, drafts: [["C", "C"], ["B"]] }, puzzle, MAX).drafts).toEqual([[], ["D"]]);
   });
 
   it("copies arrays so later edits can't rewrite them", () => {
-    const filing = [...THREE];
-    const state = restoreState({ filings: [filing] }, puzzle, MAX);
-    filing[0] = "Barcode";
-    expect(state.filings[0]![0]).toBe("Mousetrap");
+    const links = ["C", "B"];
+    const state = restoreState({ runs: [{ machine: 0, links }] }, puzzle, MAX);
+    links[0] = "B";
+    expect(state.runs[0]!.links[0]).toBe("C");
   });
 });

@@ -1,149 +1,128 @@
 /** The how-to-play walkthrough, drawn with the game's own pieces. */
 import { createLives, el, type IntroOptions } from "@purrhaps/game-kit";
 import { PALETTE } from "@purrhaps/theme";
-import { matchCount } from "./logic";
-import { card, caseNotes, createViewer, setCard, setThumb, thumb } from "./view";
+import { type Machine, reach } from "./logic";
+import { type BadgeState, chainRow, createBoard, partChips, runRow } from "./view";
 
-// Demo "patents" (not today's): simple sketches in the style of a patent sheet.
-function sheet(lines: string, labels: string): string {
-  const svg =
-    `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 160">` +
-    `<g fill="none" stroke="${PALETTE.ink}" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">${lines}</g>` +
-    `<g fill="${PALETTE.ink}" font-family="Georgia, serif" font-style="italic" font-size="14">${labels}</g></svg>`;
-  return `data:image/svg+xml;charset=utf-8,${encodeURIComponent(svg)}`;
-}
+// A demo machine (not a real puzzle): a crank turns a gear, which turns a pinion on a fan.
+const ink = PALETTE.ink;
+const SVG =
+  `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 240 160"><g fill="none" stroke="${ink}" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">` +
+  `<rect x="14" y="128" width="212" height="14" rx="2"/><path d="M40 128V60M40 60h64"/>` +
+  `<circle cx="104" cy="72" r="30"/><circle cx="104" cy="72" r="5"/>` +
+  Array.from({ length: 16 }, (_, i) => {
+    const a = (i / 16) * Math.PI * 2;
+    const x1 = 104 + Math.cos(a) * 30;
+    const y1 = 72 + Math.sin(a) * 30;
+    return `<path d="M${x1.toFixed(1)} ${y1.toFixed(1)}L${(104 + Math.cos(a) * 36).toFixed(1)} ${(72 + Math.sin(a) * 36).toFixed(1)}"/>`;
+  }).join("") +
+  `<path d="M104 72L136 40h18"/><circle cx="160" cy="40" r="6"/>` +
+  `<circle cx="150" cy="96" r="12"/><path d="M150 96L190 96M190 70v52M190 70l26 -18M190 122l26 18M190 96h30"/>` +
+  `<path d="M150 108v20M180 60v68"/></g></svg>`;
 
-const YARN = sheet(
-  `<circle cx="88" cy="78" r="48"/><path d="M44 60c30 10 62 40 78 66M50 102c18-30 50-58 84-64M62 40c4 30 34 70 70 76M40 82c32-4 72 8 94 30M88 30c-10 34-6 76 14 96"/><path d="M128 104c18 8 26 24 18 36s-26 6-20-6 30-6 44 4"/><path d="M98 16l6 12M160 136l10 4"/>`,
-  `<text x="92" y="14">1</text><text x="172" y="146">2</text>`,
-);
-const UMBRELLA = sheet(
-  `<path d="M24 74Q100-6 176 74"/><path d="M24 74q19-12 38 0q19-12 38 0q19-12 38 0q19-12 38 0"/><path d="M100 34L62 74M100 34L138 74M100 34v104q0 14-12 14t-10-12"/><path d="M100 22v12"/><path d="M150 40l14-10M112 110h16"/>`,
-  `<text x="166" y="30">3</text><text x="132" y="114">4</text>`,
-);
-const CAT_FLAP = sheet(
-  `<rect x="44" y="12" width="112" height="140" rx="3"/><rect x="72" y="84" width="56" height="54" rx="10"/><path d="M76 92h48" stroke-dasharray="4 4"/><path d="M128 84q26 16 18 50" stroke-dasharray="5 5"/><circle cx="140" cy="76" r="4"/><path d="M58 30h14M164 120l14 4"/>`,
-  `<text x="76" y="34">5</text><text x="180" y="128">6</text>`,
-);
-
-const DEMO_SRC = [YARN, UMBRELLA, CAT_FLAP];
-const DEMO_ANSWERS = ["Ball of yarn", "Umbrella", "Cat flap"];
-const DEMO_CARDS = ["Ball of yarn", "Cat flap", "Kite", "Umbrella"];
-const FIRST = ["Ball of yarn", "Kite", "Cat flap"];
-const SECOND = ["Ball of yarn", "Umbrella", "Cat flap"];
+const DEMO: Machine = {
+  image: `data:image/svg+xml;charset=utf-8,${encodeURIComponent(SVG)}`,
+  title: "Fan",
+  patent: "1,000",
+  year: 1900,
+  inventors: "Mewtex",
+  figure: "Fig. 1",
+  action: "Turn the crank",
+  job: "spin the fan",
+  parts: [
+    { id: "A", name: "Crank", x: 66, y: 25 },
+    { id: "B", name: "Big gear", x: 43, y: 30 },
+    { id: "C", name: "Post", x: 17, y: 58 },
+    { id: "D", name: "Pinion", x: 62, y: 60 },
+    { id: "E", name: "Fan blades", x: 88, y: 38 },
+    { id: "F", name: "Base", x: 50, y: 88 },
+  ],
+  start: "A",
+  chain: ["B", "D", "E"],
+  note: "Demo.",
+};
 
 interface Scene {
-  current: number;
-  picks: (string | null)[];
-  /** Card picked up by a tap (placeable's held state), with a tap ring on this drawing's tab. */
-  held?: { card: string; tab: number };
-  /** Card shown mid-drag over the drawing on show. */
-  dragging?: string;
+  draft: string[];
+  locked?: number;
+  /** Part being tapped. */
+  tap?: string;
+  /** Badge states to show, e.g. a run in motion. */
+  badges?: Record<string, BadgeState>;
+  runs?: string[][];
 }
 
-/** One frame of the demo. Returns the scene's root and the column beside the drawing. */
-function scene(stage: HTMLElement, s: Scene): { root: HTMLElement; side: HTMLElement } {
-  const root = stage.appendChild(el("div", "demo"));
-  root.inert = true;
-  root.classList.toggle("kit-place-active", !!(s.held || s.dragging));
-  const viewer = createViewer();
-  viewer.set(s.current, DEMO_SRC[s.current]!, s.picks[s.current] ?? null, []);
-  if (s.dragging) viewer.sheet.classList.add("kit-place-over");
-  root.appendChild(viewer.node);
-  const side = root.appendChild(el("div", "demo-side"));
-  const strip = side.appendChild(el("div", "strip"));
-  DEMO_SRC.forEach((src, i) => {
-    const tab = strip.appendChild(thumb(i, src));
-    setThumb(tab, i, i === s.current, s.picks[i] ?? null);
-    if (s.held?.tab === i) tab.classList.add("kit-tap");
-  });
-  const deck = side.appendChild(el("div", "deck"));
-  for (const label of DEMO_CARDS) {
-    const b = deck.appendChild(card(label));
-    const at = s.picks.indexOf(label);
-    setCard(b, label, at >= 0 ? at : null, s.current);
-    if (label === s.held?.card) b.classList.add("kit-place-held");
-    if (label === s.dragging) b.classList.add("kit-place-source");
-  }
-  if (s.dragging) root.appendChild(card(s.dragging)).classList.add("demo-ghost");
-  return { root, side };
-}
-
-/** Draw `first`, then swap to `then` after a beat, like a short clip. */
-function clip(first: Scene, then: Scene, ms = 1500) {
+function scene(s: Scene) {
   return (stage: HTMLElement) => {
-    // The intro reuses one stage for every step: only swap if this step is still on show.
-    const { root } = scene(stage, first);
-    setTimeout(() => {
-      if (!root.isConnected) return;
-      stage.replaceChildren();
-      scene(stage, then);
-    }, ms);
+    const wrap = stage.appendChild(el("div", "demo"));
+    wrap.inert = true;
+    const board = createBoard();
+    board.set(DEMO, "Demo drawing");
+    for (const p of DEMO.parts) {
+      const at = s.draft.indexOf(p.id);
+      board.badge(p.id, s.badges?.[p.id] ?? (p.id === DEMO.start ? "start" : at >= 0 ? (at < (s.locked ?? 0) ? "confirmed" : "placed") : "idle"), at >= 0 ? at + 1 : undefined);
+    }
+    wrap.appendChild(board.node);
+    const side = wrap.appendChild(el("div", "demo-side"));
+    side.appendChild(chainRow(DEMO, s.draft, s.locked ?? 0));
+    if (s.runs) {
+      const log = side.appendChild(el("ol", "log"));
+      s.runs.forEach((links, n) => log.appendChild(runRow(DEMO, links, n + 1)).classList.add("kit-pop"));
+    } else {
+      const chips = partChips(DEMO);
+      for (const id of ["B", "C", "D", "E", "F"]) {
+        const at = s.draft.indexOf(id);
+        chips.set(id, at >= 0 ? "used" : "free", at >= 0 ? at + 1 : undefined);
+      }
+      if (s.tap) chips.node.querySelector(`.chip:nth-child(${["B", "C", "D", "E", "F"].indexOf(s.tap) + 1})`)?.classList.add("kit-tap");
+      side.appendChild(chips.node);
+    }
   };
 }
 
-function notes(filings: string[][]) {
-  return (stage: HTMLElement) => {
-    const box = stage.appendChild(el("div", "demo-notes kit-pop"));
-    box.appendChild(caseNotes(filings, filings.map((f) => matchCount(f, DEMO_ANSWERS))));
-  };
-}
+const FIRST = ["B", "C", "E"];
+const SECOND = ["B", "D", "E"];
+const jammedAt = reach(DEMO, FIRST);
 
 export const INTRO: IntroOptions = {
   title: "Purrtent Pending",
-  tagline: "Five drawings from old US patents. What did each one become?",
+  tagline: "Old patent machines. Trace how the motion gets from the handle to the job.",
   rules: [
-    "Drag each invention onto the drawing you think it became, or tap an invention and then the drawing. Tap a drawing to zoom in.",
-    "Three inventions are decoys. When every drawing has a match, file your claim. It costs a paw.",
-    "Mewtex only says how many of the five are right, never which. Change what you doubt and file again.",
-    "You have five paws. Fewer filings score higher, and all five on the first filing is a Purrfect.",
+    "Each machine is a real patent drawing. You work the part with the hand.",
+    "Drag from the hand through the parts in the order the motion goes, or tap them in order. Some parts never move.",
+    "Run it: the motion turns every right part, then jams at the first wrong one.",
+    "Three paws per machine, for the whole puzzle. One run each is a Purrfect.",
   ],
   demo: [
     {
-      caption: "Mewtex dug old drawings out of the patent office. Each became something you know.",
-      render(stage) {
-        scene(stage, { current: 0, picks: [null, null, null] });
-      },
+      caption: "Every machine is drawn from an old patent. You turn the part with the hand.",
+      render: scene({ draft: [] }),
     },
     {
-      caption: "Drag an invention onto the drawing you think it became.",
+      caption: "Drag from the hand through the parts in the order the motion goes, or tap them one by one.",
       duration: 3400,
-      render: clip(
-        { current: 0, picks: [null, null, null], dragging: "Ball of yarn" },
-        { current: 1, picks: ["Ball of yarn", null, null] },
-      ),
+      render: scene({ draft: ["B"], tap: "B" }),
     },
     {
-      caption: "Or tap an invention to pick it up, then tap the drawing it goes on.",
+      caption: "Fill every spot, then run it. The post looks close, but does it move?",
       duration: 3400,
-      render: clip(
-        { current: 1, picks: ["Ball of yarn", null, null], held: { card: "Kite", tab: 1 } },
-        { current: 2, picks: ["Ball of yarn", "Kite", null] },
-      ),
+      render: scene({ draft: FIRST, tap: "E" }),
     },
     {
-      caption: "Some inventions are decoys. Match every drawing, then file your claim for a paw.",
-      duration: 3400,
-      render(stage) {
-        const { side } = scene(stage, { current: 2, picks: FIRST });
-        side.appendChild(el("span", "kit-btn primary demo-file kit-tap", "File claim"));
-      },
-    },
-    {
-      caption: "Mewtex only says how many are right. Two of three here, but which two?",
+      caption: `Run it: the big gear turns, then it jams at part ${jammedAt + 1}. The post never moves.`,
       duration: 3800,
-      render: notes([FIRST]),
+      render: scene({ draft: FIRST, badges: { A: "turning", B: "turning", C: "jammed" }, runs: [FIRST] }),
     },
     {
-      caption: "Change what you doubt and file again. Kite to umbrella made it three: solved.",
-      duration: 4000,
-      render: notes([FIRST, SECOND]),
+      caption: "The gear's teeth meet the pinion on the fan. Swap it in and run again.",
+      duration: 3800,
+      render: scene({ draft: SECOND, locked: 1, badges: { A: "turning", B: "turning", D: "turning", E: "turning" }, runs: [FIRST, SECOND] }),
     },
     {
-      caption: "You have five paws. Fewer filings score higher. All five at once is a Purrfect.",
+      caption: "Each run costs a paw: three per machine. One run each is a Purrfect.",
       render(stage) {
-        const lives = createLives(5);
-        lives.update(3);
+        const lives = createLives(9);
+        lives.update(7);
         stage.appendChild(el("div", "demo-lives")).appendChild(lives.node);
       },
     },

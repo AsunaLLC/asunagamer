@@ -321,12 +321,17 @@
       "aka": [
         "Patent Sketch"
       ],
-      "concept": "Match five drawings from expired US patents to the everyday inventions they became, with three decoys; each filing only reveals how many of the five are right.",
-      "mechanic": "matching",
+      "concept": "Trace how old patent machines work: on each real patent drawing, lay out the parts the motion passes through from the handle to the job, past decoy parts that never move; a run turns every right part and jams at the first wrong one.",
+      "mechanic": "deduction",
       "status": "testing",
-      "verdictDate": null,
-      "feedback": null,
-      "lessons": []
+      "verdictDate": "2026-12-16",
+      "feedback": "Fix (issue #13, v0.1.0, 4/5 filings): \"Not fun, Too easy\" and \"I don't really like the design of just relabelling all of them. also some of these are wayyy to easy like mousetrap/slinky/straw.\" Fixed in 0.2.0: the five-name matching was replaced by tracing the motion through lesser-known machines (coffee mill, geared egg beater, rocking churn), and the famous inventions were dropped.",
+      "lessons": [
+        "A recognition quiz on famous things is solved at a glance: an expert knows them all, so there is nothing to think about. Make the player read and reason about the content, not just name it.",
+        "Matching N items to N labels feels like relabelling, even with decoys and lean feedback. Give each item its own puzzle (here, a chain of parts per machine).",
+        "Patent drawings are better at showing how something works than what it is: lettered parts and the patent text give a checkable answer to a how question."
+      ],
+      "notes": "0.2.0 carries its drawings in the payload (no built-in bank). Author machines in games/purrtent-pending/tools/machines.json."
     },
     {
       "id": "catwalk",

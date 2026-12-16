@@ -1,0 +1,968 @@
+{
+  "$comment": "Source of truth for Purrtent Pending's drawings and chains. Part positions are in drawing-sheet pixels (2320 wide); tools/prepare-drawings.py turns them into percentages of the cropped image and assigns letters in reading order. Roles: start = what the player works; chain = the parts the motion passes through, in order; decoy = parts that never move. Every fact comes from the patent's own text; see SOURCES.md.",
+  "source": "Expired US patents, in the public domain. Drawings and texts via Google Patents and the USPTO.",
+  "daily": {
+    "file": "content/daily/2026-12-16T14-09-34Z.json",
+    "machines": [
+      "coffee-mill",
+      "nielsen-beater",
+      "ludlow-churn"
+    ]
+  },
+  "levels": [
+    {
+      "name": "Junior clerk",
+      "machines": [
+        "johnson-freezer",
+        "reno-escalator"
+      ]
+    },
+    {
+      "name": "Senior examiner",
+      "machines": [
+        "love-sharpener",
+        "hunt-parer",
+        "cralle-disher"
+      ]
+    },
+    {
+      "name": "Chief of patents",
+      "machines": [
+        "ladd-beater",
+        "edison-phonograph",
+        "anderson-wiper"
+      ]
+    }
+  ],
+  "machines": {
+    "johnson-freezer": {
+      "sheet": "https://patentimages.storage.googleapis.com/eb/51/77/2d5ab22c335065/US3254-drawings-page-1.png",
+      "crop": [
+        380,
+        1150,
+        1720,
+        2160
+      ],
+      "title": "Artificial freezer",
+      "patent": "3,254",
+      "year": 1843,
+      "inventors": "Nancy M. Johnson",
+      "figure": "Sheet 1",
+      "action": "Turn the crank on the lid",
+      "job": "churn the cream",
+      "note": "Johnson's twist: the freezer stays put in the ice while the crank turns only the beater inside, scraping frozen cream off the walls.",
+      "parts": [
+        {
+          "name": "Crank",
+          "at": [
+            1180,
+            1322
+          ],
+          "role": "start"
+        },
+        {
+          "name": "Beater shaft",
+          "at": [
+            1522,
+            1530
+          ],
+          "role": "chain",
+          "order": 1
+        },
+        {
+          "name": "Beater wings",
+          "at": [
+            1500,
+            1860
+          ],
+          "role": "chain",
+          "order": 2
+        },
+        {
+          "name": "Freezer can",
+          "at": [
+            1110,
+            1800
+          ],
+          "role": "decoy"
+        },
+        {
+          "name": "Ice tub",
+          "at": [
+            600,
+            1800
+          ],
+          "role": "decoy"
+        },
+        {
+          "name": "Tub cover",
+          "at": [
+            590,
+            1290
+          ],
+          "role": "decoy"
+        },
+        {
+          "name": "Lid",
+          "at": [
+            1120,
+            1570
+          ],
+          "role": "decoy"
+        }
+      ]
+    },
+    "reno-escalator": {
+      "sheet": "https://patentimages.storage.googleapis.com/7e/79/ce/78d4356175f9f3/US470918-drawings-page-2.png",
+      "crop": [
+        180,
+        580,
+        1700,
+        1640
+      ],
+      "title": "Endless conveyor or elevator",
+      "patent": "470,918",
+      "year": 1892,
+      "inventors": "Jesse W. Reno",
+      "figure": "Fig. 2",
+      "action": "Power turns the top sprocket wheel",
+      "job": "carry riders up the slope",
+      "note": "Reno's moving stairway: notches in the sprocket wheels catch the hinges of a belt of grooved iron steps, while the fixed comb of each landing slides riders off.",
+      "parts": [
+        {
+          "name": "Sprocket wheel",
+          "at": [
+            1110,
+            1170
+          ],
+          "role": "start"
+        },
+        {
+          "name": "Hinge",
+          "at": [
+            1370,
+            800
+          ],
+          "role": "chain",
+          "order": 1
+        },
+        {
+          "name": "Step section",
+          "at": [
+            470,
+            905
+          ],
+          "role": "chain",
+          "order": 2
+        },
+        {
+          "name": "I-beam",
+          "at": [
+            440,
+            1210
+          ],
+          "role": "decoy"
+        },
+        {
+          "name": "Comb landing",
+          "at": [
+            1450,
+            690
+          ],
+          "role": "decoy"
+        },
+        {
+          "name": "Channel",
+          "at": [
+            300,
+            1125
+          ],
+          "role": "decoy"
+        }
+      ]
+    },
+    "coffee-mill": {
+      "sheet": "https://patentimages.storage.googleapis.com/20/90/ff/029a5556bc3fc7/US351290-drawings-page-1.png",
+      "crop": [
+        330,
+        515,
+        1890,
+        1800
+      ],
+      "wipes": [
+        [
+          1488,
+          1185,
+          1895,
+          1650
+        ]
+      ],
+      "title": "Coffee-mill",
+      "patent": "351,290",
+      "year": 1886,
+      "inventors": "Ferdinand Stamm",
+      "figure": "Fig. 1",
+      "action": "Turn the crank on top",
+      "job": "grind the beans",
+      "note": "The crank's shank turns the grinding nut inside a shell that never moves: coarse teeth crack the beans, fine teeth below grind them into the drawer.",
+      "parts": [
+        {
+          "name": "Crank",
+          "at": [
+            1700,
+            600
+          ],
+          "role": "start"
+        },
+        {
+          "name": "Shank",
+          "at": [
+            857,
+            1030
+          ],
+          "role": "chain",
+          "order": 1
+        },
+        {
+          "name": "Grinding nut",
+          "at": [
+            930,
+            1380
+          ],
+          "role": "chain",
+          "order": 2
+        },
+        {
+          "name": "Hopper",
+          "at": [
+            700,
+            880
+          ],
+          "role": "decoy"
+        },
+        {
+          "name": "Upper shell",
+          "at": [
+            1190,
+            1310
+          ],
+          "role": "decoy"
+        },
+        {
+          "name": "Drawer",
+          "at": [
+            1000,
+            1690
+          ],
+          "role": "decoy"
+        },
+        {
+          "name": "Box",
+          "at": [
+            480,
+            1480
+          ],
+          "role": "decoy"
+        }
+      ]
+    },
+    "nielsen-beater": {
+      "sheet": "https://patentimages.storage.googleapis.com/77/35/07/e32c967001489c/US955672-drawings-page-1.png",
+      "crop": [
+        380,
+        700,
+        1620,
+        2080
+      ],
+      "title": "Egg-beater",
+      "patent": "955,672",
+      "year": 1910,
+      "inventors": "Rasmus Nielsen and John Imirie",
+      "figure": "Figs. 1 and 2",
+      "action": "Turn the crank on the big wheel",
+      "job": "whip the eggs",
+      "note": "Gear wheel 8 turns pinion 7 on the inner shaft 5, which spins the inner blades; a second pinion and a cam spin and bob the outer cage the other way.",
+      "parts": [
+        {
+          "name": "Crank",
+          "at": [
+            1480,
+            1655
+          ],
+          "role": "start"
+        },
+        {
+          "name": "Pinion",
+          "at": [
+            800,
+            1090
+          ],
+          "role": "chain",
+          "order": 1
+        },
+        {
+          "name": "Inner shaft",
+          "at": [
+            1205,
+            1150
+          ],
+          "role": "chain",
+          "order": 2
+        },
+        {
+          "name": "Inner blades",
+          "at": [
+            800,
+            2010
+          ],
+          "role": "chain",
+          "order": 3
+        },
+        {
+          "name": "Handle",
+          "at": [
+            800,
+            760
+          ],
+          "role": "decoy"
+        },
+        {
+          "name": "Frame",
+          "at": [
+            775,
+            1010
+          ],
+          "role": "decoy"
+        },
+        {
+          "name": "Bearing",
+          "at": [
+            1240,
+            1000
+          ],
+          "role": "decoy"
+        }
+      ],
+      "wipes": [
+        [
+          1538,
+          700,
+          1625,
+          2085
+        ]
+      ]
+    },
+    "ludlow-churn": {
+      "sheet": "https://patentimages.storage.googleapis.com/a6/48/b0/8a60f99b9bf76d/US502628-drawings-page-1.png",
+      "crop": [
+        480,
+        745,
+        1700,
+        1700
+      ],
+      "title": "Churn",
+      "patent": "502,628",
+      "year": 1893,
+      "inventors": "Ross A. Ludlow",
+      "figure": "Fig. 1",
+      "action": "Turn the handle on the big gear",
+      "job": "shake the cream",
+      "note": "No dasher: gear J turns pinion I on the crank shaft, and rods shake cross-bar d and the slides that hold the clamped vessel along its tilted side arms.",
+      "parts": [
+        {
+          "name": "Handle",
+          "at": [
+            1385,
+            1035
+          ],
+          "role": "start"
+        },
+        {
+          "name": "Pinion",
+          "at": [
+            1226,
+            1288
+          ],
+          "role": "chain",
+          "order": 1
+        },
+        {
+          "name": "Cross-bar",
+          "at": [
+            1110,
+            1395
+          ],
+          "role": "chain",
+          "order": 2
+        },
+        {
+          "name": "Vessel",
+          "at": [
+            783,
+            1200
+          ],
+          "role": "chain",
+          "order": 3
+        },
+        {
+          "name": "Thumb-screw",
+          "at": [
+            861,
+            1311
+          ],
+          "role": "decoy"
+        },
+        {
+          "name": "Side arm",
+          "at": [
+            990,
+            1380
+          ],
+          "role": "decoy"
+        },
+        {
+          "name": "Quadrant guide",
+          "at": [
+            870,
+            1465
+          ],
+          "role": "decoy"
+        },
+        {
+          "name": "Leg",
+          "at": [
+            1390,
+            1470
+          ],
+          "role": "decoy"
+        }
+      ]
+    },
+    "love-sharpener": {
+      "sheet": "https://patentimages.storage.googleapis.com/3e/e4/cc/95805d5497a2d9/US594114-drawings-page-1.png",
+      "crop": [
+        600,
+        880,
+        1520,
+        2650
+      ],
+      "title": "Pencil-sharpener",
+      "patent": "594,114",
+      "year": 1897,
+      "inventors": "John Lee Love",
+      "figure": "Figs. 1 and 2",
+      "action": "Push a pencil in and swing the arm round",
+      "job": "sharpen the pencil",
+      "note": "The arm carries the sharpener round the box; its pinion rolls on the fixed ring of teeth and spins the blade around the pencil. Shavings fall into the chamber.",
+      "parts": [
+        {
+          "name": "Arm",
+          "at": [
+            800,
+            2195
+          ],
+          "role": "start"
+        },
+        {
+          "name": "Pinion",
+          "at": [
+            1300,
+            2190
+          ],
+          "role": "chain",
+          "order": 1
+        },
+        {
+          "name": "Sharpener",
+          "at": [
+            1330,
+            1000
+          ],
+          "role": "chain",
+          "order": 2
+        },
+        {
+          "name": "Ring of teeth",
+          "at": [
+            1060,
+            1890
+          ],
+          "role": "decoy"
+        },
+        {
+          "name": "Chamber",
+          "at": [
+            900,
+            1960
+          ],
+          "role": "decoy"
+        },
+        {
+          "name": "Post",
+          "at": [
+            1100,
+            1300
+          ],
+          "role": "decoy"
+        },
+        {
+          "name": "Casing",
+          "at": [
+            980,
+            1480
+          ],
+          "role": "decoy"
+        }
+      ]
+    },
+    "hunt-parer": {
+      "sheet": "https://patentimages.storage.googleapis.com/71/7c/a5/fbafb27517c179/US633243-drawings-page-1.png",
+      "crop": [
+        1130,
+        880,
+        1950,
+        2100
+      ],
+      "title": "Apple-parer",
+      "patent": "633,243",
+      "year": 1899,
+      "inventors": "David F. Hunt",
+      "figure": "Fig. 2",
+      "action": "Turn the handle",
+      "job": "spin the apple on its fork",
+      "note": "The handle's big gear g turns gear-wheel h′, which turns gear h on the fork's shaft; a pinion on the other side carries the knife round the spinning apple.",
+      "parts": [
+        {
+          "name": "Handle",
+          "at": [
+            1500,
+            1000
+          ],
+          "role": "start"
+        },
+        {
+          "name": "Middle gear",
+          "at": [
+            1370,
+            1440
+          ],
+          "role": "chain",
+          "order": 1
+        },
+        {
+          "name": "Fork gear",
+          "at": [
+            1240,
+            1540
+          ],
+          "role": "chain",
+          "order": 2
+        },
+        {
+          "name": "Segment plate",
+          "at": [
+            1490,
+            1570
+          ],
+          "role": "decoy"
+        },
+        {
+          "name": "Stand",
+          "at": [
+            1400,
+            1790
+          ],
+          "role": "decoy"
+        },
+        {
+          "name": "Table clamp",
+          "at": [
+            1450,
+            2010
+          ],
+          "role": "decoy"
+        }
+      ],
+      "wipes": [
+        [
+          1125,
+          880,
+          1215,
+          1020
+        ]
+      ]
+    },
+    "cralle-disher": {
+      "sheet": "https://patentimages.storage.googleapis.com/af/5b/05/308719c6aa1a09/US576395-drawings-page-1.png",
+      "crop": [
+        150,
+        780,
+        1850,
+        2380
+      ],
+      "title": "Ice-cream mold and disher",
+      "patent": "576,395",
+      "year": 1897,
+      "inventors": "Alfred L. Cralle",
+      "figure": "Figs. 1 and 2",
+      "action": "Hold the upper handle and squeeze the lower one",
+      "job": "turn the scoop out",
+      "note": "Squeezing swings rack h into the teeth on the mold, which turns round cutters that stay still and loosens the ice cream. A spring reopens the handles.",
+      "parts": [
+        {
+          "name": "Lower handle",
+          "at": [
+            1300,
+            2200
+          ],
+          "role": "start"
+        },
+        {
+          "name": "Segment rack",
+          "at": [
+            850,
+            1760
+          ],
+          "role": "chain",
+          "order": 1
+        },
+        {
+          "name": "Mold teeth",
+          "at": [
+            705,
+            1730
+          ],
+          "role": "chain",
+          "order": 2
+        },
+        {
+          "name": "Mold",
+          "at": [
+            420,
+            1150
+          ],
+          "role": "chain",
+          "order": 3
+        },
+        {
+          "name": "Upper handle",
+          "at": [
+            1300,
+            1745
+          ],
+          "role": "decoy"
+        },
+        {
+          "name": "Cutter",
+          "at": [
+            560,
+            960
+          ],
+          "role": "decoy"
+        },
+        {
+          "name": "Band",
+          "at": [
+            410,
+            1290
+          ],
+          "role": "decoy"
+        },
+        {
+          "name": "Arm",
+          "at": [
+            700,
+            1100
+          ],
+          "role": "decoy"
+        }
+      ]
+    },
+    "ladd-beater": {
+      "sheet": "https://patentimages.storage.googleapis.com/4b/ab/11/b6b71303de67a8/US892856-drawings-page-1.png",
+      "crop": [
+        230,
+        560,
+        1500,
+        2150
+      ],
+      "title": "Egg-beater",
+      "patent": "892,856",
+      "year": 1908,
+      "inventors": "Earnest W. Ladd",
+      "figure": "Figs. 1 and 2",
+      "action": "Turn the crank",
+      "job": "whip the eggs",
+      "note": "One stamped drive wheel sits between the pinions topping the two beaters, so they spin in opposite directions round a wire loop that never moves.",
+      "parts": [
+        {
+          "name": "Crank",
+          "at": [
+            768,
+            949
+          ],
+          "role": "start"
+        },
+        {
+          "name": "Drive wheel",
+          "at": [
+            560,
+            1140
+          ],
+          "role": "chain",
+          "order": 1
+        },
+        {
+          "name": "Pinion",
+          "at": [
+            620,
+            1360
+          ],
+          "role": "chain",
+          "order": 2
+        },
+        {
+          "name": "Beater blades",
+          "at": [
+            470,
+            1950
+          ],
+          "role": "chain",
+          "order": 3
+        },
+        {
+          "name": "Handle",
+          "at": [
+            500,
+            650
+          ],
+          "role": "decoy"
+        },
+        {
+          "name": "Frame",
+          "at": [
+            650,
+            800
+          ],
+          "role": "decoy"
+        },
+        {
+          "name": "Boss",
+          "at": [
+            690,
+            1230
+          ],
+          "role": "decoy"
+        },
+        {
+          "name": "Wire loop",
+          "at": [
+            1099,
+            1546
+          ],
+          "role": "decoy"
+        }
+      ],
+      "wipes": [
+        [
+          1400,
+          560,
+          1500,
+          2150
+        ]
+      ]
+    },
+    "edison-phonograph": {
+      "sheet": "https://image-ppubs.uspto.gov/dirsearch-public/print/downloadPdf/0200521#page=1",
+      "crop": [
+        760,
+        1290,
+        1830,
+        2615
+      ],
+      "wipes": [
+        [
+          1380,
+          1370,
+          1850,
+          1830
+        ],
+        [
+          700,
+          1360,
+          900,
+          1830
+        ],
+        [
+          1700,
+          2540,
+          1900,
+          2640
+        ]
+      ],
+      "title": "Phonograph or speaking-machine",
+      "patent": "200,521",
+      "year": 1878,
+      "inventors": "Thomas A. Edison",
+      "figure": "Fig. 2",
+      "action": "Wind the clockwork",
+      "job": "turn the foil past the needle",
+      "note": "Clockwork turns slotted tube L; a pin carries shaft X round as its thread screws through fixed bearing P, so the foil cylinder turns and creeps along.",
+      "parts": [
+        {
+          "name": "Clockwork",
+          "at": [
+            1258,
+            1324
+          ],
+          "role": "start"
+        },
+        {
+          "name": "Tube",
+          "at": [
+            1200,
+            1560
+          ],
+          "role": "chain",
+          "order": 1
+        },
+        {
+          "name": "Shaft",
+          "at": [
+            1200,
+            2540
+          ],
+          "role": "chain",
+          "order": 2
+        },
+        {
+          "name": "Cylinder",
+          "at": [
+            1200,
+            2150
+          ],
+          "role": "chain",
+          "order": 3
+        },
+        {
+          "name": "Bearing",
+          "at": [
+            1200,
+            1820
+          ],
+          "role": "decoy"
+        },
+        {
+          "name": "Speaking tube",
+          "at": [
+            1666,
+            2135
+          ],
+          "role": "decoy"
+        },
+        {
+          "name": "Listening tube",
+          "at": [
+            841,
+            2158
+          ],
+          "role": "decoy"
+        },
+        {
+          "name": "End support",
+          "at": [
+            1278,
+            2432
+          ],
+          "role": "decoy"
+        }
+      ]
+    },
+    "anderson-wiper": {
+      "sheet": "https://patentimages.storage.googleapis.com/42/10/63/6c55c5b6922604/US743801-drawings-page-1.png",
+      "crop": [
+        600,
+        560,
+        1800,
+        1960
+      ],
+      "wipes": [
+        [
+          600,
+          1690,
+          1250,
+          1960
+        ]
+      ],
+      "title": "Window-cleaning device",
+      "patent": "743,801",
+      "year": 1903,
+      "inventors": "Mary Anderson",
+      "figure": "Figs. 2 and 6",
+      "action": "Turn the handle inside the streetcar",
+      "job": "sweep the glass",
+      "note": "The motorman's handle turns spindle d; its head carries the arm, whose spring-pressed rubber strips sweep an arc of the window from the corner pivot.",
+      "parts": [
+        {
+          "name": "Handle",
+          "at": [
+            1420,
+            1890
+          ],
+          "role": "start"
+        },
+        {
+          "name": "Spindle",
+          "at": [
+            1560,
+            1872
+          ],
+          "role": "chain",
+          "order": 1
+        },
+        {
+          "name": "Arm",
+          "at": [
+            1260,
+            1240
+          ],
+          "role": "chain",
+          "order": 2
+        },
+        {
+          "name": "Rubber strip",
+          "at": [
+            1436,
+            988
+          ],
+          "role": "chain",
+          "order": 3
+        },
+        {
+          "name": "Flush-plate",
+          "at": [
+            1325,
+            1830
+          ],
+          "role": "decoy"
+        },
+        {
+          "name": "Window glass",
+          "at": [
+            1010,
+            1370
+          ],
+          "role": "decoy"
+        },
+        {
+          "name": "Window frame",
+          "at": [
+            720,
+            700
+          ],
+          "role": "decoy"
+        }
+      ]
+    }
+  }
+}

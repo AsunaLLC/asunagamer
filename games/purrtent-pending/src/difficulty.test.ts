@@ -1,159 +1,107 @@
 /**
- * Difficulty simulation (see the purrhaps-game-generation skill,
- * references/depth-and-difficulty.md). Bots play the real rules from logic.ts
- * against today's payload and 50 generated puzzles, and the test asserts the
- * targets so a rules change can't quietly make the game trivial or impossible.
- *
- * The core mechanic is reading the drawings. Bots model how many of the five
- * a player recognizes, then how well they reason from the "N of 5" counts.
+ * Difficulty simulation (purrhaps-game-generation skill,
+ * references/depth-and-difficulty.md), on the scheduled daily and every
+ * playtest level. Bots play the real rules; see sim.ts for what each one
+ * models. Keep this committed so a rules change can't quietly make the game
+ * trivial or impossible. Numbers go in PLAYTEST.md.
  */
+import { findRepeats } from "@purrhaps/core";
 import { describe, expect, it } from "vitest";
-// The first day Mewtex scheduled this game on (content/daily/ holds days of three puzzles).
-const content = Object.values(
-  import.meta.glob<{ puzzles: { game: string; puzzle: Puzzle }[] }>("../../../content/daily/*.json", { eager: true, import: "default" }),
-).flatMap((d) => d.puzzles).find((p) => p.game === "purrtent-pending")!;
+import playtest from "../../../content/playtest/purrtent-pending.json";
 import pkg from "../package.json";
-import { answersOf, cardsOf, DRAWING_COUNT, type Filing, isValidPuzzle, matchCount, type Puzzle, resultOf, type State, statusOf } from "./logic";
+import { contentKeys, parsePuzzle } from "./content";
+import { pawsOf, type Puzzle, puzzleProblem } from "./logic";
+import { type BotMaker, naiveBot, randomBot, sharpBot, simulate, skipperBot, solverBot, type Stats, typicalBot } from "./sim";
 
 const MAX_TRIES = pkg.purrhaps.maxTries;
-const RUNS_PER_PUZZLE = 4;
-/** Easiest drawing first: what a player is likeliest to recognize. */
-const EASE = ["mousetrap", "spring", "straw", "mouse", "barcode"];
-const DECOY_POOL = ["Dartboard", "Tape measure", "Vinyl record", "Garden hose", "Stapler", "Paper clip", "Accordion", "Egg beater"];
+const RUNS = 400;
 
-function rng(seed: number) {
-  let a = seed >>> 0;
-  return () => {
-    a = (a + 0x6d2b79f5) >>> 0;
-    let t = Math.imul(a ^ (a >>> 15), 1 | a);
-    t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
-    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
-  };
-}
-type Rand = () => number;
-const pick = <T>(xs: readonly T[], r: Rand): T => xs[Math.floor(r() * xs.length)]!;
-function shuffle<T>(xs: readonly T[], r: Rand): T[] {
-  const out = [...xs];
-  for (let i = out.length - 1; i > 0; i--) {
-    const j = Math.floor(r() * (i + 1));
-    [out[i], out[j]] = [out[j]!, out[i]!];
-  }
-  return out;
-}
+const days = import.meta.glob<{ puzzles: { game: string; puzzle: unknown }[] }>("../../../content/daily/*.json", {
+  eager: true,
+  import: "default",
+});
+const dailies = Object.values(days)
+  .flatMap((d) => d.puzzles)
+  .filter((p) => p.game === pkg.purrhaps.id)
+  .map((p) => p.puzzle as Puzzle);
+const levels = playtest.levels.map((l) => ({ name: l.name, puzzle: l.puzzle as Puzzle }));
 
-function puzzles(): Puzzle[] {
-  const today = content.puzzle as Puzzle;
-  const r = rng(1);
-  const out = [today];
-  while (out.length < 51) {
-    out.push({ ...today, drawings: shuffle(today.drawings, r), decoys: shuffle(DECOY_POOL, r).slice(0, today.decoys.length) });
-  }
-  return out;
-}
-
-function permutations(items: readonly string[], k: number): string[][] {
-  if (k === 0) return [[]];
-  return items.flatMap((x, i) => permutations([...items.slice(0, i), ...items.slice(i + 1)], k - 1).map((p) => [x, ...p]));
-}
-
-/** Indices of the drawings a bot that recognizes the `known` easiest drawings can read. */
-const knownSlots = (p: Puzzle, known: number) =>
-  p.drawings.flatMap((d, i) => (EASE.indexOf(d.image) < known ? [i] : []));
-
-/** Every possible truth that agrees with what the bot knows and every count it has seen. */
-function consistent(all: string[][], p: Puzzle, state: State, known: number[], counts: number[]): string[][] {
-  const answers = answersOf(p);
-  return all.filter(
-    (t) => known.every((i) => t[i] === answers[i]) && state.filings.every((f, n) => matchCount(f, t) === counts[n]),
-  );
-}
-
-type Bot = (p: Puzzle, state: State, r: Rand, all: string[][], counts: number[]) => Filing;
-
-/** Random: any legal filing, every time. */
-const randomBot: Bot = (p, _s, r) => shuffle(cardsOf(p), r).slice(0, DRAWING_COUNT);
-
-/** Naive: recognizes the three easy drawings, guesses the rest afresh each time, never reasons from counts. */
-const naiveBot: Bot = (p, _s, r) => {
-  const answers = answersOf(p);
-  const known = knownSlots(p, 3);
-  const spare = shuffle(cardsOf(p).filter((c) => !known.some((i) => answers[i] === c)), r);
-  return answers.map((a, i) => (known.includes(i) ? a : spare.pop()!));
+type BotName = "random" | "naive" | "skipper" | "typical" | "sharp" | "solver";
+const BOTS: Record<BotName, BotMaker> = {
+  random: randomBot,
+  naive: naiveBot,
+  skipper: skipperBot,
+  typical: typicalBot,
+  sharp: sharpBot,
+  solver: solverBot,
 };
 
-/** Reasons perfectly from counts; `known` is how many drawings it can read. */
-const deducer =
-  (known: number): Bot =>
-  (p, state, r, all, counts) =>
-    pick(consistent(all, p, state, knownSlots(p, known), counts), r);
-
-interface Run {
-  won: boolean;
-  tries: number;
-  score: number;
-  perfect: boolean;
+function measure(puzzle: Puzzle): Record<BotName, Stats> {
+  const runs = Array<Puzzle>(RUNS).fill(puzzle);
+  const names = Object.keys(BOTS) as BotName[];
+  return Object.fromEntries(names.map((name, i) => [name, simulate(runs, BOTS[name], 11 + i, MAX_TRIES)])) as Record<BotName, Stats>;
 }
 
-function play(p: Puzzle, bot: Bot, r: Rand, all: string[][]): Run {
-  const state: State = { filings: [] };
-  const counts: number[] = [];
-  const answers = answersOf(p);
-  while (statusOf(state, p, MAX_TRIES) === "playing") {
-    const f = bot(p, state, r, all, counts);
-    state.filings.push(f);
-    counts.push(matchCount(f, answers));
+const pct = (x: number) => `${Math.round(x * 1000) / 10}%`;
+
+describe("playtest levels", () => {
+  it("are three named levels for this game", () => {
+    expect(playtest.game).toBe(pkg.purrhaps.id);
+    expect(levels).toHaveLength(3);
+    expect(new Set(levels.map((l) => l.name)).size).toBe(3);
+  });
+
+  it.each(levels.map((l) => [l.name, l.puzzle] as const))("%s passes puzzle validation", (_, puzzle) => {
+    expect(puzzleProblem(puzzle)).toBeNull();
+    expect(() => parsePuzzle(puzzle)).not.toThrow();
+  });
+
+  it("are new: no daily machine or answer reused, so any could become a real day", () => {
+    const keyed = [...dailies, ...levels.map((l) => l.puzzle)].map((puzzle, i) => ({
+      puzzleNumber: i + 1,
+      slot: 1,
+      game: pkg.purrhaps.id,
+      keys: contentKeys(puzzle),
+    }));
+    expect(findRepeats(keyed)).toEqual([]);
+    const used = new Set(dailies.flatMap((p) => p.machines.map((m) => m.patent)));
+    for (const l of levels) for (const m of l.puzzle.machines) expect(used.has(m.patent)).toBe(false);
+  });
+});
+
+describe("difficulty", { timeout: 120_000 }, () => {
+  const puzzles = [...dailies.map((p, i) => ({ name: `Daily ${i + 1}`, puzzle: p })), ...levels];
+  const results = puzzles.map(({ name, puzzle }) => ({ name, paws: pawsOf(puzzle, MAX_TRIES), ...measure(puzzle) }));
+  for (const { name, paws: _paws, ...bots } of results) {
+    console.table(
+      Object.fromEntries(
+        (Object.entries(bots) as [BotName, Stats][]).map(([bot, s]) => [
+          `${name}: ${bot}`,
+          { win: pct(s.winRate), medianRuns: s.medianTries, medianScore: s.medianScore, purrfect: pct(s.perfectRate), tiers: JSON.stringify(s.tiers) },
+        ]),
+      ),
+    );
   }
-  const result = resultOf(state, p, MAX_TRIES)!;
-  return { won: result.outcome === "won", tries: result.tries, score: result.score, perfect: result.perfect };
-}
 
-function simulate(bot: Bot, seed: number) {
-  const r = rng(seed);
-  const runs: Run[] = [];
-  for (const p of puzzles()) {
-    const all = permutations(cardsOf(p), DRAWING_COUNT);
-    for (let n = 0; n < RUNS_PER_PUZZLE; n++) runs.push(play(p, bot, r, all));
-  }
-  const tier = (x: Run) =>
-    !x.won ? "missed" : x.perfect ? "purrfect" : x.score >= 80 ? "great" : x.score >= 60 ? "good" : "cleared";
-  const tiers: Record<string, number> = {};
-  for (const x of runs) tiers[tier(x)] = (tiers[tier(x)] ?? 0) + 1;
-  const median = (xs: number[]) => [...xs].sort((a, b) => a - b)[Math.floor(xs.length / 2)]!;
-  return {
-    winRate: runs.filter((x) => x.won).length / runs.length,
-    medianTries: median(runs.filter((x) => x.won).map((x) => x.tries).concat(runs.some((x) => x.won) ? [] : [MAX_TRIES])),
-    medianScore: median(runs.map((x) => x.score)),
-    tiers,
-  };
-}
-
-describe(`difficulty with ${MAX_TRIES} filings`, () => {
-  it("runs on today's payload", () => expect(isValidPuzzle(content.puzzle)).toBe(true));
-
-  const random = simulate(randomBot, 11);
-  const naive = simulate(naiveBot, 12);
-  // Mechanic-skipper: never reads a drawing, reasons perfectly from the counts.
-  const skipper = simulate(deducer(0), 13);
-  const typical = simulate(deducer(3), 14);
-  // Strong: reads every drawing but the hardest one, reasons perfectly.
-  const strong = simulate(deducer(4), 15);
-  const expert = simulate(deducer(5), 16);
-  console.table(
-    Object.fromEntries(
-      Object.entries({ random, naive, skipper, typical, strong, expert }).map(([k, v]) => [k, { ...v, tiers: JSON.stringify(v.tiers) }]),
-    ),
+  describe.each(results)(
+    "$name",
+    ({ random, naive, skipper, typical, sharp, solver, paws }) => {
+      it("random play rarely wins", () => expect(random.winRate).toBeLessThanOrEqual(0.05));
+      it("following the drawing by proximity often fails", () => expect(naive.winRate).toBeLessThanOrEqual(0.4));
+      it("reading the drawing is necessary: brute force from the jams is far worse", () => {
+        expect(solver.winRate - skipper.winRate).toBeGreaterThanOrEqual(0.25);
+        expect(sharp.winRate - skipper.winRate).toBeGreaterThanOrEqual(0.25);
+      });
+      it("is fair: the solver wins with paws to spare and goes Purrfect", () => {
+        expect(solver.winRate).toBeGreaterThanOrEqual(0.99);
+        expect(paws - solver.medianTries).toBeGreaterThanOrEqual(2);
+        expect(solver.perfectRate).toBe(1);
+      });
+      it("a sharp reader nearly always wins", () => expect(sharp.winRate).toBeGreaterThanOrEqual(0.9));
+      it("results spread across at least three Score tiers", () => {
+        const seen = new Set([naive, skipper, typical, sharp].flatMap((s) => Object.keys(s.tiers)));
+        expect(seen.size).toBeGreaterThanOrEqual(3);
+      });
+    },
   );
-
-  it("random play rarely wins", () => expect(random.winRate).toBeLessThanOrEqual(0.05));
-  it("guessing without reasoning often fails", () => expect(naive.winRate).toBeLessThanOrEqual(0.4));
-  it("reading the drawings is necessary", () => expect(strong.winRate - skipper.winRate).toBeGreaterThanOrEqual(0.25));
-  it("a strong player wins with paws to spare", () => {
-    expect(strong.winRate).toBeGreaterThanOrEqual(0.99);
-    expect(MAX_TRIES - strong.medianTries).toBeGreaterThanOrEqual(2);
-    expect(expert.tiers.purrfect).toBeGreaterThan(0);
-  });
-  it("results spread across at least three Score tiers", () => {
-    const seen = new Set([naive, typical, strong].flatMap((s) => Object.keys(s.tiers)));
-    expect(seen.size).toBeGreaterThanOrEqual(3);
-  });
 });

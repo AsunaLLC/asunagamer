@@ -6,8 +6,8 @@
   flex-direction: column;
   align-items: center;
   gap: 6px;
-  padding: 6px 10px 10px;
-  max-width: 460px;
+  padding: 6px 10px 12px;
+  max-width: 480px;
   margin: 0 auto;
   font-family: var(--pp-font);
   user-select: none;
@@ -28,222 +28,34 @@
   text-align: left;
 }
 
-/* The big drawing */
+/* Machine tabs */
 
-.viewer {
-  width: 100%;
-  margin: 0;
-  display: flex;
-  flex-direction: column;
-  gap: 4px;
-}
-
-.viewer-sheet {
-  position: relative;
-  display: grid;
-  place-items: center;
-  width: 100%;
-  /* Whatever height the rest of the screen leaves, within reason. */
-  height: clamp(110px, calc(100vh - 352px), 340px);
-  padding: 10px 12px;
-  border: var(--pp-outline);
-  border-radius: var(--pp-radius);
-  box-shadow: var(--pp-shadow);
-  background: var(--pp-paper);
-  cursor: zoom-in;
-  touch-action: pan-y;
-  overflow: hidden;
-}
-
-.drawing-img {
-  position: absolute;
-  inset: 8px 12px;
-  width: calc(100% - 24px);
-  height: calc(100% - 16px);
-  object-fit: contain;
-  pointer-events: none;
-}
-
-.viewer-letter {
-  position: absolute;
-  top: 8px;
-  left: 8px;
-  width: 30px;
-  height: 30px;
-  display: grid;
-  place-items: center;
-  border-radius: 50%;
-  background: var(--pp-ink);
-  color: #fff;
-  font-weight: 900;
-  font-size: 16px;
-}
-
-.viewer-zoom {
-  position: absolute;
-  right: 8px;
-  bottom: 8px;
-  width: 28px;
-  height: 28px;
-  display: grid;
-  place-items: center;
-  border: 2px solid var(--pp-ink);
-  border-radius: 50%;
-  background: var(--pp-cream);
-  color: var(--pp-ink);
-}
-
-.viewer-zoom svg {
-  width: 16px;
-  height: 16px;
-}
-
-.viewer-history:empty {
-  display: none;
-}
-
-.viewer-pick {
-  min-height: 1.4em;
-  display: flex;
-  justify-content: center;
-  align-items: baseline;
-  gap: 6px;
-  font-size: 15px;
-}
-
-.viewer-pick-label {
-  color: var(--pp-muted);
-  font-weight: 800;
-  font-size: 13px;
-}
-
-.viewer-pick b {
-  font-weight: 900;
-}
-
-.viewer-history {
-  position: absolute;
-  left: 8px;
-  right: 44px;
-  bottom: 8px;
-  padding: 1px 6px;
-  border-radius: 6px;
-  background: var(--pp-cream);
-  font-size: 11px;
-  font-weight: 800;
-  color: var(--pp-muted);
-  text-align: left;
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-}
-
-/* Drawing tabs */
-
-.strip {
+.tabs {
   width: 100%;
   display: grid;
-  grid-template-columns: repeat(5, 1fr);
+  grid-auto-flow: column;
+  grid-auto-columns: minmax(0, 1fr);
   gap: 6px;
 }
 
-.thumb {
-  position: relative;
-  height: 44px;
-  min-width: 44px;
-  padding: 3px;
+.tab {
+  min-height: 40px;
+  display: grid;
+  grid-template-columns: auto 1fr;
+  grid-template-rows: auto auto;
+  align-items: center;
+  column-gap: 6px;
+  padding: 3px 8px;
   border: 2px solid var(--pp-ink);
   border-radius: var(--pp-radius-sm);
   background: var(--pp-paper);
+  text-align: left;
   cursor: pointer;
   touch-action: manipulation;
-  overflow: hidden;
 }
 
-.thumb-img {
-  display: block;
-  width: 100%;
-  height: 100%;
-  object-fit: cover;
-  opacity: 0.45;
-  pointer-events: none;
-}
-
-.thumb-letter {
-  position: absolute;
-  top: 3px;
-  left: 3px;
-  min-width: 20px;
-  height: 20px;
-  padding: 0 4px;
-  display: grid;
-  place-items: center;
-  border-radius: 999px;
-  background: var(--pp-ink);
-  color: #fff;
-  font-size: 12px;
-  font-weight: 900;
-}
-
-.thumb-dot {
-  position: absolute;
-  right: 4px;
-  bottom: 4px;
-  width: 12px;
-  height: 12px;
-  border-radius: 50%;
-  border: 2px solid var(--pp-ink);
-  background: var(--pp-paper);
-}
-
-.thumb.picked .thumb-dot {
-  background: var(--pp-ink);
-}
-
-.thumb.current {
-  background: var(--pp-cream);
-  box-shadow: 0 0 0 3px var(--pp-pink);
-}
-
-.thumb.current .thumb-img {
-  opacity: 0.8;
-}
-
-/* Invention cards */
-
-.deck {
-  width: 100%;
-  display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 6px;
-}
-
-.card {
-  position: relative;
-  min-height: 44px;
-  display: flex;
-  align-items: center;
-  gap: 4px;
-  padding: 3px 6px;
-  border: 2px solid var(--pp-ink);
-  border-radius: var(--pp-radius-sm);
-  background: var(--pp-paper);
-  box-shadow: var(--pp-shadow-sm);
-  font-size: 13px;
-  font-weight: 800;
-  line-height: 1.15;
-  text-align: left;
-}
-
-.card:active:not(:disabled) {
-  transform: translate(2px, 2px);
-  box-shadow: none;
-}
-
-.card-badge {
-  position: absolute;
-  top: -8px;
-  right: -6px;
+.tab-n {
+  grid-row: span 2;
   width: 22px;
   height: 22px;
   display: grid;
@@ -255,42 +67,442 @@
   font-weight: 900;
 }
 
-.card-badge:empty {
-  display: none;
-}
-
-.card-label {
+.tab-name {
   min-width: 0;
-  overflow-wrap: anywhere;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  font-size: 12px;
+  font-weight: 900;
 }
 
-.card.here {
-  background: var(--pp-purple);
+.tab-mark {
+  font-size: 11px;
+  font-weight: 800;
+  color: var(--pp-muted);
+  min-height: 1.1em;
+}
+
+.tab.active {
+  background: var(--pp-cream);
+  box-shadow: 0 0 0 3px var(--pp-pink);
+}
+
+.tab.solved .tab-n {
+  background: var(--pp-hit);
+}
+
+.tab.solved .tab-mark {
+  color: var(--pp-purple-dark);
+}
+
+/* The machine */
+
+.panel {
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+}
+
+.brief {
+  margin: 0;
+  font-size: 12px;
+  line-height: 1.25;
+}
+
+.board {
+  margin: 0;
+  width: 100%;
+}
+
+.board-sheet {
+  position: relative;
+  display: grid;
+  place-items: center;
+  height: clamp(132px, calc(100vh - 356px), 380px);
+  padding: 8px;
+  border: var(--pp-outline);
+  border-radius: var(--pp-radius);
+  box-shadow: var(--pp-shadow);
+  background: var(--pp-paper);
+  overflow: hidden;
+}
+
+/* Sized to the drawing in view.ts, so badge percentages land on the parts. */
+.board-frame {
+  position: relative;
+}
+
+.drawing-img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+}
+
+.board-zoom {
+  position: absolute;
+  right: 6px;
+  bottom: 6px;
+  width: 44px;
+  height: 44px;
+  display: grid;
+  place-items: center;
+  border: 2px solid var(--pp-ink);
+  border-radius: 50%;
+  background: var(--pp-cream);
+  color: var(--pp-ink);
+  cursor: zoom-in;
+  touch-action: manipulation;
+}
+
+.board-zoom svg {
+  width: 18px;
+  height: 18px;
+}
+
+.badge {
+  position: absolute;
+  z-index: 1;
+  width: 24px;
+  height: 24px;
+  margin: -12px 0 0 -12px;
+  padding: 0;
+  display: grid;
+  place-items: center;
+  border: 2px solid var(--pp-ink);
+  border-radius: 50%;
+  background: var(--pp-paper);
+  color: var(--pp-ink);
+  font: 900 12px/1 var(--pp-font);
+  box-shadow: var(--pp-shadow-sm);
+  touch-action: manipulation;
+}
+
+button.badge {
+  cursor: pointer;
+}
+
+/* A bigger hit area than the badge itself. */
+button.badge::before {
+  content: "";
+  position: absolute;
+  inset: -8px;
+  border-radius: 50%;
+}
+
+.badge-hand {
+  position: absolute;
+  right: -10px;
+  bottom: -10px;
+  width: 18px;
+  height: 18px;
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  background: var(--pp-ink);
   color: #fff;
 }
 
-.card.here .card-badge {
+.badge-hand svg {
+  width: 12px;
+  height: 12px;
+}
+
+.badge.start {
+  background: var(--pp-tangerine);
+  /* A trace starts here, so this badge never scrolls the page. */
+  touch-action: none;
+  cursor: grab;
+}
+
+.tracing .badge.start {
+  cursor: grabbing;
+  box-shadow: 0 0 0 4px var(--pp-pink);
+}
+
+.badge.placed {
+  background: var(--pp-ink);
+  color: #fff;
+}
+
+.badge.confirmed {
+  background: var(--pp-hit);
+  border-color: var(--pp-hit);
+  color: var(--pp-hit-text);
+}
+
+.badge.decoy {
+  background: var(--pp-miss);
+  color: var(--pp-miss-text);
+  border-style: dashed;
+}
+
+.badge[data-order]:not([data-order=""])::after {
+  content: attr(data-order);
+  position: absolute;
+  top: -9px;
+  left: -9px;
+  min-width: 16px;
+  height: 16px;
+  padding: 0 3px;
+  border-radius: 999px;
+  background: var(--pp-pink);
+  color: var(--pp-ink);
+  font-size: 10px;
+  line-height: 16px;
+  text-align: center;
+}
+
+/* A run in motion: each part lights in turn, and the jam shakes. */
+.animating .badge.turning {
+  animation: turn calc(var(--step) * 1.6) calc(var(--step) * var(--i, 0)) both;
+}
+
+.animating .badge.jammed {
+  animation: jam 0.4s calc(var(--step) * var(--i, 0)) both;
+}
+
+.badge.turning {
+  background: var(--pp-hit);
+  border-color: var(--pp-hit);
+  color: var(--pp-hit-text);
+}
+
+.badge.jammed {
+  background: var(--pp-miss);
+  color: var(--pp-miss-text);
+}
+
+@keyframes turn {
+  0% {
+    background: var(--pp-paper);
+    color: var(--pp-ink);
+    transform: rotate(0);
+  }
+  60% {
+    transform: rotate(200deg) scale(1.25);
+  }
+  100% {
+    transform: rotate(360deg);
+  }
+}
+
+@keyframes jam {
+  0%,
+  100% {
+    transform: translateX(0);
+  }
+  25% {
+    transform: translateX(-4px);
+  }
+  75% {
+    transform: translateX(4px);
+  }
+}
+
+/* The layout */
+
+.chain {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px;
+}
+
+.slot {
+  position: relative;
+  min-height: 30px;
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  padding: 2px 8px 2px 4px;
+  border: 2px dashed var(--pp-muted);
+  border-radius: 999px;
+  font-size: 12px;
+  font-weight: 800;
+  color: var(--pp-muted);
+}
+
+.slot:not(:first-child)::before {
+  content: "";
+  position: absolute;
+  left: -5px;
+  top: 50%;
+  width: 6px;
+  height: 2px;
+  background: var(--pp-ink);
+}
+
+.slot b {
+  width: 22px;
+  height: 22px;
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  background: var(--pp-faint);
+  color: var(--pp-ink);
+  font-size: 11px;
+}
+
+.slot.start {
+  border: 2px solid var(--pp-ink);
+  background: var(--pp-tangerine);
+  color: var(--pp-ink);
+}
+
+.slot.start b {
+  background: var(--pp-paper);
+}
+
+.slot.filled {
+  border: 2px solid var(--pp-ink);
+  background: var(--pp-paper);
+  color: var(--pp-ink);
+}
+
+.slot.filled b {
+  background: var(--pp-ink);
+  color: #fff;
+}
+
+.slot.confirmed {
+  border-color: var(--pp-hit);
+  background: var(--pp-hit);
+  color: var(--pp-hit-text);
+}
+
+.slot.confirmed b {
   background: #fff;
   color: var(--pp-purple-dark);
 }
 
-.card.elsewhere {
-  background: var(--pp-faint);
+.slot-btn {
+  min-height: 32px;
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  padding: 0;
+  border: 0;
+  background: none;
+  font: inherit;
+  color: inherit;
+  cursor: pointer;
 }
 
-/* Dragging (drop zones and the ghost come from game-kit's place.css) */
-
-/* The ghost is a clone of a card; keep place.css's fixed positioning. */
-.card.kit-place-ghost {
-  position: fixed;
+.slot-name {
+  max-width: 9em;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
 }
 
-.deck.kit-place-over {
+.chain-slot.solved .slot.filled {
+  border-color: var(--pp-hit);
+}
+
+/* Parts */
+
+.chips {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 6px;
+}
+
+.chip {
+  position: relative;
+  min-height: 44px;
+  min-width: 0;
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  padding: 3px 6px;
+  border: 2px solid var(--pp-ink);
   border-radius: var(--pp-radius-sm);
-  background: var(--pp-faint);
+  background: var(--pp-paper);
+  box-shadow: var(--pp-shadow-sm);
+  font-size: 12px;
+  font-weight: 800;
+  line-height: 1.1;
+  text-align: left;
+  cursor: pointer;
+  touch-action: manipulation;
 }
 
-/* Filing */
+.chip:active:not(:disabled) {
+  transform: translate(2px, 2px);
+  box-shadow: none;
+}
+
+.chip-id {
+  flex: none;
+  width: 22px;
+  height: 22px;
+  display: grid;
+  place-items: center;
+  border: 2px solid var(--pp-ink);
+  border-radius: 50%;
+  font-size: 11px;
+}
+
+.chip-name {
+  min-width: 0;
+  overflow-wrap: break-word;
+  hyphens: auto;
+  -webkit-hyphens: auto;
+}
+
+.chip-order:empty {
+  display: none;
+}
+
+.chip-order {
+  position: absolute;
+  top: -8px;
+  right: -6px;
+  min-width: 18px;
+  height: 18px;
+  border-radius: 999px;
+  background: var(--pp-pink);
+  font-size: 11px;
+  font-weight: 900;
+  line-height: 18px;
+  text-align: center;
+}
+
+.chip.used {
+  background: var(--pp-ink);
+  color: #fff;
+}
+
+.chip.used .chip-id {
+  border-color: #fff;
+}
+
+.chip.confirmed {
+  background: var(--pp-hit);
+  border-color: var(--pp-hit);
+  color: var(--pp-hit-text);
+  box-shadow: none;
+  cursor: default;
+}
+
+.chip.confirmed .chip-id {
+  border-color: #fff;
+}
+
+.chip.jammed {
+  border-style: dashed;
+  background: var(--pp-faint);
+  color: var(--pp-muted);
+  box-shadow: none;
+}
+
+/* Footer */
 
 .footer {
   width: 100%;
@@ -300,110 +512,86 @@
   gap: 10px;
 }
 
-.over .footer {
-  justify-content: center;
+.footer .kit-lives {
+  flex-wrap: wrap;
+  gap: 3px;
 }
 
 .footer .kit-btn {
   min-height: 44px;
+  flex: none;
 }
 
-/* Case notes */
+/* Run log */
 
-.notes-slot {
+.log {
+  list-style: none;
+  margin: 0;
+  padding: 0;
   width: 100%;
+  display: grid;
+  gap: 4px;
 }
 
-.notes-slot:empty {
-  display: none;
-}
-
-.notes {
-  width: 100%;
-  border-collapse: separate;
-  border-spacing: 3px;
-  table-layout: fixed;
-  font-size: 11px;
-  line-height: 1.15;
-  hyphens: auto;
-  -webkit-hyphens: auto;
-}
-
-.notes-title {
-  font-size: 14px;
-  font-weight: 900;
-  padding-bottom: 2px;
-}
-
-.notes-corner,
-.notes-letter {
-  width: 26px;
-}
-
-.notes-letter {
+.run {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 4px 8px;
+  border: 2px solid var(--pp-ink);
+  border-radius: var(--pp-radius-sm);
+  background: var(--pp-paper);
   font-size: 12px;
-  font-weight: 900;
-  color: #fff;
-  background: var(--pp-ink);
-  border-radius: 999px;
+  font-weight: 800;
 }
 
-.notes-filing {
-  font-weight: 800;
+.run-n {
+  width: 1.4em;
   color: var(--pp-muted);
 }
 
-.notes-n {
-  display: block;
-  font-size: 10px;
+.run-seq {
+  flex: 1;
+  display: flex;
+  gap: 3px;
 }
 
-.notes-count {
-  display: inline-block;
-  margin-top: 1px;
-  padding: 1px 6px;
+.run-part {
+  width: 24px;
+  height: 24px;
+  display: grid;
+  place-items: center;
   border: 2px solid var(--pp-ink);
-  border-radius: 999px;
-  background: var(--pp-paper);
-  color: var(--pp-ink);
+  border-radius: 6px;
   font-size: 12px;
 }
 
-.notes-cell {
-  padding: 3px 4px;
-  border: 2px solid var(--pp-faint);
-  border-radius: 6px;
-  background: var(--pp-paper);
-  font-weight: 700;
-  text-align: center;
-  overflow-wrap: break-word;
+.run-part.start {
+  background: var(--pp-tangerine);
 }
 
-.notes-cell.changed {
-  border-color: var(--pp-ink);
-  font-weight: 900;
-}
-
-.notes-cell.right {
+.run-part.hit {
   background: var(--pp-hit);
   border-color: var(--pp-hit);
   color: var(--pp-hit-text);
 }
 
-.notes-cell.wrong {
+.run-part.miss {
   background: var(--pp-miss);
-  border-color: var(--pp-miss);
   color: var(--pp-miss-text);
-  text-decoration: line-through;
 }
 
-.sr-only {
-  position: absolute;
-  width: 1px;
-  height: 1px;
-  overflow: hidden;
-  clip-path: inset(50%);
-  white-space: nowrap;
+.run-part.unknown {
+  border-style: dashed;
+  color: var(--pp-muted);
+}
+
+.run-verdict {
+  color: var(--pp-muted);
+}
+
+.run.works .run-verdict {
+  color: var(--pp-purple-dark);
 }
 
 /* Zoom */
@@ -414,6 +602,8 @@
   z-index: 20;
   display: flex;
   flex-direction: column;
+  gap: 6px;
+  padding-bottom: 8px;
   background: var(--pp-cream);
   animation: zoom-in 0.2s;
 }
@@ -423,13 +613,13 @@
   align-items: center;
   justify-content: space-between;
   gap: 10px;
-  padding: 8px 10px;
+  padding: 8px 10px 0;
 }
 
 .zoom-caption {
   margin: 0;
   font-weight: 900;
-  font-size: 15px;
+  font-size: 14px;
 }
 
 .zoom-close {
@@ -437,30 +627,38 @@
   min-width: 44px;
 }
 
-.zoom-sheet {
+.zoom-board {
   flex: 1;
   min-height: 0;
-  display: grid;
-  place-items: center;
-  padding: 0 10px 12px;
-  cursor: zoom-out;
+  padding: 0 10px;
 }
 
-.zoom-img {
-  display: block;
-  max-width: 100%;
-  max-height: 100%;
-  object-fit: contain;
-  padding: 10px;
-  border: var(--pp-outline);
-  border-radius: var(--pp-radius);
-  background: var(--pp-paper);
+.zoom-board .board-sheet {
+  height: 100%;
+}
+
+.zoom-board .badge {
+  width: 28px;
+  height: 28px;
+  margin: -14px 0 0 -14px;
+  font-size: 13px;
+}
+
+.zoom-legend {
+  list-style: none;
+  margin: 0;
+  padding: 0 10px;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 12px;
+  font-size: 12px;
+  font-weight: 800;
 }
 
 @keyframes zoom-in {
   from {
     opacity: 0;
-    transform: scale(0.96);
+    transform: scale(0.97);
   }
 }
 
@@ -506,7 +704,6 @@
 }
 
 .review-peek {
-  position: relative;
   flex: none;
   width: 92px;
   height: 92px;
@@ -536,7 +733,7 @@
   margin: 0;
 }
 
-.review-answer {
+.review-name {
   font-size: 16px;
   font-weight: 900;
 }
@@ -547,14 +744,19 @@
   color: var(--pp-muted);
 }
 
-.review-filed,
+.review-chain {
+  font-size: 13px;
+  font-weight: 800;
+}
+
+.review-decoys,
 .review-note {
   font-size: 13px;
   line-height: 1.3;
 }
 
-.review-filed {
-  font-style: italic;
+.review-decoys {
+  color: var(--pp-muted);
 }
 
 .review-you {
@@ -576,13 +778,6 @@
   color: var(--pp-miss-text);
 }
 
-.review-decoys {
-  margin: 0;
-  font-size: 14px;
-  font-weight: 800;
-  text-align: center;
-}
-
 .review-credit {
   margin: 0;
   font-size: 11px;
@@ -596,120 +791,143 @@
   width: 100%;
   height: 100%;
   display: grid;
-  grid-template-columns: 40% 1fr;
+  grid-template-columns: 46% 1fr;
   gap: 8px;
   align-items: center;
 }
 
-.demo .viewer-sheet {
-  height: 120px;
-  padding: 6px;
+.demo .board-sheet {
+  height: 128px;
+  padding: 4px;
   box-shadow: var(--pp-shadow-sm);
 }
 
-.demo .viewer-letter {
-  width: 22px;
-  height: 22px;
-  font-size: 12px;
-}
-
-.demo .viewer-zoom {
-  display: none;
-}
-
-.demo .viewer-pick {
-  font-size: 11px;
-  flex-direction: column;
-  align-items: center;
-  gap: 0;
-}
-
-.demo .viewer-pick-label {
+.demo .badge {
+  width: 18px;
+  height: 18px;
+  margin: -9px 0 0 -9px;
   font-size: 10px;
+  border-width: 1.5px;
+}
+
+.demo .badge-hand {
+  width: 13px;
+  height: 13px;
+  right: -7px;
+  bottom: -7px;
+}
+
+.demo .badge-hand svg {
+  width: 9px;
+  height: 9px;
 }
 
 .demo-side {
   display: flex;
   flex-direction: column;
-  gap: 6px;
+  gap: 5px;
 }
 
-.demo .strip {
-  grid-template-columns: repeat(3, 1fr);
+.demo .chain {
+  gap: 3px;
 }
 
-.demo .thumb {
-  height: 34px;
-  min-width: 0;
-}
-
-.demo .thumb-letter {
-  min-width: 16px;
-  height: 16px;
+.demo .slot {
+  min-height: 24px;
   font-size: 10px;
+  padding: 1px 5px 1px 2px;
 }
 
-.demo .deck {
-  grid-template-columns: 1fr;
-  gap: 4px;
-}
-
-.demo .card {
-  min-height: 22px;
-  font-size: 11px;
-  padding: 1px 6px;
-}
-
-.demo .card-badge {
-  top: 3px;
-  right: 4px;
+.demo .slot b {
   width: 16px;
   height: 16px;
+  font-size: 9px;
+}
+
+.demo .slot-name {
+  max-width: 4.5em;
+}
+
+.demo .chips {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 3px;
+}
+
+.demo .chip-name {
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.demo .chip {
+  min-height: 24px;
   font-size: 10px;
+  padding: 1px 4px;
+  gap: 3px;
 }
 
-.demo-file {
-  align-self: center;
-  padding: 4px 14px;
-  font-size: 13px;
+.demo .chip-id {
+  width: 15px;
+  height: 15px;
+  font-size: 9px;
+  border-width: 1.5px;
 }
 
-.demo {
-  position: relative;
+.demo .run {
+  font-size: 10px;
+  padding: 2px 5px;
+  gap: 5px;
 }
 
-.demo-ghost {
-  position: absolute;
-  z-index: 2;
-  left: 34%;
-  top: 34%;
-  width: auto;
-  box-shadow: var(--pp-shadow);
-  pointer-events: none;
-  animation: demo-drag 1.3s cubic-bezier(0.3, 0.8, 0.4, 1) backwards;
-}
-
-@keyframes demo-drag {
-  from {
-    transform: translate(120%, 90%) rotate(0);
-  }
-  to {
-    transform: rotate(-3deg);
-  }
-}
-
-.demo-notes {
-  width: 100%;
-  max-width: 300px;
+.demo .run-part {
+  width: 18px;
+  height: 18px;
+  font-size: 10px;
 }
 
 .demo-lives .kit-lives {
-  transform: scale(1.6);
+  transform: scale(1.5);
 }
 
 @media (prefers-reduced-motion: reduce) {
   .zoom,
-  .demo-ghost {
+  .animating .badge.turning,
+  .animating .badge.jammed {
     animation: none;
+  }
+}
+
+/* Small phones: keep the drawing big enough to read and Run it on screen. */
+@media (max-height: 600px) {
+  #app {
+    gap: 4px;
+    padding-top: 4px;
+  }
+
+  .tab-mark {
+    display: none;
+  }
+
+  .tab {
+    grid-template-rows: auto;
+  }
+
+  .tab-n {
+    grid-row: auto;
+  }
+
+  .slot-name {
+    max-width: 6em;
+  }
+
+  .chip {
+    padding: 2px 5px;
+  }
+}
+
+@media (max-width: 360px) {
+  .footer .kit-paw {
+    width: 17px;
+    height: 17px;
   }
 }

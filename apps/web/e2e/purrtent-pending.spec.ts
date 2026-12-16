@@ -1,5 +1,5 @@
 import { expect, type FrameLocator, type Page, test } from "@playwright/test";
-import type { Puzzle } from "../../../games/purrtent-pending/src/logic";
+import { choicesOf, pawsOf, type Puzzle } from "../../../games/purrtent-pending/src/logic";
 import { FROZEN_NOW, serveAsToday } from "./queue";
 import { collapseResults, results } from "./results";
 import { sharedBody } from "./share";
@@ -7,6 +7,7 @@ import { sharedBody } from "./share";
 test.use({ viewport: { width: 390, height: 830 }, hasTouch: true, isMobile: true });
 
 const TITLE = "Purrtent Pending";
+const STATE_KEY = "dg:v3:state:purrtent-pending";
 
 async function open(page: Page, request: Parameters<typeof serveAsToday>[1]) {
   await page.clock.setFixedTime(FROZEN_NOW);
@@ -15,118 +16,130 @@ async function open(page: Page, request: Parameters<typeof serveAsToday>[1]) {
   await page.locator("section.today").getByRole("link", { name: "Play", exact: true }).tap();
   await expect(page.locator("iframe")).toHaveAttribute("sandbox", "allow-scripts");
   const puzzle = manifest.puzzle as Puzzle;
-  const answers = puzzle.drawings.map((d) => d.answer);
-  const cards = [...answers, ...puzzle.decoys].sort((a, b) => a.localeCompare(b, "en"));
-  return { frame: page.frameLocator("iframe"), puzzle, answers, cards, maxTries: manifest.maxTries };
+  return { frame: page.frameLocator("iframe"), puzzle, paws: pawsOf(puzzle, manifest.maxTries) };
 }
 
-const cardButton = (frame: FrameLocator, label: string) => frame.locator(".card", { hasText: label });
+const chip = (frame: FrameLocator, id: string) => frame.locator(".chip").filter({ has: frame.locator(".chip-id", { hasText: new RegExp(`^${id}$`) }) });
+const badge = (frame: FrameLocator, id: string) => frame.locator(`.board-frame button.badge[data-part="${id}"]`);
+const runButton = (frame: FrameLocator) => frame.getByRole("button", { name: "Run it" });
+const spentPaws = (frame: FrameLocator) => frame.locator(".footer .kit-paw.spent");
 
-/** The primary gesture: drag a card onto the big drawing on show, with a real finger or a mouse. */
-async function dragOntoViewer(page: Page, frame: FrameLocator, label: string, input: "touch" | "mouse") {
-  const from = (await cardButton(frame, label).boundingBox())!;
-  const to = (await frame.locator(".viewer-sheet").boundingBox())!;
-  const [x0, y0, x1, y1] = [from.x + from.width / 2, from.y + from.height / 2, to.x + to.width / 2, to.y + to.height / 2];
-  if (input === "mouse") {
-    await page.mouse.move(x0, y0);
-    await page.mouse.down();
-    await page.mouse.move(x1, y1, { steps: 10 });
-    await page.mouse.up();
-    return;
+/** Taps are ignored while a run animates. */
+const idle = (frame: FrameLocator) => expect(frame.locator(".board.animating")).toHaveCount(0);
+
+/** Drag from the start badge across the parts with the mouse (pointer events, as a finger would). */
+async function trace(page: Page, frame: FrameLocator, ids: string[]) {
+  await idle(frame);
+  const centre = async (id: string) => {
+    const b = (await frame.locator(`.board-frame .badge[data-part="${id}"]`).boundingBox())!;
+    return [b.x + b.width / 2, b.y + b.height / 2] as const;
+  };
+  const [x0, y0] = await centre(ids[0]!);
+  await page.mouse.move(x0, y0);
+  await page.mouse.down();
+  for (const id of ids.slice(1)) {
+    const [x, y] = await centre(id);
+    await page.mouse.move(x, y, { steps: 8 });
   }
-  // Playwright only taps, so drive a one-finger touchscreen through CDP (touch-action applies).
-  const cdp = await page.context().newCDPSession(page);
-  const touch = (type: "touchStart" | "touchMove" | "touchEnd", x?: number, y?: number) =>
-    cdp.send("Input.dispatchTouchEvent", { type, touchPoints: x === undefined ? [] : [{ x, y: y! }] });
-  await touch("touchStart", x0, y0);
-  for (let i = 1; i <= 10; i++) await touch("touchMove", x0 + ((x1 - x0) * i) / 10, y0 + ((y1 - y0) * i) / 10);
-  await touch("touchEnd");
-  await cdp.detach();
+  await page.mouse.up();
 }
 
-/** The fallback: tap the card to pick it up, then tap the drawing's tab. */
-async function tapMatch(frame: FrameLocator, drawing: number, label: string) {
-  const card = cardButton(frame, label);
-  if ((await card.locator(".card-badge").innerText()) === "ABCDE"[drawing]) return;
-  await card.tap();
-  await expect(card).toHaveAttribute("aria-pressed", "true");
-  await frame.locator(".thumb").nth(drawing).tap();
-  await expect(card.locator(".card-badge")).toHaveText("ABCDE"[drawing]!);
+/** Lay out a machine's chain by tapping chips (or the badges on the drawing), then run it. */
+async function runMachine(frame: FrameLocator, links: string[], via: "chips" | "badges" = "chips") {
+  await idle(frame);
+  for (const id of links) {
+    const target = via === "chips" ? chip(frame, id) : badge(frame, id);
+    if ((await chip(frame, id).getAttribute("aria-pressed")) === "true") continue;
+    await target.tap();
+  }
+  await expect(runButton(frame)).toBeEnabled();
+  await runButton(frame).tap();
 }
 
-const spentPaws = (frame: FrameLocator) => frame.locator(".kit-paw.spent");
-
-test("Purrtent Pending: drag to match, resume, count feedback, then win and review", async ({ page, request }) => {
-  const { frame, answers, maxTries } = await open(page, request);
+test("Purrtent Pending: trace the motion, jam, resume, then run every machine and review", async ({ page, request }) => {
+  const { frame, puzzle, paws } = await open(page, request);
   await expect(frame.getByRole("dialog", { name: `How to play ${TITLE}` })).toBeVisible({ timeout: 10_000 });
   await expect(frame.getByRole("figure", { name: "Demo" })).toBeVisible();
   await frame.getByRole("button", { name: "Start" }).tap();
 
-  const fileButton = frame.getByRole("button", { name: "File claim" });
-  await expect(fileButton).toBeDisabled();
+  const [first, ...rest] = puzzle.machines;
+  const m = first!;
+  await expect(frame.getByRole("tab")).toHaveCount(puzzle.machines.length);
+  await expect(runButton(frame)).toBeDisabled();
 
-  // Swap the second and fourth drawings' answers: three of five right.
-  const first = [...answers];
-  [first[1], first[3]] = [first[3]!, first[1]!];
-  for (const label of first.slice(0, 3)) await dragOntoViewer(page, frame, label, "touch");
-  await expect(cardButton(frame, first[0]!).locator(".card-badge")).toHaveText("A");
-  await expect(spentPaws(frame)).toHaveCount(0);
-
-  // Mid-game reload resumes without the intro and keeps the picks.
-  await expect.poll(() => page.evaluate(() => localStorage.getItem("dg:v3:state:purrtent-pending"))).toContain(first[2]!);
-  await page.reload();
-  await expect(frame.locator(".viewer-letter")).toHaveText("D");
-  await expect(frame.getByRole("dialog")).toHaveCount(0);
-  await expect(cardButton(frame, first[2]!).locator(".card-badge")).toHaveText("C");
-
-  for (const label of first.slice(3)) await dragOntoViewer(page, frame, label, "mouse");
-  await fileButton.tap();
-  await expect(frame.locator(".kit-message")).toContainText("3 of 5 right");
+  // A decoy in the first spot jams straight away; a run costs a paw and the log shows it.
+  const decoy = choicesOf(m).find((id) => !m.chain.includes(id))!;
+  const jam = [decoy, ...m.chain.slice(1)];
+  await runMachine(frame, jam, "badges");
+  await expect(frame.locator(".kit-message")).toContainText("Jammed straight away");
   await expect(spentPaws(frame)).toHaveCount(1);
-  // Filing the same thing again would teach nothing, so it isn't allowed.
-  await expect(fileButton).toBeDisabled();
-  await expect(frame.locator(".notes-count")).toHaveText(["3/5"]);
+  await expect(frame.locator(".run")).toHaveCount(1);
+  await expect(frame.locator(".run .run-verdict")).toHaveText("Jams at 1");
+  // That exact layout can't be run twice.
+  await idle(frame);
+  for (const id of jam) await chip(frame, id).tap();
+  await expect(runButton(frame)).toBeDisabled();
+  await expect(frame.locator(".kit-message")).toContainText("ran exactly this before");
 
-  await tapMatch(frame, 1, answers[1]!);
-  await tapMatch(frame, 3, answers[3]!);
-  await fileButton.tap();
-
-  const sheet = results(page);
-  await expect(sheet).toContainText(`2/${maxTries} filings · Claim approved`);
-  await expect(sheet).not.toContainText(/\p{Extended_Pictographic}/u);
-  expect(await sharedBody(page)).toBe("📜🟪🟪🟪⬛⬛\n📜🟪🟪🟪🟪🟪\n🐾🐾🐾");
+  // Mid-game reload resumes without the intro and keeps the run.
+  await expect.poll(() => page.evaluate((k) => localStorage.getItem(k), STATE_KEY)).toContain(decoy);
   await page.reload();
-  await expect(sheet).toContainText(`2/${maxTries} filings · Claim approved`);
+  await expect(frame.locator(".run")).toHaveCount(1, { timeout: 10_000 });
+  await expect(frame.getByRole("dialog")).toHaveCount(0);
+  await expect(spentPaws(frame)).toHaveCount(1);
+
+  // The primary gesture: drag from the hand through the real chain, then run it.
+  await trace(page, frame, [m.start, ...m.chain]);
+  for (const [i, id] of m.chain.entries()) await expect(chip(frame, id).locator(".chip-order")).toHaveText(String(i + 1));
+  await runButton(frame).tap();
+  await expect(frame.getByRole("tab").first()).toContainText("Runs");
+  for (const other of rest) {
+    await expect(frame.getByRole("tab", { selected: true })).toContainText(other.title.replace(/\.$/, ""));
+    await runMachine(frame, other.chain);
+  }
+
+  const tries = puzzle.machines.length + 1;
+  const label = `${tries}/${paws} runs · Patent granted`;
+  const sheet = results(page);
+  await expect(sheet).toContainText(label);
+  await expect(sheet).not.toContainText(/\p{Extended_Pictographic}/u);
+  const rows = puzzle.machines.map((_, i) => (i === 0 ? "⚙️⬛🟪" : "⚙️🟪"));
+  expect(await sharedBody(page)).toBe([...rows, "🐾".repeat(paws - tries)].join("\n"));
+  await page.reload();
+  await expect(sheet).toContainText(label);
   await expect(sheet.getByTestId("stat-played")).toHaveText("1");
   await collapseResults(page);
 
   const review = frame.getByRole("region", { name: "Results review" });
-  await expect(review).toContainText("US 2,612,994 · 1952");
-  await expect(review).toContainText("Classifying apparatus and method");
-  await expect(review).toContainText("First right on filing 2");
-  await expect(frame.getByRole("button", { name: "File claim" })).toBeHidden();
+  for (const x of puzzle.machines) await expect(review).toContainText(`US ${x.patent} · ${x.year}`);
+  await expect(review).toContainText("Running in 2 runs");
+  await expect(runButton(frame)).toBeHidden();
 });
 
-test("Purrtent Pending: five wrong filings are knocked off and the review shows the truth", async ({ page, request }) => {
-  const { frame, answers, cards, maxTries, puzzle } = await open(page, request);
+test("Purrtent Pending: running out of paws is knocked off and the review shows how it works", async ({ page, request }) => {
+  const { frame, puzzle, paws } = await open(page, request);
   await frame.getByRole("button", { name: "Start" }).tap({ timeout: 10_000 });
 
-  // Each filing shifts every answer along the card list: nothing ever matches, and no two filings repeat.
-  for (let k = 1; k <= maxTries; k++) {
-    for (let i = 0; i < answers.length; i++) {
-      await tapMatch(frame, i, cards[(cards.indexOf(answers[i]!) + k) % cards.length]!);
-    }
-    await frame.getByRole("button", { name: "File claim" }).tap();
-    await expect(frame.locator(".kit-paw.spent")).toHaveCount(k);
+  // Every run puts a different decoy first, so each jams at once and none repeats.
+  const m = puzzle.machines[0]!;
+  const others = choicesOf(m);
+  const layouts: string[][] = [];
+  for (const a of others.filter((id) => !m.chain.includes(id)))
+    for (const b of others) if (b !== a) layouts.push([a, b, ...others.filter((c) => c !== a && c !== b)].slice(0, m.chain.length));
+  for (const [k, layout] of layouts.slice(0, paws).entries()) {
+    await idle(frame);
+    const current = await frame.locator(".chip[aria-pressed=true]").all();
+    for (const c of current) await c.tap();
+    await runMachine(frame, layout);
+    await expect(spentPaws(frame)).toHaveCount(k + 1);
   }
 
   const sheet = results(page);
   await expect(sheet).toContainText("Knocked off");
-  await expect(sheet).toContainText("Claim rejected · best 0/5 matched");
-  expect(await sharedBody(page)).toBe(`${"📜⬛⬛⬛⬛⬛\n".repeat(5)}😼`);
+  await expect(sheet).toContainText(`Patent denied · 0/${puzzle.machines.length} machines running`);
   await collapseResults(page);
   const review = frame.getByRole("region", { name: "Results review" });
-  for (const d of puzzle.drawings) await expect(review).toContainText(d.answer);
-  await expect(review).toContainText(`Decoys: ${[...puzzle.decoys].sort().join(", ")}`);
-  await expect(frame.locator(".notes-cell.right")).toHaveCount(0);
+  const start = m.parts.find((p) => p.id === m.start)!.name;
+  await expect(review).toContainText(`${start} → `);
+  await expect(review).toContainText("Still jammed after");
 });

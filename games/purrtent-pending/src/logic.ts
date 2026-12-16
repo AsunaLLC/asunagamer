@@ -1,164 +1,260 @@
-/** Pure rules for Purrtent Pending. No DOM here, so it is easy to test. */
+/**
+ * Pure rules for Purrtent Pending: follow the motion through old patent
+ * machines. No DOM here, so it is easy to test.
+ *
+ * Each puzzle is two or three machines drawn from expired US patents. Every machine
+ * has lettered parts: one you work (the start), a chain of parts the motion
+ * passes through in order, and decoys that never move. The player lays out
+ * the chain and runs it; the machine either works or jams at the first wrong
+ * part, so a run says how far the motion got and nothing more.
+ */
 import { PAW } from "@purrhaps/theme";
-import { type DrawingId, isDrawingId } from "./ids";
 
-export const DRAWING_COUNT = 5;
+export const MIN_MACHINES = 2;
+export const MAX_MACHINES = 3;
+export const MIN_LINKS = 2;
+export const MAX_LINKS = 4;
 export const MIN_DECOYS = 2;
-export const MAX_DECOYS = 4;
-const MAX_LABEL_LENGTH = 32;
+/** Every machine brings three paws, so a puzzle of three machines has nine. */
+export const PAWS_PER_MACHINE = 3;
+export const MAX_PARTS = 8;
+const PART_IDS = "ABCDEFGH";
+const MAX_NAME_LENGTH = 32;
 const MAX_TEXT_LENGTH = 160;
-const LETTERS = "ABCDE";
+const MAX_IMAGE_LENGTH = 60_000;
+const IMAGE_PATTERN = /^data:image\/webp;base64,[A-Za-z0-9+/]+={0,2}$/;
 
 export type Status = "playing" | "won" | "lost";
 
-/** One drawing sheet and the facts printed on its patent. */
-export interface Drawing {
-  /** Which bundled drawing sheet to show. */
-  image: DrawingId;
-  /** What players pick: a plain description, never a brand name. */
-  answer: string;
-  /** US patent number as printed, e.g. "528,671". */
+/** One lettered part, placed at x/y percent of the drawing. */
+export interface Part {
+  id: string;
+  name: string;
+  x: number;
+  y: number;
+}
+
+export interface Machine {
+  /** The cropped patent drawing, as a WebP data URL. */
+  image: string;
+  /** The title the patent was filed under. */
+  title: string;
+  /** US patent number as printed, e.g. "351,290". */
   patent: string;
   /** Year the patent was granted. */
   year: number;
-  /** The title the patent was filed under. */
-  title: string;
   inventors: string;
   /** Which figures of the sheet are shown. */
   figure: string;
-  /** One line on what the drawing shows, backed by the patent text. */
+  /** What the player does to the start part, e.g. "Turn the crank". */
+  action: string;
+  /** What the machine does once the motion gets through, e.g. "grind the beans". */
+  job: string;
+  parts: Part[];
+  /** The part the player works. */
+  start: string;
+  /** The parts the motion passes through after the start, in order. Every other part is a decoy that never moves. */
+  chain: string[];
+  /** One line on how it works, from the patent text. */
   note: string;
 }
 
 export interface Puzzle {
-  drawings: Drawing[];
-  /** Inventions mixed into the cards that no drawing became. */
-  decoys: string[];
+  machines: Machine[];
   /** Where the drawings and facts come from, shown in the review. */
   source: string;
 }
 
-/** One invention per drawing, in drawing order. */
-export type Filing = string[];
-/** A filing being put together: null where no invention is picked yet. */
-export type Draft = (string | null)[];
-
-export interface State {
-  filings: Filing[];
-  /** Picks for the next filing, kept so a reload doesn't lose them. */
-  draft?: Draft;
+/** One run of one machine: the parts laid out after the start. */
+export interface Run {
+  machine: number;
+  links: string[];
 }
 
-const norm = (s: string) => s.trim().toLowerCase();
+export interface State {
+  runs: Run[];
+  /** Each machine's chain in progress, kept so a reload doesn't lose it. */
+  drafts?: string[][];
+}
 
 function isText(s: unknown, max: number): s is string {
   return typeof s === "string" && s.trim() === s && s.length > 0 && s.length <= max && !/[\r\n]/.test(s);
 }
 
-export function letterOf(drawing: number): string {
-  return LETTERS[drawing] ?? "?";
+const isPercent = (n: unknown): n is number => typeof n === "number" && Number.isFinite(n) && n >= 0 && n <= 100;
+
+function isPart(p: unknown): p is Part {
+  if (typeof p !== "object" || p === null) return false;
+  const x = p as Record<string, unknown>;
+  return typeof x.id === "string" && x.id.length === 1 && PART_IDS.includes(x.id) && isText(x.name, MAX_NAME_LENGTH) && isPercent(x.x) && isPercent(x.y);
 }
 
-export function answersOf(puzzle: Puzzle): string[] {
-  return puzzle.drawings.map((d) => d.answer);
+/** Why a machine is malformed, or null when it is fine. */
+export function machineProblem(m: unknown): string | null {
+  if (typeof m !== "object" || m === null) return "not an object";
+  const x = m as Record<string, unknown>;
+  if (typeof x.image !== "string" || x.image.length > MAX_IMAGE_LENGTH || !IMAGE_PATTERN.test(x.image)) return "image must be a WebP data URL";
+  for (const key of ["title", "inventors", "action", "job", "note"] as const) {
+    if (!isText(x[key], MAX_TEXT_LENGTH)) return `${key} is missing`;
+  }
+  if (!isText(x.figure, MAX_NAME_LENGTH)) return "figure is missing";
+  if (typeof x.patent !== "string" || !/^[1-9]\d{0,2}(,\d{3}){0,2}$/.test(x.patent)) return "patent must look like 351,290";
+  if (!Number.isInteger(x.year) || (x.year as number) < 1790 || (x.year as number) > 2100) return "year is out of range";
+  const parts = x.parts;
+  if (!Array.isArray(parts) || parts.length > MAX_PARTS || !parts.every(isPart)) return "parts are malformed";
+  const ids = parts.map((p) => p.id);
+  if (new Set(ids).size !== ids.length) return "part ids repeat";
+  if (new Set(parts.map((p) => p.name.toLowerCase())).size !== parts.length) return "part names repeat";
+  if (typeof x.start !== "string" || !ids.includes(x.start)) return "start is not a part";
+  const chain = x.chain;
+  if (!Array.isArray(chain) || chain.length < MIN_LINKS || chain.length > MAX_LINKS) return `chain needs ${MIN_LINKS} to ${MAX_LINKS} parts`;
+  if (!chain.every((c) => typeof c === "string" && ids.includes(c) && c !== x.start) || new Set(chain).size !== chain.length) {
+    return "chain must use distinct parts other than the start";
+  }
+  if (parts.length - 1 - chain.length < MIN_DECOYS) return `needs at least ${MIN_DECOYS} decoys`;
+  return null;
 }
 
-/** Every invention card, in one fixed order for every player. */
-export function cardsOf(puzzle: Puzzle): string[] {
-  return [...answersOf(puzzle), ...puzzle.decoys].sort((a, b) => a.localeCompare(b, "en"));
-}
-
-function isDrawing(d: unknown): d is Drawing {
-  if (typeof d !== "object" || d === null) return false;
-  const x = d as Record<string, unknown>;
-  return (
-    isDrawingId(x.image) &&
-    isText(x.answer, MAX_LABEL_LENGTH) &&
-    typeof x.patent === "string" &&
-    /^[1-9]\d{0,2}(,\d{3}){1,2}$/.test(x.patent) &&
-    Number.isInteger(x.year) &&
-    (x.year as number) >= 1790 &&
-    (x.year as number) <= 2100 &&
-    isText(x.title, MAX_TEXT_LENGTH) &&
-    isText(x.inventors, MAX_TEXT_LENGTH) &&
-    isText(x.figure, MAX_LABEL_LENGTH) &&
-    isText(x.note, MAX_TEXT_LENGTH)
-  );
+/** Why a puzzle is malformed, or null when it is fine. */
+export function puzzleProblem(p: unknown): string | null {
+  if (typeof p !== "object" || p === null) return "not an object";
+  const { machines, source } = p as Record<string, unknown>;
+  if (!Array.isArray(machines) || machines.length < MIN_MACHINES || machines.length > MAX_MACHINES) {
+    return `needs ${MIN_MACHINES} to ${MAX_MACHINES} machines`;
+  }
+  for (const [i, m] of machines.entries()) {
+    const problem = machineProblem(m);
+    if (problem) return `machine ${i + 1}: ${problem}`;
+  }
+  const ms = machines as Machine[];
+  if (new Set(ms.map((m) => m.patent)).size !== ms.length) return "machines repeat a patent";
+  if (new Set(ms.map((m) => m.image)).size !== ms.length) return "machines repeat a drawing";
+  if (!isText(source, MAX_TEXT_LENGTH)) return "source is missing";
+  return null;
 }
 
 export function isValidPuzzle(p: unknown): p is Puzzle {
-  if (typeof p !== "object" || p === null) return false;
-  const { drawings, decoys, source } = p as Record<string, unknown>;
-  if (!Array.isArray(drawings) || drawings.length !== DRAWING_COUNT || !drawings.every(isDrawing)) return false;
-  if (new Set(drawings.map((d) => d.image)).size !== DRAWING_COUNT) return false;
-  if (!Array.isArray(decoys) || decoys.length < MIN_DECOYS || decoys.length > MAX_DECOYS) return false;
-  if (!decoys.every((s) => isText(s, MAX_LABEL_LENGTH)) || !isText(source, MAX_TEXT_LENGTH)) return false;
-  const all = [...drawings.map((d) => d.answer), ...decoys].map(norm);
-  return new Set(all).size === all.length;
+  return puzzleProblem(p) === null;
 }
 
-/** Five different cards from today's set. */
-export function isValidFiling(filing: unknown, puzzle: Puzzle): filing is Filing {
-  const cards = cardsOf(puzzle);
+export function partOf(machine: Machine, id: string): Part | undefined {
+  return machine.parts.find((p) => p.id === id);
+}
+
+/** Parts the player can lay out: everything but the start. */
+export function choicesOf(machine: Machine): string[] {
+  return machine.parts.map((p) => p.id).filter((id) => id !== machine.start);
+}
+
+export function decoysOf(machine: Machine): string[] {
+  return choicesOf(machine).filter((id) => !machine.chain.includes(id));
+}
+
+/** How far the motion gets: the number of leading links that are right. */
+export function reach(machine: Machine, links: readonly (string | null)[]): number {
+  let n = 0;
+  while (n < machine.chain.length && links[n] === machine.chain[n]) n++;
+  return n;
+}
+
+export function works(machine: Machine, links: readonly (string | null)[]): boolean {
+  return links.length === machine.chain.length && reach(machine, links) === machine.chain.length;
+}
+
+export interface Knowledge {
+  /** The machine has run. */
+  solved: boolean;
+  /** Leading links every run so far has confirmed. */
+  known: number;
+  /** For each slot, parts that jammed there (so they are not that link). */
+  jammed: string[][];
+  /** Runs spent on this machine. */
+  runs: number;
+}
+
+export function knowledgeOf(state: State, puzzle: Puzzle, machine: number): Knowledge {
+  const m = puzzle.machines[machine]!;
+  const jammed: string[][] = m.chain.map(() => []);
+  let known = 0;
+  let runs = 0;
+  let solved = false;
+  for (const run of state.runs) {
+    if (run.machine !== machine) continue;
+    runs++;
+    const r = reach(m, run.links);
+    known = Math.max(known, r);
+    if (r === m.chain.length) solved = true;
+    else {
+      const part = run.links[r]!;
+      if (!jammed[r]!.includes(part)) jammed[r]!.push(part);
+    }
+  }
+  return { solved, known, jammed, runs };
+}
+
+export function isValidRun(run: unknown, puzzle: Puzzle): run is Run {
+  if (typeof run !== "object" || run === null) return false;
+  const { machine, links } = run as Record<string, unknown>;
+  if (!Number.isInteger(machine) || (machine as number) < 0 || (machine as number) >= puzzle.machines.length) return false;
+  const m = puzzle.machines[machine as number]!;
+  const choices = choicesOf(m);
   return (
-    Array.isArray(filing) &&
-    filing.length === DRAWING_COUNT &&
-    filing.every((l) => typeof l === "string" && cards.includes(l)) &&
-    new Set(filing).size === DRAWING_COUNT
+    Array.isArray(links) &&
+    links.length === m.chain.length &&
+    links.every((l) => typeof l === "string" && choices.includes(l)) &&
+    new Set(links).size === links.length
   );
 }
 
-/** The only feedback a filing gets: how many drawings it matched, not which. */
-export function matchCount(filing: readonly (string | null)[], answers: readonly string[]): number {
-  return filing.reduce((n, label, i) => n + (label !== null && label === answers[i] ? 1 : 0), 0);
+/** Running this layout would teach nothing: the machine already works, or this exact layout already ran. */
+export function isWasted(run: Run, state: State, puzzle: Puzzle): boolean {
+  if (knowledgeOf(state, puzzle, run.machine).solved) return true;
+  return state.runs.some((r) => r.machine === run.machine && r.links.every((l, i) => l === run.links[i]));
 }
 
-export function countsOf(state: State, puzzle: Puzzle): number[] {
-  const answers = answersOf(puzzle);
-  return state.filings.map((f) => matchCount(f, answers));
+export function solvedCount(state: State, puzzle: Puzzle): number {
+  return puzzle.machines.filter((_, i) => knowledgeOf(state, puzzle, i).solved).length;
+}
+
+/** Paws for this puzzle: three per machine, never more than the host allows. */
+export function pawsOf(puzzle: Puzzle, maxTries: number): number {
+  return Math.min(maxTries, PAWS_PER_MACHINE * puzzle.machines.length);
 }
 
 export function statusOf(state: State, puzzle: Puzzle, maxTries: number): Status {
-  if (countsOf(state, puzzle).includes(DRAWING_COUNT)) return "won";
-  return state.filings.length >= maxTries ? "lost" : "playing";
+  if (solvedCount(state, puzzle) === puzzle.machines.length) return "won";
+  return state.runs.length >= pawsOf(puzzle, maxTries) ? "lost" : "playing";
 }
 
-/** A new filing starts from the last one, so players change only what they doubt. */
-export function startingDraft(state: State): Draft {
-  const last = state.filings[state.filings.length - 1];
-  return last ? [...last] : Array<string | null>(DRAWING_COUNT).fill(null);
+/** A fresh layout for a machine: the confirmed links, then blanks. */
+export function startingDraft(state: State, puzzle: Puzzle, machine: number): string[] {
+  const m = puzzle.machines[machine]!;
+  return m.chain.slice(0, knowledgeOf(state, puzzle, machine).known);
 }
 
 /**
- * Put `label` on `drawing`. A card sits on one drawing at a time, so it moves
- * off any other drawing. Picking the card a drawing already has clears it.
+ * Tap a part: add it to the end of the layout, or take it out (and close the
+ * gap) if it is already there. Confirmed links stay put, and a full layout
+ * takes nothing more.
  */
-export function assign(draft: Draft, drawing: number, label: string): Draft {
-  if (draft[drawing] === label) return draft.map((l, i) => (i === drawing ? null : l));
-  return draft.map((l, i) => (i === drawing ? label : l === label ? null : l));
+export function togglePart(draft: readonly string[], part: string, machine: Machine, locked: number): string[] {
+  if (part === machine.start || !choicesOf(machine).includes(part)) return [...draft];
+  const at = draft.indexOf(part);
+  if (at >= 0) return at < locked ? [...draft] : draft.filter((p) => p !== part);
+  return draft.length < machine.chain.length ? [...draft, part] : [...draft];
 }
 
-/** Take `label` off whichever drawing has it. */
-export function unassign(draft: Draft, label: string): Draft {
-  return draft.map((l) => (l === label ? null : l));
-}
-
-export function isComplete(draft: Draft): draft is Filing {
-  return draft.length === DRAWING_COUNT && draft.every((l) => l !== null);
-}
-
-/** The draft repeats an earlier filing exactly, so filing it would teach nothing. */
-export function isRepeat(draft: Draft, state: State): boolean {
-  return state.filings.some((f) => f.every((l, i) => l === draft[i]));
-}
-
-/** Attempts model: fewer filings score higher; a miss keeps partial credit. */
-export function scoreOf(status: Status, filings: number, maxTries: number, best: number): number {
+/**
+ * Attempts model: every machine working on its first run is 100, then the
+ * score steps down to 40 for a win on the last paw; a loss keeps partial
+ * credit for the machines that run.
+ */
+export function scoreOf(status: Status, runs: number, paws: number, solved: number, machines: number): number {
   if (status === "won") {
-    if (filings <= 1) return 100;
-    return Math.round(100 - (60 * (filings - 1)) / Math.max(1, maxTries - 1));
+    if (runs <= machines) return 100;
+    return Math.round(100 - (60 * (runs - machines)) / Math.max(1, paws - machines));
   }
-  return Math.round((30 * best) / DRAWING_COUNT);
+  return Math.round((30 * solved) / machines);
 }
 
 export interface Result {
@@ -170,57 +266,64 @@ export interface Result {
   shareBody: string;
 }
 
-/**
- * Spoiler-free and emoji-only (the host only forwards known share formats):
- * one row per filing whose bar fills with the count, not with positions,
- * then the paws left over, or Mewtex's grin on a loss.
- */
+/** Emoji only (the host forwards only known share formats): one row per machine, a square per run. */
 export function shareBody(state: State, puzzle: Puzzle, maxTries: number): string {
-  const rows = countsOf(state, puzzle).map((c) => `📜${"🟪".repeat(c)}${"⬛".repeat(DRAWING_COUNT - c)}`);
-  const left = maxTries - state.filings.length;
+  const rows = puzzle.machines.map((m, i) => {
+    const runs = state.runs.filter((r) => r.machine === i);
+    return `⚙️${runs.map((r) => (works(m, r.links) ? "🟪" : "⬛")).join("") || "⬜"}`;
+  });
+  const left = pawsOf(puzzle, maxTries) - state.runs.length;
   const won = statusOf(state, puzzle, maxTries) === "won";
-  const tail = !won ? "😼" : left > 0 ? PAW.repeat(left) : "🙀";
-  return [...rows, tail].join("\n");
+  return [...rows, !won ? "😼" : left > 0 ? PAW.repeat(left) : "🙀"].join("\n");
 }
 
-/** The finished game's result, or null while still playing. */
 export function resultOf(state: State, puzzle: Puzzle, maxTries: number): Result | null {
   const status = statusOf(state, puzzle, maxTries);
   if (status === "playing") return null;
-  const tries = state.filings.length;
-  const best = Math.max(0, ...countsOf(state, puzzle));
+  const tries = state.runs.length;
+  const solved = solvedCount(state, puzzle);
+  const count = puzzle.machines.length;
+  const paws = pawsOf(puzzle, maxTries);
   const won = status === "won";
   return {
     outcome: status,
     tries,
-    score: scoreOf(status, tries, maxTries, best),
-    perfect: won && tries === 1,
+    score: scoreOf(status, tries, paws, solved, count),
+    perfect: won && tries === count,
     scoreLabel: won
-      ? `${tries}/${maxTries} filings · ${tries === 1 ? "Purrfect claim" : "Claim approved"}`
-      : `Claim rejected · best ${best}/${DRAWING_COUNT} matched`,
+      ? `${tries}/${paws} runs · ${tries === count ? "Purrfect patent" : "Patent granted"}`
+      : `Patent denied · ${solved}/${count} machines running`,
     shareBody: shareBody(state, puzzle, maxTries),
   };
 }
 
-function isValidDraft(draft: unknown, puzzle: Puzzle): draft is Draft {
-  if (!Array.isArray(draft) || draft.length !== DRAWING_COUNT) return false;
-  const cards = cardsOf(puzzle);
-  const picked = draft.filter((l) => l !== null);
-  return picked.every((l) => typeof l === "string" && cards.includes(l)) && new Set(picked).size === picked.length;
+function isValidDraft(draft: unknown, machine: Machine): draft is string[] {
+  const choices = choicesOf(machine);
+  return (
+    Array.isArray(draft) &&
+    draft.length <= machine.chain.length &&
+    draft.every((p) => typeof p === "string" && choices.includes(p)) &&
+    new Set(draft).size === draft.length
+  );
 }
 
 /** Sanitize state restored from the host (it round-trips through storage). */
 export function restoreState(saved: unknown, puzzle: Puzzle, maxTries: number): State {
-  const { filings, draft } = (typeof saved === "object" && saved !== null ? saved : {}) as Record<string, unknown>;
-  const state: State = { filings: [] };
-  if (Array.isArray(filings)) {
-    for (const f of filings as unknown[]) {
+  const { runs, drafts } = (typeof saved === "object" && saved !== null ? saved : {}) as Record<string, unknown>;
+  const state: State = { runs: [] };
+  if (Array.isArray(runs)) {
+    for (const r of runs as unknown[]) {
       if (statusOf(state, puzzle, maxTries) !== "playing") break;
-      if (isValidFiling(f, puzzle)) state.filings.push([...f]);
+      if (isValidRun(r, puzzle) && !isWasted(r, state, puzzle)) state.runs.push({ machine: r.machine, links: [...r.links] });
     }
   }
   if (statusOf(state, puzzle, maxTries) === "playing") {
-    state.draft = isValidDraft(draft, puzzle) ? [...draft] : startingDraft(state);
+    state.drafts = puzzle.machines.map((m, i) => {
+      const saved = Array.isArray(drafts) ? (drafts as unknown[])[i] : undefined;
+      const base = startingDraft(state, puzzle, i);
+      // A saved layout must keep every confirmed link in place.
+      return isValidDraft(saved, m) && base.every((p, j) => saved[j] === p) ? [...saved] : base;
+    });
   }
   return state;
 }
