@@ -1,0 +1,13 @@
+{
+  "game": "shelf-esteem",
+  "queued": "2026-12-16T11:53:39Z",
+  "puzzle": {
+    "seconds": 15,
+    "shelf": [
+      ["clock-tangerine", null, "teapot-lilac", "plant-pink"],
+      [null, "mug-purple", "book-tangerine", null],
+      ["yarn-pink", null, "lamp-lilac", "fish-purple"]
+    ],
+    "decoys": ["mug-pink", "bell-tangerine", "yarn-purple", "candle-lilac"]
+  }
+}

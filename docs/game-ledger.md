@@ -52,7 +52,8 @@ Mechanic families: `ordering` (sort or rank), `estimation` (guess a number or a
 place), `physics` (aim and shoot), `deduction` (logic from feedback), `word`
 (letters and words), `trivia` (knowledge recall), `connections` (find the hidden
 link), `matching` (pair items up), `reveal` (uncover clues, then name the
-answer) and `rhythm` (tap in time to a beat). Check the "By mechanic" table before adding another game to a crowded
+answer), `rhythm` (tap in time to a beat) and `memory` (study something once,
+then recall it). Check the "By mechanic" table before adding another game to a crowded
 family.
 
 ## Feedback loop
@@ -182,6 +183,7 @@ _None._
 | Ricochet | `ricochet` | physics | One launch: bank a ball off the walls through as many paw prints as possible. | Agent review (purrhaps-game-generation skill): one random shot wins about 30% of the time, which fails the depth bar. Not a user verdict. |
 | Rule Breaker | `rule-breaker` | deduction | Discover a secret rule by testing tiles you build, then sort six mystery tiles by it. |  |
 | Scratch Off (Blackout) | `scratch-off` | reveal | A real Wikipedia intro with its key words hidden under paw stickers; scratch off as few as you can (each costs a paw), then name the article. | Closest existing game: Redactle (whole article redacted, type words to reveal every occurrence, unlimited guesses). Ours: one short lead, tap a sticker and scratch it off for a paw (5 paws), title locked. Black bars read as Redactle, so on 2026-12-16 the user decided (relayed by the coordinator): restyle, then push. Hidden words are now tilted pink paw stickers that peel off, and the answer's stickers are purple with cat ears. The same decision required Naive at most 40% wins, so grammar-guessable stickers (the ▮ record) were added. Bot sim (600 runs, src/difficulty.test.ts): random 0%, naive 35% (median Knocked off), skipper 0%, strong 100% in 3/5 (Good), expert Purrfect. Text: Wikipedia 'Platypus' rev 1385840908, CC BY-SA 4.0. |
+| Shelf Esteem | `shelf-esteem` | memory | One 15-second look at a shelf; the cat knocks it all off and drags in decoys. Drag the right things back into the right cubbies within four checks. | Built with the purrhaps-game-generation skill for the brief 'a game where the user has to do some memorization'. Closest existing games: Kim's Game (public-domain parlour game) and Lumosity's Memory Matrix (tiles flash on a grid); shares only 'a grid'. Marks: right cubby (locks), right shelf, or wrong (another shelf or never there, deliberately ambiguous); colour-twin decoys also differ in finish (spots, stripes). Bot simulation (60 shelves x 5 memories): random 0%, naive glance 21%, never looks but plays the marks perfectly 0.3%, typical 83%, strong memory 99.7% (median 2 of 4 checks, 27% Purrfect), perfect memory always Purrfect. A '6 of 8 back' pass bar let random play win 10% and the naive glance 80%, so the win is the whole shelf. |
 | Six Degrees | `six-degrees` | connections | Link two movies through shared cast members in six links or fewer. |  |
 | Tabby of Contents (Contents) | `tabby-of-contents` | matching | Drag six article titles onto six real Wikipedia tables of contents; each pounce only says how many cards are right. |  |
 | Time Warp | `time-warp` | ordering | Put eight pop culture milestones in chronological order; one point per correctly ordered pair. |  |
@@ -208,5 +210,6 @@ _None._
 | matching | Purrtent Pending (testing), Tabby of Contents (testing), Wiki Pulse (testing) |
 | reveal | Cold Open (rejected), Curiosity (testing), Scratch Off (testing) |
 | rhythm | Biscuit Beat (testing) |
+| memory | Shelf Esteem (testing) |
 
 <!-- ledger:end -->

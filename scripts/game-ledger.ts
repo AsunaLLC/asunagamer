@@ -35,6 +35,7 @@ const MECHANICS = [
   "matching",
   "reveal",
   "rhythm",
+  "memory",
 ] as const;
 type Mechanic = (typeof MECHANICS)[number];
 
