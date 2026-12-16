@@ -3,6 +3,7 @@ import { boardOf, type Puzzle } from "../../../games/catwalk/src/logic";
 import { routesMatching } from "../../../games/catwalk/src/solver";
 import { sharedBody } from "./share";
 import { findGame, FROZEN_NOW, manifest, reloadAfterSave as reloadPuzzle, serveAsToday, TODAY } from "./queue";
+import { collapseResults, results } from "./results";
 
 test.use({ viewport: { width: 390, height: 830 }, hasTouch: true, isMobile: true });
 
@@ -34,15 +35,15 @@ async function finger(page: Page) {
 }
 
 async function verifyResult(page: Page, score: string) {
-  const dialog = page.getByRole("dialog");
-  await expect(dialog).toContainText(score);
-  await expect(dialog).not.toContainText(/\p{Extended_Pictographic}/u);
+  const sheet = results(page);
+  await expect(sheet).toContainText(score);
+  await expect(sheet).not.toContainText(/\p{Extended_Pictographic}/u);
   await page.reload();
-  await expect(dialog).toContainText(score);
-  await expect(dialog.getByTestId("stat-played")).toHaveText("1");
+  await expect(sheet).toContainText(score);
+  await expect(sheet.getByTestId("stat-played")).toHaveText("1");
   // Puzzle 2 is up next.
-  await expect(dialog.getByRole("link", { name: /^Next: / })).toBeVisible();
-  await dialog.getByLabel("Close").tap();
+  await expect(sheet.getByRole("link", { name: /^Next: / })).toBeVisible();
+  await collapseResults(page);
   await page.getByRole("link", { name: "Purrhaps" }).tap();
   const first = page.locator("section.today .day-list li").first();
   await expect(first).toContainText(score);
@@ -78,15 +79,15 @@ test("Time Warp opens on its intro, reorders via drag and reviews both orders", 
   await expect(frame.getByRole("dialog")).toHaveCount(0);
   await frame.getByText("Lock in order").tap();
   // The starting shuffle comes from the puzzle's content, so read the score back.
-  await expect(page.getByRole("dialog")).toContainText(/\d+\/28 pairs in purrfect order/);
-  const label = (await page.getByRole("dialog").textContent())!.match(/\d+\/28 pairs in purrfect order/)![0];
+  await expect(results(page)).toContainText(/\d+\/28 pairs in purrfect order/);
+  const label = (await results(page).textContent())!.match(/\d+\/28 pairs in purrfect order/)![0];
 
   // Reopening the finished puzzle restores the review: real timeline with dates, then the player's order.
   await page.reload();
   const review = frame.getByRole("region", { name: "Your result" });
-  // The restored game re-sends its result (reopening the dialog) as the review renders.
+  // The restored game re-sends its result (reopening the sheet) as the review renders.
   await expect(review).toContainText(label);
-  await page.getByRole("dialog").getByLabel("Close").tap();
+  await collapseResults(page);
   const rows = review.locator(".tw-row");
   await expect(rows).toHaveCount(8);
   await expect(rows.first()).toContainText("Nov 22, 1995");
@@ -133,7 +134,7 @@ test("One Under banks around the bumpers, saves a hole in one and keeps its scor
   await game.getByRole("button", { name: "Putt" }).tap();
   const card = game.getByRole("region", { name: "Scorecard: 1 stroke · hole in one" });
   await expect(card).toContainText("Par 3");
-  await expect(page.getByRole("dialog")).toContainText("1 stroke · hole in one");
+  await expect(results(page)).toContainText("1 stroke · hole in one");
   await page.reload();
   await expect(card).toBeVisible();
   await expect(game.getByRole("dialog", { name: "How to play One Under" })).toHaveCount(0);
@@ -158,7 +159,7 @@ test("Odd One Out locks in one pounce per round across reloads and reviews every
   await viewBoard(page);
   // Spoiler-free share card: one mark per round.
   expect(await savedShareBody(page)).toBe("🐾⬛🐾🐾🐾🐾");
-  await page.getByRole("dialog").getByLabel("Close").tap();
+  await collapseResults(page);
   const rounds = game.getByRole("list", { name: "Every round" }).locator(".review-round");
   await expect(rounds).toHaveCount(6);
   await expect(rounds.nth(1)).toContainText("You pounced on June. The misfit was August.");
@@ -170,7 +171,7 @@ test("Ricochet gives one launch, counts unique paw prints and reviews the board"
   await game.getByRole("button", { name: "Start" }).tap();
   await game.getByRole("slider").fill("100");
   await game.getByRole("button", { name: "Launch" }).tap();
-  await expect(page.getByRole("dialog")).toBeVisible({ timeout: 9000 });
+  await expect(results(page)).toBeVisible({ timeout: 9000 });
   const review = game.getByRole("region", { name: "Results review" });
   await expect(review).toContainText("2 lit");
   await expect(review).toContainText("10 missed");
@@ -211,7 +212,7 @@ test("Ranked scores the eight planets by equatorial diameter", async ({ page }) 
   await expect(review.locator(".review-pick.hit")).toHaveCount(8);
   await expect(review.locator(".review-truth").first()).toContainText("Jupiter");
   await expect(review.locator(".review-truth").first()).toContainText("142,984 km");
-  await expect(page.getByRole("dialog")).toContainText("28/28 pairs in order");
+  await expect(results(page)).toContainText("28/28 pairs in order");
   // Reopening a finished puzzle skips the intro and keeps the review.
   await page.reload();
   await expect(review.locator(".review-pick.hit")).toHaveCount(8);
@@ -254,12 +255,12 @@ test("Purrecedence drags to reorder, falls back to keys and arrows, and reviews 
   await expect(labels).toHaveText(["Brooklyn Bridge", "Statue of Liberty", "Eiffel Tower", "Empire State Building", "Golden Gate Bridge", "Sydney Opera House"]);
   await frame.getByRole("button", { name: "Submit order" }).tap();
   const label = "Sorted in 2/5";
-  await expect(page.getByRole("dialog")).toContainText(label);
+  await expect(results(page)).toContainText(label);
 
   // Reopening the finished puzzle keeps the review: the real order, every year, and where you had each.
   await page.reload();
-  await expect(page.getByRole("dialog")).toContainText(label);
-  await page.getByRole("dialog").getByLabel("Close").tap();
+  await expect(results(page)).toContainText(label);
+  await collapseResults(page);
   await expect(frame.getByRole("list", { name: "The real order" })).toBeVisible();
   await expect(slots.first()).toContainText("Brooklyn Bridge");
   await expect(slots.first()).toContainText("1883");
@@ -314,14 +315,14 @@ test("Deep Scratch matches typed names, charges only for real answers, resumes a
   await game.getByRole("button", { name: "Pounce" }).tap();
 
   const label = "82/100 deep";
-  await expect(page.getByRole("dialog")).toContainText(label);
-  await expect(page.getByRole("dialog")).not.toContainText(/\p{Extended_Pictographic}/u);
+  await expect(results(page)).toContainText(label);
+  await expect(results(page)).not.toContainText(/\p{Extended_Pictographic}/u);
   expect(await savedShareBody(page)).toContain("4 deep cuts, 1 paw wasted");
 
   // Reopening the finished puzzle keeps the review: score, answers with reads, missed deep cuts.
   await page.reload();
-  await expect(page.getByRole("dialog")).toContainText(label);
-  await page.getByRole("dialog").getByLabel("Close").tap();
+  await expect(results(page)).toContainText(label);
+  await collapseResults(page);
   await expect(game.locator(".review-score")).toContainText("5 of 5 found · 4 deep cuts · 6 paws spent");
   await expect(game.getByRole("list", { name: "Your answers" })).toContainText("736K reads");
   const missed = game.getByRole("region", { name: "Deep cuts you missed" });
@@ -339,10 +340,10 @@ test("Deep Scratch knocks you off after eight wrong answers and still shows the 
     await input.fill(country);
     await input.press("Enter");
   }
-  const dialog = page.getByRole("dialog");
-  await expect(dialog).toContainText("0/5 found · 0/100 deep");
-  await expect(dialog).toContainText("Knocked off");
-  await dialog.getByLabel("Close").tap();
+  const sheet = results(page);
+  await expect(sheet).toContainText("0/5 found · 0/100 deep");
+  await expect(sheet).toContainText("Knocked off");
+  await collapseResults(page);
   await expect(game.getByRole("region", { name: "Deep cuts you missed" }).locator(".answer-line").first()).toContainText(
     "Saint Vincent and the Grenadines",
   );
@@ -449,12 +450,12 @@ test("Catwalk draws by drag and by tap, keeps its clues across reloads and revie
   await tapWalk(frame, board.route);
   await frame.getByRole("button", { name: "Send the cat" }).tap();
   const label = "2/5 tries · Purrfect!";
-  await expect(page.getByRole("dialog")).toContainText(label);
+  await expect(results(page)).toContainText(label);
   expect(await savedShareBody(page)).toContain(`${board.length}/${board.length}`);
 
   // The finished puzzle reviews the real walk.
   await page.reload();
-  await page.getByRole("dialog").getByLabel("Close").tap();
+  await collapseResults(page);
   await expect(frame.locator(".meter")).toContainText("The cat's real walk");
   await expect(frame.locator(".tile.truth")).toHaveCount(board.length);
   await expect(frame.getByRole("button", { name: "Send the cat" })).toBeHidden();
@@ -475,10 +476,10 @@ test("Catwalk is lost after five wrong walks and shows the real one", async ({ p
     await tapWalk(frame, walk);
     await frame.getByRole("button", { name: "Send the cat" }).tap();
   }
-  const dialog = page.getByRole("dialog");
-  await expect(dialog).toContainText("Knocked off");
-  await expect(dialog).toContainText("X/5 · best");
-  await dialog.getByLabel("Close").tap();
+  const sheet = results(page);
+  await expect(sheet).toContainText("Knocked off");
+  await expect(sheet).toContainText("X/5 · best");
+  await collapseResults(page);
   await expect(frame.locator(".tile.truth")).toHaveCount(board.length);
   await expect(frame.locator(".try")).toHaveCount(5);
 });
@@ -541,7 +542,7 @@ test.describe("Littermates", () => {
     expect(share).toBe("⬛🟪\n🟪\n🟪\n🟪\n🟪\n🟪\n😺 🐾🐾🐾🐾🐾🐾");
     expect(share).not.toContain("Chimpanzee");
     await viewBoard(page);
-    await page.getByRole("dialog").getByLabel("Close").tap();
+    await collapseResults(page);
     const rounds = game.getByRole("region", { name: "Your result" }).locator(".review-item");
     await expect(rounds).toHaveCount(6);
     await expect(rounds.first()).toContainText("Littermates: Human + Chimpanzee");
@@ -573,9 +574,9 @@ test.describe("Littermates", () => {
     await pounce(game, "Pig", "White rhinoceros");
     await pounce(game, "Hippopotamus", "White rhinoceros");
     await expect(game.getByText("Out of paws. It was Hippopotamus + Humpback whale.")).toBeVisible();
-    await expect(page.getByRole("dialog")).toContainText("2/6 pairs · out of paws", { timeout: 5000 });
-    await expect(page.getByRole("dialog")).toContainText("Knocked off");
-    await page.getByRole("dialog").getByLabel("Close").tap();
+    await expect(results(page)).toContainText("2/6 pairs · out of paws", { timeout: 5000 });
+    await expect(results(page)).toContainText("Knocked off");
+    await collapseResults(page);
     await game.getByRole("button", { name: "See results" }).tap();
     const rounds = game.getByRole("region", { name: "Your result" }).locator(".review-item");
     await expect(rounds.nth(5)).toContainText("Not reached");

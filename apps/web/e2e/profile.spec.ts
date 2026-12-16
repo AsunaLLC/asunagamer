@@ -1,5 +1,6 @@
 import { expect, test } from "@playwright/test";
 import { serveAsToday } from "./queue";
+import { results } from "./results";
 
 test.use({ viewport: { width: 360, height: 740 }, isMobile: true, hasTouch: true, timezoneId: "Asia/Tokyo" });
 
@@ -84,7 +85,7 @@ test("a backup needs confirmation and cannot reopen a completed game", async ({ 
   expect(await other.evaluate(() => localStorage.getItem("dg:v2:profile"))).toBe(original);
   await other.getByRole("button", { name: "Close", exact: true }).click();
   await other.locator("section.today").getByRole("link", { name: /^Puzzle 1: Common Thread/ }).click();
-  await expect(other.getByRole("dialog")).toContainText("#1 · Common Thread · 3/5");
+  await expect(results(other)).toContainText("#1 · Common Thread · 3/5");
   await expect(other.getByText(/restored without a board/)).toBeVisible();
   await expect(other.locator("iframe")).toHaveCount(0);
   await other.close();

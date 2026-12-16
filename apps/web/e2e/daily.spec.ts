@@ -1,5 +1,6 @@
 import { expect, type FrameLocator, test } from "@playwright/test";
 import { catalog, findGame, finished, FROZEN_NOW, queuedDayFiles, seedResults, serveAsToday, TODAY } from "./queue";
+import { results } from "./results";
 
 test.beforeEach(async ({ page }) => {
   await page.clock.setFixedTime(FROZEN_NOW);
@@ -64,14 +65,14 @@ test("landing → play → solve → the next puzzle unlocks", async ({ page, re
   await expect(resumed.getByRole("dialog")).toHaveCount(0);
 
   await guess(resumed, answer.toLowerCase());
-  const results = page.getByRole("dialog").filter({ hasText: `#${TODAY} · Common Thread · Pounced in 2/${max}` });
-  await expect(results).toBeVisible();
-  await expect(results.getByRole("heading", { name: "You landed it!" })).toBeVisible();
-  await expect(results.getByTestId("stat-played")).toHaveText("1");
-  await expect(results.getByTestId("tier-great")).toHaveClass(/\bcurrent\b/);
+  const sheet = results(page).filter({ hasText: `#${TODAY} · Common Thread · Pounced in 2/${max}` });
+  await expect(sheet).toBeVisible();
+  await expect(sheet.getByRole("heading", { name: "You landed it!" })).toBeVisible();
+  await expect(sheet.getByTestId("stat-played")).toHaveText("1");
+  await expect(sheet.getByTestId("tier-great")).toHaveClass(/\bcurrent\b/);
   // No share until all three are done: the next puzzle is offered instead.
-  await expect(results.getByRole("button", { name: /Share/ })).toHaveCount(0);
-  const next = results.getByRole("link", { name: /^Next: / });
+  await expect(sheet.getByRole("button", { name: /Share/ })).toHaveCount(0);
+  const next = sheet.getByRole("link", { name: /^Next: / });
   await expect(next).toBeVisible();
 
   await page.goto("/");
@@ -82,13 +83,13 @@ test("landing → play → solve → the next puzzle unlocks", async ({ page, re
   // The result survives a reload, and the list reopens the finished board.
   await page.reload();
   await today.getByRole("link", { name: /^Puzzle 1: Common Thread/ }).click();
-  await expect(page.getByRole("dialog").filter({ hasText: `2/${max}` })).toBeVisible();
+  await expect(results(page).filter({ hasText: `2/${max}` })).toBeVisible();
   const board = page.frameLocator('iframe[title="Daily puzzle"]').locator("body");
   await expect(board).toContainText("WHISKERS");
   await expect(board).toContainText(answer.toUpperCase());
 
   // And Next opens puzzle 2.
-  await page.getByRole("dialog").getByRole("link", { name: /^Next: / }).click();
+  await results(page).getByRole("link", { name: /^Next: / }).click();
   await expect(page).toHaveURL(/\/play\/\?p=2$/);
   await expect(page.locator(".puzzle-meta")).toContainText(`#${TODAY} · 2/3`);
 });
@@ -151,16 +152,16 @@ test("finishing all three keeps the streak and shares one card for the day", asy
   // Today's card carries a challenge link with all three scores.
   expect(text.split("\n").at(-1)).toMatch(/^http:\/\/localhost:\d+\/#challenge=[A-Za-z0-9_-]+$/);
 
-  // The results dialog of the last puzzle offers the same combined share, and the streak counts the day.
+  // The results sheet of the last puzzle offers the same combined share, and the streak counts the day.
   await page.goto("/play/?p=3");
-  const dialog = page.getByRole("dialog");
-  await expect(dialog.getByRole("heading", { name: "All three done!" })).toBeVisible();
-  await expect(dialog.getByRole("button", { name: "Share all 3" })).toBeVisible();
-  await expect(dialog.getByTestId("stat-streak")).toHaveText("1");
-  await expect(dialog.getByTestId("stat-played")).toHaveText("3");
+  const sheet = results(page);
+  await expect(sheet.getByRole("heading", { name: "All three done!" })).toBeVisible();
+  await expect(sheet.getByRole("button", { name: "Share all 3" })).toBeVisible();
+  await expect(sheet.getByTestId("stat-streak")).toHaveText("1");
+  await expect(sheet.getByTestId("stat-played")).toHaveText("3");
 });
 
-test("Score tiers and custom scoreLabel render across dialog, landing, and browser on 320px mobile", async ({ page, request }) => {
+test("Score tiers and custom scoreLabel render across the results sheet, landing, and browser on 320px mobile", async ({ page, request }) => {
   await page.setViewportSize({ width: 320, height: 640 });
   await page.goto("/");
   const days = (await catalog(request)).days;
@@ -184,23 +185,23 @@ test("Score tiers and custom scoreLabel render across dialog, landing, and brows
   await expect(page.locator("section.today .day-list li").first()).toContainText(`Won · ${longLabel}`);
 
   await page.goto(`/play/?n=${TODAY}&p=1`);
-  const purrfectDialog = page.getByRole("dialog");
-  await expect(purrfectDialog.getByRole("heading", { name: "Purrfect!" })).toBeVisible();
-  await expect(purrfectDialog).toContainText(longLabel);
-  await expect(purrfectDialog.getByTestId("stat-played")).toHaveText("2");
-  await expect(purrfectDialog.getByTestId("stat-purrfects")).toHaveText("1");
-  await expect(purrfectDialog.getByTestId("tier-purrfect")).toHaveText("1");
-  await expect(purrfectDialog.getByTestId("tier-purrfect")).toHaveClass(/\bcurrent\b/);
-  await expect(purrfectDialog.getByTestId("tier-missed")).toHaveText("1");
-  const dialogOverflow = await purrfectDialog.evaluate((el) => el.scrollWidth > el.clientWidth);
-  expect(dialogOverflow).toBe(false);
+  const purrfect = results(page);
+  await expect(purrfect.getByRole("heading", { name: "Purrfect!" })).toBeVisible();
+  await expect(purrfect).toContainText(longLabel);
+  await expect(purrfect.getByTestId("stat-played")).toHaveText("2");
+  await expect(purrfect.getByTestId("stat-purrfects")).toHaveText("1");
+  await expect(purrfect.getByTestId("tier-purrfect")).toHaveText("1");
+  await expect(purrfect.getByTestId("tier-purrfect")).toHaveClass(/\bcurrent\b/);
+  await expect(purrfect.getByTestId("tier-missed")).toHaveText("1");
+  const sheetOverflow = await purrfect.evaluate((el) => el.scrollWidth > el.clientWidth);
+  expect(sheetOverflow).toBe(false);
 
   await page.goto(`/play/?n=${otherN}&p=1`);
-  const missedDialog = page.getByRole("dialog");
-  await expect(missedDialog.getByRole("heading", { name: "Knocked off the table" })).toBeVisible();
-  await expect(missedDialog).toContainText(`#${otherN} · `);
-  await expect(missedDialog).toContainText("11/28 pairs");
-  await expect(missedDialog.getByTestId("tier-missed")).toHaveClass(/\bcurrent\b/);
+  const missed = results(page);
+  await expect(missed.getByRole("heading", { name: "Knocked off the table" })).toBeVisible();
+  await expect(missed).toContainText(`#${otherN} · `);
+  await expect(missed).toContainText("11/28 pairs");
+  await expect(missed.getByTestId("tier-missed")).toHaveClass(/\bcurrent\b/);
 
   await page.goto("/games/");
   await expect(page.locator(`.game-row[data-puzzle-number="${TODAY}"]`)).toContainText("1/3 done");
@@ -228,7 +229,7 @@ test("stale results from a game that used to sit in a slot are ignored", async (
   await expect(page.getByTestId("stat-streak")).toHaveText("0");
   await page.goto("/play/");
   await expect(page.locator('iframe[title="Daily puzzle"]')).toBeVisible();
-  await expect(page.getByRole("dialog")).toHaveCount(0);
+  await expect(results(page)).toHaveCount(0);
 });
 
 test("/play/?n= loads a published day and falls back to today for invalid params", async ({ page, request }) => {

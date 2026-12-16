@@ -1,0 +1,122 @@
+import { expect, type Locator, type Page, test } from "@playwright/test";
+import { FROZEN_NOW, finished, manifest, serveAsToday, TODAY } from "./queue";
+import { collapseResults, expandResults, results } from "./results";
+import { sharedText } from "./share";
+
+test.use({ viewport: { width: 320, height: 560 }, hasTouch: true, isMobile: true });
+
+const LABEL = /\d+\/28 pairs in purrfect order/;
+
+async function box(locator: Locator) {
+  const b = await locator.boundingBox();
+  if (!b) throw new Error("not laid out");
+  return b;
+}
+
+/** The game frame ends where the results bar begins: the bar never sits on the game. */
+async function expectFrameAboveBar(page: Page) {
+  const frame = await box(page.locator('iframe[title="Daily puzzle"]'));
+  const sheet = await box(results(page));
+  expect(frame.y + frame.height).toBeLessThanOrEqual(sheet.y + 1);
+}
+
+test("results dock under the game: collapse to see the review beside the score bar, re-expand and share", async ({ page, request }) => {
+  await page.clock.setFixedTime(FROZEN_NOW);
+  const first = await serveAsToday(page, request, "time-warp");
+  await page.goto("/play/?p=1");
+  const game = page.frameLocator('iframe[title="Daily puzzle"]');
+  await game.getByRole("button", { name: "Start" }).tap();
+  await game.getByText("Lock in order").tap();
+
+  // Finishing opens the sheet expanded, with focus in it, over the game.
+  const sheet = results(page);
+  await expect(sheet.getByRole("heading", { name: "Knocked off the table" })).toBeVisible();
+  await expect(sheet).toBeFocused();
+  await expect(sheet.getByRole("region", { name: "Statistics" })).toBeVisible();
+  await expect(sheet).not.toContainText(/\p{Extended_Pictographic}/u);
+  await expect(sheet.getByRole("button", { name: /^Hide results/ })).toHaveAttribute("aria-expanded", "true");
+
+  // Escape collapses it to the bar and leaves focus on the toggle.
+  await page.keyboard.press("Escape");
+  const show = sheet.getByRole("button", { name: /^Show results/ });
+  await expect(show).toBeFocused();
+  await expect(show).toHaveAttribute("aria-expanded", "false");
+  await expect(sheet.getByRole("region", { name: "Statistics" })).toBeHidden();
+
+  // The bar keeps the tier, score and the day's next step in view, with 44px targets.
+  await expect(show).toContainText("Knocked off");
+  await expect(show).toContainText(LABEL);
+  const next = sheet.getByRole("link", { name: /^Next: / });
+  await expect(next).toBeVisible();
+  for (const target of [show, next]) expect((await box(target)).height).toBeGreaterThanOrEqual(44);
+  expect((await box(next)).x + (await box(next)).width).toBeLessThanOrEqual(320);
+
+  // The game's review sits above the bar, all the way to its last row, and its controls work.
+  await expectFrameAboveBar(page);
+  const review = game.getByRole("region", { name: "Your result" });
+  await expect(review).toContainText(LABEL);
+  const last = review.locator(".tw-row").last();
+  await last.scrollIntoViewIfNeeded();
+  const lastRow = await box(last);
+  expect(lastRow.y + lastRow.height).toBeLessThanOrEqual((await box(sheet)).y + 1);
+  await review.getByRole("tab", { name: "Your order" }).tap();
+  await expect(review.getByRole("tab", { name: "Your order" })).toHaveAttribute("aria-selected", "true");
+  expect(await page.evaluate(() => document.documentElement.scrollWidth > document.documentElement.clientWidth)).toBe(false);
+
+  // One tap brings everything back.
+  await expandResults(page);
+  await expect(sheet.getByTestId("stat-played")).toHaveText("1");
+  await expect(sheet.getByRole("button", { name: "Something off? Tell us" })).toBeVisible();
+  await expect(sheet).toContainText("Next pounce in");
+
+  // The Statistics button reopens a collapsed sheet too.
+  await collapseResults(page);
+  await page.getByRole("button", { name: "Statistics" }).tap();
+  await expect(sheet).toBeFocused();
+  await expect(sheet.getByRole("button", { name: /^Hide results/ })).toBeVisible();
+
+  // Closing the rules on a finished puzzle never sends focus into the game hidden under the sheet.
+  await page.getByRole("button", { name: "How to play" }).tap();
+  await expect(page.getByRole("dialog", { name: "How to play Time Warp" })).toBeVisible();
+  await page.keyboard.press("Escape");
+  await expect(page.getByRole("dialog")).toHaveCount(0);
+  await expect(page.locator('iframe[title="Daily puzzle"]')).not.toBeFocused();
+
+  // Finish the rest of the day, then reopen this puzzle from /games/: it opens the same way, now with Share.
+  const others = (await manifest(request, TODAY)).puzzles.filter((p) => p.game.id !== first.game.id).slice(0, 2);
+  const seeded = others.map((p, i) =>
+    finished(TODAY, i + 2, p.game.id, { shareBody: "🐾", ...(p.puzzleId !== p.game.id ? { puzzleId: p.puzzleId } : {}) }),
+  );
+  await page.evaluate((extra) => {
+    const map = JSON.parse(localStorage.getItem("dg:v3:results") ?? "{}") as Record<string, unknown>;
+    for (const r of extra) map[r.puzzleId ?? r.gameId] = r;
+    localStorage.setItem("dg:v3:results", JSON.stringify(map));
+  }, seeded);
+  await page.goto("/games/");
+  await page.locator(`.game-row[data-puzzle-number="${TODAY}"]`).tap();
+  await expect(page).toHaveURL(new RegExp(`/play/\\?n=${TODAY}&p=1$`));
+  await expect(sheet.getByRole("heading", { name: "All three done!" })).toBeVisible();
+  await expect(sheet).toBeFocused();
+  await expect(review).toContainText(LABEL);
+  await collapseResults(page);
+  await expectFrameAboveBar(page);
+  await review.getByRole("tab", { name: "Real timeline" }).tap();
+  await expect(review.locator(".tw-row").first()).toContainText("Toy Story");
+  const text = await sharedText(page);
+  expect(text).toMatch(new RegExp(`^Purrhaps #${TODAY} · `));
+  expect(text).toContain("Time Warp");
+
+  // Reloading the finished puzzle reopens the sheet expanded.
+  await page.reload();
+  await expect(sheet.getByRole("button", { name: /^Hide results/ })).toBeVisible();
+  await expect(sheet).toBeFocused();
+
+  // Wide screens put the expanded sheet beside the game instead of over it.
+  await page.setViewportSize({ width: 1280, height: 800 });
+  const frame = await box(page.locator('iframe[title="Daily puzzle"]'));
+  const side = await box(sheet);
+  expect(side.x).toBeGreaterThanOrEqual(frame.x + frame.width);
+  await expect(sheet.getByTestId("stat-played")).toBeVisible();
+  await review.getByRole("tab", { name: "Your order" }).click();
+  await expect(review.getByRole("tab", { name: "Your order" })).toHaveAttribute("aria-selected", "true");
+});

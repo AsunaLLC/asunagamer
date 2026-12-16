@@ -55,7 +55,7 @@ win. Its face is a screen; moods are `smug`, `won` (grumpy), `lost`
 | --- | --- | --- |
 | Landing page | host | Dare / resume / reaction bubble |
 | Game page top bar | host (`Watcher`) | Reacts after every `client.reportGuess()` using `watchReaction()`: watch → lowLives → lastLife |
-| Results dialog | host | Won/lost line and mood |
+| Results sheet | host | Won/lost line and mood |
 | How-to-play intro | game-kit (`showIntro`) | Mewtex's head and the day's `dare` line (pass `puzzleNumber`) |
 
 So inside the game:

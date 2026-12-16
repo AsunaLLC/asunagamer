@@ -1,5 +1,6 @@
 import { expect, type Page, test } from "@playwright/test";
 import { FROZEN_NOW, serveAsToday } from "./queue";
+import { collapseResults, results } from "./results";
 import { sharedBody } from "./share";
 
 test.use({ viewport: { width: 390, height: 830 }, hasTouch: true, isMobile: true });
@@ -76,16 +77,16 @@ test("Purrsona peeks rows, resumes, forgives names, refuses free guesses and rev
   await pounce.tap();
 
   const label = "Pounced after 1 peek, 1 miss";
-  const dialog = page.getByRole("dialog");
-  await expect(dialog).toContainText(label);
-  await expect(dialog).not.toContainText(/\p{Extended_Pictographic}/u);
+  const sheet = results(page);
+  await expect(sheet).toContainText(label);
+  await expect(sheet).not.toContainText(/\p{Extended_Pictographic}/u);
   expect(await sharedBody(page)).toBe("👀⬛🟪\n😼🐾🐾🐾🐾");
 
   // Finished reload: the review shows the whole file and the result isn't recorded twice.
   await page.reload();
-  await expect(dialog).toContainText(label);
-  await expect(dialog.getByTestId("stat-played")).toHaveText("1");
-  await dialog.getByLabel("Close").tap();
+  await expect(sheet).toContainText(label);
+  await expect(sheet.getByTestId("stat-played")).toHaveText("1");
+  await collapseResults(page);
   await expect(frame.locator(".file-name")).toHaveText(puzzle.answer);
   await expect(frame.locator(".file-row.unseen")).toHaveCount(puzzle.fields.length - 1);
   for (const f of puzzle.fields) await expect(frame.locator(".file")).toContainText(f.value);
@@ -107,10 +108,10 @@ test("Purrsona saves the last life for a pounce and knocks you off on a miss", a
 
   await frame.getByRole("combobox", { name: "Who is in the file?" }).fill("Elvis Presley");
   await frame.getByRole("button", { name: "Pounce", exact: true }).tap();
-  const dialog = page.getByRole("dialog");
-  await expect(dialog).toContainText("Knocked off");
-  await expect(dialog).toContainText("Curiosity killed the cat");
-  await dialog.getByLabel("Close").tap();
+  const sheet = results(page);
+  await expect(sheet).toContainText("Knocked off");
+  await expect(sheet).toContainText("Curiosity killed the cat");
+  await collapseResults(page);
   await expect(frame.locator(".kit-message")).toContainText(`It was ${puzzle.answer}.`);
   await expect(frame.locator(".file-name")).toHaveText(puzzle.answer);
   await expect(frame.locator(".file-row.unseen")).toHaveCount(puzzle.fields.length - 5);

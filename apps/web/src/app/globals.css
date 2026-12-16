@@ -862,7 +862,7 @@ button:disabled {
   border-style: dashed;
 }
 
-/* The day's puzzles, in play order (landing card, results dialog, locked notice). */
+/* The day's puzzles, in play order (landing card, results sheet, Statistics, locked notice). */
 .day-list {
   list-style: none;
   margin: 14px 0 4px;
@@ -952,7 +952,8 @@ a.day-row:focus-visible {
   line-height: 1.35;
 }
 
-.dialog .day-list {
+.dialog .day-list,
+.results-body .day-list {
   margin: 4px 0 16px;
 }
 
@@ -1184,6 +1185,313 @@ a.day-row:focus-visible {
 
 .notice.error {
   color: var(--danger);
+}
+
+.visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  padding: 0;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+  border: 0;
+}
+
+/* ---------- Results sheet (finished puzzles) ---------- */
+
+/*
+ * Phones: the stage and a bar-high dock stack in the play area, so the
+ * collapsed bar has its own row and never covers the game's review. The
+ * expanded sheet rises over the game from the dock, leaving its top in view.
+ * Wide screens: the sheet is a column beside the game (see the media query).
+ */
+.play-area {
+  --sheet-bar: 68px;
+  position: relative;
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+}
+
+.results-dock {
+  flex: none;
+  height: calc(var(--sheet-bar) + env(safe-area-inset-bottom));
+}
+
+.results-sheet {
+  position: absolute;
+  z-index: 5;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  width: min(100%, 600px);
+  max-height: calc(100% - 56px);
+  margin-inline: auto;
+  display: flex;
+  flex-direction: column;
+  padding-bottom: env(safe-area-inset-bottom);
+  border: var(--pp-outline);
+  border-bottom: 0;
+  border-radius: 20px 20px 0 0;
+  background: var(--surface);
+  color: var(--text);
+  box-shadow: 0 -4px 0 rgb(42 27 61 / 0.12);
+}
+
+.results-sheet:focus {
+  outline: none;
+}
+
+.results-bar {
+  flex: none;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  height: calc(var(--sheet-bar) - 3px);
+  padding: 0 10px 0 8px;
+}
+
+.results-sheet[data-expanded="true"] .results-bar {
+  border-bottom: 2px solid var(--pp-faint);
+}
+
+/* The whole tier-and-score block is the toggle: one big target. */
+.results-toggle {
+  flex: 1;
+  min-width: 0;
+  min-height: 48px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 4px 8px;
+  border: 0;
+  border-radius: var(--pp-radius-sm);
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.results-toggle:hover {
+  background: var(--pp-cream);
+}
+
+.results-toggle:focus-visible {
+  outline: 3px solid var(--pp-pink);
+  outline-offset: 0;
+}
+
+.results-bar-text {
+  flex: 1;
+  min-width: 0;
+  display: grid;
+  justify-items: start;
+  gap: 3px;
+}
+
+.results-tier {
+  padding: 1px 8px;
+  border: 2px solid var(--pp-ink);
+  border-radius: 999px;
+  background: var(--pp-lilac);
+  color: var(--pp-ink);
+  font-size: 11px;
+  font-weight: 900;
+  line-height: 1.3;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  white-space: nowrap;
+}
+
+.results-tier[data-tier="purrfect"] {
+  background: var(--pp-purple);
+  color: #fff;
+}
+
+.results-tier[data-tier="great"] {
+  background: var(--pp-tangerine);
+}
+
+.results-tier[data-tier="missed"] {
+  background: var(--pp-pink);
+}
+
+.results-bar-score {
+  max-width: 100%;
+  font-size: 15px;
+  font-weight: 800;
+  line-height: 1.25;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.results-chevron {
+  flex: none;
+  width: 30px;
+  height: 30px;
+  display: grid;
+  place-items: center;
+  border: 2px solid var(--pp-ink);
+  border-radius: 999px;
+  background: var(--surface);
+}
+
+/* Points the way the sheet will move: up to open, down to close. */
+.results-chevron svg {
+  transform: rotate(180deg);
+  transition: transform 0.15s;
+}
+
+.results-sheet[data-expanded="true"] .results-chevron svg {
+  transform: none;
+}
+
+/* The day's next step: "Next" (title shrinks to fit) or "Share all 3". */
+.results-action {
+  flex: 0 1 auto;
+  min-width: 0;
+  max-width: 200px;
+  height: 48px;
+  gap: 8px;
+  padding: 0 14px;
+  font-size: 15px;
+}
+
+.results-action svg {
+  flex: none;
+}
+
+.results-action-text {
+  display: grid;
+  min-width: 0;
+  text-align: left;
+  line-height: 1.15;
+}
+
+.results-action-kicker {
+  font-size: 11px;
+  font-weight: 900;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.results-action-label {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.results-body {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  padding: 4px 20px 20px;
+}
+
+.results-sheet[data-expanded="true"] .results-body {
+  animation: results-in 0.2s ease-out;
+}
+
+/* A fade only: a transform here would leave the body's controls mid-move when it opens. */
+@keyframes results-in {
+  from {
+    opacity: 0;
+  }
+}
+
+.results-headline {
+  margin: 14px 0 0;
+  font-size: 24px;
+  font-weight: 900;
+  text-align: center;
+}
+
+.results-body p {
+  line-height: 1.5;
+}
+
+.results-body .muted {
+  font-size: 14px;
+}
+
+@media (max-width: 420px) {
+  .results-action {
+    max-width: 136px;
+    padding: 0 12px;
+  }
+}
+
+@media (max-width: 380px) {
+  .results-chevron {
+    width: 26px;
+    height: 26px;
+  }
+
+  .results-body {
+    padding: 4px 16px 18px;
+  }
+}
+
+@media (min-width: 900px) {
+  .play-area.has-results {
+    flex-direction: row;
+    justify-content: center;
+    gap: 24px;
+    padding: 0 24px;
+  }
+
+  .play-area.has-results .stage {
+    flex: 0 1 560px;
+  }
+
+  .results-dock {
+    flex: 0 0 360px;
+    height: auto;
+    min-height: 0;
+    display: flex;
+    flex-direction: column;
+    padding: 16px 0 24px;
+  }
+
+  .results-sheet {
+    position: static;
+    width: auto;
+    max-height: none;
+    min-height: 0;
+    margin: 0;
+    padding-bottom: 0;
+    border: var(--pp-outline);
+    border-radius: 20px;
+    box-shadow: 6px 6px 0 var(--pp-ink);
+  }
+
+  /* The body opens below the bar here, so the chevron flips. */
+  .results-chevron svg {
+    transform: none;
+  }
+
+  .results-sheet[data-expanded="true"] .results-chevron svg {
+    transform: rotate(180deg);
+  }
+
+  /* No bar-high row to fit here: let the whole score show. */
+  .results-bar {
+    height: auto;
+    min-height: calc(var(--sheet-bar) - 3px);
+    padding-block: 6px;
+  }
+
+  .results-bar-score {
+    white-space: normal;
+    overflow-wrap: anywhere;
+  }
 }
 
 /* ---------- Dialogs ---------- */

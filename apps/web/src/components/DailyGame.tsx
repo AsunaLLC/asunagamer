@@ -30,8 +30,9 @@ import { DayList } from "./DayList";
 import { Dialog } from "./Dialog";
 import { GameFrame, type GameFrameHandle, GameLoader } from "./GameFrame";
 import { MewtexSays } from "./MewtexSays";
+import { ResultsSheet } from "./ResultsSheet";
 import { SimulationBanner } from "./SimulationBanner";
-import { StatsPanel } from "./StatsPanel";
+import { StatsPanel, TIER_META } from "./StatsPanel";
 import { Watcher } from "./Watcher";
 
 type Load =
@@ -65,13 +66,22 @@ export function DailyGame() {
   const [unlockTime, setUnlockTime] = useState("");
   const [load, setLoad] = useState<Load>({ status: "loading" });
   const [result, setResult] = useState<PuzzleResult | null>(null);
-  const [dialog, setDialog] = useState<"none" | "help" | "results">("none");
+  const [dialog, setDialog] = useState<"none" | "help" | "stats">("none");
+  /** The finished puzzle's results sheet: open on finish, on reopen and from /games/. */
+  const [sheetOpen, setSheetOpen] = useState(true);
+  /** Bumped to move focus into the sheet. */
+  const [sheetFocus, setSheetFocus] = useState(0);
   const [shareLabel, setShareLabel] = useState("");
   const [reaction, setReaction] = useState<Reaction | null>(null);
   const reactionTimer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
   const frame = useRef<GameFrameHandle>(null);
 
   useEffect(() => () => clearTimeout(reactionTimer.current), []);
+
+  const openSheet = useCallback(() => {
+    setSheetOpen(true);
+    setSheetFocus((n) => n + 1);
+  }, []);
 
   useEffect(() => {
     const today = currentPuzzleNumber();
@@ -96,7 +106,7 @@ export function DailyGame() {
       }
       const existing = progress[want - 1]!.result;
       setResult(existing);
-      if (existing) setDialog("results");
+      if (existing) openSheet();
       const savedState = getResultStore().loadGameState(slot.puzzleId);
       setLoad({ status: "ready", manifest, slot, progress, savedState, boardless: !!existing && savedState === null, rev });
     };
@@ -116,12 +126,18 @@ export function DailyGame() {
     return () => {
       cancelled = true;
     };
-  }, [refresh]);
+  }, [refresh, openSheet]);
 
+  const finished = !!result;
   const closeDialog = useCallback(() => {
     setDialog("none");
+    // A finished game may sit under the expanded sheet: keep the dialog's own focus restore instead.
+    if (!finished) frame.current?.focus();
+  }, [finished]);
+
+  const toggleSheet = useCallback((open: boolean) => {
+    setSheetOpen(open);
     setShareLabel("");
-    frame.current?.focus();
   }, []);
 
   // Mewtex reacts to each guess for a few seconds.
@@ -142,10 +158,10 @@ export function DailyGame() {
   const onResultsChanged = useCallback(() => {
     if (load.status !== "ready") return;
     const stored = getResultStore().get(load.slot.puzzleId);
-    if (stored && !result) setDialog("results");
+    if (stored && !result) openSheet();
     setResult(stored);
     setLoad({ ...load, progress: readDayProgress(load.manifest.puzzleNumber, load.manifest.puzzles) });
-  }, [load, result]);
+  }, [load, result, openSheet]);
   useResultsChanged(onResultsChanged);
 
   const onComplete = useCallback(
@@ -180,9 +196,9 @@ export function DailyGame() {
       setReaction(null);
       setResult(recorded);
       setLoad({ ...load, progress: readDayProgress(manifest.puzzleNumber, manifest.puzzles) });
-      setDialog("results");
+      openSheet();
     },
-    [load, refresh, todayNumber],
+    [load, refresh, todayNumber, openSheet],
   );
 
   const progress = load.status === "ready" || load.status === "locked" ? load.progress : [];
@@ -238,7 +254,12 @@ export function DailyGame() {
           <button type="button" className="icon-button" aria-label="How to play" onClick={() => setDialog("help")}>
             ?
           </button>
-          <button type="button" className="icon-button" aria-label="Statistics" onClick={() => setDialog("results")}>
+          <button
+            type="button"
+            className="icon-button"
+            aria-label="Statistics"
+            onClick={() => (result && slot ? openSheet() : setDialog("stats"))}
+          >
             ▤
           </button>
         </nav>
@@ -246,69 +267,127 @@ export function DailyGame() {
 
       {player && !player.persistent && <p role="alert">Storage is unavailable. Progress will be lost on reload.</p>}
       {saveError && <p role="alert">{saveError}</p>}
-      <section className="stage">
-        {load.status === "loading" && (
-          <div className="game-slot">
-            <GameLoader label={isToday ? "Loading today's puzzles…" : `Loading puzzle #${puzzleNumber}…`} />
-          </div>
-        )}
-        {load.status === "not-ready" && (
-          <div className="notice notice-stack">
-            <p>
-              {isToday
-                ? "Today's puzzles aren't ready yet. Mewtex is still compiling them."
-                : `Puzzle #${puzzleNumber} isn't ready yet. Mewtex is still compiling it.`}
-            </p>
-            <div className="button-row">
-              <Link href="/games/" className="ghost-button">
-                Browse all days
-              </Link>
-              <Link href="/" className="ghost-button">
-                Back to today
-              </Link>
+      <div className={result && slot ? "play-area has-results" : "play-area"}>
+        <section className="stage">
+          {load.status === "loading" && (
+            <div className="game-slot">
+              <GameLoader label={isToday ? "Loading today's puzzles…" : `Loading puzzle #${puzzleNumber}…`} />
             </div>
-          </div>
-        )}
-        {load.status === "locked" && (
-          <div className="notice notice-stack">
-            <MewtexSays mood="smug" line="Nice try. My puzzles go in order." />
-            <p>
-              Finish puzzle {nextSlot(load.progress)} first: puzzle {load.slot} unlocks after it.
+          )}
+          {load.status === "not-ready" && (
+            <div className="notice notice-stack">
+              <p>
+                {isToday
+                  ? "Today's puzzles aren't ready yet. Mewtex is still compiling them."
+                  : `Puzzle #${puzzleNumber} isn't ready yet. Mewtex is still compiling it.`}
+              </p>
+              <div className="button-row">
+                <Link href="/games/" className="ghost-button">
+                  Browse all days
+                </Link>
+                <Link href="/" className="ghost-button">
+                  Back to today
+                </Link>
+              </div>
+            </div>
+          )}
+          {load.status === "locked" && (
+            <div className="notice notice-stack">
+              <MewtexSays mood="smug" line="Nice try. My puzzles go in order." />
+              <p>
+                Finish puzzle {nextSlot(load.progress)} first: puzzle {load.slot} unlocks after it.
+              </p>
+              <DayList progress={load.progress} puzzleNumber={linkNumber} showTaglines={false} />
+              <a className="primary-button" href={playHref(nextSlot(load.progress) ?? 1, linkNumber)}>
+                Play puzzle {nextSlot(load.progress)}
+              </a>
+            </div>
+          )}
+          {load.status === "error" && <p className="notice error">{load.message}</p>}
+          {load.status === "ready" && load.boardless && (
+            <p className="notice">This result was restored without a board. <Link href="/">Return home</Link></p>
+          )}
+          {load.status === "ready" && !load.boardless && (
+            <GameFrame
+              key={`${load.manifest.puzzleNumber}.${load.slot.slot}:${load.rev}`}
+              ref={frame}
+              src={gameUrl(load.slot.game)}
+              loadingLabel={`Loading ${load.slot.title}…`}
+              puzzleNumber={load.manifest.puzzleNumber}
+              maxTries={load.slot.maxTries}
+              puzzle={load.slot.puzzle}
+              savedState={load.savedState}
+              focusOnReady={!result}
+              onState={(s) => {
+                if (result || currentPuzzleNumber() !== todayNumber) return;
+                try {
+                  getResultStore().saveGameState(load.slot.puzzleId, s);
+                } catch {
+                  setSaveError("Could not save your board. Check available browser storage.");
+                }
+              }}
+              onGuess={onGuess}
+              onComplete={onComplete}
+              onError={(message) => setLoad({ status: "error", message })}
+            />
+          )}
+        </section>
+        {result && slot && (
+          <ResultsSheet
+            tier={scoreTier(result)}
+            tierLabel={TIER_META[scoreTier(result)].label}
+            score={displayScore(result)}
+            expanded={sheetOpen}
+            onExpandedChange={toggleSheet}
+            focusRequest={sheetFocus}
+            action={
+              nextUp ? (
+                <a className="primary-button results-action" href={playHref(nextUp.slot, linkNumber)}>
+                  <span className="results-action-text">
+                    <span className="results-action-kicker">Next:</span>{" "}
+                    <span className="results-action-label">{nextUp.title}</span>
+                  </span>
+                  <svg width="14" height="14" viewBox="0 0 14 14" aria-hidden="true">
+                    <path d="M2 7h9M7.5 3 11.5 7l-4 4" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" />
+                  </svg>
+                </a>
+              ) : (
+                complete && (
+                  <button type="button" className="primary-button results-action" onClick={share}>
+                    <span className="results-action-label">{shareLabel || `Share all ${PUZZLES_PER_DAY}`}</span>
+                  </button>
+                )
+              )
+            }
+          >
+            <h2 className="results-headline">{resultHeadline(result, complete)}</h2>
+            <div className="result-summary">
+              <MewtexSays mood={result.outcome} line={pickLine(result.outcome, lineSeed(result.puzzleNumber, slot.slot))} />
+              <p className="result-score">
+                #{result.puzzleNumber} · {slot.title} · {displayScore(result)}
+              </p>
+              {note && <p className="share-note">{note}</p>}
+            </div>
+            {isToday && player && sheetOpen && (
+              <SocialPanel placement="result" profile={player.profile} today={player.today} results={player.personal.history} games={todaysGames} />
+            )}
+            {progress.length > 0 && <DayList progress={progress} puzzleNumber={linkNumber} current={slot.slot} showTaglines={false} />}
+            {load.status === "ready" && load.manifest.puzzleNumber === result.puzzleNumber && slotOf(result) === slot.slot && (
+              <FeedbackPanel manifest={slot} result={result} />
+            )}
+            {stats && <StatsPanel stats={stats} highlightTier={scoreTier(result)} />}
+            <p className="next-puzzle">
+              <Countdown />
             </p>
-            <DayList progress={load.progress} puzzleNumber={linkNumber} showTaglines={false} />
-            <a className="primary-button" href={playHref(nextSlot(load.progress) ?? 1, linkNumber)}>
-              Play puzzle {nextSlot(load.progress)}
-            </a>
-          </div>
+            <AccountButton />
+            <p className="dialog-footer-link">
+              <Link href="/games/" className="text-button">
+                Browse all days →
+              </Link>
+            </p>
+          </ResultsSheet>
         )}
-        {load.status === "error" && <p className="notice error">{load.message}</p>}
-        {load.status === "ready" && load.boardless && (
-          <p className="notice">This result was restored without a board. <Link href="/">Return home</Link></p>
-        )}
-        {load.status === "ready" && !load.boardless && (
-          <GameFrame
-            key={`${load.manifest.puzzleNumber}.${load.slot.slot}:${load.rev}`}
-            ref={frame}
-            src={gameUrl(load.slot.game)}
-            loadingLabel={`Loading ${load.slot.title}…`}
-            puzzleNumber={load.manifest.puzzleNumber}
-            maxTries={load.slot.maxTries}
-            puzzle={load.slot.puzzle}
-            savedState={load.savedState}
-            onState={(s) => {
-              if (result || currentPuzzleNumber() !== todayNumber) return;
-              try {
-                getResultStore().saveGameState(load.slot.puzzleId, s);
-              } catch {
-                setSaveError("Could not save your board. Check available browser storage.");
-              }
-            }}
-            onGuess={onGuess}
-            onComplete={onComplete}
-            onError={(message) => setLoad({ status: "error", message })}
-          />
-        )}
-      </section>
+      </div>
 
       <Dialog open={dialog === "help"} title={slot ? `How to play ${slot.title}` : "How to play"} onClose={closeDialog}>
         <p>{slot?.rules ?? `Mewtex writes ${PUZZLES_PER_DAY} puzzles every day. Everyone gets the same ones.`}</p>
@@ -319,35 +398,9 @@ export function DailyGame() {
         </p>
       </Dialog>
 
-      <Dialog open={dialog === "results"} title={resultDialogTitle(result, complete)} onClose={closeDialog}>
-        {result && slot && (
-          <div className="result-summary">
-            <MewtexSays mood={result.outcome} line={pickLine(result.outcome, lineSeed(result.puzzleNumber, slot.slot))} />
-            <p className="result-score">
-              #{result.puzzleNumber} · {slot.title} · {displayScore(result)}
-            </p>
-            {nextUp ? (
-              <a className="primary-button" href={playHref(nextUp.slot, linkNumber)}>
-                Next: {nextUp.title} →
-              </a>
-            ) : (
-              complete && (
-                <button type="button" className="primary-button" onClick={share}>
-                  {shareLabel || `Share all ${PUZZLES_PER_DAY}`}
-                </button>
-              )
-            )}
-            {note && <p className="share-note">{note}</p>}
-          </div>
-        )}
-        {isToday && result && player && dialog === "results" && (
-          <SocialPanel placement="result" profile={player.profile} today={player.today} results={player.personal.history} games={todaysGames} />
-        )}
+      <Dialog open={dialog === "stats"} title="Statistics" onClose={closeDialog}>
         {progress.length > 0 && <DayList progress={progress} puzzleNumber={linkNumber} current={slot?.slot} showTaglines={false} />}
-        {result && slot && load.status === "ready" && load.manifest.puzzleNumber === result.puzzleNumber && slotOf(result) === slot.slot && (
-          <FeedbackPanel manifest={slot} result={result} />
-        )}
-        {stats && <StatsPanel stats={stats} highlightTier={result ? scoreTier(result) : undefined} />}
+        {stats && <StatsPanel stats={stats} />}
         <p className="next-puzzle">
           <Countdown />
         </p>
@@ -362,8 +415,7 @@ export function DailyGame() {
   );
 }
 
-function resultDialogTitle(result: PuzzleResult | null, complete: boolean): string {
-  if (!result) return "Statistics";
+function resultHeadline(result: PuzzleResult, complete: boolean): string {
   if (complete) return "All three done!";
   const tier = scoreTier(result);
   if (tier === "purrfect") return "Purrfect!";

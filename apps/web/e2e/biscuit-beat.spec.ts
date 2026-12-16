@@ -11,6 +11,7 @@ import {
   totalBeats,
 } from "../../../games/biscuit-beat/src/logic";
 import { FROZEN_NOW, serveAsToday } from "./queue";
+import { collapseResults, results } from "./results";
 import { sharedBody } from "./share";
 
 const STATE_KEY = "dg:v3:state:biscuit-beat";
@@ -156,13 +157,13 @@ test.describe("at 390x830", () => {
     // Knead every print with its printed paw, even on FLIP laps: those laps score nothing.
     await tapAlong(frame(), pressesFor(puzzle, 5, true), barMs);
 
-    const dialog = page.getByRole("dialog");
-    await expect(dialog).toContainText(/\d+% on the beat · \d+\/108 purrfect/, { timeout: 10_000 });
+    const sheet = results(page);
+    await expect(sheet).toContainText(/\d+% on the beat · \d+\/108 purrfect/, { timeout: 10_000 });
     // One row per pattern, one square per lap: five perfect patterns, then FLIP laps lost.
     const rows = (await sharedBody(page))!.split("\n");
     expect(rows.slice(0, 5)).toEqual(Array(5).fill("🐾 🟪🟪🟪🟪"));
     expect(rows[5]).toMatch(/^🐾 ⬛[🟪🟧]⬛[🟪🟧]$/u);
-    await dialog.getByLabel("Close").tap();
+    await collapseResults(page);
 
     const review = game.getByRole("region", { name: "Your result" });
     await expect(review).toContainText("Flips swapped: 42/54.");
@@ -174,16 +175,16 @@ test.describe("at 390x830", () => {
     // Reopening shows the review again and re-reports the same result.
     await page.reload();
     await expect(review).toBeVisible({ timeout: 10_000 });
-    await expect(page.getByRole("dialog")).toContainText(/\d+% on the beat/);
+    await expect(results(page)).toContainText(/\d+% on the beat/);
     await expect(game.locator(".pads")).toBeHidden();
     expect(errors).toEqual([]);
   });
 
   test("Biscuit Beat: a take with no taps is knocked off and still reviews every pattern", async ({ page, request }) => {
     const { game } = await open(page, request, (p) => ({ v: 1, offsetMs: 0, sections: p.sections.map(() => []) }));
-    await expect(page.getByRole("dialog")).toContainText("Knocked off", { timeout: 10_000 });
-    await expect(page.getByRole("dialog")).toContainText("0% on the beat · 0/108 purrfect");
-    await page.getByRole("dialog").getByLabel("Close").tap();
+    await expect(results(page)).toContainText("Knocked off", { timeout: 10_000 });
+    await expect(results(page)).toContainText("0% on the beat · 0/108 purrfect");
+    await collapseResults(page);
     await expect(game.getByRole("heading", { name: "0%: knocked off the cushion" })).toBeVisible();
     await expect(game.locator(".sec-row")).toHaveCount(6);
   });

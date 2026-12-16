@@ -1,5 +1,6 @@
 import { expect, type FrameLocator, type Page, test } from "@playwright/test";
 import { FROZEN_NOW, serveAsToday } from "./queue";
+import { collapseResults, results } from "./results";
 import { sharedBody } from "./share";
 
 // The smallest supported phone, so overflow and touch-target problems show up here first.
@@ -130,15 +131,15 @@ test("Tabby of Contents: drag titles onto contents, pounce for a count, resume a
   await pounceButton.tap();
 
   const label = "Shelved in 2/4 pounces";
-  const dialog = page.getByRole("dialog");
-  await expect(dialog).toContainText(label);
-  await expect(dialog).not.toContainText(/\p{Extended_Pictographic}/u);
+  const sheet = results(page);
+  await expect(sheet).toContainText(label);
+  await expect(sheet).not.toContainText(/\p{Extended_Pictographic}/u);
   expect(await sharedBody(page)).toBe("🟪🟪🟪🟪⬛⬛\n🟪🟪🟪🟪🟪🟪 🐾🐾");
 
   // Reopening the finished puzzle shows every contents list with its true article and its source.
   await page.reload();
-  await expect(dialog).toContainText(label);
-  await dialog.getByLabel("Close").tap();
+  await expect(sheet).toContainText(label);
+  await collapseResults(page);
   await expect(game.getByRole("dialog")).toHaveCount(0);
   await expect(game.locator(".card.matched")).toHaveCount(6);
   await expect(game.locator(".dock")).toBeHidden();
@@ -163,10 +164,10 @@ test("Tabby of Contents is knocked off after four wrong pounces and reveals the 
     await tapPlace(game, a, b);
     await pounceButton.tap();
   }
-  const dialog = page.getByRole("dialog");
-  await expect(dialog).toContainText("Best 0/6 right · out of paws");
+  const sheet = results(page);
+  await expect(sheet).toContainText("Best 0/6 right · out of paws");
   expect(await sharedBody(page)).toBe(`${"⬛".repeat(6)}\n`.repeat(4).trimEnd() + " 😿");
-  await dialog.getByLabel("Close").tap();
+  await collapseResults(page);
   await expect(game.locator(".card.missed")).not.toHaveCount(0);
   await expect(card(game, 0)).toContainText("Stubbs (cat)");
   await expect(card(game, 0)).toContainText("Your last pick was");

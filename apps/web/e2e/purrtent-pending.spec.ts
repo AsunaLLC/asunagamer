@@ -1,6 +1,7 @@
 import { expect, type FrameLocator, type Page, test } from "@playwright/test";
 import type { Puzzle } from "../../../games/purrtent-pending/src/logic";
 import { FROZEN_NOW, serveAsToday } from "./queue";
+import { collapseResults, results } from "./results";
 import { sharedBody } from "./share";
 
 test.use({ viewport: { width: 390, height: 830 }, hasTouch: true, isMobile: true });
@@ -90,14 +91,14 @@ test("Purrtent Pending: drag to match, resume, count feedback, then win and revi
   await tapMatch(frame, 3, answers[3]!);
   await fileButton.tap();
 
-  const dialog = page.getByRole("dialog");
-  await expect(dialog).toContainText(`2/${maxTries} filings · Claim approved`);
-  await expect(dialog).not.toContainText(/\p{Extended_Pictographic}/u);
+  const sheet = results(page);
+  await expect(sheet).toContainText(`2/${maxTries} filings · Claim approved`);
+  await expect(sheet).not.toContainText(/\p{Extended_Pictographic}/u);
   expect(await sharedBody(page)).toBe("📜🟪🟪🟪⬛⬛\n📜🟪🟪🟪🟪🟪\n🐾🐾🐾");
   await page.reload();
-  await expect(dialog).toContainText(`2/${maxTries} filings · Claim approved`);
-  await expect(dialog.getByTestId("stat-played")).toHaveText("1");
-  await dialog.getByLabel("Close").tap();
+  await expect(sheet).toContainText(`2/${maxTries} filings · Claim approved`);
+  await expect(sheet.getByTestId("stat-played")).toHaveText("1");
+  await collapseResults(page);
 
   const review = frame.getByRole("region", { name: "Results review" });
   await expect(review).toContainText("US 2,612,994 · 1952");
@@ -119,11 +120,11 @@ test("Purrtent Pending: five wrong filings are knocked off and the review shows 
     await expect(frame.locator(".kit-paw.spent")).toHaveCount(k);
   }
 
-  const dialog = page.getByRole("dialog");
-  await expect(dialog).toContainText("Knocked off");
-  await expect(dialog).toContainText("Claim rejected · best 0/5 matched");
+  const sheet = results(page);
+  await expect(sheet).toContainText("Knocked off");
+  await expect(sheet).toContainText("Claim rejected · best 0/5 matched");
   expect(await sharedBody(page)).toBe(`${"📜⬛⬛⬛⬛⬛\n".repeat(5)}😼`);
-  await dialog.getByLabel("Close").tap();
+  await collapseResults(page);
   const review = frame.getByRole("region", { name: "Results review" });
   for (const d of puzzle.drawings) await expect(review).toContainText(d.answer);
   await expect(review).toContainText(`Decoys: ${[...puzzle.decoys].sort().join(", ")}`);

@@ -42,7 +42,7 @@ export function Yesterday({ personal }: { personal: PersonalStats }) {
   );
 }
 
-const TIER_META: Record<ScoreTier, { label: string; range: string }> = {
+export const TIER_META: Record<ScoreTier, { label: string; range: string }> = {
   purrfect: { label: "Purrfect", range: "100" },
   great: { label: "Great", range: "80–99" },
   good: { label: "Good", range: "60–79" },
