@@ -66,16 +66,24 @@ export function isScore(value: unknown): value is Score {
   );
 }
 
+export function containsLink(text: string): boolean {
+  const normalized = text.normalize("NFKC").replace(/\p{Default_Ignorable_Code_Point}/gu, "");
+  const scheme = /(?:\/\/\S|\b(?:https?|ftp|mailto|tel|javascript|data|file):\S|\bwww\.)/iu;
+  const domain = /[\p{L}\p{N}][.。](?:\p{L}{2,}|xn--[\w-]+)(?![\p{L}\p{N}])/iu;
+  return scheme.test(normalized) || domain.test(normalized) || /\b(?:\d{1,3}\.){3}\d{1,3}\b/.test(normalized);
+}
+
 // Host profiles and results may carry private fields. Only copy public primitives.
 function publicLink(kind: unknown, data: unknown): SocialLink | null {
   if (!isRecord(data) || !isPlayer(data.player)) return null;
   const { id, displayName, color } = data.player;
+  if (containsLink(displayName)) return null;
   const player = { id, displayName, color };
   if (kind === "challenge" && isScore(data.score)) {
     const { puzzleNumber, gameId, outcome, tries, maxTries } = data.score;
     return { kind, player, score: { puzzleNumber, gameId, outcome, tries, maxTries } };
   }
-  if (kind === "invite" && isGroup(data.group)) {
+  if (kind === "invite" && isGroup(data.group) && !containsLink(data.group.name)) {
     return { kind, player, group: { id: data.group.id, name: data.group.name } };
   }
   return null;

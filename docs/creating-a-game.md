@@ -158,9 +158,18 @@ All new and updated games must send all four result metadata fields (legacy v1
 bundles that omit the optional fields continue to work via host fallbacks):
 
 - **`scoreLabel`** (single line, non-empty, ≤ 80 chars, no `\r`/`\n`, **no emoji**): shown in the results dialog (`#N · <scoreLabel>`), the share header (`Purrhaps #N · Title · <scoreLabel>`), the landing page, and the `/games/` browser pill. Keep it concise and do **not** repeat the site name, puzzle number, or game title.
-- **`shareBody`** (spoiler-free, ≤ 600 chars): game-defined, cat-themed summary using `🐾` and/or `SHARE_EMOJI` (`🟪` hit, `🟧` close, `⬛` miss) so players can copy-paste a recognizable card without spoiling the puzzle. Do not repeat the host header line.
+- **`shareBody`** (nonblank, ≤ 600 UTF-16 code units): your game owns the cat-themed card. Write plain text, multiple paragraphs, a grid using `SHARE_EMOJI` (`🟪` hit, `🟧` close, `⬛` miss), or a mix. No host registration is needed. Do not repeat the host header, include links, or reveal answers, guesses or private data. Only the game knows what would spoil its puzzle.
 - **`score`** (integer `0..100`): normalized performance score. Even on a loss, partial-credit games may report their actual earned `0..100` score (the host still classifies `outcome: "lost"` as **Knocked off**).
 - **`perfect`** (boolean): `true` only when `outcome === "won"` and the player achieved the top mastery bar.
+
+The host normalizes line breaks and strips control and bidi characters before sharing.
+The SDK rejects oversized results. For a missing, blank or link-bearing card in a
+saved result, the host warns the player and shares the score and host link without
+the card. The challenge fragment contains only public profile and score fields,
+never the card, score label, puzzle or answers. In a mobile Playwright test, use
+`expect(await sharedBody(page)).toBe(expectedCard)` from `apps/web/e2e/share.ts`
+to check the actual share sheet, not the dialog. The helper fails on a missing
+card. Test for spoilers on both wins and losses.
 
 Games built on `@purrhaps/play` can supply `intro`, `result`, and `review` directly:
 - `start(maxTries, (seed, saved, client, { introButton }) => { ... }, { intro })`

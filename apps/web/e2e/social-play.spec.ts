@@ -1,5 +1,6 @@
 import { expect, type Page, test } from "@playwright/test";
 import { serveAsToday } from "./queue";
+import { sharedBody, sharedText } from "./share";
 
 const mobile = { viewport: { width: 360, height: 740 }, isMobile: true, hasTouch: true };
 test.use(mobile);
@@ -39,6 +40,31 @@ async function solve(page: Page, guesses: string[]) {
   }
   await expect(page.getByRole("dialog")).toContainText(`#1 · Pounced in ${guesses.length}/`);
 }
+
+test("custom cards reach the share sheet; rejected cards visibly fall back to the score and challenge", async ({ page, request }) => {
+  const { game, maxTries } = await serveAsToday(page, request, "common-thread");
+  await page.clock.setFixedTime(new Date("2026-12-16T18:00:00Z"));
+  await page.goto("/");
+  const result = {
+    puzzleNumber: 1, gameId: game.id, outcome: "won", tries: 2, maxTries,
+    completedAt: "2026-12-16T15:00:00.000Z", shareBody: "Patents granted: 4/5.\n\nThe cat kept the blueprints!",
+  };
+  async function loadCard(shareBody: string) {
+    await page.evaluate((r) => localStorage.setItem("dg:v3:results", JSON.stringify({ [r.gameId]: r })), { ...result, shareBody });
+    await page.reload();
+    await page.getByRole("button", { name: "Share", exact: true }).waitFor();
+  }
+  await loadCard(result.shareBody);
+  expect(await sharedBody(page)).toBe(result.shareBody);
+
+  await loadCard("Do not forward https://example.org/");
+  await expect(page.getByText(/Full card unavailable/)).toBeVisible();
+  await page.getByRole("link", { name: "View result" }).tap();
+  await expect(page.getByRole("dialog")).toContainText("Full card unavailable");
+  const text = await sharedText(page);
+  expect(text?.split("\n\n")).toEqual([`Purrhaps #1 · Common Thread · 2/${maxTries}`, expect.stringContaining("/#challenge=")]);
+  expect(text).not.toContain("example.org");
+});
 
 test("mobile friends exchange challenges and invites without revealing today's scores early", async ({ page, browser, request }) => {
   const other = await browser.newPage({ ...mobile, timezoneId: "Asia/Tokyo" });

@@ -8,7 +8,7 @@ import { fetchManifest, PuzzleNotFoundError } from "@/lib/cdn";
 import { SITE_NAME } from "@/lib/config";
 import { getSimulatedDays, setSimulatedDays } from "@/lib/day";
 import { displayScore, formatPuzzleDate } from "@/lib/format";
-import { shareResult } from "@/lib/share";
+import { shareNote, shareResult } from "@/lib/share";
 import { usePlayer } from "@/lib/usePlayer";
 import { SocialPanel } from "@/social/SocialPanel";
 import { Countdown } from "./Countdown";
@@ -158,7 +158,7 @@ export function Landing() {
                   {player.hasBoard ? "View board" : "View result"}
                 </Link>
               </div>
-              <p className="share-note">Share your score and profile in a challenge link.</p>
+              <p className="share-note">{shareNote(today.manifest.title, result, true)}</p>
               <p className="today-meta">
                 {streak > 0 && (
                   <>

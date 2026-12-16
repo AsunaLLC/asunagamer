@@ -10,7 +10,7 @@ import { fetchManifest, gameUrl, PuzzleNotFoundError } from "@/lib/cdn";
 import { SITE_NAME } from "@/lib/config";
 import { currentPuzzleNumber } from "@/lib/day";
 import { displayScore, formatLocalUnlockTime } from "@/lib/format";
-import { shareResult } from "@/lib/share";
+import { shareNote, shareResult } from "@/lib/share";
 import { getResultStore } from "@/lib/storage";
 import { usePlayer } from "@/lib/usePlayer";
 import { SocialPanel } from "@/social/SocialPanel";
@@ -118,6 +118,7 @@ export function DailyGame() {
   }, [load, result, player, isToday]);
 
   const manifest = load.status === "ready" ? load.manifest : null;
+  const note = manifest && result && shareNote(manifest.title, result, isToday);
 
   return (
     <main className="shell" data-puzzle-number={puzzleNumber ?? undefined}>
@@ -228,7 +229,7 @@ export function DailyGame() {
             <button type="button" className="primary-button" onClick={share} disabled={!manifest}>
               {shareLabel}
             </button>
-            {isToday && <p className="share-note">Share your score and profile in a challenge link.</p>}
+            {note && <p className="share-note">{note}</p>}
           </div>
         )}
         {isToday && result && dialog === "results" && (

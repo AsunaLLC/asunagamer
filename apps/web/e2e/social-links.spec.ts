@@ -1,4 +1,3 @@
-import type { PuzzleResult } from "@purrhaps/core";
 import { expect, test } from "@playwright/test";
 import { publicShareBody } from "../src/lib/share";
 import { decodeLink, encodeLink, isGroup, isPlayer, isScore, type Score } from "../src/social/links";
@@ -15,7 +14,14 @@ function fragment(json: string) {
   return `#challenge=${Buffer.from(json).toString("base64url")}`;
 }
 
-test("share text preserves public scores, never arbitrary game text", () => {
+test("a new game's text card needs no host registration", () => {
+  const card = "Mewtex's patent office: 4 of 5 approved!\n\nTwo whiskers left. 猫の勝ち";
+  expect(publicShareBody(card)).toBe(card);
+  expect(publicShareBody("a".repeat(600))).toHaveLength(600);
+  expect(publicShareBody("Mew\u0000tex\r\n\u202e9 lives\u007f")).toBe("Mewtex\n9 lives");
+});
+
+test("share text preserves existing game cards", () => {
   for (const text of [
     "🟪🟧⬛\n🟪🟪🟪", "3 shots · Perfect!", "1 of 3 pocketed", "11/28 pairs in order", "94.5% accuracy",
     "Hole in one!", "Missed in 6", "2 strokes", "2/12 paws", "3 links", "No connection", "2/3 correct\n🟪⬛🟪",
@@ -23,14 +29,21 @@ test("share text preserves public scores, never arbitrary game text", () => {
   ]) {
     expect(publicShareBody(text)).toBe(text);
   }
-  for (const text of ["crane", "🟪🟧⬛\nslate", "11/28 pairs in order\nhttps://invalid.example/", "2/3 correct\nslate"]) {
-    expect(publicShareBody(text)).toBe("");
+});
+
+test("reject blank, oversized and link-bearing cards explicitly", () => {
+  for (const text of [
+    " \n\u0000", "x".repeat(601), "11/28 pairs in order\nhttps://invalid.example/",
+    "Visit www.example.org", "Try example.com/play", "//example.org", "h\u200bttps://host",
+    "http:\u0000//host", "mailto:cat@example.org", "https：／／host",
+  ]) {
+    expect(publicShareBody(text)).toBeNull();
   }
 });
 
 test("challenge and invite share only public fields, including Unicode names", () => {
   const profile = { ...player, email: "private@example.org", friends: [player] };
-  const result: PuzzleResult = { ...score, shareBody: "private", completedAt: "2026-12-16T10:00:00Z" };
+  const result = { ...score, shareBody: "private", scoreLabel: "Game headline", completedAt: "2026-12-16T10:00:00Z", answer: "private" };
   const team = { ...group, members: [profile] };
   const challenge = encodeLink({ kind: "challenge", player: profile, score: result });
   const invite = encodeLink({ kind: "invite", player: profile, group: team });
@@ -39,6 +52,13 @@ test("challenge and invite share only public fields, including Unicode names", (
   expect(invite).toBe(`#invite=${Buffer.from(JSON.stringify({ v: 1, player, group })).toString("base64url")}`);
   expect(decodeLink(challenge)).toEqual({ kind: "challenge", player, score });
   expect(decodeLink(invite)).toEqual({ kind: "invite", player, group });
+});
+
+test("challenge and invite names cannot smuggle links into the fragment", () => {
+  const linked = { ...player, displayName: "https://example.org" };
+  expect(() => encodeLink({ kind: "challenge", player: linked, score })).toThrow();
+  expect(decodeLink(fragment(JSON.stringify({ v: 1, player: linked, score })))).toBeNull();
+  expect(() => encodeLink({ kind: "invite", player, group: { ...group, name: "example.org" } })).toThrow();
 });
 
 test("maximum-size names and scores round-trip without truncation", () => {
