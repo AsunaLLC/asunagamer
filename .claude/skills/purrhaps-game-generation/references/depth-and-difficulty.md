@@ -48,7 +48,7 @@ generator, so the result isn't luck of one puzzle.
 One shot through a fixed field of twelve paw prints; hit five to win.
 `maxTries: 1`. A uniformly **random shot wins 30.2%** of the time (4,000
 trials). There is no second decision, no information to use, and the layout is
-hard-coded, so the payload (`{ seed: 7 }`) doesn't change the puzzle. Fails:
+hard-coded, so the seed in the payload doesn't change the puzzle. Fails:
 decisions, inference, rankable, fresh.
 
 ### One Under: physics without reasoning (too easy)

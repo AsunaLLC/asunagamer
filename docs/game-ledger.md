@@ -187,6 +187,7 @@ _None._
 | Game | Id | Mechanic | Concept | Notes |
 | --- | --- | --- | --- | --- |
 | Cat Scan (Split) | `cat-scan` | deduction | Corner one hidden film out of sixteen with as few yes-or-no scans as possible. |  |
+| Catwalk | `catwalk` | deduction | Retrace the cat's hidden walk across a 6x6 garden: draw a walk of the stated length, see which tiles it really stepped on, and find it within five tries. | First game made end to end with the purrhaps-game-generation skill. Bot simulation (60 routes): random 0%, ignores dark tiles 25%, uses only the latest try 73%, uses every clue 100% (median 3 of 5 tries). Deduction is getting crowded (Tip the Scale, Rule Breaker, Cat Scan); Catwalk is the only spatial one. |
 | Infobox Peek (Curiosity) | `infobox-peek` | reveal | A famous person's Wikipedia fact file with the facts hidden; peek at as few rows as possible, then name them. | Id not final: this build and Wiki Pulse both currently use the id `curiosity`. |
 | Littermates (Closest Kin) | `littermates` | trivia | Six rounds of four species: pick the two that are each other's closest living relatives. |  |
 | Purrtent Pending (Patent Sketch) | `purrtent-pending` | matching | Match five drawings from expired US patents to the everyday inventions they became, with decoys. |  |
@@ -199,7 +200,7 @@ _None._
 | ordering | Pecking Order (testing), Ranked (testing), Time Warp (testing) |
 | estimation | Fat Cat (testing), Pinpoint (rejected), Price Check (testing) |
 | physics | One Under (testing), Ricochet (testing), Runout (cut) |
-| deduction | Cat Scan (building), Rule Breaker (testing), Tip the Scale (testing) |
+| deduction | Cat Scan (building), Catwalk (building), Rule Breaker (testing), Tip the Scale (testing) |
 | word | Common Thread (testing), Pounce (cut) |
 | trivia | Deep Scratch (testing), Littermates (building) |
 | connections | Odd One Out (testing), Six Degrees (testing) |

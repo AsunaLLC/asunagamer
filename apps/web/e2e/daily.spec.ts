@@ -213,6 +213,7 @@ test("each new game opens on its how-to-play intro", async ({ page, request }) =
     ["fat-cat", "Fat Cat", "Pounce"],
     ["rule-breaker", "Rule Breaker", "Test this tile"],
     ["common-thread", "Common Thread", "Pounce"],
+    ["catwalk", "Catwalk", "Send the cat"],
   ];
   for (const [id, title, action] of games) {
     const n = (await entryFor(request, id))!.puzzleNumber;
