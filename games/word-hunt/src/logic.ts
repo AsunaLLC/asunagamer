@@ -1,4 +1,5 @@
-/** Pure game rules for Word Hunt. No DOM here, so it is easy to test. */
+/** Pure game rules for Pounce (game id "word-hunt"). No DOM here, so it is easy to test. */
+import { SHARE_EMOJI } from "@purrhaps/theme";
 import words4Raw from "./data/words4.txt?raw";
 import words5Raw from "./data/words5.txt?raw";
 
@@ -74,10 +75,8 @@ export function letterMarks(state: State, answer: string): Map<string, Mark> {
   return out;
 }
 
-const EMOJI: Record<Mark, string> = { hit: "🟦", near: "🟨", miss: "⬛" };
-
 export function shareBody(state: State, answer: string): string {
-  return state.guesses.map((g) => scoreGuess(g, answer).map((m) => EMOJI[m]).join("")).join("\n");
+  return state.guesses.map((g) => scoreGuess(g, answer).map((m) => SHARE_EMOJI[m]).join("")).join("\n");
 }
 
 /** Sanitize state restored from the host (it round-trips through storage). */

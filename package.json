@@ -8,13 +8,13 @@
   "scripts": {
     "build:games": "turbo run build --filter=./games/*",
     "assemble": "tsx scripts/assemble-cdn.ts",
-    "dev": "pnpm build:games && pnpm assemble && pnpm --filter @dg/web dev",
-    "build": "pnpm build:games && pnpm assemble && pnpm --filter @dg/web build",
-    "preview": "pnpm --filter @dg/web preview",
+    "dev": "pnpm build:games && pnpm assemble && pnpm --filter @purrhaps/web dev",
+    "build": "pnpm build:games && pnpm assemble && pnpm --filter @purrhaps/web build",
+    "preview": "pnpm --filter @purrhaps/web preview",
     "start": "pnpm build && pnpm preview",
     "typecheck": "turbo run typecheck && tsc -p .",
     "test": "turbo run test",
-    "e2e": "pnpm --filter @dg/web e2e",
+    "e2e": "pnpm --filter @purrhaps/web e2e",
     "check": "pnpm typecheck && pnpm test && pnpm build"
   },
   "devDependencies": {

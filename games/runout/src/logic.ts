@@ -1,4 +1,4 @@
-import { type Body, distance, launch, type Point, rails, roll, type Shot } from "@dg/play/motion";
+import { type Body, distance, launch, type Point, rails, roll, type Shot } from "@purrhaps/play/motion";
 
 export interface Ball extends Body { id: number; sunk: boolean }
 export const radius = 10;

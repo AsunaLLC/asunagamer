@@ -1,4 +1,4 @@
-import { seededShuffle } from "@dg/play/shuffle";
+import { seededShuffle } from "@purrhaps/play/shuffle";
 
 // BLS Average Price Data, U.S. city average, December 2024. Prices rounded
 // to cents. Series: https://fred.stlouisfed.org/series/APU0000{series}

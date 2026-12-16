@@ -1,5 +1,5 @@
 /**
- * Daily Guesser SDK protocol, v1.
+ * Purrhaps SDK protocol, v1.
  *
  * A game is an untrusted bundle running in a sandboxed iframe with an opaque
  * origin. It talks to the host only through these postMessage envelopes.

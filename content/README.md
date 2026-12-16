@@ -12,7 +12,7 @@ and is never scheduled again. A day without a file shows players
 }
 ```
 
-- `game`: the id of a game under `games/` (its `package.json` `dailyGuesser.id`).
+- `game`: the id of a game under `games/` (its `package.json` `purrhaps.id`).
 - `puzzle`: the payload handed to that game. Only the game interprets it.
 
 Once a day has been published, never edit its file: players may already have

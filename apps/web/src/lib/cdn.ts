@@ -1,4 +1,4 @@
-import { type DailyManifest, gameEntryPath, type GameRef, manifestPath, parseManifest } from "@dg/core";
+import { type DailyManifest, gameEntryPath, type GameRef, manifestPath, parseManifest } from "@purrhaps/core";
 import { CDN_BASE_URL } from "./config";
 
 export class PuzzleNotFoundError extends Error {

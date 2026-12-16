@@ -1,4 +1,4 @@
-import { seededShuffle } from "@dg/play/shuffle";
+import { seededShuffle } from "@purrhaps/play/shuffle";
 
 // US theatrical openings and television debuts; other releases specify their market.
 const eras = [

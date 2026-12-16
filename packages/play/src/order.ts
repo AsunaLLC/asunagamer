@@ -1,4 +1,5 @@
-import { element, record, start } from "./game";
+import { element, lives, record, start } from "./game";
+import { pickLine } from "@purrhaps/theme";
 import { type Entry, pairs, permutation } from "./pairs";
 import { seededShuffle } from "./shuffle";
 import "./order.css";
@@ -25,10 +26,12 @@ export function orderGame(puzzle: (seed: number) => { title: string; entries: En
     hint.setAttribute("role", "status");
     const list = element("ol", "");
     const lock = element("button", "Lock in order", "primary");
-    main.append(element("h2", title), hint, list, lock);
+    const heading = element("h2", "", "row");
+    main.append(heading, hint, list, lock);
 
     function render() {
       list.replaceChildren();
+      heading.replaceChildren(title, lives(1, Number(locked)));
       hint.textContent = locked ? "Correct order shown. Your picks are on the left."
         : selected < 0 ? "Drag a handle or tap two rows to swap." : "Tap another row to swap, or tap again to cancel.";
       lock.hidden = locked;
@@ -87,7 +90,9 @@ export function orderGame(puzzle: (seed: number) => { title: string; entries: En
       });
       if (locked) {
         const score = pairs(order);
-        client.complete({ outcome: score === total ? "won" : "lost", tries: 1, shareBody: `${score}/${total} pairs in order` });
+        const outcome = score === total ? "won" : "lost";
+        heading.replaceChildren(pickLine(outcome, seed), lives(1, 1));
+        client.complete({ outcome, tries: 1, shareBody: `${score}/${total} pairs in order` });
       }
     }
     lock.onclick = () => {

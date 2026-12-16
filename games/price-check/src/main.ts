@@ -1,6 +1,7 @@
-import "@dg/play/style.css";
+import "@purrhaps/play/style.css";
 import "./style.css";
-import { element, start } from "@dg/play";
+import { element, lives, start } from "@purrhaps/play";
+import { pickLine } from "@purrhaps/theme";
 import { accuracy, basket, parsePrice, rounds, score } from "./logic";
 
 const dollars = (cents: number) => `$${(cents / 100).toFixed(2)}`;
@@ -35,14 +36,17 @@ start(rounds, (seed, saved, client) => {
     const item = items[guesses.length];
     prompt.replaceChildren();
     if (item) {
-      prompt.append(element("p", `Item ${guesses.length + 1} of ${rounds}`, "gold"), element("h2", item.name),
+      const progress = element("p", `Item ${guesses.length + 1} of ${rounds}  `, "gold");
+      progress.append(lives(rounds, guesses.length));
+      prompt.append(progress, element("h2", item.name),
         element("p", item.unit), field, error, submit);
       input.value = "";
       error.textContent = "";
     } else {
       const result = `${score(guesses, prices)}% accuracy`;
-      prompt.append(element("h2", "Basket complete"));
-      client.complete({ tries: rounds, outcome: guesses.every((g, i) => g === prices[i]) ? "won" : "lost", shareBody: result });
+      const outcome = guesses.every((g, i) => g === prices[i]) ? "won" : "lost";
+      prompt.append(element("h2", pickLine(outcome, seed)), lives(rounds, rounds));
+      client.complete({ tries: rounds, outcome, shareBody: result });
     }
     receipt.replaceChildren();
     if (!guesses.length) {

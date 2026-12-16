@@ -1,4 +1,4 @@
-import { element } from "./game";
+import { element, lives } from "./game";
 import type { Point, Shot } from "./motion";
 import "./aim.css";
 
@@ -25,7 +25,7 @@ interface Controls {
   initialAngle(): number;
   draw(ctx: CanvasRenderingContext2D, shot: Shot | null): void;
   play(shot: Shot): Array<(ctx: CanvasRenderingContext2D) => void>;
-  status(): { title: string; hint: string; finished: boolean };
+  status(): { title: string; hint: string; finished: boolean; limit: number; used: number };
   finish(): void;
 }
 
@@ -67,7 +67,7 @@ export function aim(game: Controls) {
   }
   function ready() {
     const status = game.status();
-    title.textContent = status.title;
+    title.replaceChildren(`${status.title}  `, lives(status.limit, status.used));
     hint.textContent = status.hint;
     controls.hidden = power.hidden = status.finished;
     moving = slider.disabled = left.disabled = right.disabled = fire.disabled = false;

@@ -1,4 +1,17 @@
-import { connectToHost, type GameClient } from "@dg/sdk/game";
+import { connectToHost, type GameClient } from "@purrhaps/sdk/game";
+import { PAW_SVG } from "@purrhaps/theme";
+
+export function lives(total: number, used: number) {
+  const row = element("span", "", "lives");
+  row.setAttribute("role", "img");
+  row.setAttribute("aria-label", `${total - used} lives left`);
+  for (let i = 0; i < total; i++) {
+    const paw = element("span", "", i >= total - used ? "spent" : "");
+    paw.innerHTML = PAW_SVG;
+    row.append(paw);
+  }
+  return row;
+}
 
 export function record(value: unknown): value is Record<string, unknown> {
   return typeof value === "object" && value !== null && !Array.isArray(value);

@@ -1,5 +1,5 @@
 import { expect, it } from "vitest";
-import { pairs, permutation } from "@dg/play/pairs";
+import { pairs, permutation } from "@purrhaps/play/pairs";
 import { timeline } from "./logic";
 
 it("draws eight distinct chronological milestones with a close call", () => {

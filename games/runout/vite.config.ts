@@ -1,1 +1,1 @@
-export { default } from "@dg/play/vite";
+export { default } from "@purrhaps/play/vite";

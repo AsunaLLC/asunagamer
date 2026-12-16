@@ -1,9 +1,9 @@
 {
-  "name": "@dg/game-price-check",
+  "name": "@purrhaps/game-price-check",
   "version": "0.1.1",
   "private": true,
   "type": "module",
-  "dailyGuesser": {
+  "purrhaps": {
     "id": "price-check",
     "title": "Price Check",
     "tagline": "Estimate the 2024 US prices of five groceries.",
@@ -11,6 +11,6 @@
     "maxTries": 5
   },
   "scripts": { "build": "vite build", "typecheck": "tsc -p .", "test": "vitest run" },
-  "dependencies": { "@dg/play": "workspace:*" },
+  "dependencies": { "@purrhaps/play": "workspace:*", "@purrhaps/theme": "workspace:*" },
   "devDependencies": { "typescript": "^5.9.3", "vite": "^8.4.4", "vitest": "^5.1.2" }
 }
