@@ -139,6 +139,7 @@ function start(puzzle: Puzzle, puzzleNumber: number, maxTries: number, state: St
     render();
     const status = statusOf(state, puzzle, maxTries);
     if (status !== "playing") {
+      reveal.scrollIntoView({ block: "nearest" });
       setTimeout(() => client.complete({ outcome: status, tries: state.actions.length, shareBody: shareBody(state, puzzle) }), 1000);
     }
   }
