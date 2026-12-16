@@ -40,6 +40,13 @@ const LINES = {
   lowLives: ["Two lives left. I'm getting comfortable.", "Running low, human?"],
   /** After a guess, with one life left. */
   lastLife: ["Last life. No pressure.", "One life left. I'm watching."],
+  /** Offering to sign in. */
+  signIn: [
+    "Sign in and I'll remember every loss. On every device.",
+    "Make an account. I keep excellent records.",
+  ],
+  /** Signed in: results sync to the account. */
+  signedIn: ["Synced. Your losses are backed up now.", "Logged in. I never forget a score."],
 } as const;
 
 export type LineKind = keyof typeof LINES;

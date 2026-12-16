@@ -6,3 +6,4 @@ export * from "./manifest";
 export * from "./personal";
 export * from "./queue";
 export * from "./results";
+export * from "./sync";
