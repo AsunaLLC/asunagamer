@@ -1,30 +1,22 @@
 import "@purrhaps/play/style.css";
-import { disc } from "@purrhaps/play/aim";
-import { course, drawBall, field } from "@purrhaps/play/course";
+import { course, field } from "@purrhaps/play/course";
 import { PALETTE as colors } from "@purrhaps/theme";
-import { bounce, initial, prints } from "./logic";
+import { BOARD, bounce, initial, scoreOf, WIN_AT } from "./logic";
+import { drawTable } from "./view";
+
+const total = BOARD.prints.length;
 
 course(1, {
-  label: "Twelve paw targets. Bank off the walls to hit five or more.",
+  label: `${total} paw prints. Bank your yarn ball off the walls to hit ${WIN_AT} or more.`,
   action: "Launch",
-  initial,
-  simulate: bounce,
-  title: () => "One ball · Hit 5 paws",
+  initial: () => initial(),
+  simulate: (ball, shot, capture) => bounce(ball, shot, capture),
+  title: () => `One yarn ball · Hit ${WIN_AT} paws`,
   hint: "Tap to aim. More power means more bounces.",
-  won: (ball) => ball.hits.size >= 5,
-  score: (ball) => `${ball.hits.size}/${prints.length} paws`,
+  won: (ball) => scoreOf(ball.hits.size).outcome === "won",
+  score: (ball) => `${scoreOf(ball.hits.size).scoreLabel} · pale ones were missed`,
   draw(ctx, ball, shot) {
     field(ctx, colors.paper);
-    for (const [i, p] of prints.entries()) {
-      const hit = ball.hits.has(i);
-      disc(ctx, p, 19, colors.ink);
-      disc(ctx, p, 16.5, hit ? colors.purple : colors.tangerine);
-      const ink = hit ? colors.paper : colors.ink;
-      disc(ctx, { x: p.x, y: p.y + 4 }, 6, ink);
-      for (const x of [-8, -3, 3, 8]) {
-        disc(ctx, { x: p.x + x, y: p.y - (Math.abs(x) === 3 ? 7 : 3) }, 2.6, ink);
-      }
-    }
-    drawBall(ctx, ball, shot);
+    drawTable(ctx, BOARD, ball, shot);
   },
 });

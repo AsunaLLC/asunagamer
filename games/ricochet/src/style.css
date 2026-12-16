@@ -1,0 +1,7 @@
+.demo-table {
+  display: block;
+  height: 100%;
+  max-width: 100%;
+  aspect-ratio: 512 / 332;
+  object-fit: contain;
+}

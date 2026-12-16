@@ -1,24 +1,79 @@
-import { type Body, distance, launch, rails, roll, type Shot } from "@purrhaps/play/motion";
+import { type Body, distance, launch, type Point, rails, roll, type Shot } from "@purrhaps/play/motion";
+import { SHARE_EMOJI } from "@purrhaps/theme";
 
-export const prints = [
-  { x: 45, y: 49 }, { x: 168, y: 76 }, { x: 251, y: 41 },
-  { x: 91, y: 146 }, { x: 239, y: 158 }, { x: 40, y: 236 },
-  { x: 151, y: 213 }, { x: 262, y: 260 }, { x: 105, y: 296 },
-  { x: 207, y: 339 }, { x: 48, y: 390 }, { x: 255, y: 427 },
-];
-export interface Ball extends Body { hits: Set<number> }
-export function initial(): Ball {
-  return { x: 150, y: 432, vx: 0, vy: 0, hits: new Set() };
+/** A table: its size, where the ball starts and the paw prints on it. */
+export interface Layout {
+  width: number;
+  height: number;
+  start: Point;
+  prints: readonly Point[];
 }
 
-export function bounce(ball: Ball, shot: Shot, capture?: (ball: Ball) => void) {
+export const BOARD: Layout = {
+  width: 300,
+  height: 480,
+  start: { x: 150, y: 432 },
+  prints: [
+    { x: 45, y: 49 }, { x: 168, y: 76 }, { x: 251, y: 41 },
+    { x: 91, y: 146 }, { x: 239, y: 158 }, { x: 40, y: 236 },
+    { x: 151, y: 213 }, { x: 262, y: 260 }, { x: 105, y: 296 },
+    { x: 207, y: 339 }, { x: 48, y: 390 }, { x: 255, y: 427 },
+  ],
+};
+
+export const WIN_AT = 5;
+export const BALL_RADIUS = 10;
+const HIT_RADIUS = 29;
+const FRAME_TICKS = 6;
+
+export interface Ball extends Body {
+  hits: Set<number>;
+  /** Where the ball has been, sampled once per animation frame. */
+  path: Point[];
+}
+
+export function initial(layout = BOARD): Ball {
+  const { x, y } = layout.start;
+  return { x, y, vx: 0, vy: 0, hits: new Set(), path: [] };
+}
+
+export function bounce(ball: Ball, shot: Shot, capture?: (ball: Ball) => void, layout = BOARD) {
   launch(ball, shot);
+  ball.path.push({ x: ball.x, y: ball.y });
   for (let tick = 0; ball.vx || ball.vy; tick++) {
     roll(ball, 132);
-    rails(ball, 10, 300, 480, .98);
-    for (const [i, p] of prints.entries()) {
-      if (distance(ball, p) <= 29) ball.hits.add(i);
+    rails(ball, BALL_RADIUS, layout.width, layout.height, .98);
+    for (const [i, p] of layout.prints.entries()) {
+      if (distance(ball, p) <= HIT_RADIUS) ball.hits.add(i);
     }
-    if (tick % 6 === 0) capture?.({ ...ball, hits: new Set(ball.hits) });
+    if (tick % FRAME_TICKS === 0) {
+      ball.path.push({ x: ball.x, y: ball.y });
+      capture?.({ ...ball, hits: new Set(ball.hits), path: ball.path.slice() });
+    }
   }
+  ball.path.push({ x: ball.x, y: ball.y });
+}
+
+export interface Score {
+  outcome: "won" | "lost";
+  /** Cat-themed headline, e.g. "7 of 12 paw prints". */
+  scoreLabel: string;
+  /** 0..100: the share of paw prints hit. A full clear is reachable, so 100 means perfect. */
+  score: number;
+  perfect: boolean;
+  /** Spoiler-free: a count and a sorted bar, never which prints or the shot. */
+  shareBody: string;
+}
+
+export function scoreOf(hits: number, total = BOARD.prints.length): Score {
+  const perfect = hits === total;
+  const bar = SHARE_EMOJI.hit.repeat(hits) + SHARE_EMOJI.miss.repeat(total - hits);
+  const headline = perfect ? `🧶 All ${total} paw prints. Purrfect bank shot!` : `🧶 ${hits} of ${total} paw prints`;
+  return {
+    outcome: hits >= WIN_AT ? "won" : "lost",
+    scoreLabel: `${hits} of ${total} paw prints`,
+    score: Math.round((hits / total) * 100),
+    perfect,
+    shareBody: `${headline}\n${bar}`,
+  };
 }
