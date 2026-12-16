@@ -1,12 +1,11 @@
 import "@purrhaps/play/style.css";
 import "./style.css";
-import { element, lives, start } from "@purrhaps/play";
-import { pickLine } from "@purrhaps/theme";
-import { accuracy, basket, parsePrice, rounds, score } from "./logic";
+import { element, start } from "@purrhaps/play";
+import { INTRO } from "./demo";
+import { basket, PASS_ACCURACY, parsePrice, rounds, summarize } from "./logic";
+import { finalCard, itemCard, priceField, receipt } from "./view";
 
-const dollars = (cents: number) => `$${(cents / 100).toFixed(2)}`;
-
-start(rounds, (seed, saved, client) => {
+start(rounds, (seed, saved, client, { introButton }) => {
   const guesses: number[] = [];
   if (saved !== null) {
     if (!Array.isArray(saved) || saved.length > rounds ||
@@ -16,7 +15,7 @@ start(rounds, (seed, saved, client) => {
   const items = basket(seed);
   const prices = items.map((i) => i.cents);
   const main = document.querySelector("main")!;
-  const receipt = element("section", "");
+  const bill = element("section", "", "bill");
   const prompt = element("section", "", "prompt");
   const error = element("p", "", "gold");
   error.setAttribute("role", "alert");
@@ -26,43 +25,35 @@ start(rounds, (seed, saved, client) => {
   input.placeholder = "0.00";
   input.setAttribute("aria-label", "Your estimate in US dollars");
   const submit = element("button", "Check price", "primary");
-  const field = element("label", "$");
-  field.append(input);
-  main.append(element("p", "US city average · December 2024 · USD"), prompt, receipt,
+  const field = priceField(input);
+  const top = element("div", "", "top");
+  if (introButton) top.append(introButton);
+  top.append(element("p", "US city average · Dec 2024"));
+  main.append(top, prompt, bill,
     element("p", "Source: US Bureau of Labor Statistics. Prices rounded to the nearest cent.", "source"));
-  receipt.setAttribute("aria-live", "polite");
+  bill.setAttribute("aria-live", "polite");
+
+  function finish() {
+    const { outcome, tries, score, perfect, scoreLabel, shareBody } = summarize(guesses, prices);
+    client.complete({ outcome, tries, score, perfect, scoreLabel, shareBody });
+  }
 
   function render() {
     const item = items[guesses.length];
     prompt.replaceChildren();
     if (item) {
-      const progress = element("p", `Item ${guesses.length + 1} of ${rounds}  `, "gold");
-      progress.append(lives(rounds, guesses.length));
-      prompt.append(progress, element("h2", item.name),
-        element("p", item.unit), field, error, submit);
+      prompt.append(...itemCard(item.name, item.unit, guesses.length), field, error, submit);
       input.value = "";
       error.textContent = "";
     } else {
-      const result = `${score(guesses, prices)}% accuracy`;
-      const outcome = guesses.every((g, i) => g === prices[i]) ? "won" : "lost";
-      prompt.append(element("h2", pickLine(outcome, seed)), lives(rounds, rounds));
-      client.complete({ tries: rounds, outcome, shareBody: result });
+      prompt.append(...finalCard(guesses, prices, seed));
     }
-    receipt.replaceChildren();
+    bill.replaceChildren();
     if (!guesses.length) {
-      receipt.append(element("p", "Closer estimates earn more. Your score is the average accuracy of all five prices."));
+      bill.append(element("p", `Closer estimates earn more. Average ${PASS_ACCURACY}% accuracy or better to beat Mewtex.`));
       return;
     }
-    const header = element("div", "", "receipt");
-    for (const title of ["Item", "Yours", "Actual", "Score"]) header.append(element("span", title));
-    receipt.append(header);
-    guesses.forEach((guess, i) => {
-      const row = element("div", "", "receipt");
-      const price = prices[i]!;
-      row.append(element("span", items[i]!.name), element("span", dollars(guess)), element("strong", dollars(price)),
-        element("span", `${accuracy(guess, price).toFixed(1)}%`, "good"));
-      receipt.append(row);
-    });
+    bill.append(receipt(guesses.map((guess, i) => ({ name: items[i]!.name, guess, price: prices[i]! }))));
   }
 
   submit.onclick = () => {
@@ -73,13 +64,15 @@ start(rounds, (seed, saved, client) => {
       return;
     }
     guesses.push(cents);
-    client.saveState(guesses);
+    client.saveState([...guesses]);
     client.reportGuess(guesses.length);
     input.blur();
     render();
+    if (guesses.length === rounds) finish();
   };
   input.onkeydown = (e) => {
     if (e.key === "Enter" && !e.repeat) submit.click();
   };
   render();
-});
+  if (guesses.length === rounds) finish();
+}, { intro: INTRO });

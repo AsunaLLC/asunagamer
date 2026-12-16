@@ -1,5 +1,6 @@
 import { expect, type Page, test } from "@playwright/test";
 import { latestPublishablePuzzleNumber } from "@purrhaps/core";
+import { basket } from "../../../games/price-check/src/logic";
 
 test.use({ viewport: { width: 390, height: 830 }, hasTouch: true, isMobile: true });
 
@@ -73,15 +74,26 @@ test("Time Warp reorders via drag with live reflow and awards partial credit", a
   await verifyResult(page, "11/28 pairs in order");
 });
 
-test("Price Check restores a partial receipt and scores all five estimates", async ({ page }) => {
-  const frame = await openDay(page, 4, "Price Check");
-  for (const [i, guess] of ["5.61", "2.06", "6.92", ".55", ".62"].entries()) {
+test("Price Check opens on its intro, restores a partial receipt and wins without exact prices", async ({ page }) => {
+  const catalog = (await (await page.request.get("/cdn/daily/catalog.json")).json()) as {
+    entries: { puzzleNumber: number; title: string }[];
+  };
+  const day = catalog.entries.find((e) => e.title === "Price Check")?.puzzleNumber ?? 0;
+  test.skip(day === 0, "Price Check is not scheduled.");
+  const frame = await openDay(page, day, "Price Check");
+  await frame.getByRole("button", { name: "Start" }).tap();
+  // Four exact prices and one at double the price (0%) still clear the 60% bar.
+  const guesses = basket(day).map((item, i) => ((i === 4 ? item.cents * 2 : item.cents) / 100).toFixed(2));
+  for (const [i, guess] of guesses.entries()) {
     await frame.getByRole("textbox").fill(guess);
     await frame.getByText("Check price").tap();
-    if (i === 0) await reloadAfterSave(page, 4);
-    await expect(frame.locator(".receipt").nth(i + 1)).toContainText("100.0%");
+    if (i === 0) await reloadAfterSave(page, day);
+    await expect(frame.locator(".receipt").nth(i + 1)).toContainText(i === 4 ? "0.0%" : "100.0%");
   }
-  await verifyResult(page, "100.0% accuracy");
+  await expect(frame.getByText("Beat Mewtex's 60% bar.")).toBeAttached();
+  await verifyResult(page, "80.0% accuracy");
+  await page.getByRole("link", { name: "View board" }).tap();
+  await expect(page.frameLocator("iframe").locator(".receipt")).toHaveCount(6);
 });
 
 test("One Under banks around the bumpers and saves a hole in one", async ({ page }) => {

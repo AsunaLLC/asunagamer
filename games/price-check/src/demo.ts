@@ -1,0 +1,76 @@
+/** The how-to-play walkthrough, drawn with the game's own pieces. */
+import { element, type IntroOptions, lives } from "@purrhaps/play";
+import { accuracy, band, PASS_ACCURACY, summarize } from "./logic";
+import { itemCard, priceField, receipt } from "./view";
+
+// A made-up item and price, so the demo never gives away a real answer.
+const DEMO = { name: "Catnip treats", unit: "3 oz pouch · demo item", price: 300 };
+const line = (guess: number) => ({ name: DEMO.name, guess, price: DEMO.price });
+
+function scene(stage: HTMLElement, ...nodes: Node[]) {
+  const wrap = element("div", "", "demo");
+  wrap.append(...nodes);
+  stage.append(wrap);
+}
+
+// Five demo estimates averaging 82.4%: two spot on, three close.
+const RUN = { guesses: [288, 336, 327, 180, 369], prices: [300, 300, 300, 300, 300] };
+
+export const INTRO: IntroOptions = {
+  title: "Price Check",
+  tagline: "Five groceries. Guess what they cost.",
+  rules: [
+    "Estimate the US average price of five groceries in December 2024.",
+    "Each item scores 100% minus how far off you were, as a share of the real price. Too high and too low count the same.",
+    `Your score is the average of all five. ${PASS_ACCURACY}% or better beats Mewtex.`,
+    "Prices are U.S. city averages from the Bureau of Labor Statistics.",
+  ],
+  demo: [
+    {
+      caption: "Mewtex puts five groceries on the shelf, one at a time.",
+      render(stage) {
+        scene(stage, ...itemCard(DEMO.name, DEMO.unit, 0));
+        stage.querySelector("h2")?.classList.add("kit-pop");
+      },
+    },
+    {
+      caption: "Type your estimate in dollars, then tap Check price.",
+      duration: 3200,
+      render(stage) {
+        const typed = element("span", "2.70", "typed");
+        const button = element("button", "Check price", "primary kit-tap");
+        button.tabIndex = -1;
+        scene(stage, element("h2", DEMO.name), priceField(typed), button);
+      },
+    },
+    {
+      caption: "The receipt shows the real price. 10% off scores 90%.",
+      duration: 3400,
+      render(stage) {
+        scene(stage, receipt([line(270)]));
+        stage.querySelector(".receipt:last-child")?.classList.add("kit-pop");
+      },
+    },
+    {
+      caption: "Too high costs the same as too low. Double the price or more scores 0%.",
+      duration: 3800,
+      render(stage) {
+        scene(stage, receipt([line(330), line(600)]));
+        stage.querySelectorAll(".receipt:not(.head)").forEach((row, i) => {
+          row.classList.add("kit-pop");
+          (row as HTMLElement).style.animationDelay = `${i * 600}ms`;
+        });
+      },
+    },
+    {
+      caption: `One paw per item. Average ${PASS_ACCURACY}% or better to beat Mewtex.`,
+      duration: 3600,
+      render(stage) {
+        const { scoreLabel } = summarize(RUN.guesses, RUN.prices);
+        const marks = element("div", "", "marks");
+        marks.append(...RUN.guesses.map((g, i) => element("span", "", `mark ${band(accuracy(g, RUN.prices[i]!))}`)));
+        scene(stage, lives(5, 5), element("p", scoreLabel, "score kit-pop"), marks);
+      },
+    },
+  ],
+};
