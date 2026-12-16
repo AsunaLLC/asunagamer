@@ -1,16 +1,20 @@
 import { describe, expect, it } from "vitest";
 import {
+  type Action,
   allTiles,
   correctCount,
   isRule,
   isTestable,
   isValidPuzzle,
   matches,
+  MIN_WIN_SCORE,
   type Puzzle,
   puzzleProblem,
   restoreState,
+  resultOf,
   review,
   type Rule,
+  scoreOf,
   shareBody,
   type State,
   statusOf,
@@ -99,7 +103,7 @@ describe("play", () => {
     };
     expect(statusOf(state, puzzle, 8)).toBe("won");
     expect(statusOf({ actions: state.actions.slice(0, 2) }, puzzle, 2)).toBe("lost");
-    expect(shareBody(state, puzzle)).toBe("🔬 1 test\n🟪🟪🟪🟪⬛⬛\n🟪🟪🟪🟪🟪🟪");
+    expect(shareBody(state, puzzle, 8)).toBe("🔬 1 test · 🐾 5 left\n🟪🟪🟪🟪⬛⬛\n🟪🟪🟪🟪🟪🟪");
   });
   it("reviews tests, every sort and the last sort tile by tile", () => {
     const wrong = right.map((v, i) => (i < 2 ? !v : v));
@@ -121,6 +125,51 @@ describe("play", () => {
   it("restores only well-formed actions", () => {
     const saved = { actions: [{ kind: "test", tile: { shape: "hexagon" } }, { kind: "sort", verdicts: [true] }, { kind: "sort", verdicts: right }] };
     expect(restoreState(saved, 8).actions).toEqual([{ kind: "sort", verdicts: right }]);
+  });
+});
+
+describe("scoring", () => {
+  const tests = allTiles()
+    .filter((tile) => isTestable(puzzle, { actions: [] }, tile) === "ok")
+    .map((tile): Action => ({ kind: "test", tile }));
+  const wrong = right.map((v, i) => (i === 0 ? !v : v));
+  const play = (testCount: number, wrongSorts: number, won = true): State => ({
+    actions: [
+      ...tests.slice(0, testCount),
+      ...Array.from({ length: wrongSorts }, (): Action => ({ kind: "sort", verdicts: wrong })),
+      ...(won ? [{ kind: "sort", verdicts: right } as Action] : []),
+    ],
+  });
+
+  it("is Purrfect only for a first-sort crack after at most two tests", () => {
+    expect(resultOf(play(0, 0), puzzle, 8)).toMatchObject({ outcome: "won", tries: 1, score: 100, perfect: true });
+    expect(resultOf(play(2, 0), puzzle, 8)).toMatchObject({ score: 100, perfect: true, scoreLabel: "2 tests · first sort · Purrfect!" });
+    expect(resultOf(play(3, 0), puzzle, 8)).toMatchObject({ score: 90, perfect: false, scoreLabel: "3 tests · first sort" });
+    expect(resultOf(play(1, 1), puzzle, 8)).toMatchObject({ score: 80, perfect: false, scoreLabel: "1 test · 2 sorts" });
+  });
+
+  it("steps down across slower clears but never below the win floor", () => {
+    expect(scoreOf(play(4, 0), puzzle, 8).score).toBe(80);
+    expect(scoreOf(play(6, 0), puzzle, 8).score).toBe(60);
+    expect(scoreOf(play(7, 0), puzzle, 8).score).toBe(50);
+    expect(scoreOf(play(0, 7), puzzle, 8).score).toBe(MIN_WIN_SCORE);
+  });
+
+  it("gives a loss partial credit from the best sort, always below any win", () => {
+    const lost = resultOf(play(5, 3, false), puzzle, 8);
+    expect(lost).toMatchObject({ outcome: "lost", tries: 8, score: 25, perfect: false, scoreLabel: "Best sort 5/6" });
+    expect(resultOf(play(8, 0, false), puzzle, 8)).toMatchObject({ score: 0, scoreLabel: "No sort submitted" });
+    expect(lost.shareBody).toBe("🔬 5 tests · 🐾 0 left\n🟪🟪🟪🟪🟪⬛\n🟪🟪🟪🟪🟪⬛\n🟪🟪🟪🟪🟪⬛");
+  });
+
+  it("keeps the share card and label within host limits and free of the rule", () => {
+    for (const state of [play(0, 0), play(7, 0), play(0, 7), play(8, 0, false)]) {
+      const r = resultOf(state, puzzle, 8);
+      expect(r.scoreLabel!.length).toBeLessThanOrEqual(80);
+      expect(r.scoreLabel).not.toMatch(/\n/);
+      expect(r.shareBody.length).toBeLessThanOrEqual(600);
+      expect(r.shareBody).not.toMatch(/pink|odd|circle|square|triangle/i);
+    }
   });
 });
 

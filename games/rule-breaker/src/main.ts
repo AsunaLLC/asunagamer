@@ -16,10 +16,10 @@ import {
   MYSTERY_COUNT,
   type Puzzle,
   restoreState,
+  resultOf,
   review,
   type Review,
   SHAPES,
-  shareBody,
   type State,
   statusOf,
   type Tile,
@@ -140,7 +140,7 @@ function start(puzzle: Puzzle, puzzleNumber: number, maxTries: number, state: St
     const status = statusOf(state, puzzle, maxTries);
     if (status !== "playing") {
       reveal.scrollIntoView({ block: "nearest" });
-      setTimeout(() => client.complete({ outcome: status, tries: state.actions.length, shareBody: shareBody(state, puzzle) }), 1000);
+      setTimeout(() => client.complete(resultOf(state, puzzle, maxTries)), 1000);
     }
   }
 
@@ -229,10 +229,7 @@ function start(puzzle: Puzzle, puzzleNumber: number, maxTries: number, state: St
 
   render();
 
-  const restored = statusOf(state, puzzle, maxTries);
-  if (restored !== "playing") {
-    client.complete({ outcome: restored, tries: state.actions.length, shareBody: shareBody(state, puzzle) });
-  }
+  if (statusOf(state, puzzle, maxTries) !== "playing") client.complete(resultOf(state, puzzle, maxTries));
 }
 
 connectToHost<unknown, State>()

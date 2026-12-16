@@ -47,8 +47,8 @@
 }
 
 .tile.mini {
-  width: 26px;
-  height: 26px;
+  width: 30px;
+  height: 30px;
   border: 0;
   background: transparent;
 }
@@ -105,6 +105,7 @@
 }
 
 .tab {
+  min-height: 44px;
   border: 2px solid var(--pp-ink);
   border-radius: 999px;
   background: var(--pp-paper);
@@ -148,14 +149,15 @@
 }
 
 .option {
-  width: 40px;
-  height: 36px;
+  width: 44px;
+  height: 44px;
   display: grid;
   place-items: center;
   padding: 0;
   border: 2px solid var(--pp-ink);
   border-radius: 8px;
   background: var(--pp-paper);
+  font-size: 16px;
   font-weight: 900;
   cursor: pointer;
   touch-action: manipulation;
@@ -170,7 +172,7 @@
 .mystery {
   display: grid;
   grid-template-columns: repeat(3, auto);
-  gap: 10px 14px;
+  gap: 10px 8px;
 }
 
 .mystery-cell {
@@ -191,11 +193,12 @@
 }
 
 .verdict {
-  width: 34px;
-  height: 30px;
+  width: 44px;
+  height: 44px;
   border: 2px solid var(--pp-ink);
   border-radius: 8px;
   background: var(--pp-paper);
+  font-size: 18px;
   font-weight: 900;
   cursor: pointer;
   touch-action: manipulation;

@@ -1,5 +1,6 @@
 /** Pure rules for Rule Breaker. No DOM here, so it is easy to test. */
-import { SHARE_EMOJI } from "@purrhaps/theme";
+import type { CompleteResult } from "@purrhaps/sdk";
+import { PAW, SHARE_EMOJI } from "@purrhaps/theme";
 
 export const SHAPES = ["circle", "triangle", "square"] as const;
 export const COLORS = ["purple", "tangerine", "pink"] as const;
@@ -162,15 +163,60 @@ export function review(state: State, puzzle: Puzzle): Review {
   };
 }
 
-export function shareBody(state: State, puzzle: Puzzle): string {
+export function shareBody(state: State, puzzle: Puzzle, maxTries: number): string {
   const tests = state.actions.filter((a) => a.kind === "test").length;
-  const lines = [`🔬 ${tests} ${tests === 1 ? "test" : "tests"}`];
+  const left = Math.max(0, maxTries - state.actions.length);
+  const lines = [`🔬 ${plural(tests, "test")} · ${PAW} ${left} left`];
   for (const a of state.actions) {
     if (a.kind !== "sort") continue;
     const right = correctCount(puzzle, a.verdicts);
     lines.push(SHARE_EMOJI.hit.repeat(right) + SHARE_EMOJI.miss.repeat(MYSTERY_COUNT - right));
   }
   return lines.join("\n");
+}
+
+function plural(n: number, word: string): string {
+  return `${n} ${word}${n === 1 ? "" : "s"}`;
+}
+
+/** A Purrfect cracks the rule on the first sort after at most this many tests. */
+export const PERFECT_TESTS = 2;
+/** The lowest score a win can earn, so every clear beats every miss. */
+export const MIN_WIN_SCORE = 40;
+
+/**
+ * Attempts scoring. A win is 100 for a first-sort crack after at most two tests,
+ * minus 10 per extra test and 20 per wrong sort, never below 40. A loss earns
+ * 5 per tile right in the best sort, so at most 25.
+ */
+export function scoreOf(state: State, puzzle: Puzzle, maxTries: number): { score: number; perfect: boolean } {
+  const { tests, sorts } = review(state, puzzle);
+  if (statusOf(state, puzzle, maxTries) !== "won") return { score: 5 * Math.max(0, ...sorts), perfect: false };
+  const wrongSorts = sorts.filter((n) => n < MYSTERY_COUNT).length;
+  const score = 100 - 10 * Math.max(0, tests - PERFECT_TESTS) - 20 * wrongSorts;
+  return { score: Math.max(MIN_WIN_SCORE, score), perfect: score === 100 };
+}
+
+/** The headline the host shows, e.g. "2 tests · first sort · Purrfect!" or "Best sort 4/6". */
+export function scoreLabel(state: State, puzzle: Puzzle, maxTries: number): string {
+  const { tests, sorts } = review(state, puzzle);
+  if (statusOf(state, puzzle, maxTries) !== "won") {
+    return sorts.length ? `Best sort ${Math.max(...sorts)}/${MYSTERY_COUNT}` : "No sort submitted";
+  }
+  const sortPart = sorts.length === 1 ? "first sort" : plural(sorts.length, "sort");
+  return `${plural(tests, "test")} · ${sortPart}${scoreOf(state, puzzle, maxTries).perfect ? " · Purrfect!" : ""}`;
+}
+
+/** Everything the host needs once the puzzle is over. */
+export function resultOf(state: State, puzzle: Puzzle, maxTries: number): CompleteResult {
+  const status = statusOf(state, puzzle, maxTries);
+  return {
+    outcome: status === "won" ? "won" : "lost",
+    tries: state.actions.length,
+    shareBody: shareBody(state, puzzle, maxTries),
+    scoreLabel: scoreLabel(state, puzzle, maxTries),
+    ...scoreOf(state, puzzle, maxTries),
+  };
 }
 
 export function restoreState(saved: unknown, maxTries: number): State {
