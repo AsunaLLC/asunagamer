@@ -39,6 +39,7 @@ Node 22+, pnpm 9. Package manager is **pnpm only**: never add npm or yarn lockfi
 | `packages/sdk` | postMessage protocol. `@purrhaps/sdk/game` (in games), `@purrhaps/sdk/host` (in web). |
 | `packages/theme` | Brand kit shared by host and games: `tokens.css`, mascot SVGs, voice lines, share emoji. DOM-free. |
 | `packages/game-kit` | DOM helpers for games only: the how-to-play intro and its demo player, paw lives, `kit.css`. |
+| `packages/play` | Shared game engines/helpers (`orderGame`, `course`, `aim`, `motion`, `pairs`) with structured result builder hooks. |
 | `games/*` | Game bundles. Vite, single-file output. |
 | `content/daily/` | One file per puzzle day (game id + payload). See `content/README.md`. |
 | `scripts/assemble-cdn.ts` | Builds the `cdn/` tree from `content/daily/`; stand-in for the future AI pipeline. |
@@ -93,6 +94,20 @@ Workspace packages are consumed **as TypeScript source** (`exports` points at
   player to beat it (smug when you struggle, a sore loser when you win). Its
   face is a screen; moods are `smug`, `won`, `lost`, `napping`, `error`.
   Games must follow the "Purrhaps style" rules in `docs/creating-a-game.md`.
+- **Purrhaps Game Standard.** Every game must include an animated how-to-play
+  intro (shown before a fresh puzzle, reopenable), a results review view after
+  finishing and on reopen (where relevant), mechanic-standard interactions
+  (ordering = drag-to-reorder with live reflow + accessible move/keyboard
+  fallback, never tap-to-swap; aim = drag + fine-tune; picks = single tap with
+  clear selected state; ≥ 44px touch targets; 320×560 minimum; reduced motion),
+  and standardized scoring via one of 3 models (attempts, points,
+  accuracy/partial-credit) reporting `scoreLabel` (single line, ≤ 80 chars),
+  cat-themed spoiler-free `shareBody` (≤ 600 chars), integer `score` (`0..100`),
+  and `perfect` (`boolean`) for cross-game **Score tiers** (`Purrfect` 100 /
+  `Great` 80–99 / `Good` 60–79 / `Cleared` <60 / `Knocked off` missed).
+  Partial-credit games must use fair pass thresholds — never exact-penny or
+  all-or-nothing traps. See `docs/creating-a-game.md` for the full standard and
+  QA checklist.
 - **TEMPORARY day simulator:** `apps/web/src/lib/day.ts` (`dg:dev:simulatedDays`),
   the "Next day" button in `Landing.tsx`, and `SimulationBanner`. When asked to
   remove it, remove all of these; `currentPuzzleNumber()` then reduces to

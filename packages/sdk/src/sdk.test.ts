@@ -1,7 +1,7 @@
 import { describe, expect, it, vi } from "vitest";
 import { connectToHost } from "./game";
 import { attachGame, parseCompleteResult } from "./host";
-import { PROTOCOL, unwrap, wrap } from "./protocol";
+import { MAX_SCORE_LABEL_LENGTH, PROTOCOL, unwrap, wrap } from "./protocol";
 
 /** Minimal fake of a window pair, enough for postMessage round-trips. */
 function fakeWindows() {
@@ -74,6 +74,48 @@ describe("host <-> game handshake", () => {
     expect(onComplete).not.toHaveBeenCalled();
   });
 
+  it("forwards optional scoreLabel, score and perfect fields and rejects invalid ones", async () => {
+    const { host, game } = fakeWindows();
+    const onComplete = vi.fn();
+    const onError = vi.fn();
+    attachGame({ contentWindow: game as unknown as Window }, init, { onComplete, onError }, host);
+
+    const { client } = await connectToHost(game as unknown as Window);
+    client.complete({
+      outcome: "won",
+      tries: 3,
+      shareBody: "🐾🐾🐾",
+      scoreLabel: "3 shots · Purrfect!",
+      score: 100,
+      perfect: true,
+    });
+    await new Promise((r) => setTimeout(r, 0));
+
+    expect(onError).not.toHaveBeenCalled();
+    expect(onComplete).toHaveBeenCalledWith({
+      outcome: "won",
+      tries: 3,
+      shareBody: "🐾🐾🐾",
+      scoreLabel: "3 shots · Purrfect!",
+      score: 100,
+      perfect: true,
+    });
+  });
+
+  it("reports an error when optional complete fields are invalid", async () => {
+    const { host, game } = fakeWindows();
+    const onComplete = vi.fn();
+    const onError = vi.fn();
+    attachGame({ contentWindow: game as unknown as Window }, init, { onComplete, onError }, host);
+
+    const { client } = await connectToHost(game as unknown as Window);
+    client.complete({ outcome: "won", tries: 1, shareBody: "", score: 101 });
+    await new Promise((r) => setTimeout(r, 0));
+
+    expect(onComplete).not.toHaveBeenCalled();
+    expect(onError).toHaveBeenCalledWith("Game sent an invalid result.");
+  });
+
   it("refuses to connect outside an iframe", async () => {
     const lonely = { parent: undefined as unknown } as { parent: unknown };
     lonely.parent = lonely;
@@ -82,7 +124,7 @@ describe("host <-> game handshake", () => {
 });
 
 describe("parseCompleteResult", () => {
-  it("validates outcome, tries and share body", () => {
+  it("validates outcome, tries and share body (legacy v1 payloads)", () => {
     expect(parseCompleteResult({ outcome: "won", tries: 3, shareBody: "" }, 6)).toEqual({
       outcome: "won",
       tries: 3,
@@ -91,5 +133,58 @@ describe("parseCompleteResult", () => {
     expect(parseCompleteResult({ outcome: "draw", tries: 3, shareBody: "" }, 6)).toBeNull();
     expect(parseCompleteResult({ outcome: "won", tries: 7, shareBody: "" }, 6)).toBeNull();
     expect(parseCompleteResult({ outcome: "won", tries: 1, shareBody: "x".repeat(10_000) }, 6)).toBeNull();
+  });
+
+  it("validates optional scoreLabel, score and perfect fields", () => {
+    const base = { outcome: "won", tries: 2, shareBody: "🟪" };
+
+    expect(
+      parseCompleteResult(
+        { ...base, scoreLabel: "91.4% accuracy", score: 91, perfect: false },
+        6,
+      ),
+    ).toEqual({
+      ...base,
+      scoreLabel: "91.4% accuracy",
+      score: 91,
+      perfect: false,
+    });
+
+    // Boundary values: score 0 and 100, label at exact max length.
+    const maxLabel = "a".repeat(MAX_SCORE_LABEL_LENGTH);
+    expect(parseCompleteResult({ ...base, scoreLabel: maxLabel, score: 0, perfect: true }, 6)).toEqual({
+      ...base,
+      scoreLabel: maxLabel,
+      score: 0,
+      perfect: true,
+    });
+    expect(parseCompleteResult({ ...base, score: 100 }, 6)).toEqual({ ...base, score: 100 });
+    expect(parseCompleteResult({ ...base, scoreLabel: "  trimmed  " }, 6)).toEqual({
+      ...base,
+      scoreLabel: "trimmed",
+    });
+
+    // Invalid scoreLabel: non-string, empty, whitespace-only, multiline, too long.
+    expect(parseCompleteResult({ ...base, scoreLabel: 123 }, 6)).toBeNull();
+    expect(parseCompleteResult({ ...base, scoreLabel: null }, 6)).toBeNull();
+    expect(parseCompleteResult({ ...base, scoreLabel: "" }, 6)).toBeNull();
+    expect(parseCompleteResult({ ...base, scoreLabel: "   " }, 6)).toBeNull();
+    expect(parseCompleteResult({ ...base, scoreLabel: "line 1\nline 2" }, 6)).toBeNull();
+    expect(parseCompleteResult({ ...base, scoreLabel: "line 1\rline 2" }, 6)).toBeNull();
+    expect(parseCompleteResult({ ...base, scoreLabel: "a".repeat(MAX_SCORE_LABEL_LENGTH + 1) }, 6)).toBeNull();
+
+    // Invalid score: non-number, float, NaN, out of 0..100.
+    expect(parseCompleteResult({ ...base, score: "80" }, 6)).toBeNull();
+    expect(parseCompleteResult({ ...base, score: null }, 6)).toBeNull();
+    expect(parseCompleteResult({ ...base, score: 85.5 }, 6)).toBeNull();
+    expect(parseCompleteResult({ ...base, score: Number.NaN }, 6)).toBeNull();
+    expect(parseCompleteResult({ ...base, score: Number.POSITIVE_INFINITY }, 6)).toBeNull();
+    expect(parseCompleteResult({ ...base, score: -1 }, 6)).toBeNull();
+    expect(parseCompleteResult({ ...base, score: 101 }, 6)).toBeNull();
+
+    // Invalid perfect: non-boolean.
+    expect(parseCompleteResult({ ...base, perfect: "yes" }, 6)).toBeNull();
+    expect(parseCompleteResult({ ...base, perfect: 1 }, 6)).toBeNull();
+    expect(parseCompleteResult({ ...base, perfect: null }, 6)).toBeNull();
   });
 });

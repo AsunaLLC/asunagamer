@@ -48,22 +48,97 @@ test("landing → play → solve → landing shows the result", async ({ page, r
   await typeWord(page.frameLocator('iframe[title="Daily puzzle"]'), answer);
   const results = page.getByRole("dialog").filter({ hasText: /#\d+ · 2\/6/ });
   await expect(results).toBeVisible();
+  await expect(results.getByRole("heading", { name: "You landed it!" })).toBeVisible();
+  await expect(results.getByRole("heading", { name: "Score tiers" })).toBeVisible();
   await expect(results.getByTestId("stat-played")).toHaveText("1");
+  await expect(results.getByTestId("stat-purrfects")).toHaveText("0");
+  await expect(results.getByTestId("tier-great")).toHaveText("1");
+  await expect(results.getByTestId("tier-great")).toHaveClass(/\bcurrent\b/);
 
   await page.goto("/");
   const solved = page.getByRole("region", { name: "Pounce" });
-  await expect(solved).toContainText("Solved in 2/6");
+  await expect(solved).toContainText("Solved · 2/6");
   await expect(solved.getByRole("button", { name: "Share" })).toBeVisible();
   await expect(solved).toContainText("Next pounce in");
 
   // The result survives a reload, and View board reopens the finished game.
   await page.reload();
-  await expect(page.getByRole("region", { name: "Pounce" })).toContainText("Solved in 2/6");
+  await expect(page.getByRole("region", { name: "Pounce" })).toContainText("Solved · 2/6");
   await page.getByRole("link", { name: "View board" }).click();
   await expect(page.getByRole("dialog").filter({ hasText: "2/6" })).toBeVisible();
   await expect(page.frameLocator('iframe[title="Daily puzzle"]').locator(".tile.hit")).toHaveCount(
     5 + [...miss].filter((c, i) => answer[i] === c).length,
   );
+});
+
+test("Score tiers and custom scoreLabel render across dialog, landing, and browser on 320px mobile", async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 640 });
+  await page.goto("/");
+  const todayN = Number(await page.locator("main[data-puzzle-number]").getAttribute("data-puzzle-number"));
+  const otherN = todayN === 3 ? 4 : 3;
+  await page.evaluate(
+    ([first, second]) => {
+      localStorage.setItem(
+        "dg:v2:results",
+        JSON.stringify({
+          [first]: {
+            puzzleNumber: first,
+            gameId: "test-perfect",
+            outcome: "won",
+            tries: 1,
+            maxTries: 6,
+            shareBody: "🐾 🟪🟪🟪🟪🟪",
+            scoreLabel: "1 shot · Purrfect!",
+            score: 100,
+            perfect: true,
+            completedAt: "2026-12-16T18:00:00Z",
+          },
+          [second]: {
+            puzzleNumber: second,
+            gameId: "time-warp",
+            outcome: "lost",
+            tries: 1,
+            maxTries: 1,
+            shareBody: "🐾 11/28 pairs",
+            scoreLabel: "11/28 pairs",
+            score: 39,
+            perfect: false,
+            completedAt: "2026-12-16T18:00:00Z",
+          },
+        }),
+      );
+    },
+    [todayN, otherN] as const,
+  );
+
+  await page.reload();
+  await expect(page.locator("section.today")).toContainText("Solved · 1 shot · Purrfect!");
+
+  await page.goto(`/play/?n=${todayN}`);
+  const purrfectDialog = page.getByRole("dialog");
+  await expect(purrfectDialog.getByRole("heading", { name: "Purrfect!" })).toBeVisible();
+  await expect(purrfectDialog).toContainText(`#${todayN} · 1 shot · Purrfect!`);
+  await expect(purrfectDialog.getByTestId("stat-played")).toHaveText("2");
+  await expect(purrfectDialog.getByTestId("stat-purrfects")).toHaveText("1");
+  await expect(purrfectDialog.getByTestId("tier-purrfect")).toHaveText("1");
+  await expect(purrfectDialog.getByTestId("tier-purrfect")).toHaveClass(/\bcurrent\b/);
+  await expect(purrfectDialog.getByTestId("tier-missed")).toHaveText("1");
+  const dialogOverflow = await purrfectDialog.evaluate((el) => el.scrollWidth > el.clientWidth);
+  expect(dialogOverflow).toBe(false);
+
+  await page.goto(`/play/?n=${otherN}`);
+  const missedDialog = page.getByRole("dialog");
+  await expect(missedDialog.getByRole("heading", { name: "Knocked off the table" })).toBeVisible();
+  await expect(missedDialog).toContainText(`#${otherN} · 11/28 pairs`);
+  await expect(missedDialog.getByTestId("tier-missed")).toHaveClass(/\bcurrent\b/);
+
+  await page.goto("/games/");
+  await expect(page.locator(`.game-row[data-puzzle-number="${todayN}"]`)).toContainText("Won · 1 shot · Purrfect!");
+  await expect(page.locator(`.game-row[data-puzzle-number="${otherN}"]`)).toContainText("Knocked off · 11/28 pairs");
+  const browserOverflow = await page.evaluate(
+    () => document.documentElement.scrollWidth > document.documentElement.clientWidth,
+  );
+  expect(browserOverflow).toBe(false);
 });
 
 test("/play/?n= loads a published puzzle and falls back to today for invalid params", async ({ page }) => {

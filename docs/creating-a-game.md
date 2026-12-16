@@ -25,7 +25,10 @@ client.reportGuess(triesUsed);     // after each guess
 client.complete({                  // once, when the game ends
   outcome: "won" | "lost",
   tries,                           // 1..maxTries
-  shareBody,                       // spoiler-free, ≤ 600 chars (e.g. emoji grid)
+  shareBody,                       // cat-themed, spoiler-free, ≤ 600 chars
+  scoreLabel,                      // single-line headline, ≤ 80 chars (e.g. "3 shots · Purrfect!")
+  score,                           // normalized integer 0..100 for cross-game Score tiers
+  perfect,                         // true when the player achieved the game's top result
 });
 client.reportError("message");     // fatal problems
 ```
@@ -34,10 +37,106 @@ If the game is restored in a finished state, call `complete()` again. The host
 keeps only the first result per puzzle, and this covers the player leaving
 before it was recorded.
 
-The host owns everything around the game: the header, rules dialog, stats,
-streaks, share text and the countdown. The game draws only its own screen and
-should fill the frame (`height: 100%`) at sizes from about 320×560 up, and
-follow the Purrhaps style below.
+The host owns everything around the game: the header, rules dialog, stats
+(Score tiers), streaks, share text header and the countdown. The game draws
+only its own screen and must follow the **Purrhaps Game Standard** and
+**Purrhaps style** below.
+
+## Purrhaps Game Standard
+
+Every game in Purrhaps must meet these UX, interaction, scoring, and
+accessibility rules.
+
+### 1. Intro & results review
+
+- **Animated how-to-play intro (required):** Every fresh puzzle (`savedState === null`)
+  must open on a `showIntro()` screen from `@purrhaps/game-kit` with a live demo
+  and Mewtex's dare, and provide an `introButton()` (`▶ How to play`) so players
+  can reopen it anytime. Resuming or reopening skips the intro.
+  Games using `@purrhaps/play` pass `intro: INTRO` to `start()`, `orderGame()`,
+  or `course()`.
+- **Results review (required where relevant):** After finishing a puzzle — and
+  whenever the player reopens a finished puzzle — show the player's answers
+  alongside the true answers/outcomes (e.g. player pick vs. true rank/value,
+  item-by-item receipt, round-by-round breakdown, or final board state).
+  `orderGame()` renders the true order with each item's value and player pick
+  automatically and accepts an optional `review(container, summary, result)` hook;
+  `course()` accepts an optional `review(container, state, used, result)` hook.
+
+### 2. Standard interactions per mechanic
+
+- **Ordering / ranking:** **Drag to reorder with live reflow** is the primary
+  input — never tap-to-swap. Sibling rows reflow live under the dragged card.
+  Always pair dragging with an accessible non-drag fallback: 44×44px move up/down
+  buttons and keyboard `ArrowUp`/`ArrowDown` (plus `Home`/`End`) reordering.
+  (`orderGame()` in `@purrhaps/play` implements this standard out of the box.)
+- **Aim / physics:** Drag (or tap) on the playfield to aim directly, paired with
+  fine-tune controls (step buttons + keyboard arrows) and a power control.
+- **Picks / choices:** Single tap selects an option with an unambiguous selected
+  state (border/fill/aria-pressed), not hover-only affordances.
+- **Submission:** One-tap lock-in/submit; add a confirmation step only where an
+  action is irreversible and easy to trigger accidentally.
+
+### 3. Layout, touch targets & motion
+
+- **Touch targets:** At least **44×44px** on every interactive control.
+- **Viewport:** Fill the frame (`height: 100%`) cleanly with zero horizontal
+  overflow down to **320×560** (mobile portrait) and up to desktop.
+- **Reduced motion:** Respect `@media (prefers-reduced-motion: reduce)` and
+  `matchMedia("(prefers-reduced-motion: reduce)")` — disable non-essential
+  animations and FLIP/shake transitions.
+
+### 4. Scoring & Result Standard
+
+Because Purrhaps ships a brand-new mechanic every day, a fixed `tries/maxTries`
+fraction or guess-count bar chart does not fit every game. Each game owns its
+own result headline (`scoreLabel`) and cat-themed share card (`shareBody`),
+while also reporting a normalized `score` (`0..100`) and `perfect` boolean so
+the host can roll every game into cross-game **Score tiers**:
+
+| Tier | Host label | Rule |
+| --- | --- | --- |
+| `purrfect` | **Purrfect** | `outcome === "won"` and (`perfect === true` or `score === 100`) |
+| `great` | **Great** | `outcome === "won"` and `score` is `80–99` |
+| `good` | **Good** | `outcome === "won"` and `score` is `60–79` |
+| `cleared` | **Cleared** | `outcome === "won"` and `score` is `< 60` |
+| `missed` | **Knocked off** | `outcome === "lost"` |
+
+#### The 3 scoring models
+
+Pick the model that naturally matches your game's rules:
+
+1. **Attempts** (deduction guessers, physics/course clears, shortest-path games):
+   the player aims to finish in as few tries/shots/links as possible within `maxTries`.
+   - `score`: `100` (`perfect: true`) for the optimal or par-beating finish, stepped down cleanly across slower clears (e.g. `40..99`), `0` (or partial progress) when missed.
+   - `scoreLabel`: domain-native headline, e.g. `"2/6 tries"`, `"Hole in one!"`, `"3 links"`.
+2. **Points** (multi-round quizzes, target-hit challenges):
+   the player collects discrete points out of a fixed maximum.
+   - `score`: `Math.round((earned / maxPoints) * 100)`.
+   - `perfect`: `earned === maxPoints`.
+   - `scoreLabel`: e.g. `"6/6 correct"`, `"9/12 paws"`.
+   - Pass threshold: state a fair win bar in the rules (e.g. ≥ 4/6 rounds or ≥ 5/12 paws); never demand every point just to clear.
+3. **Accuracy / Partial-credit ordering** (price/number estimation, timeline/ranking games):
+   the player submits a continuous estimate or full ranking scored for closeness.
+   - `score`: rounded integer `0..100` (e.g. mean accuracy percentage or `Math.round((correctPairs / totalPairs) * 100)`).
+   - `perfect`: `score === 100` (or exact placement on every item/pair).
+   - `scoreLabel`: e.g. `"91.4% accuracy"`, `"25/28 pairs"`.
+   - **Fair pass thresholds (required):** never use exact-penny or all-or-nothing win traps on partial-credit games. Award `outcome: "won"` at a fair, transparent bar (typically `score >= 60` or an equivalent rule-stated threshold) so good runs earn `Cleared`/`Good`/`Great`, and reserve `perfect: true` / `Purrfect` for true mastery.
+
+#### Result field rules
+
+All new and updated games must send all four result metadata fields (legacy v1
+bundles that omit the optional fields continue to work via host fallbacks):
+
+- **`scoreLabel`** (single line, non-empty, ≤ 80 chars, no `\r`/`\n`): shown in the results dialog (`#N · <scoreLabel>`), the share header (`Purrhaps #N · Title · <scoreLabel>`), the landing page, and the `/games/` browser pill. Keep it concise and do **not** repeat the site name, puzzle number, or game title.
+- **`shareBody`** (spoiler-free, ≤ 600 chars): game-defined, cat-themed summary using `🐾` and/or `SHARE_EMOJI` (`🟪` hit, `🟧` close, `⬛` miss) so players can copy-paste a recognizable card without spoiling the puzzle. Do not repeat the host header line.
+- **`score`** (integer `0..100`): normalized performance score. Even on a loss, partial-credit games may report their actual earned `0..100` score (the host still classifies `outcome: "lost"` as **Knocked off**).
+- **`perfect`** (boolean): `true` only when `outcome === "won"` and the player achieved the top mastery bar.
+
+Games built on `@purrhaps/play` can supply `intro`, `result`, and `review` directly:
+- `start(maxTries, (seed, saved, client, { introButton }) => { ... }, { intro })`
+- `orderGame(puzzle, { intro, result, review })`
+- `course(limit, { ..., intro, result, review })`
 
 ## Purrhaps style
 
@@ -114,3 +213,17 @@ kind of move (each move costs a life).
 
 Keep game rules in a DOM-free module (like `games/word-hunt/src/logic.ts`) with
 Vitest tests next to it.
+
+## Game QA checklist
+
+Verify every item before publishing a new game or bumping an existing game's version:
+
+- [ ] **Animated intro & reopen:** fresh puzzle opens on `showIntro()` demo; resuming/reopening skips it; `▶ How to play` button reopens it anytime.
+- [ ] **Standard interactions:** ordering/ranking uses drag-to-reorder with live reflow (no tap-to-swap) plus 44px up/down or keyboard fallback; aim/physics uses drag-to-aim + fine-tune controls; picks use single tap with clear selected state; one-tap submit (confirm only if irreversible).
+- [ ] **Results review:** after finishing and when reopening a finished puzzle, the game displays the player's answers vs. the correct answers/outcomes (where relevant).
+- [ ] **Complete scoring payload:** `client.complete()` sends `outcome`, `tries` (`1..maxTries`), single-line `scoreLabel` (≤ 80 chars, no puzzle number or title), integer `score` (`0..100`), `perfect` boolean, and a cat-themed, spoiler-free `shareBody` (≤ 600 chars).
+- [ ] **Fair win threshold:** pass/fail matches the stated rules; partial-credit, estimation, and ordering games award `"won"` at a fair threshold (no exact-penny or all-or-nothing traps), reserving `perfect: true` for top mastery.
+- [ ] **Copyable share card:** `Purrhaps #N · <Title> · <scoreLabel>` + `shareBody` reads cleanly on its own, reveals no answers, and has no awkward `X/1` or duplicated headers.
+- [ ] **Reload & state safety:** `saveState()` runs after every meaningful move with cloned arrays; mid-game reload resumes cleanly; post-completion reload restores the review view and calls `complete()` again.
+- [ ] **Sandbox, theme & 320×560 fit:** validates `init.puzzle` and `savedState`; no `<form>` submit or remote assets; `@purrhaps/theme` tokens + deterministic `pickLine()`; ≥ 44×44px touch targets; zero horizontal overflow at 320×560; respects `prefers-reduced-motion`.
+- [ ] **Tests & version bump:** DOM-free rules & scoring edge cases (threshold boundary, `perfect`, loss) tested in `src/logic.test.ts`; live game edits bump `package.json` `version`; `pnpm check` and `pnpm e2e` pass.

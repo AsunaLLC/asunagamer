@@ -1,6 +1,12 @@
 "use client";
 
-import { computeStats, type DailyManifest, type PuzzleResult } from "@purrhaps/core";
+import {
+  computeStats,
+  type DailyManifest,
+  formatResultScore,
+  type PuzzleResult,
+  scoreTier,
+} from "@purrhaps/core";
 import type { CompleteResult } from "@purrhaps/sdk";
 import { pickLine, type Reaction, watchReaction } from "@purrhaps/theme";
 import Link from "next/link";
@@ -96,6 +102,9 @@ export function DailyGame() {
         tries: r.tries,
         maxTries: manifest.maxTries,
         shareBody: r.shareBody,
+        ...(r.scoreLabel !== undefined ? { scoreLabel: r.scoreLabel } : {}),
+        ...(r.score !== undefined ? { score: r.score } : {}),
+        ...(r.perfect !== undefined ? { perfect: r.perfect } : {}),
         completedAt: new Date().toISOString(),
       });
       clearTimeout(reactionTimer.current);
@@ -200,22 +209,22 @@ export function DailyGame() {
 
       <Dialog
         open={dialog === "results"}
-        title={result ? (result.outcome === "won" ? "You won!" : "Out of lives") : "Statistics"}
+        title={resultDialogTitle(result)}
         onClose={closeDialog}
       >
         {result && (
           <div className="result-summary">
             <MewtexSays mood={result.outcome} line={pickLine(result.outcome, result.puzzleNumber)} />
             <p className="result-score">
-              #{result.puzzleNumber} · {result.outcome === "won" ? result.tries : "X"}/{result.maxTries}
+              #{result.puzzleNumber} · {formatResultScore(result)}
             </p>
-            <pre className="share-preview">{result.shareBody}</pre>
+            {result.shareBody && <pre className="share-preview">{result.shareBody}</pre>}
             <button type="button" className="primary-button" onClick={share}>
               {copied ? "Copied!" : "Share"}
             </button>
           </div>
         )}
-        {stats && <StatsPanel stats={stats} maxTries={manifest?.maxTries ?? 6} highlight={result?.outcome === "won" ? result.tries : undefined} />}
+        {stats && <StatsPanel stats={stats} highlightTier={result ? scoreTier(result) : undefined} />}
         <p className="next-puzzle">
           <Countdown />
         </p>
@@ -227,6 +236,14 @@ export function DailyGame() {
       </Dialog>
     </main>
   );
+}
+
+function resultDialogTitle(result: PuzzleResult | null): string {
+  if (!result) return "Statistics";
+  const tier = scoreTier(result);
+  if (tier === "purrfect") return "Purrfect!";
+  if (tier === "missed") return "Knocked off the table";
+  return "You landed it!";
 }
 
 function getResultStoreSafe(): PuzzleResult[] {

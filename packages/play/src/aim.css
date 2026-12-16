@@ -4,6 +4,15 @@
   gap: clamp(5px, 1.2vh, 12px);
   padding-block: 8px;
 }
+.aim-head {
+  width: 100%;
+  max-width: 380px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-wrap: wrap;
+  gap: 8px;
+}
 .aim canvas {
   width: min(100%, max(198px, (100dvh - 202px) * 332 / 512));
   aspect-ratio: 332 / 512;
@@ -12,9 +21,10 @@
   cursor: crosshair;
 }
 .aim p { min-height: 1.4em; font-size: 14px; }
-.aim .row { width: 100%; max-width: 380px; }
+.aim .row,
+.aim .play-review { width: 100%; max-width: 380px; }
 .aim label { color: var(--muted); font-size: 15px; }
 .aim label strong { width: 4ch; }
 .aim input { flex: 1; margin: 0 6px; accent-color: var(--good); }
-.aim button { min-width: 60px; min-height: 48px; font-size: 24px; padding: 4px; }
-.aim button.primary { flex: 1; font-size: 17px; }
+.aim .row button { min-width: 60px; min-height: 48px; font-size: 24px; padding: 4px; }
+.aim .row button.primary { flex: 1; font-size: 17px; }

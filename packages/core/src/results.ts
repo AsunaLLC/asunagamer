@@ -5,6 +5,17 @@
  */
 export type Outcome = "won" | "lost";
 
+export type ScoreTier = "purrfect" | "great" | "good" | "cleared" | "missed";
+
+/** Cross-game performance tiers ordered from best to missed. */
+export const SCORE_TIERS: readonly ScoreTier[] = [
+  "purrfect",
+  "great",
+  "good",
+  "cleared",
+  "missed",
+] as const;
+
 export interface PuzzleResult {
   puzzleNumber: number;
   gameId: string;
@@ -14,6 +25,12 @@ export interface PuzzleResult {
   maxTries: number;
   /** Game-provided spoiler-free share body (e.g. an emoji grid). */
   shareBody: string;
+  /** Game-defined cat-themed result headline, if provided. */
+  scoreLabel?: string;
+  /** Normalized integer score 0..100 for cross-game tiers and stats. */
+  score?: number;
+  /** True when the player achieved the game's top ("Purrfect") result. */
+  perfect?: boolean;
   completedAt: string;
 }
 
@@ -24,8 +41,14 @@ export interface Stats {
   winRate: number;
   currentStreak: number;
   maxStreak: number;
-  /** Wins keyed by number of tries used. */
+  /** Wins keyed by number of tries used (kept for legacy compatibility). */
   distribution: Record<number, number>;
+  /** Number of puzzles finished in the Purrfect tier. */
+  purrfects: number;
+  /** Average normalized score (0–100, rounded) across played puzzles. */
+  averageScore: number;
+  /** Counts of played puzzles by cross-game score tier. */
+  tiers: Record<ScoreTier, number>;
 }
 
 export interface KeyValueStore {
@@ -107,6 +130,40 @@ export class ResultStore {
   }
 }
 
+/** Human-readable result headline: game's `scoreLabel`, or legacy `tries/maxTries`. */
+export function formatResultScore(
+  result: Pick<PuzzleResult, "outcome" | "tries" | "maxTries" | "scoreLabel">,
+): string {
+  const label = result.scoreLabel?.trim();
+  if (label) return label;
+  return `${result.outcome === "won" ? result.tries : "X"}/${result.maxTries}`;
+}
+
+/** Normalized integer score in 0..100, using a deterministic fallback for legacy results. */
+export function normalizedScore(
+  result: Pick<PuzzleResult, "outcome" | "tries" | "maxTries" | "score">,
+): number {
+  if (typeof result.score === "number" && Number.isFinite(result.score)) {
+    return Math.max(0, Math.min(100, Math.round(result.score)));
+  }
+  if (result.outcome === "lost") return 0;
+  if (result.maxTries <= 1 || result.tries <= 1) return 100;
+  const raw = Math.round(40 + (60 * (result.maxTries - result.tries)) / (result.maxTries - 1));
+  return Math.max(0, Math.min(100, raw));
+}
+
+/** Map a puzzle result to its cross-game score tier. */
+export function scoreTier(
+  result: Pick<PuzzleResult, "outcome" | "tries" | "maxTries" | "score" | "perfect">,
+): ScoreTier {
+  if (result.outcome === "lost") return "missed";
+  const score = normalizedScore(result);
+  if (result.perfect === true || score >= 100) return "purrfect";
+  if (score >= 80) return "great";
+  if (score >= 60) return "good";
+  return "cleared";
+}
+
 /** Compute stats as of puzzle `today` (the player's current puzzle number). */
 export function computeStats(results: PuzzleResult[], today: number): Stats {
   const byNumber = new Map(results.map((r) => [r.puzzleNumber, r]));
@@ -114,6 +171,19 @@ export function computeStats(results: PuzzleResult[], today: number): Stats {
 
   const distribution: Record<number, number> = {};
   for (const r of won) distribution[r.tries] = (distribution[r.tries] ?? 0) + 1;
+
+  const tiers: Record<ScoreTier, number> = {
+    purrfect: 0,
+    great: 0,
+    good: 0,
+    cleared: 0,
+    missed: 0,
+  };
+  let totalScore = 0;
+  for (const r of results) {
+    tiers[scoreTier(r)]++;
+    totalScore += normalizedScore(r);
+  }
 
   // Longest run of consecutive puzzle numbers that were all won.
   let maxStreak = 0;
@@ -140,6 +210,9 @@ export function computeStats(results: PuzzleResult[], today: number): Stats {
     currentStreak,
     maxStreak,
     distribution,
+    purrfects: tiers.purrfect,
+    averageScore: results.length === 0 ? 0 : Math.round(totalScore / results.length),
+    tiers,
   };
 }
 
@@ -150,8 +223,7 @@ export function buildShareText(opts: {
   url?: string;
 }): string {
   const { siteName, title, result, url } = opts;
-  const score = result.outcome === "won" ? String(result.tries) : "X";
-  const lines = [`${siteName} #${result.puzzleNumber} · ${title} ${score}/${result.maxTries}`];
+  const lines = [`${siteName} #${result.puzzleNumber} · ${title} · ${formatResultScore(result)}`];
   if (result.shareBody) lines.push("", result.shareBody);
   if (url) lines.push("", url);
   return lines.join("\n");

@@ -1,6 +1,12 @@
 "use client";
 
-import { computeStats, type DailyManifest, type PuzzleResult, type PuzzleStatus } from "@purrhaps/core";
+import {
+  computeStats,
+  type DailyManifest,
+  formatResultScore,
+  type PuzzleResult,
+  type PuzzleStatus,
+} from "@purrhaps/core";
 import { CHARACTER, type Mood, PAW, pickLine } from "@purrhaps/theme";
 import Link from "next/link";
 import { useEffect, useState } from "react";
@@ -24,10 +30,6 @@ type Today =
 interface CatalogSummary {
   total: number;
   solved: number;
-}
-
-function score(result: PuzzleResult): string {
-  return `${result.outcome === "won" ? result.tries : "X"}/${result.maxTries}`;
 }
 
 /** What Mewtex says on the landing card. Null while loading. */
@@ -151,8 +153,8 @@ export function Landing() {
                 {today.manifest.title}
               </h2>
               <p className="today-sub">
-                {today.result.outcome === "won" ? "Solved in " : "Out of lives · "}
-                <b>{score(today.result)}</b>
+                {today.result.outcome === "won" ? "Solved · " : "Knocked off · "}
+                <b>{formatResultScore(today.result)}</b>
               </p>
               {today.result.shareBody && (
                 <pre className="share-grid" aria-label="Your result">

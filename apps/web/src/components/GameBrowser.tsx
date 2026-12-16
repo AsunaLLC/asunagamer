@@ -1,6 +1,6 @@
 "use client";
 
-import type { CatalogEntry, PuzzleResult, PuzzleStatus } from "@purrhaps/core";
+import { type CatalogEntry, formatResultScore, type PuzzleResult, type PuzzleStatus } from "@purrhaps/core";
 import { CHARACTER, type Mood, PAW } from "@purrhaps/theme";
 import Link from "next/link";
 import { useCallback, useEffect, useState } from "react";
@@ -39,10 +39,10 @@ function readProgress(entries: CatalogEntry[]): Record<number, EntryProgress> {
 function badgeFor(progress: EntryProgress | undefined): { label: string; tone: PuzzleStatus } {
   if (!progress) return { label: "Not played", tone: "unplayed" };
   if (progress.status === "won" && progress.result) {
-    return { label: `Won · ${progress.result.tries}/${progress.result.maxTries}`, tone: "won" };
+    return { label: `Won · ${formatResultScore(progress.result)}`, tone: "won" };
   }
   if (progress.status === "lost" && progress.result) {
-    return { label: `Out of lives · X/${progress.result.maxTries}`, tone: "lost" };
+    return { label: `Knocked off · ${formatResultScore(progress.result)}`, tone: "lost" };
   }
   if (progress.status === "in-progress") {
     return { label: "In progress", tone: "in-progress" };

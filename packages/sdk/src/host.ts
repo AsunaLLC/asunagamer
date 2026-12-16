@@ -6,6 +6,7 @@
 import {
   type CompleteResult,
   type InitMessage,
+  MAX_SCORE_LABEL_LENGTH,
   MAX_SHARE_BODY_LENGTH,
   MAX_STATE_LENGTH,
   unwrap,
@@ -27,11 +28,39 @@ export interface MessageSource {
 
 /** Validate an untrusted `complete` message against the puzzle's rules. */
 export function parseCompleteResult(msg: Record<string, unknown>, maxTries: number): CompleteResult | null {
-  const { outcome, tries, shareBody } = msg;
+  const { outcome, tries, shareBody, scoreLabel, score, perfect } = msg;
   if (outcome !== "won" && outcome !== "lost") return null;
   if (!Number.isInteger(tries) || (tries as number) < 1 || (tries as number) > maxTries) return null;
   if (typeof shareBody !== "string" || shareBody.length > MAX_SHARE_BODY_LENGTH) return null;
-  return { outcome, tries: tries as number, shareBody };
+
+  const result: CompleteResult = { outcome, tries: tries as number, shareBody };
+
+  if (scoreLabel !== undefined) {
+    if (
+      typeof scoreLabel !== "string" ||
+      scoreLabel.length > MAX_SCORE_LABEL_LENGTH ||
+      /[\r\n]/.test(scoreLabel)
+    ) {
+      return null;
+    }
+    const trimmed = scoreLabel.trim();
+    if (trimmed.length === 0) return null;
+    result.scoreLabel = trimmed;
+  }
+
+  if (score !== undefined) {
+    if (typeof score !== "number" || !Number.isInteger(score) || score < 0 || score > 100) {
+      return null;
+    }
+    result.score = score === 0 ? 0 : score;
+  }
+
+  if (perfect !== undefined) {
+    if (typeof perfect !== "boolean") return null;
+    result.perfect = perfect;
+  }
+
+  return result;
 }
 
 /**

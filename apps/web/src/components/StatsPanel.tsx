@@ -1,15 +1,23 @@
-import type { Stats } from "@purrhaps/core";
+import { SCORE_TIERS, type ScoreTier, type Stats } from "@purrhaps/core";
 
-export function StatsPanel({ stats, maxTries, highlight }: { stats: Stats; maxTries: number; highlight?: number }) {
-  const best = Math.max(1, ...Object.values(stats.distribution));
+const TIER_META: Record<ScoreTier, { label: string; range: string }> = {
+  purrfect: { label: "Purrfect", range: "100" },
+  great: { label: "Great", range: "80–99" },
+  good: { label: "Good", range: "60–79" },
+  cleared: { label: "Cleared", range: "<60" },
+  missed: { label: "Knocked off", range: "missed" },
+};
+
+export function StatsPanel({ stats, highlightTier }: { stats: Stats; highlightTier?: ScoreTier }) {
+  const best = Math.max(1, ...SCORE_TIERS.map((tier) => stats.tiers[tier]));
   const tiles: [string, number, string][] = [
     ["Played", stats.played, "stat-played"],
     ["Win %", stats.winRate, "stat-winrate"],
     ["Streak", stats.currentStreak, "stat-streak"],
-    ["Best", stats.maxStreak, "stat-best"],
+    ["Purrfects", stats.purrfects, "stat-purrfects"],
   ];
   return (
-    <section className="stats">
+    <section className="stats" aria-label="Statistics">
       <div className="stat-row">
         {tiles.map(([label, value, id]) => (
           <div key={label} className="stat">
@@ -20,18 +28,24 @@ export function StatsPanel({ stats, maxTries, highlight }: { stats: Stats; maxTr
           </div>
         ))}
       </div>
-      <h3>Guess distribution</h3>
-      <ol className="distribution">
-        {Array.from({ length: maxTries }, (_, i) => i + 1).map((tries) => {
-          const count = stats.distribution[tries] ?? 0;
+      <h3>Score tiers</h3>
+      <ol className="distribution score-tiers">
+        {SCORE_TIERS.map((tier) => {
+          const count = stats.tiers[tier];
+          const meta = TIER_META[tier];
+          const isCurrent = tier === highlightTier;
+          const pct = count === 0 ? 0 : Math.round((count / best) * 100);
           return (
-            <li key={tries}>
-              <span className="dist-label">{tries}</span>
-              <span
-                className={`dist-bar${tries === highlight ? " current" : ""}`}
-                style={{ width: `${Math.max(8, (count / best) * 100)}%` }}
-              >
-                {count}
+            <li key={tier} data-tier={tier} aria-label={`${meta.label} (${meta.range}): ${count}`}>
+              <span className="dist-label">{meta.label}</span>
+              <span className="dist-track">
+                <span
+                  className={`dist-bar dist-bar-${tier}${isCurrent ? " current" : ""}`}
+                  data-testid={`tier-${tier}`}
+                  style={{ width: `${pct}%` }}
+                >
+                  {count}
+                </span>
               </span>
             </li>
           );

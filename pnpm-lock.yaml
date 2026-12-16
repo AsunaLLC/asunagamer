@@ -381,6 +381,9 @@ importers:
 
   packages/play:
     dependencies:
+      '@purrhaps/game-kit':
+        specifier: workspace:*
+        version: link:../game-kit
       '@purrhaps/sdk':
         specifier: workspace:*
         version: link:../sdk

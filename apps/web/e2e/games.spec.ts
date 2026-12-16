@@ -52,16 +52,21 @@ test("Runout saves a touch shot and clears in three without a tiebreaker", async
   await verifyResult(page, "3 shots · Perfect!");
 });
 
-test("Time Warp retains swaps and awards partial credit", async ({ page }) => {
+test("Time Warp reorders via drag with live reflow and awards partial credit", async ({ page }) => {
   const frame = await openDay(page, 3, "Time Warp");
-  const rows = frame.locator("li button");
-  await expect(rows).toHaveCount(8);
-  const second = await rows.nth(1).locator("span").nth(1).innerText();
-  await rows.first().tap();
-  await expect(rows.first()).toHaveAttribute("aria-pressed", "true");
-  await rows.nth(1).tap();
+  const cards = frame.locator(".order-card");
+  await expect(cards).toHaveCount(8);
+  const secondLabel = await cards.nth(1).locator(".order-label").innerText();
+  const firstBox = (await cards.first().boundingBox())!;
+  const secondBox = (await cards.nth(1).boundingBox())!;
+  await page.mouse.move(secondBox.x + secondBox.width * 0.35, secondBox.y + secondBox.height / 2);
+  await page.mouse.down();
+  await page.mouse.move(firstBox.x + firstBox.width * 0.35, firstBox.y + firstBox.height * 0.25, { steps: 8 });
+  // Live reflow moves the dragged item to position #1 before release.
+  await expect(cards.first()).toContainText(secondLabel);
+  await page.mouse.up();
   await reloadAfterSave(page, 3);
-  await expect(rows.first()).toContainText(second);
+  await expect(cards.first()).toContainText(secondLabel);
   await frame.getByText("Lock in order").tap();
   await verifyResult(page, "11/28 pairs in order");
 });
@@ -118,13 +123,15 @@ test("Six Degrees allows a shortest route and restores the first link", async ({
 test("Ranked scores the eight planets by equatorial diameter", async ({ page }) => {
   const game = await openDay(page, 9, "Ranked");
   const names = ["Jupiter", "Saturn", "Uranus", "Neptune", "Earth", "Venus", "Mars", "Mercury"];
-  const rows = game.locator("li button");
-  for (const [i, name] of names.entries()) {
-    if ((await rows.nth(i).innerText()).includes(name)) continue;
-    await rows.nth(i).tap();
-    await expect(rows.nth(i)).toHaveAttribute("aria-pressed", "true");
-    await game.getByText(name, { exact: true }).tap();
-    await expect(rows.nth(i)).toContainText(name);
+  const cards = game.locator(".order-card");
+  for (const [targetIndex, name] of names.entries()) {
+    while (true) {
+      const labels = await cards.locator(".order-label").allInnerTexts();
+      const currentIndex = labels.indexOf(name);
+      if (currentIndex === targetIndex) break;
+      await game.getByRole("button", { name: `Move ${name} ${currentIndex > targetIndex ? "up" : "down"}`, exact: true }).tap();
+    }
+    await expect(cards.nth(targetIndex)).toContainText(name);
   }
   await game.getByText("Lock in order").tap();
   await verifyResult(page, "28/28 pairs in order");

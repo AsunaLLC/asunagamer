@@ -1,5 +1,18 @@
+import { introButton as createIntroButton, type IntroOptions, showIntro } from "@purrhaps/game-kit";
 import { connectToHost, type GameClient } from "@purrhaps/sdk/game";
 import { PAW_SVG } from "@purrhaps/theme";
+
+export type { IntroOptions };
+
+export interface StartOptions {
+  /** Animated how-to-play intro shown before a fresh puzzle (when `savedState === null`). */
+  intro?: IntroOptions;
+}
+
+export interface PlayContext {
+  /** Reopen control ("▶ How to play") when `options.intro` was supplied, else null. */
+  introButton: HTMLButtonElement | null;
+}
 
 export function lives(total: number, used: number) {
   const row = element("span", "", "lives");
@@ -19,9 +32,10 @@ export function record(value: unknown): value is Record<string, unknown> {
 
 export function start(
   maxTries: number,
-  play: (seed: number, saved: unknown, client: GameClient<unknown>) => void,
+  play: (seed: number, saved: unknown, client: GameClient<unknown>, context: PlayContext) => void,
+  options: StartOptions = {},
 ) {
-  void connectToHost().then(({ init, client }) => {
+  void connectToHost().then(async ({ init, client }) => {
     const { puzzle, puzzleNumber, savedState } = init;
     if (!record(puzzle) || puzzle.seed !== puzzleNumber || !Number.isSafeInteger(puzzleNumber)
       || puzzleNumber < 1 || init.maxTries !== maxTries) {
@@ -29,7 +43,16 @@ export function start(
       return;
     }
     try {
-      play(puzzleNumber, savedState, client);
+      let reopen: HTMLButtonElement | null = null;
+      if (options.intro) {
+        const introOpts: IntroOptions = { ...options.intro, puzzleNumber };
+        if (savedState === null) await showIntro(introOpts);
+        reopen = createIntroButton(introOpts);
+      }
+      play(puzzleNumber, savedState, client, { introButton: reopen });
+      if (reopen && !reopen.isConnected) {
+        document.querySelector("main")?.prepend(reopen);
+      }
     } catch (err) {
       client.reportError(err instanceof Error ? err.message : "Game could not start.");
     }

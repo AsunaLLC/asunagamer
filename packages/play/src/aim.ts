@@ -27,14 +27,24 @@ interface Controls {
   play(shot: Shot): Array<(ctx: CanvasRenderingContext2D) => void>;
   status(): { title: string; hint: string; finished: boolean; limit: number; used: number };
   finish(): void;
+  /** Optional "▶ How to play" button shown in the header. */
+  intro?: HTMLButtonElement | null;
+  /** Optional finished-state results review renderer (shown on completion and reopen). */
+  review?(container: HTMLElement): void;
 }
 
 export function aim(game: Controls) {
   const main = document.querySelector("main")!;
   main.className = "aim";
+  const head = element("div", "", "aim-head");
   const title = element("strong", "");
+  head.append(title);
+  if (game.intro) head.append(game.intro);
   const hint = element("p", "");
   hint.setAttribute("role", "status");
+  const review = element("section", "", "play-review");
+  review.setAttribute("aria-label", "Results review");
+  review.hidden = true;
   const canvas = element("canvas", game.label);
   canvas.width = 332 * 3;
   canvas.height = 512 * 3;
@@ -55,7 +65,7 @@ export function aim(game: Controls) {
   const value = element("strong", "");
   power.append("Power", slider, value);
   controls.append(left, fire, right);
-  main.append(title, canvas, hint, power, controls);
+  main.append(head, canvas, hint, review, power, controls);
 
   let angle = game.initialAngle();
   let moving = false;
@@ -71,8 +81,19 @@ export function aim(game: Controls) {
     hint.textContent = status.hint;
     controls.hidden = power.hidden = status.finished;
     moving = slider.disabled = left.disabled = right.disabled = fire.disabled = false;
-    if (status.finished) game.finish();
-    else angle = game.initialAngle();
+    if (status.finished) {
+      if (game.review) {
+        review.replaceChildren();
+        game.review(review);
+        review.hidden = review.childNodes.length === 0;
+      } else {
+        review.hidden = true;
+      }
+      game.finish();
+    } else {
+      review.hidden = true;
+      angle = game.initialAngle();
+    }
     paint();
   }
   function point(e: PointerEvent) {

@@ -1,4 +1,5 @@
 @import "@purrhaps/theme/tokens.css";
+@import "@purrhaps/game-kit/kit.css";
 
 :root {
   --bg: var(--pp-cream);
@@ -32,7 +33,8 @@ main {
 h2 { font: 1000 clamp(22px, 5vw, 28px)/1.2 var(--pp-font); text-wrap: balance; }
 p { color: var(--muted); font-size: 15px; }
 strong { color: var(--text); }
-button, input {
+main button:not(.kit-chip, .kit-btn),
+main input {
   font: inherit;
   color: inherit;
   background: var(--surface);
@@ -41,24 +43,39 @@ button, input {
   min-height: 44px;
   min-width: 0;
 }
-button {
+main button:not(.kit-chip, .kit-btn) {
   touch-action: manipulation;
   cursor: pointer;
   box-shadow: var(--pp-shadow-sm);
   font-weight: 900;
   padding: 8px 12px;
 }
-button.primary { background: var(--accent); min-height: 48px; border-radius: 999px; }
-button:enabled:active { filter: brightness(1.25); }
-button:disabled { opacity: .5; cursor: default; }
+main button.primary:not(.kit-btn) { background: var(--accent); min-height: 48px; border-radius: 999px; }
+main button:not(.kit-chip, .kit-btn):enabled:active { filter: brightness(1.25); }
+main button:not(.kit-chip, .kit-btn):disabled { opacity: .5; cursor: default; }
 @media (hover: hover) {
-  button:enabled:hover { border-color: var(--muted); }
+  main button:not(.kit-chip, .kit-btn):enabled:hover { border-color: var(--muted); }
 }
 :focus-visible { outline: 3px solid var(--gold); outline-offset: 1px; }
 .row { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.play-bar { display: flex; align-items: center; justify-content: flex-start; gap: 8px; }
+.play-review {
+  width: 100%;
+  padding: 10px 12px;
+  background: var(--surface);
+  border: var(--pp-outline);
+  border-radius: var(--pp-radius);
+  box-shadow: var(--pp-shadow-sm);
+  display: grid;
+  gap: 6px;
+  text-align: left;
+}
 .good { color: var(--good); }
 .gold { color: var(--gold); }
 [hidden] { display: none !important; }
 .lives { display: inline-flex; gap: 2px; vertical-align: middle; color: var(--pp-purple-dark); }
 .lives svg { display: block; width: 18px; height: 18px; }
 .spent { opacity: .24; }
+@media (prefers-reduced-motion: reduce) {
+  * { animation: none !important; transition: none !important; }
+}

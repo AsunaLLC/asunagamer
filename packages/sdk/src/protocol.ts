@@ -18,6 +18,8 @@ export type Outcome = "won" | "lost";
 
 /** Upper bound on the share body a game may send, in characters. */
 export const MAX_SHARE_BODY_LENGTH = 600;
+/** Upper bound on the single-line score label a game may send, in characters. */
+export const MAX_SCORE_LABEL_LENGTH = 80;
 /** Upper bound on serialized game state, in characters. */
 export const MAX_STATE_LENGTH = 64_000;
 
@@ -38,6 +40,12 @@ export interface CompleteResult {
   tries: number;
   /** Spoiler-free text for the share card, e.g. an emoji grid. */
   shareBody: string;
+  /** Game-defined cat-themed result headline (single line, ≤ 80 chars). */
+  scoreLabel?: string;
+  /** Normalized integer score 0..100 for cross-game tiers and stats. */
+  score?: number;
+  /** True when the player achieved the game's top ("Purrfect") result. */
+  perfect?: boolean;
 }
 
 export type GameToHost =

@@ -17,7 +17,11 @@
   "scripts": {
     "typecheck": "tsc -p ."
   },
-  "dependencies": { "@purrhaps/sdk": "workspace:*", "@purrhaps/theme": "workspace:*" },
+  "dependencies": {
+    "@purrhaps/game-kit": "workspace:*",
+    "@purrhaps/sdk": "workspace:*",
+    "@purrhaps/theme": "workspace:*"
+  },
   "devDependencies": {
     "typescript": "^5.9.3",
     "vite": "^8.4.4",

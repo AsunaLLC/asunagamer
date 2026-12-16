@@ -1,9 +1,13 @@
+import type { IntroOptions } from "@purrhaps/game-kit";
+import type { CompleteResult } from "@purrhaps/sdk";
 import { PALETTE as colors, pickLine } from "@purrhaps/theme";
 import { aim, disc, line } from "./aim";
 import { start } from "./game";
 import { history, type Point, type Shot } from "./motion";
 
+export type { IntroOptions };
 export type Context = CanvasRenderingContext2D;
+export type CourseResult = Omit<CompleteResult, "tries">;
 
 export function field(ctx: Context, background: string) {
   ctx.clearRect(-16, -16, 332, 512);
@@ -36,7 +40,7 @@ export function drawBall(ctx: Context, point: Point, shot: Shot | null) {
   disc(ctx, point, 7.5, colors.paper);
 }
 
-interface Course<State extends Point> {
+export interface CourseBase<State extends Point> {
   label: string;
   action: string;
   initial: () => State;
@@ -45,21 +49,36 @@ interface Course<State extends Point> {
   title(state: State, used: number): string;
   hint: string;
   won(state: State): boolean;
-  score(state: State, used: number): string;
+  /** End-of-game status banner text (or fallback share body for legacy callers). */
+  score?(state: State, used: number): string;
+  /** Structured result builder for standardized Purrhaps scoring. */
+  result?(state: State, used: number): CourseResult;
+  /** Animated how-to-play intro shown before a fresh puzzle and reopenable anytime. */
+  intro?: IntroOptions;
+  /** Optional results review renderer shown below the canvas once finished and on reopen. */
+  review?(container: HTMLElement, state: State, used: number, result: CourseResult): void;
 }
 
+export type Course<State extends Point> = CourseBase<State> &
+  ({ result(state: State, used: number): CourseResult } | { score(state: State, used: number): string });
+
 export function course<State extends Point>(limit: number, game: Course<State>) {
-  start(limit, (seed, saved, client) => {
+  start(limit, (seed, saved, client, { introButton }) => {
     const shots = history(saved, limit);
     const state = game.initial();
     for (const shot of shots) {
       if (game.won(state)) throw new Error("Shot after game ended.");
       game.simulate(state, shot);
     }
-    const outcome = () => game.won(state) ? "won" : "lost";
+    const resolveResult = (): CourseResult => {
+      if (game.result) return game.result(state, shots.length);
+      const text = game.score ? game.score(state, shots.length) : "";
+      return { outcome: game.won(state) ? "won" : "lost", shareBody: text };
+    };
     aim({
       label: game.label,
       action: game.action,
+      intro: introButton,
       origin: () => state,
       initialAngle: () => -Math.PI / 2,
       draw: (ctx, shot) => game.draw(ctx, state, shot),
@@ -73,15 +92,19 @@ export function course<State extends Point>(limit: number, game: Course<State>) 
       },
       status() {
         const finished = shots.length === limit || game.won(state);
-        return {
-          title: finished ? pickLine(outcome(), seed) : game.title(state, shots.length),
-          hint: finished ? game.score(state, shots.length) : game.hint,
-          finished, limit, used: shots.length,
-        };
+        if (!finished) {
+          return { title: game.title(state, shots.length), hint: game.hint, finished, limit, used: shots.length };
+        }
+        const final = resolveResult();
+        const hintText = game.score ? game.score(state, shots.length) : (final.scoreLabel ?? final.shareBody);
+        return { title: pickLine(final.outcome, seed), hint: hintText, finished, limit, used: shots.length };
       },
+      review: game.review
+        ? (container) => game.review!(container, state, shots.length, resolveResult())
+        : undefined,
       finish() {
-        client.complete({ outcome: outcome(), tries: shots.length, shareBody: game.score(state, shots.length) });
+        client.complete({ ...resolveResult(), tries: shots.length });
       },
     });
-  });
+  }, { intro: game.intro });
 }
