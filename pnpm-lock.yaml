@@ -299,6 +299,9 @@ importers:
 
   games/time-warp:
     dependencies:
+      '@purrhaps/game-kit':
+        specifier: workspace:*
+        version: link:../../packages/game-kit
       '@purrhaps/play':
         specifier: workspace:*
         version: link:../../packages/play

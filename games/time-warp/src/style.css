@@ -1,0 +1,213 @@
+/* Results review. It shows both orders, so it replaces orderGame's default answer list. */
+
+.ordering .play-review:not([hidden]) ~ ol { display: none; }
+
+.tw-review {
+  display: grid;
+  gap: clamp(6px, 1.2vh, 10px);
+}
+
+.tw-summary {
+  color: var(--pp-ink);
+  font-weight: 800;
+  font-size: 15px;
+  text-align: center;
+}
+
+.tw-summary strong {
+  font-size: 1.35em;
+  font-weight: 1000;
+}
+
+.tw-tabs {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 6px;
+}
+
+.tw-review .tw-tab {
+  padding: 4px 8px;
+  font-size: 14px;
+  border-radius: 999px;
+  box-shadow: none;
+}
+
+.tw-review .tw-tab[aria-selected="true"] {
+  background: var(--pp-ink);
+  color: var(--pp-paper);
+}
+
+.tw-list {
+  display: grid;
+  gap: clamp(3px, .8vh, 6px);
+  padding: 0;
+  list-style: none;
+}
+
+.tw-row {
+  display: grid;
+  grid-template-columns: 26px 1fr auto;
+  align-items: center;
+  gap: 8px;
+  min-height: clamp(40px, 6.6vh, 56px);
+  padding: 3px 8px 3px 4px;
+  border: 2px solid var(--pp-ink);
+  border-radius: var(--pp-radius-sm);
+  background: var(--pp-paper);
+}
+
+.tw-slot {
+  display: grid;
+  place-items: center;
+  width: 26px;
+  height: 26px;
+  border-radius: 8px;
+  font-weight: 1000;
+  font-size: 14px;
+}
+
+.hit > .tw-slot, .tw-swatch.hit { background: var(--pp-hit); color: var(--pp-hit-text); }
+.near > .tw-slot, .tw-swatch.near { background: var(--pp-near); color: var(--pp-near-text); }
+.miss > .tw-slot, .tw-swatch.miss { background: var(--pp-miss); color: var(--pp-miss-text); }
+
+.tw-text {
+  display: grid;
+  min-width: 0;
+  line-height: 1.2;
+}
+
+.tw-text strong {
+  font-size: clamp(13px, 3.6vw, 16px);
+  font-weight: 800;
+}
+
+.tw-date {
+  color: var(--pp-muted);
+  font-size: 12px;
+  font-weight: 800;
+}
+
+.tw-where {
+  min-width: 34px;
+  text-align: right;
+  font-size: 13px;
+  font-weight: 900;
+  white-space: nowrap;
+  color: var(--pp-muted);
+}
+
+.hit > .tw-where { color: var(--pp-purple-dark); }
+.tw-where svg { display: block; margin-left: auto; }
+
+.tw-legend {
+  display: flex;
+  justify-content: center;
+  flex-wrap: wrap;
+  gap: 4px 12px;
+  font-size: 12px;
+  font-weight: 800;
+}
+
+.tw-legend span { display: inline-flex; align-items: center; gap: 4px; }
+
+.tw-swatch {
+  width: 12px;
+  height: 12px;
+  border-radius: 3px;
+  border: 1.5px solid var(--pp-ink);
+}
+
+/* How-to-play demo: compact copies of the real pieces. */
+
+.tw-demo {
+  width: 100%;
+  max-width: 340px;
+}
+
+.ordering.tw-demo ol { gap: 4px; }
+
+.tw-demo .order-card {
+  min-height: 32px;
+  padding: 2px 4px 2px 6px;
+  font-size: 13px;
+  cursor: default;
+}
+
+.tw-demo .order-move {
+  display: grid;
+  place-items: center;
+  width: 24px;
+  height: 24px;
+  border: 2px solid var(--pp-ink);
+  border-radius: 8px;
+  background: var(--pp-paper);
+  font-size: 12px;
+}
+
+.tw-demo .tw-up, .tw-demo .tw-down { transition: transform .7s ease-in-out; }
+.tw-demo .tw-up { transform: translateY(calc(-100% - 4px)); }
+.tw-demo .tw-down { transform: translateY(calc(100% + 4px)); }
+
+.tw-demo-lock {
+  padding: 12px 30px;
+  border: var(--pp-outline);
+  border-radius: 999px;
+  background: var(--pp-tangerine);
+  box-shadow: var(--pp-shadow-sm);
+  font-weight: 900;
+}
+
+.tw-review.tw-demo .tw-list { gap: 3px; }
+.tw-review.tw-demo .tw-row { min-height: 0; padding-block: 1px; }
+.tw-review.tw-demo .tw-text strong { font-size: 12px; }
+.tw-review.tw-demo .tw-date { font-size: 11px; }
+.tw-review.tw-demo .tw-slot { width: 22px; height: 22px; font-size: 12px; }
+
+.tw-demo-col {
+  display: grid;
+  justify-items: center;
+  gap: 10px;
+  width: 100%;
+  max-width: 300px;
+}
+
+.tw-demo-col .lives svg { width: 30px; height: 30px; }
+
+.tw-pips {
+  display: grid;
+  grid-template-columns: repeat(28, 1fr);
+  gap: 2px;
+  width: 100%;
+}
+
+.tw-pips i {
+  height: 18px;
+  border-radius: 3px;
+  background: var(--pp-faint);
+  border: 1.5px solid var(--pp-ink);
+}
+
+.tw-pips i.on {
+  background: var(--pp-hit);
+  animation: kit-pop .3s backwards;
+}
+
+.tw-pips i.pass { position: relative; }
+
+.tw-pips i.pass::after {
+  content: "";
+  position: absolute;
+  left: 50%;
+  top: calc(100% + 3px);
+  width: 4px;
+  height: 9px;
+  border-radius: 2px;
+  background: var(--pp-pink);
+  transform: translateX(-50%);
+}
+
+.tw-pass {
+  color: var(--pp-muted);
+  font-size: 12px;
+  font-weight: 800;
+}
