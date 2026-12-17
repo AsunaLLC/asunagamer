@@ -157,6 +157,47 @@ test("Odd One Out locks in one pick per round across reloads and reviews every r
   await expect(rounds.nth(1)).toContainText("Months with 30 days");
 });
 
+test.describe("Odd One Out on a 320×560 phone", () => {
+  test.use({ viewport: { width: 320, height: 560 } });
+
+  /** Anything in the game frame that scrolls on its own. The frame is as tall as the game, so nothing should. */
+  const frameScrollers = (page: Page) =>
+    page.frames().find((f) => f !== page.mainFrame())!.evaluate(() => {
+      const doc = document.scrollingElement ?? document.documentElement;
+      const out = doc.scrollHeight > doc.clientHeight + 1 ? [`document ${doc.scrollHeight}/${doc.clientHeight}`] : [];
+      for (const el of document.querySelectorAll<HTMLElement>("body *")) {
+        const st = getComputedStyle(el);
+        const y = /auto|scroll/.test(st.overflowY) && el.scrollHeight > el.clientHeight + 1;
+        const x = /auto|scroll/.test(st.overflowX) && el.scrollWidth > el.clientWidth + 1;
+        if (x || y) out.push(`${el.tagName.toLowerCase()}.${el.className}`);
+      }
+      return out;
+    });
+
+  test("only the page scrolls through the intro, a round and the review", async ({ page }) => {
+    const { frame: game } = await openGame(page, "Odd One Out");
+    await expect(game.getByRole("dialog", { name: "How to play Odd One Out" })).toBeVisible();
+    await expect.poll(() => frameScrollers(page)).toEqual([]);
+    await game.getByRole("button", { name: "Start" }).tap();
+    await settled(page);
+    await expect.poll(() => frameScrollers(page)).toEqual([]);
+    for (const [i, name] of ["Fennec", "June", "Bergen", "Fe", "Rotorcraft", "Triton"].entries()) {
+      await game.getByRole("button", { name, exact: true }).tap();
+      await game.getByRole("button", { name: "Lock in" }).tap();
+      if (i < 5) await game.getByText("Next round").tap();
+    }
+    await collapseResults(page);
+    await game.getByText("Review all rounds").tap();
+    const rounds = game.getByRole("list", { name: "All rounds" }).locator(".review-round");
+    await expect(rounds).toHaveCount(6);
+    await expect.poll(() => frameScrollers(page)).toEqual([]);
+    expect(await page.evaluate(() => document.scrollingElement!.scrollHeight > innerHeight)).toBe(true);
+    // The whole review is in the frame: scrolling the page reaches its last round.
+    await page.evaluate(() => window.scrollTo(0, document.scrollingElement!.scrollHeight));
+    await expect(rounds.last()).toBeInViewport();
+  });
+});
+
 test("Ricochet lights prints in order over four shots, resumes mid-game and reviews Mewtex's route", async ({ page }) => {
   const { frame: game } = await openGame(page, "Ricochet");
   await game.getByRole("button", { name: "Start", exact: true }).tap();

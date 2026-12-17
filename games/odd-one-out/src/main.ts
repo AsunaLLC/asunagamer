@@ -1,6 +1,7 @@
 import "@purrhaps/play/style.css";
 import "./style.css";
 import { element, start } from "@purrhaps/play";
+import { revealInPage } from "@purrhaps/sdk/game";
 import { pickLine } from "@purrhaps/theme";
 import { INTRO } from "./demo";
 import { parsePuzzle } from "./content";
@@ -42,10 +43,14 @@ start(count, parsePuzzle, (puzzle, saved, client, { introButton, seed }) => {
     return row;
   }
 
-  function render() {
+  function render(reveal = true) {
     if (reviewing) renderReview();
     else renderRound();
-    window.scrollTo(0, 0);
+    // Bring the new round (or the top of the review) on screen. The host page scrolls, not the frame.
+    if (reveal) {
+      const { top, bottom } = main.getBoundingClientRect();
+      revealInPage(top, bottom);
+    }
   }
 
   function renderRound() {
@@ -105,6 +110,6 @@ start(count, parsePuzzle, (puzzle, saved, client, { introButton, seed }) => {
     );
   }
 
-  render();
+  render(false);
   if (picks.length === count) complete(0);
 }, { intro: INTRO });
