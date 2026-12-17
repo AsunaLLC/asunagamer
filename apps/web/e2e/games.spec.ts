@@ -212,16 +212,18 @@ test("Ranked scores the eight planets by equatorial diameter", async ({ page }) 
   }
   await game.getByText("Lock in order").tap();
   // The review sets your ranking beside the answer, with every diameter.
-  const review = game.getByRole("table", { name: "In perfect order" });
+  const review = game.getByRole("table", { name: "Score 100" });
   await expect(review.locator(".review-pick.hit")).toHaveCount(8);
   await expect(review.locator(".review-truth").first()).toContainText("Jupiter");
   await expect(review.locator(".review-truth").first()).toContainText("142,984 km");
-  await expect(results(page)).toContainText("In perfect order");
+  await expect(results(page)).toContainText("Score 100");
+  await expect(game.locator(".review-summary")).toHaveText("Perfect order. You beat Mewtex.");
+  await expect(game.locator(".play-review")).not.toContainText(/out of place|pairs?\b/);
   // Reopening a finished puzzle skips the intro and keeps the review.
   await page.reload();
   await expect(review.locator(".review-pick.hit")).toHaveCount(8);
   await expect(game.getByRole("dialog", { name: "How to play Ranked" })).toHaveCount(0);
-  await verifyResult(page, "In perfect order");
+  await verifyResult(page, "Score 100");
 });
 
 test("Purrecedence drags to reorder, falls back to keys and arrows, and reviews the real order", async ({ page }) => {

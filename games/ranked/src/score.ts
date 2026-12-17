@@ -1,5 +1,5 @@
 /** Scoring, review rows and share text for a ranked list. DOM-free. */
-import { outOfPlaceLabel } from "@purrhaps/play/labels";
+import { scoreOnlyLabel } from "@purrhaps/play/labels";
 import { type Entry, outOfPlace, outOfPlaceScore, pairs } from "@purrhaps/play/pairs";
 import { SHARE_EMOJI } from "@purrhaps/theme";
 
@@ -53,8 +53,9 @@ export interface Outcome {
 }
 
 /**
- * Score a locked-in order by how many entries are out of place: the fewest
- * you'd have to move to fix it. Beating Mewtex takes `pass` or fewer.
+ * Score a locked-in order by how many entries are out of place (the fewest
+ * you'd have to move to fix it), shown to the player only as a 0..100 score.
+ * Beating Mewtex takes `pass` or fewer out of place.
  */
 export function outcomeOf(order: readonly number[], pass: number): Outcome {
   const total = totalPairs(order.length);
@@ -64,18 +65,19 @@ export function outcomeOf(order: readonly number[], pass: number): Outcome {
   const exact = spots.filter((m) => m === "hit").length;
   const perfect = misplaced === 0;
   const outcome = misplaced <= pass ? "won" : "lost";
-  const face = perfect ? "😻" : outcome === "won" ? "😼" : "🙀";
+  const line = perfect ? "😻 Purrfect shelf" : outcome === "won" ? "😼 Shelf saved" : "🙀 Knocked off the shelf";
+  const score = outOfPlaceScore(misplaced);
   return {
     outcome,
     pairs: got,
     total,
     exact,
     misplaced,
-    score: outOfPlaceScore(misplaced),
+    score,
     perfect,
-    scoreLabel: outOfPlaceLabel(misplaced),
+    scoreLabel: scoreOnlyLabel(score),
     // Squares per spot, never names, so the share text gives nothing away.
-    // The host header already carries scoreLabel, so the card adds the spot count.
-    shareBody: `${spots.map((m) => SHARE_EMOJI[m]).join("")}\n${face} ${exact}/${order.length} in the right spot`,
+    // The host header already carries the score, so the card adds no counts.
+    shareBody: `${spots.map((m) => SHARE_EMOJI[m]).join("")}\n${line}`,
   };
 }

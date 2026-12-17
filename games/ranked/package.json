@@ -1,13 +1,13 @@
 {
   "name": "@purrhaps/game-ranked",
-  "version": "0.4.0",
+  "version": "0.5.0",
   "private": true,
   "type": "module",
   "purrhaps": {
     "id": "ranked",
     "title": "Ranked",
     "tagline": "Mewtex lines up eight things. Put them in order before it knocks them off the shelf.",
-    "rules": "Rank eight things by the measure shown above the shelf. Drag rows into place (or use the arrow buttons), then lock in once. Your score is how many are out of place: the fewest you'd have to move to fix the order. 3 or fewer beats Mewtex; none is purrfect. The real values and their source appear afterwards.",
+    "rules": "Put eight things in order by the measure shown at the top of the list. Drag rows into place, or use the arrow buttons, then lock in. You get one try. The closer your order is to the real one, the higher your score: a perfect order scores 100, and 60 or more beats Mewtex. Afterwards you can compare your order with the real one, with every value and its source.",
     "maxTries": 1
   },
   "scripts": {

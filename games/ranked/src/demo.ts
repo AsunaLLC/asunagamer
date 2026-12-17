@@ -1,7 +1,7 @@
 /** The how-to-play walkthrough, drawn with the game's own pieces. */
 import { el, type IntroOptions } from "@purrhaps/game-kit";
-import { mascotSvg, PAW_SVG } from "@purrhaps/theme";
-import { PASS_OUT_OF_PLACE } from "./logic";
+import { mascotSvg, PAW_SVG, type Tier, tierColor } from "@purrhaps/theme";
+import { PASS_SCORE } from "./logic";
 import { type Ranked, reviewRows } from "./score";
 import { reviewTable } from "./view";
 
@@ -45,18 +45,23 @@ function icon(svg: string, className: string) {
   return span;
 }
 
+/** Which shared score-tier colour a won/lost score shows in, for the meter. */
+function tierOf(score: number): Tier {
+  return score === 100 ? "purrfect" : score >= 80 ? "great" : score >= PASS_SCORE ? "good" : "missed";
+}
+
 export const INTRO: IntroOptions = {
   title: "Ranked",
   tagline: "Mewtex lines up eight things. Put them in order before it knocks them off the shelf.",
   rules: [
-    "Rank eight things by today's measure, shown above the shelf.",
+    "Put eight things in order by the measure shown at the top of the list.",
     "Drag a row up or down, or use its arrow buttons.",
-    "Lock in once. Your score is how many are out of place: the fewest you'd have to move to fix the order.",
-    `${PASS_OUT_OF_PLACE} or fewer out of place beats Mewtex. None is purrfect.`,
+    "Lock in when you're done. You get one try.",
+    `The closer your order is to the real one, the higher your score. A perfect order scores 100; ${PASS_SCORE} or more beats Mewtex.`,
   ],
   demo: [
     {
-      caption: "Mewtex shuffles a shelf. Rank it by the measure on top. Here it's planets, largest first.",
+      caption: "Mewtex shuffles eight things. Put them in order by the measure at the top. Here: biggest first.",
       render(stage) {
         const list = scene(stage).appendChild(shelf([2, 0, 3, 1]));
         list.querySelectorAll("li").forEach((li, i) => {
@@ -86,7 +91,7 @@ export const INTRO: IntroOptions = {
       },
     },
     {
-      caption: "Happy with it? Lock in. You only get one go.",
+      caption: "Happy with it? Lock in. You get one try.",
       render(stage) {
         const wrap = scene(stage);
         wrap.appendChild(shelf([0, 2, 1, 3]));
@@ -94,32 +99,33 @@ export const INTRO: IntroOptions = {
       },
     },
     {
-      caption: "Then check your ranking beside the answer. 5 of these 6 pairs are in order.",
+      caption: "Then see your order beside the real one, with every value. Purple is the right spot, orange is one spot off. This one scores 90.",
       duration: 4200,
       render(stage) {
-        const table = reviewTable(reviewRows([0, 2, 1, 3], SHELF), "1 out of place");
+        const table = reviewTable(reviewRows([0, 2, 1, 3], SHELF), "Score 90");
         table.classList.add("demo-review", "kit-pop");
         stage.appendChild(table);
       },
     },
     {
-      caption: `Count the ones you'd have to move. ${PASS_OUT_OF_PLACE} or fewer beats Mewtex. None is purrfect.`,
+      caption: `The closer to the real order, the higher your score. ${PASS_SCORE} or more beats Mewtex. A perfect order scores 100.`,
       duration: 4200,
       render(stage) {
         const meter = stage.appendChild(el("div", "demo-meter"));
         const pass = meter.appendChild(el("span", "demo-pass"));
-        pass.append(icon(mascotSvg("won"), "demo-icon"), `${PASS_OUT_OF_PLACE} or fewer beats Mewtex`);
-        pass.style.setProperty("--at", String((8 - PASS_OUT_OF_PLACE) / 8));
+        pass.append(icon(mascotSvg("won"), "demo-icon"), `${PASS_SCORE}+ beats Mewtex`);
+        pass.style.setProperty("--at", String((PASS_SCORE - 10) / 100));
         const pips = meter.appendChild(el("div", "demo-pips"));
-        // Eight on the shelf: five in order is the pass line, all eight is purrfect.
-        for (let i = 1; i <= 8; i++) {
-          const pip = pips.appendChild(el("i", i > 8 - PASS_OUT_OF_PLACE ? "bonus" : i === 8 - PASS_OUT_OF_PLACE ? "pass" : ""));
-          pip.style.animationDelay = `${i * 140}ms`;
+        // One pip per 10 points, coloured like the score tiers the results show.
+        for (let score = 10; score <= 100; score += 10) {
+          const pip = pips.appendChild(el("i", score === PASS_SCORE ? "pass" : ""));
+          pip.style.setProperty("--fill", tierColor(tierOf(score)).bgVar);
+          pip.style.animationDelay = `${score * 12}ms`;
         }
         const ends = meter.appendChild(el("div", "demo-ends"));
         const top = el("span", "demo-top");
-        top.append("0 out of place", icon(PAW_SVG, "demo-icon paw"));
-        ends.append(el("span", "", "8 out of place"), top);
+        top.append("100 perfect", icon(PAW_SVG, "demo-icon paw"));
+        ends.append(el("span", "", "Score 0"), top);
       },
     },
   ],

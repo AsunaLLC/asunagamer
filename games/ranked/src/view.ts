@@ -3,11 +3,11 @@ import { el } from "@purrhaps/game-kit";
 import type { Mark, ReviewRow } from "./score";
 
 const SPOKEN: Record<Mark, string> = { hit: "right spot", near: "one spot off", miss: "further off" };
+const KEY: Record<Mark, string> = { hit: "Right spot", near: "One spot off", miss: "Further off" };
 
-function badge(off: number) {
-  if (off === 0) return "✓";
-  // The pick belongs further down the list (smaller) when off > 0.
-  return `${off > 0 ? "↓" : "↑"}${Math.abs(off)}`;
+/** ✓, or where to move the pick: "↓ #5" when it belongs lower down the list. */
+function badge(rank: number, off: number) {
+  return off === 0 ? "✓" : `${off > 0 ? "↓" : "↑"} #${rank + off}`;
 }
 
 function cell(label: string, value: string, className: string, badge?: HTMLElement) {
@@ -23,7 +23,7 @@ export function reviewTable(rows: ReviewRow[], caption: string): HTMLTableElemen
   const table = el("table", "review-table");
   table.appendChild(el("caption", "review-caption", caption));
   const head = table.appendChild(el("thead")).appendChild(el("tr"));
-  for (const [text, label] of [["#", "Rank"], ["You", "Your ranking"], ["Answer", "Answer"]] as const) {
+  for (const [text, label] of [["#", "Rank"], ["Your order", "Your order"], ["Real order", "Real order"]] as const) {
     const th = head.appendChild(el("th", "", text));
     th.scope = "col";
     th.setAttribute("aria-label", label);
@@ -33,11 +33,10 @@ export function reviewTable(rows: ReviewRow[], caption: string): HTMLTableElemen
     const tr = body.appendChild(el("tr"));
     const th = tr.appendChild(el("th", "review-rank", String(rank)));
     th.scope = "row";
-    const mark = el("span", "review-badge", badge(yours.off));
+    const mark = el("span", "review-badge", badge(rank, yours.off));
     mark.setAttribute("aria-hidden", "true");
     const pick = tr.appendChild(cell(yours.label, yours.value, `review-pick ${yours.mark}`, mark));
-    const spoken = yours.off === 0 ? SPOKEN.hit
-      : `${SPOKEN[yours.mark]}, belongs ${Math.abs(yours.off)} ${yours.off > 0 ? "lower" : "higher"}`;
+    const spoken = yours.off === 0 ? SPOKEN.hit : `${SPOKEN[yours.mark]}, move it to ${rank + yours.off}`;
     pick.appendChild(el("span", "review-sr", `, ${spoken}`));
     const truth = tr.appendChild(cell(answer.label, answer.value, "review-truth"));
     if (answer.size !== undefined) {
@@ -49,13 +48,15 @@ export function reviewTable(rows: ReviewRow[], caption: string): HTMLTableElemen
   return table;
 }
 
-/** The colour key under the table. */
+/** The key under the table: what the colours and arrows mean. */
 export function reviewKey(): HTMLElement {
   const key = el("p", "review-key");
   key.setAttribute("aria-hidden", "true");
-  for (const [mark, text] of [["hit", "Right spot"], ["near", "One off"], ["miss", "Further"]] as const) {
+  for (const mark of ["hit", "near", "miss"] as const) {
     const item = key.appendChild(el("span", "review-key-item"));
-    item.append(el("i", `review-swatch ${mark}`), text);
+    item.append(el("i", `review-swatch ${mark}`), KEY[mark]);
   }
+  const arrow = key.appendChild(el("span", "review-key-item"));
+  arrow.append(el("b", "", "↓ #5"), "move to #5");
   return key;
 }

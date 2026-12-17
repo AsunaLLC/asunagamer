@@ -97,6 +97,8 @@ function simulate(p: Puzzle, bot: Bot, seed: number, runs = RUNS) {
     winRate: all.filter((x) => x.won).length / runs,
     perfectRate: all.filter((x) => x.perfect).length / runs,
     medianMisplaced: misplaced[Math.floor(runs / 2)]!,
+    // Players see only this: the 0..100 score ("Score 80").
+    medianScore: all.map((x) => x.score).sort((a, b) => a - b)[Math.floor(runs / 2)]!,
     tiers,
     spread: Object.entries(tiers).map(([t, n]) => `${t} ${pct(n)}`).join(", "),
   };
@@ -117,8 +119,8 @@ describe.each(cases)("$name: $puzzle.title", ({ puzzle }) => {
   const rough = simulate(puzzle, remembers(Math.log(3)), 13);
   const typical = simulate(puzzle, remembers(0.35), 14);
   const strong = simulate(puzzle, remembers(0.1), 15);
-  const row = ({ winRate, perfectRate, medianMisplaced, spread }: ReturnType<typeof simulate>) =>
-    ({ winRate, perfectRate, medianMisplaced, spread });
+  const row = ({ winRate, perfectRate, medianScore, spread }: ReturnType<typeof simulate>) =>
+    ({ winRate, perfectRate, medianScore, spread });
   console.table({ random: row(rand), "naive (proxy)": row(naive), "rough (x3)": row(rough),
     "typical (±35%)": row(typical), "strong (±10%)": row(strong) });
 

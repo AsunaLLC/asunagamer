@@ -1,7 +1,7 @@
 # Ranked playtest levels
 
 Three fresh shelves for the local speedrun, in `content/playtest/ranked.json`.
-None is the queued daily (planets by diameter), and none repeats a queued
+None is a queued daily, and none repeats a queued
 answer or option set, so any of them could later be promoted to a real day.
 Each passes `parsePuzzle` (tested in `src/logic.test.ts`), and
 `src/difficulty.test.ts` replays the sims below on every `pnpm check`.
@@ -19,32 +19,37 @@ rather than search:
 
 - **random**: any order (the same as locking in the shuffled shelf).
 - **naive (proxy)**: the obvious heuristic that skips the measure. It sorts by
-  a tempting stand-in: population (countries), density, as in "heavy means hard
+  a tempting stand-in: population (countries by area), land area (countries
+  by highest point), density, as in "heavy means hard
   to melt" (metals), host planet size (moons), the rote order from the Sun
   (planets).
 - **rough / typical / strong**: remember each value within a factor of 3,
   ±35% and ±10% (one standard deviation of noise on log value).
 
-Pass is 20/28 pairs. Tiers: Purrfect 28, Great 23–27 (score 80+), Good 20–22.
-4,000 runs per bot and level.
+Players see one number, the score: the closer to the real order, the higher
+it is, and a perfect order scores 100. Internally it comes from how many items
+you'd have to move to fix the order (0 → 100, 1 → 90, 2 → 80, 3 → 60, then
+30 and below), and 60 or more beats Mewtex. Tiers: Purrfect 100, Great 80–90,
+Good 60, Knocked off below 60. 4,000 runs per bot and shelf.
 
-| Level | random win | naive (proxy) pairs | rough win · perfect | typical win · perfect | strong win · perfect | typical median pairs |
-| --- | --- | --- | --- | --- | --- | --- |
-| Daily: planets (for reference) | 8.3% | 8 (loses) | 88.6% · 0.3% | 100% · 9.3% | 100% · 33.6% | 26 |
-| 1 Room to roam | 8.3% | 18 (loses) | 99.9% · 3.5% | 100% · 49.0% | 100% · 96.9% | 27 |
-| 2 Hot paws | 8.3% | 17 (loses) | 63.6% · 0.1% | 99.9% · 3.9% | 100% · 35.7% | 25 |
-| 3 Moonstruck | 8.3% | 19 (loses) | 35.1% · 0.0% | 92.2% · 0.5% | 100% · 11.6% | 23 |
+| Shelf | random win | naive (proxy) | rough win · median score | typical win · median score | strong win · Purrfect |
+| --- | --- | --- | --- | --- | --- |
+| Daily: planets by diameter | 17.7% | loses (30) | 75.7% · 60 | 97.3% · 80 | 100% · 33.6% |
+| Daily: countries by highest point | 17.7% | loses (30) | 47.4% · 30 | 92.4% · 80 | 100% · 35.2% |
+| 1 Room to roam | 17.7% | loses (30) | 96.5% · 80 | 100% · 90 | 100% · 96.9% |
+| 2 Hot paws | 17.7% | loses (20) | 61.4% · 60 | 98.0% · 80 | 100% · 35.7% |
+| 3 Moonstruck | 17.7% | loses (30) | 39.3% · 30 | 79.3% · 60 | 98.5% · 11.6% |
 
-All three levels pass the gates in `difficulty.test.ts`: random ≤ 10%, proxy
-play loses and is ≥ 25 points below strong, strong wins every run and
-sometimes goes purrfect, and results cover at least three Score tiers.
+Every shelf passes the gates in `difficulty.test.ts`: random play wins at most
+20% (about 17.7% of all orders of eight are close enough), proxy play always
+loses, strong knowledge wins at least 98% and sometimes scores 100, and
+results cover at least three Score tiers.
 
 ## Borderline: rough knowledge clears spread-out shelves
 
-The skill's naive target (≤ 40% wins) is met only by Moonstruck. With the
-20/28 bar, a player who knows each value only within a factor of 3 clears any
-shelf whose values sit far apart: 89% on the live planets daily, 99.9% on Room
-to roam. So difficulty comes entirely from how close the values sit, and
-Purrfect is where good players separate. That's fine for an approachable
-level but worth judging in the speedrun. Possible levers for the next version:
-a higher bar (e.g. 22/28), or scoring close calls more heavily.
+A player who knows each value only within a factor of 3 still wins 96.5% of
+Room to roam and 75.7% of the planets daily; only close values (Moonstruck,
+the highest-point daily) hold that player under 50%. So difficulty comes from
+how close the values sit, and a score of 100 is where good players separate.
+That suits an approachable level. Levers for a harder version: pick shelves
+with more close calls, or raise the winning score.

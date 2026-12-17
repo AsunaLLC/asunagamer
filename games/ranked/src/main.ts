@@ -3,7 +3,7 @@ import { element } from "@purrhaps/play";
 import { orderGame } from "@purrhaps/play/order";
 import { parsePuzzle } from "./content";
 import { INTRO } from "./demo";
-import { PASS_OUT_OF_PLACE, shelf } from "./logic";
+import { PASS_OUT_OF_PLACE, PASS_SCORE, shelf } from "./logic";
 import { outcomeOf, reviewRows } from "./score";
 import "./style.css";
 import { reviewKey, reviewTable } from "./view";
@@ -23,14 +23,16 @@ orderGame(
       return { outcome, score, perfect, scoreLabel, shareBody };
     },
     review(container, { order, entries }, { scoreLabel }) {
-      const { exact, outcome } = outcomeOf(order, PASS_OUT_OF_PLACE);
-      const verdict = outcome === "won" ? "Mewtex beaten" : `${PASS_OUT_OF_PLACE} or fewer out of place wins`;
+      const { outcome, perfect } = outcomeOf(order, PASS_OUT_OF_PLACE);
+      const verdict = perfect ? "Perfect order. You beat Mewtex."
+        : outcome === "won" ? `You beat Mewtex: ${PASS_SCORE} or more wins.` : `You needed ${PASS_SCORE} or more to beat Mewtex.`;
       container.classList.add("review");
       container.append(
         reviewTable(reviewRows(order, entries), scoreLabel ?? ""),
-        element("p", `${exact}/${entries.length} in the right spot · ${verdict}`, "review-summary"),
+        element("p", verdict, "review-summary"),
+        element("p", "The closer your order is to the real one, the higher your score. A perfect order scores 100.", "review-note"),
         reviewKey(),
-        element("p", `Source: ${source}`, "review-summary"),
+        element("p", `Source: ${source}`, "review-note"),
       );
     },
   },
