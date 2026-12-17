@@ -9,8 +9,10 @@ import {
   signInWithProvider,
   signOut,
   useAccount,
+  useEnabledProviders,
   verifyEmailCode,
 } from "@/lib/account";
+import { BASE_PATH } from "@/lib/config";
 import { Dialog } from "./Dialog";
 import { MewtexSays } from "./MewtexSays";
 
@@ -27,6 +29,7 @@ const PROVIDERS: { id: OAuthProvider; label: string }[] = [
 /** Sign-in for guests; email, sign-out and account deletion for signed-in players. */
 export function AccountDialog({ open, onClose }: { open: boolean; onClose(): void }) {
   const account = useAccount();
+  const enabled = useEnabledProviders();
   const [step, setStep] = useState<Step>({ kind: "choose" });
   const [email, setEmail] = useState("");
   const [code, setCode] = useState("");
@@ -127,7 +130,7 @@ export function AccountDialog({ open, onClose }: { open: boolean; onClose(): voi
               Optional. Without an account, your results stay on this device. Sign in to keep your streak on every
               device.
             </p>
-            {PROVIDERS.map((p) => (
+            {PROVIDERS.filter((p) => enabled?.includes(p.id)).map((p) => (
               <button
                 key={p.id}
                 type="button"
@@ -154,6 +157,10 @@ export function AccountDialog({ open, onClose }: { open: boolean; onClose(): voi
                 Email me a code
               </button>
             </form>
+            <p className="muted account-legal">
+              By signing in you agree to the <a href={`${BASE_PATH}/terms/`}>terms</a>. See how we handle your data in
+              the <a href={`${BASE_PATH}/privacy/`}>privacy policy</a>.
+            </p>
           </>
         )}
 
