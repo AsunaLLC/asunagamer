@@ -1,5 +1,5 @@
 /** Pure rules for Deep Scratch. No DOM here, so it is easy to test. */
-import { percentLabel } from "@purrhaps/play/labels";
+import { countLabel } from "@purrhaps/play/labels";
 import { SHARE_EMOJI } from "@purrhaps/theme";
 import { keyOf, lookup, type Lookup } from "./match";
 
@@ -21,7 +21,7 @@ export interface Other {
   aliases: string[];
   /** Completes "<name> …", e.g. "drives on the right". */
   note: string;
-  /** Whether pouncing on it spends a paw (a genuine wrong answer). */
+  /** Whether naming it uses a try (a genuine wrong answer). */
   costly: boolean;
 }
 
@@ -51,7 +51,7 @@ export type Status = "playing" | "won" | "lost";
 
 export type Ref = { kind: "answer"; index: number } | { kind: "other"; index: number };
 
-/** What a typed name turned out to be. Only "hit" and "wrong" spend a paw. */
+/** What a typed name turned out to be. Only "hit" and "wrong" use a try. */
 export type Verdict =
   | { kind: "hit"; answer: number; fuzzy: boolean }
   | { kind: "wrong"; other: number; fuzzy: boolean }
@@ -137,7 +137,7 @@ export function judge(state: State, puzzle: Puzzle, table: Lookup<Ref>, input: s
   return { kind: "wrong", other: ref.index, fuzzy };
 }
 
-/** The pounce a verdict records, if it spends a paw. */
+/** The pounce a verdict records, if it uses a try. */
 export function pounceFor(verdict: Verdict): Pounce | null {
   if (verdict.kind === "hit") return { kind: "hit", answer: verdict.answer };
   if (verdict.kind === "wrong") return { kind: "wrong", other: verdict.other };
@@ -178,7 +178,7 @@ export function summarize(state: State, puzzle: Puzzle, maxTries: number): Summa
 }
 
 export function scoreLabel(summary: Summary): string {
-  return percentLabel(summary.score, "deep");
+  return countLabel(summary.earned, summary.maxPoints, "points");
 }
 
 /** Share-card square for one pounce. */

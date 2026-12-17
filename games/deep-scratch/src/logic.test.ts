@@ -204,9 +204,10 @@ describe("results", () => {
 
   it("labels the score on one line without emoji", () => {
     const won = summarize(play(deep), puzzle, MAX);
-    expect(scoreLabel(won)).toBe("100% deep");
+    expect(scoreLabel(won)).toBe("100/100 points");
     const lost = summarize(play(["Japan", "Canada", "France", "Belize", "Vanuatu", "Ghana", "Rwanda", "Nigeria"]), puzzle, MAX);
-    expect(scoreLabel(lost)).toBe(`${lost.score}% deep`);
+    expect(scoreLabel(lost)).toBe(`${lost.earned}/100 points`);
+    expect(lost.earned).toBe(lost.score);
     for (const label of [scoreLabel(won), scoreLabel(lost)]) {
       expect(label.length).toBeLessThanOrEqual(80);
       expect(label).not.toMatch(/[\r\n]|\p{Extended_Pictographic}/u);

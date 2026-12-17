@@ -31,15 +31,15 @@ export const INTRO: IntroOptions = {
   title: "Deep Scratch",
   tagline: "Name five answers. The less-read, the more they score.",
   rules: [
-    "Mewtex names a category. Pounce on five answers that fit it.",
+    "Mewtex names a category. Type five answers that fit it.",
     "Each answer scores 2 to 20 points: the fewer people read its English Wikipedia article last year, the more it's worth.",
     "The least-read answers are deep cuts worth 20. Five deep cuts make a perfect 100.",
-    "Every answer costs one of eight paws, and a wrong one wastes it. Typos, repeats and near misses (a territory instead of a country) are free.",
+    "You have 8 tries. Each answer you submit uses one, so a wrong answer wastes a try. Typos, repeats and near misses (a territory instead of a country) are free.",
     "Name five answers to clear the puzzle.",
   ],
   demo: [
     {
-      caption: "Mewtex names a list. Pounce on five answers that fit it.",
+      caption: "Mewtex names a list. Name five answers that fit it.",
       render(stage) {
         const col = stage.appendChild(el("div", "demo-col"));
         col.appendChild(promptCard("Wild cats", "Demo list", 40)).classList.add("kit-pop");
@@ -47,7 +47,7 @@ export const INTRO: IntroOptions = {
       },
     },
     {
-      caption: "Type an answer and pounce. Famous ones barely scratch the surface.",
+      caption: "Type an answer and submit it. Famous answers score few points.",
       duration: 3400,
       render(stage) {
         const col = stage.appendChild(el("div", "demo-col"));
@@ -64,13 +64,15 @@ export const INTRO: IntroOptions = {
       },
     },
     {
-      caption: "A wrong answer wastes a paw. Typos, repeats and near misses are free.",
+      caption: "A wrong answer wastes a try. Typos, repeats and near misses are free.",
       duration: 3800,
       render(stage) {
         const col = stage.appendChild(el("div", "demo-col"));
         const lives = createLives(8);
         lives.update(4);
+        lives.node.setAttribute("aria-hidden", "true");
         col.appendChild(lives.node).classList.add("demo-lives");
+        col.appendChild(el("p", "running", "4 tries left"));
         const list = col.appendChild(el("ul", "wrongs"));
         list.appendChild(wrongRow("Hyena", "isn't a cat")).classList.add("kit-pop");
       },
@@ -81,7 +83,7 @@ export const INTRO: IntroOptions = {
         const col = stage.appendChild(el("div", "demo-col"));
         const big = col.appendChild(el("p", "review-big kit-pop"));
         big.appendChild(el("b", "", "100"));
-        big.appendChild(el("span", "", "/100 deep"));
+        big.appendChild(el("span", "", "/100 points"));
         const row = col.appendChild(el("div", "demo-cuts"));
         for (let i = 0; i < 5; i++) {
           const cut = row.appendChild(el("span", "demo-cut kit-pop"));

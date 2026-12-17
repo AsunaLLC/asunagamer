@@ -8,7 +8,7 @@ export function depthOf(points: number): Depth {
   return points >= DEEP_POINTS ? "deep" : points >= 10 ? "mid" : "surface";
 }
 
-const DEPTH_NAMES: Record<Depth, string> = { deep: "deep cut", mid: "mid-depth", surface: "surface scratch" };
+const DEPTH_NAMES: Record<Depth, string> = { deep: "deep cut", mid: "less known", surface: "well known" };
 
 export function depthName(points: number): string {
   return DEPTH_NAMES[depthOf(points)];
@@ -62,7 +62,7 @@ export function slotRow(n: number, found: Found | null, next = false): HTMLLIEle
   return li;
 }
 
-/** A pounce that cost a paw and scored nothing. */
+/** A wrong answer: it used a try and scored nothing. */
 export function wrongRow(name: string, note: string): HTMLLIElement {
   const li = el("li", "wrong");
   li.appendChild(el("s", "wrong-name", name));
@@ -71,7 +71,7 @@ export function wrongRow(name: string, note: string): HTMLLIElement {
   return li;
 }
 
-/** The answer box and pounce button (no <form>: the sandbox blocks submits). */
+/** The answer box and Submit button (no <form>: the sandbox blocks submits). */
 export function answerBox(onSubmit: (text: string) => void): { node: HTMLElement; input: HTMLInputElement; button: HTMLButtonElement } {
   const node = el("div", "answer");
   const input = node.appendChild(el("input", "answer-input"));
@@ -84,7 +84,7 @@ export function answerBox(onSubmit: (text: string) => void): { node: HTMLElement
   input.setAttribute("autocorrect", "off");
   input.setAttribute("enterkeyhint", "go");
   input.setAttribute("aria-label", "Your answer");
-  const button = node.appendChild(el("button", "kit-btn primary answer-go", "Pounce"));
+  const button = node.appendChild(el("button", "kit-btn primary answer-go", "Submit"));
   button.type = "button";
   button.addEventListener("click", () => onSubmit(input.value));
   input.addEventListener("keydown", (e) => {

@@ -283,25 +283,25 @@ test("Deep Scratch matches typed names, charges only for real answers, resumes a
 
   const input = game.getByRole("textbox", { name: "Your answer" });
   const feedback = game.locator(".feedback");
-  const lives = game.locator(".kit-lives");
+  const triesLeft = game.locator(".running");
   const pounce = async (text: string) => {
     await input.fill(text);
     await input.press("Enter");
   };
 
   await pounce("england");
-  await expect(feedback).toContainText("Counted as United Kingdom: 6.8M reads, +2.");
+  await expect(feedback).toContainText("Counted as United Kingdom: 6.8M reads, +2 points.");
   await expect(game.getByRole("list", { name: "Your answers" })).toContainText("United Kingdom");
   await pounce("Hong Kong");
-  await expect(feedback).toContainText("No paw spent");
+  await expect(feedback).toContainText("No try used");
   await pounce("Narnia");
   await expect(feedback).toContainText("doesn't recognize");
-  await expect(lives).toHaveAttribute("aria-label", "7 lives left");
+  await expect(triesLeft).toContainText("7 tries left");
   await pounce("Canada");
-  await expect(feedback).toContainText("Canada drives on the right. Paw spent.");
-  await expect(lives).toHaveAttribute("aria-label", "6 lives left");
+  await expect(feedback).toContainText("Wrong: Canada drives on the right. That used a try.");
+  await expect(triesLeft).toContainText("6 tries left");
 
-  // Mid-game reload: no intro, answers and paws kept. Wait until both pounces are saved.
+  // Mid-game reload: no intro, answers and tries kept. Wait until both pounces are saved.
   await expect
     .poll(() => page.evaluate(() => JSON.parse(localStorage.getItem("dg:v3:state:deep-scratch") ?? "{}").pounces?.length))
     .toBe(2);
@@ -309,16 +309,16 @@ test("Deep Scratch matches typed names, charges only for real answers, resumes a
   await expect(game.getByRole("dialog")).toHaveCount(0);
   await expect(game.getByRole("list", { name: "Your answers" })).toContainText("United Kingdom");
   await expect(game.getByRole("list", { name: "Wrong answers" })).toContainText("Canada");
-  await expect(lives).toHaveAttribute("aria-label", "6 lives left");
+  await expect(triesLeft).toContainText("6 tries left");
 
   await pounce("Tuvalu");
   await expect(feedback).toContainText("Deep cut!");
   await pounce("st vincent");
   await pounce("Antigua");
   await input.fill("Solomon Islands");
-  await game.getByRole("button", { name: "Pounce" }).tap();
+  await game.getByRole("button", { name: "Submit" }).tap();
 
-  const label = "82% deep";
+  const label = "82/100 points";
   await expect(results(page)).toContainText(label);
   await expect(results(page)).not.toContainText(/\p{Extended_Pictographic}/u);
   expect(await savedShareBody(page)).toContain("4 deep cuts, 1 paw wasted");
@@ -327,7 +327,7 @@ test("Deep Scratch matches typed names, charges only for real answers, resumes a
   await page.reload();
   await expect(results(page)).toContainText(label);
   await collapseResults(page);
-  await expect(game.locator(".review-score")).toContainText("5 of 5 found · 4 deep cuts · 6 paws spent");
+  await expect(game.locator(".review-score")).toContainText("5 of 5 found · 4 deep cuts · 6 tries used");
   await expect(game.getByRole("list", { name: "Your answers" })).toContainText("736K reads");
   const missed = game.getByRole("region", { name: "Deep cuts you missed" });
   await expect(missed.locator(".answer-line").first()).toContainText("Malawi");
@@ -337,6 +337,7 @@ test("Deep Scratch matches typed names, charges only for real answers, resumes a
 });
 
 test("Deep Scratch knocks you off after eight wrong answers and still shows the deep cuts", async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 560 });
   const { frame: game } = await openGame(page, "Deep Scratch");
   await game.getByRole("button", { name: "Start" }).tap();
   const input = game.getByRole("textbox", { name: "Your answer" });
@@ -345,12 +346,22 @@ test("Deep Scratch knocks you off after eight wrong answers and still shows the 
     await input.press("Enter");
   }
   const sheet = results(page);
-  await expect(sheet).toContainText("0% deep");
+  await expect(sheet).toContainText("0/100 points");
   await expect(sheet).toContainText("Knocked off");
   await collapseResults(page);
   await expect(game.getByRole("region", { name: "Deep cuts you missed" }).locator(".answer-line").first()).toContainText(
     "Saint Vincent and the Grenadines",
   );
+  // At 320x560 the review is taller than the screen: the page grows instead of scrolling inside a box.
+  await game.getByText("All 54 answers, least-read first").tap();
+  const layout = await game.locator("body").evaluate(() => ({
+    grows: document.documentElement.scrollHeight > innerHeight,
+    innerScrollers: [...document.querySelectorAll("*")].filter(
+      (e) => ["auto", "scroll"].includes(getComputedStyle(e).overflowY) && e.scrollHeight > e.clientHeight,
+    ).length,
+    wide: document.documentElement.scrollWidth > innerWidth,
+  }));
+  expect(layout).toEqual({ grows: true, innerScrollers: 0, wide: false });
 });
 
 test.describe("on a 320×560 phone", () => {

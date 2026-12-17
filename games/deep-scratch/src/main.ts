@@ -47,10 +47,13 @@ function start(puzzle: Puzzle, puzzleNumber: number, maxTries: number, state: St
 
   const card = promptCard(puzzle.prompt, puzzle.detail, puzzle.answers.length);
 
+  // Paw icons are decoration; the text line under them says it in words.
   const bar = el("div", "status");
   const lives = createLives(maxTries);
+  lives.node.setAttribute("aria-hidden", "true");
   bar.appendChild(lives.node);
   const running = bar.appendChild(el("p", "running"));
+  running.setAttribute("aria-live", "polite");
 
   const box = answerBox(submit);
   const message = el("p", "kit-message feedback");
@@ -80,28 +83,28 @@ function start(puzzle: Puzzle, puzzleNumber: number, maxTries: number, state: St
         const a = puzzle.answers[v.answer]!;
         const p = points[v.answer]!;
         const named = keyOf(typed) === keyOf(a.name) ? a.name : `Counted as ${a.name}`;
-        say(`${named}: ${formatViews(a.views)} reads, +${p}.${isDeep(p) ? " Deep cut!" : ""}`, choose(QUIPS[depthOf(p)], seed));
+        say(`${named}: ${formatViews(a.views)} reads, +${p} points.${isDeep(p) ? " Deep cut!" : ""}`, choose(QUIPS[depthOf(p)], seed));
         return;
       }
       case "wrong": {
         const o = puzzle.others[v.other]!;
         const aside = left === 1 ? pickLine("lastLife", seed) : left === 2 ? pickLine("lowLives", seed) : pickLine("watch", seed);
-        say(`${v.fuzzy ? `Read that as ${o.name}, which` : o.name} ${o.note}. Paw spent.`, left > 0 ? aside : "");
+        say(`Wrong: ${v.fuzzy ? `read that as ${o.name}, which` : o.name} ${o.note}. That used a try.`, left > 0 ? aside : "");
         return;
       }
       case "repeat":
-        say(`You already have ${puzzle.answers[v.answer]!.name}. No paw spent.`);
+        say(`You already have ${puzzle.answers[v.answer]!.name}. No try used.`);
         return;
       case "excluded": {
         const o = puzzle.others[v.other]!;
-        say(`${o.name} ${o.note}. No paw spent.`);
+        say(`${o.name} ${o.note}. No try used.`);
         return;
       }
       case "ambiguous":
-        say(`${v.names.join(" or ")}? Be more specific. No paw spent.`);
+        say(`${v.names.join(" or ")}? Be more specific. No try used.`);
         return;
       case "unknown":
-        say(typed.trim() ? "Mewtex doesn't recognize that. Check the spelling? No paw spent." : "Type an answer first.");
+        say(typed.trim() ? "Mewtex doesn't recognize that name. Check the spelling? No try used." : "Type an answer first.");
     }
   }
 
@@ -156,14 +159,14 @@ function start(puzzle: Puzzle, puzzleNumber: number, maxTries: number, state: St
 
     const big = el("p", "review-big");
     big.appendChild(el("b", "", String(summary.score)));
-    big.appendChild(el("span", "", "/100 deep"));
-    const paws = state.pounces.length;
+    big.appendChild(el("span", "", "/100 points"));
+    const used = state.pounces.length;
     scoreCard.replaceChildren(
       big,
       el(
         "p",
         "review-sub",
-        `${summary.found} of ${puzzle.picks} found · ${deep} deep ${deep === 1 ? "cut" : "cuts"} · ${paws} ${paws === 1 ? "paw" : "paws"} spent`,
+        `${summary.found} of ${puzzle.picks} found · ${deep} deep ${deep === 1 ? "cut" : "cuts"} · ${used} ${used === 1 ? "try" : "tries"} used`,
       ),
     );
 
@@ -191,8 +194,9 @@ function start(puzzle: Puzzle, puzzleNumber: number, maxTries: number, state: St
     const summary = summarize(state, puzzle, maxTries);
     const hits = hitsOf(state);
 
-    lives.update(maxTries - state.pounces.length);
-    running.textContent = `${summary.earned}/${summary.maxPoints} deep`;
+    const left = maxTries - state.pounces.length;
+    lives.update(left);
+    running.textContent = `${left} ${left === 1 ? "try" : "tries"} left · ${summary.earned}/${summary.maxPoints} points`;
 
     slots.replaceChildren(
       ...Array.from({ length: puzzle.picks }, (_, n) => {
@@ -224,8 +228,8 @@ function start(puzzle: Puzzle, puzzleNumber: number, maxTries: number, state: St
 
   render();
   if (statusOf(state, puzzle, maxTries) === "playing") {
-    if (state.pounces.length === 0) say(`Name ${puzzle.picks}. Famous ones barely scratch the surface.`);
-    else say(`Welcome back. ${puzzle.picks - hitsOf(state).length} to go.`);
+    if (state.pounces.length === 0) say(`Name ${puzzle.picks} answers. The less-read ones score more points.`);
+    else say(`Welcome back. ${puzzle.picks - hitsOf(state).length} more to name.`);
   } else {
     finish();
   }

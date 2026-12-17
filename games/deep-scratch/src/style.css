@@ -57,11 +57,13 @@
 
 /* Paws and running score */
 
+/* Paws and the counter share a row when there's room; on narrow screens the counter wraps under the paws. */
 .status {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
-  justify-content: space-between;
-  gap: 8px;
+  justify-content: center;
+  gap: 2px 12px;
 }
 
 .status .kit-lives {
@@ -72,7 +74,7 @@
   margin: 0;
   font-size: 15px;
   font-weight: 900;
-  white-space: nowrap;
+  text-align: center;
 }
 
 /* Answer box */
