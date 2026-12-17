@@ -2,8 +2,8 @@
 
 Three fresh levels for the local speedrun, in `content/playtest/tip-the-scale.json`,
 ordered from easiest to hardest. They use the 0.4.0 rules and are different
-from every set played so far: the queued daily (`51243`), the intro demo
-(`31452`) and the 0.3.0 levels. `src/playtest.test.ts` checks validation,
+from every set played so far: the queued days (`51243` and `35124`), the
+intro demo (`31452`) and the 0.3.0 levels. `src/playtest.test.ts` checks validation,
 uniqueness and the ordering; `src/difficulty.test.ts` checks the gates on all
 120 possible puzzles.
 
@@ -52,7 +52,7 @@ All 120 possible puzzles (win rate; median tries out of 10):
 
 Per level (random 2,000 runs; naive, skipper and gambler 200; the others are deterministic):
 
-| Bot | Featherweight | Middleweight | Heavyweight | Queued daily |
+| Bot | Featherweight | Middleweight | Heavyweight | Queued day `51243` |
 | --- | --- | --- | --- | --- |
 | Random | 1.9% win | 2.4% win | 2.5% win | 2.2% win |
 | Naive | 49% win | 20.5% win | 18.5% win | 9.5% win |
@@ -61,6 +61,9 @@ Per level (random 2,000 runs; naive, skipper and gambler 200; the others are det
 | Careful | 5 | 6 | 6 | 6 |
 | Gambler | 5 every run | mean 6.3 | mean 6.7 | mean 6.3 |
 | Pairwise | 7 (Great) | 8 (Good) | 8 (Good) | 8 (Good) |
+
+The second queued day (`35124`) is also a median puzzle: strong and careful 6,
+pairwise 8, gambler mean 5.75, naive 15% win.
 
 ## Gates (purrhaps-game-generation)
 
