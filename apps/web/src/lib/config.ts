@@ -10,3 +10,20 @@ export const BASE_PATH = process.env.NEXT_PUBLIC_BASE_PATH ?? "";
  * cdn/ folder of this same static site; point it at a real CDN later.
  */
 export const CDN_BASE_URL = (process.env.NEXT_PUBLIC_CDN_BASE_URL ?? `${BASE_PATH}/cdn`).replace(/\/$/, "");
+
+/**
+ * Optional accounts (Supabase). Both are public values: the publishable key
+ * only allows what the database's row-level security allows. Leave them unset
+ * and the site is guest-only, with no sign-in button.
+ */
+export const SUPABASE_URL = process.env.NEXT_PUBLIC_SUPABASE_URL ?? "";
+export const SUPABASE_PUBLISHABLE_KEY = process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY ?? "";
+export const ACCOUNTS_ENABLED = SUPABASE_URL !== "" && SUPABASE_PUBLISHABLE_KEY !== "";
+
+/**
+ * Invitations to sign in (the header button and the streak nudge). Off until
+ * a sign-in method works for every player: set NEXT_PUBLIC_ACCOUNT_PROMPTS=on
+ * (the ACCOUNT_PROMPTS repo variable for GitHub Pages). Sign-in inside the
+ * profile and results dialogs is there whenever accounts are enabled.
+ */
+export const ACCOUNT_PROMPTS = ACCOUNTS_ENABLED && process.env.NEXT_PUBLIC_ACCOUNT_PROMPTS === "on";

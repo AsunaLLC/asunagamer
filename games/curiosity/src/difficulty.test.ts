@@ -4,7 +4,7 @@
  * on today's fact file and on generated files about other well-known
  * musicians, and the test asserts the depth targets.
  *
- * Curiosity is a knowledge game, so each bot has a knowledge model: for every
+ * Purrsona is a knowledge game, so each bot has a knowledge model: for every
  * person in the pool (src/sim-pool.json, Wikidata) and every row, the bot
  * either knows that fact or doesn't. When it knows a person's fact and the
  * revealed row contradicts it, that person is ruled out. Everyone is assumed to

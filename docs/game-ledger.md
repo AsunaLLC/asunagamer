@@ -110,6 +110,7 @@ _Generated from [`game-ledger.json`](game-ledger.json) by `pnpm ledger`. Edit th
 2. No emoji anywhere in a game's UI, rules, tagline, intro, review or scoreLabel. Emoji are allowed only in the copied share text (shareBody). Use SVG or CSS marks instead. User, 2026-12-16: "NO EMOJIS EMOJIS ARE BANNED EXCEPT FOR IN THE SHARING THING"
 3. No direct clones of a well-known daily game's core mechanic, even renamed and re-themed. The core loop has to be our own. User, 2026-12-16: "pounce is just a wordle clone so can't do that."
 4. Physics games need a high-quality simulation, an intuitive and well-balanced power curve, and the controls the real sport relies on (for example spin in pool). User, 2026-12-16: "the game physics were too low quality and power was not intuitively balanced and I wanted spin also on the ball to matter but that wasn't included."
+5. Before building, every game must clear a legal-risk check: a web search for existing daily games with the same core loop (if one matches, rework or drop the idea), and a trademark and game-title search on its name. Never match a specific existing game's rules, name or look. User, 2026-12-16: "We cannot generate games that will get us sued. Word Hunt should have been blocked since NYT would have sued us ... I am mostly worried about being sued."
 
 ### Cut (never remake)
 
@@ -135,6 +136,18 @@ _Generated from [`game-ledger.json`](game-ledger.json) by `pnpm ledger`. Edit th
   - Include the controls the real sport relies on. Pool needs spin (follow, draw, side); a cue-ball game without it is not pool.
   - Apply these checks to every physics game in testing (One Under, Ricochet), not just new ones.
 
+#### Scratch Off (`scratch-off`)
+
+- **Also called:** Blackout
+- **Concept:** A real Wikipedia intro with its key words hidden under paw stickers; scratch off as few as you can (each costs a paw), then name the article.
+- **Mechanic:** reveal
+- **Verdict:** cut on 2026-12-16
+- **Feedback:** Legal-risk review of clones: the user chose "Cut Scratch Off, rename Curiosity" because "I am mostly worried about being sued". Scratch Off has Redactle's core loop (a redacted Wikipedia article, reveal words, name the article); the restyle changed its look, not its loop.
+- **Lessons:**
+  - Restyling a cloned core loop does not make it ours: Scratch Off still played as Redactle after its black bars became paw stickers.
+  - Search for existing daily games with the same loop before building, not after. Redactle was findable with one web search.
+- **Notes:** Closest existing game: Redactle (whole article redacted, type words to reveal every occurrence, unlimited guesses). Ours: one short lead, tap a sticker and scratch it off for a paw (5 paws), title locked. Black bars read as Redactle, so on 2026-12-16 the user decided (relayed by the coordinator): restyle, then push. Hidden words are now tilted pink paw stickers that peel off, and the answer's stickers are purple with cat ears. The same decision required Naive at most 40% wins, so grammar-guessable stickers (the ▮ record) were added. Bot sim (600 runs, src/difficulty.test.ts): random 0%, naive 35% (median Knocked off), skipper 0%, strong 100% in 3/5 (Good), expert Purrfect. Text: Wikipedia 'Platypus' rev 1385840908, CC BY-SA 4.0.
+
 ### Rejected ideas (never built)
 
 #### Cold Open (`cold-open`)
@@ -157,7 +170,26 @@ _Generated from [`game-ledger.json`](game-ledger.json) by `pnpm ledger`. Edit th
 
 ### Fix
 
-_None._
+#### Deep Scratch (`deep-scratch`)
+
+- **Also called:** Deep Cut
+- **Concept:** Name five answers to a category; the less-read their Wikipedia articles, the more each scores.
+- **Mechanic:** trivia
+- **Verdict:** fix on 2026-12-16
+- **Feedback:** Legal-risk review of clones: the user chose "Rework it" because "I am mostly worried about being sued". It has Krillion's core loop (name valid answers; rarer answers score more). Krillion is new, has a paid tier and is the most likely source of a complaint.
+- **Lessons:**
+  - Matching a specific existing game's exact rules (Krillion and BBC Pointless) is a clone even when the subject differs. Rework the core loop, not the numbers.
+- **Notes:** Rework in design: keep the id, change the core loop, bump the version.
+
+#### Fat Cat (`fat-cat`)
+
+- **Concept:** One numeric question; guess with higher / lower and closeness feedback until within 5%.
+- **Mechanic:** estimation
+- **Verdict:** fix on 2026-12-16
+- **Feedback:** Legal-risk review of clones: the user chose "Rework it" because "I am mostly worried about being sued". It copies Costcodle's exact rules (six tries, higher or lower, "close" within 25%, win within 5%) on HowMany's trivia numbers, and halving the range always wins.
+- **Lessons:**
+  - Matching a specific existing game's exact rules (Costcodle and HowMany) is a clone even when the subject differs. Rework the core loop, not the numbers.
+- **Notes:** Rework in design: keep the id, change the core loop, bump the version.
 
 ### Live (keep)
 
@@ -171,21 +203,18 @@ _None._
 | Cat Scan (Split) | `cat-scan` | deduction | Corner one hidden film out of sixteen with yes-or-no scans; each kind of fact (year, runtime, Oscars, look, language, director) can be scanned once, scored against a minimax par. | Closest existing game: Guess Who? / Twenty Questions (yes/no elimination is the genre). Ours: 16 real films with Wikidata facts (CC0), fixed factual scans with a live split preview, one scan per kind of fact so planning matters, par from a minimax solver. Exact bot sims on the first board (6 scans): random wins 4.4%, blind bisection 25%, tapping down/up the list 0%, careful-but-unplanned 21% Purrfect / 52% Great / 28% Cleared, solver 100% at par 4. |
 | Catwalk | `catwalk` | deduction | Retrace the cat's hidden walk across a 6x6 garden: draw a walk of the stated length, see which tiles it really stepped on, and find it within five tries. | First game made end to end with the purrhaps-game-generation skill. Bot simulation (60 routes): random 0%, ignores dark tiles 25%, uses only the latest try 73%, uses every clue 100% (median 3 of 5 tries). Deduction is getting crowded (Tip the Scale, Rule Breaker, Cat Scan); Catwalk is the only spatial one. |
 | Common Thread | `common-thread` | word | Find the one hidden word that forms a compound word or phrase with every clue. |  |
-| Curiosity (Infobox Peek) | `curiosity` | reveal | A famous person's Wikipedia-style fact file (Wikidata facts) with every fact hidden; peek at as few rows as possible, then name them. |  |
-| Deep Scratch (Deep Cut) | `deep-scratch` | trivia | Name five answers to a category; the less-read their Wikipedia articles, the more each scores. |  |
-| Fat Cat | `fat-cat` | estimation | One numeric question; guess with higher / lower and closeness feedback until within 5%. |  |
-| Littermates (Closest Kin) | `littermates` | trivia | Six rounds of four species: pounce on the two closest living relatives. A miss says whether one of your two was right; 12 paws for all six rounds. | Trees verified against Open Tree of Life (games/littermates/SOURCES.md). Bot sims: random 2.5%, naive 0%, mechanic-skipper 15%, typical 66%, strong 100% Purrfect. |
+| Littermates (Closest Kin) | `littermates` | trivia | Six rounds of four species: pounce on the two closest living relatives. A miss only rules out that pair; 13 paws for all six rounds. | Trees verified against Open Tree of Life (games/littermates/SOURCES.md). Count hints removed (issue #11) and paws 12 -> 13, the most the random-bot gate allows. Bot sims: random 2.6%, naive 0%, typical 49%, one-littermate hunches 49%, keen 100%, strong 100% Purrfect. |
 | Odd One Out | `odd-one-out` | connections | Six rounds of four items: three share a hidden connection, pick the misfit. |  |
 | One Under | `one-under` | physics | Tiny mini-golf hole with rails and yarn-ball bumpers; sink the putt in as few strokes as possible. | Agent review (purrhaps-game-generation skill): a "point roughly at the cup" bot clears it about 65% of the time, which fails the depth bar. Not a user verdict. |
-| Pecking Order | `pecking-order` | ordering | Sort six items by a measure over several submissions, with right / one-off / far feedback per item. | Being reworked from tap-to-swap to drag to reorder (standing rule 1). |
 | Price Check | `price-check` | estimation | Estimate the 2024 US average prices of five groceries; scored by percentage error. |  |
+| Purrecedence (Pecking Order) | `pecking-order` | ordering | Sort six items by a measure over several submissions, with right / one-off / far feedback per item. | Being reworked from tap-to-swap to drag to reorder (standing rule 1). Renamed from Pecking Order on 2026-12-16 to avoid a title trademark risk (legal review). Winning Moves holds a "Pecking Order" mark for board games. Closest existing games: RUNDLE, Rough Draft. |
+| Purrsona (Curiosity, Infobox Peek) | `curiosity` | reveal | A famous person's Wikipedia-style fact file (Wikidata facts) with every fact hidden; peek at as few rows as possible, then name them. | Renamed from Curiosity on 2026-12-16 to avoid a title trademark risk (legal review). "Curiosity" also collides with NASA's rover (22cans had to rename a game for that). The mechanic is close to Whokipedia; the user kept it. |
 | Purrtent Pending (Patent Sketch) | `purrtent-pending` | matching | Match five drawings from expired US patents to the everyday inventions they became, with three decoys; each filing only reveals how many of the five are right. |  |
 | Ranked | `ranked` | ordering | Rank eight items by a hidden measure (planets by diameter); one point per correctly ordered pair. |  |
+| Reel Prowl (Six Degrees) | `six-degrees` | connections | Link two movies through shared cast members in six links or fewer. | Renamed from Six Degrees on 2026-12-16 to avoid a title trademark risk (legal review). "SIX DEGREES" is a registered US mark and "Six Degrees of Kevin Bacon" a published board game. The mechanic is also close to Typecasted's "Make the Cut" and Hollywoodle. |
 | Ricochet | `ricochet` | physics | One launch: bank a ball off the walls through as many paw prints as possible. | Agent review (purrhaps-game-generation skill): one random shot wins about 30% of the time, which fails the depth bar. Not a user verdict. |
 | Rule Breaker | `rule-breaker` | deduction | Discover a secret rule by testing tiles you build, then sort six mystery tiles by it. |  |
-| Scratch Off (Blackout) | `scratch-off` | reveal | A real Wikipedia intro with its key words hidden under paw stickers; scratch off as few as you can (each costs a paw), then name the article. | Closest existing game: Redactle (whole article redacted, type words to reveal every occurrence, unlimited guesses). Ours: one short lead, tap a sticker and scratch it off for a paw (5 paws), title locked. Black bars read as Redactle, so on 2026-12-16 the user decided (relayed by the coordinator): restyle, then push. Hidden words are now tilted pink paw stickers that peel off, and the answer's stickers are purple with cat ears. The same decision required Naive at most 40% wins, so grammar-guessable stickers (the ▮ record) were added. Bot sim (600 runs, src/difficulty.test.ts): random 0%, naive 35% (median Knocked off), skipper 0%, strong 100% in 3/5 (Good), expert Purrfect. Text: Wikipedia 'Platypus' rev 1385840908, CC BY-SA 4.0. |
 | Shelf Esteem | `shelf-esteem` | memory | One 15-second look at a shelf; the cat knocks it all off and drags in decoys. Drag the right things back into the right cubbies within four checks. | Built with the purrhaps-game-generation skill for the brief 'a game where the user has to do some memorization'. Closest existing games: Kim's Game (public-domain parlour game) and Lumosity's Memory Matrix (tiles flash on a grid); shares only 'a grid'. Marks: right cubby (locks), right shelf, or wrong (another shelf or never there, deliberately ambiguous); colour-twin decoys also differ in finish (spots, stripes). Bot simulation (60 shelves x 5 memories): random 0%, naive glance 21%, never looks but plays the marks perfectly 0.3%, typical 83%, strong memory 99.7% (median 2 of 4 checks, 27% Purrfect), perfect memory always Purrfect. A '6 of 8 back' pass bar let random play win 10% and the naive glance 80%, so the win is the whole shelf. |
-| Six Degrees | `six-degrees` | connections | Link two movies through shared cast members in six links or fewer. |  |
 | Tabby of Contents (Contents) | `tabby-of-contents` | matching | Drag six article titles onto six real Wikipedia tables of contents; each pounce only says how many cards are right. |  |
 | Time Warp | `time-warp` | ordering | Put eight pop culture milestones in chronological order; one point per correctly ordered pair. |  |
 | Tip the Scale | `tip-the-scale` | deduction | Deduce five shapes' secret weights with as few balance-scale weighings as possible. | Agent review (purrhaps-game-generation skill): tap-to-cycle shape placement should be drag onto the pan. Not a user verdict. |
@@ -199,15 +228,15 @@ _None._
 
 | Mechanic | Games |
 | --- | --- |
-| ordering | Pecking Order (testing), Ranked (testing), Time Warp (testing) |
-| estimation | Fat Cat (testing), Pinpoint (rejected), Price Check (testing) |
+| ordering | Purrecedence (testing), Ranked (testing), Time Warp (testing) |
+| estimation | Fat Cat (fix), Pinpoint (rejected), Price Check (testing) |
 | physics | One Under (testing), Ricochet (testing), Runout (cut) |
 | deduction | Cat Scan (testing), Catwalk (testing), Rule Breaker (testing), Tip the Scale (testing) |
 | word | Common Thread (testing), Pounce (cut) |
-| trivia | Deep Scratch (testing), Littermates (testing) |
-| connections | Odd One Out (testing), Six Degrees (testing) |
+| trivia | Deep Scratch (fix), Littermates (testing) |
+| connections | Odd One Out (testing), Reel Prowl (testing) |
 | matching | Purrtent Pending (testing), Tabby of Contents (testing), Wiki Pulse (testing) |
-| reveal | Cold Open (rejected), Curiosity (testing), Scratch Off (testing) |
+| reveal | Cold Open (rejected), Purrsona (testing), Scratch Off (cut) |
 | rhythm | Biscuit Beat (testing) |
 | memory | Shelf Esteem (testing) |
 

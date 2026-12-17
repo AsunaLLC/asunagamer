@@ -459,10 +459,6 @@
   background: var(--pp-hit);
 }
 
-.mark.near {
-  background: var(--pp-near);
-}
-
 .mark.miss {
   background: var(--pp-miss);
 }
@@ -507,10 +503,6 @@
   color: var(--pp-muted);
   font-size: 12px;
   text-align: right;
-}
-
-.log-row.near .log-note {
-  color: var(--pp-ink);
 }
 
 .chip.todo {

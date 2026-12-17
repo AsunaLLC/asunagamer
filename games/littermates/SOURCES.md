@@ -56,22 +56,23 @@ real relationship gets less well known as the rounds go on:
 
 ## Measured difficulty
 
-`src/difficulty.test.ts` plays bots against the real rules (12 paws, today's
-payload plus 60 generated puzzles, 20 runs each):
+`src/difficulty.test.ts` plays the bots in `src/sim.ts` against the real rules
+(13 paws, a miss says only "not the pair"; today's payload plus 60 generated
+puzzles, 20 runs each):
 
 | Bot | Plays like | Win rate | Median score |
 | --- | --- | --- | --- |
-| random | any untried pair | 2.5% | 15 |
-| naive | the lookalike first, then guesses | 0% | 15 |
-| skipper | knows the three warm-ups, ignores miss feedback | 15% | 25 |
-| typical | knows the three warm-ups, reasons from feedback | 66% | 40 |
-| keen | knows all but the brutal round, reasons | 100% | 80 |
-| logician | knows no biology, reasons perfectly | 14% | 20 |
+| random | any untried pair | 2.6% | 15 |
+| naive | no biology, the lookalike first | 0% | 15 |
+| hunches | sure of one littermate every round | 49% | 25 |
+| typical | knowledge by round label (see `FAMILIARITY`) | 49% | 25 |
+| keen | knows every pair but the last | 100% | 90 |
 | strong | knows every tree | 100% (all Purrfect) | 100 |
 
-Reading the feedback is worth about 50 points of win rate at the same
-knowledge, and pure logic without biology rarely clears, so knowledge helps
-and reasoning decides.
+Without count hints the core mechanic is knowing the species: no biology
+almost never clears, and even being sure of one littermate per round is worth
+about 50 points of win rate. 13 paws is the most the random-bot gate (5%)
+allows; at 14 a random player clears 6%.
 
 ## References
 

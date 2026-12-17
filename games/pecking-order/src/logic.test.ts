@@ -1,4 +1,6 @@
+import { findRepeats } from "@purrhaps/core";
 import { describe, expect, it } from "vitest";
+import { contentKeys, parsePuzzle } from "./content";
 import {
   dragCentre,
   dropSlot,
@@ -150,3 +152,32 @@ describe("scheduled content", () => {
     expect(isValidPuzzle(day.puzzle)).toBe(true);
   });
 });
+
+describe("playtest levels", () => {
+  const files = import.meta.glob<{ game: string; levels: { name: string; puzzle: unknown }[] }>("../../../content/playtest/pecking-order.json", {
+    eager: true,
+    import: "default",
+  });
+  const file = Object.values(files)[0]!;
+  const days = import.meta.glob<{ puzzles: { game: string; puzzle: unknown }[] }>("../../../content/daily/*.json", { eager: true, import: "default" });
+
+  it("has three named levels for this game", () => {
+    expect(file.game).toBe("pecking-order");
+    expect(file.levels.map((l) => l.name.length > 0)).toEqual([true, true, true]);
+  });
+  it.each(file.levels.map((l) => [l.name, l.puzzle] as const))("%s passes the daily validation", (_, puzzle) => {
+    expect(isValidPuzzle(puzzle)).toBe(true);
+    expect(() => parsePuzzle(puzzle)).not.toThrow();
+  });
+  it("repeats no queued answer or content, so any level could become a real day", () => {
+    const queued = Object.values(days).flatMap((d) => d.puzzles.filter((p) => p.game === "pecking-order"));
+    const keyed = [...queued.map((p) => p.puzzle), ...file.levels.map((l) => l.puzzle)].map((puzzle, i) => ({
+      puzzleNumber: i + 1,
+      slot: 1,
+      game: "pecking-order",
+      keys: contentKeys(parsePuzzle(puzzle)),
+    }));
+    expect(findRepeats(keyed)).toEqual([]);
+  });
+});
+

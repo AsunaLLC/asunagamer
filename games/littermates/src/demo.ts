@@ -4,8 +4,8 @@ import { DEMO_ROUND } from "./demo-round";
 import { markOf, type Pick, toPick } from "./logic";
 import { type CardState, marksFor, pounceLog, revealState, setCardState, speciesCard, treeDiagram } from "./view";
 
-// The demo player first pounces on the two lookalikes (dolphin and shark): a
-// near miss. Keeping the dolphin and swapping in the orca finds the pair.
+// The demo player first pounces on the two lookalikes (dolphin and shark),
+// then finds the pair by swapping the shark for the orca.
 const FIRST: Pick = toPick(0, 1);
 const SECOND: Pick = toPick(0, 3);
 
@@ -31,8 +31,8 @@ export const INTRO: IntroOptions = {
   tagline: "Four species, one secret pair of closest relatives.",
   rules: [
     "Each round shows four species. Two are littermates: each other's closest living relatives.",
-    "Tap those two, then pounce. Orange means one of your two is a littermate; grey means neither is.",
-    "Every pounce costs a paw, from one pool of 12 for all six rounds. Looks can lie.",
+    "Tap those two, then pounce. A miss tells you only that the pair isn't right.",
+    "Every pounce costs a paw, from one pool of 13 for all six rounds. Looks can lie.",
     "Find all six pairs to beat Mewtex. Six pounces is Purrfect.",
   ],
   demo: [
@@ -56,7 +56,7 @@ export const INTRO: IntroOptions = {
       },
     },
     {
-      caption: "Orange: one of those two is a littermate. Grey would have meant neither.",
+      caption: "Not the pair. Try another combination.",
       duration: 3600,
       render(stage) {
         const col = stage.appendChild(el("div", "demo-col"));
@@ -65,7 +65,7 @@ export const INTRO: IntroOptions = {
       },
     },
     {
-      caption: "So keep one and swap the other. Dolphin and orca: found. Orcas are dolphins.",
+      caption: "This time: dolphin and orca. Found! Orcas are dolphins.",
       duration: 3800,
       render(stage) {
         const col = stage.appendChild(el("div", "demo-col"));
@@ -81,10 +81,10 @@ export const INTRO: IntroOptions = {
       },
     },
     {
-      caption: "Every pounce costs a paw: 12 for six rounds. Six pounces is Purrfect.",
+      caption: "Every pounce costs a paw: 13 for six rounds. Six pounces is Purrfect.",
       render(stage) {
-        const lives = createLives(12);
-        lives.update(10);
+        const lives = createLives(13);
+        lives.update(11);
         lives.node.classList.add("demo-lives");
         stage.appendChild(el("div", "demo-col")).appendChild(lives.node);
       },

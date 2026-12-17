@@ -9,6 +9,8 @@ import { SITE_NAME } from "@/lib/config";
 import { currentPuzzleNumber } from "@/lib/day";
 import { formatPuzzleDate } from "@/lib/format";
 import { dayComplete, nextSlot, playHref, readDayProgress, type SlotProgress } from "@/lib/progress";
+import { RESULTS_CHANGED } from "@/lib/sync";
+import { HeaderAccount } from "./HeaderAccount";
 import { PawIcon } from "./Mascot";
 import { MewtexSays } from "./MewtexSays";
 import { SimulationBanner } from "./SimulationBanner";
@@ -109,7 +111,10 @@ export function GameBrowser() {
     window.addEventListener("pageshow", refresh);
     window.addEventListener("focus", refresh);
     window.addEventListener("storage", refresh);
+    // An account sync or sign-out changed this device's results.
+    window.addEventListener(RESULTS_CHANGED, refresh);
     return () => {
+      window.removeEventListener(RESULTS_CHANGED, refresh);
       window.removeEventListener("pageshow", refresh);
       window.removeEventListener("focus", refresh);
       window.removeEventListener("storage", refresh);
@@ -173,9 +178,12 @@ export function GameBrowser() {
         <Link href="/" className="wordmark home-link">
           {SITE_NAME}
         </Link>
-        <Link href="/" className="header-back-link">
-          ← Today
-        </Link>
+        <div className="header-end">
+          <HeaderAccount />
+          <Link href="/" className="header-back-link">
+            ← Today
+          </Link>
+        </div>
       </header>
 
       <main className="browser" data-today-puzzle={todayNumber ?? undefined}>

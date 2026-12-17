@@ -4,6 +4,7 @@ import { useState } from "react";
 import { playerName, withoutEmoji } from "@/lib/format";
 import { type Backup, colors, parseBackup, type Profile, saveProfile, validName } from "@/lib/profile";
 import { getResultStore } from "@/lib/storage";
+import { AccountButton } from "./AccountButton";
 import { Dialog } from "./Dialog";
 import { Mascot } from "./Mascot";
 
@@ -86,6 +87,7 @@ function ProfileEditor({ profile, results, refresh, close }: Props & { close(): 
   return (
     <>
       <p className="muted">Your profile and results stay in this browser unless you share or download them.</p>
+      <AccountButton />
       <form className="profile-editor" onSubmit={(event) => {
         event.preventDefault();
         if (!validName(displayName)) return;

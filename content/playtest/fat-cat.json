@@ -1,0 +1,32 @@
+{
+  "game": "fat-cat",
+  "levels": [
+    {
+      "name": "Cat teeth",
+      "puzzle": {
+        "question": "How many permanent teeth does an adult cat have?",
+        "answer": 30,
+        "unit": "teeth",
+        "source": "MSD Veterinary Manual, Dental Development of Cats (26 kitten teeth, 30 adult teeth)"
+      }
+    },
+    {
+      "name": "Lady Liberty",
+      "puzzle": {
+        "question": "How tall is the Statue of Liberty from the ground to the tip of her torch, in metres?",
+        "answer": 93,
+        "unit": "m",
+        "source": "US National Park Service, Statue Statistics (ground to tip of torch: 305 ft 1 in, 92.99 m)"
+      }
+    },
+    {
+      "name": "Trans-Siberian",
+      "puzzle": {
+        "question": "How long is the Trans-Siberian Railway from Moscow to Vladivostok, in kilometres?",
+        "answer": 9288,
+        "unit": "km",
+        "source": "Encyclopaedia Britannica, Trans-Siberian Railroad (Moscow to Vladivostok, 5,771 miles)"
+      }
+    }
+  ]
+}

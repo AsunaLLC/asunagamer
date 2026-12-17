@@ -1,4 +1,4 @@
-/** Pure rules for Curiosity. No DOM here, so it is easy to test. */
+/** Pure rules for Purrsona. No DOM here, so it is easy to test. */
 import { OUT_OF_PAWS, triesLabel } from "@purrhaps/play/labels";
 import { PAW, SHARE_EMOJI } from "@purrhaps/theme";
 import { normalize } from "./match";

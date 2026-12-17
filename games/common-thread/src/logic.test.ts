@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { parsePuzzle } from "./content";
 import { hints, isCorrect, isValidPuzzle, normalize, type Puzzle, restoreState, resultOf, reviewLine, scoreOf, shareBody, splitLink, statusOf } from "./logic";
 
 const puzzle: Puzzle = {
@@ -83,5 +84,29 @@ describe("scheduled content", () => {
   it("is scheduled at least once", () => expect(mine.length).toBeGreaterThan(0));
   it.each(mine)("%s is a valid puzzle", (_, day) => {
     expect(isValidPuzzle(day.puzzle)).toBe(true);
+  });
+});
+
+describe("playtest levels", () => {
+  const files = import.meta.glob<{ game: string; levels: { name: string; puzzle: unknown }[] }>("../../../content/playtest/common-thread.json", {
+    eager: true,
+    import: "default",
+  });
+  const levels = Object.values(files).flatMap((f) => f.levels);
+  const days = import.meta.glob<{ puzzles: { game: string; puzzle: Puzzle }[] }>("../../../content/daily/*.json", { eager: true, import: "default" });
+  const queued = Object.values(days).flatMap((d) => d.puzzles.filter((p) => p.game === "common-thread").map((p) => p.puzzle));
+  const optionSet = (p: Puzzle) => p.clues.map(normalize).sort().join("|");
+
+  it("are three named levels for this game", () => {
+    expect(Object.values(files).map((f) => f.game)).toEqual(["common-thread"]);
+    expect(levels.map((l) => l.name.trim().length > 0)).toEqual([true, true, true]);
+  });
+  it.each(levels)("$name passes parsePuzzle", ({ puzzle }) => {
+    expect(() => parsePuzzle(puzzle)).not.toThrow();
+  });
+  it("could be promoted: no answer or clue set already in the queue, and none repeated", () => {
+    const mineAll = [...queued, ...levels.map((l) => parsePuzzle(l.puzzle))];
+    expect(new Set(mineAll.map((p) => normalize(p.answer))).size).toBe(mineAll.length);
+    expect(new Set(mineAll.map(optionSet)).size).toBe(mineAll.length);
   });
 });

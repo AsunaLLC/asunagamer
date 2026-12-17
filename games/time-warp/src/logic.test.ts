@@ -1,5 +1,7 @@
 import { describe, expect, it } from "vitest";
+import { findRepeats, normalizeKey } from "@purrhaps/core";
 import { pairs, permutation } from "@purrhaps/play/pairs";
+import playtest from "../../../content/playtest/time-warp.json";
 import { contentKeys, parsePuzzle } from "./content";
 import { marks, orderResult, PASS_OUT_OF_PLACE, scoreOrder, shareBody, timeline, trueOrder, yourOrder } from "./logic";
 
@@ -94,5 +96,32 @@ describe("review", () => {
     const body = shareBody(order);
     expect(body).toBe("🕰️ 🟧🟧🟪🟪⬛🟧🟧🟧 🐾");
     for (const e of entries) expect(body).not.toContain(e.label.split(" ")[0]);
+  });
+});
+
+describe("playtest levels", () => {
+  const days = import.meta.glob<{ puzzles: { game: string; puzzle: unknown }[] }>("../../../content/daily/*.json", {
+    eager: true,
+    import: "default",
+  });
+  const queued = Object.values(days).flatMap((d) => d.puzzles.filter((p) => p.game === "time-warp").map((p) => p.puzzle));
+
+  it("are three named Time Warp levels", () => {
+    expect(playtest.game).toBe("time-warp");
+    expect(playtest.levels.map((l) => l.name.trim().length > 0)).toEqual([true, true, true]);
+  });
+
+  it.each(playtest.levels)("$name passes puzzle validation", ({ puzzle }) => {
+    expect(() => parsePuzzle(puzzle)).not.toThrow();
+  });
+
+  it("reuse no queued answer, content or milestone, so any could become a day", () => {
+    const keyed = [...queued, ...playtest.levels.map((l) => l.puzzle)]
+      .map((raw, i) => ({ puzzleNumber: i + 1, slot: 1, game: "time-warp", keys: contentKeys(parsePuzzle(raw)) }));
+    expect(findRepeats(keyed)).toEqual([]);
+    const used = new Set(queued.flatMap((raw) => parsePuzzle(raw).entries.map((e) => normalizeKey(e.label))));
+    const labels = playtest.levels.flatMap((l) => parsePuzzle(l.puzzle).entries.map((e) => normalizeKey(e.label)));
+    expect(labels.filter((label) => used.has(label))).toEqual([]);
+    expect(new Set(labels).size).toBe(labels.length);
   });
 });

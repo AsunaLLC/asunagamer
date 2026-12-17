@@ -1398,3 +1398,196 @@ a.day-row:focus-visible {
   padding: 0 16px;
   font-size: 13px;
 }
+
+/* ---------- Accounts ---------- */
+
+.account {
+  display: grid;
+  gap: 12px;
+  justify-items: center;
+}
+
+.account > p {
+  margin: 0;
+  text-align: center;
+}
+
+.account-wide {
+  width: 100%;
+}
+
+.account-form {
+  width: 100%;
+  display: grid;
+  gap: 8px;
+  justify-items: center;
+}
+
+.account-form label {
+  justify-self: start;
+  font-size: 14px;
+  font-weight: 800;
+}
+
+.account-input {
+  width: 100%;
+  height: 48px;
+  padding: 0 14px;
+  border: var(--pp-outline);
+  border-radius: var(--pp-radius-sm);
+  background: #fff;
+  color: var(--text);
+  font: inherit;
+  font-size: 16px; /* 16px stops iOS zooming into the field */
+}
+
+.account-input:focus-visible {
+  outline: 3px solid var(--pp-pink);
+  outline-offset: 2px;
+}
+
+.account-code {
+  font-size: 24px;
+  font-weight: 800;
+  letter-spacing: 0.3em;
+  text-align: center;
+}
+
+.account-email {
+  overflow-wrap: anywhere;
+}
+
+.account-danger,
+.account-error {
+  color: var(--danger);
+}
+
+.account-delete {
+  background: var(--danger);
+}
+
+.account-delete:hover {
+  background: #8f3324;
+}
+
+.account button:disabled {
+  opacity: 0.6;
+  cursor: progress;
+}
+
+.auth-callback {
+  align-items: center;
+  justify-content: center;
+  gap: 16px;
+  padding: 24px;
+  text-align: center;
+}
+
+.account-link {
+  margin: 12px 0 0;
+  text-align: center;
+}
+
+/* ---------- Account prompts (behind NEXT_PUBLIC_ACCOUNT_PROMPTS) ---------- */
+
+.header-end {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-width: 0;
+}
+
+.header-account {
+  flex: none;
+  min-height: 36px;
+  padding: 0 14px;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  border: var(--pp-outline);
+  border-radius: 999px;
+  background: var(--pp-purple);
+  color: #fff;
+  box-shadow: var(--pp-shadow-sm);
+  font: inherit;
+  font-size: 14px;
+  font-weight: 800;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.header-account:hover {
+  background: var(--pp-purple-dark);
+}
+
+.header-account:active {
+  transform: translate(2px, 2px);
+  box-shadow: none;
+}
+
+.header-account.synced {
+  background: var(--surface);
+  color: var(--text);
+  box-shadow: none;
+}
+
+.header-account.synced:hover {
+  background: #fff;
+}
+
+.header-account:focus-visible {
+  outline: 3px solid var(--pp-pink);
+  outline-offset: 3px;
+}
+
+.streak-nudge {
+  display: flex;
+  gap: 14px;
+  align-items: flex-start;
+  padding: 16px;
+  border: var(--pp-outline);
+  border-radius: var(--pp-radius);
+  background: var(--pp-tangerine);
+  box-shadow: var(--pp-shadow-sm);
+}
+
+.streak-nudge-cat {
+  flex: none;
+  width: 56px;
+  height: 56px;
+}
+
+.streak-nudge-copy {
+  min-width: 0;
+}
+
+.streak-nudge h2 {
+  margin: 0 0 6px;
+  font-size: 18px;
+  font-weight: 900;
+  line-height: 1.25;
+}
+
+.streak-nudge p {
+  margin: 0 0 12px;
+  line-height: 1.45;
+}
+
+.streak-nudge-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 16px;
+}
+
+.streak-nudge-actions .text-button {
+  color: var(--text);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+.streak-nudge-actions .primary-button {
+  min-width: 0;
+  padding: 0 20px;
+  white-space: nowrap;
+}

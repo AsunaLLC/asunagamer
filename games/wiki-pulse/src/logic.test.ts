@@ -1,4 +1,7 @@
+import { findRepeats } from "@purrhaps/core";
 import { describe, expect, it } from "vitest";
+import playtest from "../../../content/playtest/wiki-pulse.json";
+import { contentKeys, parsePuzzle } from "./content";
 import demo from "./demo-data.json";
 import {
   applyPounce,
@@ -165,69 +168,99 @@ describe("topWeeks", () => {
   });
 });
 
-// ------------------------------------------------------- scheduled content
+// ------------------------------------------------------- content checks
+
+/** Checks every Wiki Pulse payload must pass, daily or playtest. */
+function checkContent(raw: unknown) {
+  const real = raw as Puzzle;
+  const weekOf = (iso: string) => Math.floor((Date.parse(iso) - Date.parse(real.source.start)) / (7 * 86_400_000));
+
+  it("is a valid puzzle", () => {
+    expect(isValidPuzzle(raw)).toBe(true);
+    expect(() => parsePuzzle(raw)).not.toThrow();
+  });
+
+  it("agrees between each busiest day and its week", () => {
+    for (const g of real.graphs) expect(g.views[weekOf(g.peak.date)]!).toBeGreaterThanOrEqual(Math.floor(g.peak.views / 7));
+  });
+
+  it("pins every note on a visible bump or on the first logged week", () => {
+    for (const g of real.graphs) {
+      const known = g.views.filter((v): v is number => v !== null).sort((a, b) => a - b);
+      const median = known[Math.floor(known.length / 2)]!;
+      const firstLogged = g.views.findIndex((v) => v !== null);
+      for (const n of g.notes) {
+        const week = weekOf(n.date);
+        const near = g.views.slice(Math.max(0, week - 1), week + 2).map((v) => v ?? 0);
+        const bump = Math.max(...near) >= 2 * median;
+        expect(bump || Math.abs(week - firstLogged) <= 1, `${real.subjects[g.subject]!.name}: ${n.date}`).toBe(true);
+      }
+    }
+  });
+
+  it("never shows two curves that look alike", () => {
+    const norm = real.graphs.map((g) => {
+      const max = Math.max(...g.views.map((v) => v ?? 0));
+      return g.views.map((v) => (v ?? 0) / max);
+    });
+    const correlation = (a: number[], b: number[]) => {
+      const mean = (x: number[]) => x.reduce((s, v) => s + v, 0) / x.length;
+      const [ma, mb] = [mean(a), mean(b)];
+      let [num, da, db] = [0, 0, 0];
+      a.forEach((v, i) => {
+        num += (v - ma) * (b[i]! - mb);
+        da += (v - ma) ** 2;
+        db += (b[i]! - mb) ** 2;
+      });
+      return num / Math.sqrt(da * db);
+    };
+    for (let a = 0; a < norm.length; a++) {
+      for (let b = a + 1; b < norm.length; b++) expect(Math.abs(correlation(norm[a]!, norm[b]!))).toBeLessThan(0.8);
+    }
+  });
+
+  it("keeps answers out of the stories and notes of other graphs", () => {
+    real.graphs.forEach((g, i) => {
+      const others = real.subjects.filter((_, s) => s !== g.subject && s !== decoyOf(real)).map((s) => s.name);
+      const text = [g.story, ...g.notes.map((n) => n.text)].join(" ");
+      for (const name of others) expect(text, `graph ${i} mentions ${name}`).not.toContain(name);
+    });
+  });
+}
 
 const days = import.meta.glob<{ puzzles: { game: string; puzzle: unknown }[] }>("../../../content/daily/*.json", { eager: true, import: "default" });
-const mine = Object.entries(days).flatMap(([file, d]) => d.puzzles.filter((p) => p.game === "wiki-pulse").map((p) => [file, p] as const));
+const mine = Object.entries(days).flatMap(([file, d]) => d.puzzles.filter((p) => p.game === "wiki-pulse").map((p) => [file, p.puzzle] as const));
 
 describe("scheduled content", () => {
   it("is queued", () => {
     expect(mine.length).toBeGreaterThan(0);
   });
 
-  describe.each(mine)("%s", (_, day) => {
-    const real = day.puzzle as Puzzle;
-    const weekOf = (iso: string) => Math.floor((Date.parse(iso) - Date.parse(real.source.start)) / (7 * 86_400_000));
+  describe.each(mine)("%s", (_, raw) => checkContent(raw));
+});
 
-    it("is a valid puzzle", () => {
-      expect(isValidPuzzle(day.puzzle)).toBe(true);
-    });
+// ------------------------------------------------------- playtest levels
 
-    it("agrees between each busiest day and its week", () => {
-      for (const g of real.graphs) expect(g.views[weekOf(g.peak.date)]!).toBeGreaterThanOrEqual(Math.floor(g.peak.views / 7));
-    });
+const levels = playtest.levels;
 
-    it("pins every note on a visible bump or on the first logged week", () => {
-      for (const g of real.graphs) {
-        const known = g.views.filter((v): v is number => v !== null).sort((a, b) => a - b);
-        const median = known[Math.floor(known.length / 2)]!;
-        const firstLogged = g.views.findIndex((v) => v !== null);
-        for (const n of g.notes) {
-          const week = weekOf(n.date);
-          const near = g.views.slice(Math.max(0, week - 1), week + 2).map((v) => v ?? 0);
-          const bump = Math.max(...near) >= 2 * median;
-          expect(bump || Math.abs(week - firstLogged) <= 1, `${real.subjects[g.subject]!.name}: ${n.date}`).toBe(true);
-        }
-      }
-    });
+describe("playtest levels", () => {
+  it("are three fresh levels for this game", () => {
+    expect(playtest.game).toBe("wiki-pulse");
+    expect(levels).toHaveLength(3);
+    for (const l of levels) expect(l.name.length).toBeGreaterThan(0);
+  });
 
-    it("never shows two curves that look alike", () => {
-      const norm = real.graphs.map((g) => {
-        const max = Math.max(...g.views.map((v) => v ?? 0));
-        return g.views.map((v) => (v ?? 0) / max);
-      });
-      const correlation = (a: number[], b: number[]) => {
-        const mean = (x: number[]) => x.reduce((s, v) => s + v, 0) / x.length;
-        const [ma, mb] = [mean(a), mean(b)];
-        let [num, da, db] = [0, 0, 0];
-        a.forEach((v, i) => {
-          num += (v - ma) * (b[i]! - mb);
-          da += (v - ma) ** 2;
-          db += (b[i]! - mb) ** 2;
-        });
-        return num / Math.sqrt(da * db);
-      };
-      for (let a = 0; a < norm.length; a++) {
-        for (let b = a + 1; b < norm.length; b++) expect(Math.abs(correlation(norm[a]!, norm[b]!))).toBeLessThan(0.8);
-      }
-    });
+  describe.each(levels.map((l) => [l.name, l.puzzle] as const))("%s", (_, raw) => checkContent(raw));
 
-    it("keeps answers out of the stories and notes of other graphs", () => {
-      real.graphs.forEach((g, i) => {
-        const others = real.subjects.filter((_, s) => s !== g.subject && s !== decoyOf(real)).map((s) => s.name);
-        const text = [g.story, ...g.notes.map((n) => n.text)].join(" ");
-        for (const name of others) expect(text, `graph ${i} mentions ${name}`).not.toContain(name);
-      });
-    });
+  it("never reuse an answer or line-up from the queue or each other, so any could become a real day", () => {
+    const keyed = [...mine.map(([, raw]) => raw), ...levels.map((l) => l.puzzle)].map((raw, i) => ({
+      puzzleNumber: i + 1,
+      slot: 1,
+      game: "wiki-pulse",
+      keys: contentKeys(parsePuzzle(raw)),
+    }));
+    expect(findRepeats(keyed)).toEqual([]);
+    const queued = new Set(mine.flatMap(([, raw]) => (raw as Puzzle).subjects.map((s) => s.name)));
+    for (const l of levels) for (const s of (l.puzzle as Puzzle).subjects) expect(queued.has(s.name), s.name).toBe(false);
   });
 });

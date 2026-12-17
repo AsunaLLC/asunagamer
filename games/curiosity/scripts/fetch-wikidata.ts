@@ -1,5 +1,5 @@
 /**
- * Build-time content for Curiosity. Run it by hand, review the output and
+ * Build-time content for Purrsona. Run it by hand, review the output and
  * commit it. Never at runtime: the game runs offline in a sandboxed iframe.
  *
  *   pnpm --filter @purrhaps/game-curiosity content

@@ -1,0 +1,29 @@
+{
+  "game": "common-thread",
+  "levels": [
+    {
+      "name": "Loose knot",
+      "puzzle": {
+        "clues": ["SAND", "WALL", "WEIGHT", "NEWS"],
+        "answer": "PAPER",
+        "links": ["sandpaper", "wallpaper", "paperweight", "newspaper"]
+      }
+    },
+    {
+      "name": "Double knot",
+      "puzzle": {
+        "clues": ["TIME", "COFFEE", "TURN", "TENNIS"],
+        "answer": "TABLE",
+        "links": ["timetable", "coffee table", "turntable", "table tennis"]
+      }
+    },
+    {
+      "name": "Tangled yarn",
+      "puzzle": {
+        "clues": ["DARK", "POWER", "SEA", "SHOE"],
+        "answer": "HORSE",
+        "links": ["dark horse", "horsepower", "seahorse", "horseshoe"]
+      }
+    }
+  ]
+}

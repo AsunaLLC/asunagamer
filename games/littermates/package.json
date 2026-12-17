@@ -6,9 +6,9 @@
   "purrhaps": {
     "id": "littermates",
     "title": "Littermates",
-    "tagline": "Four species, one secret pair of closest relatives. Sniff out six littermate pairs before your 12 paws run out.",
-    "rules": "Each round shows four species. Two of them are each other's closest living relatives: tap those two, then pounce. A miss turns orange if one of your two is a littermate, or grey if neither is, so use it to aim your next pounce. Every pounce costs a paw from one pool of 12 for all six rounds. Find all six pairs before the paws run out to win. Six pounces is Purrfect; each extra pounce costs 10 points.",
-    "maxTries": 12
+    "tagline": "Four species, one secret pair of closest relatives. Sniff out six littermate pairs before your 13 paws run out.",
+    "rules": "Each round shows four species. Two of them are each other's closest living relatives: tap those two, then pounce. A miss tells you only that the pair isn't right. Every pounce costs a paw from one pool of 13 for all six rounds. Find all six pairs before the paws run out to win. Six pounces is Purrfect; each extra pounce costs 10 points.",
+    "maxTries": 13
   },
   "scripts": {
     "build": "vite build",

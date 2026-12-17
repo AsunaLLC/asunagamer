@@ -56,6 +56,7 @@ Node 22+, pnpm 9. Package manager is **pnpm only**: never add npm or yarn lockfi
 | `packages/play` | Shared game engines/helpers (`orderGame`, `course`, `aim`, `motion`, `pairs`) with structured result builder hooks. |
 | `games/*` | Game bundles. Vite, single-file output. |
 | `content/daily/` | The puzzle queue: one `<queued>.json` per day, holding its three puzzles. See `content/README.md`. |
+| `supabase/migrations/` | Database schema for optional accounts (results table, merge and delete functions). |
 | `scripts/assemble-cdn.ts` | Numbers the queue into days, validates every payload and builds the `cdn/` tree; stand-in for the future AI pipeline. |
 | `scripts/mewtex.ts` | `pnpm mewtex status / check`: the tool behind the `mewtex-daily` skill. |
 | `scripts/serve-static.mjs` | Local server with GitHub Pages semantics. |
@@ -111,8 +112,17 @@ Workspace packages are consumed **as TypeScript source** (`exports` points at
 - **Anything that depends on the current time or on localStorage runs in
   `useEffect`.** Never compute it during render: pages are prerendered at build
   time, and doing so causes hydration mismatches. (`Countdown` is the example.)
-- **No user identity yet.** Results live on the device via `ResultStore`.
-  Don't add accounts, analytics or third-party scripts unless asked.
+- **Accounts are optional; guest play must always work.** Results always live
+  on the device via `ResultStore`. Signed-in players also sync finished results
+  to Supabase (`apps/web/src/lib/account.ts`, `sync.ts`), straight from the
+  browser: no server code. With no `NEXT_PUBLIC_SUPABASE_*` settings the site
+  is guest-only. Results are keyed by puzzle id (`puzzleIdOf`); per puzzle the
+  **earliest finish wins** (`planSync` and the `merge_results` SQL function
+  must agree). Half-played boards are not synced.
+  Rows from the server are validated with `parsePuzzleResult`. Schema changes
+  are new files in `supabase/migrations/`, never edits to applied ones. Games
+  never learn who is signed in. Don't add analytics or third-party scripts
+  unless asked.
 - **Keep the `dg:` localStorage keys.** They predate the Purrhaps rename;
   changing them wipes every player's results and streaks.
 
@@ -166,6 +176,10 @@ Workspace packages are consumed **as TypeScript source** (`exports` points at
 - Prefer small, focused files. Add a dependency only when it clearly pays for itself.
 - Don't recreate a specific existing commercial game's name, branding or look.
   Genre mechanics are fine; our games have their own names and visual identity.
+  Every new game and title must pass the prior-art search and title clearance
+  in the game-generation skill (`references/originality-and-legal.md`) before
+  it is built: matching another game's core loop, exact rules or a protected
+  name is how we get sued.
 
 ## Deployment
 

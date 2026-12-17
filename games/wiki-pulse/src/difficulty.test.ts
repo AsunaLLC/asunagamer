@@ -13,9 +13,15 @@
  * - reader:  reads shapes but not dates. It can tell which family a graph is
  *            (two death spikes, two yearly cycles, a film with a late start) but
  *            guesses within the family, where the decoy hides.
+ * - player:  a typical player (playtest levels): knows the dates of the
+ *            subjects most people can place, reads shapes for the rest.
  * - strong:  reads shapes and dates, so it knows every answer.
+ *
+ * Families, the decoy's family and what a typical player knows are judgement
+ * calls written per puzzle below; games/wiki-pulse/PLAYTEST.md explains them.
  */
 import { describe, expect, it } from "vitest";
+import playtest from "../../../content/playtest/wiki-pulse.json";
 import { applyPounce, canPounce, decoyOf, GRAPHS, LIVES, type Pounce, progressOf, type Puzzle, resultOf, SUBJECTS, type State } from "./logic";
 
 const scheduled = Object.values(
@@ -48,16 +54,20 @@ function shuffled<T>(xs: readonly T[], r: Rand): T[] {
 
 interface Case {
   puzzle: Puzzle;
-  /** Graph families a shape reader can tell apart; the decoy hides in the last one. */
+  /** Graph families a shape reader can tell apart. */
   families: number[][];
+  /** Index into `families` of the one the decoy hides in. */
+  decoyFamily: number;
   /** The graph a naive player knows. */
   famous: number;
+  /** Graphs a typical player can date, so knows outright. */
+  familiar: number[];
 }
 
 const today = content.puzzle as Puzzle;
 // Launch puzzle: A Matthew Perry + C Elizabeth II (one giant death spike each),
 // B Ramadan + D Daylight saving time (yearly), E Oppenheimer (+ Barbie, the decoy).
-const TODAY: Case = { puzzle: today, families: [[0, 2], [1, 3], [4]], famous: 2 };
+const TODAY: Case = { puzzle: today, families: [[0, 2], [1, 3], [4]], decoyFamily: 2, famous: 2, familiar: [2] };
 
 function cases(): Case[] {
   const r = rng(1);
@@ -69,7 +79,9 @@ function cases(): Case[] {
     out.push({
       puzzle: { ...today, graphs },
       families: [order.slice(0, 2), order.slice(2, 4), order.slice(4)],
+      decoyFamily: 2,
       famous: pick(order, r),
+      familiar: [],
     });
   }
   return out;
@@ -110,12 +122,19 @@ const naiveBot: Bot = (c, state, r) => {
 
 const skipperBot: Bot = (c, state, r) => focused(c, state, r, () => [...Array(SUBJECTS).keys()]);
 
-const readerBot: Bot = (c, state, r) =>
-  focused(c, state, r, (g) => {
-    const family = c.families.find((f) => f.includes(g))!;
-    const names = family.map((x) => answerOf(c, x));
-    return family.length === 1 ? [...names, decoyOf(c.puzzle)] : names;
-  });
+function familyNames(c: Case, g: number): number[] {
+  const k = c.families.findIndex((f) => f.includes(g));
+  const names = c.families[k]!.map((x) => answerOf(c, x));
+  return k === c.decoyFamily ? [...names, decoyOf(c.puzzle)] : names;
+}
+
+const readerBot: Bot = (c, state, r) => focused(c, state, r, (g) => familyNames(c, g));
+
+const playerBot: Bot = (c, state, r) => {
+  const known = openGraphs(c, state).find((g) => c.familiar.includes(g));
+  if (known !== undefined) return { graph: known, subject: answerOf(c, known) };
+  return focused(c, state, r, (g) => familyNames(c, g));
+};
 
 const strongBot: Bot = (c, state) => {
   const g = openGraphs(c, state)[0]!;
@@ -192,5 +211,83 @@ describe("difficulty", () => {
     const seen = new Set([random, naive, skipper, reader, strong].flatMap((s) => Object.keys(s.tiers)));
     expect(seen.size).toBeGreaterThanOrEqual(3);
     expect(Object.keys(reader.tiers).length).toBeGreaterThanOrEqual(3);
+  });
+});
+
+// ------------------------------------------------------- playtest levels
+
+/**
+ * Per-level judgement calls (graph letters A..E are indices 0..4):
+ * which graphs look alike, where the decoy hides, the one pair a naive player
+ * knows and the graphs a typical player can date.
+ */
+const LEVELS: Record<string, Omit<Case, "puzzle">> = {
+  // A Thanksgiving, B Squid Game, C Leap year, D Wednesday, E Kobe Bryant; decoy Valentine's Day.
+  Approachable: { families: [[0], [1, 3], [2], [4]], decoyFamily: 0, famous: 4, familiar: [0, 2, 4] },
+  // A Ozzy Osbourne, B Eurovision, C The Last of Us, D Pope Francis, E Stranger Things; decoy Wimbledon.
+  Typical: { families: [[0, 3], [2, 4], [1]], decoyFamily: 2, famous: 3, familiar: [1] },
+  // A Pele, B Solar eclipse, C Lionel Messi, D Aurora, E Diego Maradona; decoy Cristiano Ronaldo.
+  Hard: { families: [[0, 2, 4], [1, 3]], decoyFamily: 0, famous: 2, familiar: [2] },
+};
+
+const levelCases = playtest.levels.map((l) => {
+  const kind = l.name.split(":")[0]!;
+  const config = LEVELS[kind];
+  if (!config) throw new Error(`no simulation config for playtest level "${l.name}"`);
+  return { kind, name: l.name, c: { ...config, puzzle: l.puzzle as Puzzle } };
+});
+
+const LEVEL_RUNS = 3000;
+
+describe("playtest level difficulty", () => {
+  const results = levelCases.map(({ kind, c }, i) => {
+    const run = (bot: Bot, seed: number) => simulate(bot, seed + 10 * i, Array.from({ length: LEVEL_RUNS / PER_PUZZLE }, () => c));
+    return {
+      kind,
+      random: run(randomBot, 21),
+      naive: run(naiveBot, 22),
+      skipper: run(skipperBot, 23),
+      reader: run(readerBot, 24),
+      player: run(playerBot, 25),
+      strong: run(strongBot, 26),
+    };
+  });
+  if (process.env.SIM_TABLE) {
+    for (const r of results) {
+      console.log(r.kind);
+      const { kind: _, ...bots } = r;
+      console.table(
+        Object.fromEntries(
+          Object.entries(bots).map(([bot, x]) => [bot, { win: x.winRate, perfect: x.perfectRate, medianScore: x.medianScore, tiers: JSON.stringify(x.tiers) }]),
+        ),
+      );
+    }
+  }
+
+  it("has a config for every level", () => {
+    expect(results.map((r) => r.kind)).toEqual(["Approachable", "Typical", "Hard"]);
+  });
+
+  it.each(results)("$kind passes the depth gates", (r) => {
+    expect(r.random.winRate).toBeLessThanOrEqual(0.05);
+    expect(r.naive.winRate).toBeLessThanOrEqual(0.4);
+    expect(r.naive.medianScore).toBeLessThan(60);
+    expect(r.strong.winRate - r.skipper.winRate).toBeGreaterThanOrEqual(0.25);
+    expect(r.strong.winRate).toBe(1);
+    expect(r.strong.perfectRate).toBe(1);
+    const tiers = new Set([r.random, r.naive, r.skipper, r.reader, r.player].flatMap((x) => Object.keys(x.tiers)));
+    expect(tiers.size).toBeGreaterThanOrEqual(3);
+  });
+
+  it("gets harder from Approachable to Hard, for a typical player and for a pure shape reader, and Hard stays winnable", () => {
+    const [easy, mid, hard] = results.map((r) => r.player);
+    expect(easy!.perfectRate).toBeGreaterThan(mid!.perfectRate);
+    expect(mid!.perfectRate).toBeGreaterThan(hard!.perfectRate);
+    expect(easy!.winRate).toBeGreaterThanOrEqual(mid!.winRate);
+    expect(mid!.winRate).toBeGreaterThan(hard!.winRate);
+    expect(hard!.winRate).toBeGreaterThanOrEqual(0.3);
+    const [r1, r2, r3] = results.map((r) => r.reader);
+    expect(r1!.winRate).toBeGreaterThanOrEqual(r2!.winRate);
+    expect(r2!.winRate).toBeGreaterThan(r3!.winRate);
   });
 });

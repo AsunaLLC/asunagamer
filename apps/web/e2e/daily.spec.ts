@@ -272,7 +272,7 @@ test("every queued day is published on consecutive days, and later days show 'no
 test("each game opens on its how-to-play intro", async ({ page, request }) => {
   const games: [string, string, string][] = [
     ["tip-the-scale", "Tip the Scale", "Weigh"],
-    ["pecking-order", "Pecking Order", "Submit order"],
+    ["pecking-order", "Purrecedence", "Submit order"],
     ["fat-cat", "Fat Cat", "Pounce"],
     ["rule-breaker", "Rule Breaker", "Test this tile"],
     ["common-thread", "Common Thread", "Pounce"],

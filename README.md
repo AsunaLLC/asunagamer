@@ -180,6 +180,58 @@ repository settings, Pages → Source must be **GitHub Actions**.
 Note: GitHub pauses scheduled workflows in public repos after 60 days without
 activity. If the site stops getting new puzzles, re-enable the workflow.
 
+## Accounts (optional)
+
+Players can play as guests (results stay in the browser's localStorage) or sign
+in with Google, Apple or an emailed code to keep results and streaks on every
+device. Accounts use [Supabase](https://supabase.com) straight from the browser,
+so the site stays a static export. With no Supabase settings the site is
+guest-only and shows no sign-in button (CI and e2e run this way).
+
+How it works: finished results sync to a `results` table, one row per puzzle
+(keyed by puzzle id), readable only by its owner (row-level security). Writes
+go through the `merge_results` database function: per puzzle the **earliest
+finish wins**,
+so replaying a puzzle on a second device never overwrites the first result.
+Half-played boards, the local profile, friends and backups stay on their
+device. Signing out clears this device's results (they are in the account).
+The schema is in `supabase/migrations/`; the merge rules are `planSync` in
+`packages/core/src/sync.ts`.
+
+### Setting it up
+
+1. Create a Supabase project. Apply the schema with the
+   [Supabase CLI](https://supabase.com/docs/guides/cli): `supabase link`, then
+   `supabase db push` (or paste the migration into the SQL editor).
+2. **Auth → URL configuration:** set the Site URL to the live site, and add
+   redirect URLs for every place the site runs, ending in `/auth/callback/`:
+   `http://localhost:3000/auth/callback/` and
+   `https://<owner>.github.io/<repo>/auth/callback/`.
+3. **Auth → Providers:** enable Google (an OAuth client from Google Cloud) and
+   Apple (a Services ID and key from an Apple Developer account), following
+   Supabase's guide for each. Email is on by default.
+4. **Auth → Email templates → Magic link:** include the code, for example
+   `Your Purrhaps code is {{ .Token }}`. The site asks for the code rather than
+   relying on the link, because the link only works in the browser that asked
+   for it.
+5. **Auth → SMTP:** before launch, connect an email provider (Resend, Postmark
+   or similar). Supabase's built-in email is rate-limited and meant for testing.
+6. Give the site the project URL and publishable key. Locally, in
+   `apps/web/.env.local`:
+   ```sh
+   NEXT_PUBLIC_SUPABASE_URL=https://<project>.supabase.co
+   NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY=sb_publishable_...
+   ```
+   For GitHub Pages, add repository variables `SUPABASE_URL` and
+   `SUPABASE_PUBLISHABLE_KEY`. Both values are public by design; never put the
+   secret (service role) key in the site.
+7. **Invite players to sign in** once a method works for everyone (step 5, or
+   Google): set the repository variable `ACCOUNT_PROMPTS` to `on` (locally,
+   `NEXT_PUBLIC_ACCOUNT_PROMPTS=on`). That shows a Sign in button in the
+   header and, for guests with a streak of 2+ days, a "save my streak" card
+   that "Not now" hides for a week on that device. Without it, sign-in is
+   still in the profile and results dialogs.
+
 ## Adding a game
 
 See [docs/creating-a-game.md](docs/creating-a-game.md).

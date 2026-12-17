@@ -7,7 +7,7 @@
     "id": "deep-scratch",
     "title": "Deep Scratch",
     "tagline": "Name five answers to Mewtex's list. Famous ones barely scratch the surface; the least-read on Wikipedia score the most.",
-    "rules": "Mewtex names a category. Pounce on five answers that fit it. Every answer you pounce on costs one of your eight paws, so a wrong answer wastes one. Names Mewtex doesn't recognize, repeats, and places that don't qualify cost nothing. Each answer scores 2 to 20 points: the fewer people read its English Wikipedia article over the past year, the more it's worth, and the least-read answers are deep cuts worth 20. Name five answers to clear the puzzle. Five deep cuts make a perfect 100.",
+    "rules": "Mewtex names a category. Pounce on five answers that fit it. Every answer you pounce on costs one of your eight paws, so a wrong answer wastes one. Names Mewtex doesn't recognize, repeats, and near misses (a territory instead of a country, a poem instead of a play) cost nothing. Each answer scores 2 to 20 points: the fewer people read its English Wikipedia article over the past year, the more it's worth, and the least-read answers are deep cuts worth 20. Name five answers to clear the puzzle. Five deep cuts make a perfect 100.",
     "maxTries": 8
   },
   "scripts": {
@@ -15,7 +15,9 @@
     "typecheck": "tsc -p .",
     "test": "vitest run",
     "fetch-data": "tsx scripts/fetch-snapshot.ts",
-    "build-puzzle": "tsx scripts/build-puzzle.ts"
+    "build-puzzle": "tsx scripts/build-puzzle.ts",
+    "fetch-playtest": "tsx scripts/fetch-playtest.ts",
+    "build-playtest": "tsx scripts/build-playtest.ts"
   },
   "dependencies": {
     "@purrhaps/core": "workspace:*",

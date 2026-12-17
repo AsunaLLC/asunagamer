@@ -1,0 +1,78 @@
+{
+  "game": "six-degrees",
+  "levels": [
+    {
+      "name": "Approachable: Home Alone to Iron Man",
+      "puzzle": {
+        "start": "Home Alone",
+        "goal": "Iron Man",
+        "cast": {
+          "Home Alone": ["Macaulay Culkin", "Joe Pesci", "Daniel Stern", "Catherine O'Hara"],
+          "Beetlejuice": ["Michael Keaton", "Winona Ryder", "Catherine O'Hara", "Alec Baldwin"],
+          "Spider-Man: Homecoming": ["Tom Holland", "Michael Keaton", "Zendaya", "Robert Downey Jr."],
+          "Iron Man": ["Robert Downey Jr.", "Gwyneth Paltrow", "Jeff Bridges", "Terrence Howard"],
+          "The Departed": ["Leonardo DiCaprio", "Matt Damon", "Jack Nicholson", "Alec Baldwin"],
+          "Oppenheimer": ["Cillian Murphy", "Emily Blunt", "Matt Damon", "Robert Downey Jr."],
+          "Edward Scissorhands": ["Johnny Depp", "Winona Ryder", "Dianne Wiest"],
+          "The Greatest Showman": ["Hugh Jackman", "Zac Efron", "Zendaya", "Michelle Williams"],
+          "The Impossible": ["Naomi Watts", "Ewan McGregor", "Tom Holland"],
+          "Goodfellas": ["Ray Liotta", "Robert De Niro", "Joe Pesci", "Lorraine Bracco"],
+          "Field of Dreams": ["Kevin Costner", "Ray Liotta", "James Earl Jones"],
+          "My Girl": ["Macaulay Culkin", "Anna Chlumsky", "Dan Aykroyd", "Jamie Lee Curtis"],
+          "City Slickers": ["Billy Crystal", "Daniel Stern", "Jack Palance"],
+          "The Shining": ["Jack Nicholson", "Shelley Duvall"],
+          "A Quiet Place": ["Emily Blunt", "John Krasinski"]
+        }
+      }
+    },
+    {
+      "name": "Typical: Mean Girls to The Dark Knight",
+      "puzzle": {
+        "start": "Mean Girls",
+        "goal": "The Dark Knight",
+        "cast": {
+          "Mean Girls": ["Lindsay Lohan", "Rachel McAdams", "Tina Fey", "Amanda Seyfried"],
+          "The Notebook": ["Ryan Gosling", "Rachel McAdams", "James Garner", "Gena Rowlands"],
+          "The Big Short": ["Christian Bale", "Steve Carell", "Ryan Gosling", "Brad Pitt"],
+          "The Dark Knight": ["Christian Bale", "Heath Ledger", "Gary Oldman", "Michael Caine"],
+          "Sherlock Holmes": ["Robert Downey Jr.", "Jude Law", "Rachel McAdams", "Mark Strong"],
+          "Freaky Friday": ["Jamie Lee Curtis", "Lindsay Lohan", "Mark Harmon"],
+          "The Parent Trap": ["Lindsay Lohan", "Dennis Quaid", "Natasha Richardson"],
+          "Baby Mama": ["Tina Fey", "Amy Poehler", "Greg Kinnear"],
+          "Dear John": ["Channing Tatum", "Amanda Seyfried", "Richard Jenkins"],
+          "21 Jump Street": ["Jonah Hill", "Channing Tatum", "Brie Larson"],
+          "Drive": ["Ryan Gosling", "Carey Mulligan", "Bryan Cranston", "Oscar Isaac"],
+          "Ex Machina": ["Domhnall Gleeson", "Alicia Vikander", "Oscar Isaac"],
+          "The 40-Year-Old Virgin": ["Steve Carell", "Catherine Keener", "Paul Rudd", "Seth Rogen"],
+          "Fight Club": ["Brad Pitt", "Edward Norton", "Helena Bonham Carter"],
+          "Space Cowboys": ["Clint Eastwood", "Tommy Lee Jones", "James Garner", "Donald Sutherland"],
+          "The Holiday": ["Cameron Diaz", "Kate Winslet", "Jude Law", "Jack Black"]
+        }
+      }
+    },
+    {
+      "name": "Hard: The Lion King to Titanic",
+      "puzzle": {
+        "start": "The Lion King",
+        "goal": "Titanic",
+        "cast": {
+          "The Lion King": ["Matthew Broderick", "James Earl Jones", "Jeremy Irons", "Whoopi Goldberg"],
+          "Ghost": ["Patrick Swayze", "Demi Moore", "Whoopi Goldberg", "Tony Goldwyn"],
+          "A Few Good Men": ["Tom Cruise", "Jack Nicholson", "Demi Moore", "Kevin Bacon"],
+          "The Departed": ["Leonardo DiCaprio", "Matt Damon", "Jack Nicholson", "Mark Wahlberg"],
+          "Titanic": ["Leonardo DiCaprio", "Kate Winslet", "Billy Zane", "Kathy Bates"],
+          "Die Hard with a Vengeance": ["Bruce Willis", "Jeremy Irons", "Samuel L. Jackson"],
+          "Ferris Bueller's Day Off": ["Matthew Broderick", "Alan Ruck", "Mia Sara", "Jennifer Grey"],
+          "Field of Dreams": ["Kevin Costner", "James Earl Jones", "Ray Liotta"],
+          "Point Break": ["Patrick Swayze", "Keanu Reeves", "Gary Busey"],
+          "Road House": ["Patrick Swayze", "Sam Elliott", "Kelly Lynch"],
+          "Top Gun": ["Tom Cruise", "Kelly McGillis", "Val Kilmer"],
+          "Footloose": ["Kevin Bacon", "Lori Singer", "John Lithgow"],
+          "Interstellar": ["Matthew McConaughey", "Anne Hathaway", "John Lithgow", "Matt Damon"],
+          "Good Will Hunting": ["Matt Damon", "Robin Williams", "Ben Affleck"],
+          "Ted": ["Mark Wahlberg", "Mila Kunis", "Seth MacFarlane"]
+        }
+      }
+    }
+  ]
+}

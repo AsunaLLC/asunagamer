@@ -13,6 +13,7 @@ import {
   shareBody,
   statusOf,
 } from "./logic";
+import { contentKeys, parsePuzzle } from "./content";
 
 const puzzle = { question: "How far is the Moon?", answer: 384_400, unit: "km", source: "NASA" };
 
@@ -159,5 +160,27 @@ describe("scheduled content", () => {
   it("is scheduled at least once", () => expect(mine.length).toBeGreaterThan(0));
   it.each(mine)("%s is a valid puzzle", (_, day) => {
     expect(isValidPuzzle(day.puzzle)).toBe(true);
+  });
+});
+
+describe("playtest levels", () => {
+  const files = import.meta.glob<{ game: string; levels: { name: string; puzzle: unknown }[] }>("../../../content/playtest/fat-cat.json", {
+    eager: true,
+    import: "default",
+  });
+  const playtest = Object.values(files)[0]!;
+  const days = import.meta.glob<{ puzzles: { game: string; puzzle: unknown }[] }>("../../../content/daily/*.json", { eager: true, import: "default" });
+  const queued = Object.values(days).flatMap((d) => d.puzzles.filter((p) => p.game === "fat-cat").map((p) => parsePuzzle(p.puzzle)));
+
+  it("has three named levels for this game", () => {
+    expect(playtest.game).toBe("fat-cat");
+    expect(playtest.levels).toHaveLength(3);
+    expect(new Set(playtest.levels.map((l) => l.name)).size).toBe(3);
+  });
+  it.each(playtest.levels.map((l) => [l.name, l.puzzle] as const))("%s passes parsePuzzle and is unused in the queue", (_, raw) => {
+    const puzzle = parsePuzzle(raw);
+    const used = new Set(queued.flatMap((q) => [contentKeys(q).answer, ...contentKeys(q).options]));
+    expect(used.has(contentKeys(puzzle).answer)).toBe(false);
+    expect(queued.some((q) => q.answer === puzzle.answer)).toBe(false);
   });
 });

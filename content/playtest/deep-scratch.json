@@ -1,0 +1,6689 @@
+{
+  "game": "deep-scratch",
+  "levels": [
+    {
+      "name": "Approachable: Shakespeare's plays",
+      "puzzle": {
+        "prompt": "Plays by William Shakespeare",
+        "detail": "The usual canon of 38",
+        "deepCuts": 10,
+        "source": "List: the 38-play canon, with titles from Wikidata.",
+        "picks": 5,
+        "period": "Dec 2025 to Nov 2026",
+        "answers": [
+          {
+            "name": "A Midsummer Night's Dream",
+            "views": 693100,
+            "aliases": [
+              "A Midſommer nights Dreame",
+              "Midsummer",
+              "Midsummer Night's Dream"
+            ]
+          },
+          {
+            "name": "All's Well That Ends Well",
+            "views": 73729,
+            "aliases": [
+              "All's Well"
+            ]
+          },
+          {
+            "name": "Antony and Cleopatra",
+            "views": 156531,
+            "aliases": [
+              "Anthonie and Cleopatra",
+              "Anthony and Cleopatra",
+              "The Tragedy of Anthony and Cleopatra"
+            ]
+          },
+          {
+            "name": "As You Like It",
+            "views": 288377,
+            "aliases": []
+          },
+          {
+            "name": "Coriolanus",
+            "views": 163715,
+            "aliases": [
+              "Caius Marcius Coriolanus",
+              "The Tragedy of Coriolanus"
+            ]
+          },
+          {
+            "name": "Cymbeline",
+            "views": 87820,
+            "aliases": [
+              "Cymbeline King of Britaine",
+              "The Tragedy of Cymbeline"
+            ]
+          },
+          {
+            "name": "Hamlet",
+            "views": 1618522,
+            "aliases": [
+              "Hamlet, Prince of Denmark",
+              "The Tragedy of Hamlet, Prince of Denmark",
+              "Tragedy of Hamlet"
+            ]
+          },
+          {
+            "name": "Henry IV, Part 1",
+            "views": 111122,
+            "aliases": [
+              "1 Henry IV",
+              "First Part of Henry the Fourth",
+              "First Part of King Henry the Fourth",
+              "Henry 4 Part 1",
+              "Henry IV Part One",
+              "Henry the Fourth Part 1"
+            ]
+          },
+          {
+            "name": "Henry IV, Part 2",
+            "views": 39897,
+            "aliases": [
+              "2 Henry IV",
+              "Henry 4 Part 2",
+              "Henry IV Part Two",
+              "Henry the Fourth Part 2",
+              "Second Part of Henry the Fourth",
+              "Second Part of King Henry the Fourth"
+            ]
+          },
+          {
+            "name": "Henry V",
+            "views": 150967,
+            "aliases": [
+              "Henry 5",
+              "Henry the Fifth",
+              "King Henry V",
+              "Life of Henry the Fifth",
+              "Life of King Henry the Fifth"
+            ]
+          },
+          {
+            "name": "Henry VI, Part 1",
+            "views": 48933,
+            "aliases": [
+              "1 Henry VI",
+              "First Part of Henry the Sixth",
+              "First Part of King Henry the Sixth",
+              "Henry 6 Part 1",
+              "Henry the Sixth Part 1",
+              "Henry VI Part One"
+            ]
+          },
+          {
+            "name": "Henry VI, Part 2",
+            "views": 23365,
+            "aliases": [
+              "2 Henry VI",
+              "Henry 6 Part 2",
+              "Henry the Sixth Part 2",
+              "Henry VI Part Two",
+              "Second Part of Henry the Sixth",
+              "Second Part of King Henry the Sixth"
+            ]
+          },
+          {
+            "name": "Henry VI, Part 3",
+            "views": 24103,
+            "aliases": [
+              "3 Henry VI",
+              "Henry 6 Part 3",
+              "Henry the Sixth Part 3",
+              "Henry VI Part Three",
+              "The Third Part of Henry the Sixth",
+              "The Third Part of King Henry the Sixth"
+            ]
+          },
+          {
+            "name": "Henry VIII",
+            "views": 50413,
+            "aliases": [
+              "All Is True",
+              "Henry 8",
+              "Henry the Eighth",
+              "Life of King Henry the Eighth"
+            ]
+          },
+          {
+            "name": "Julius Caesar",
+            "views": 245308,
+            "aliases": [
+              "The Tragedy of Julius Caesar"
+            ]
+          },
+          {
+            "name": "King John",
+            "views": 48408,
+            "aliases": [
+              "Life and Death of King John"
+            ]
+          },
+          {
+            "name": "King Lear",
+            "views": 495050,
+            "aliases": [
+              "Lear",
+              "Life and death of king lear",
+              "The Tragedie of King Lear",
+              "The Tragedy of King Lear"
+            ]
+          },
+          {
+            "name": "Love's Labour's Lost",
+            "views": 102662,
+            "aliases": [
+              "Love's Labor's Lost"
+            ]
+          },
+          {
+            "name": "Macbeth",
+            "views": 852520,
+            "aliases": [
+              "The Bard's Play",
+              "The Scottish Play",
+              "The Tragedy of Macbeth"
+            ]
+          },
+          {
+            "name": "Measure for Measure",
+            "views": 94038,
+            "aliases": []
+          },
+          {
+            "name": "Much Ado About Nothing",
+            "views": 433837,
+            "aliases": [
+              "Much Ado"
+            ]
+          },
+          {
+            "name": "Othello",
+            "views": 638668,
+            "aliases": [
+              "Othello, the Moor of Venice",
+              "The Tragedie of Othello, the Moore of Venice",
+              "The Tragedy of Othello"
+            ]
+          },
+          {
+            "name": "Pericles, Prince of Tyre",
+            "views": 52092,
+            "aliases": [
+              "Pericles"
+            ]
+          },
+          {
+            "name": "Richard II",
+            "views": 106594,
+            "aliases": [
+              "King Richard II",
+              "Life and Death of Richard the Second",
+              "Richard 2",
+              "Richard the Second",
+              "The Tragedy of King Richard the Second"
+            ]
+          },
+          {
+            "name": "Richard III",
+            "views": 204422,
+            "aliases": [
+              "King Richard III",
+              "Richard 3",
+              "Richard the Third",
+              "The Tragedy of Richard the Third"
+            ]
+          },
+          {
+            "name": "Romeo and Juliet",
+            "views": 1038381,
+            "aliases": [
+              "La tragedia de Romeo y Julieta"
+            ]
+          },
+          {
+            "name": "The Comedy of Errors",
+            "views": 124156,
+            "aliases": []
+          },
+          {
+            "name": "The Merchant of Venice",
+            "views": 341445,
+            "aliases": []
+          },
+          {
+            "name": "The Merry Wives of Windsor",
+            "views": 89254,
+            "aliases": [
+              "Merry Wives"
+            ]
+          },
+          {
+            "name": "The Taming of the Shrew",
+            "views": 359614,
+            "aliases": []
+          },
+          {
+            "name": "The Tempest",
+            "views": 461999,
+            "aliases": []
+          },
+          {
+            "name": "The Two Gentlemen of Verona",
+            "views": 73332,
+            "aliases": [
+              "Two Gentlemen"
+            ]
+          },
+          {
+            "name": "The Two Noble Kinsmen",
+            "views": 30987,
+            "aliases": []
+          },
+          {
+            "name": "The Winter's Tale",
+            "views": 168163,
+            "aliases": []
+          },
+          {
+            "name": "Timon of Athens",
+            "views": 51556,
+            "aliases": [
+              "Life of Timon of Athens",
+              "The Life of Tymon of Athens",
+              "Timon"
+            ]
+          },
+          {
+            "name": "Titus Andronicus",
+            "views": 197779,
+            "aliases": [
+              "The Lamentable Tragedy of Titus Andronicus",
+              "The Tragedy of Titus Andronicus",
+              "Titus"
+            ]
+          },
+          {
+            "name": "Troilus and Cressida",
+            "views": 103344,
+            "aliases": [
+              "The Famous Historie of Troylus and Cresseid",
+              "The Tragedy of Troilus and Cressida",
+              "Troilus"
+            ]
+          },
+          {
+            "name": "Twelfth Night",
+            "views": 444486,
+            "aliases": [
+              "12th Night",
+              "Twelfth Night, or What You Will",
+              "What You Will"
+            ]
+          }
+        ],
+        "others": [
+          {
+            "name": "'Tis Pity She's a Whore",
+            "aliases": [
+              "’Tis Pitty Shee’s a Whore"
+            ],
+            "note": "is by John Ford",
+            "costly": true
+          },
+          {
+            "name": "A Doll's House",
+            "aliases": [],
+            "note": "is by Henrik Ibsen",
+            "costly": true
+          },
+          {
+            "name": "A Lover's Complaint",
+            "aliases": [
+              "A Louers Complaint"
+            ],
+            "note": "is a Shakespeare poem, not a play",
+            "costly": false
+          },
+          {
+            "name": "A Marriage Proposal",
+            "aliases": [
+              "The Proposal"
+            ],
+            "note": "is by Anton Chekhov",
+            "costly": true
+          },
+          {
+            "name": "A Raisin in the Sun",
+            "aliases": [
+              "Beneatha Younger",
+              "Raisin in the Sun",
+              "Walter Lee Younger",
+              "Younger family"
+            ],
+            "note": "is by Lorraine Hansberry",
+            "costly": true
+          },
+          {
+            "name": "A Streetcar Named Desire",
+            "aliases": [],
+            "note": "is by Tennessee Williams",
+            "costly": true
+          },
+          {
+            "name": "A Woman of No Importance",
+            "aliases": [],
+            "note": "is by Oscar Wilde",
+            "costly": true
+          },
+          {
+            "name": "A Yorkshire Tragedy",
+            "aliases": [],
+            "note": "isn't one of the usual 38 plays",
+            "costly": false
+          },
+          {
+            "name": "Abhigyanashakuntalam",
+            "aliases": [
+              "Sakuntalā",
+              "Shakuntala",
+              "The Recognition of Shakuntala"
+            ],
+            "note": "is by Kalidasa",
+            "costly": true
+          },
+          {
+            "name": "Adelphoe",
+            "aliases": [
+              "Adelphi",
+              "Adelphoi",
+              "Ter. Ad.",
+              "The Brothers"
+            ],
+            "note": "is by Terence",
+            "costly": true
+          },
+          {
+            "name": "Agamemnon",
+            "aliases": [
+              "Aesch. Ag."
+            ],
+            "note": "is by Aeschylus",
+            "costly": true
+          },
+          {
+            "name": "Ajax",
+            "aliases": [
+              "Aias",
+              "Soph. Aj.",
+              "The Death of Ajax"
+            ],
+            "note": "is by Sophocles",
+            "costly": true
+          },
+          {
+            "name": "Alcestis",
+            "aliases": [
+              "Eur. Alc."
+            ],
+            "note": "is by Euripides",
+            "costly": true
+          },
+          {
+            "name": "An Enemy of the People",
+            "aliases": [],
+            "note": "is by Henrik Ibsen",
+            "costly": true
+          },
+          {
+            "name": "An Ideal Husband",
+            "aliases": [],
+            "note": "is by Oscar Wilde",
+            "costly": true
+          },
+          {
+            "name": "Andria",
+            "aliases": [
+              "Girl from Andros",
+              "Ter. An.",
+              "The Woman from Andros"
+            ],
+            "note": "is by Terence",
+            "costly": true
+          },
+          {
+            "name": "Andromache",
+            "aliases": [
+              "Eur. Andr."
+            ],
+            "note": "is by Euripides",
+            "costly": true
+          },
+          {
+            "name": "Andromaque",
+            "aliases": [],
+            "note": "is by Jean Racine",
+            "costly": true
+          },
+          {
+            "name": "Antigone",
+            "aliases": [
+              "Soph. Ant."
+            ],
+            "note": "is by Sophocles",
+            "costly": true
+          },
+          {
+            "name": "Arden of Faversham",
+            "aliases": [],
+            "note": "isn't one of the usual 38 plays",
+            "costly": false
+          },
+          {
+            "name": "Arms and the Man",
+            "aliases": [],
+            "note": "is by George Bernard Shaw",
+            "costly": true
+          },
+          {
+            "name": "Assemblywomen",
+            "aliases": [
+              "Aristoph. Eccl.",
+              "Ecclesiazusae",
+              "The Ecclesiazusæ",
+              "The Female Haranguers",
+              "Women in Council"
+            ],
+            "note": "is by Aristophanes",
+            "costly": true
+          },
+          {
+            "name": "Bartholomew Fair",
+            "aliases": [],
+            "note": "is by Ben Jonson",
+            "costly": true
+          },
+          {
+            "name": "Bérénice",
+            "aliases": [],
+            "note": "is by Jean Racine",
+            "costly": true
+          },
+          {
+            "name": "Boris Godunov",
+            "aliases": [],
+            "note": "is by Alexander Pushkin",
+            "costly": true
+          },
+          {
+            "name": "Brand",
+            "aliases": [],
+            "note": "is by Henrik Ibsen",
+            "costly": true
+          },
+          {
+            "name": "Caesar and Cleopatra",
+            "aliases": [],
+            "note": "is by George Bernard Shaw",
+            "costly": true
+          },
+          {
+            "name": "Cat on a Hot Tin Roof",
+            "aliases": [],
+            "note": "is by Tennessee Williams",
+            "costly": true
+          },
+          {
+            "name": "Cyclops",
+            "aliases": [
+              "Eur. Cycl."
+            ],
+            "note": "is by Euripides",
+            "costly": true
+          },
+          {
+            "name": "Cyrano de Bergerac",
+            "aliases": [],
+            "note": "is by Edmond Rostand",
+            "costly": true
+          },
+          {
+            "name": "Death of a Salesman",
+            "aliases": [],
+            "note": "is by Arthur Miller",
+            "costly": true
+          },
+          {
+            "name": "Dido, Queen of Carthage",
+            "aliases": [],
+            "note": "is by Christopher Marlowe",
+            "costly": true
+          },
+          {
+            "name": "Don Juan",
+            "aliases": [],
+            "note": "is by Molière",
+            "costly": true
+          },
+          {
+            "name": "Double Falsehood",
+            "aliases": [],
+            "note": "isn't one of the usual 38 plays",
+            "costly": false
+          },
+          {
+            "name": "Dyskolos",
+            "aliases": [
+              "Dyscolus",
+              "Old Cantankerous",
+              "The Bad-tempered Man",
+              "The Grouch"
+            ],
+            "note": "is by Menander",
+            "costly": true
+          },
+          {
+            "name": "Edmund Ironside",
+            "aliases": [],
+            "note": "isn't one of the usual 38 plays",
+            "costly": false
+          },
+          {
+            "name": "Edward II",
+            "aliases": [],
+            "note": "is by Christopher Marlowe",
+            "costly": true
+          },
+          {
+            "name": "Edward III",
+            "aliases": [
+              "Raigne of King Edward the Third"
+            ],
+            "note": "isn't one of the usual 38 plays",
+            "costly": false
+          },
+          {
+            "name": "Electra",
+            "aliases": [
+              "Eur. El.",
+              "Soph. El."
+            ],
+            "note": "is by Euripides, and another by Sophocles",
+            "costly": true
+          },
+          {
+            "name": "Eumenides",
+            "aliases": [
+              "Aesch. Eum.",
+              "The Furies",
+              "The Kindly Ones",
+              "The Reconciliation"
+            ],
+            "note": "is by Aeschylus",
+            "costly": true
+          },
+          {
+            "name": "Eunuchus",
+            "aliases": [
+              "Eunuch",
+              "Ter. Eu."
+            ],
+            "note": "is by Terence",
+            "costly": true
+          },
+          {
+            "name": "Every Man in His Humour",
+            "aliases": [],
+            "note": "is by Ben Jonson",
+            "costly": true
+          },
+          {
+            "name": "Faust",
+            "aliases": [
+              "Goethe's Faust",
+              "Johann Wolfgang von Goethe's Faust"
+            ],
+            "note": "is by Johann Wolfgang von Goethe",
+            "costly": true
+          },
+          {
+            "name": "George Dandin ou le Mari confondu",
+            "aliases": [],
+            "note": "is by Molière",
+            "costly": true
+          },
+          {
+            "name": "Ghosts",
+            "aliases": [],
+            "note": "is by Henrik Ibsen",
+            "costly": true
+          },
+          {
+            "name": "Hamilton",
+            "aliases": [],
+            "note": "is a musical by Lin-Manuel Miranda",
+            "costly": true
+          },
+          {
+            "name": "Hecuba",
+            "aliases": [
+              "Eur. Hec."
+            ],
+            "note": "is by Euripides",
+            "costly": true
+          },
+          {
+            "name": "Hecyra",
+            "aliases": [
+              "Mother-in-Law",
+              "Ter. Hec."
+            ],
+            "note": "is by Terence",
+            "costly": true
+          },
+          {
+            "name": "Hedda Gabler",
+            "aliases": [],
+            "note": "is by Henrik Ibsen",
+            "costly": true
+          },
+          {
+            "name": "Helen",
+            "aliases": [
+              "Eur. Hel."
+            ],
+            "note": "is by Euripides",
+            "costly": true
+          },
+          {
+            "name": "Henry IV",
+            "aliases": [
+              "Henry 4",
+              "Henry the Fourth"
+            ],
+            "note": "comes in two parts: name Part 1 or Part 2",
+            "costly": false
+          },
+          {
+            "name": "Henry VI",
+            "aliases": [
+              "Henry 6",
+              "Henry the Sixth"
+            ],
+            "note": "comes in three parts: name Part 1, 2 or 3",
+            "costly": false
+          },
+          {
+            "name": "Herakles",
+            "aliases": [
+              "Eur. Her.",
+              "Heracles",
+              "Heracles Mad",
+              "Hercules",
+              "Hercules Furens",
+              "The Madness of Herakles"
+            ],
+            "note": "is by Euripides",
+            "costly": true
+          },
+          {
+            "name": "Herakles' Children",
+            "aliases": [
+              "Children of Heracles",
+              "Children of Herakles",
+              "Eur. Heraclid.",
+              "Heracleidae",
+              "Heraclidae"
+            ],
+            "note": "is by Euripides",
+            "costly": true
+          },
+          {
+            "name": "Hippolytus",
+            "aliases": [
+              "Eur. Hipp.",
+              "Hippolytos"
+            ],
+            "note": "is by Euripides",
+            "costly": true
+          },
+          {
+            "name": "Ichneutae",
+            "aliases": [
+              "Ichneutai",
+              "Searchers",
+              "Soph. Ich.",
+              "The Trackers"
+            ],
+            "note": "is by Sophocles",
+            "costly": true
+          },
+          {
+            "name": "Ion",
+            "aliases": [
+              "Eur. Ion"
+            ],
+            "note": "is by Euripides",
+            "costly": true
+          },
+          {
+            "name": "Iphigenia in Aulis",
+            "aliases": [
+              "Eur. IA",
+              "Iphigeneia at Aulis",
+              "Iphigeneia in Aulis",
+              "Iphigenia at Aulis"
+            ],
+            "note": "is by Euripides",
+            "costly": true
+          },
+          {
+            "name": "Iphigenia in Tauris",
+            "aliases": [
+              "Eur. IT",
+              "Iphigeneia in Taurica",
+              "Iphigenia among the Tauri"
+            ],
+            "note": "is by Euripides",
+            "costly": true
+          },
+          {
+            "name": "Ivanov",
+            "aliases": [
+              "Ivanoff"
+            ],
+            "note": "is by Anton Chekhov",
+            "costly": true
+          },
+          {
+            "name": "John Gabriel Borkman",
+            "aliases": [],
+            "note": "is by Henrik Ibsen",
+            "costly": true
+          },
+          {
+            "name": "Kiss Me, Kate",
+            "aliases": [],
+            "note": "is a musical by Cole Porter",
+            "costly": true
+          },
+          {
+            "name": "Lady Windermere's Fan",
+            "aliases": [],
+            "note": "is by Oscar Wilde",
+            "costly": true
+          },
+          {
+            "name": "Le Bourgeois gentilhomme",
+            "aliases": [
+              "The Bourgeois Gentleman",
+              "The Middle-Class Gentleman",
+              "The Would-Be Gentleman",
+              "The Would-Be Noble"
+            ],
+            "note": "is by Molière",
+            "costly": true
+          },
+          {
+            "name": "Le Médecin malgré lui",
+            "aliases": [
+              "Doctor in spite of himself"
+            ],
+            "note": "is by Molière",
+            "costly": true
+          },
+          {
+            "name": "Les Femmes Savantes",
+            "aliases": [
+              "Femmes Savantes",
+              "The Learned Women"
+            ],
+            "note": "is by Molière",
+            "costly": true
+          },
+          {
+            "name": "Les Précieuses ridicules",
+            "aliases": [
+              "Précieuses Ridicules"
+            ],
+            "note": "is by Molière",
+            "costly": true
+          },
+          {
+            "name": "Little Eyolf",
+            "aliases": [],
+            "note": "is by Henrik Ibsen",
+            "costly": true
+          },
+          {
+            "name": "Locrine",
+            "aliases": [],
+            "note": "isn't one of the usual 38 plays",
+            "costly": false
+          },
+          {
+            "name": "Long Day's Journey into Night",
+            "aliases": [],
+            "note": "is by Eugene O'Neill",
+            "costly": true
+          },
+          {
+            "name": "Love's Labour's Won",
+            "aliases": [
+              "Loue labours wonne"
+            ],
+            "note": "isn't one of the usual 38 plays",
+            "costly": false
+          },
+          {
+            "name": "Lysistrata",
+            "aliases": [
+              "Aristoph. Lys.",
+              "The Revolt of the Women"
+            ],
+            "note": "is by Aristophanes",
+            "costly": true
+          },
+          {
+            "name": "Medea",
+            "aliases": [
+              "Eur. Med."
+            ],
+            "note": "is by Euripides",
+            "costly": true
+          },
+          {
+            "name": "Monsieur de Pourceaugnac",
+            "aliases": [],
+            "note": "is by Molière",
+            "costly": true
+          },
+          {
+            "name": "Mṛcchakaṭikā",
+            "aliases": [
+              "Mrichchakati",
+              "The Clay Cart",
+              "The Little Clay Cart",
+              "The Toy Cart"
+            ],
+            "note": "is by Shudraka",
+            "costly": true
+          },
+          {
+            "name": "Mrs. Warren's Profession",
+            "aliases": [],
+            "note": "is by George Bernard Shaw",
+            "costly": true
+          },
+          {
+            "name": "Oedipus at Colonus",
+            "aliases": [
+              "OEdipe a Colone",
+              "Oedipus at Colonna",
+              "Oedipus at Colonos",
+              "Œdipus Coloneus",
+              "Oedipus on Kolonos",
+              "Oidipous at Colonos",
+              "Soph. OC"
+            ],
+            "note": "is by Sophocles",
+            "costly": true
+          },
+          {
+            "name": "Oedipus Rex",
+            "aliases": [
+              "Oedipus the King",
+              "Oedipus Tyrannus",
+              "Oidipous Tyrannus",
+              "Soph. OT"
+            ],
+            "note": "is by Sophocles",
+            "costly": true
+          },
+          {
+            "name": "On the Harmful Effects of Tobacco",
+            "aliases": [],
+            "note": "is by Anton Chekhov",
+            "costly": true
+          },
+          {
+            "name": "Oresteia",
+            "aliases": [],
+            "note": "is by Aeschylus",
+            "costly": true
+          },
+          {
+            "name": "Orestes",
+            "aliases": [
+              "Eur. Orest."
+            ],
+            "note": "is by Euripides",
+            "costly": true
+          },
+          {
+            "name": "Our Town",
+            "aliases": [],
+            "note": "is by Thornton Wilder",
+            "costly": true
+          },
+          {
+            "name": "Paradise Lost",
+            "aliases": [],
+            "note": "is a poem by John Milton",
+            "costly": true
+          },
+          {
+            "name": "Peace",
+            "aliases": [
+              "Aristoph. Peace"
+            ],
+            "note": "is by Aristophanes",
+            "costly": true
+          },
+          {
+            "name": "Peer Gynt",
+            "aliases": [],
+            "note": "is by Henrik Ibsen",
+            "costly": true
+          },
+          {
+            "name": "Phèdre",
+            "aliases": [
+              "Phedre et Hippolyte"
+            ],
+            "note": "is by Jean Racine",
+            "costly": true
+          },
+          {
+            "name": "Philoctetes",
+            "aliases": [
+              "Soph. Phil."
+            ],
+            "note": "is by Sophocles",
+            "costly": true
+          },
+          {
+            "name": "Phormio",
+            "aliases": [
+              "Ter. Ph."
+            ],
+            "note": "is by Terence",
+            "costly": true
+          },
+          {
+            "name": "Plutus",
+            "aliases": [
+              "Aristoph. Pl.",
+              "Wealth"
+            ],
+            "note": "is by Aristophanes",
+            "costly": true
+          },
+          {
+            "name": "Prometheus Bound",
+            "aliases": [
+              "Aesch. PB",
+              "Prometheus Chain'd",
+              "Prometheus Chained",
+              "Prometheus in Chains"
+            ],
+            "note": "is by Aeschylus",
+            "costly": true
+          },
+          {
+            "name": "Pygmalion",
+            "aliases": [],
+            "note": "is by George Bernard Shaw",
+            "costly": true
+          },
+          {
+            "name": "R.U.R.",
+            "aliases": [
+              "Rossum's Universal Robot's"
+            ],
+            "note": "is by Karel Čapek",
+            "costly": true
+          },
+          {
+            "name": "Rhesus",
+            "aliases": [
+              "Eur. Rh.",
+              "Rhesos"
+            ],
+            "note": "is by Pseudo-Euripides and Euripides",
+            "costly": true
+          },
+          {
+            "name": "Rosencrantz and Guildenstern Are Dead",
+            "aliases": [],
+            "note": "is by Tom Stoppard",
+            "costly": true
+          },
+          {
+            "name": "Rosmersholm",
+            "aliases": [],
+            "note": "is by Henrik Ibsen",
+            "costly": true
+          },
+          {
+            "name": "Saint Joan",
+            "aliases": [],
+            "note": "is by George Bernard Shaw",
+            "costly": true
+          },
+          {
+            "name": "Salome",
+            "aliases": [],
+            "note": "is by Oscar Wilde",
+            "costly": true
+          },
+          {
+            "name": "Scapin the Schemer",
+            "aliases": [
+              "The Impostures of Scapin"
+            ],
+            "note": "is by Molière",
+            "costly": true
+          },
+          {
+            "name": "Seven against Thebes",
+            "aliases": [
+              "Aesch. Seven",
+              "The Seven Chiefs against Thebes",
+              "The Seven Who Fought Against Thebes"
+            ],
+            "note": "is by Aeschylus",
+            "costly": true
+          },
+          {
+            "name": "Shakespeare's sonnets",
+            "aliases": [
+              "Sonnets"
+            ],
+            "note": "is a Shakespeare poem, not a play",
+            "costly": false
+          },
+          {
+            "name": "Sir Thomas More",
+            "aliases": [
+              "Tommaso Moro"
+            ],
+            "note": "isn't one of the usual 38 plays",
+            "costly": false
+          },
+          {
+            "name": "Tamburlaine",
+            "aliases": [
+              "Tamburlaine the Great"
+            ],
+            "note": "is by Christopher Marlowe",
+            "costly": true
+          },
+          {
+            "name": "Tartuffe",
+            "aliases": [
+              "Tartuffe, or the Impostor",
+              "The Impostor"
+            ],
+            "note": "is by Molière",
+            "costly": true
+          },
+          {
+            "name": "The Acharnians",
+            "aliases": [
+              "Aristoph. Ach."
+            ],
+            "note": "is by Aristophanes",
+            "costly": true
+          },
+          {
+            "name": "The Alchemist",
+            "aliases": [],
+            "note": "is by Ben Jonson",
+            "costly": true
+          },
+          {
+            "name": "The Bacchae",
+            "aliases": [
+              "Bacchanals",
+              "Bakkhai",
+              "Eur. Ba.",
+              "The Bacchæ",
+              "The Bacchantes"
+            ],
+            "note": "is by Euripides",
+            "costly": true
+          },
+          {
+            "name": "The Bear",
+            "aliases": [],
+            "note": "is by Anton Chekhov",
+            "costly": true
+          },
+          {
+            "name": "The Birds",
+            "aliases": [
+              "Aristoph. Birds"
+            ],
+            "note": "is by Aristophanes",
+            "costly": true
+          },
+          {
+            "name": "The Canterbury Tales",
+            "aliases": [],
+            "note": "is by Geoffrey Chaucer",
+            "costly": true
+          },
+          {
+            "name": "The Changeling",
+            "aliases": [],
+            "note": "is by Thomas Middleton and William Rowley",
+            "costly": true
+          },
+          {
+            "name": "The Cherry Orchard",
+            "aliases": [],
+            "note": "is by Anton Chekhov",
+            "costly": true
+          },
+          {
+            "name": "The Clouds",
+            "aliases": [
+              "Aristoph. Cl."
+            ],
+            "note": "is by Aristophanes",
+            "costly": true
+          },
+          {
+            "name": "The Crucible",
+            "aliases": [],
+            "note": "is by Arthur Miller",
+            "costly": true
+          },
+          {
+            "name": "The Duchess of Malfi",
+            "aliases": [],
+            "note": "is by John Webster",
+            "costly": true
+          },
+          {
+            "name": "The Faerie Queene",
+            "aliases": [],
+            "note": "is a poem by Edmund Spenser",
+            "costly": true
+          },
+          {
+            "name": "The Frogs",
+            "aliases": [
+              "Aristoph. Frogs"
+            ],
+            "note": "is by Aristophanes",
+            "costly": true
+          },
+          {
+            "name": "The Glass Menagerie",
+            "aliases": [],
+            "note": "is by Tennessee Williams",
+            "costly": true
+          },
+          {
+            "name": "The History of Cardenio",
+            "aliases": [
+              "Cardenio"
+            ],
+            "note": "isn't one of the usual 38 plays",
+            "costly": false
+          },
+          {
+            "name": "The Imaginary Invalid",
+            "aliases": [
+              "Le Malade imaginaire"
+            ],
+            "note": "is by Molière",
+            "costly": true
+          },
+          {
+            "name": "The Importance of Being Earnest",
+            "aliases": [],
+            "note": "is by Oscar Wilde",
+            "costly": true
+          },
+          {
+            "name": "The Jew of Malta",
+            "aliases": [
+              "The Famous Tragedy of the Rich Jew of Malta"
+            ],
+            "note": "is by Christopher Marlowe",
+            "costly": true
+          },
+          {
+            "name": "The Knight of the Burning Pestle",
+            "aliases": [],
+            "note": "is by Francis Beaumont",
+            "costly": true
+          },
+          {
+            "name": "The Knights",
+            "aliases": [
+              "Aristoph. Kn.",
+              "The Demagogues"
+            ],
+            "note": "is by Aristophanes",
+            "costly": true
+          },
+          {
+            "name": "The Lady from the Sea",
+            "aliases": [],
+            "note": "is by Henrik Ibsen",
+            "costly": true
+          },
+          {
+            "name": "The Libation Bearers",
+            "aliases": [
+              "Aesch. Lib.",
+              "Choephori",
+              "Choephoroe",
+              "The Choephoræ",
+              "The Libation-Pourers",
+              "The Mourners"
+            ],
+            "note": "is by Aeschylus",
+            "costly": true
+          },
+          {
+            "name": "The Master Builder",
+            "aliases": [],
+            "note": "is by Henrik Ibsen",
+            "costly": true
+          },
+          {
+            "name": "The Misanthrope",
+            "aliases": [
+              "the Cantankerous Lover"
+            ],
+            "note": "is by Molière",
+            "costly": true
+          },
+          {
+            "name": "The Miser",
+            "aliases": [],
+            "note": "is by Molière",
+            "costly": true
+          },
+          {
+            "name": "The Mousetrap",
+            "aliases": [],
+            "note": "is by Agatha Christie",
+            "costly": true
+          },
+          {
+            "name": "The Passionate Pilgrim",
+            "aliases": [],
+            "note": "is a Shakespeare poem, not a play",
+            "costly": false
+          },
+          {
+            "name": "The Persians",
+            "aliases": [
+              "Aesch. Pers.",
+              "Persae"
+            ],
+            "note": "is by Aeschylus",
+            "costly": true
+          },
+          {
+            "name": "The Phoenician Women",
+            "aliases": [
+              "Eur. Phoen.",
+              "Phoenissae",
+              "The Phoenician Maidens",
+              "The Phœnician Maidens",
+              "The Phœnician Virgins"
+            ],
+            "note": "is by Euripides",
+            "costly": true
+          },
+          {
+            "name": "The Phoenix and the Turtle",
+            "aliases": [],
+            "note": "is a Shakespeare poem, not a play",
+            "costly": false
+          },
+          {
+            "name": "The Pillars of Society",
+            "aliases": [
+              "Pillars of the Community"
+            ],
+            "note": "is by Henrik Ibsen",
+            "costly": true
+          },
+          {
+            "name": "The Playboy of the Western World",
+            "aliases": [],
+            "note": "is by John Millington Synge",
+            "costly": true
+          },
+          {
+            "name": "The Rape of Lucrece",
+            "aliases": [],
+            "note": "is a Shakespeare poem, not a play",
+            "costly": false
+          },
+          {
+            "name": "The Revenger's Tragedy",
+            "aliases": [],
+            "note": "is by Thomas Middleton",
+            "costly": true
+          },
+          {
+            "name": "The School for Scandal",
+            "aliases": [],
+            "note": "is by Richard Brinsley Sheridan",
+            "costly": true
+          },
+          {
+            "name": "The School for Wives",
+            "aliases": [],
+            "note": "is by Molière",
+            "costly": true
+          },
+          {
+            "name": "The Seagull",
+            "aliases": [],
+            "note": "is by Anton Chekhov",
+            "costly": true
+          },
+          {
+            "name": "The Second Maiden's Tragedy",
+            "aliases": [],
+            "note": "isn't one of the usual 38 plays",
+            "costly": false
+          },
+          {
+            "name": "The Shoemaker's Holiday",
+            "aliases": [
+              "The Shoemaker's Holiday or the Gentle Craft"
+            ],
+            "note": "is by Thomas Dekker",
+            "costly": true
+          },
+          {
+            "name": "The Spanish Tragedy",
+            "aliases": [],
+            "note": "is by Thomas Kyd",
+            "costly": true
+          },
+          {
+            "name": "The Suppliants",
+            "aliases": [
+              "Aesch. Supp.",
+              "Eur. Supp.",
+              "Suppliant Women",
+              "Supplices",
+              "The Suppliant Maidens",
+              "The Supplicants"
+            ],
+            "note": "is by Euripides, and another by Aeschylus",
+            "costly": true
+          },
+          {
+            "name": "The Tragical History of Doctor Faustus",
+            "aliases": [
+              "Doctor Faustus",
+              "Dr. Faustus",
+              "Faustus",
+              "Tragedy of Doctor Faustus"
+            ],
+            "note": "is by Christopher Marlowe",
+            "costly": true
+          },
+          {
+            "name": "The Trojan Women",
+            "aliases": [
+              "Daughters of Troy",
+              "Eur. Tro.",
+              "Troades"
+            ],
+            "note": "is by Euripides",
+            "costly": true
+          },
+          {
+            "name": "The Wasps",
+            "aliases": [
+              "Aristoph. Wasps"
+            ],
+            "note": "is by Aristophanes",
+            "costly": true
+          },
+          {
+            "name": "The White Devil",
+            "aliases": [],
+            "note": "is by John Webster",
+            "costly": true
+          },
+          {
+            "name": "The Wild Duck",
+            "aliases": [],
+            "note": "is by Henrik Ibsen",
+            "costly": true
+          },
+          {
+            "name": "Thesmophoriazusae",
+            "aliases": [
+              "Aristoph. Thes.",
+              "Festival Women",
+              "Ladies' Day",
+              "The Thesmophoriazusæ",
+              "The Women's Festival"
+            ],
+            "note": "is by Aristophanes",
+            "costly": true
+          },
+          {
+            "name": "Thomas Lord Cromwell",
+            "aliases": [],
+            "note": "isn't one of the usual 38 plays",
+            "costly": false
+          },
+          {
+            "name": "Three Sisters",
+            "aliases": [],
+            "note": "is by Anton Chekhov",
+            "costly": true
+          },
+          {
+            "name": "Trachiniae",
+            "aliases": [
+              "Maidens of Trachis",
+              "Soph. Trach.",
+              "The Trachinian Maidens",
+              "Trachinian Women",
+              "Women of Trachis"
+            ],
+            "note": "is by Sophocles",
+            "costly": true
+          },
+          {
+            "name": "Uncle Vanya",
+            "aliases": [],
+            "note": "is by Anton Chekhov",
+            "costly": true
+          },
+          {
+            "name": "Ur-Hamlet",
+            "aliases": [],
+            "note": "isn't one of the usual 38 plays",
+            "costly": false
+          },
+          {
+            "name": "Venus and Adonis",
+            "aliases": [],
+            "note": "is a Shakespeare poem, not a play",
+            "costly": false
+          },
+          {
+            "name": "Volpone",
+            "aliases": [
+              "Volpone or The fox",
+              "Volpone, or the Foxe"
+            ],
+            "note": "is by Ben Jonson",
+            "costly": true
+          },
+          {
+            "name": "Waiting for Godot",
+            "aliases": [],
+            "note": "is by Samuel Beckett",
+            "costly": true
+          },
+          {
+            "name": "West Side Story",
+            "aliases": [],
+            "note": "is a musical by Leonard Bernstein and Stephen Sondheim",
+            "costly": true
+          },
+          {
+            "name": "When We Dead Awaken",
+            "aliases": [],
+            "note": "is by Henrik Ibsen",
+            "costly": true
+          },
+          {
+            "name": "Who's Afraid of Virginia Woolf?",
+            "aliases": [],
+            "note": "is by Edward Albee",
+            "costly": true
+          },
+          {
+            "name": "Women Beware Women",
+            "aliases": [],
+            "note": "is by Thomas Middleton",
+            "costly": true
+          }
+        ]
+      }
+    },
+    {
+      "name": "Typical: Landlocked countries",
+      "puzzle": {
+        "prompt": "Landlocked countries",
+        "detail": "UN member states; the Caspian counts as a lake",
+        "deepCuts": 8,
+        "source": "List from Wikipedia's Landlocked country article.",
+        "picks": 5,
+        "period": "Dec 2025 to Nov 2026",
+        "answers": [
+          {
+            "name": "Afghanistan",
+            "views": 2585940,
+            "aliases": [
+              "Affghanistan",
+              "Affghanisthan",
+              "Affghaunistan",
+              "Afghania",
+              "Afghanisthan",
+              "Afghaunistan",
+              "Afghaunistaun"
+            ]
+          },
+          {
+            "name": "Andorra",
+            "views": 1375565,
+            "aliases": [
+              "Principality of Andorra",
+              "Principality of the Valleys of Andorra"
+            ]
+          },
+          {
+            "name": "Armenia",
+            "views": 2179632,
+            "aliases": [
+              "Hayastani Hanrapetut’yun",
+              "Republic of Armenia"
+            ]
+          },
+          {
+            "name": "Austria",
+            "views": 1867435,
+            "aliases": [
+              "Republic of Austria"
+            ]
+          },
+          {
+            "name": "Azerbaijan",
+            "views": 2111875,
+            "aliases": [
+              "Republic of Azerbaijan"
+            ]
+          },
+          {
+            "name": "Belarus",
+            "views": 1875015,
+            "aliases": [
+              "Belorussia",
+              "Bielaruś",
+              "Bielorussia",
+              "Byeloruss",
+              "Byelorussia",
+              "Republic of Belarus",
+              "Respublika Belarus'",
+              "Respublika Bielaruś",
+              "White Russia",
+              "White Ruthenia"
+            ]
+          },
+          {
+            "name": "Bhutan",
+            "views": 1374425,
+            "aliases": [
+              "Kingdom of Bhutan"
+            ]
+          },
+          {
+            "name": "Bolivia",
+            "views": 1139934,
+            "aliases": [
+              "Bolivia (Plurinational State of)",
+              "Plurinational State of Bolivia",
+              "Republic of Bolivia"
+            ]
+          },
+          {
+            "name": "Botswana",
+            "views": 926088,
+            "aliases": [
+              "Lefatshe la Botswana",
+              "Republic of Botswana"
+            ]
+          },
+          {
+            "name": "Burkina Faso",
+            "views": 1768986,
+            "aliases": [
+              "Republic of Burkina Faso"
+            ]
+          },
+          {
+            "name": "Burundi",
+            "views": 789803,
+            "aliases": [
+              "Gouvernement du Burundi",
+              "Republic of Burundi",
+              "Republika y'Uburundi"
+            ]
+          },
+          {
+            "name": "Central African Republic",
+            "views": 888881,
+            "aliases": [
+              "Central Africa"
+            ]
+          },
+          {
+            "name": "Chad",
+            "views": 817203,
+            "aliases": [
+              "Republic of Chad"
+            ]
+          },
+          {
+            "name": "Czech Republic",
+            "views": 3204495,
+            "aliases": [
+              "Czechia"
+            ]
+          },
+          {
+            "name": "Eswatini",
+            "views": 1454583,
+            "aliases": [
+              "Kingdom of Swaziland",
+              "Swaziland",
+              "Umbuso weSwatini"
+            ]
+          },
+          {
+            "name": "Ethiopia",
+            "views": 1939722,
+            "aliases": [
+              "Federal Democratic Republic of Ethiopia"
+            ]
+          },
+          {
+            "name": "Hungary",
+            "views": 1990319,
+            "aliases": []
+          },
+          {
+            "name": "Kazakhstan",
+            "views": 2688484,
+            "aliases": [
+              "Republic of Kazakhstan",
+              "Republic of Qazaqstan"
+            ]
+          },
+          {
+            "name": "Kyrgyzstan",
+            "views": 1722190,
+            "aliases": [
+              "Kyrgyz Republic"
+            ]
+          },
+          {
+            "name": "Laos",
+            "views": 1185259,
+            "aliases": [
+              "Lao PDR",
+              "Lao People's Democratic Republic"
+            ]
+          },
+          {
+            "name": "Lesotho",
+            "views": 815117,
+            "aliases": [
+              "Kingdom of Lesotho",
+              "The Mountain Kingdom"
+            ]
+          },
+          {
+            "name": "Liechtenstein",
+            "views": 1677141,
+            "aliases": [
+              "Principality of Liechtenstein"
+            ]
+          },
+          {
+            "name": "Luxembourg",
+            "views": 1581900,
+            "aliases": [
+              "Grand Duchy of Luxembourg"
+            ]
+          },
+          {
+            "name": "Malawi",
+            "views": 671745,
+            "aliases": [
+              "Republic of Malawi"
+            ]
+          },
+          {
+            "name": "Mali",
+            "views": 1182676,
+            "aliases": [
+              "Republic of Mali"
+            ]
+          },
+          {
+            "name": "Moldova",
+            "views": 1301718,
+            "aliases": [
+              "Republic of Moldova"
+            ]
+          },
+          {
+            "name": "Mongolia",
+            "views": 1645294,
+            "aliases": [
+              "Mongol State",
+              "State of Mongolia"
+            ]
+          },
+          {
+            "name": "Nepal",
+            "views": 2293735,
+            "aliases": [
+              "Bal-bo",
+              "Bal-po'i yul",
+              "Bal-yul",
+              "Balpo",
+              "Balpo-yul",
+              "Federal Democratic Republic of Nepal",
+              "Naipál",
+              "Naipala",
+              "Ne-pel",
+              "Necbal",
+              "Nehpal",
+              "Nei-pal",
+              "Nekbal",
+              "Nekpal",
+              "Népaal",
+              "Nepall",
+              "Nepaul",
+              "Nercerri",
+              "Ni-po-lo",
+              "Ni-po-louo",
+              "Niepal",
+              "Nipal",
+              "Pa-eul-pou",
+              "Pa-le-pou",
+              "Pa-lo-pou",
+              "Pai-pou",
+              "Palpa",
+              "Palpou"
+            ]
+          },
+          {
+            "name": "Niger",
+            "views": 937539,
+            "aliases": [
+              "Republic Niger",
+              "Republic of Niger"
+            ]
+          },
+          {
+            "name": "North Macedonia",
+            "views": 1539188,
+            "aliases": [
+              "Former Yugoslav Republic of Macedonia",
+              "FYR Macedonia",
+              "Macedonia",
+              "Makedonia",
+              "Republic of Macedonia",
+              "Republic of North Macedonia"
+            ]
+          },
+          {
+            "name": "Paraguay",
+            "views": 1578124,
+            "aliases": [
+              "Heart of South America",
+              "Republic of Paraguay"
+            ]
+          },
+          {
+            "name": "Rwanda",
+            "views": 1224050,
+            "aliases": [
+              "Republic of Rwanda",
+              "The Land of a Thousand Hills"
+            ]
+          },
+          {
+            "name": "San Marino",
+            "views": 1177792,
+            "aliases": [
+              "Most Serene Republic of San Marino"
+            ]
+          },
+          {
+            "name": "Serbia",
+            "views": 2106029,
+            "aliases": [
+              "Republic of Serbia"
+            ]
+          },
+          {
+            "name": "Slovakia",
+            "views": 1520272,
+            "aliases": [
+              "Slovak Republic"
+            ]
+          },
+          {
+            "name": "South Sudan",
+            "views": 1111793,
+            "aliases": [
+              "Republic of South Sudan",
+              "Southern Sudan"
+            ]
+          },
+          {
+            "name": "Switzerland",
+            "views": 2714685,
+            "aliases": [
+              "Confoederatio Helvetica",
+              "Swiss",
+              "Swiss Confederation"
+            ]
+          },
+          {
+            "name": "Tajikistan",
+            "views": 1105770,
+            "aliases": [
+              "Republic of Tajikistan"
+            ]
+          },
+          {
+            "name": "Turkmenistan",
+            "views": 1489431,
+            "aliases": [
+              "Turkmenia"
+            ]
+          },
+          {
+            "name": "Uganda",
+            "views": 1316085,
+            "aliases": [
+              "Ouganda",
+              "Pearl of Africa",
+              "Republic of Uganda",
+              "Ugandah"
+            ]
+          },
+          {
+            "name": "Uzbekistan",
+            "views": 2302028,
+            "aliases": [
+              "Republic of Uzbekistan"
+            ]
+          },
+          {
+            "name": "Zambia",
+            "views": 812861,
+            "aliases": [
+              "Republic of Zambia"
+            ]
+          },
+          {
+            "name": "Zimbabwe",
+            "views": 1493434,
+            "aliases": [
+              "Republic of Zimbabwe",
+              "Rhodesia",
+              "Southern Rhodesia",
+              "Zimbabwe Rhodesia"
+            ]
+          }
+        ],
+        "others": [
+          {
+            "name": "Åland",
+            "aliases": [
+              "Aaland",
+              "Aaland Islands",
+              "Aland Islands",
+              "Aland Isles",
+              "Åland region"
+            ],
+            "note": "isn't a UN member state",
+            "costly": false
+          },
+          {
+            "name": "Albania",
+            "aliases": [
+              "People's Republic of Albania",
+              "People's Socialist Republic of Albania",
+              "Republic of Albania",
+              "Republika Popullore e Shqiperise",
+              "Republika Popullore Socialiste e Shqiperise",
+              "Shqipërisë"
+            ],
+            "note": "reaches the sea",
+            "costly": true
+          },
+          {
+            "name": "Algeria",
+            "aliases": [
+              "Djazaïr",
+              "Dzayer",
+              "People's Democratic Republic of Algeria"
+            ],
+            "note": "reaches the sea",
+            "costly": true
+          },
+          {
+            "name": "American Samoa",
+            "aliases": [
+              "East Samoa",
+              "Samoa (American)",
+              "Samoa, United States",
+              "Territory of American Samoa",
+              "U.S. Samoa"
+            ],
+            "note": "isn't a UN member state",
+            "costly": false
+          },
+          {
+            "name": "Angola",
+            "aliases": [
+              "Ngola",
+              "Republic of Angola"
+            ],
+            "note": "reaches the sea",
+            "costly": true
+          },
+          {
+            "name": "Anguilla",
+            "aliases": [
+              "Malliouhana"
+            ],
+            "note": "isn't a UN member state",
+            "costly": false
+          },
+          {
+            "name": "Antarctica",
+            "aliases": [],
+            "note": "isn't a UN member state",
+            "costly": false
+          },
+          {
+            "name": "Antigua and Barbuda",
+            "aliases": [
+              "Antigua",
+              "Barbuda"
+            ],
+            "note": "reaches the sea",
+            "costly": true
+          },
+          {
+            "name": "Argentina",
+            "aliases": [
+              "Argentine Republic",
+              "Republic of Argentina",
+              "Republica Argentina"
+            ],
+            "note": "reaches the sea",
+            "costly": true
+          },
+          {
+            "name": "Aruba",
+            "aliases": [
+              "Country of Aruba",
+              "Island of Aruba"
+            ],
+            "note": "isn't a UN member state",
+            "costly": false
+          },
+          {
+            "name": "Ascension",
+            "aliases": [],
+            "note": "isn't a UN member state",
+            "costly": false
+          },
+          {
+            "name": "Australia",
+            "aliases": [
+              "'Straya",
+              "Aussieland",
+              "Commonwealth of Australia",
+              "Down Under",
+              "New Holland",
+              "New Hollandia",
+              "Nova Hollandia",
+              "Stralia",
+              "Stria"
+            ],
+            "note": "reaches the sea",
+            "costly": true
+          },
+          {
+            "name": "Bahrain",
+            "aliases": [
+              "Bahrein Islands",
+              "Dawlat al-Bahrain",
+              "Kingdom of Bahrain",
+              "Mamlakat al-Baḥrayn"
+            ],
+            "note": "reaches the sea",
+            "costly": true
+          },
+          {
+            "name": "Bangladesh",
+            "aliases": [
+              "Country of Bengal",
+              "Land of Bengal",
+              "People's Republic of Bangladesh"
+            ],
+            "note": "reaches the sea",
+            "costly": true
+          },
+          {
+            "name": "Barbados",
+            "aliases": [
+              "Barbadoes"
+            ],
+            "note": "reaches the sea",
+            "costly": true
+          },
+          {
+            "name": "Belgium",
+            "aliases": [
+              "Kingdom of Belgium"
+            ],
+            "note": "reaches the sea",
+            "costly": true
+          },
+          {
+            "name": "Belize",
+            "aliases": [],
+            "note": "reaches the sea",
+            "costly": true
+          },
+          {
+            "name": "Benin",
+            "aliases": [
+              "Republic of Benin"
+            ],
+            "note": "reaches the sea",
+            "costly": true
+          },
+          {
+            "name": "Bermuda",
+            "aliases": [
+              "Barmuda",
+              "Barmuda I.",
+              "Barmuda Isl.",
+              "Barmuda Islands",
+              "Barmudas",
+              "Bermoothes",
+              "Bermuda Islands",
+              "Bermudian Islands",
+              "Colony of Bermuda",
+              "Devil's Isles",
+              "Isle of Devils",
+              "Somers Islands",
+              "Somers Isles",
+              "Summer's Isles",
+              "Territory of Bermuda",
+              "Virgineola"
+            ],
+            "note": "isn't a UN member state",
+            "costly": false
+          },
+          {
+            "name": "Bosnia and Herzegovina",
+            "aliases": [
+              "Bosnia",
+              "Bosnia and Hercegovina"
+            ],
+            "note": "reaches the sea",
+            "costly": true
+          },
+          {
+            "name": "Bouvet Island",
+            "aliases": [],
+            "note": "isn't a UN member state",
+            "costly": false
+          },
+          {
+            "name": "Brazil",
+            "aliases": [
+              "Federative Republic of Brazil"
+            ],
+            "note": "reaches the sea",
+            "costly": true
+          },
+          {
+            "name": "British Indian Ocean Territory",
+            "aliases": [],
+            "note": "isn't a UN member state",
+            "costly": false
+          },
+          {
+            "name": "British Virgin Islands",
+            "aliases": [
+              "Virgin Islands of the United Kingdom",
+              "Virgin Islands, United Kingdom"
+            ],
+            "note": "isn't a UN member state",
+            "costly": false
+          },
+          {
+            "name": "Brunei",
+            "aliases": [
+              "Brunei Darussalam",
+              "Nation of Brunei, the Abode of Peace",
+              "Negara Brunei Darussalam"
+            ],
+            "note": "reaches the sea",
+            "costly": true
+          },
+          {
+            "name": "Bulgaria",
+            "aliases": [
+              "Bulgarian Republic",
+              "Republic of Bulgaria"
+            ],
+            "note": "reaches the sea",
+            "costly": true
+          },
+          {
+            "name": "Cambodia",
+            "aliases": [
+              "Camboya",
+              "Campuchia",
+              "Kambodzha",
+              "Kamboja",
+              "Kampuchea",
+              "Kingdom of Cambodia"
+            ],
+            "note": "reaches the sea",
+            "costly": true
+          },
+          {
+            "name": "Cameroon",
+            "aliases": [
+              "Republic of Cameroon"
+            ],
+            "note": "reaches the sea",
+            "costly": true
+          },
+          {
+            "name": "Canada",
+            "aliases": [],
+            "note": "reaches the sea",
+            "costly": true
+          },
+          {
+            "name": "Cape Verde",
+            "aliases": [
+              "Cabo Verde",
+              "Cape Verde Islands",
+              "Republic of Cabo Verde",
+              "Republic of Cape Verde"
+            ],
+            "note": "reaches the sea",
+            "costly": true
+          },
+          {
+            "name": "Caribbean Netherlands",
+            "aliases": [
+              "BES islands",
+              "Bonaire, Saint Eustatius and Saba"
+            ],
+            "note": "isn't a UN member state",
+            "costly": false
+          },
+          {
+            "name": "Cayman Islands",
+            "aliases": [
+              "Caymans"
+            ],
+            "note": "isn't a UN member state",
+            "costly": false
+          },
+          {
+            "name": "Chile",
+            "aliases": [
+              "Republic of Chile"
+            ],
+            "note": "reaches the sea",
+            "costly": true
+          },
+          {
+            "name": "China",
+            "aliases": [
+              "China PR",
+              "Communist China",
+              "People's Republic of China",
+              "PR China",
+              "Red China"
+            ],
+            "note": "reaches the sea",
+            "costly": true
+          },
+          {
+            "name": "Christmas Island",
+            "aliases": [
+              "Christmas Island, Other Territories",
+              "Territory of Christmas Island"
+            ],
+            "note": "isn't a UN member state",
+            "costly": false
+          },
+          {
+            "name": "Clipperton Island",
+            "aliases": [
+              "Passion Island"
+            ],
+            "note": "isn't a UN member state",
+            "costly": false
+          },
+          {
+            "name": "Cocos (Keeling) Islands",
+            "aliases": [
+              "Territory of the Cocos (Keeling) Islands"
+            ],
+            "note": "isn't a UN member state",
+            "costly": false
+          },
+          {
+            "name": "Colombia",
+            "aliases": [
+              "Republic of Colombia"
+            ],
+            "note": "reaches the sea",
+            "costly": true
+          },
+          {
+            "name": "Comoros",
+            "aliases": [
+              "al-Ittiḥād al-Qumurī",
+              "Juzur al-Qamar",
+              "Juzur al-Qumur",
+              "Massiwa ya komori",
+              "ouvoimoja wakomori",
+              "Udzima wa Komori",
+              "Union des Comores",
+              "Union of the Comoros"
+            ],
+            "note": "reaches the sea",
+            "costly": true
+          },
+          {
+            "name": "Cook Islands",
+            "aliases": [
+              "Cook Group",
+              "Hervey Islands"
+            ],
+            "note": "isn't a UN member state",
+            "costly": false
+          },
+          {
+            "name": "Costa Rica",
+            "aliases": [
+              "Republic of Costa Rica"
+            ],
+            "note": "reaches the sea",
+            "costly": true
+          },
+          {
+            "name": "Croatia",
+            "aliases": [
+              "Republic of Croatia"
+            ],
+            "note": "reaches the sea",
+            "costly": true
+          },
+          {
+            "name": "Cuba",
+            "aliases": [
+              "Republic of Cuba"
+            ],
+            "note": "reaches the sea",
+            "costly": true
+          },
+          {
+            "name": "Curaçao",
+            "aliases": [
+              "Country of Curaçao",
+              "Curacau",
+              "Curaçoa",
+              "Curazao",
+              "Curocao",
+              "Island Territory of Curaçao"
+            ],
+            "note": "isn't a UN member state",
+            "costly": false
+          },
+          {
+            "name": "Cyprus",
+            "aliases": [
+              "Greek Administration of Southern Cyprus",
+              "Greek Cypriot State",
+              "Republic of Cyprus"
+            ],
+            "note": "reaches the sea",
+            "costly": true
+          },
+          {
+            "name": "Democratic Republic of the Congo",
+            "aliases": [
+              "Congo (Kinshasa)",
+              "Dem. Rep. Congo",
+              "Dem. Republic of Congo",
+              "DR Congo",
+              "Zaire"
+            ],
+            "note": "reaches the sea",
+            "costly": true
+          },
+          {
+            "name": "Denmark",
+            "aliases": [
+              "Danish Commonwealth",
+              "Danish Realm",
+              "Danmarkar Ríki",
+              "Danmarkip Naalagaaffik",
+              "Danmarks Rige",
+              "Kingdom of Denmark",
+              "Kongeriget Danmark",
+              "Kongsríki Danmarkar",
+              "Kunngeqarfik Danmarki",
+              "Realm of Denmark"
+            ],
+            "note": "reaches the sea",
+            "costly": true
+          },
+          {
+            "name": "Djibouti",
+            "aliases": [
+              "Gabuuti",
+              "Jabuuti",
+              "Jībūtī",
+              "Republic of Djibouti"
+            ],
+            "note": "reaches the sea",
+            "costly": true
+          },
+          {
+            "name": "Dominica",
+            "aliases": [
+              "Commonwealth of Dominica",
+              "Island of Dominica",
+              "Wai'tu kubuli"
+            ],
+            "note": "reaches the sea",
+            "costly": true
+          },
+          {
+            "name": "Dominican Republic",
+            "aliases": [
+              "Dominicana",
+              "DomRep",
+              "Republica Dominicana"
+            ],
+            "note": "reaches the sea",
+            "costly": true
+          },
+          {
+            "name": "Ecuador",
+            "aliases": [
+              "Republic of Ecuador",
+              "Republic of Equator",
+              "The Ecuadorian State"
+            ],
+            "note": "reaches the sea",
+            "costly": true
+          },
+          {
+            "name": "Egypt",
+            "aliases": [
+              "Arab Rep. Egypt",
+              "Arab Republic of Egypt",
+              "Misr",
+              "Rep. Egypt",
+              "Republic of Egypt"
+            ],
+            "note": "reaches the sea",
+            "costly": true
+          },
+          {
+            "name": "El Salvador",
+            "aliases": [
+              "Republic of El Salvador",
+              "Salvador"
+            ],
+            "note": "reaches the sea",
+            "costly": true
+          },
+          {
+            "name": "Equatorial Guinea",
+            "aliases": [
+              "Republic of Equatorial Guinea"
+            ],
+            "note": "reaches the sea",
+            "costly": true
+          },
+          {
+            "name": "Eritrea",
+            "aliases": [
+              "Ertrā",
+              "Iritriyā",
+              "State of Eritrea"
+            ],
+            "note": "reaches the sea",
+            "costly": true
+          },
+          {
+            "name": "Estonia",
+            "aliases": [
+              "Eesti Vabariik",
+              "Estland",
+              "Republic of Estonia"
+            ],
+            "note": "reaches the sea",
+            "costly": true
+          },
+          {
+            "name": "Falkland Islands",
+            "aliases": [
+              "Falklands",
+              "Malvinas Islands"
+            ],
+            "note": "isn't a UN member state",
+            "costly": false
+          },
+          {
+            "name": "Faroe Islands",
+            "aliases": [
+              "Faer Oer",
+              "Fær Øer",
+              "Færeyjar",
+              "Faeroe Is",
+              "Faeroe Islands",
+              "Faeroe Isles",
+              "Faeroerne",
+              "Faeroes",
+              "Færoes",
+              "Faeroyene",
+              "Færøyene",
+              "Far Oer",
+              "Fareo islands",
+              "Faroe Island",
+              "Faroe Isles",
+              "Faroes",
+              "Faroese Islands",
+              "Farre",
+              "Farre I.",
+              "Farre Is.",
+              "Farre Isl.",
+              "Farre Islands",
+              "Sheep Islands"
+            ],
+            "note": "isn't a UN member state",
+            "costly": false
+          },
+          {
+            "name": "Fiji",
+            "aliases": [
+              "Fijī Gaṇarājya",
+              "Matanitu Tugalala o Viti",
+              "Republic of Fiji",
+              "Republic of the Fiji Islands",
+              "Viti"
+            ],
+            "note": "reaches the sea",
+            "costly": true
+          },
+          {
+            "name": "Finland",
+            "aliases": [
+              "Finnia",
+              "Land of Thousand Lakes",
+              "Republic of Finland",
+              "Republiken Finland",
+              "Suomen tasavalta"
+            ],
+            "note": "reaches the sea",
+            "costly": true
+          },
+          {
+            "name": "France",
+            "aliases": [
+              "French Republic"
+            ],
+            "note": "reaches the sea",
+            "costly": true
+          },
+          {
+            "name": "French Guiana",
+            "aliases": [
+              "Guiana",
+              "Guiana, France",
+              "Guyane"
+            ],
+            "note": "isn't a UN member state",
+            "costly": false
+          },
+          {
+            "name": "French Polynesia",
+            "aliases": [
+              "French Establishments in Oceania",
+              "French Oceania",
+              "French Settlements in Oceania",
+              "Territory of French Polynesia"
+            ],
+            "note": "isn't a UN member state",
+            "costly": false
+          },
+          {
+            "name": "French Southern and Antarctic Lands",
+            "aliases": [
+              "French Southern Territories"
+            ],
+            "note": "isn't a UN member state",
+            "costly": false
+          },
+          {
+            "name": "Gabon",
+            "aliases": [
+              "Gabonese Republic",
+              "Republique Gabonaise"
+            ],
+            "note": "reaches the sea",
+            "costly": true
+          },
+          {
+            "name": "Georgia",
+            "aliases": [
+              "Georgia (country)",
+              "Georgia (Sakartvelo)",
+              "Republic of Georgia",
+              "Sakartvelo"
+            ],
+            "note": "reaches the sea",
+            "costly": true
+          },
+          {
+            "name": "Germany",
+            "aliases": [
+              "Federal Republic of Germany"
+            ],
+            "note": "reaches the sea",
+            "costly": true
+          },
+          {
+            "name": "Ghana",
+            "aliases": [],
+            "note": "reaches the sea",
+            "costly": true
+          },
+          {
+            "name": "Gibraltar",
+            "aliases": [],
+            "note": "isn't a UN member state",
+            "costly": false
+          },
+          {
+            "name": "Greece",
+            "aliases": [
+              "Greek Republic",
+              "Hellas, Greece",
+              "Hellenic Republic"
+            ],
+            "note": "reaches the sea",
+            "costly": true
+          },
+          {
+            "name": "Greenland",
+            "aliases": [
+              "Greenlandia",
+              "Groenland"
+            ],
+            "note": "isn't a UN member state",
+            "costly": false
+          },
+          {
+            "name": "Grenada",
+            "aliases": [],
+            "note": "reaches the sea",
+            "costly": true
+          },
+          {
+            "name": "Guadeloupe",
+            "aliases": [
+              "Gwada",
+              "Gwadloup",
+              "Karukera"
+            ],
+            "note": "isn't a UN member state",
+            "costly": false
+          },
+          {
+            "name": "Guam",
+            "aliases": [
+              "Guahan",
+              "Guam (USA)",
+              "Island of Guam",
+              "Territory of Guam"
+            ],
+            "note": "isn't a UN member state",
+            "costly": false
+          },
+          {
+            "name": "Guatemala",
+            "aliases": [
+              "Republic of Guatemala"
+            ],
+            "note": "reaches the sea",
+            "costly": true
+          },
+          {
+            "name": "Guernsey",
+            "aliases": [
+              "Bailliage de Guernesey",
+              "Bailliage dé Guernési",
+              "GB-GSY",
+              "Giernési",
+              "Great Britain Guernsey",
+              "Lisia",
+              "XA-GG"
+            ],
+            "note": "isn't a UN member state",
+            "costly": false
+          },
+          {
+            "name": "Guinea",
+            "aliases": [
+              "Guinea-Conakry",
+              "Republic of Guinea"
+            ],
+            "note": "reaches the sea",
+            "costly": true
+          },
+          {
+            "name": "Guinea-Bissau",
+            "aliases": [
+              "Republic of Guinea-Bissau"
+            ],
+            "note": "reaches the sea",
+            "costly": true
+          },
+          {
+            "name": "Guyana",
+            "aliases": [
+              "British Guiana",
+              "Co-operative Republic of Guyana",
+              "Republic of Guyana"
+            ],
+            "note": "reaches the sea",
+            "costly": true
+          },
+          {
+            "name": "Haiti",
+            "aliases": [
+              "Ayiti",
+              "Haitian Republic",
+              "Hayti",
+              "Republic of Haiti"
+            ],
+            "note": "reaches the sea",
+            "costly": true
+          },
+          {
+            "name": "Heard Island and McDonald Islands",
+            "aliases": [
+              "Heard and Macdonald Islands",
+              "Heard and McDonald Islands",
+              "HIMI"
+            ],
+            "note": "isn't a UN member state",
+            "costly": false
+          },
+          {
+            "name": "Honduras",
+            "aliases": [
+              "Honduran Republic",
+              "Republic of Honduras"
+            ],
+            "note": "reaches the sea",
+            "costly": true
+          },
+          {
+            "name": "Hong Kong",
+            "aliases": [
+              "HKSAR",
+              "Hong Kong SAR",
+              "Hong Kong SAR, China",
+              "Hong Kong Special Administrative Region",
+              "Hong Kong, China"
+            ],
+            "note": "isn't a UN member state",
+            "costly": false
+          },
+          {
+            "name": "Iceland",
+            "aliases": [
+              "Icelandic republic",
+              "Republic of Iceland",
+              "Ysland"
+            ],
+            "note": "reaches the sea",
+            "costly": true
+          },
+          {
+            "name": "India",
+            "aliases": [
+              "Al Hind",
+              "Bharat",
+              "Bharat Ganarajya",
+              "Bharata",
+              "Bharatvarsh",
+              "Hindoostan",
+              "Hindustan",
+              "Indostan",
+              "Republic of India",
+              "Tenjiku",
+              "Tianzhu"
+            ],
+            "note": "reaches the sea",
+            "costly": true
+          },
+          {
+            "name": "Indonesia",
+            "aliases": [
+              "Republic of Indonesia"
+            ],
+            "note": "reaches the sea",
+            "costly": true
+          },
+          {
+            "name": "Iran",
+            "aliases": [
+              "Islamic Rep. Iran",
+              "Islamic Republic of Iran",
+              "Persia"
+            ],
+            "note": "reaches the sea",
+            "costly": true
+          },
+          {
+            "name": "Iraq",
+            "aliases": [
+              "Republic of Iraq"
+            ],
+            "note": "reaches the sea",
+            "costly": true
+          },
+          {
+            "name": "Ireland",
+            "aliases": [
+              "Eire",
+              "Irish Republic",
+              "Republic of Ireland",
+              "Southern Ireland"
+            ],
+            "note": "reaches the sea",
+            "costly": true
+          },
+          {
+            "name": "Isle of Man",
+            "aliases": [
+              "I. Man",
+              "I. Mann",
+              "I. Mannin",
+              "Isle of Mann",
+              "Mann",
+              "Manx"
+            ],
+            "note": "isn't a UN member state",
+            "costly": false
+          },
+          {
+            "name": "Israel",
+            "aliases": [
+              "State of Israel",
+              "Yisrael"
+            ],
+            "note": "reaches the sea",
+            "costly": true
+          },
+          {
+            "name": "Italy",
+            "aliases": [
+              "Italian Republic",
+              "Republic of Italy"
+            ],
+            "note": "reaches the sea",
+            "costly": true
+          },
+          {
+            "name": "Ivory Coast",
+            "aliases": [
+              "Cote d'Ivoire",
+              "Cote d'lvoire",
+              "Cote Ivoire",
+              "Republic of Cote d'Ivoire",
+              "Republic of Ivory Coast"
+            ],
+            "note": "reaches the sea",
+            "costly": true
+          },
+          {
+            "name": "Jamaica",
+            "aliases": [
+              "Commonwealth of Jamaica"
+            ],
+            "note": "reaches the sea",
+            "costly": true
+          },
+          {
+            "name": "Japan",
+            "aliases": [
+              "Iapan",
+              "Iapon",
+              "Land of Rising Sun",
+              "Nihon",
+              "Nihon-koku",
+              "Nippon",
+              "Nippon-koku",
+              "State of Japan"
+            ],
+            "note": "reaches the sea",
+            "costly": true
+          },
+          {
+            "name": "Jersey",
+            "aliases": [
+              "Bailliage de Jerri",
+              "Bailliage de Jersey",
+              "Balliwick of Jersey",
+              "I. Iersey",
+              "I. Jersey",
+              "Iersey",
+              "Iersey I.",
+              "Isle of Jersey",
+              "Jerri",
+              "Jersey I.",
+              "Jersey Island"
+            ],
+            "note": "isn't a UN member state",
+            "costly": false
+          },
+          {
+            "name": "Jordan",
+            "aliases": [
+              "Giordania",
+              "Hashemite Kingdom of Jordan",
+              "Kingdom of Jordan",
+              "State of Jordan",
+              "Yarden"
+            ],
+            "note": "reaches the sea",
+            "costly": true
+          },
+          {
+            "name": "Kenya",
+            "aliases": [
+              "Republic of Kenya"
+            ],
+            "note": "reaches the sea",
+            "costly": true
+          },
+          {
+            "name": "Kiribati",
+            "aliases": [
+              "Republic of Kiribati"
+            ],
+            "note": "reaches the sea",
+            "costly": true
+          },
+          {
+            "name": "Kosovo",
+            "aliases": [
+              "Republic of Kosovo"
+            ],
+            "note": "is landlocked, but isn't a UN member state",
+            "costly": false
+          },
+          {
+            "name": "Kuwait",
+            "aliases": [
+              "State of Kuwait"
+            ],
+            "note": "reaches the sea",
+            "costly": true
+          },
+          {
+            "name": "Latvia",
+            "aliases": [
+              "Latveja",
+              "Latvejas Republika",
+              "Latvian Republic",
+              "Latvija",
+              "Latvijas Republika",
+              "Republic of Latvia"
+            ],
+            "note": "reaches the sea",
+            "costly": true
+          },
+          {
+            "name": "Lebanon",
+            "aliases": [
+              "Lebanese Republic",
+              "Lubnan",
+              "Republic of Lebanon",
+              "State of Lebanon"
+            ],
+            "note": "reaches the sea",
+            "costly": true
+          },
+          {
+            "name": "Liberia",
+            "aliases": [
+              "Liber",
+              "Republic of Liberia"
+            ],
+            "note": "reaches the sea",
+            "costly": true
+          },
+          {
+            "name": "Libya",
+            "aliases": [
+              "State of Libya"
+            ],
+            "note": "reaches the sea",
+            "costly": true
+          },
+          {
+            "name": "Lithuania",
+            "aliases": [
+              "Republic of Lithuania"
+            ],
+            "note": "reaches the sea",
+            "costly": true
+          },
+          {
+            "name": "Macau",
+            "aliases": [
+              "Aomen",
+              "Macao",
+              "Macao S.A.R.",
+              "Macao SAR, China",
+              "Macao Special Administrative Region",
+              "Macau SAR",
+              "Macau SAR, China",
+              "Macau Special Administrative Region"
+            ],
+            "note": "isn't a UN member state",
+            "costly": false
+          },
+          {
+            "name": "Madagascar",
+            "aliases": [
+              "Malagascar",
+              "Malagaskar",
+              "Republic of Madagascar"
+            ],
+            "note": "reaches the sea",
+            "costly": true
+          },
+          {
+            "name": "Malaysia",
+            "aliases": [
+              "Federation of Malaysia",
+              "Malaysia Federation"
+            ],
+            "note": "reaches the sea",
+            "costly": true
+          },
+          {
+            "name": "Maldives",
+            "aliases": [
+              "Republic of Maldives"
+            ],
+            "note": "reaches the sea",
+            "costly": true
+          },
+          {
+            "name": "Malta",
+            "aliases": [
+              "Republic of Malta"
+            ],
+            "note": "reaches the sea",
+            "costly": true
+          },
+          {
+            "name": "Marshall Islands",
+            "aliases": [
+              "Republic of the Marshall Islands"
+            ],
+            "note": "reaches the sea",
+            "costly": true
+          },
+          {
+            "name": "Martinique",
+            "aliases": [
+              "Jouanacaëra",
+              "Madiana",
+              "Madinina",
+              "Martinica",
+              "Matinik",
+              "Matinino",
+              "Matnik",
+              "Territorial Collectivity of Martinique",
+              "Wanakaera"
+            ],
+            "note": "isn't a UN member state",
+            "costly": false
+          },
+          {
+            "name": "Mauritania",
+            "aliases": [
+              "Agawej",
+              "Gannaar",
+              "Islamic Republic of Mauritania",
+              "Mauretania",
+              "Moritani",
+              "Muritanya",
+              "Murutaane"
+            ],
+            "note": "reaches the sea",
+            "costly": true
+          },
+          {
+            "name": "Mauritius",
+            "aliases": [
+              "Maurice",
+              "Moris",
+              "Republic of Mauritius"
+            ],
+            "note": "reaches the sea",
+            "costly": true
+          },
+          {
+            "name": "Mayotte",
+            "aliases": [
+              "Department of Mayotte"
+            ],
+            "note": "isn't a UN member state",
+            "costly": false
+          },
+          {
+            "name": "Mexico",
+            "aliases": [
+              "Mexican Republic",
+              "Mexican United States",
+              "United Mexican States",
+              "United States of Mexico",
+              "US of M"
+            ],
+            "note": "reaches the sea",
+            "costly": true
+          },
+          {
+            "name": "Micronesia",
+            "aliases": [
+              "Fed. Sts. Micronesia",
+              "Fed. Sts. of Micronesia",
+              "Federated States of Micronesia",
+              "Federated States of Micronesia, FSM",
+              "FSM"
+            ],
+            "note": "reaches the sea",
+            "costly": true
+          },
+          {
+            "name": "Monaco",
+            "aliases": [
+              "Fort-Hercule",
+              "Mùnegu",
+              "Principality and Diocese of Monaco",
+              "Principality of Monaco",
+              "Principato di Monaco",
+              "Prinçipatu de Mùnegu",
+              "Principauté de Monaco"
+            ],
+            "note": "reaches the sea",
+            "costly": true
+          },
+          {
+            "name": "Montenegro",
+            "aliases": [
+              "Cernogoria",
+              "Republic of Montenegro"
+            ],
+            "note": "reaches the sea",
+            "costly": true
+          },
+          {
+            "name": "Montserrat",
+            "aliases": [
+              "Island of Montserrat"
+            ],
+            "note": "isn't a UN member state",
+            "costly": false
+          },
+          {
+            "name": "Morocco",
+            "aliases": [
+              "al-Maġrib",
+              "Kingdom of Morocco",
+              "Lmaġrib",
+              "Maroc",
+              "Marocco"
+            ],
+            "note": "reaches the sea",
+            "costly": true
+          },
+          {
+            "name": "Mozambique",
+            "aliases": [
+              "Moçambique",
+              "Republic of Mozambique",
+              "República de Moçambique"
+            ],
+            "note": "reaches the sea",
+            "costly": true
+          },
+          {
+            "name": "Myanmar",
+            "aliases": [
+              "Birmania",
+              "Burma",
+              "Republic of the Union of Myanmar",
+              "Union of Burma"
+            ],
+            "note": "reaches the sea",
+            "costly": true
+          },
+          {
+            "name": "Namibia",
+            "aliases": [
+              "Republic of Namibia"
+            ],
+            "note": "reaches the sea",
+            "costly": true
+          },
+          {
+            "name": "Nauru",
+            "aliases": [
+              "Naoero",
+              "Pleasant Island",
+              "Republic of Naoero",
+              "Republic of Nauru"
+            ],
+            "note": "reaches the sea",
+            "costly": true
+          },
+          {
+            "name": "Netherlands",
+            "aliases": [
+              "Holland",
+              "Kingdom of the Netherlands",
+              "Nederlanden"
+            ],
+            "note": "reaches the sea",
+            "costly": true
+          },
+          {
+            "name": "New Caledonia",
+            "aliases": [
+              "New Cal",
+              "Territory of New Caledonia and Dependencies"
+            ],
+            "note": "isn't a UN member state",
+            "costly": false
+          },
+          {
+            "name": "New Zealand",
+            "aliases": [
+              "Aotearoa",
+              "Aotearoa New Zealand",
+              "Dominion of New Zealand",
+              "NZ"
+            ],
+            "note": "reaches the sea",
+            "costly": true
+          },
+          {
+            "name": "Nicaragua",
+            "aliases": [
+              "Republic of Nicaragua"
+            ],
+            "note": "reaches the sea",
+            "costly": true
+          },
+          {
+            "name": "Nigeria",
+            "aliases": [
+              "Federal Republic of Nigeria",
+              "Naija"
+            ],
+            "note": "reaches the sea",
+            "costly": true
+          },
+          {
+            "name": "Niue",
+            "aliases": [],
+            "note": "isn't a UN member state",
+            "costly": false
+          },
+          {
+            "name": "Norfolk Island",
+            "aliases": [
+              "Norfolk Island, Australia",
+              "Norfolk Island, Other Territories",
+              "Norfolk Island, Other Territories, Australia",
+              "Territory of Norfolk Island"
+            ],
+            "note": "isn't a UN member state",
+            "costly": false
+          },
+          {
+            "name": "North Korea",
+            "aliases": [
+              "Democratic People's Republic of Korea",
+              "DPR Korea",
+              "DPRK",
+              "N. Korea"
+            ],
+            "note": "reaches the sea",
+            "costly": true
+          },
+          {
+            "name": "Northern Cyprus",
+            "aliases": [
+              "North Cyprus",
+              "North Cyprus Turkish Republic",
+              "Republic of Northern Cyprus",
+              "The Turkish Republic of Northern Cyprus",
+              "Turkish Cypriot constituent state",
+              "Turkish Cypriot state",
+              "Turkish Cyprus",
+              "Turkish Federative State of North Cyprus",
+              "Turkish occupied Cyprus",
+              "Turkish Republic of Cyprus",
+              "Turkish Republic of North Cyprus"
+            ],
+            "note": "isn't a UN member state",
+            "costly": false
+          },
+          {
+            "name": "Northern Mariana Islands",
+            "aliases": [
+              "Commonwealth of the Northern Maria Islands",
+              "Commonwealth of the Northern Mariana Islands",
+              "Northern Marianas"
+            ],
+            "note": "isn't a UN member state",
+            "costly": false
+          },
+          {
+            "name": "Norway",
+            "aliases": [
+              "Kingdom of Norway"
+            ],
+            "note": "reaches the sea",
+            "costly": true
+          },
+          {
+            "name": "Oman",
+            "aliases": [
+              "Sultanate of Oman",
+              "Uman"
+            ],
+            "note": "reaches the sea",
+            "costly": true
+          },
+          {
+            "name": "Pakistan",
+            "aliases": [
+              "Hồi Quốc",
+              "Islamic Republic of Pakistan",
+              "Republic of Pakistan",
+              "Tây Hồi"
+            ],
+            "note": "reaches the sea",
+            "costly": true
+          },
+          {
+            "name": "Palau",
+            "aliases": [
+              "Belau",
+              "Peeloo",
+              "Pelew",
+              "Pelew islands",
+              "Pellew",
+              "Republic of Belau",
+              "Republic of Palau"
+            ],
+            "note": "reaches the sea",
+            "costly": true
+          },
+          {
+            "name": "Palestine",
+            "aliases": [
+              "State of Palestine"
+            ],
+            "note": "isn't a UN member state",
+            "costly": false
+          },
+          {
+            "name": "Panama",
+            "aliases": [
+              "Republic of Panama"
+            ],
+            "note": "reaches the sea",
+            "costly": true
+          },
+          {
+            "name": "Papua New Guinea",
+            "aliases": [
+              "Independent State of Papua New Guinea",
+              "New Guinea",
+              "Papua",
+              "PNG"
+            ],
+            "note": "reaches the sea",
+            "costly": true
+          },
+          {
+            "name": "Peru",
+            "aliases": [
+              "Republic of Peru",
+              "Republica del Peru"
+            ],
+            "note": "reaches the sea",
+            "costly": true
+          },
+          {
+            "name": "Philippines",
+            "aliases": [
+              "Philippine Islands",
+              "Republic of the Philippines"
+            ],
+            "note": "reaches the sea",
+            "costly": true
+          },
+          {
+            "name": "Pitcairn Islands",
+            "aliases": [
+              "Occas Island",
+              "Pitcairn, Henderson, Ducie and Oeno Islands"
+            ],
+            "note": "isn't a UN member state",
+            "costly": false
+          },
+          {
+            "name": "Poland",
+            "aliases": [
+              "Republic of Poland"
+            ],
+            "note": "reaches the sea",
+            "costly": true
+          },
+          {
+            "name": "Portugal",
+            "aliases": [
+              "Portuguese Republic"
+            ],
+            "note": "reaches the sea",
+            "costly": true
+          },
+          {
+            "name": "Puerto Rico",
+            "aliases": [
+              "Borikén",
+              "Borinquen",
+              "Boriquén",
+              "Commonwealth of Puerto Rico",
+              "Free Associated State of Puerto Rico",
+              "Island of Enchantment",
+              "Isle of Enchantment",
+              "Porto Rico",
+              "Territory of Porto Rico",
+              "Territory of Puerto Rico"
+            ],
+            "note": "isn't a UN member state",
+            "costly": false
+          },
+          {
+            "name": "Qatar",
+            "aliases": [
+              "State of Qatar"
+            ],
+            "note": "reaches the sea",
+            "costly": true
+          },
+          {
+            "name": "Republic of the Congo",
+            "aliases": [
+              "Congo",
+              "Congo (Brazzaville)",
+              "Congo Republic",
+              "Rep. Congo",
+              "Republique du Congo"
+            ],
+            "note": "reaches the sea",
+            "costly": true
+          },
+          {
+            "name": "Réunion",
+            "aliases": [
+              "Bourbon Island",
+              "Île de Bourbon",
+              "Île de La Réunion",
+              "La Reunion",
+              "La Réunion Island",
+              "Reunion Island"
+            ],
+            "note": "isn't a UN member state",
+            "costly": false
+          },
+          {
+            "name": "Romania",
+            "aliases": [
+              "Roumania",
+              "Rumania"
+            ],
+            "note": "reaches the sea",
+            "costly": true
+          },
+          {
+            "name": "Russia",
+            "aliases": [
+              "Russian Federation"
+            ],
+            "note": "reaches the sea",
+            "costly": true
+          },
+          {
+            "name": "Saint Barthélemy",
+            "aliases": [
+              "Collectivite de Saint-Barthelemy",
+              "Collectivity of Saint Barthelemy",
+              "Ile Saint-Barthelemy",
+              "Ouanalao",
+              "Saint Barth",
+              "Saint Barths",
+              "Saint Barts",
+              "Saint Bartz"
+            ],
+            "note": "isn't a UN member state",
+            "costly": false
+          },
+          {
+            "name": "Saint Helena, Ascension and Tristan da Cunha",
+            "aliases": [
+              "Saint Helena and Dependencies"
+            ],
+            "note": "isn't a UN member state",
+            "costly": false
+          },
+          {
+            "name": "Saint Kitts and Nevis",
+            "aliases": [
+              "Federation of Saint Christopher and Nevis",
+              "Federation of Saint Kitts and Nevis",
+              "Kitts & Nevis",
+              "Nevis",
+              "Saint Christopher",
+              "Saint Christopher and Nevis",
+              "Saint Kitts"
+            ],
+            "note": "reaches the sea",
+            "costly": true
+          },
+          {
+            "name": "Saint Lucia",
+            "aliases": [
+              "Hewanorra",
+              "Iyonola"
+            ],
+            "note": "reaches the sea",
+            "costly": true
+          },
+          {
+            "name": "Saint Martin (French part)",
+            "aliases": [
+              "Collectivity of Saint Martin",
+              "FR-MF",
+              "Saint Martin (France)",
+              "Saint-Martin"
+            ],
+            "note": "isn't a UN member state",
+            "costly": false
+          },
+          {
+            "name": "Saint Pierre and Miquelon",
+            "aliases": [
+              "FR-PM"
+            ],
+            "note": "isn't a UN member state",
+            "costly": false
+          },
+          {
+            "name": "Saint Vincent and the Grenadines",
+            "aliases": [
+              "Grenadines",
+              "Saint Vincent",
+              "SVG"
+            ],
+            "note": "reaches the sea",
+            "costly": true
+          },
+          {
+            "name": "Samoa",
+            "aliases": [
+              "Independent State of Samoa",
+              "Western Samoa"
+            ],
+            "note": "reaches the sea",
+            "costly": true
+          },
+          {
+            "name": "São Tomé and Príncipe",
+            "aliases": [
+              "Democratic Republic of São Tomé and Príncipe",
+              "Sao Tome",
+              "São Tomé og Príncipe",
+              "st"
+            ],
+            "note": "reaches the sea",
+            "costly": true
+          },
+          {
+            "name": "Sark",
+            "aliases": [
+              "Cerq"
+            ],
+            "note": "isn't a UN member state",
+            "costly": false
+          },
+          {
+            "name": "Saudi Arabia",
+            "aliases": [
+              "Kingdom of Saudi Arabia",
+              "Saudi"
+            ],
+            "note": "reaches the sea",
+            "costly": true
+          },
+          {
+            "name": "Senegal",
+            "aliases": [
+              "Republic of Senegal"
+            ],
+            "note": "reaches the sea",
+            "costly": true
+          },
+          {
+            "name": "Seychelles",
+            "aliases": [
+              "Republic of Seychelles"
+            ],
+            "note": "reaches the sea",
+            "costly": true
+          },
+          {
+            "name": "Sierra Leone",
+            "aliases": [
+              "Republic of Sierra Leone"
+            ],
+            "note": "reaches the sea",
+            "costly": true
+          },
+          {
+            "name": "Singapore",
+            "aliases": [
+              "Garden City",
+              "Lion City",
+              "Republic of Singapore",
+              "S'pore",
+              "Singapore City"
+            ],
+            "note": "reaches the sea",
+            "costly": true
+          },
+          {
+            "name": "Sint Maarten",
+            "aliases": [
+              "NL-SX",
+              "Saint Martin (Dutch part)",
+              "Sint Maarten (Dutch part)",
+              "Sint Martin"
+            ],
+            "note": "isn't a UN member state",
+            "costly": false
+          },
+          {
+            "name": "Slovenia",
+            "aliases": [
+              "Republic of Slovenia",
+              "Slovenija"
+            ],
+            "note": "reaches the sea",
+            "costly": true
+          },
+          {
+            "name": "Solomon Islands",
+            "aliases": [
+              "Solomons"
+            ],
+            "note": "reaches the sea",
+            "costly": true
+          },
+          {
+            "name": "Somalia",
+            "aliases": [
+              "Federal Republic of Somalia"
+            ],
+            "note": "reaches the sea",
+            "costly": true
+          },
+          {
+            "name": "Somaliland",
+            "aliases": [
+              "Republic of Somaliland"
+            ],
+            "note": "isn't a UN member state",
+            "costly": false
+          },
+          {
+            "name": "South Africa",
+            "aliases": [
+              "Republic of South Africa",
+              "RSA"
+            ],
+            "note": "reaches the sea",
+            "costly": true
+          },
+          {
+            "name": "South Georgia and the South Sandwich Islands",
+            "aliases": [
+              "SGSSI",
+              "South Georgia",
+              "South Sandwich Islands"
+            ],
+            "note": "isn't a UN member state",
+            "costly": false
+          },
+          {
+            "name": "South Korea",
+            "aliases": [
+              "Choson",
+              "Daehan Minguk",
+              "Hanguk",
+              "Korea",
+              "Korea (South)",
+              "Korea Republic",
+              "Rep. Korea",
+              "Republic of Korea",
+              "S. Korea",
+              "Silla"
+            ],
+            "note": "reaches the sea",
+            "costly": true
+          },
+          {
+            "name": "Spain",
+            "aliases": [
+              "Kingdom of Spain"
+            ],
+            "note": "reaches the sea",
+            "costly": true
+          },
+          {
+            "name": "Sri Lanka",
+            "aliases": [
+              "Ceylan",
+              "Ceylon",
+              "Democratic Socialist Republic of Sri Lanka",
+              "Lanka, Sri",
+              "Serendib",
+              "Taprobane"
+            ],
+            "note": "reaches the sea",
+            "costly": true
+          },
+          {
+            "name": "Sudan",
+            "aliases": [
+              "al-Sudan",
+              "as-Sudan",
+              "North Sudan",
+              "Republic of Sudan",
+              "Soudan"
+            ],
+            "note": "reaches the sea",
+            "costly": true
+          },
+          {
+            "name": "Suriname",
+            "aliases": [
+              "Dutch Guiana",
+              "Republic of Surinam",
+              "Republic of Suriname",
+              "Surinam",
+              "Surrinam"
+            ],
+            "note": "reaches the sea",
+            "costly": true
+          },
+          {
+            "name": "Svalbard and Jan Mayen",
+            "aliases": [],
+            "note": "isn't a UN member state",
+            "costly": false
+          },
+          {
+            "name": "Sweden",
+            "aliases": [
+              "Kingdom of Sweden",
+              "Swedish Kingdom"
+            ],
+            "note": "reaches the sea",
+            "costly": true
+          },
+          {
+            "name": "Syria",
+            "aliases": [
+              "Sūriyā",
+              "Syrian Arab Republic"
+            ],
+            "note": "reaches the sea",
+            "costly": true
+          },
+          {
+            "name": "Taiwan",
+            "aliases": [
+              "China, Republic of",
+              "Chinese Republic",
+              "Chinese Taipei",
+              "Chunghwa Minkuo",
+              "Chunghwa Minkwo",
+              "Free China",
+              "Nationalist China",
+              "Republic of China",
+              "Republic of China (Taiwan)",
+              "Taiwan ROC"
+            ],
+            "note": "isn't a UN member state",
+            "costly": false
+          },
+          {
+            "name": "Tanzania",
+            "aliases": [
+              "Tanzania, United Republic of",
+              "United Republic of Tanganyika and Zanzibar",
+              "United Republic of Tanzania"
+            ],
+            "note": "reaches the sea",
+            "costly": true
+          },
+          {
+            "name": "Thailand",
+            "aliases": [
+              "Kingdom of Siam",
+              "Kingdom of Thailand",
+              "Prathet Thai",
+              "Ratcha-anachak Thai",
+              "Siam",
+              "Thai"
+            ],
+            "note": "reaches the sea",
+            "costly": true
+          },
+          {
+            "name": "The Bahamas",
+            "aliases": [
+              "Bahama Islands",
+              "Commonwealth of The Bahamas"
+            ],
+            "note": "reaches the sea",
+            "costly": true
+          },
+          {
+            "name": "The Gambia",
+            "aliases": [
+              "Islamic Republic of the Gambia",
+              "Republic of the Gambia"
+            ],
+            "note": "reaches the sea",
+            "costly": true
+          },
+          {
+            "name": "Timor-Leste",
+            "aliases": [
+              "Democratic Republic of Timor-Leste",
+              "East Timor",
+              "Timor"
+            ],
+            "note": "reaches the sea",
+            "costly": true
+          },
+          {
+            "name": "Togo",
+            "aliases": [
+              "Togolese Republic"
+            ],
+            "note": "reaches the sea",
+            "costly": true
+          },
+          {
+            "name": "Tokelau",
+            "aliases": [
+              "Tokelau Islands",
+              "Union Islands"
+            ],
+            "note": "isn't a UN member state",
+            "costly": false
+          },
+          {
+            "name": "Tonga",
+            "aliases": [
+              "Friendly Islands",
+              "Kingdom of Tonga",
+              "Tonga Islands"
+            ],
+            "note": "reaches the sea",
+            "costly": true
+          },
+          {
+            "name": "Trinidad and Tobago",
+            "aliases": [
+              "Republic of Trinidad and Tobago",
+              "Tobago",
+              "Trinidad"
+            ],
+            "note": "reaches the sea",
+            "costly": true
+          },
+          {
+            "name": "Tristan da Cunha",
+            "aliases": [],
+            "note": "isn't a UN member state",
+            "costly": false
+          },
+          {
+            "name": "Tunisia",
+            "aliases": [
+              "Republic of Tunisia",
+              "Tunisian Republic"
+            ],
+            "note": "reaches the sea",
+            "costly": true
+          },
+          {
+            "name": "Turkey",
+            "aliases": [
+              "Republic of Turkey",
+              "Republic of Türkiye",
+              "Türkiye"
+            ],
+            "note": "reaches the sea",
+            "costly": true
+          },
+          {
+            "name": "Turks and Caicos Islands",
+            "aliases": [
+              "Turks & Caicos"
+            ],
+            "note": "isn't a UN member state",
+            "costly": false
+          },
+          {
+            "name": "Tuvalu",
+            "aliases": [
+              "Ellice Islands"
+            ],
+            "note": "reaches the sea",
+            "costly": true
+          },
+          {
+            "name": "Ukraine",
+            "aliases": [
+              "Ukraïna",
+              "Ukrainia"
+            ],
+            "note": "reaches the sea",
+            "costly": true
+          },
+          {
+            "name": "United Arab Emirates",
+            "aliases": [
+              "Emirates",
+              "UAE"
+            ],
+            "note": "reaches the sea",
+            "costly": true
+          },
+          {
+            "name": "United Kingdom",
+            "aliases": [
+              "Britain",
+              "England",
+              "GB",
+              "Great Britain",
+              "Great Britain and Northern Ireland",
+              "Northern Ireland",
+              "Scotland",
+              "UK",
+              "Wales"
+            ],
+            "note": "reaches the sea",
+            "costly": true
+          },
+          {
+            "name": "United States",
+            "aliases": [
+              "'Murica",
+              "America",
+              "Merica",
+              "the States",
+              "U.S. of America",
+              "United States of America",
+              "US",
+              "US of A",
+              "USA"
+            ],
+            "note": "reaches the sea",
+            "costly": true
+          },
+          {
+            "name": "United States Minor Outlying Islands",
+            "aliases": [
+              "U.S. Minor Outlying Islands",
+              "US-UM",
+              "USMOI"
+            ],
+            "note": "isn't a UN member state",
+            "costly": false
+          },
+          {
+            "name": "United States Virgin Islands",
+            "aliases": [
+              "American Virgin Islands",
+              "US Virgin Islands",
+              "Virgin Islands of the United States"
+            ],
+            "note": "isn't a UN member state",
+            "costly": false
+          },
+          {
+            "name": "Uruguay",
+            "aliases": [
+              "Eastern Republic of Uruguay",
+              "Oriental Republic of Uruguay"
+            ],
+            "note": "reaches the sea",
+            "costly": true
+          },
+          {
+            "name": "Vanuatu",
+            "aliases": [
+              "Republic of Vanuatu"
+            ],
+            "note": "reaches the sea",
+            "costly": true
+          },
+          {
+            "name": "Vatican City",
+            "aliases": [
+              "Città del Vaticano",
+              "Holy See",
+              "Papal State",
+              "State of Vatican City",
+              "Stato della Città del Vaticano",
+              "Status Civitatis Vaticanae",
+              "The Vatican",
+              "Vatican City State"
+            ],
+            "note": "is landlocked, but isn't a UN member state",
+            "costly": false
+          },
+          {
+            "name": "Venezuela",
+            "aliases": [
+              "Bolivarian Republic of Venezuela",
+              "BR Venezuela",
+              "Republic of Venezuela"
+            ],
+            "note": "reaches the sea",
+            "costly": true
+          },
+          {
+            "name": "Vietnam",
+            "aliases": [
+              "Socialist Republic of Viet Nam"
+            ],
+            "note": "reaches the sea",
+            "costly": true
+          },
+          {
+            "name": "Wallis and Futuna",
+            "aliases": [
+              "Wallis and Futuna Islands"
+            ],
+            "note": "isn't a UN member state",
+            "costly": false
+          },
+          {
+            "name": "Western Sahara",
+            "aliases": [
+              "Southern Provinces",
+              "Spanish Sahara",
+              "West Sahara"
+            ],
+            "note": "isn't a UN member state",
+            "costly": false
+          },
+          {
+            "name": "Yemen",
+            "aliases": [
+              "Rep. Yemen",
+              "Republic of Yemen"
+            ],
+            "note": "reaches the sea",
+            "costly": true
+          }
+        ]
+      }
+    },
+    {
+      "name": "Hard: Countries that border China",
+      "puzzle": {
+        "prompt": "Countries that border China",
+        "detail": "Land borders, UN member states only",
+        "deepCuts": 5,
+        "source": "List from Wikipedia's Borders of China article.",
+        "nudges": [
+          {
+            "name": "Korea",
+            "aliases": [],
+            "rank": 2,
+            "note": "is two countries: name North or South"
+          }
+        ],
+        "picks": 5,
+        "period": "Dec 2025 to Nov 2026",
+        "answers": [
+          {
+            "name": "Afghanistan",
+            "views": 2585940,
+            "aliases": [
+              "Affghanistan",
+              "Affghanisthan",
+              "Affghaunistan",
+              "Afghania",
+              "Afghanisthan",
+              "Afghaunistan",
+              "Afghaunistaun"
+            ]
+          },
+          {
+            "name": "Bhutan",
+            "views": 1374425,
+            "aliases": [
+              "Kingdom of Bhutan"
+            ]
+          },
+          {
+            "name": "India",
+            "views": 6190846,
+            "aliases": [
+              "Al Hind",
+              "Bharat",
+              "Bharat Ganarajya",
+              "Bharata",
+              "Bharatvarsh",
+              "Hindoostan",
+              "Hindustan",
+              "Indostan",
+              "Republic of India",
+              "Tenjiku",
+              "Tianzhu"
+            ]
+          },
+          {
+            "name": "Kazakhstan",
+            "views": 2688484,
+            "aliases": [
+              "Republic of Kazakhstan",
+              "Republic of Qazaqstan"
+            ]
+          },
+          {
+            "name": "Kyrgyzstan",
+            "views": 1722190,
+            "aliases": [
+              "Kyrgyz Republic"
+            ]
+          },
+          {
+            "name": "Laos",
+            "views": 1185259,
+            "aliases": [
+              "Lao PDR",
+              "Lao People's Democratic Republic"
+            ]
+          },
+          {
+            "name": "Mongolia",
+            "views": 1645294,
+            "aliases": [
+              "Mongol State",
+              "State of Mongolia"
+            ]
+          },
+          {
+            "name": "Myanmar",
+            "views": 2263873,
+            "aliases": [
+              "Birmania",
+              "Burma",
+              "Republic of the Union of Myanmar",
+              "Union of Burma"
+            ]
+          },
+          {
+            "name": "Nepal",
+            "views": 2293735,
+            "aliases": [
+              "Bal-bo",
+              "Bal-po'i yul",
+              "Bal-yul",
+              "Balpo",
+              "Balpo-yul",
+              "Federal Democratic Republic of Nepal",
+              "Naipál",
+              "Naipala",
+              "Ne-pel",
+              "Necbal",
+              "Nehpal",
+              "Nei-pal",
+              "Nekbal",
+              "Nekpal",
+              "Népaal",
+              "Nepall",
+              "Nepaul",
+              "Nercerri",
+              "Ni-po-lo",
+              "Ni-po-louo",
+              "Niepal",
+              "Nipal",
+              "Pa-eul-pou",
+              "Pa-le-pou",
+              "Pa-lo-pou",
+              "Pai-pou",
+              "Palpa",
+              "Palpou"
+            ]
+          },
+          {
+            "name": "North Korea",
+            "views": 2835244,
+            "aliases": [
+              "Democratic People's Republic of Korea",
+              "DPR Korea",
+              "DPRK",
+              "N. Korea"
+            ]
+          },
+          {
+            "name": "Pakistan",
+            "views": 3250028,
+            "aliases": [
+              "Hồi Quốc",
+              "Islamic Republic of Pakistan",
+              "Republic of Pakistan",
+              "Tây Hồi"
+            ]
+          },
+          {
+            "name": "Russia",
+            "views": 4204218,
+            "aliases": [
+              "Russian Federation"
+            ]
+          },
+          {
+            "name": "Tajikistan",
+            "views": 1105770,
+            "aliases": [
+              "Republic of Tajikistan"
+            ]
+          },
+          {
+            "name": "Vietnam",
+            "views": 2504942,
+            "aliases": [
+              "Socialist Republic of Viet Nam"
+            ]
+          }
+        ],
+        "others": [
+          {
+            "name": "Åland",
+            "aliases": [
+              "Aaland",
+              "Aaland Islands",
+              "Aland Islands",
+              "Aland Isles",
+              "Åland region"
+            ],
+            "note": "isn't a UN member state",
+            "costly": false
+          },
+          {
+            "name": "Albania",
+            "aliases": [
+              "People's Republic of Albania",
+              "People's Socialist Republic of Albania",
+              "Republic of Albania",
+              "Republika Popullore e Shqiperise",
+              "Republika Popullore Socialiste e Shqiperise",
+              "Shqipërisë"
+            ],
+            "note": "doesn't border China by land",
+            "costly": true
+          },
+          {
+            "name": "Algeria",
+            "aliases": [
+              "Djazaïr",
+              "Dzayer",
+              "People's Democratic Republic of Algeria"
+            ],
+            "note": "doesn't border China by land",
+            "costly": true
+          },
+          {
+            "name": "American Samoa",
+            "aliases": [
+              "East Samoa",
+              "Samoa (American)",
+              "Samoa, United States",
+              "Territory of American Samoa",
+              "U.S. Samoa"
+            ],
+            "note": "isn't a UN member state",
+            "costly": false
+          },
+          {
+            "name": "Andorra",
+            "aliases": [
+              "Principality of Andorra",
+              "Principality of the Valleys of Andorra"
+            ],
+            "note": "doesn't border China by land",
+            "costly": true
+          },
+          {
+            "name": "Angola",
+            "aliases": [
+              "Ngola",
+              "Republic of Angola"
+            ],
+            "note": "doesn't border China by land",
+            "costly": true
+          },
+          {
+            "name": "Anguilla",
+            "aliases": [
+              "Malliouhana"
+            ],
+            "note": "isn't a UN member state",
+            "costly": false
+          },
+          {
+            "name": "Antarctica",
+            "aliases": [],
+            "note": "isn't a UN member state",
+            "costly": false
+          },
+          {
+            "name": "Antigua and Barbuda",
+            "aliases": [
+              "Antigua",
+              "Barbuda"
+            ],
+            "note": "doesn't border China by land",
+            "costly": true
+          },
+          {
+            "name": "Argentina",
+            "aliases": [
+              "Argentine Republic",
+              "Republic of Argentina",
+              "Republica Argentina"
+            ],
+            "note": "doesn't border China by land",
+            "costly": true
+          },
+          {
+            "name": "Armenia",
+            "aliases": [
+              "Hayastani Hanrapetut’yun",
+              "Republic of Armenia"
+            ],
+            "note": "doesn't border China by land",
+            "costly": true
+          },
+          {
+            "name": "Aruba",
+            "aliases": [
+              "Country of Aruba",
+              "Island of Aruba"
+            ],
+            "note": "isn't a UN member state",
+            "costly": false
+          },
+          {
+            "name": "Ascension",
+            "aliases": [],
+            "note": "isn't a UN member state",
+            "costly": false
+          },
+          {
+            "name": "Australia",
+            "aliases": [
+              "'Straya",
+              "Aussieland",
+              "Commonwealth of Australia",
+              "Down Under",
+              "New Holland",
+              "New Hollandia",
+              "Nova Hollandia",
+              "Stralia",
+              "Stria"
+            ],
+            "note": "doesn't border China by land",
+            "costly": true
+          },
+          {
+            "name": "Austria",
+            "aliases": [
+              "Republic of Austria"
+            ],
+            "note": "doesn't border China by land",
+            "costly": true
+          },
+          {
+            "name": "Azerbaijan",
+            "aliases": [
+              "Republic of Azerbaijan"
+            ],
+            "note": "doesn't border China by land",
+            "costly": true
+          },
+          {
+            "name": "Bahrain",
+            "aliases": [
+              "Bahrein Islands",
+              "Dawlat al-Bahrain",
+              "Kingdom of Bahrain",
+              "Mamlakat al-Baḥrayn"
+            ],
+            "note": "doesn't border China by land",
+            "costly": true
+          },
+          {
+            "name": "Bangladesh",
+            "aliases": [
+              "Country of Bengal",
+              "Land of Bengal",
+              "People's Republic of Bangladesh"
+            ],
+            "note": "doesn't border China by land",
+            "costly": true
+          },
+          {
+            "name": "Barbados",
+            "aliases": [
+              "Barbadoes"
+            ],
+            "note": "doesn't border China by land",
+            "costly": true
+          },
+          {
+            "name": "Belarus",
+            "aliases": [
+              "Belorussia",
+              "Bielaruś",
+              "Bielorussia",
+              "Byeloruss",
+              "Byelorussia",
+              "Republic of Belarus",
+              "Respublika Belarus'",
+              "Respublika Bielaruś",
+              "White Russia",
+              "White Ruthenia"
+            ],
+            "note": "doesn't border China by land",
+            "costly": true
+          },
+          {
+            "name": "Belgium",
+            "aliases": [
+              "Kingdom of Belgium"
+            ],
+            "note": "doesn't border China by land",
+            "costly": true
+          },
+          {
+            "name": "Belize",
+            "aliases": [],
+            "note": "doesn't border China by land",
+            "costly": true
+          },
+          {
+            "name": "Benin",
+            "aliases": [
+              "Republic of Benin"
+            ],
+            "note": "doesn't border China by land",
+            "costly": true
+          },
+          {
+            "name": "Bermuda",
+            "aliases": [
+              "Barmuda",
+              "Barmuda I.",
+              "Barmuda Isl.",
+              "Barmuda Islands",
+              "Barmudas",
+              "Bermoothes",
+              "Bermuda Islands",
+              "Bermudian Islands",
+              "Colony of Bermuda",
+              "Devil's Isles",
+              "Isle of Devils",
+              "Somers Islands",
+              "Somers Isles",
+              "Summer's Isles",
+              "Territory of Bermuda",
+              "Virgineola"
+            ],
+            "note": "isn't a UN member state",
+            "costly": false
+          },
+          {
+            "name": "Bolivia",
+            "aliases": [
+              "Bolivia (Plurinational State of)",
+              "Plurinational State of Bolivia",
+              "Republic of Bolivia"
+            ],
+            "note": "doesn't border China by land",
+            "costly": true
+          },
+          {
+            "name": "Bosnia and Herzegovina",
+            "aliases": [
+              "Bosnia",
+              "Bosnia and Hercegovina"
+            ],
+            "note": "doesn't border China by land",
+            "costly": true
+          },
+          {
+            "name": "Botswana",
+            "aliases": [
+              "Lefatshe la Botswana",
+              "Republic of Botswana"
+            ],
+            "note": "doesn't border China by land",
+            "costly": true
+          },
+          {
+            "name": "Bouvet Island",
+            "aliases": [],
+            "note": "isn't a UN member state",
+            "costly": false
+          },
+          {
+            "name": "Brazil",
+            "aliases": [
+              "Federative Republic of Brazil"
+            ],
+            "note": "doesn't border China by land",
+            "costly": true
+          },
+          {
+            "name": "British Indian Ocean Territory",
+            "aliases": [],
+            "note": "isn't a UN member state",
+            "costly": false
+          },
+          {
+            "name": "British Virgin Islands",
+            "aliases": [
+              "Virgin Islands of the United Kingdom",
+              "Virgin Islands, United Kingdom"
+            ],
+            "note": "isn't a UN member state",
+            "costly": false
+          },
+          {
+            "name": "Brunei",
+            "aliases": [
+              "Brunei Darussalam",
+              "Nation of Brunei, the Abode of Peace",
+              "Negara Brunei Darussalam"
+            ],
+            "note": "doesn't border China by land",
+            "costly": true
+          },
+          {
+            "name": "Bulgaria",
+            "aliases": [
+              "Bulgarian Republic",
+              "Republic of Bulgaria"
+            ],
+            "note": "doesn't border China by land",
+            "costly": true
+          },
+          {
+            "name": "Burkina Faso",
+            "aliases": [
+              "Republic of Burkina Faso"
+            ],
+            "note": "doesn't border China by land",
+            "costly": true
+          },
+          {
+            "name": "Burundi",
+            "aliases": [
+              "Gouvernement du Burundi",
+              "Republic of Burundi",
+              "Republika y'Uburundi"
+            ],
+            "note": "doesn't border China by land",
+            "costly": true
+          },
+          {
+            "name": "Cambodia",
+            "aliases": [
+              "Camboya",
+              "Campuchia",
+              "Kambodzha",
+              "Kamboja",
+              "Kampuchea",
+              "Kingdom of Cambodia"
+            ],
+            "note": "doesn't border China by land",
+            "costly": true
+          },
+          {
+            "name": "Cameroon",
+            "aliases": [
+              "Republic of Cameroon"
+            ],
+            "note": "doesn't border China by land",
+            "costly": true
+          },
+          {
+            "name": "Canada",
+            "aliases": [],
+            "note": "doesn't border China by land",
+            "costly": true
+          },
+          {
+            "name": "Cape Verde",
+            "aliases": [
+              "Cabo Verde",
+              "Cape Verde Islands",
+              "Republic of Cabo Verde",
+              "Republic of Cape Verde"
+            ],
+            "note": "doesn't border China by land",
+            "costly": true
+          },
+          {
+            "name": "Caribbean Netherlands",
+            "aliases": [
+              "BES islands",
+              "Bonaire, Saint Eustatius and Saba"
+            ],
+            "note": "isn't a UN member state",
+            "costly": false
+          },
+          {
+            "name": "Cayman Islands",
+            "aliases": [
+              "Caymans"
+            ],
+            "note": "isn't a UN member state",
+            "costly": false
+          },
+          {
+            "name": "Central African Republic",
+            "aliases": [
+              "Central Africa"
+            ],
+            "note": "doesn't border China by land",
+            "costly": true
+          },
+          {
+            "name": "Chad",
+            "aliases": [
+              "Republic of Chad"
+            ],
+            "note": "doesn't border China by land",
+            "costly": true
+          },
+          {
+            "name": "Chile",
+            "aliases": [
+              "Republic of Chile"
+            ],
+            "note": "doesn't border China by land",
+            "costly": true
+          },
+          {
+            "name": "China",
+            "aliases": [
+              "China PR",
+              "Communist China",
+              "People's Republic of China",
+              "PR China",
+              "Red China"
+            ],
+            "note": "is China itself",
+            "costly": false
+          },
+          {
+            "name": "Christmas Island",
+            "aliases": [
+              "Christmas Island, Other Territories",
+              "Territory of Christmas Island"
+            ],
+            "note": "isn't a UN member state",
+            "costly": false
+          },
+          {
+            "name": "Clipperton Island",
+            "aliases": [
+              "Passion Island"
+            ],
+            "note": "isn't a UN member state",
+            "costly": false
+          },
+          {
+            "name": "Cocos (Keeling) Islands",
+            "aliases": [
+              "Territory of the Cocos (Keeling) Islands"
+            ],
+            "note": "isn't a UN member state",
+            "costly": false
+          },
+          {
+            "name": "Colombia",
+            "aliases": [
+              "Republic of Colombia"
+            ],
+            "note": "doesn't border China by land",
+            "costly": true
+          },
+          {
+            "name": "Comoros",
+            "aliases": [
+              "al-Ittiḥād al-Qumurī",
+              "Juzur al-Qamar",
+              "Juzur al-Qumur",
+              "Massiwa ya komori",
+              "ouvoimoja wakomori",
+              "Udzima wa Komori",
+              "Union des Comores",
+              "Union of the Comoros"
+            ],
+            "note": "doesn't border China by land",
+            "costly": true
+          },
+          {
+            "name": "Cook Islands",
+            "aliases": [
+              "Cook Group",
+              "Hervey Islands"
+            ],
+            "note": "isn't a UN member state",
+            "costly": false
+          },
+          {
+            "name": "Costa Rica",
+            "aliases": [
+              "Republic of Costa Rica"
+            ],
+            "note": "doesn't border China by land",
+            "costly": true
+          },
+          {
+            "name": "Croatia",
+            "aliases": [
+              "Republic of Croatia"
+            ],
+            "note": "doesn't border China by land",
+            "costly": true
+          },
+          {
+            "name": "Cuba",
+            "aliases": [
+              "Republic of Cuba"
+            ],
+            "note": "doesn't border China by land",
+            "costly": true
+          },
+          {
+            "name": "Curaçao",
+            "aliases": [
+              "Country of Curaçao",
+              "Curacau",
+              "Curaçoa",
+              "Curazao",
+              "Curocao",
+              "Island Territory of Curaçao"
+            ],
+            "note": "isn't a UN member state",
+            "costly": false
+          },
+          {
+            "name": "Cyprus",
+            "aliases": [
+              "Greek Administration of Southern Cyprus",
+              "Greek Cypriot State",
+              "Republic of Cyprus"
+            ],
+            "note": "doesn't border China by land",
+            "costly": true
+          },
+          {
+            "name": "Czech Republic",
+            "aliases": [
+              "Czechia"
+            ],
+            "note": "doesn't border China by land",
+            "costly": true
+          },
+          {
+            "name": "Democratic Republic of the Congo",
+            "aliases": [
+              "Congo (Kinshasa)",
+              "Dem. Rep. Congo",
+              "Dem. Republic of Congo",
+              "DR Congo",
+              "Zaire"
+            ],
+            "note": "doesn't border China by land",
+            "costly": true
+          },
+          {
+            "name": "Denmark",
+            "aliases": [
+              "Danish Commonwealth",
+              "Danish Realm",
+              "Danmarkar Ríki",
+              "Danmarkip Naalagaaffik",
+              "Danmarks Rige",
+              "Kingdom of Denmark",
+              "Kongeriget Danmark",
+              "Kongsríki Danmarkar",
+              "Kunngeqarfik Danmarki",
+              "Realm of Denmark"
+            ],
+            "note": "doesn't border China by land",
+            "costly": true
+          },
+          {
+            "name": "Djibouti",
+            "aliases": [
+              "Gabuuti",
+              "Jabuuti",
+              "Jībūtī",
+              "Republic of Djibouti"
+            ],
+            "note": "doesn't border China by land",
+            "costly": true
+          },
+          {
+            "name": "Dominica",
+            "aliases": [
+              "Commonwealth of Dominica",
+              "Island of Dominica",
+              "Wai'tu kubuli"
+            ],
+            "note": "doesn't border China by land",
+            "costly": true
+          },
+          {
+            "name": "Dominican Republic",
+            "aliases": [
+              "Dominicana",
+              "DomRep",
+              "Republica Dominicana"
+            ],
+            "note": "doesn't border China by land",
+            "costly": true
+          },
+          {
+            "name": "Ecuador",
+            "aliases": [
+              "Republic of Ecuador",
+              "Republic of Equator",
+              "The Ecuadorian State"
+            ],
+            "note": "doesn't border China by land",
+            "costly": true
+          },
+          {
+            "name": "Egypt",
+            "aliases": [
+              "Arab Rep. Egypt",
+              "Arab Republic of Egypt",
+              "Misr",
+              "Rep. Egypt",
+              "Republic of Egypt"
+            ],
+            "note": "doesn't border China by land",
+            "costly": true
+          },
+          {
+            "name": "El Salvador",
+            "aliases": [
+              "Republic of El Salvador",
+              "Salvador"
+            ],
+            "note": "doesn't border China by land",
+            "costly": true
+          },
+          {
+            "name": "Equatorial Guinea",
+            "aliases": [
+              "Republic of Equatorial Guinea"
+            ],
+            "note": "doesn't border China by land",
+            "costly": true
+          },
+          {
+            "name": "Eritrea",
+            "aliases": [
+              "Ertrā",
+              "Iritriyā",
+              "State of Eritrea"
+            ],
+            "note": "doesn't border China by land",
+            "costly": true
+          },
+          {
+            "name": "Estonia",
+            "aliases": [
+              "Eesti Vabariik",
+              "Estland",
+              "Republic of Estonia"
+            ],
+            "note": "doesn't border China by land",
+            "costly": true
+          },
+          {
+            "name": "Eswatini",
+            "aliases": [
+              "Kingdom of Swaziland",
+              "Swaziland",
+              "Umbuso weSwatini"
+            ],
+            "note": "doesn't border China by land",
+            "costly": true
+          },
+          {
+            "name": "Ethiopia",
+            "aliases": [
+              "Federal Democratic Republic of Ethiopia"
+            ],
+            "note": "doesn't border China by land",
+            "costly": true
+          },
+          {
+            "name": "Falkland Islands",
+            "aliases": [
+              "Falklands",
+              "Malvinas Islands"
+            ],
+            "note": "isn't a UN member state",
+            "costly": false
+          },
+          {
+            "name": "Faroe Islands",
+            "aliases": [
+              "Faer Oer",
+              "Fær Øer",
+              "Færeyjar",
+              "Faeroe Is",
+              "Faeroe Islands",
+              "Faeroe Isles",
+              "Faeroerne",
+              "Faeroes",
+              "Færoes",
+              "Faeroyene",
+              "Færøyene",
+              "Far Oer",
+              "Fareo islands",
+              "Faroe Island",
+              "Faroe Isles",
+              "Faroes",
+              "Faroese Islands",
+              "Farre",
+              "Farre I.",
+              "Farre Is.",
+              "Farre Isl.",
+              "Farre Islands",
+              "Sheep Islands"
+            ],
+            "note": "isn't a UN member state",
+            "costly": false
+          },
+          {
+            "name": "Fiji",
+            "aliases": [
+              "Fijī Gaṇarājya",
+              "Matanitu Tugalala o Viti",
+              "Republic of Fiji",
+              "Republic of the Fiji Islands",
+              "Viti"
+            ],
+            "note": "doesn't border China by land",
+            "costly": true
+          },
+          {
+            "name": "Finland",
+            "aliases": [
+              "Finnia",
+              "Land of Thousand Lakes",
+              "Republic of Finland",
+              "Republiken Finland",
+              "Suomen tasavalta"
+            ],
+            "note": "doesn't border China by land",
+            "costly": true
+          },
+          {
+            "name": "France",
+            "aliases": [
+              "French Republic"
+            ],
+            "note": "doesn't border China by land",
+            "costly": true
+          },
+          {
+            "name": "French Guiana",
+            "aliases": [
+              "Guiana",
+              "Guiana, France",
+              "Guyane"
+            ],
+            "note": "isn't a UN member state",
+            "costly": false
+          },
+          {
+            "name": "French Polynesia",
+            "aliases": [
+              "French Establishments in Oceania",
+              "French Oceania",
+              "French Settlements in Oceania",
+              "Territory of French Polynesia"
+            ],
+            "note": "isn't a UN member state",
+            "costly": false
+          },
+          {
+            "name": "French Southern and Antarctic Lands",
+            "aliases": [
+              "French Southern Territories"
+            ],
+            "note": "isn't a UN member state",
+            "costly": false
+          },
+          {
+            "name": "Gabon",
+            "aliases": [
+              "Gabonese Republic",
+              "Republique Gabonaise"
+            ],
+            "note": "doesn't border China by land",
+            "costly": true
+          },
+          {
+            "name": "Georgia",
+            "aliases": [
+              "Georgia (country)",
+              "Georgia (Sakartvelo)",
+              "Republic of Georgia",
+              "Sakartvelo"
+            ],
+            "note": "doesn't border China by land",
+            "costly": true
+          },
+          {
+            "name": "Germany",
+            "aliases": [
+              "Federal Republic of Germany"
+            ],
+            "note": "doesn't border China by land",
+            "costly": true
+          },
+          {
+            "name": "Ghana",
+            "aliases": [],
+            "note": "doesn't border China by land",
+            "costly": true
+          },
+          {
+            "name": "Gibraltar",
+            "aliases": [],
+            "note": "isn't a UN member state",
+            "costly": false
+          },
+          {
+            "name": "Greece",
+            "aliases": [
+              "Greek Republic",
+              "Hellas, Greece",
+              "Hellenic Republic"
+            ],
+            "note": "doesn't border China by land",
+            "costly": true
+          },
+          {
+            "name": "Greenland",
+            "aliases": [
+              "Greenlandia",
+              "Groenland"
+            ],
+            "note": "isn't a UN member state",
+            "costly": false
+          },
+          {
+            "name": "Grenada",
+            "aliases": [],
+            "note": "doesn't border China by land",
+            "costly": true
+          },
+          {
+            "name": "Guadeloupe",
+            "aliases": [
+              "Gwada",
+              "Gwadloup",
+              "Karukera"
+            ],
+            "note": "isn't a UN member state",
+            "costly": false
+          },
+          {
+            "name": "Guam",
+            "aliases": [
+              "Guahan",
+              "Guam (USA)",
+              "Island of Guam",
+              "Territory of Guam"
+            ],
+            "note": "isn't a UN member state",
+            "costly": false
+          },
+          {
+            "name": "Guatemala",
+            "aliases": [
+              "Republic of Guatemala"
+            ],
+            "note": "doesn't border China by land",
+            "costly": true
+          },
+          {
+            "name": "Guernsey",
+            "aliases": [
+              "Bailliage de Guernesey",
+              "Bailliage dé Guernési",
+              "GB-GSY",
+              "Giernési",
+              "Great Britain Guernsey",
+              "Lisia",
+              "XA-GG"
+            ],
+            "note": "isn't a UN member state",
+            "costly": false
+          },
+          {
+            "name": "Guinea",
+            "aliases": [
+              "Guinea-Conakry",
+              "Republic of Guinea"
+            ],
+            "note": "doesn't border China by land",
+            "costly": true
+          },
+          {
+            "name": "Guinea-Bissau",
+            "aliases": [
+              "Republic of Guinea-Bissau"
+            ],
+            "note": "doesn't border China by land",
+            "costly": true
+          },
+          {
+            "name": "Guyana",
+            "aliases": [
+              "British Guiana",
+              "Co-operative Republic of Guyana",
+              "Republic of Guyana"
+            ],
+            "note": "doesn't border China by land",
+            "costly": true
+          },
+          {
+            "name": "Haiti",
+            "aliases": [
+              "Ayiti",
+              "Haitian Republic",
+              "Hayti",
+              "Republic of Haiti"
+            ],
+            "note": "doesn't border China by land",
+            "costly": true
+          },
+          {
+            "name": "Heard Island and McDonald Islands",
+            "aliases": [
+              "Heard and Macdonald Islands",
+              "Heard and McDonald Islands",
+              "HIMI"
+            ],
+            "note": "isn't a UN member state",
+            "costly": false
+          },
+          {
+            "name": "Honduras",
+            "aliases": [
+              "Honduran Republic",
+              "Republic of Honduras"
+            ],
+            "note": "doesn't border China by land",
+            "costly": true
+          },
+          {
+            "name": "Hong Kong",
+            "aliases": [
+              "HKSAR",
+              "Hong Kong SAR",
+              "Hong Kong SAR, China",
+              "Hong Kong Special Administrative Region",
+              "Hong Kong, China"
+            ],
+            "note": "is part of China",
+            "costly": false
+          },
+          {
+            "name": "Hungary",
+            "aliases": [],
+            "note": "doesn't border China by land",
+            "costly": true
+          },
+          {
+            "name": "Iceland",
+            "aliases": [
+              "Icelandic republic",
+              "Republic of Iceland",
+              "Ysland"
+            ],
+            "note": "doesn't border China by land",
+            "costly": true
+          },
+          {
+            "name": "Indonesia",
+            "aliases": [
+              "Republic of Indonesia"
+            ],
+            "note": "doesn't border China by land",
+            "costly": true
+          },
+          {
+            "name": "Iran",
+            "aliases": [
+              "Islamic Rep. Iran",
+              "Islamic Republic of Iran",
+              "Persia"
+            ],
+            "note": "doesn't border China by land",
+            "costly": true
+          },
+          {
+            "name": "Iraq",
+            "aliases": [
+              "Republic of Iraq"
+            ],
+            "note": "doesn't border China by land",
+            "costly": true
+          },
+          {
+            "name": "Ireland",
+            "aliases": [
+              "Eire",
+              "Irish Republic",
+              "Republic of Ireland",
+              "Southern Ireland"
+            ],
+            "note": "doesn't border China by land",
+            "costly": true
+          },
+          {
+            "name": "Isle of Man",
+            "aliases": [
+              "I. Man",
+              "I. Mann",
+              "I. Mannin",
+              "Isle of Mann",
+              "Mann",
+              "Manx"
+            ],
+            "note": "isn't a UN member state",
+            "costly": false
+          },
+          {
+            "name": "Israel",
+            "aliases": [
+              "State of Israel",
+              "Yisrael"
+            ],
+            "note": "doesn't border China by land",
+            "costly": true
+          },
+          {
+            "name": "Italy",
+            "aliases": [
+              "Italian Republic",
+              "Republic of Italy"
+            ],
+            "note": "doesn't border China by land",
+            "costly": true
+          },
+          {
+            "name": "Ivory Coast",
+            "aliases": [
+              "Cote d'Ivoire",
+              "Cote d'lvoire",
+              "Cote Ivoire",
+              "Republic of Cote d'Ivoire",
+              "Republic of Ivory Coast"
+            ],
+            "note": "doesn't border China by land",
+            "costly": true
+          },
+          {
+            "name": "Jamaica",
+            "aliases": [
+              "Commonwealth of Jamaica"
+            ],
+            "note": "doesn't border China by land",
+            "costly": true
+          },
+          {
+            "name": "Japan",
+            "aliases": [
+              "Iapan",
+              "Iapon",
+              "Land of Rising Sun",
+              "Nihon",
+              "Nihon-koku",
+              "Nippon",
+              "Nippon-koku",
+              "State of Japan"
+            ],
+            "note": "only shares a sea border with China",
+            "costly": true
+          },
+          {
+            "name": "Jersey",
+            "aliases": [
+              "Bailliage de Jerri",
+              "Bailliage de Jersey",
+              "Balliwick of Jersey",
+              "I. Iersey",
+              "I. Jersey",
+              "Iersey",
+              "Iersey I.",
+              "Isle of Jersey",
+              "Jerri",
+              "Jersey I.",
+              "Jersey Island"
+            ],
+            "note": "isn't a UN member state",
+            "costly": false
+          },
+          {
+            "name": "Jordan",
+            "aliases": [
+              "Giordania",
+              "Hashemite Kingdom of Jordan",
+              "Kingdom of Jordan",
+              "State of Jordan",
+              "Yarden"
+            ],
+            "note": "doesn't border China by land",
+            "costly": true
+          },
+          {
+            "name": "Kenya",
+            "aliases": [
+              "Republic of Kenya"
+            ],
+            "note": "doesn't border China by land",
+            "costly": true
+          },
+          {
+            "name": "Kiribati",
+            "aliases": [
+              "Republic of Kiribati"
+            ],
+            "note": "doesn't border China by land",
+            "costly": true
+          },
+          {
+            "name": "Korea",
+            "aliases": [],
+            "note": "is two countries: name North or South",
+            "costly": false
+          },
+          {
+            "name": "Kosovo",
+            "aliases": [
+              "Republic of Kosovo"
+            ],
+            "note": "isn't a UN member state",
+            "costly": false
+          },
+          {
+            "name": "Kuwait",
+            "aliases": [
+              "State of Kuwait"
+            ],
+            "note": "doesn't border China by land",
+            "costly": true
+          },
+          {
+            "name": "Latvia",
+            "aliases": [
+              "Latveja",
+              "Latvejas Republika",
+              "Latvian Republic",
+              "Latvija",
+              "Latvijas Republika",
+              "Republic of Latvia"
+            ],
+            "note": "doesn't border China by land",
+            "costly": true
+          },
+          {
+            "name": "Lebanon",
+            "aliases": [
+              "Lebanese Republic",
+              "Lubnan",
+              "Republic of Lebanon",
+              "State of Lebanon"
+            ],
+            "note": "doesn't border China by land",
+            "costly": true
+          },
+          {
+            "name": "Lesotho",
+            "aliases": [
+              "Kingdom of Lesotho",
+              "The Mountain Kingdom"
+            ],
+            "note": "doesn't border China by land",
+            "costly": true
+          },
+          {
+            "name": "Liberia",
+            "aliases": [
+              "Liber",
+              "Republic of Liberia"
+            ],
+            "note": "doesn't border China by land",
+            "costly": true
+          },
+          {
+            "name": "Libya",
+            "aliases": [
+              "State of Libya"
+            ],
+            "note": "doesn't border China by land",
+            "costly": true
+          },
+          {
+            "name": "Liechtenstein",
+            "aliases": [
+              "Principality of Liechtenstein"
+            ],
+            "note": "doesn't border China by land",
+            "costly": true
+          },
+          {
+            "name": "Lithuania",
+            "aliases": [
+              "Republic of Lithuania"
+            ],
+            "note": "doesn't border China by land",
+            "costly": true
+          },
+          {
+            "name": "Luxembourg",
+            "aliases": [
+              "Grand Duchy of Luxembourg"
+            ],
+            "note": "doesn't border China by land",
+            "costly": true
+          },
+          {
+            "name": "Macau",
+            "aliases": [
+              "Aomen",
+              "Macao",
+              "Macao S.A.R.",
+              "Macao SAR, China",
+              "Macao Special Administrative Region",
+              "Macau SAR",
+              "Macau SAR, China",
+              "Macau Special Administrative Region"
+            ],
+            "note": "is part of China",
+            "costly": false
+          },
+          {
+            "name": "Madagascar",
+            "aliases": [
+              "Malagascar",
+              "Malagaskar",
+              "Republic of Madagascar"
+            ],
+            "note": "doesn't border China by land",
+            "costly": true
+          },
+          {
+            "name": "Malawi",
+            "aliases": [
+              "Republic of Malawi"
+            ],
+            "note": "doesn't border China by land",
+            "costly": true
+          },
+          {
+            "name": "Malaysia",
+            "aliases": [
+              "Federation of Malaysia",
+              "Malaysia Federation"
+            ],
+            "note": "doesn't border China by land",
+            "costly": true
+          },
+          {
+            "name": "Maldives",
+            "aliases": [
+              "Republic of Maldives"
+            ],
+            "note": "doesn't border China by land",
+            "costly": true
+          },
+          {
+            "name": "Mali",
+            "aliases": [
+              "Republic of Mali"
+            ],
+            "note": "doesn't border China by land",
+            "costly": true
+          },
+          {
+            "name": "Malta",
+            "aliases": [
+              "Republic of Malta"
+            ],
+            "note": "doesn't border China by land",
+            "costly": true
+          },
+          {
+            "name": "Marshall Islands",
+            "aliases": [
+              "Republic of the Marshall Islands"
+            ],
+            "note": "doesn't border China by land",
+            "costly": true
+          },
+          {
+            "name": "Martinique",
+            "aliases": [
+              "Jouanacaëra",
+              "Madiana",
+              "Madinina",
+              "Martinica",
+              "Matinik",
+              "Matinino",
+              "Matnik",
+              "Territorial Collectivity of Martinique",
+              "Wanakaera"
+            ],
+            "note": "isn't a UN member state",
+            "costly": false
+          },
+          {
+            "name": "Mauritania",
+            "aliases": [
+              "Agawej",
+              "Gannaar",
+              "Islamic Republic of Mauritania",
+              "Mauretania",
+              "Moritani",
+              "Muritanya",
+              "Murutaane"
+            ],
+            "note": "doesn't border China by land",
+            "costly": true
+          },
+          {
+            "name": "Mauritius",
+            "aliases": [
+              "Maurice",
+              "Moris",
+              "Republic of Mauritius"
+            ],
+            "note": "doesn't border China by land",
+            "costly": true
+          },
+          {
+            "name": "Mayotte",
+            "aliases": [
+              "Department of Mayotte"
+            ],
+            "note": "isn't a UN member state",
+            "costly": false
+          },
+          {
+            "name": "Mexico",
+            "aliases": [
+              "Mexican Republic",
+              "Mexican United States",
+              "United Mexican States",
+              "United States of Mexico",
+              "US of M"
+            ],
+            "note": "doesn't border China by land",
+            "costly": true
+          },
+          {
+            "name": "Micronesia",
+            "aliases": [
+              "Fed. Sts. Micronesia",
+              "Fed. Sts. of Micronesia",
+              "Federated States of Micronesia",
+              "Federated States of Micronesia, FSM",
+              "FSM"
+            ],
+            "note": "doesn't border China by land",
+            "costly": true
+          },
+          {
+            "name": "Moldova",
+            "aliases": [
+              "Republic of Moldova"
+            ],
+            "note": "doesn't border China by land",
+            "costly": true
+          },
+          {
+            "name": "Monaco",
+            "aliases": [
+              "Fort-Hercule",
+              "Mùnegu",
+              "Principality and Diocese of Monaco",
+              "Principality of Monaco",
+              "Principato di Monaco",
+              "Prinçipatu de Mùnegu",
+              "Principauté de Monaco"
+            ],
+            "note": "doesn't border China by land",
+            "costly": true
+          },
+          {
+            "name": "Montenegro",
+            "aliases": [
+              "Cernogoria",
+              "Republic of Montenegro"
+            ],
+            "note": "doesn't border China by land",
+            "costly": true
+          },
+          {
+            "name": "Montserrat",
+            "aliases": [
+              "Island of Montserrat"
+            ],
+            "note": "isn't a UN member state",
+            "costly": false
+          },
+          {
+            "name": "Morocco",
+            "aliases": [
+              "al-Maġrib",
+              "Kingdom of Morocco",
+              "Lmaġrib",
+              "Maroc",
+              "Marocco"
+            ],
+            "note": "doesn't border China by land",
+            "costly": true
+          },
+          {
+            "name": "Mozambique",
+            "aliases": [
+              "Moçambique",
+              "Republic of Mozambique",
+              "República de Moçambique"
+            ],
+            "note": "doesn't border China by land",
+            "costly": true
+          },
+          {
+            "name": "Namibia",
+            "aliases": [
+              "Republic of Namibia"
+            ],
+            "note": "doesn't border China by land",
+            "costly": true
+          },
+          {
+            "name": "Nauru",
+            "aliases": [
+              "Naoero",
+              "Pleasant Island",
+              "Republic of Naoero",
+              "Republic of Nauru"
+            ],
+            "note": "doesn't border China by land",
+            "costly": true
+          },
+          {
+            "name": "Netherlands",
+            "aliases": [
+              "Holland",
+              "Kingdom of the Netherlands",
+              "Nederlanden"
+            ],
+            "note": "doesn't border China by land",
+            "costly": true
+          },
+          {
+            "name": "New Caledonia",
+            "aliases": [
+              "New Cal",
+              "Territory of New Caledonia and Dependencies"
+            ],
+            "note": "isn't a UN member state",
+            "costly": false
+          },
+          {
+            "name": "New Zealand",
+            "aliases": [
+              "Aotearoa",
+              "Aotearoa New Zealand",
+              "Dominion of New Zealand",
+              "NZ"
+            ],
+            "note": "doesn't border China by land",
+            "costly": true
+          },
+          {
+            "name": "Nicaragua",
+            "aliases": [
+              "Republic of Nicaragua"
+            ],
+            "note": "doesn't border China by land",
+            "costly": true
+          },
+          {
+            "name": "Niger",
+            "aliases": [
+              "Republic Niger",
+              "Republic of Niger"
+            ],
+            "note": "doesn't border China by land",
+            "costly": true
+          },
+          {
+            "name": "Nigeria",
+            "aliases": [
+              "Federal Republic of Nigeria",
+              "Naija"
+            ],
+            "note": "doesn't border China by land",
+            "costly": true
+          },
+          {
+            "name": "Niue",
+            "aliases": [],
+            "note": "isn't a UN member state",
+            "costly": false
+          },
+          {
+            "name": "Norfolk Island",
+            "aliases": [
+              "Norfolk Island, Australia",
+              "Norfolk Island, Other Territories",
+              "Norfolk Island, Other Territories, Australia",
+              "Territory of Norfolk Island"
+            ],
+            "note": "isn't a UN member state",
+            "costly": false
+          },
+          {
+            "name": "North Macedonia",
+            "aliases": [
+              "Former Yugoslav Republic of Macedonia",
+              "FYR Macedonia",
+              "Macedonia",
+              "Makedonia",
+              "Republic of Macedonia",
+              "Republic of North Macedonia"
+            ],
+            "note": "doesn't border China by land",
+            "costly": true
+          },
+          {
+            "name": "Northern Cyprus",
+            "aliases": [
+              "North Cyprus",
+              "North Cyprus Turkish Republic",
+              "Republic of Northern Cyprus",
+              "The Turkish Republic of Northern Cyprus",
+              "Turkish Cypriot constituent state",
+              "Turkish Cypriot state",
+              "Turkish Cyprus",
+              "Turkish Federative State of North Cyprus",
+              "Turkish occupied Cyprus",
+              "Turkish Republic of Cyprus",
+              "Turkish Republic of North Cyprus"
+            ],
+            "note": "isn't a UN member state",
+            "costly": false
+          },
+          {
+            "name": "Northern Mariana Islands",
+            "aliases": [
+              "Commonwealth of the Northern Maria Islands",
+              "Commonwealth of the Northern Mariana Islands",
+              "Northern Marianas"
+            ],
+            "note": "isn't a UN member state",
+            "costly": false
+          },
+          {
+            "name": "Norway",
+            "aliases": [
+              "Kingdom of Norway"
+            ],
+            "note": "doesn't border China by land",
+            "costly": true
+          },
+          {
+            "name": "Oman",
+            "aliases": [
+              "Sultanate of Oman",
+              "Uman"
+            ],
+            "note": "doesn't border China by land",
+            "costly": true
+          },
+          {
+            "name": "Palau",
+            "aliases": [
+              "Belau",
+              "Peeloo",
+              "Pelew",
+              "Pelew islands",
+              "Pellew",
+              "Republic of Belau",
+              "Republic of Palau"
+            ],
+            "note": "doesn't border China by land",
+            "costly": true
+          },
+          {
+            "name": "Palestine",
+            "aliases": [
+              "State of Palestine"
+            ],
+            "note": "isn't a UN member state",
+            "costly": false
+          },
+          {
+            "name": "Panama",
+            "aliases": [
+              "Republic of Panama"
+            ],
+            "note": "doesn't border China by land",
+            "costly": true
+          },
+          {
+            "name": "Papua New Guinea",
+            "aliases": [
+              "Independent State of Papua New Guinea",
+              "New Guinea",
+              "Papua",
+              "PNG"
+            ],
+            "note": "doesn't border China by land",
+            "costly": true
+          },
+          {
+            "name": "Paraguay",
+            "aliases": [
+              "Heart of South America",
+              "Republic of Paraguay"
+            ],
+            "note": "doesn't border China by land",
+            "costly": true
+          },
+          {
+            "name": "Peru",
+            "aliases": [
+              "Republic of Peru",
+              "Republica del Peru"
+            ],
+            "note": "doesn't border China by land",
+            "costly": true
+          },
+          {
+            "name": "Philippines",
+            "aliases": [
+              "Philippine Islands",
+              "Republic of the Philippines"
+            ],
+            "note": "doesn't border China by land",
+            "costly": true
+          },
+          {
+            "name": "Pitcairn Islands",
+            "aliases": [
+              "Occas Island",
+              "Pitcairn, Henderson, Ducie and Oeno Islands"
+            ],
+            "note": "isn't a UN member state",
+            "costly": false
+          },
+          {
+            "name": "Poland",
+            "aliases": [
+              "Republic of Poland"
+            ],
+            "note": "doesn't border China by land",
+            "costly": true
+          },
+          {
+            "name": "Portugal",
+            "aliases": [
+              "Portuguese Republic"
+            ],
+            "note": "doesn't border China by land",
+            "costly": true
+          },
+          {
+            "name": "Puerto Rico",
+            "aliases": [
+              "Borikén",
+              "Borinquen",
+              "Boriquén",
+              "Commonwealth of Puerto Rico",
+              "Free Associated State of Puerto Rico",
+              "Island of Enchantment",
+              "Isle of Enchantment",
+              "Porto Rico",
+              "Territory of Porto Rico",
+              "Territory of Puerto Rico"
+            ],
+            "note": "isn't a UN member state",
+            "costly": false
+          },
+          {
+            "name": "Qatar",
+            "aliases": [
+              "State of Qatar"
+            ],
+            "note": "doesn't border China by land",
+            "costly": true
+          },
+          {
+            "name": "Republic of the Congo",
+            "aliases": [
+              "Congo",
+              "Congo (Brazzaville)",
+              "Congo Republic",
+              "Rep. Congo",
+              "Republique du Congo"
+            ],
+            "note": "doesn't border China by land",
+            "costly": true
+          },
+          {
+            "name": "Réunion",
+            "aliases": [
+              "Bourbon Island",
+              "Île de Bourbon",
+              "Île de La Réunion",
+              "La Reunion",
+              "La Réunion Island",
+              "Reunion Island"
+            ],
+            "note": "isn't a UN member state",
+            "costly": false
+          },
+          {
+            "name": "Romania",
+            "aliases": [
+              "Roumania",
+              "Rumania"
+            ],
+            "note": "doesn't border China by land",
+            "costly": true
+          },
+          {
+            "name": "Rwanda",
+            "aliases": [
+              "Republic of Rwanda",
+              "The Land of a Thousand Hills"
+            ],
+            "note": "doesn't border China by land",
+            "costly": true
+          },
+          {
+            "name": "Saint Barthélemy",
+            "aliases": [
+              "Collectivite de Saint-Barthelemy",
+              "Collectivity of Saint Barthelemy",
+              "Ile Saint-Barthelemy",
+              "Ouanalao",
+              "Saint Barth",
+              "Saint Barths",
+              "Saint Barts",
+              "Saint Bartz"
+            ],
+            "note": "isn't a UN member state",
+            "costly": false
+          },
+          {
+            "name": "Saint Helena, Ascension and Tristan da Cunha",
+            "aliases": [
+              "Saint Helena and Dependencies"
+            ],
+            "note": "isn't a UN member state",
+            "costly": false
+          },
+          {
+            "name": "Saint Kitts and Nevis",
+            "aliases": [
+              "Federation of Saint Christopher and Nevis",
+              "Federation of Saint Kitts and Nevis",
+              "Kitts & Nevis",
+              "Nevis",
+              "Saint Christopher",
+              "Saint Christopher and Nevis",
+              "Saint Kitts"
+            ],
+            "note": "doesn't border China by land",
+            "costly": true
+          },
+          {
+            "name": "Saint Lucia",
+            "aliases": [
+              "Hewanorra",
+              "Iyonola"
+            ],
+            "note": "doesn't border China by land",
+            "costly": true
+          },
+          {
+            "name": "Saint Martin (French part)",
+            "aliases": [
+              "Collectivity of Saint Martin",
+              "FR-MF",
+              "Saint Martin (France)",
+              "Saint-Martin"
+            ],
+            "note": "isn't a UN member state",
+            "costly": false
+          },
+          {
+            "name": "Saint Pierre and Miquelon",
+            "aliases": [
+              "FR-PM"
+            ],
+            "note": "isn't a UN member state",
+            "costly": false
+          },
+          {
+            "name": "Saint Vincent and the Grenadines",
+            "aliases": [
+              "Grenadines",
+              "Saint Vincent",
+              "SVG"
+            ],
+            "note": "doesn't border China by land",
+            "costly": true
+          },
+          {
+            "name": "Samoa",
+            "aliases": [
+              "Independent State of Samoa",
+              "Western Samoa"
+            ],
+            "note": "doesn't border China by land",
+            "costly": true
+          },
+          {
+            "name": "San Marino",
+            "aliases": [
+              "Most Serene Republic of San Marino"
+            ],
+            "note": "doesn't border China by land",
+            "costly": true
+          },
+          {
+            "name": "São Tomé and Príncipe",
+            "aliases": [
+              "Democratic Republic of São Tomé and Príncipe",
+              "Sao Tome",
+              "São Tomé og Príncipe",
+              "st"
+            ],
+            "note": "doesn't border China by land",
+            "costly": true
+          },
+          {
+            "name": "Sark",
+            "aliases": [
+              "Cerq"
+            ],
+            "note": "isn't a UN member state",
+            "costly": false
+          },
+          {
+            "name": "Saudi Arabia",
+            "aliases": [
+              "Kingdom of Saudi Arabia",
+              "Saudi"
+            ],
+            "note": "doesn't border China by land",
+            "costly": true
+          },
+          {
+            "name": "Senegal",
+            "aliases": [
+              "Republic of Senegal"
+            ],
+            "note": "doesn't border China by land",
+            "costly": true
+          },
+          {
+            "name": "Serbia",
+            "aliases": [
+              "Republic of Serbia"
+            ],
+            "note": "doesn't border China by land",
+            "costly": true
+          },
+          {
+            "name": "Seychelles",
+            "aliases": [
+              "Republic of Seychelles"
+            ],
+            "note": "doesn't border China by land",
+            "costly": true
+          },
+          {
+            "name": "Sierra Leone",
+            "aliases": [
+              "Republic of Sierra Leone"
+            ],
+            "note": "doesn't border China by land",
+            "costly": true
+          },
+          {
+            "name": "Singapore",
+            "aliases": [
+              "Garden City",
+              "Lion City",
+              "Republic of Singapore",
+              "S'pore",
+              "Singapore City"
+            ],
+            "note": "doesn't border China by land",
+            "costly": true
+          },
+          {
+            "name": "Sint Maarten",
+            "aliases": [
+              "NL-SX",
+              "Saint Martin (Dutch part)",
+              "Sint Maarten (Dutch part)",
+              "Sint Martin"
+            ],
+            "note": "isn't a UN member state",
+            "costly": false
+          },
+          {
+            "name": "Slovakia",
+            "aliases": [
+              "Slovak Republic"
+            ],
+            "note": "doesn't border China by land",
+            "costly": true
+          },
+          {
+            "name": "Slovenia",
+            "aliases": [
+              "Republic of Slovenia",
+              "Slovenija"
+            ],
+            "note": "doesn't border China by land",
+            "costly": true
+          },
+          {
+            "name": "Solomon Islands",
+            "aliases": [
+              "Solomons"
+            ],
+            "note": "doesn't border China by land",
+            "costly": true
+          },
+          {
+            "name": "Somalia",
+            "aliases": [
+              "Federal Republic of Somalia"
+            ],
+            "note": "doesn't border China by land",
+            "costly": true
+          },
+          {
+            "name": "Somaliland",
+            "aliases": [
+              "Republic of Somaliland"
+            ],
+            "note": "isn't a UN member state",
+            "costly": false
+          },
+          {
+            "name": "South Africa",
+            "aliases": [
+              "Republic of South Africa",
+              "RSA"
+            ],
+            "note": "doesn't border China by land",
+            "costly": true
+          },
+          {
+            "name": "South Georgia and the South Sandwich Islands",
+            "aliases": [
+              "SGSSI",
+              "South Georgia",
+              "South Sandwich Islands"
+            ],
+            "note": "isn't a UN member state",
+            "costly": false
+          },
+          {
+            "name": "South Korea",
+            "aliases": [
+              "Choson",
+              "Daehan Minguk",
+              "Hanguk",
+              "Korea (South)",
+              "Korea Republic",
+              "Rep. Korea",
+              "Republic of Korea",
+              "S. Korea",
+              "Silla"
+            ],
+            "note": "only shares a sea border with China",
+            "costly": true
+          },
+          {
+            "name": "South Sudan",
+            "aliases": [
+              "Republic of South Sudan",
+              "Southern Sudan"
+            ],
+            "note": "doesn't border China by land",
+            "costly": true
+          },
+          {
+            "name": "Spain",
+            "aliases": [
+              "Kingdom of Spain"
+            ],
+            "note": "doesn't border China by land",
+            "costly": true
+          },
+          {
+            "name": "Sri Lanka",
+            "aliases": [
+              "Ceylan",
+              "Ceylon",
+              "Democratic Socialist Republic of Sri Lanka",
+              "Lanka, Sri",
+              "Serendib",
+              "Taprobane"
+            ],
+            "note": "doesn't border China by land",
+            "costly": true
+          },
+          {
+            "name": "Sudan",
+            "aliases": [
+              "al-Sudan",
+              "as-Sudan",
+              "North Sudan",
+              "Republic of Sudan",
+              "Soudan"
+            ],
+            "note": "doesn't border China by land",
+            "costly": true
+          },
+          {
+            "name": "Suriname",
+            "aliases": [
+              "Dutch Guiana",
+              "Republic of Surinam",
+              "Republic of Suriname",
+              "Surinam",
+              "Surrinam"
+            ],
+            "note": "doesn't border China by land",
+            "costly": true
+          },
+          {
+            "name": "Svalbard and Jan Mayen",
+            "aliases": [],
+            "note": "isn't a UN member state",
+            "costly": false
+          },
+          {
+            "name": "Sweden",
+            "aliases": [
+              "Kingdom of Sweden",
+              "Swedish Kingdom"
+            ],
+            "note": "doesn't border China by land",
+            "costly": true
+          },
+          {
+            "name": "Switzerland",
+            "aliases": [
+              "Confoederatio Helvetica",
+              "Swiss",
+              "Swiss Confederation"
+            ],
+            "note": "doesn't border China by land",
+            "costly": true
+          },
+          {
+            "name": "Syria",
+            "aliases": [
+              "Sūriyā",
+              "Syrian Arab Republic"
+            ],
+            "note": "doesn't border China by land",
+            "costly": true
+          },
+          {
+            "name": "Taiwan",
+            "aliases": [
+              "China, Republic of",
+              "Chinese Republic",
+              "Chinese Taipei",
+              "Chunghwa Minkuo",
+              "Chunghwa Minkwo",
+              "Free China",
+              "Nationalist China",
+              "Republic of China",
+              "Republic of China (Taiwan)",
+              "Taiwan ROC"
+            ],
+            "note": "isn't a UN member state",
+            "costly": false
+          },
+          {
+            "name": "Tanzania",
+            "aliases": [
+              "Tanzania, United Republic of",
+              "United Republic of Tanganyika and Zanzibar",
+              "United Republic of Tanzania"
+            ],
+            "note": "doesn't border China by land",
+            "costly": true
+          },
+          {
+            "name": "Thailand",
+            "aliases": [
+              "Kingdom of Siam",
+              "Kingdom of Thailand",
+              "Prathet Thai",
+              "Ratcha-anachak Thai",
+              "Siam",
+              "Thai"
+            ],
+            "note": "doesn't border China by land",
+            "costly": true
+          },
+          {
+            "name": "The Bahamas",
+            "aliases": [
+              "Bahama Islands",
+              "Commonwealth of The Bahamas"
+            ],
+            "note": "doesn't border China by land",
+            "costly": true
+          },
+          {
+            "name": "The Gambia",
+            "aliases": [
+              "Islamic Republic of the Gambia",
+              "Republic of the Gambia"
+            ],
+            "note": "doesn't border China by land",
+            "costly": true
+          },
+          {
+            "name": "Timor-Leste",
+            "aliases": [
+              "Democratic Republic of Timor-Leste",
+              "East Timor",
+              "Timor"
+            ],
+            "note": "doesn't border China by land",
+            "costly": true
+          },
+          {
+            "name": "Togo",
+            "aliases": [
+              "Togolese Republic"
+            ],
+            "note": "doesn't border China by land",
+            "costly": true
+          },
+          {
+            "name": "Tokelau",
+            "aliases": [
+              "Tokelau Islands",
+              "Union Islands"
+            ],
+            "note": "isn't a UN member state",
+            "costly": false
+          },
+          {
+            "name": "Tonga",
+            "aliases": [
+              "Friendly Islands",
+              "Kingdom of Tonga",
+              "Tonga Islands"
+            ],
+            "note": "doesn't border China by land",
+            "costly": true
+          },
+          {
+            "name": "Trinidad and Tobago",
+            "aliases": [
+              "Republic of Trinidad and Tobago",
+              "Tobago",
+              "Trinidad"
+            ],
+            "note": "doesn't border China by land",
+            "costly": true
+          },
+          {
+            "name": "Tristan da Cunha",
+            "aliases": [],
+            "note": "isn't a UN member state",
+            "costly": false
+          },
+          {
+            "name": "Tunisia",
+            "aliases": [
+              "Republic of Tunisia",
+              "Tunisian Republic"
+            ],
+            "note": "doesn't border China by land",
+            "costly": true
+          },
+          {
+            "name": "Turkey",
+            "aliases": [
+              "Republic of Turkey",
+              "Republic of Türkiye",
+              "Türkiye"
+            ],
+            "note": "doesn't border China by land",
+            "costly": true
+          },
+          {
+            "name": "Turkmenistan",
+            "aliases": [
+              "Turkmenia"
+            ],
+            "note": "doesn't border China by land",
+            "costly": true
+          },
+          {
+            "name": "Turks and Caicos Islands",
+            "aliases": [
+              "Turks & Caicos"
+            ],
+            "note": "isn't a UN member state",
+            "costly": false
+          },
+          {
+            "name": "Tuvalu",
+            "aliases": [
+              "Ellice Islands"
+            ],
+            "note": "doesn't border China by land",
+            "costly": true
+          },
+          {
+            "name": "Uganda",
+            "aliases": [
+              "Ouganda",
+              "Pearl of Africa",
+              "Republic of Uganda",
+              "Ugandah"
+            ],
+            "note": "doesn't border China by land",
+            "costly": true
+          },
+          {
+            "name": "Ukraine",
+            "aliases": [
+              "Ukraïna",
+              "Ukrainia"
+            ],
+            "note": "doesn't border China by land",
+            "costly": true
+          },
+          {
+            "name": "United Arab Emirates",
+            "aliases": [
+              "Emirates",
+              "UAE"
+            ],
+            "note": "doesn't border China by land",
+            "costly": true
+          },
+          {
+            "name": "United Kingdom",
+            "aliases": [
+              "Britain",
+              "England",
+              "GB",
+              "Great Britain",
+              "Great Britain and Northern Ireland",
+              "Northern Ireland",
+              "Scotland",
+              "UK",
+              "Wales"
+            ],
+            "note": "doesn't border China by land",
+            "costly": true
+          },
+          {
+            "name": "United States",
+            "aliases": [
+              "'Murica",
+              "America",
+              "Merica",
+              "the States",
+              "U.S. of America",
+              "United States of America",
+              "US",
+              "US of A",
+              "USA"
+            ],
+            "note": "doesn't border China by land",
+            "costly": true
+          },
+          {
+            "name": "United States Minor Outlying Islands",
+            "aliases": [
+              "U.S. Minor Outlying Islands",
+              "US-UM",
+              "USMOI"
+            ],
+            "note": "isn't a UN member state",
+            "costly": false
+          },
+          {
+            "name": "United States Virgin Islands",
+            "aliases": [
+              "American Virgin Islands",
+              "US Virgin Islands",
+              "Virgin Islands of the United States"
+            ],
+            "note": "isn't a UN member state",
+            "costly": false
+          },
+          {
+            "name": "Uruguay",
+            "aliases": [
+              "Eastern Republic of Uruguay",
+              "Oriental Republic of Uruguay"
+            ],
+            "note": "doesn't border China by land",
+            "costly": true
+          },
+          {
+            "name": "Uzbekistan",
+            "aliases": [
+              "Republic of Uzbekistan"
+            ],
+            "note": "doesn't border China by land",
+            "costly": true
+          },
+          {
+            "name": "Vanuatu",
+            "aliases": [
+              "Republic of Vanuatu"
+            ],
+            "note": "doesn't border China by land",
+            "costly": true
+          },
+          {
+            "name": "Vatican City",
+            "aliases": [
+              "Città del Vaticano",
+              "Holy See",
+              "Papal State",
+              "State of Vatican City",
+              "Stato della Città del Vaticano",
+              "Status Civitatis Vaticanae",
+              "The Vatican",
+              "Vatican City State"
+            ],
+            "note": "isn't a UN member state",
+            "costly": false
+          },
+          {
+            "name": "Venezuela",
+            "aliases": [
+              "Bolivarian Republic of Venezuela",
+              "BR Venezuela",
+              "Republic of Venezuela"
+            ],
+            "note": "doesn't border China by land",
+            "costly": true
+          },
+          {
+            "name": "Wallis and Futuna",
+            "aliases": [
+              "Wallis and Futuna Islands"
+            ],
+            "note": "isn't a UN member state",
+            "costly": false
+          },
+          {
+            "name": "Western Sahara",
+            "aliases": [
+              "Southern Provinces",
+              "Spanish Sahara",
+              "West Sahara"
+            ],
+            "note": "isn't a UN member state",
+            "costly": false
+          },
+          {
+            "name": "Yemen",
+            "aliases": [
+              "Rep. Yemen",
+              "Republic of Yemen"
+            ],
+            "note": "doesn't border China by land",
+            "costly": true
+          },
+          {
+            "name": "Zambia",
+            "aliases": [
+              "Republic of Zambia"
+            ],
+            "note": "doesn't border China by land",
+            "costly": true
+          },
+          {
+            "name": "Zimbabwe",
+            "aliases": [
+              "Republic of Zimbabwe",
+              "Rhodesia",
+              "Southern Rhodesia",
+              "Zimbabwe Rhodesia"
+            ],
+            "note": "doesn't border China by land",
+            "costly": true
+          }
+        ]
+      }
+    }
+  ]
+}

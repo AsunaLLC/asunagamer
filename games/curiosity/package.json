@@ -1,11 +1,11 @@
 {
   "name": "@purrhaps/game-curiosity",
-  "version": "0.2.0",
+  "version": "0.3.0",
   "private": true,
   "type": "module",
   "purrhaps": {
     "id": "curiosity",
-    "title": "Curiosity",
+    "title": "Purrsona",
     "tagline": "A famous person's fact file, redacted. Every peek costs a life. Who is it?",
     "rules": "Today's fact file is about one famous person. You can read the row labels but not the facts. Tap a row to peek at its fact, then type a name and pounce. Every peek and every wrong pounce costs one of your six lives, and your last life is for pouncing, so you can see at most five rows. Name them after one peek or none for a Purrfect score.",
     "maxTries": 6

@@ -1,0 +1,586 @@
+{
+  "game": "tabby-of-contents",
+  "levels": [
+    {
+      "name": "Liquid lunch",
+      "puzzle": {
+        "articles": [
+          {
+            "title": "Great Molasses Flood",
+            "description": "1919 accident in Massachusetts, United States",
+            "sections": [
+              {
+                "number": "1",
+                "text": "Background"
+              },
+              {
+                "number": "2",
+                "text": "Flood"
+              },
+              {
+                "number": "3",
+                "text": "Aftermath"
+              },
+              {
+                "number": "3.1",
+                "text": "Cleanup"
+              },
+              {
+                "number": "3.2",
+                "text": "Fatalities"
+              },
+              {
+                "number": "4",
+                "text": "Causes"
+              },
+              {
+                "number": "5",
+                "text": "Area today"
+              },
+              {
+                "number": "6",
+                "text": "In popular culture"
+              }
+            ],
+            "revision": 1390523877,
+            "date": "2026-12-09"
+          },
+          {
+            "title": "Toilet paper orientation",
+            "description": "Direction of mounting a toilet paper roll",
+            "sections": [
+              {
+                "number": "1",
+                "text": "History"
+              },
+              {
+                "number": "2",
+                "text": "Arguments"
+              },
+              {
+                "number": "2.1",
+                "text": "Public opinion"
+              },
+              {
+                "number": "3",
+                "text": "Uses in social studies"
+              },
+              {
+                "number": "4",
+                "text": "In popular culture"
+              }
+            ],
+            "revision": 1389766004,
+            "date": "2026-12-05"
+          },
+          {
+            "title": "Exploding whale",
+            "description": "Phenomenon of a beached whale exploding due to explosives or decomposition",
+            "sections": [
+              {
+                "number": "1",
+                "text": "United States"
+              },
+              {
+                "number": "1.1",
+                "text": "Florence whale"
+              },
+              {
+                "number": "2",
+                "text": "Taiwan"
+              }
+            ],
+            "revision": 1389662640,
+            "date": "2026-12-05"
+          },
+          {
+            "title": "Roy Sullivan",
+            "description": "Man struck by lightning 7 times (1912–1983)",
+            "sections": [
+              {
+                "number": "1",
+                "text": "Personal life"
+              },
+              {
+                "number": "2",
+                "text": "Seven strikes"
+              },
+              {
+                "number": "3",
+                "text": "In popular culture"
+              }
+            ],
+            "revision": 1391779794,
+            "date": "2026-12-16"
+          },
+          {
+            "title": "London Beer Flood",
+            "description": "1814 brewery disaster in London",
+            "sections": [
+              {
+                "number": "1",
+                "text": "Background"
+              },
+              {
+                "number": "2",
+                "text": "17 October 1814"
+              },
+              {
+                "number": "3",
+                "text": "17 to 19 October"
+              },
+              {
+                "number": "4",
+                "text": "Coroner's inquest"
+              },
+              {
+                "number": "5",
+                "text": "Later"
+              }
+            ],
+            "revision": 1384634169,
+            "date": "2026-11-09"
+          },
+          {
+            "title": "Cooper's Hill Cheese-Rolling and Wake",
+            "description": "Annual event held in Gloucestershire, England",
+            "sections": [
+              {
+                "number": "1",
+                "text": "Format"
+              },
+              {
+                "number": "2",
+                "text": "History"
+              },
+              {
+                "number": "3",
+                "text": "Cheese"
+              },
+              {
+                "number": "4",
+                "text": "Injuries"
+              },
+              {
+                "number": "5",
+                "text": "Results"
+              },
+              {
+                "number": "5.1",
+                "text": "Multiple winners"
+              },
+              {
+                "number": "6",
+                "text": "Cheese-rolling in popular culture"
+              }
+            ],
+            "revision": 1391046207,
+            "date": "2026-12-12"
+          }
+        ]
+      }
+    },
+    {
+      "name": "Small claims",
+      "puzzle": {
+        "articles": [
+          {
+            "title": "Republic of Molossia",
+            "description": "Micronation in North America",
+            "sections": [
+              {
+                "number": "1",
+                "text": "History"
+              },
+              {
+                "number": "2",
+                "text": "Flag"
+              },
+              {
+                "number": "3",
+                "text": "Culture"
+              },
+              {
+                "number": "3.1",
+                "text": "Environmental care"
+              },
+              {
+                "number": "3.2",
+                "text": "Laws"
+              },
+              {
+                "number": "3.3",
+                "text": "Anthem"
+              },
+              {
+                "number": "3.4",
+                "text": "Cuisine"
+              },
+              {
+                "number": "4",
+                "text": "Currency"
+              },
+              {
+                "number": "5",
+                "text": "In popular culture"
+              }
+            ],
+            "revision": 1391887938,
+            "date": "2026-12-16"
+          },
+          {
+            "title": "Paul the Octopus",
+            "description": "Octopus who predicted football match results",
+            "sections": [
+              {
+                "number": "1",
+                "text": "Life"
+              },
+              {
+                "number": "2",
+                "text": "Divination"
+              },
+              {
+                "number": "3",
+                "text": "Career record"
+              },
+              {
+                "number": "3.1",
+                "text": "UEFA Euro 2008"
+              },
+              {
+                "number": "3.2",
+                "text": "2010 FIFA World Cup"
+              },
+              {
+                "number": "3.3",
+                "text": "Similar predictors"
+              },
+              {
+                "number": "4",
+                "text": "Legacy"
+              }
+            ],
+            "revision": 1389716000,
+            "date": "2026-12-05"
+          },
+          {
+            "title": "Birds Aren't Real",
+            "description": "Satirical conspiracy theory",
+            "sections": [
+              {
+                "number": "1",
+                "text": "Background"
+              },
+              {
+                "number": "2",
+                "text": "Supporters"
+              },
+              {
+                "number": "3",
+                "text": "Media appearances"
+              }
+            ],
+            "revision": 1391677534,
+            "date": "2026-12-15"
+          },
+          {
+            "title": "Punxsutawney Phil",
+            "description": "Groundhog in Pennsylvania, United States",
+            "sections": [
+              {
+                "number": "1",
+                "text": "Overview"
+              },
+              {
+                "number": "2",
+                "text": "Reception"
+              },
+              {
+                "number": "3",
+                "text": "In media and popular culture"
+              },
+              {
+                "number": "4",
+                "text": "Historical predictions"
+              },
+              {
+                "number": "4.1",
+                "text": "Predictive accuracy"
+              }
+            ],
+            "revision": 1390796177,
+            "date": "2026-12-11"
+          },
+          {
+            "title": "Principality of Sealand",
+            "description": "Unrecognized micronation in the North Sea",
+            "sections": [
+              {
+                "number": "1",
+                "text": "History"
+              },
+              {
+                "number": "1.1",
+                "text": "Occupation and establishment"
+              },
+              {
+                "number": "1.2",
+                "text": "1978 attempted coup by German mercenaries"
+              },
+              {
+                "number": "1.3",
+                "text": "Expansion of British territorial waters"
+              },
+              {
+                "number": "1.4",
+                "text": "2006 fire"
+              },
+              {
+                "number": "1.5",
+                "text": "Attempted sales"
+              },
+              {
+                "number": "1.6",
+                "text": "Death of founder"
+              },
+              {
+                "number": "2",
+                "text": "Legal status"
+              },
+              {
+                "number": "2.1",
+                "text": "Recognition"
+              },
+              {
+                "number": "3",
+                "text": "Administration"
+              },
+              {
+                "number": "3.1",
+                "text": "List of operators"
+              },
+              {
+                "number": "4",
+                "text": "Business operations"
+              },
+              {
+                "number": "4.1",
+                "text": "HavenCo"
+              },
+              {
+                "number": "5",
+                "text": "Sports"
+              }
+            ],
+            "revision": 1389679871,
+            "date": "2026-12-05"
+          },
+          {
+            "title": "Bielefeld conspiracy",
+            "description": "German satirical conspiracy theory",
+            "sections": [
+              {
+                "number": "1",
+                "text": "Synopsis"
+              },
+              {
+                "number": "2",
+                "text": "History"
+              },
+              {
+                "number": "3",
+                "text": "Public reception"
+              },
+              {
+                "number": "3.1",
+                "text": "Official response"
+              },
+              {
+                "number": "4",
+                "text": "Film"
+              },
+              {
+                "number": "5",
+                "text": "Similar satirical conspiracy theories"
+              }
+            ],
+            "revision": 1390304354,
+            "date": "2026-12-08"
+          }
+        ]
+      }
+    },
+    {
+      "name": "Animal crew",
+      "puzzle": {
+        "articles": [
+          {
+            "title": "Unsinkable Sam",
+            "description": "Cat who survived three sinking ships",
+            "sections": [
+              {
+                "number": "1",
+                "text": "Contemporary reports"
+              },
+              {
+                "number": "2",
+                "text": "Historicity"
+              },
+              {
+                "number": "3",
+                "text": "Further details"
+              }
+            ],
+            "revision": 1381939005,
+            "date": "2026-10-25"
+          },
+          {
+            "title": "Laika",
+            "description": "Soviet dog, first animal to orbit Earth (c. 1954–1957)",
+            "sections": [
+              {
+                "number": "1",
+                "text": "Sputnik 2"
+              },
+              {
+                "number": "2",
+                "text": "Training"
+              },
+              {
+                "number": "3",
+                "text": "Preflight preparations"
+              },
+              {
+                "number": "4",
+                "text": "Voyage"
+              },
+              {
+                "number": "5",
+                "text": "Ethics of animal testing"
+              },
+              {
+                "number": "6",
+                "text": "Tributes"
+              }
+            ],
+            "revision": 1384602357,
+            "date": "2026-11-09"
+          },
+          {
+            "title": "Mrs Chippy",
+            "description": "Cat who accompanied Sir Ernest Shackleton's Imperial Trans-Antarctic Expedition",
+            "sections": [
+              {
+                "number": "1",
+                "text": "Life"
+              },
+              {
+                "number": "2",
+                "text": "Legacy"
+              },
+              {
+                "number": "3",
+                "text": "Cultural references"
+              }
+            ],
+            "revision": 1389141714,
+            "date": "2026-12-02"
+          },
+          {
+            "title": "Félicette",
+            "description": "Only cat launched into space (died 1963)",
+            "sections": [
+              {
+                "number": "1",
+                "text": "Background"
+              },
+              {
+                "number": "2",
+                "text": "Mission"
+              },
+              {
+                "number": "2.1",
+                "text": "Selection and training"
+              },
+              {
+                "number": "2.2",
+                "text": "Flight"
+              },
+              {
+                "number": "2.3",
+                "text": "Results and aftermath"
+              },
+              {
+                "number": "3",
+                "text": "Legacy"
+              },
+              {
+                "number": "3.1",
+                "text": "Memorial statue"
+              }
+            ],
+            "revision": 1387840509,
+            "date": "2026-11-25"
+          },
+          {
+            "title": "Ham (chimpanzee)",
+            "description": "First great ape launched into space (1957–1983)",
+            "sections": [
+              {
+                "number": "1",
+                "text": "Early life"
+              },
+              {
+                "number": "2",
+                "text": "Training and mission"
+              },
+              {
+                "number": "3",
+                "text": "Later life"
+              },
+              {
+                "number": "4",
+                "text": "Cultural references"
+              }
+            ],
+            "revision": 1390448674,
+            "date": "2026-12-09"
+          },
+          {
+            "title": "Simon (cat)",
+            "description": "Ship's cat on HMS Amethyst",
+            "sections": [
+              {
+                "number": "1",
+                "text": "Origin"
+              },
+              {
+                "number": "2",
+                "text": "Recovery"
+              },
+              {
+                "number": "3",
+                "text": "Death"
+              },
+              {
+                "number": "4",
+                "text": "Decorations and honours"
+              },
+              {
+                "number": "4.1",
+                "text": "Medals"
+              },
+              {
+                "number": "4.2",
+                "text": "Honours"
+              }
+            ],
+            "revision": 1378222143,
+            "date": "2026-10-03"
+          }
+        ]
+      }
+    }
+  ]
+}
