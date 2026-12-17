@@ -86,7 +86,7 @@ test("Time Warp opens on its intro, reorders via drag and reviews both orders", 
   // Reopening the finished puzzle restores the review: real timeline with dates, then the player's order.
   await page.reload();
   const review = frame.getByRole("region", { name: "Your result" });
-  // The restored game re-sends its result (reopening the sheet) as the review renders.
+  // The restored game re-sends its result as the review renders; the first result stands.
   await expect(review).toContainText(label);
   await collapseResults(page);
   const rows = review.locator(".tw-row");

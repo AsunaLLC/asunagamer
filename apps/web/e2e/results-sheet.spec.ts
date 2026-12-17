@@ -1,4 +1,5 @@
 import { expect, type Locator, type Page, test } from "@playwright/test";
+import { settled } from "./layout";
 import { FROZEN_NOW, finished, manifest, serveAsToday, TODAY } from "./queue";
 import { collapseResults, expandResults, results } from "./results";
 import { sharedText } from "./share";
@@ -119,10 +120,30 @@ test("results dock under the game: collapse to see the review beside the score b
   expect(text).toMatch(new RegExp(`^Purrhaps #${TODAY} · `));
   expect(text).toContain("Time Warp");
 
-  // Reloading the finished puzzle reopens the sheet expanded.
+  // Reloading the finished puzzle reopens the sheet expanded, straight from this device's results.
+  // The game then loads and reports its result again: the first result stands and the sheet
+  // stays as the player left it: collapsed, with focus where they left it. (Hold the game back to collapse first.)
+  let release!: () => void;
+  const held = new Promise<void>((resolve) => (release = resolve));
+  await page.route("**/cdn/games/time-warp/**", async (route) => {
+    await held;
+    await route.continue();
+  });
   await page.reload();
   await expect(sheet.getByRole("button", { name: /^Hide results/ })).toBeVisible();
   await expect(sheet).toBeFocused();
+  await settled(page);
+  await collapseResults(page);
+  await expect(page.locator(".results-body")).toBeHidden();
+  const toggle = sheet.getByRole("button", { name: /results: / });
+  await expect(toggle).toBeFocused();
+  release();
+  await expect(review).toContainText(LABEL);
+  await page.waitForTimeout(600);
+  await expect(page.locator(".results-body")).toBeHidden();
+  await expect(toggle).toBeFocused();
+  await page.unroute("**/cdn/games/time-warp/**");
+  await expandResults(page);
 
   // Wide screens put the expanded sheet beside the game instead of over it.
   await page.setViewportSize({ width: 1280, height: 800 });

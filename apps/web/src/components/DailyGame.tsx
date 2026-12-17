@@ -172,6 +172,9 @@ export function DailyGame() {
       // A puzzle left open past midnight is no longer today's: don't record it.
       if (load.status !== "ready" || todayNumber !== currentPuzzleNumber()) return;
       const { manifest, slot } = load;
+      // A restored game reports its result again on reopen: the first one stands, and the
+      // sheet stays as the player left it (they may have collapsed it to see the review).
+      if (result && result.puzzleNumber === manifest.puzzleNumber && slotOf(result) === slot.slot) return;
       let recorded: PuzzleResult;
       try {
         recorded = getResultStore().record({
@@ -201,7 +204,7 @@ export function DailyGame() {
       setLoad({ ...load, progress: readDayProgress(manifest.puzzleNumber, manifest.puzzles) });
       openSheet();
     },
-    [load, refresh, todayNumber, openSheet],
+    [load, refresh, todayNumber, openSheet, result],
   );
 
   const progress = load.status === "ready" || load.status === "locked" ? load.progress : [];
