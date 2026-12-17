@@ -1,37 +1,61 @@
 /**
- * Difficulty simulation (purrhaps-game-generation skill, depth gate), run on the playtest levels.
+ * Difficulty simulation (purrhaps-game-generation skill, depth gate) for the three-question puzzle.
  *
  * Fat Cat's difficulty lives in the content: how far a player's gut estimate is from the truth.
- * Each level gets a knowledge gap `sigma`, the spread of gut estimates in powers of ten
- * (0.12 means most first guesses land within about x1.3 of the answer). These are judgement
- * calls, written down in games/fat-cat/PLAYTEST.md, not measurements of real players.
+ * Each question gets a knowledge gap `sigma`, the spread of gut estimates in powers of ten:
+ * 90% of first guesses land within 10^(1.645 sigma) of the answer (0.12 is about x1.6 either way).
+ * These are judgement calls, written down in games/fat-cat/PLAYTEST.md, not measurements.
  *
+ * Bots answer the three questions in order from one shared pool of tries:
  * - random:  log-uniform guesses from 1 to 1 billion; ignores all feedback.
  * - naive:   knows nothing (a belief spread over many powers of ten); bisects with the arrows only.
- * - skipper: has the level's gut knowledge but ignores the arrows and colours (fresh gut guess each time).
- * - typical: gut first guess, then bisects its belief with the arrows only, typing round numbers (2 significant figures).
- * - strong:  gut first guess, then bisects its belief with the arrows and the 5% / 25% bands, exact numbers.
+ * - skipper: has the gut knowledge but ignores the arrows and colours (a fresh gut guess each time).
+ * - typical: gut first guess, then bisects its belief with the arrows only, typing round numbers.
+ * - strong:  gut first guess, then bisects its belief with the arrows and the 5% / 25% bands.
  *
- * Results go in games/fat-cat/PLAYTEST.md (`pnpm --filter @purrhaps/game-fat-cat test` prints the table).
+ * Every playtest level and every queued daily is simulated. `pnpm --filter @purrhaps/game-fat-cat test`
+ * prints the tables.
  */
 import { describe, expect, it } from "vitest";
-import { judge, type Puzzle, resultOf, type State, statusOf } from "./logic";
+import { addGuess, current, judge, nextQuestion, type Puzzle, betweenQuestions, resultOf, type State, statusOf } from "./logic";
 
-const MAX_TRIES = 6; // keep in step with package.json purrhaps.maxTries
+const pkg = Object.values(import.meta.glob<{ purrhaps: { maxTries: number } }>("../package.json", { eager: true, import: "default" }))[0]!;
+const MAX_TRIES = pkg.purrhaps.maxTries;
 const RUNS = 2000;
 
-const files = import.meta.glob<{ levels: { name: string; puzzle: Puzzle }[] }>("../../../content/playtest/fat-cat.json", {
-  eager: true,
-  import: "default",
-});
-const LEVELS = Object.values(files)[0]!.levels;
+const playtest = Object.values(
+  import.meta.glob<{ levels: { name: string; puzzle: Puzzle }[] }>("../../../content/playtest/fat-cat.json", { eager: true, import: "default" }),
+)[0]!.levels;
+const daily = Object.entries(
+  import.meta.glob<{ puzzles: { game: string; puzzle: Puzzle }[] }>("../../../content/daily/*.json", { eager: true, import: "default" }),
+).flatMap(([file, d]) => d.puzzles.filter((p) => p.game === "fat-cat").map((p) => ({ name: `Daily ${file.split("/").pop()!.slice(0, 16)}`, puzzle: p.puzzle })));
 
-/**
- * Knowledge gap per level, in powers of ten: 90% of first guesses land within 10^(1.645 sigma) of the answer.
- * Cat teeth 19-47, Lady Liberty 36-240 m, Trans-Siberian 2,500-35,000 km. At 0.4 (hard level, 2,000-44,000 km)
- * even the strong bot drops to 98.7%: about the widest gap six paws can fairly cover.
- */
-const SIGMA: Record<string, number> = { "Cat teeth": 0.12, "Lady Liberty": 0.25, "Trans-Siberian": 0.35 };
+/** Knowledge gap per question, matched on a phrase in the question. Unmatched questions fail the test below. */
+const SIGMA: [phrase: string, sigma: number][] = [
+  // Playtest: approachable
+  ["teeth does an adult cat", 0.12],
+  ["metres are there in one mile", 0.06],
+  ["member states", 0.08],
+  // Playtest: typical
+  ["Statue of Liberty", 0.25],
+  ["Sydney Harbour Bridge", 0.3],
+  ["axis tilted", 0.08],
+  // Playtest: hard
+  ["Trans-Siberian", 0.35],
+  ["Earth from the Sun", 0.3],
+  ["light travel", 0.12],
+  // Queued dailies
+  ["Moon from Earth", 0.3],
+  ["Burj Khalifa", 0.15],
+  ["piano", 0.06],
+  ["Mount Everest", 0.08],
+  ["Channel Tunnel", 0.25],
+  ["bones", 0.12],
+  ["Golden Gate", 0.3],
+  ["Mars take to orbit", 0.15],
+  ["marathon", 0.04],
+];
+const sigmaOf = (question: string) => SIGMA.find(([phrase]) => question.includes(phrase))?.[1];
 
 function rng(seed: number) {
   let a = seed >>> 0;
@@ -58,11 +82,11 @@ function typed(x: number, lo: number, hi: number): number {
   return x;
 }
 
-/** What the feedback so far says about the answer: an open range (lo, hi]. */
-function feasible(state: State, answer: number, useBands: boolean): { lo: number; hi: number } {
+/** What the feedback so far says about the answer: an open range (lo, hi). */
+function feasible(guesses: readonly number[], answer: number, useBands: boolean): { lo: number; hi: number } {
   let lo = 0;
   let hi = Infinity;
-  for (const g of state.guesses) {
+  for (const g of guesses) {
     const { mark, direction } = judge(g, answer);
     if (direction === "higher") {
       lo = Math.max(lo, useBands && mark === "miss" ? g / 0.75 : g);
@@ -87,8 +111,8 @@ function phi(z: number): number {
  * The bot believes log10(answer) ~ N(log10(center), sigma). Its next guess is the median of that belief,
  * cut down to what the feedback still allows: Bayesian bisection, which steps out sensibly when the gut was wrong.
  */
-function posteriorMedian(state: State, answer: number, center: number, sigma: number, useBands: boolean) {
-  const f = feasible(state, answer, useBands);
+function posteriorMedian(guesses: readonly number[], answer: number, center: number, sigma: number, useBands: boolean) {
+  const f = feasible(guesses, answer, useBands);
   const mu = Math.log10(center);
   const a = f.lo > 0 ? (Math.log10(f.lo) - mu) / sigma : -Infinity;
   const b = f.hi < Infinity ? (Math.log10(f.hi) - mu) / sigma : Infinity;
@@ -112,46 +136,54 @@ function posteriorMedian(state: State, answer: number, center: number, sigma: nu
   return { guess, lo: f.lo, hi: f.hi };
 }
 
-type Bot = (puzzle: Puzzle, sigma: number, r: Rand) => (state: State) => number;
+/** A bot answers one question at a time: it's told the question's answer only to look up feedback. */
+type Bot = (answer: number, sigma: number, r: Rand) => (guesses: readonly number[]) => number;
 
-const randomBot: Bot = (_p, _s, r) => () => 10 ** (9 * r());
+const randomBot: Bot = (_a, _s, r) => () => 10 ** (9 * r());
 
-const naiveBot: Bot = (p, _s, r) => {
-  // No idea at all: a flat belief over many powers of ten centred somewhere between 100 and 10 million.
+const naiveBot: Bot = (answer, _s, r) => {
   const center = 10 ** (2 + 5 * r());
-  return (state) => {
-    const { guess, lo, hi } = posteriorMedian(state, p.answer, center, 3, false);
+  return (guesses) => {
+    const { guess, lo, hi } = posteriorMedian(guesses, answer, center, 3, false);
     return typed(guess, lo, hi);
   };
 };
 
-const skipperBot: Bot = (p, sigma, r) => () => typed(gut(p.answer, sigma, r), 0, Infinity);
+const skipperBot: Bot = (answer, sigma, r) => () => typed(gut(answer, sigma, r), 0, Infinity);
 
 function informed(useBands: boolean, round: boolean): Bot {
-  return (p, sigma, r) => {
-    const first = gut(p.answer, sigma, r);
-    return (state) => {
-      if (state.guesses.length === 0) return round ? typed(first, 0, Infinity) : first;
-      const { guess, lo, hi } = posteriorMedian(state, p.answer, first, sigma, useBands);
+  return (answer, sigma, r) => {
+    const first = gut(answer, sigma, r);
+    return (guesses) => {
+      if (guesses.length === 0) return round ? typed(first, 0, Infinity) : first;
+      const { guess, lo, hi } = posteriorMedian(guesses, answer, first, sigma, useBands);
       return round ? typed(guess, lo, hi) : guess;
     };
   };
 }
 
-const BOTS = { random: randomBot, naive: naiveBot, skipper: skipperBot, typical: informed(false, true), strong: informed(true, false) };
+export const BOTS = { random: randomBot, naive: naiveBot, skipper: skipperBot, typical: informed(false, true), strong: informed(true, false) };
 
 type Tier = "purrfect" | "great" | "good" | "cleared" | "missed";
-function simulate(puzzle: Puzzle, sigma: number, bot: Bot, seed: number) {
+export function simulate(puzzle: Puzzle, bot: Bot, seed: number, maxTries = MAX_TRIES, runs = RUNS) {
   const r = rng(seed);
+  const sigmas = puzzle.questions.map((q) => sigmaOf(q.question)!);
   const tiers: Record<Tier, number> = { purrfect: 0, great: 0, good: 0, cleared: 0, missed: 0 };
   const tries: number[] = [];
   const scores: number[] = [];
   let wins = 0;
-  for (let i = 0; i < RUNS; i++) {
-    const next = bot(puzzle, sigma, r);
-    const state: State = { guesses: [] };
-    while (statusOf(state, puzzle, MAX_TRIES) === "playing") state.guesses.push(next(state));
-    const result = resultOf(state, puzzle, MAX_TRIES)!;
+  for (let i = 0; i < runs; i++) {
+    const players = puzzle.questions.map((q, j) => bot(q.answer, sigmas[j]!, r));
+    let state: State = { guesses: [[]] };
+    while (statusOf(state, puzzle, maxTries) === "playing") {
+      if (betweenQuestions(state, puzzle, maxTries)) {
+        state = nextQuestion(state, puzzle, maxTries);
+        continue;
+      }
+      const { index, guesses } = current(state, puzzle);
+      state = addGuess(state, puzzle, maxTries, players[index]!(guesses));
+    }
+    const result = resultOf(state, puzzle, maxTries)!;
     const won = result.outcome === "won";
     if (won) wins++;
     tries.push(result.tries);
@@ -159,11 +191,11 @@ function simulate(puzzle: Puzzle, sigma: number, bot: Bot, seed: number) {
     tiers[!won ? "missed" : result.perfect ? "purrfect" : result.score >= 80 ? "great" : result.score >= 60 ? "good" : "cleared"]++;
   }
   const median = (xs: number[]) => [...xs].sort((a, b) => a - b)[Math.floor(xs.length / 2)]!;
-  const pct = (n: number) => Math.round((n / RUNS) * 1000) / 10;
+  const pct = (n: number) => Math.round((n / runs) * 1000) / 10;
   return {
     winPct: pct(wins),
     medianTries: median(tries),
-    meanScore: Math.round(scores.reduce((a, b) => a + b, 0) / RUNS),
+    meanScore: Math.round(scores.reduce((a, b) => a + b, 0) / runs),
     purrfect: pct(tiers.purrfect),
     great: pct(tiers.great),
     good: pct(tiers.good),
@@ -172,25 +204,30 @@ function simulate(puzzle: Puzzle, sigma: number, bot: Bot, seed: number) {
   };
 }
 
-describe("playtest level difficulty", () => {
-  const results = LEVELS.map((level, i) => {
-    const sigma = SIGMA[level.name]!;
-    const rows = Object.fromEntries(Object.entries(BOTS).map(([name, bot], j) => [name, simulate(level.puzzle, sigma, bot, 100 * i + j + 1)]));
-    console.log(`\n${level.name} (answer ${level.puzzle.answer} ${level.puzzle.unit}, sigma ${sigma})`);
-    console.table(rows);
-    return { name: level.name, sigma, ...rows } as { name: string; sigma: number } & Record<keyof typeof BOTS, ReturnType<typeof simulate>>;
+const PUZZLES = [...playtest, ...daily];
+
+describe("difficulty", () => {
+  it("has a knowledge gap for every question", () => {
+    for (const { puzzle } of PUZZLES) for (const q of puzzle.questions) expect(sigmaOf(q.question), q.question).toBeTypeOf("number");
   });
 
-  it("has a knowledge gap for every level", () => {
-    for (const level of LEVELS) expect(SIGMA[level.name]).toBeTypeOf("number");
+  const results = PUZZLES.map(({ name, puzzle }, i) => {
+    const rows = Object.fromEntries(Object.entries(BOTS).map(([bot, play], j) => [bot, simulate(puzzle, play, 100 * i + j + 1)]));
+    console.log(`\n${name}: ${puzzle.questions.map((q) => `${q.answer} ${q.unit}`).join(", ")} (${MAX_TRIES} tries)`);
+    console.table(rows);
+    return { name, ...rows } as { name: string } & Record<keyof typeof BOTS, ReturnType<typeof simulate>>;
   });
-  it.each(results)("$name: random play rarely wins", ({ random }) => {
+
+  it.each(results)("$name: random play never wins", ({ random }) => {
     expect(random.winPct).toBeLessThanOrEqual(5);
+  });
+  it.each(results)("$name: the naive heuristic usually fails", ({ naive }) => {
+    expect(naive.winPct).toBeLessThanOrEqual(40);
   });
   it.each(results)("$name: ignoring the arrows and colours is clearly worse", ({ skipper, strong }) => {
     expect(strong.winPct - skipper.winPct).toBeGreaterThanOrEqual(25);
   });
-  it.each(results)("$name: a strong player wins with lives to spare and sometimes Purrfect", ({ strong }) => {
+  it.each(results)("$name: a strong player wins with tries to spare and sometimes Purrfect", ({ strong }) => {
     expect(strong.winPct).toBeGreaterThanOrEqual(99);
     expect(MAX_TRIES - strong.medianTries).toBeGreaterThanOrEqual(2);
     expect(strong.purrfect).toBeGreaterThan(0);
@@ -199,8 +236,8 @@ describe("playtest level difficulty", () => {
     const seen = (["purrfect", "great", "good", "cleared", "missed"] as const).filter((t) => typical[t] >= 2);
     expect(seen.length).toBeGreaterThanOrEqual(3);
   });
-  it("levels get harder in order (approachable, typical, hard)", () => {
-    const scores = results.map((r) => r.typical.meanScore);
+  it("playtest levels get harder in order (approachable, typical, hard)", () => {
+    const scores = results.slice(0, 3).map((r) => r.typical.meanScore);
     expect(scores[0]).toBeGreaterThan(scores[1]!);
     expect(scores[1]).toBeGreaterThan(scores[2]!);
   });

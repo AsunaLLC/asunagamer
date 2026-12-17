@@ -5,10 +5,26 @@
     {
       "game": "fat-cat",
       "puzzle": {
-        "question": "How tall is Mount Everest, in metres above sea level?",
-        "answer": 8849,
-        "unit": "m",
-        "source": "China and Nepal joint survey, 2020 (8,848.86 m)"
+        "questions": [
+          {
+            "question": "How tall is Mount Everest, in metres above sea level?",
+            "answer": 8849,
+            "unit": "m",
+            "source": "China and Nepal joint survey, 2020 (8,848.86 m)"
+          },
+          {
+            "question": "How long is the Channel Tunnel between England and France, in kilometres?",
+            "answer": 50.46,
+            "unit": "km",
+            "source": "Channel Tunnel, Folkestone to Coquelles: 50.46 km, 37.9 km under the sea (Wikipedia, Channel Tunnel)"
+          },
+          {
+            "question": "How many bones are in an adult human skeleton?",
+            "answer": 206,
+            "unit": "bones",
+            "source": "Standard adult count after bones fuse, not counting accessory bones (Wikipedia, Human skeleton)"
+          }
+        ]
       }
     },
     {

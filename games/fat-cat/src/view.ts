@@ -1,6 +1,6 @@
 /** Drawing helpers shared by the game and its how-to-play demo. */
 import { el } from "@purrhaps/game-kit";
-import { formatNumber, judge, type Mark, offBy } from "./logic";
+import { closestIndex, formatNumber, judge, type Mark, offBy, type Question, solved } from "./logic";
 
 const BAND: Record<Mark, string> = { hit: "Within 5%", near: "Within 25%", miss: "More than 25% off" };
 
@@ -13,13 +13,17 @@ const ICONS = {
   lower: icon("M8 3v10M3.5 8.5L8 13l4.5-4.5"),
 };
 
-/** Pass `tryNumber` once the game is over: the row then shows its try and exactly how far off it was. */
+export function withUnit(n: number, unit: string, precise = false): string {
+  return `${formatNumber(n, precise)}${unit ? ` ${unit}` : ""}`;
+}
+
+/** Pass `tryNumber` once the question is over: the row then shows its try and exactly how far off it was. */
 export function guessRow(guess: number, answer: number, unit: string, tryNumber?: number): HTMLElement {
   const { mark, direction } = judge(guess, answer);
   const review = tryNumber !== undefined;
   const row = el("li", `guess ${mark}`);
   if (review) row.appendChild(el("span", "guess-try", String(tryNumber)));
-  row.appendChild(el("span", "guess-value", `${formatNumber(guess)}${unit ? ` ${unit}` : ""}`));
+  row.appendChild(el("span", "guess-value", withUnit(guess, unit)));
   const band = review ? offBy(guess, answer) : BAND[mark];
   row.appendChild(el("span", "guess-band", band));
   const arrow = row.appendChild(el("span", "guess-arrow"));
@@ -27,6 +31,34 @@ export function guessRow(guess: number, answer: number, unit: string, tryNumber?
   const hint = review || mark === "hit" ? "" : direction === "higher" ? ", the answer is higher" : ", the answer is lower";
   row.setAttribute("aria-label", `${review ? `Try ${tryNumber}, ` : ""}${formatNumber(guess)}: ${band}${hint}`);
   return row;
+}
+
+/**
+ * One question's answer card: the answer, how your guesses did and the source. With `full` (the
+ * finished review) it also repeats the question and lists every guess in order.
+ */
+export function summary(q: Question, guesses: readonly number[], label: string, full = false): HTMLElement {
+  const card = el("section", "reveal");
+  card.appendChild(el("p", "answer-label", label));
+  if (full) card.appendChild(el("p", "review-question", q.question));
+  card.appendChild(el("p", "answer", withUnit(q.answer, q.unit, true)));
+  let verdict = "Not reached.";
+  if (solved(guesses, q.answer)) {
+    const hit = guesses[guesses.length - 1]!;
+    const n = guesses.length;
+    verdict = `Solved in ${n} ${n === 1 ? "try" : "tries"}: ${withUnit(hit, q.unit)}, ${offBy(hit, q.answer).toLowerCase()}.`;
+  } else if (guesses.length) {
+    const best = guesses[closestIndex(guesses, q.answer)]!;
+    verdict = `Not solved. Closest: ${withUnit(best, q.unit)}, ${offBy(best, q.answer).toLowerCase()}.`;
+  }
+  card.appendChild(el("p", "verdict", verdict));
+  if (q.source) card.appendChild(el("p", "source", `Source: ${q.source}`));
+  if (full && guesses.length) {
+    const list = card.appendChild(el("ol", "guesses"));
+    list.setAttribute("aria-label", "Your guesses");
+    list.append(...guesses.map((g, i) => guessRow(g, q.answer, q.unit, i + 1)));
+  }
+  return card;
 }
 
 /** The plain counter beside the paw icons. */

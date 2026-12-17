@@ -196,13 +196,14 @@ _Generated from [`game-ledger.json`](game-ledger.json) by `pnpm ledger`. Edit th
 
 #### Fat Cat (`fat-cat`)
 
-- **Concept:** One numeric question; guess with higher / lower and closeness feedback until within 5%.
+- **Concept:** Three numeric questions in a row on one shared pool of tries; each guess gets higher / lower and closeness feedback until it lands within 5%.
 - **Mechanic:** estimation
-- **Verdict:** fix on 2026-12-16
-- **Feedback:** Legal-risk review of clones: the user chose "Rework it" because "I am mostly worried about being sued". It copies Costcodle's exact rules (six tries, higher or lower, "close" within 25%, win within 5%) on HowMany's trivia numbers, and halving the range always wins.
+- **Verdict:** fix on 2026-12-17
+- **Feedback:** Legal-risk review of clones: the user chose "Rework it" because "I am mostly worried about being sued". It copies Costcodle's exact rules (six tries, higher or lower, "close" within 25%, win within 5%) on HowMany's trivia numbers, and halving the range always wins. Speedrun 2026-12-17, Fix, "Too easy": "i think we should have 3 rounds of this instead of just 1 round".
 - **Lessons:**
   - Matching a specific existing game's exact rules (Costcodle and HowMany) is a clone even when the subject differs. Rework the core loop, not the numbers.
-- **Notes:** Rework in design: keep the id, change the core loop, bump the version.
+  - One estimate with generous lives is won by halving the range, whatever the question. Chain several questions on one shared pool of tries so every wasted guess costs you later, and size the pool from the strong bot.
+- **Notes:** 0.5.0 (speedrun fix): three questions per puzzle, 14 shared tries, scored together; payload is { questions: [3] }. The legal rework is still open: the 5% / 25% bands and higher / lower arrows are Costcodle's.
 
 #### Tip the Scale (`tip-the-scale`)
 

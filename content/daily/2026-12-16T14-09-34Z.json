@@ -5,10 +5,26 @@
     {
       "game": "fat-cat",
       "puzzle": {
-        "question": "How long is the main span of the Golden Gate Bridge, in metres?",
-        "answer": 1280,
-        "unit": "m",
-        "source": "Golden Gate Bridge, Highway and Transportation District (4,200 ft)"
+        "questions": [
+          {
+            "question": "How long is the main span of the Golden Gate Bridge, in metres?",
+            "answer": 1280,
+            "unit": "m",
+            "source": "Golden Gate Bridge, Highway and Transportation District (4,200 ft)"
+          },
+          {
+            "question": "How many Earth days does Mars take to orbit the Sun once?",
+            "answer": 687,
+            "unit": "days",
+            "source": "NASA, Mars fact sheet (sidereal orbit period 686.98 days)"
+          },
+          {
+            "question": "How long is a marathon, in kilometres?",
+            "answer": 42.195,
+            "unit": "km",
+            "source": "World Athletics Competition Rules (42.195 km)"
+          }
+        ]
       }
     },
     {

@@ -82,12 +82,55 @@
   min-height: 1.2em;
 }
 
+/* Which of the three questions you're on. */
+.steps {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  gap: 8px;
+}
+
+.step {
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+  border: 2px solid var(--pp-ink);
+  background: var(--pp-paper);
+  color: var(--pp-muted);
+  display: grid;
+  place-items: center;
+  font-size: 14px;
+  font-weight: 900;
+}
+
+.step.current {
+  color: var(--pp-ink);
+  box-shadow: var(--pp-shadow-sm);
+}
+
+.step.done {
+  background: var(--pp-hit);
+  color: var(--pp-hit-text);
+}
+
 .counter {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
   justify-content: center;
   gap: 4px 10px;
+}
+
+.counter .kit-lives {
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 4px;
+}
+
+.counter .kit-paw {
+  width: 16px;
+  height: 16px;
 }
 
 .tries-left {
@@ -179,6 +222,30 @@
   text-align: center;
 }
 
+.solved,
+.review {
+  width: 100%;
+  display: grid;
+  gap: 10px;
+}
+
+.next {
+  margin-top: 10px;
+  min-height: 44px;
+}
+
+.review-question {
+  margin: 2px 0 4px;
+  font-size: 15px;
+  font-weight: 900;
+  line-height: 1.25;
+}
+
+.reveal .guesses {
+  margin-top: 10px;
+  text-align: left;
+}
+
 .answer-label {
   margin: 0;
   font-size: 12px;
@@ -261,7 +328,21 @@
   font-size: 13px;
 }
 
-.demo-lives .kit-paw {
-  width: 30px;
-  height: 30px;
+.demo .reveal {
+  padding: 6px 10px 8px;
+  box-shadow: none;
+  border-width: 2px;
+}
+
+.demo .answer {
+  font-size: 20px;
+}
+
+.demo .verdict {
+  font-size: 12px;
+}
+
+.demo .kit-paw {
+  width: 12px;
+  height: 12px;
 }

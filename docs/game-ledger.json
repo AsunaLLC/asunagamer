@@ -189,15 +189,16 @@
     {
       "id": "fat-cat",
       "name": "Fat Cat",
-      "concept": "One numeric question; guess with higher / lower and closeness feedback until within 5%.",
+      "concept": "Three numeric questions in a row on one shared pool of tries; each guess gets higher / lower and closeness feedback until it lands within 5%.",
       "mechanic": "estimation",
       "status": "fix",
-      "verdictDate": "2026-12-16",
-      "feedback": "Legal-risk review of clones: the user chose \"Rework it\" because \"I am mostly worried about being sued\". It copies Costcodle's exact rules (six tries, higher or lower, \"close\" within 25%, win within 5%) on HowMany's trivia numbers, and halving the range always wins.",
+      "verdictDate": "2026-12-17",
+      "feedback": "Legal-risk review of clones: the user chose \"Rework it\" because \"I am mostly worried about being sued\". It copies Costcodle's exact rules (six tries, higher or lower, \"close\" within 25%, win within 5%) on HowMany's trivia numbers, and halving the range always wins. Speedrun 2026-12-17, Fix, \"Too easy\": \"i think we should have 3 rounds of this instead of just 1 round\".",
       "lessons": [
-        "Matching a specific existing game's exact rules (Costcodle and HowMany) is a clone even when the subject differs. Rework the core loop, not the numbers."
+        "Matching a specific existing game's exact rules (Costcodle and HowMany) is a clone even when the subject differs. Rework the core loop, not the numbers.",
+        "One estimate with generous lives is won by halving the range, whatever the question. Chain several questions on one shared pool of tries so every wasted guess costs you later, and size the pool from the strong bot."
       ],
-      "notes": "Rework in design: keep the id, change the core loop, bump the version."
+      "notes": "0.5.0 (speedrun fix): three questions per puzzle, 14 shared tries, scored together; payload is { questions: [3] }. The legal rework is still open: the 5% / 25% bands and higher / lower arrows are Costcodle's."
     },
     {
       "id": "rule-breaker",
