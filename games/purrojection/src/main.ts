@@ -1,7 +1,6 @@
 import { createLives, el, introButton, onTap, showIntro } from "@purrhaps/game-kit";
 import "@purrhaps/game-kit/kit.css";
 import { connectToHost, type GameClient } from "@purrhaps/sdk/game";
-import { pickLine } from "@purrhaps/theme";
 import "@purrhaps/theme/tokens.css";
 import { INTRO } from "./demo";
 import {
@@ -242,9 +241,10 @@ function start(board: Board, puzzleNumber: number, maxTries: number, initial: St
         .reverse(),
     );
 
-    if (status === "won") message.textContent = pickLine("won", puzzleNumber);
-    else if (status === "lost") message.textContent = pickLine("lost", puzzleNumber);
-    else if (last && "peek" in last) message.textContent = `The lamp shows every stack on ${lineName(last.peek)}.`;
+    // The results sheet carries Mewtex's reaction; the review shows only the puzzle.
+    message.hidden = status !== "playing";
+    if (status !== "playing") return;
+    if (last && "peek" in last) message.textContent = `The lamp shows every stack on ${lineName(last.peek)}.`;
     else if (last) message.textContent = "Wrong fort. It fit the shadows, but it isn't Mewtex's.";
     else if (armed === null)
       message.textContent = locked ? "A lamp showed this stack." : "Set every stack so the shadows match, then build. Drag a stack up or down, or pick a height.";

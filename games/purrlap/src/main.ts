@@ -1,7 +1,6 @@
 import { createLives, el, introButton, onTap, showIntro } from "@purrhaps/game-kit";
 import "@purrhaps/game-kit/kit.css";
 import { connectToHost, type GameClient } from "@purrhaps/sdk/game";
-import { pickLine } from "@purrhaps/theme";
 import "@purrhaps/theme/tokens.css";
 import { INTRO } from "./demo";
 import { errors, isValidPuzzle, ITEMS, pounce, pounceProblem, type Puzzle, restoreState, resultOf, type State, statusOf, truthOf } from "./logic";
@@ -87,9 +86,10 @@ function start(p: Puzzle, puzzleNumber: number, maxTries: number, initial: State
     source.hidden = !done;
     source.textContent = `Source: ${p.source}`;
 
-    if (status === "won") message.textContent = pickLine("won", puzzleNumber);
-    else if (status === "lost") message.textContent = pickLine("lost", puzzleNumber);
-    else if (justPounced) {
+    // The results sheet carries Mewtex's reaction; the review shows only the puzzle.
+    message.hidden = status !== "playing";
+    if (status !== "playing") return;
+    if (justPounced) {
       const e = errors(last!, p);
       message.textContent = `${e.map((n, r) => `${p.rings[r]}: ${n === 0 ? "all right" : `${n} wrong side`}`).join(". ")}.`;
     } else if (draft.some((m) => m < 0)) message.textContent = `Sort all eight: ${draft.filter((m) => m < 0).length} to go.`;

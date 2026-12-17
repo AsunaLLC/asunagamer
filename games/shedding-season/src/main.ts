@@ -1,7 +1,6 @@
 import { createLives, el, introButton, onTap, showIntro } from "@purrhaps/game-kit";
 import "@purrhaps/game-kit/kit.css";
 import { connectToHost, type GameClient } from "@purrhaps/sdk/game";
-import { pickLine } from "@purrhaps/theme";
 import "@purrhaps/theme/tokens.css";
 import { INTRO } from "./demo";
 import {
@@ -140,9 +139,10 @@ function start(p: Puzzle, puzzleNumber: number, maxTries: number, initial: State
     back.disabled = done || !input.value;
     lives.update(maxTries - misses(state, p));
 
-    if (status === "won") message.textContent = pickLine("won", puzzleNumber);
-    else if (status === "lost") message.textContent = pickLine("lost", puzzleNumber);
-    else if (last === "slip") message.textContent = `Not ${word}. Slip! That costs a paw.`;
+    // The results sheet carries Mewtex's reaction; the review shows only the puzzle.
+    message.hidden = status !== "playing";
+    if (status !== "playing") return;
+    if (last === "slip") message.textContent = `Not ${word}. Slip! That costs a paw.`;
     else if (last === "right") {
       const i = p.rungs.findIndex((r) => r.word === word);
       const below = p.rungs[i + 1];
