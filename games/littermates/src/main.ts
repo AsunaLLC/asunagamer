@@ -1,6 +1,6 @@
 import { createLives, el, introButton, onTap, showIntro } from "@purrhaps/game-kit";
 import "@purrhaps/game-kit/kit.css";
-import { connectToHost, type GameClient } from "@purrhaps/sdk/game";
+import { connectToHost, type GameClient, revealInPage } from "@purrhaps/sdk/game";
 import { pickLine } from "@purrhaps/theme";
 import "@purrhaps/theme/tokens.css";
 import { INTRO } from "./demo";
@@ -125,7 +125,9 @@ function start(puzzle: Puzzle, puzzleNumber: number, maxPaws: number, state: Sta
     save();
     render();
     if (!prog.finished) cards[0]?.focus({ preventScroll: true });
-    window.scrollTo({ top: 0 });
+    // Bring the next round (header to Submit) or the review's top back on screen.
+    const from = (prog.finished ? review : head).getBoundingClientRect();
+    revealInPage(from.top, prog.finished ? from.top : submit.getBoundingClientRect().bottom);
   }
 
   function renderPlay(prog: Progress) {
