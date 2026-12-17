@@ -4,6 +4,7 @@ import { routesMatching } from "../../../games/catwalk/src/solver";
 import type { Puzzle as DeepPuzzle } from "../../../games/deep-scratch/src/logic";
 import type { Puzzle as PricePuzzle } from "../../../games/price-check/src/content";
 import { apply as build, boardOf as fortBoard, type Puzzle as FortPuzzle, type State as FortState } from "../../../games/purrojection/src/logic";
+import { choicesOf, decoysOf, pawsOf, type Puzzle as PatentPuzzle } from "../../../games/purrtent-pending/src/logic";
 import { pounce as shed, type Puzzle as LadderPuzzle, type State as LadderState } from "../../../games/shedding-season/src/logic";
 import {
   boardOf as shelfBoard, canPlace, CUBBIES, emptyLayout, type Layout, lockedLayout, markOf, type Puzzle as ShelfPuzzle,
@@ -80,6 +81,18 @@ export const FINISHED_BOARDS: Record<string, (puzzle: unknown, maxTries: number)
       if (w !== p.rungs[bottom]!.word) state = shed(state, p, max, bottom, w);
     }
     return state;
+  },
+  // Every machine run with a decoy part first, three times each: all jam, none repeats.
+  "purrtent-pending": (puzzle, max) => {
+    const p = puzzle as PatentPuzzle;
+    const runs = p.machines.flatMap((m, machine) => {
+      const others = choicesOf(m);
+      return decoysOf(m)
+        .flatMap((decoy) => others.filter((o) => o !== decoy).map((second) => [decoy, second, ...others.filter((o) => o !== decoy && o !== second)].slice(0, m.chain.length)))
+        .slice(0, 3)
+        .map((links) => ({ machine, links }));
+    });
+    return { runs: runs.slice(0, pawsOf(p, max)) };
   },
   // Forts that fit the shadows but aren't Mewtex's.
   purrojection: (puzzle, max) => {
