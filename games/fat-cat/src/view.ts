@@ -29,6 +29,11 @@ export function guessRow(guess: number, answer: number, unit: string, tryNumber?
   return row;
 }
 
+/** The plain counter beside the paw icons. */
+export function triesLeft(left: number): string {
+  return `${left} ${left === 1 ? "try" : "tries"} left`;
+}
+
 export function questionCard(question: string): HTMLElement {
   return el("h1", "question", question);
 }

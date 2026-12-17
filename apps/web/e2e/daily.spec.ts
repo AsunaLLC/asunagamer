@@ -299,7 +299,7 @@ test("each game opens on its how-to-play intro", async ({ page, request }) => {
   const games: [string, string, string][] = [
     ["tip-the-scale", "Tip the Scale", "Weigh"],
     ["pecking-order", "Purrecedence", "Submit order"],
-    ["fat-cat", "Fat Cat", "Pounce"],
+    ["fat-cat", "Fat Cat", "Guess"],
     ["rule-breaker", "Rule Breaker", "Test this tile"],
     ["common-thread", "Common Thread", "Pounce"],
     ["catwalk", "Catwalk", "Send the cat"],

@@ -6,7 +6,7 @@ import "@purrhaps/theme/tokens.css";
 import { INTRO } from "./demo";
 import { bounds, closestIndex, formatNumber, isValidPuzzle, offBy, parseGuess, type Puzzle, restoreState, resultOf, type State, statusOf } from "./logic";
 import "./style.css";
-import { guessRow, questionCard } from "./view";
+import { guessRow, questionCard, triesLeft } from "./view";
 
 const app = document.getElementById("app")!;
 
@@ -27,19 +27,24 @@ function start(puzzle: Puzzle, puzzleNumber: number, maxTries: number, state: St
   input.placeholder = "Your guess";
   input.setAttribute("aria-label", `Your guess${unit ? ` in ${unit}` : ""}`);
   if (unit) form.appendChild(el("span", "unit", unit));
-  const button = form.appendChild(onTap("Pounce", "kit-btn primary", () => submit()));
+  const button = form.appendChild(onTap("Guess", "kit-btn primary", () => submit()));
 
   const message = el("p", "kit-message");
   message.setAttribute("aria-live", "polite");
   const range = el("p", "range");
   const lives = createLives(maxTries);
+  // The text is the counter; the paws are decoration.
+  lives.node.setAttribute("aria-hidden", "true");
+  const left = el("p", "tries-left");
+  const counter = el("div", "counter");
+  counter.append(lives.node, left);
   const list = el("ol", "guesses");
   list.setAttribute("aria-label", "Your guesses");
   // Sits above the guesses so the answer is on screen without scrolling once the game is over.
   const reveal = el("section", "reveal");
   reveal.setAttribute("aria-label", "The answer");
 
-  app.replaceChildren(top, form, message, range, reveal, lives.node, list);
+  app.replaceChildren(top, form, message, range, reveal, counter, list);
 
   input.addEventListener("keydown", (e) => {
     if (e.key === "Enter") submit();
@@ -48,7 +53,7 @@ function start(puzzle: Puzzle, puzzleNumber: number, maxTries: number, state: St
   function submit() {
     if (statusOf(state, puzzle, maxTries) !== "playing") return;
     const guess = parseGuess(input.value);
-    if (guess === null) return flash("Can't parse that. Try 1200 or 1.2k.");
+    if (guess === null) return flash("That isn't a number. Try 1200 or 1.2k.");
     state.guesses.push(guess);
     input.value = "";
     client.saveState(state);
@@ -72,6 +77,8 @@ function start(puzzle: Puzzle, puzzleNumber: number, maxTries: number, state: St
     button.disabled = over;
     form.hidden = over;
     lives.update(maxTries - state.guesses.length);
+    left.textContent = triesLeft(maxTries - state.guesses.length);
+    left.hidden = over;
     // While playing the newest guess sits by the input; the review reads in order, try 1 first.
     list.replaceChildren(
       ...(over
@@ -92,7 +99,7 @@ function start(puzzle: Puzzle, puzzleNumber: number, maxTries: number, state: St
 
     if (status === "won") message.textContent = pickLine("won", puzzleNumber);
     else if (status === "lost") message.textContent = pickLine("lost", puzzleNumber);
-    else message.textContent = state.guesses.length ? "" : "Within 5% wins.";
+    else message.textContent = state.guesses.length ? "" : "Get within 5% to win.";
 
     reveal.hidden = !over;
     if (over) {
@@ -100,7 +107,7 @@ function start(puzzle: Puzzle, puzzleNumber: number, maxTries: number, state: St
       const guess = state.guesses[best]!;
       const verdict =
         status === "won"
-          ? `Pounced on try ${best + 1}: ${withUnit(guess)}, ${offBy(guess, answer).toLowerCase()}.`
+          ? `Got it on try ${best + 1}: ${withUnit(guess)}, ${offBy(guess, answer).toLowerCase()}.`
           : `Closest: try ${best + 1}, ${withUnit(guess)}, ${offBy(guess, answer).toLowerCase()}.`;
       reveal.replaceChildren(
         el("p", "answer-label", "The answer"),

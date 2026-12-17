@@ -1,5 +1,5 @@
 /** Pure rules for Fat Cat. No DOM here, so it is easy to test. */
-import { OUT_OF_PAWS, triesLabel } from "@purrhaps/play/labels";
+import { OUT_OF_TRIES, triesLabel } from "@purrhaps/play/labels";
 import type { CompleteResult } from "@purrhaps/sdk";
 import { PAW, SHARE_EMOJI } from "@purrhaps/theme";
 
@@ -139,7 +139,7 @@ export const LOSS_SCORE_MAX = 35;
 
 /**
  * Purrhaps "attempts" scoring. A first-try pounce is Purrfect (100). Each extra try steps the
- * score down evenly to LAST_TRY_SCORE on the final paw. Out of paws is Knocked off, with partial
+ * score down evenly to LAST_TRY_SCORE on the final try. Out of tries is Knocked off, with partial
  * credit for the closest guess (33 just outside 5%, 0 at double the answer or more).
  * Returns null while the game is still being played.
  */
@@ -158,7 +158,7 @@ export function resultOf(state: State, puzzle: Puzzle, maxTries: number): Requir
   const best = state.guesses[closestIndex(state, answer)]!;
   const off = Math.abs(best - answer) / answer;
   const score = Math.round(LOSS_SCORE_MAX * Math.max(0, 1 - off));
-  return { outcome: "lost", tries, shareBody: share, scoreLabel: OUT_OF_PAWS, score, perfect: false };
+  return { outcome: "lost", tries, shareBody: share, scoreLabel: OUT_OF_TRIES, score, perfect: false };
 }
 
 export function restoreState(saved: unknown, maxTries: number): State {
