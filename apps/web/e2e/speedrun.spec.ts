@@ -92,7 +92,7 @@ test("speedrun plays two games back to back with Keep by default, a level switch
   const input = game.getByRole("combobox", { name: "Who is in the file?" });
   await input.fill(who.slice(0, 5));
   await game.getByRole("option", { name: who }).click();
-  await game.getByRole("button", { name: "Pounce", exact: true }).click();
+  await game.getByRole("button", { name: "Guess", exact: true }).click();
   await expect(sheet.getByRole("button", { name: /^Hide results: / })).toBeVisible();
   await sheet.getByRole("button", { name: "Something off" }).click();
   const form = sheet.getByRole("region", { name: "What's off" });
