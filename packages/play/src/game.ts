@@ -24,11 +24,12 @@ export interface PlayContext {
 export type ParsePuzzle<P> = (raw: unknown) => P;
 
 export function lives(total: number, used: number) {
+  const left = Math.max(0, total - used);
   const row = element("span", "", "lives");
   row.setAttribute("role", "img");
-  row.setAttribute("aria-label", `${total - used} lives left`);
+  row.setAttribute("aria-label", `${left} ${left === 1 ? "life" : "lives"} left`);
   for (let i = 0; i < total; i++) {
-    const paw = element("span", "", i >= total - used ? "spent" : "");
+    const paw = element("span", "", i >= left ? "spent" : "");
     paw.innerHTML = PAW_SVG;
     row.append(paw);
   }

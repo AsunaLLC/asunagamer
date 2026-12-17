@@ -80,7 +80,7 @@ describe("scoring", () => {
   it("scores a dead end as a loss", () => {
     const path = restore(deadEnd);
     expect(status(path)).toBe("lost");
-    expect(scoreOf(path)).toMatchObject({ score: 0, perfect: false, scoreLabel: "Out of paws" });
+    expect(scoreOf(path)).toMatchObject({ score: 0, perfect: false, scoreLabel: "Out of tries" });
     expect(status(restore(["Cast Away"]))).toBe("playing");
   });
 

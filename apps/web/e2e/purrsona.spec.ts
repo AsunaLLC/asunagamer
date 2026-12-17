@@ -110,7 +110,7 @@ test("Purrsona saves the last life for a pounce and knocks you off on a miss", a
   await frame.getByRole("button", { name: "Pounce", exact: true }).tap();
   const sheet = results(page);
   await expect(sheet).toContainText("Knocked off");
-  await expect(sheet).toContainText("Out of paws");
+  await expect(sheet).toContainText("Out of tries");
   await collapseResults(page);
   await expect(frame.locator(".kit-message")).toContainText(`It was ${puzzle.answer}.`);
   await expect(frame.locator(".file-name")).toHaveText(puzzle.answer);

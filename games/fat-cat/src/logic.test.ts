@@ -135,16 +135,16 @@ describe("scoring (attempts model)", () => {
   it("counts exactly 5% off as a win and just past it as a loss", () => {
     expect(resultOf({ guesses: [95] }, p100, 1)?.outcome).toBe("won");
     const lost = resultOf({ guesses: [94.9] }, p100, 1)!;
-    expect(lost).toMatchObject({ outcome: "lost", tries: 1, perfect: false, scoreLabel: "Out of paws" });
+    expect(lost).toMatchObject({ outcome: "lost", tries: 1, perfect: false, scoreLabel: "Out of tries" });
     expect(lost.score).toBe(33);
   });
   it("gives a loss partial credit for the closest guess, always below the slowest win", () => {
     const near = resultOf({ guesses: [300, 50, 80, 120, 90, 111] }, p100, 6)!;
-    expect(near).toMatchObject({ outcome: "lost", tries: 6, perfect: false, scoreLabel: "Out of paws" });
+    expect(near).toMatchObject({ outcome: "lost", tries: 6, perfect: false, scoreLabel: "Out of tries" });
     expect(near.score).toBe(32);
     expect(near.score).toBeLessThan(LAST_TRY_SCORE);
     const wild = resultOf({ guesses: Array<number>(6).fill(1_000) }, p100, 6)!;
-    expect(wild).toMatchObject({ score: 0, scoreLabel: "Out of paws" });
+    expect(wild).toMatchObject({ score: 0, scoreLabel: "Out of tries" });
   });
   it("keeps the label short and the share card free of numbers", () => {
     const r = resultOf({ guesses: [1_000_000, 200_000, 300_000, 350_000, 450_000, 420_000] }, puzzle, 6)!;

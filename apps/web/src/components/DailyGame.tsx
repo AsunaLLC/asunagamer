@@ -363,6 +363,9 @@ export function DailyGame() {
             <h2 className="results-headline">{resultHeadline(result, complete)}</h2>
             <div className="result-summary">
               <MewtexSays mood={result.outcome} line={pickLine(result.outcome, lineSeed(result.puzzleNumber, slot.slot))} />
+              <span className="tier-pill" data-tier={scoreTier(result)}>
+                {TIER_META[scoreTier(result)].label}
+              </span>
               <p className="result-score">
                 #{result.puzzleNumber} · {slot.title} · {displayScore(result)}
               </p>

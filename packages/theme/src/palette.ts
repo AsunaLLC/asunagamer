@@ -10,5 +10,7 @@ export const PALETTE = {
   tangerine: "#ffb347",
   pink: "#ff8fa3",
   purple: "#7b5cff",
+  purpleDark: "#6544f0",
   lilac: "#cfc3dd",
+  lilacInk: "#4f4363",
 } as const;

@@ -136,7 +136,7 @@ test("Purrtent Pending: running out of paws is knocked off and the review shows 
 
   const sheet = results(page);
   await expect(sheet).toContainText("Knocked off");
-  await expect(sheet).toContainText("Out of paws");
+  await expect(sheet).toContainText("Out of tries");
   await collapseResults(page);
   const review = frame.getByRole("region", { name: "Results review" });
   const start = m.parts.find((p) => p.id === m.start)!.name;

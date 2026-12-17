@@ -6,7 +6,6 @@ import {
   type PlaytestCatalog,
   type PlaytestGame,
   type PlaytestManifest,
-  playSummary,
   scoreTier,
   type SpeedrunEntry,
   type SpeedrunPlay,
@@ -470,6 +469,9 @@ export function Speedrun() {
             <h2 className="results-headline">{headline(play)}</h2>
             <div className="result-summary">
               <MewtexSays mood={play.outcome} line={pickLine(play.outcome, currentLevel.puzzleNumber)} />
+              <span className="tier-pill" data-tier={play.tier}>
+                {TIER_META[play.tier].label} · {play.score}/100
+              </span>
               <p className="speedrun-level-line">
                 {game.title} · Level {levelNumber}: {currentLevel.name} · {sourceLabel(currentLevel.source)}
               </p>
@@ -512,8 +514,21 @@ export function Speedrun() {
                     Level {i + 1}: {l.name}
                   </span>
                   <span className="speedrun-level-meta">
-                    {sourceLabel(l.source)}
-                    {p ? ` · ${playSummary(p)}` : l.id === currentLevel.id ? " · Playing" : ""}
+                    <span>{sourceLabel(l.source)}</span>
+                    {p ? (
+                      <>
+                        {" · "}
+                        <span className="tier-pill" data-tier={p.tier}>
+                          {TIER_META[p.tier].label} {p.score}
+                        </span>
+                        {" · "}
+                        <span>{playLabel(p)}</span>
+                      </>
+                    ) : l.id === currentLevel.id ? (
+                      " · Playing"
+                    ) : (
+                      ""
+                    )}
                   </span>
                 </button>
               </li>

@@ -20,9 +20,9 @@ gesture they'd make with real objects.
 4. **Immediate, reversible feedback.** Show the consequence of a move before
    it's committed (the item sits on the pan; the order reflows) and let players
    undo freely until they submit. Only the submit costs a life.
-5. **Explicit commit.** One clear button spends the life ("Weigh", "Submit
-   order", "Pounce"). Confirm only when an action is irreversible and easy to
-   trigger by accident.
+5. **Explicit commit.** One clear, plain button spends the life ("Weigh",
+   "Submit order", "Guess", "Check"). Confirm only when an action is
+   irreversible and easy to trigger by accident.
 6. **Every gesture has a fallback.** Drag must also work as **tap-to-pick, then
    tap-to-place** and by **keyboard**, with ≥ 44×44px targets. This isn't the
    primary path; it's for accessibility and precision.
@@ -91,7 +91,8 @@ What it should be:
 
 ## Copy
 
-- Controls name the action in the game's words: "Weigh", "Test this tile",
-  "Submit order". Lives are paws; guesses are pounces where that fits.
+- Controls name the action in plain words: "Weigh", "Test this tile",
+  "Submit order", "Guess", "Check". Don't hide actions behind cat jargon
+  (no "Pounce" buttons; use "tries" or "lives", not "paws", in text).
 - Disabled buttons say why ("Already tested", "Put a shape on each pan").
 - The empty-state hint says what to do first ("Drag a shape onto a pan").

@@ -1,6 +1,6 @@
 "use client";
 
-import { type CatalogDay, PUZZLES_PER_DAY } from "@purrhaps/core";
+import { type CatalogDay, PUZZLES_PER_DAY, scoreTier, type ScoreTier } from "@purrhaps/core";
 import { CHARACTER, type Mood } from "@purrhaps/theme";
 import Link from "next/link";
 import { useCallback, useEffect, useRef, useState } from "react";
@@ -8,7 +8,7 @@ import { fetchCatalog, prefetchPuzzle, recheckCatalog } from "@/lib/cdn";
 import { SITE_NAME } from "@/lib/config";
 import { currentPuzzleNumber } from "@/lib/day";
 import { formatPuzzleDate } from "@/lib/format";
-import { dayComplete, nextSlot, playPath, readDayProgress, type SlotProgress } from "@/lib/progress";
+import { dayComplete, dayTier, nextSlot, playPath, readDayProgress, type SlotProgress } from "@/lib/progress";
 import { RESULTS_CHANGED } from "@/lib/sync";
 import { HeaderAccount } from "./HeaderAccount";
 import { PawIcon } from "./Mascot";
@@ -36,12 +36,13 @@ function dayStatus(progress: SlotProgress[] | undefined): DayStatus {
   return progress.some((p) => p.status !== "unplayed") ? "in-progress" : "unplayed";
 }
 
-function badgeFor(progress: SlotProgress[] | undefined): { label: string; tone: string } {
+function badgeFor(progress: SlotProgress[] | undefined): { label: string; tone: string; tier?: ScoreTier } {
   const status = dayStatus(progress);
   const finished = progress?.filter((p) => p.result).length ?? 0;
   if (status === "complete") {
     const won = progress!.filter((p) => p.result?.outcome === "won").length;
-    return { label: `Done · ${won}/${PUZZLES_PER_DAY} beaten`, tone: won > 0 ? "won" : "lost" };
+    const tier = dayTier(progress!) ?? undefined;
+    return { label: `Done · ${won}/${PUZZLES_PER_DAY} beaten`, tone: won > 0 ? "won" : "lost", tier };
   }
   if (status === "in-progress") return { label: `${finished}/${PUZZLES_PER_DAY} done`, tone: "in-progress" };
   return { label: "Not played", tone: "unplayed" };
@@ -280,6 +281,7 @@ export function GameBrowser() {
                   const isToday = todayNumber !== null && day.puzzleNumber === todayNumber;
                   const slot = (dayProgress && nextSlot(dayProgress)) ?? 1;
                   const warm = () => prefetchPuzzle(day, "high", slot);
+                  const hasAnyResult = dayProgress?.some((p) => p.result) ?? false;
 
                   return (
                     <li key={day.puzzleNumber}>
@@ -293,16 +295,30 @@ export function GameBrowser() {
                         data-puzzle-number={day.puzzleNumber}
                         data-game-ids={day.puzzles.map((p) => p.game.id).join(" ")}
                         data-status={dayStatus(dayProgress)}
+                        data-tier={badge.tier}
                       >
                         <span className="game-stamp">#{day.puzzleNumber}</span>
                         <span className="game-info">
                           <span className="game-row-head">
                             <span className="game-title">{day.puzzles.map((p) => p.title).join(" · ")}</span>
-                            <span className={`status-pill status-pill-${badge.tone}`}>{badge.label}</span>
+                            <span className={`status-pill status-pill-${badge.tone}`} data-tier={badge.tier}>
+                              {badge.label}
+                            </span>
                           </span>
                           {day.note && <span className="game-tagline">{day.note}</span>}
                           <span className="game-meta">
                             <span>{formatPuzzleDate(day.puzzleNumber)}</span>
+                            {hasAnyResult && dayProgress && (
+                              <span className="day-tier-dots" aria-hidden="true">
+                                {dayProgress.map((p) => (
+                                  <span
+                                    key={p.summary.slot}
+                                    className="day-tier-dot"
+                                    data-tier={p.result ? scoreTier(p.result) : undefined}
+                                  />
+                                ))}
+                              </span>
+                            )}
                             {isToday && <span className="today-tag">Today</span>}
                           </span>
                         </span>

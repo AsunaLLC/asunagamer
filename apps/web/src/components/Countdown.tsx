@@ -9,7 +9,7 @@ function format(ms: number) {
   return `${pad(Math.floor(s / 3600))}:${pad(Math.floor((s % 3600) / 60))}:${pad(s % 60)}`;
 }
 
-/** "Next pounce in HH:MM:SS", counting down to midnight in Seattle. */
+/** "Next puzzles in HH:MM:SS", counting down to midnight in Seattle. */
 export function Countdown() {
   // Starts empty: the page is prerendered at build time, so the real value
   // can only be computed in the browser (otherwise hydration mismatches).
@@ -22,7 +22,7 @@ export function Countdown() {
   }, []);
 
   // msUntilNextPuzzle() rolls over to the following day at midnight, so a
-  // big jump upwards means the new puzzle is out.
+  // big jump upwards means the new puzzles are out.
   const [startedWith, setStartedWith] = useState<number | null>(null);
   useEffect(() => {
     if (ms !== null && startedWith === null) setStartedWith(ms);
@@ -30,14 +30,14 @@ export function Countdown() {
   if (ms !== null && startedWith !== null && ms > startedWith + 1000) {
     return (
       <button type="button" className="text-button" onClick={() => window.location.reload()}>
-        A new puzzle is out. Refresh
+        New puzzles are out. Refresh
       </button>
     );
   }
 
   return (
     <>
-      Next pounce in <span className="countdown">{ms === null ? "--:--:--" : format(ms)}</span>
+      Next puzzles in <span className="countdown">{ms === null ? "--:--:--" : format(ms)}</span>
     </>
   );
 }

@@ -93,7 +93,7 @@ describe("playing", () => {
   it("one wrong liar loses", () => {
     const s = accuse(fresh(), P, { culprit: right.culprit, liars: right.liars ^ 1 });
     expect(statusOf(s, P)).toBe("lost");
-    expect(resultOf(s, P, MAX)).toMatchObject({ outcome: "lost", tries: 1, score: 0, scoreLabel: "Out of paws" });
+    expect(resultOf(s, P, MAX)).toMatchObject({ outcome: "lost", tries: 1, score: 0, scoreLabel: "Out of tries" });
   });
   it("no moves after the verdict", () => {
     const s = accuse(fresh(), P, right);

@@ -1,18 +1,23 @@
 import { describe, expect, it } from "vitest";
-import { countLabel, OUT_OF_PAWS, outOfPlaceLabel, parLabel, percentLabel, triesLabel } from "./labels";
+import { countLabel, OUT_OF_PAWS, OUT_OF_TRIES, outOfPlaceLabel, parLabel, percentLabel, scoreOnlyLabel, triesLabel } from "./labels";
 import { OUT_OF_PLACE_PASS, outOfPlace, outOfPlaceScore } from "./pairs";
 
 describe("result lines", () => {
-  it("use the four formats, one number each", () => {
+  it("use the standard formats, one number each", () => {
     expect(triesLabel(3, 6)).toBe("Solved in 3/6");
     expect(parLabel(5, ["scan", "scans"], 4)).toBe("5 scans · par 4");
     expect(parLabel(1, ["stroke", "strokes"], 3)).toBe("1 stroke · par 3");
     expect(countLabel(9, 12, "paw prints")).toBe("9/12 paw prints");
     expect(percentLabel(87.25, "accuracy", 1)).toBe("87.3% accuracy");
     expect(percentLabel(82, "deep")).toBe("82% deep");
+    expect(scoreOnlyLabel(80)).toBe("Score 80");
+    expect(scoreOnlyLabel(100)).toBe("Score 100");
+    expect(scoreOnlyLabel(0)).toBe("Score 0");
+    expect(scoreOnlyLabel(84.6)).toBe("Score 85");
     expect(outOfPlaceLabel(0)).toBe("In perfect order");
     expect(outOfPlaceLabel(2)).toBe("2 out of place");
-    expect(OUT_OF_PAWS).toBe("Out of paws");
+    expect(OUT_OF_TRIES).toBe("Out of tries");
+    expect(OUT_OF_PAWS).toBe("Out of tries");
   });
 });
 

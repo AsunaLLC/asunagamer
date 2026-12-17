@@ -67,7 +67,7 @@ test("results dock under the game: collapse to see the review beside the score b
   await expandResults(page);
   await expect(sheet.getByTestId("stat-played")).toHaveText("1");
   await expect(sheet.getByRole("button", { name: "Something off? Tell us" })).toBeVisible();
-  await expect(sheet).toContainText("Next pounce in");
+  await expect(sheet).toContainText("Next puzzles in");
 
   // The Statistics button reopens a collapsed sheet too.
   await collapseResults(page);

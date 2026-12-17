@@ -127,11 +127,11 @@ describe("scoring", () => {
     expect(resultOf(lost, puzzle, 10)).toMatchObject({
       outcome: "lost",
       tries: 10,
-      scoreLabel: "Out of paws",
+      scoreLabel: "Out of tries",
       score: 0,
       perfect: false,
     });
-    expect(resultOf({ actions: solve(10).actions.slice(0, 10) }, puzzle, 10)?.scoreLabel).toBe("Out of paws");
+    expect(resultOf({ actions: solve(10).actions.slice(0, 10) }, puzzle, 10)?.scoreLabel).toBe("Out of tries");
     expect(resultOf(solve(2), puzzle, 10)?.outcome).toBe("won");
     expect(resultOf({ actions: solve(2).actions.slice(0, 2) }, puzzle, 10)).toBeNull();
   });

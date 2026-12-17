@@ -90,7 +90,7 @@ describe("scoring", () => {
     // The result line is the plain par format.
     expect(scoreLabel(round(1))).toBe("1 stroke · par 3");
     expect(scoreLabel(round(4))).toBe("4 strokes · par 3");
-    expect(scoreLabel(round(MAX_STROKES, false))).toBe("Out of paws");
+    expect(scoreLabel(round(MAX_STROKES, false))).toBe("Out of tries");
   });
 
   it("maps strokes to the shared 0–100 tiers", () => {

@@ -240,7 +240,7 @@ describe("results", () => {
     const state = play(RIGHT0, ...MISSES.slice(0, PAWS - 1));
     expect(statusOf(state, puzzle, MAX)).toBe("lost");
     const result = resultOf(state, puzzle, MAX)!;
-    expect(result).toMatchObject({ outcome: "lost", tries: PAWS, score: 15, perfect: false, scoreLabel: "Out of paws" });
+    expect(result).toMatchObject({ outcome: "lost", tries: PAWS, score: 15, perfect: false, scoreLabel: "Out of tries" });
     expect(result.shareBody).toBe(`⚙️🟪\n⚙️${"⬛".repeat(PAWS - 1)}\n😼`);
   });
 

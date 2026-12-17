@@ -1,5 +1,5 @@
 /**
- * The four result-line formats every Purrhaps game uses (docs/creating-a-game.md,
+ * The result-line formats every Purrhaps game uses (docs/creating-a-game.md,
  * "Result lines"). One number, and the score comes only from it; the host's tier
  * pill says how good it was, so labels carry no "Purrfect!" or other suffixes.
  */
@@ -24,10 +24,18 @@ export function percentLabel(percent: number, unit: string, decimals = 0): strin
   return `${percent.toFixed(decimals)}% ${unit}`;
 }
 
+/** Ordering/ranking games: a plain 0..100 score, e.g. "Score 80", "Score 100". */
+export function scoreOnlyLabel(score: number): string {
+  return `Score ${Math.max(0, Math.min(100, Math.round(score)))}`;
+}
+
 /** Ordering games: how many items you'd have to move to fix the order. */
 export function outOfPlaceLabel(misplaced: number): string {
   return misplaced === 0 ? "In perfect order" : `${misplaced} out of place`;
 }
 
-/** A tries or par game that ran out of lives. */
-export const OUT_OF_PAWS = "Out of paws";
+/** A tries or par game that ran out of tries. */
+export const OUT_OF_TRIES = "Out of tries";
+
+/** @deprecated Prefer `OUT_OF_TRIES`. Alias kept for existing callers. */
+export const OUT_OF_PAWS = OUT_OF_TRIES;

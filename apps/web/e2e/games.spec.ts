@@ -478,7 +478,7 @@ test("Catwalk is lost after five wrong walks and shows the real one", async ({ p
   }
   const sheet = results(page);
   await expect(sheet).toContainText("Knocked off");
-  await expect(sheet).toContainText("Out of paws");
+  await expect(sheet).toContainText("Out of tries");
   await collapseResults(page);
   await expect(frame.locator(".tile.truth")).toHaveCount(board.length);
   await expect(frame.locator(".try")).toHaveCount(5);
@@ -574,7 +574,7 @@ test.describe("Littermates", () => {
     await pounce(game, "Pig", "White rhinoceros");
     await pounce(game, "Hippopotamus", "White rhinoceros");
     await expect(game.getByText("Out of paws. It was Hippopotamus + Humpback whale.")).toBeVisible();
-    await expect(results(page)).toContainText("Out of paws", { timeout: 5000 });
+    await expect(results(page)).toContainText("Out of tries", { timeout: 5000 });
     await expect(results(page)).toContainText("Knocked off");
     await collapseResults(page);
     await game.getByRole("button", { name: "See results" }).tap();

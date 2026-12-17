@@ -78,7 +78,7 @@ describe("pouncing", () => {
   it("loses after four wrong pounces", () => {
     const s = play([0, 1, 2, 3].map((i) => nudge(0, i, 4)));
     expect(statusOf(s, P, MAX)).toBe("lost");
-    expect(resultOf(s, P, MAX)).toMatchObject({ outcome: "lost", tries: 4, score: 0, scoreLabel: "Out of paws" });
+    expect(resultOf(s, P, MAX)).toMatchObject({ outcome: "lost", tries: 4, score: 0, scoreLabel: "Out of tries" });
   });
   it("share text shows counts, never things", () => {
     const body = shareBody(play([nudge(0, 2, 2), truth]), P);

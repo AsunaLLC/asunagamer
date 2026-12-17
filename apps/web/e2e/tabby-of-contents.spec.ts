@@ -165,7 +165,7 @@ test("Tabby of Contents is knocked off after four wrong pounces and reveals the 
     await pounceButton.tap();
   }
   const sheet = results(page);
-  await expect(sheet).toContainText("Out of paws");
+  await expect(sheet).toContainText("Out of tries");
   expect(await sharedBody(page)).toBe(`${"⬛".repeat(6)}\n`.repeat(4).trimEnd() + " 😿");
   await collapseResults(page);
   await expect(game.locator(".card.missed")).not.toHaveCount(0);

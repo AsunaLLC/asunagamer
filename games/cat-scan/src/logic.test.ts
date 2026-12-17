@@ -124,7 +124,7 @@ describe("play", () => {
     }
 
     const lost = resultOf(board, { asked: ["zero", "b1", "b2", "b3"] }, MAX);
-    expect(lost).toMatchObject({ outcome: "lost", tries: 4, score: 0, perfect: false, scoreLabel: "Out of paws" });
+    expect(lost).toMatchObject({ outcome: "lost", tries: 4, score: 0, perfect: false, scoreLabel: "Out of tries" });
     // Once 4 and 5 can no longer be told apart, every scan is costly.
     expect(lost.shareBody).toBe("⬛⬛⬛⬛\n🐾 16 → 15 → 7 → 4 → 2 💨");
     for (const text of [...board.puzzle.cards.map((c) => c.name), ...board.puzzle.questions.flatMap((q) => [q.text, q.label])]) {

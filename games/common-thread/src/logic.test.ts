@@ -55,7 +55,7 @@ describe("scoring", () => {
   });
   it("scores a loss as zero and reports a complete, spoiler-free result", () => {
     const lost = { guesses: ["a", "b", "c", "d", "e"] };
-    expect(resultOf(lost, puzzle, 5)).toEqual({ outcome: "lost", tries: 5, shareBody: "⬛⬛⬛⬛⬛ 😿", score: 0, perfect: false, scoreLabel: "Out of paws" });
+    expect(resultOf(lost, puzzle, 5)).toEqual({ outcome: "lost", tries: 5, shareBody: "⬛⬛⬛⬛⬛ 😿", score: 0, perfect: false, scoreLabel: "Out of tries" });
     const won = resultOf(found(3), puzzle, 5);
     expect(won).toMatchObject({ outcome: "won", tries: 3, score: 70, perfect: false });
     expect(`${won.scoreLabel} ${won.shareBody}`.toLowerCase()).not.toContain("cheese");

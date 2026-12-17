@@ -12,9 +12,14 @@ judgement calls.
   coat of paint never makes a copied game original (Pounce).
 - **Puzzle subjects are free.** Landmarks, the Moon, words, shapes: whatever
   makes the best puzzle. Don't force cat trivia.
-- **Cat framing goes in the verbs and the chrome:** guesses are *pounces*,
-  tries are *paws/lives*, a loss is *knocked off the table*. Use it where it
-  reads naturally; don't rename every control.
+- **Plain words for gameplay; cat flavour in the frame.** Buttons, rules,
+  status lines and counters use plain words that say what they do (`Submit`,
+  `Check`, `Guess`, `Lock in`, `Next`, `Undo`; `"3 tries left"` / `"lives
+  left"`). Don't hide the mechanic behind cat jargon — no `"Pounce"` on a
+  submit button, and no `"paws"` as the only word for tries/lives in text (paw
+  icons are fine visually). Cat flavour belongs in titles, Mewtex's lines,
+  intro character lines, results flavour text (e.g. *Purrfect*, *Knocked off
+  the table*) and share text.
 - **Never** use existing cat characters from other brands, or real brands'
   mascots.
 
@@ -31,9 +36,14 @@ judgement calls.
   (tangerine) / `--pp-miss` (lilac). Don't reuse purple or tangerine for
   unrelated meaning next to marks (Rule Breaker's tangerine "selected" state
   hid tangerine shapes; use a purple ring instead).
+- **Score tiers:** any review or UI showing a score tier uses the unified
+  WCAG-AA `--pp-tier-*` / `--pp-tier-*-text` tokens (or `tierColor(tier)` from
+  `@purrhaps/theme` for canvas/SVG), so Purrfect → Knocked off looks identical
+  everywhere.
 - **Colour is never the only signal.** Pair marks with an icon, text or
   position (✓/✗, "Within 25%", arrows) for colour-blind players.
-- **Paw lives** for tries (`createLives` from game-kit, `lives()` from play).
+- **Paw icons for lives** (`createLives` from game-kit, `lives()` from play),
+  with plain text labels (`"3 lives left"` / `"3 tries left"`).
 - **No emoji in the game UI.** Emoji render differently on every platform and
   break the sticker look; draw marks, arrows and paws as SVG. (Emoji are fine
   in `shareBody`, which is plain text.)
@@ -95,7 +105,7 @@ Required for every fresh puzzle (see the Game Standard). Quality bar:
   then its result.
 - Show **each feedback state** once (hit / near / miss, higher / lower), with a
   caption explaining it.
-- End on **how you win and how you're ranked** (paws left, score).
+- End on **how you win and how you're ranked** (lives/tries left, score).
 - Use a **demo puzzle that isn't today's** and is consistent (the shown
   feedback must be what the rules would produce; compute it with `logic.ts`).
 - **Rules list:** 3–4 short bullets matching the demo. The package.json

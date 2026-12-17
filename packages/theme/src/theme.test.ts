@@ -1,7 +1,53 @@
+import fs from "node:fs";
+import path from "node:path";
+import { fileURLToPath } from "node:url";
 import { describe, expect, it } from "vitest";
-import { type LineKind, MOODS, mascotSvg, pickLine, watchReaction } from "./index";
+import { type LineKind, MOODS, mascotSvg, pickLine, TIER_COLORS, TIER_ORDER, tierColor, watchReaction } from "./index";
 
 const KINDS: LineKind[] = ["dare", "resume", "won", "lost", "napping", "error", "watch", "lowLives", "lastLife"];
+
+function expandHex(hex: string): string {
+  const clean = hex.trim().toLowerCase();
+  if (/^#[0-9a-f]{3}$/.test(clean)) {
+    return `#${clean[1]}${clean[1]}${clean[2]}${clean[2]}${clean[3]}${clean[3]}`;
+  }
+  return clean;
+}
+
+function relativeLuminance(hex: string): number {
+  const full = expandHex(hex);
+  const n = parseInt(full.slice(1), 16);
+  const [r, g, b] = [(n >> 16) & 255, (n >> 8) & 255, n & 255].map((c) => {
+    const s = c / 255;
+    return s <= 0.03928 ? s / 12.92 : ((s + 0.055) / 1.055) ** 2.4;
+  });
+  return 0.2126 * r! + 0.7152 * g! + 0.0722 * b!;
+}
+
+function contrastRatio(a: string, b: string): number {
+  const la = relativeLuminance(a);
+  const lb = relativeLuminance(b);
+  return (Math.max(la, lb) + 0.05) / (Math.min(la, lb) + 0.05);
+}
+
+function parseTokensCss(): Map<string, string> {
+  const file = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "tokens.css");
+  const css = fs.readFileSync(file, "utf8");
+  const raw = new Map<string, string>();
+  for (const match of css.matchAll(/(--pp-[a-z0-9-]+)\s*:\s*([^;]+);/gi)) {
+    raw.set(match[1]!, match[2]!.trim());
+  }
+  const resolve = (value: string, depth = 0): string => {
+    if (depth > 8) return value;
+    const ref = value.match(/^var\((--pp-[a-z0-9-]+)\)$/i);
+    if (!ref) return expandHex(value);
+    const target = raw.get(ref[1]!);
+    return target ? resolve(target, depth + 1) : value;
+  };
+  const resolved = new Map<string, string>();
+  for (const [k, v] of raw) resolved.set(k, resolve(v));
+  return resolved;
+}
 
 describe("pickLine", () => {
   it("is stable for a seed", () => {
@@ -38,5 +84,34 @@ describe("mascotSvg", () => {
       expect(svg).toContain('aria-hidden="true"');
     }
     expect(new Set(MOODS.map(mascotSvg)).size).toBe(MOODS.length);
+  });
+});
+
+describe("tierColor and score-tier tokens", () => {
+  it("defines distinct colours for every tier in descending order", () => {
+    expect(TIER_ORDER).toEqual(["purrfect", "great", "good", "cleared", "missed"]);
+    const bgs = TIER_ORDER.map((t) => tierColor(t).bg);
+    expect(new Set(bgs).size).toBe(TIER_ORDER.length);
+    for (const tier of TIER_ORDER) {
+      expect(tierColor(tier)).toBe(TIER_COLORS[tier]);
+      expect(tierColor(tier).bgVar).toBe(`var(--pp-tier-${tier})`);
+      expect(tierColor(tier).textVar).toBe(`var(--pp-tier-${tier}-text)`);
+    }
+  });
+
+  it("meets WCAG AA (>= 4.5:1) contrast for text on every tier fill", () => {
+    for (const tier of TIER_ORDER) {
+      const { bg, text } = tierColor(tier);
+      expect(contrastRatio(bg, text), `${tier} (${text} on ${bg})`).toBeGreaterThanOrEqual(4.5);
+    }
+  });
+
+  it("keeps tokens.css --pp-tier-* definitions in sync with TIER_COLORS", () => {
+    const tokens = parseTokensCss();
+    for (const tier of TIER_ORDER) {
+      const swatch = tierColor(tier);
+      expect(tokens.get(`--pp-tier-${tier}`)).toBe(expandHex(swatch.bg));
+      expect(tokens.get(`--pp-tier-${tier}-text`)).toBe(expandHex(swatch.text));
+    }
   });
 });

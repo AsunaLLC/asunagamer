@@ -21,17 +21,22 @@ export function Yesterday({ personal }: { personal: PersonalStats }) {
     <section className="yesterday" aria-label="Yesterday">
       <h2>Yesterday · #{day}</h2>
       <ol className="yesterday-list">
-        {yesterday.map(({ result, previousWinAverage }) => (
-          <li key={puzzleIdOf(result)}>
-            <div className="record-row">
-              <strong>{withoutEmoji(result.gameTitle ?? "").trim() || gameName(result.gameId)}</strong>
-              <strong>{resultLabel(result)}</strong>
-            </div>
-            {previousWinAverage !== null && (
-              <p>Your earlier wins in this game with the same limit averaged {previousWinAverage.toFixed(1)} tries.</p>
-            )}
-          </li>
-        ))}
+        {yesterday.map(({ result, previousWinAverage }) => {
+          const tier = scoreTier(result);
+          return (
+            <li key={puzzleIdOf(result)}>
+              <div className="record-row">
+                <strong>{withoutEmoji(result.gameTitle ?? "").trim() || gameName(result.gameId)}</strong>
+                <span className="tier-pill" data-tier={tier} title={TIER_META[tier].label}>
+                  {resultLabel(result)}
+                </span>
+              </div>
+              {previousWinAverage !== null && (
+                <p>Your earlier wins in this game with the same limit averaged {previousWinAverage.toFixed(1)} tries.</p>
+              )}
+            </li>
+          );
+        })}
       </ol>
       {earlier.length > 0 ? (
         <p>Before yesterday, you won {wins} of {earlier.length} puzzles played.</p>
@@ -79,11 +84,17 @@ export function StatsPanel({ stats, highlightTier }: { stats: Stats; highlightTi
           const isCurrent = tier === highlightTier;
           const pct = count === 0 ? 0 : Math.round((count / best) * 100);
           return (
-            <li key={tier} data-tier={tier} aria-label={`${meta.label} (${meta.range}): ${count}`}>
+            <li
+              key={tier}
+              data-tier={tier}
+              data-current={isCurrent ? "true" : undefined}
+              aria-label={`${meta.label} (${meta.range}): ${count}`}
+            >
               <span className="dist-label">{meta.label}</span>
               <span className="dist-track">
                 <span
                   className={`dist-bar dist-bar-${tier}${isCurrent ? " current" : ""}`}
+                  data-tier={tier}
                   data-testid={`tier-${tier}`}
                   style={{ width: `${pct}%` }}
                 >
@@ -109,17 +120,22 @@ export function PersonalHistory({ history, stats }: { history: PuzzleResult[]; s
       </p>
       <h3>Game history</h3>
       <ol className="history">
-        {history.slice(0, shown).map((r) => (
-          <li key={puzzleIdOf(r)}>
-            <div className="record-row">
-              <strong>{withoutEmoji(r.gameTitle ?? "").trim() || gameName(r.gameId)}</strong>
-              <strong>{TIER_META[scoreTier(r)].label} · {normalizedScore(r)}/100</strong>
-            </div>
-            <small>
-              {new Date(r.completedAt).toLocaleDateString(undefined, { dateStyle: "medium" })} · {resultLabel(r)}
-            </small>
-          </li>
-        ))}
+        {history.slice(0, shown).map((r) => {
+          const tier = scoreTier(r);
+          return (
+            <li key={puzzleIdOf(r)}>
+              <div className="record-row">
+                <strong>{withoutEmoji(r.gameTitle ?? "").trim() || gameName(r.gameId)}</strong>
+                <span className="tier-pill" data-tier={tier}>
+                  {TIER_META[tier].label} · {normalizedScore(r)}/100
+                </span>
+              </div>
+              <small>
+                {new Date(r.completedAt).toLocaleDateString(undefined, { dateStyle: "medium" })} · {resultLabel(r)}
+              </small>
+            </li>
+          );
+        })}
       </ol>
       {shown < history.length && (
         <button type="button" className="text-button" onClick={() => setShown(shown + 7)}>Show older results</button>

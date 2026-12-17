@@ -136,7 +136,7 @@ describe("scoring", () => {
       tries: MAX,
       score: 10,
       perfect: false,
-      scoreLabel: "Out of paws",
+      scoreLabel: "Out of tries",
       shareBody: "⬛⬛⬛⬛⬛⬛\n🟪🟪⬛⬛⬛⬛\n🟪🟪⬛⬛⬛⬛\n⬛⬛⬛⬛⬛⬛ 😿",
     });
   });

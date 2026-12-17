@@ -6,7 +6,7 @@ import { type ReactNode, useEffect, useId, useRef } from "react";
 interface Props {
   tier: ScoreTier;
   tierLabel: string;
-  /** The game's score line, e.g. "Pounced in 2/6". */
+  /** The game's score line, e.g. "Solved in 2/6". */
   score: string;
   expanded: boolean;
   onExpandedChange(expanded: boolean): void;
@@ -38,6 +38,7 @@ export function ResultsSheet({ tier, tierLabel, score, expanded, onExpandedChang
         ref={sheet}
         className="results-sheet"
         data-expanded={expanded}
+        data-tier={tier}
         aria-label="Results"
         tabIndex={-1}
         onKeyDown={(e) => {

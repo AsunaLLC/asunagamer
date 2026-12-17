@@ -133,7 +133,7 @@ describe("resultOf", () => {
       tries: 6,
       score: 0,
       perfect: false,
-      scoreLabel: "Out of paws",
+      scoreLabel: "Out of tries",
     });
   });
 

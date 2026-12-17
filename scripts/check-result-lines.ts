@@ -1,10 +1,11 @@
 /**
  * Result-line check (docs/creating-a-game.md, "Result lines").
  *
- * Every game's `scoreLabel` is one number in one of four formats, built by the
- * helpers in `@purrhaps/play/labels` (triesLabel, parLabel, countLabel,
- * percentLabel, outOfPlaceLabel, OUT_OF_PAWS). A game never writes its own
- * wording, so labels can't drift back into "24/28 pairs" or "· Purrfect!".
+ * Every game's `scoreLabel` is one number in one of the standard formats, built
+ * by the helpers in `@purrhaps/play/labels` (triesLabel, parLabel, countLabel,
+ * percentLabel, scoreOnlyLabel, outOfPlaceLabel, OUT_OF_TRIES). A game never
+ * writes its own wording, so labels can't drift back into "24/28 pairs" or
+ * "· Purrfect!".
  *
  * Fails when, outside tests, a `scoreLabel` value (property, variable or a
  * function named scoreLabel) contains a string or template literal, or when a
@@ -37,7 +38,7 @@ const COMPARISONS = new Set([
   ts.SyntaxKind.EqualsEqualsToken,
   ts.SyntaxKind.ExclamationEqualsToken,
 ]);
-const HELPERS = new Set(["triesLabel", "parLabel", "countLabel", "percentLabel", "outOfPlaceLabel"]);
+const HELPERS = new Set(["triesLabel", "parLabel", "countLabel", "percentLabel", "scoreOnlyLabel", "outOfPlaceLabel"]);
 
 /**
  * A string or template literal inside `node` that isn't a helper's argument

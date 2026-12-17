@@ -250,6 +250,21 @@ button.speedrun-row-body:focus-visible,
   line-height: 1.2;
 }
 
+.speedrun-row-plays {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 8px;
+}
+
+.speedrun-play-item {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 5px;
+  min-width: 0;
+}
+
 .speedrun-row-detail,
 .speedrun-row-note {
   color: var(--muted);

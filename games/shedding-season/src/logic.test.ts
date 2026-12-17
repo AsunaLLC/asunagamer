@@ -102,7 +102,7 @@ describe("pouncing", () => {
   it("loses on the fourth slip", () => {
     const s = play([[2, "RANGE"], [3, "RAGE"], [4, "ERA"], [4, "ARE"], [1, "GARNET"]]);
     expect(statusOf(s, P, MAX)).toBe("lost");
-    expect(resultOf(s, P, MAX)).toMatchObject({ outcome: "lost", tries: 4, score: 0, perfect: false, scoreLabel: "Out of paws" });
+    expect(resultOf(s, P, MAX)).toMatchObject({ outcome: "lost", tries: 4, score: 0, perfect: false, scoreLabel: "Out of tries" });
   });
   it("scores slips", () => {
     expect([0, 1, 2, 3].map(scoreFor)).toEqual([100, 85, 70, 55]);

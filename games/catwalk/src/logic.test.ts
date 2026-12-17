@@ -132,7 +132,7 @@ describe("scoring", () => {
     const r = resultOf({ guesses: Array(MAX).fill(other) }, B, MAX)!;
     expect(r.outcome).toBe("lost");
     expect(r.score).toBe(0);
-    expect(r.scoreLabel).toBe("Out of paws");
+    expect(r.scoreLabel).toBe("Out of tries");
   });
   it("is still playing mid-game", () => expect(resultOf({ guesses: [other] }, B, MAX)).toBeNull());
   it("shares counts, never positions", () => {

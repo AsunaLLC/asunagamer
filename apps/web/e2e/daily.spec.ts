@@ -132,7 +132,7 @@ test("finishing all three keeps the streak and shares one card for the day", asy
   ]);
   await expect(today.getByRole("heading", { name: "2 of 3 beaten" })).toBeVisible();
   await expect(today).toContainText("1-day streak");
-  await expect(today).toContainText("Next pounce in");
+  await expect(today).toContainText("Next puzzles in");
   await today.getByRole("button", { name: "Share all 3" }).click();
   await expect(today.getByRole("button", { name: "Copied!" })).toBeVisible();
   const text = await page.evaluate(() => navigator.clipboard.readText());
@@ -193,6 +193,14 @@ test("Score tiers and custom scoreLabel render across the results sheet, landing
   await expect(purrfect.getByTestId("tier-purrfect")).toHaveText("1");
   await expect(purrfect.getByTestId("tier-purrfect")).toHaveClass(/\bcurrent\b/);
   await expect(purrfect.getByTestId("tier-missed")).toHaveText("1");
+  // Every surface renders Purrfect with the exact same --pp-tier-purrfect colour (#6544f0).
+  const purrfectBg = "rgb(101, 68, 240)";
+  const missedBg = "rgb(207, 195, 221)";
+  await expect(purrfect.locator('.results-tier[data-tier="purrfect"]')).toHaveCSS("background-color", purrfectBg);
+  await expect(purrfect.locator('.result-summary .tier-pill[data-tier="purrfect"]')).toHaveCSS("background-color", purrfectBg);
+  await expect(purrfect.getByTestId("tier-purrfect")).toHaveCSS("background-color", purrfectBg);
+  await expect(purrfect.getByTestId("tier-missed")).toHaveCSS("background-color", missedBg);
+  await expect(purrfect.locator('.day-list .status-pill[data-tier="purrfect"]').first()).toHaveCSS("background-color", purrfectBg);
   const sheetOverflow = await purrfect.evaluate((el) => el.scrollWidth > el.clientWidth);
   expect(sheetOverflow).toBe(false);
 
@@ -202,10 +210,27 @@ test("Score tiers and custom scoreLabel render across the results sheet, landing
   await expect(missed).toContainText(`#${otherN} · `);
   await expect(missed).toContainText("11/28 pairs");
   await expect(missed.getByTestId("tier-missed")).toHaveClass(/\bcurrent\b/);
+  await expect(missed.locator('.results-tier[data-tier="missed"]')).toHaveCSS("background-color", missedBg);
+  await expect(missed.locator('.result-summary .tier-pill[data-tier="missed"]')).toHaveCSS("background-color", missedBg);
+  await expect(missed.getByTestId("tier-missed")).toHaveCSS("background-color", missedBg);
+  await expect(missed.locator('.day-list .status-pill[data-tier="missed"]').first()).toHaveCSS("background-color", missedBg);
+
+  await page.goto("/");
+  await page.getByText("Stats & history").click();
+  await expect(page.locator('.history .tier-pill[data-tier="purrfect"]').first()).toHaveCSS("background-color", purrfectBg);
+  await expect(page.locator('.history .tier-pill[data-tier="missed"]').first()).toHaveCSS("background-color", missedBg);
 
   await page.goto("/games/");
   await expect(page.locator(`.game-row[data-puzzle-number="${TODAY}"]`)).toContainText("1/3 done");
+  await expect(page.locator(`.game-row[data-puzzle-number="${TODAY}"] .day-tier-dot[data-tier="purrfect"]`)).toHaveCSS(
+    "background-color",
+    purrfectBg,
+  );
   await expect(page.locator(`.game-row[data-puzzle-number="${otherN}"]`)).toContainText("1/3 done");
+  await expect(page.locator(`.game-row[data-puzzle-number="${otherN}"] .day-tier-dot[data-tier="missed"]`)).toHaveCSS(
+    "background-color",
+    missedBg,
+  );
   const browserOverflow = await page.evaluate(
     () => document.documentElement.scrollWidth > document.documentElement.clientWidth,
   );

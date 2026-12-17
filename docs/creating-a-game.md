@@ -97,7 +97,20 @@ accessibility rules.
   automatically on any emoji or `PAW`/`SHARE_EMOJI` reference outside share-text
   builders.
 
-### 3. Standard interactions per mechanic
+### 3. Plain gameplay language (clarity over puns)
+
+- **Plain words for gameplay:** Buttons, rules, instructions, status messages,
+  and counters must use clear, literal words that say what they do (`Submit`,
+  `Check`, `Guess`, `Lock in`, `Next`, `Undo`, `Weigh`; `"3 tries left"` or
+  `"3 lives left"`).
+- **No cat jargon that obscures the mechanic:** Never label an action button
+  `"Pounce"`, and never use `"paws"` as the only word for tries/lives in rules,
+  status lines, or counters (paw icons like `PAW_SVG` are great visually).
+- **Keep cat flavour in the frame:** Put the cat personality in game titles,
+  Mewtex's speech lines (`pickLine()`), intro character lines, results flavour
+  text (e.g. *Purrfect*, *Knocked off the table*), and `shareBody`.
+
+### 4. Standard interactions per mechanic
 
 - **Ordering / ranking:** **Drag to reorder with live reflow** is the primary
   input — never tap-to-swap. Sibling rows reflow live under the dragged card.
@@ -111,7 +124,7 @@ accessibility rules.
 - **Submission:** One-tap lock-in/submit; add a confirmation step only where an
   action is irreversible and easy to trigger accidentally.
 
-### 4. Layout, touch targets & motion
+### 5. Layout, touch targets & motion
 
 - **Touch targets:** At least **44×44px** on every interactive control.
 - **Viewport:** Fill the frame (`height: 100%`) cleanly with zero horizontal
@@ -120,7 +133,7 @@ accessibility rules.
   `matchMedia("(prefers-reduced-motion: reduce)")` — disable non-essential
   animations and FLIP/shake transitions.
 
-### 5. Scoring & Result Standard
+### 6. Scoring & Result Standard
 
 Because Purrhaps ships a brand-new mechanic every day, a fixed `tries/maxTries`
 fraction or guess-count bar chart does not fit every game. Each game owns its
@@ -128,13 +141,18 @@ own result headline (`scoreLabel`) and cat-themed share card (`shareBody`),
 while also reporting a normalized `score` (`0..100`) and `perfect` boolean so
 the host can roll every game into cross-game **Score tiers**:
 
-| Tier | Host label | Rule |
-| --- | --- | --- |
-| `purrfect` | **Purrfect** | `outcome === "won"` and (`perfect === true` or `score === 100`) |
-| `great` | **Great** | `outcome === "won"` and `score` is `80–99` |
-| `good` | **Good** | `outcome === "won"` and `score` is `60–79` |
-| `cleared` | **Cleared** | `outcome === "won"` and `score` is `< 60` |
-| `missed` | **Knocked off** | `outcome === "lost"` |
+| Tier | Host label | Rule | Token (`@purrhaps/theme`) |
+| --- | --- | --- | --- |
+| `purrfect` | **Purrfect** | `outcome === "won"` and (`perfect === true` or `score === 100`) | `--pp-tier-purrfect` (`#6544f0`, white text) |
+| `great` | **Great** | `outcome === "won"` and `score` is `80–99` | `--pp-tier-great` (`#5ac9a6`, ink text) |
+| `good` | **Good** | `outcome === "won"` and `score` is `60–79` | `--pp-tier-good` (`#ffb347`, ink text) |
+| `cleared` | **Cleared** | `outcome === "won"` and `score` is `< 60` | `--pp-tier-cleared` (`#edd29a`, ink text) |
+| `missed` | **Knocked off** | `outcome === "lost"` | `--pp-tier-missed` (`#cfc3dd`, `--pp-lilac-ink` text) |
+
+Every surface that displays a score tier (host or in-game review) must use the
+`--pp-tier-*` / `--pp-tier-*-text` tokens (or `tierColor(tier)` from
+`@purrhaps/theme` for canvas/SVG/TS callers) so every tier looks identical
+everywhere and meets WCAG AA contrast.
 
 #### The 3 scoring models
 
@@ -148,19 +166,19 @@ Pick the model that naturally matches your game's rules:
    the player collects discrete points out of a fixed maximum.
    - `score`: `Math.round((earned / maxPoints) * 100)`.
    - `perfect`: `earned === maxPoints`.
-   - `scoreLabel`: `countLabel`, e.g. `"5/6 misfits"`, `"9/12 paw prints"`.
-   - Pass threshold: state a fair win bar in the rules (e.g. ≥ 4/6 rounds or ≥ 5/12 paws); never demand every point just to clear.
+   - `scoreLabel`: `countLabel`, e.g. `"5/6 misfits"`, `"9/12 paw prints"` (only use cat nouns like `"paw prints"` when they name a real on-screen object).
+   - Pass threshold: state a fair win bar in the rules (e.g. ≥ 4/6 rounds or ≥ 5/12 targets); never demand every point just to clear.
 3. **Accuracy / Partial-credit ordering** (price/number estimation, timeline/ranking games):
    the player submits a continuous estimate or full ranking scored for closeness.
    - `score`: rounded integer `0..100`. Estimates use mean accuracy; orderings use `outOfPlaceScore` on the number of items out of place (`outOfPlace`, from `@purrhaps/play/pairs`): 0 → 100, 1 → 90, 2 → 80, 3 → 60 (the pass line), then 30, 20, 10.
    - `perfect`: `score === 100` (or every item in place).
-   - `scoreLabel`: `percentLabel` (`"91.4% accuracy"`) or, for orderings, `outOfPlaceLabel` (`"2 out of place"`, `"In perfect order"`). Never pair counts: "24/28 pairs" means nothing to a player who sorted 8 cards.
+   - `scoreLabel`: `percentLabel` (`"91.4% accuracy"`) or, for ordering/ranking games, `scoreOnlyLabel` (`"Score 80"`, `"Score 100"`). Never pair counts: "24/28 pairs" means nothing to a player who sorted 8 cards.
    - **Fair pass thresholds (required):** never use exact-penny or all-or-nothing win traps on partial-credit games. Award `outcome: "won"` at a fair, transparent bar (typically `score >= 60` or an equivalent rule-stated threshold) so good runs earn `Cleared`/`Good`/`Great`, and reserve `perfect: true` / `Purrfect` for true mastery.
 
 #### Result lines
 
 Keep the success measurement as simple as possible. **A result line is one
-number, in one of four formats, and the score comes only from that number.**
+number, in one of five formats, and the score comes only from that number.**
 Build it with the helpers in `@purrhaps/play/labels`; `pnpm lint:labels` (part
 of `pnpm check`) fails on a `scoreLabel` that writes its own wording.
 
@@ -168,11 +186,13 @@ of `pnpm check`) fails on a `scoreLabel` that writes its own wording.
 | --- | --- | --- | --- |
 | Tries | `triesLabel(used, max)` | `Solved in 3/6` | tries used |
 | Par | `parLabel(used, [one, many], par)` | `5 scans · par 4` | moves over par |
-| Count | `countLabel(got, total, unit)` / `outOfPlaceLabel(n)` | `9/12 paw prints`, `2 out of place` | the count |
+| Count | `countLabel(got, total, unit)` | `9/12 paw prints` | the count |
 | Percent | `percentLabel(pct, unit, decimals?)` | `87.3% accuracy` | the percent |
+| Score | `scoreOnlyLabel(score)` | `Score 80`, `Score 100` | the 0–100 score (ordering/ranking games) |
 
 - No suffixes: no `· Purrfect!`, `first try!`, `· 2 detours`. The host's tier pill shows the grade.
-- A loss in a tries or par game is `OUT_OF_PAWS` ("Out of paws"). Count and percent games show the same number as a win.
+- A loss in a tries or par game is `OUT_OF_TRIES` ("Out of tries"; `OUT_OF_PAWS` is a compatibility alias). Count and percent games show the same number as a win.
+- Use plain unit nouns in `parLabel`/`countLabel`/`percentLabel` (e.g. `"scans"`, `"moves"`, `"accuracy"`); only use a cat noun like `"paw prints"` when it names a real on-screen object.
 - Anything else a player might want to know (which clue cracked it, how many peeks) belongs in the review or the share card, not the result line.
 
 #### Result field rules
@@ -180,8 +200,7 @@ of `pnpm check`) fails on a `scoreLabel` that writes its own wording.
 All new and updated games must send all four result metadata fields (legacy v1
 bundles that omit the optional fields continue to work via host fallbacks):
 
-- **`scoreLabel`** (one of the four result-line formats above; single line, non-empty, ≤ 80 chars, no ``/`
-`, **no emoji**): shown in the results sheet (its bar, and `#N · <scoreLabel>`), the share header (`Purrhaps #N · Title · <scoreLabel>`), the landing page, and the `/games/` browser pill. Keep it concise and do **not** repeat the site name, puzzle number, or game title.
+- **`scoreLabel`** (one of the result-line formats above; single line, non-empty, ≤ 80 chars, no `\r`/`\n`, **no emoji**): shown in the results sheet (its bar, and `#N · <scoreLabel>`), the share header (`Purrhaps #N · Title · <scoreLabel>`), the landing page, and the `/games/` browser pill. Keep it concise and do **not** repeat the site name, puzzle number, or game title.
 - **`shareBody`** (nonblank, ≤ 600 UTF-16 code units): your game owns the cat-themed card. Write plain text, multiple paragraphs, a grid using `SHARE_EMOJI` (`🟪` hit, `🟧` close, `⬛` miss), or a mix. No host registration is needed. Do not repeat the host header, include links, or reveal answers, guesses or private data. Only the game knows what would spoil its puzzle.
 - **`score`** (integer `0..100`): normalized performance score. Even on a loss, partial-credit games may report their actual earned `0..100` score (the host still classifies `outcome: "lost"` as **Knocked off**).
 - **`perfect`** (boolean): `true` only when `outcome === "won"` and the player achieved the top mastery bar.
@@ -217,13 +236,19 @@ Every game is cat-themed. Depend on `@purrhaps/theme` and:
 - **Marks.** Right / close / wrong states use `--pp-hit` (purple),
   `--pp-near` (tangerine) and `--pp-miss` (lilac), and the share grid uses
   `SHARE_EMOJI` (🟪 🟧 ⬛) when that fits the game.
-- **Lives.** Show tries as paw lives (`PAW_SVG`), spent ones faded.
+- **Lives.** Show tries visually as paw icons (`PAW_SVG`), spent ones faded,
+  paired with plain text labels (`"3 lives left"` / `"3 tries left"`).
 - **Voice.** Mewtex (the mascot, a cat-shaped computer) wrote the game and is
   talking to the player: smug while they struggle, a sore loser when they win.
-  Frame mechanics in cat terms (guesses are pounces, tries are lives). For the
-  end-of-game message use `pickLine("won" | "lost", puzzleNumber)`, never a
-  random pick. Other line kinds (`dare`, `watch`, `lowLives`, `lastLife`, …)
-  are in `packages/theme/src/voice.ts`.
+  Keep **gameplay copy plain** — buttons, rules, status lines and counters use
+  clear words that say what they do (`Submit`, `Check`, `Guess`, `Lock in`,
+  `Next`, `Undo`; `"3 tries left"` / `"3 lives left"`), never cat jargon like
+  `"Pounce"` on a submit button or `"paws"` as the only word for lives in text.
+  Keep cat flavour in titles, Mewtex's lines, intro character lines, results
+  flavour text and `shareBody`. For the end-of-game message use
+  `pickLine("won" | "lost", puzzleNumber)`, never a random pick. Other line
+  kinds (`dare`, `watch`, `lowLives`, `lastLife`, …) are in
+  `packages/theme/src/voice.ts`.
 - **Mascot.** `mascotSvg(mood)` draws Mewtex (`smug`, `won` = grumpy,
   `lost` = gloating, `napping` = compiling, `error`) if the game wants it on
   screen. The host already shows Mewtex on the landing page, watching from the
@@ -329,6 +354,8 @@ Verify every item before publishing a new game or bumping an existing game's ver
 
 - [ ] **Animated intro & reopen:** fresh puzzle opens on `showIntro()` demo; resuming/reopening skips it; `How to play` button (≥ 44×44px, SVG play icon) reopens it anytime.
 - [ ] **No emoji outside share text:** zero emoji (and no `PAW`/`SHARE_EMOJI` imports) in UI buttons, tabs, headings, `scoreLabel`, rules, taglines, intros, demos, reviews, CSS, HTML, or `content/daily/*.json` — SVG/CSS only (`pnpm lint:emoji` passes).
+- [ ] **Plain gameplay language:** buttons, rules, status lines, and counters use plain action words (`Submit`, `Check`, `Guess`, `Lock in`, `Next`, `Undo`; `"3 tries left"` / `"lives left"`) with no cat jargon hiding the mechanic (no `"Pounce"` action buttons, no `"paws"` alone for lives in text). Cat flavour lives in titles, Mewtex lines, intro character lines, results flavour text, and `shareBody`.
+- [ ] **Consistent tier colours:** any score tier shown in UI/reviews uses `--pp-tier-*` / `--pp-tier-*-text` or `tierColor(tier)` from `@purrhaps/theme`.
 - [ ] **Standard interactions:** ordering/ranking uses drag-to-reorder with live reflow (no tap-to-swap) plus 44px up/down or keyboard fallback; aim/physics uses drag-to-aim + fine-tune controls; picks use single tap with clear selected state; one-tap submit (confirm only if irreversible).
 - [ ] **Results review:** after finishing and when reopening a finished puzzle, the game displays the player's answers vs. the correct answers/outcomes (where relevant).
 - [ ] **Complete scoring payload:** `client.complete()` sends `outcome`, `tries` (`1..maxTries`), a one-number `scoreLabel` from `@purrhaps/play/labels` (≤ 80 chars, no puzzle number or title), integer `score` (`0..100`), `perfect` boolean, and a cat-themed, spoiler-free `shareBody` (≤ 600 chars).

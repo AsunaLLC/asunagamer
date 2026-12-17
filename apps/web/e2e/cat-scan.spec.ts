@@ -87,7 +87,7 @@ test("Cat Scan: spending a kind of fact too early can strand you", async ({ page
   await expect(frame.locator(".readout")).toContainText("No scan left could split the last 2");
   await expect(frame.locator('.card[data-state="revealed"]')).toHaveText(new RegExp(hidden));
   const sheet = results(page);
-  await expect(sheet).toContainText("Out of paws");
+  await expect(sheet).toContainText("Out of tries");
   const card = await sharedBody(page);
   expect(card).toBe("⬛⬛⬛⬛\n🐾 16 → 10 → 6 → 4 → 2 💨");
   for (const text of [hidden, ...puzzle.questions.map((q) => q.text)]) expect(card).not.toContain(text);

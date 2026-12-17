@@ -172,8 +172,8 @@ describe("scoring", () => {
 
   it("gives a loss partial credit from the best sort, always below any win", () => {
     const lost = resultOf(play(5, 3, false), puzzle, 8);
-    expect(lost).toMatchObject({ outcome: "lost", tries: 8, score: 25, perfect: false, scoreLabel: "Out of paws" });
-    expect(resultOf(play(8, 0, false), puzzle, 8)).toMatchObject({ score: 0, scoreLabel: "Out of paws" });
+    expect(lost).toMatchObject({ outcome: "lost", tries: 8, score: 25, perfect: false, scoreLabel: "Out of tries" });
+    expect(resultOf(play(8, 0, false), puzzle, 8)).toMatchObject({ score: 0, scoreLabel: "Out of tries" });
     expect(lost.shareBody).toBe("🔬 5 tests · 🐾 0 left\n🟪🟪🟪🟪🟪⬛\n🟪🟪🟪🟪🟪⬛\n🟪🟪🟪🟪🟪⬛");
   });
 

@@ -85,7 +85,7 @@ Core loop in one sentence (input, feedback, win condition):
 
 ## Theme and Mewtex
 
-- Cat framing of the verbs (pounce, paws…):
+- Where cat flavour lives (title, Mewtex lines, share card; keep buttons/rules/counters plain):
 - Mewtex copy for refusals and status lines (2–3 examples):
 - Demo steps (5–7, one idea each):
 - Results review (what's shown against the truth):

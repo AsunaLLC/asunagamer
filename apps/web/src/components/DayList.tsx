@@ -1,4 +1,4 @@
-import { formatResultScore } from "@purrhaps/core";
+import { formatResultScore, scoreTier } from "@purrhaps/core";
 import { playHref, type SlotProgress } from "@/lib/progress";
 
 function statusLabel(p: SlotProgress): string {
@@ -34,6 +34,7 @@ export function DayList({
     <ol className="day-list" aria-label="Today's puzzles">
       {progress.map((p) => {
         const { slot, title, tagline } = p.summary;
+        const tier = p.result ? scoreTier(p.result) : undefined;
         const body = (
           <>
             <span className="day-slot" aria-hidden="true">
@@ -42,20 +43,23 @@ export function DayList({
             <span className="day-info">
               <span className="day-title">{title}</span>
               {showTaglines && tagline && !p.result && <span className="day-tagline">{tagline}</span>}
-              <span className={`status-pill status-pill-${tone(p)}`}>{statusLabel(p)}</span>
+              <span className={`status-pill status-pill-${tone(p)}`} data-tier={tier}>
+                {statusLabel(p)}
+              </span>
             </span>
           </>
         );
         const className = `day-row day-row-${tone(p)}${slot === current ? " is-current" : ""}`;
         return (
-          <li key={slot} data-slot={slot} data-game-id={p.summary.game.id} data-status={tone(p)}>
+          <li key={slot} data-slot={slot} data-game-id={p.summary.game.id} data-status={tone(p)} data-tier={tier}>
             {p.locked ? (
-              <span className={className} aria-disabled="true" aria-label={`Puzzle ${slot}: ${title}, locked`}>
+              <span className={className} data-tier={tier} aria-disabled="true" aria-label={`Puzzle ${slot}: ${title}, locked`}>
                 {body}
               </span>
             ) : (
               <a
                 className={className}
+                data-tier={tier}
                 href={playHref(slot, puzzleNumber)}
                 aria-current={slot === current ? "step" : undefined}
                 aria-label={`Puzzle ${slot}: ${title}, ${statusLabel(p)}`}

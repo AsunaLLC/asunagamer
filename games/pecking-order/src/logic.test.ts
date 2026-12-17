@@ -131,7 +131,7 @@ describe("scoring", () => {
   it("gives a loss a little credit for cards in place, always below the slowest clear", () => {
     const lost = { guesses: [miss, miss, miss, miss, [3, 1, 5, 4, 2, 0]] }; // last try: 4 of 6 in place
     const result = resultOf(lost, puzzle, 5);
-    expect(result).toMatchObject({ outcome: "lost", tries: 5, perfect: false, scoreLabel: "Out of paws" });
+    expect(result).toMatchObject({ outcome: "lost", tries: 5, perfect: false, scoreLabel: "Out of tries" });
     expect(result.score).toBe(26);
     expect(result.score).toBeLessThan(40);
   });

@@ -130,7 +130,7 @@ describe("results", () => {
   it("scores a loss by pairs found and spends every try", () => {
     const wrong = [{ graph: 2, subject: 0 }, { graph: 2, subject: 3 }, { graph: 3, subject: 1 }];
     const r = resultOf(progressOf(play([hit(0), hit(1), ...wrong]), puzzle))!;
-    expect(r).toMatchObject({ outcome: "lost", score: 20, tries: LIVES, perfect: false, scoreLabel: "Out of paws" });
+    expect(r).toMatchObject({ outcome: "lost", score: 20, tries: LIVES, perfect: false, scoreLabel: "Out of tries" });
   });
 
   it("is null while playing", () => {

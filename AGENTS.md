@@ -133,13 +133,20 @@ Workspace packages are consumed **as TypeScript source** (`exports` points at
 - TypeScript strict with `noUncheckedIndexedAccess`. No `any`; use `unknown` plus validation.
 - Keep game rules in DOM-free modules with Vitest tests beside them (`*.test.ts`).
 - Plain CSS (`globals.css` in web, `style.css` per game). No CSS framework yet.
-- **Everything is cat-themed.** The host and every game use `@purrhaps/theme`:
-  its `tokens.css` (cream, ink, tangerine, pink, purple; thick outlines and hard
-  shadows; Nunito), its mascot and its voice. The mascot is **Mewtex**, a
-  little computer who is also a cat: it writes each day's game and dares the
-  player to beat it (smug when you struggle, a sore loser when you win). Its
-  face is a screen; moods are `smug`, `won`, `lost`, `napping`, `error`.
-  Games must follow the "Purrhaps style" rules in `docs/creating-a-game.md`.
+- **Everything is cat-themed, with plain gameplay language.** The host and
+  every game use `@purrhaps/theme`: its `tokens.css` (cream, ink, tangerine,
+  pink, purple, plus the unified WCAG-AA `--pp-tier-*` score-tier palette and
+  `tierColor(tier)` export; thick outlines and hard shadows; Nunito), its
+  mascot and its voice. The mascot is **Mewtex**, a little computer who is also
+  a cat: it writes each day's game and dares the player to beat it (smug when
+  you struggle, a sore loser when you win). Its face is a screen; moods are
+  `smug`, `won`, `lost`, `napping`, `error`. Buttons, rules, status lines, and
+  counters must use plain words that say what they do (`Submit`, `Check`,
+  `Guess`, `Lock in`, `Next`, `Undo`; `"3 tries left"` / `"lives left"`) —
+  never cat jargon like `"Pounce"` on a button or `"paws"` alone for lives in
+  text (paw icons are fine visually). Keep cat flavour in titles, Mewtex lines,
+  intro character lines, results flavour text, and `shareBody`. Games must
+  follow the "Purrhaps style" rules in `docs/creating-a-game.md`.
 - **No emoji outside share text (strict rule).** Emoji are banned everywhere
   except copied/shared result text (`shareBody` and host share text). Never put
   emoji in host pages, `scoreLabel` (rejected by `@purrhaps/sdk`), rules,
@@ -157,9 +164,10 @@ Workspace packages are consumed **as TypeScript source** (`exports` points at
   cat-themed spoiler-free `shareBody` (≤ 600 chars), integer `score` (`0..100`),
   and `perfect` (`boolean`) for cross-game **Score tiers** (`Purrfect` 100 /
   `Great` 80–99 / `Good` 60–79 / `Cleared` <60 / `Knocked off` missed).
-  **Result lines are one number** in one of four formats (tries, par, count,
-  percent) built with `@purrhaps/play/labels`, and the score comes only from
-  that number: no suffixes, "Out of paws" on a tries/par loss
+  **Result lines are one number** in one of five formats (tries, par, count,
+  percent, or `scoreOnlyLabel` for ordering/ranking games) built with
+  `@purrhaps/play/labels`, and the score comes only from that number: no
+  suffixes, "Out of tries" (`OUT_OF_TRIES`) on a tries/par loss
   (`pnpm lint:labels`).
   Partial-credit games must use fair pass thresholds — never exact-penny or
   all-or-nothing traps. See `docs/creating-a-game.md` for the full standard and

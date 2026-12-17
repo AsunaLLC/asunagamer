@@ -94,7 +94,7 @@ test("Wiki Pulse: three missed pounces knock you off and the review shows the tr
 
   const sheet = results(page);
   await expect(sheet).toContainText("Knocked off");
-  await expect(sheet).toContainText("Out of paws");
+  await expect(sheet).toContainText("Out of tries");
   expect(await sharedBody(page)).toContain("📈 A⬛ B⬛ C⬛ D⬜ E⬜");
   await collapseResults(page);
 

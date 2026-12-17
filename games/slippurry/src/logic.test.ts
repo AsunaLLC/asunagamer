@@ -131,7 +131,7 @@ describe("runs", () => {
     expect(statusOf(s, B, MAX)).toBe("lost");
     const r = resultOf(s, B, MAX)!;
     expect(r).toMatchObject({ outcome: "lost", tries: 3, score: 0, perfect: false });
-    expect(r.scoreLabel).toBe("Out of paws");
+    expect(r.scoreLabel).toBe("Out of tries");
   });
   it("calling the cat back ends the run", () => {
     let s = run(fresh(), [], B.solution.dashes.slice(0, 1));

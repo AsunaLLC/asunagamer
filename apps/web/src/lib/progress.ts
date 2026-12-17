@@ -1,4 +1,4 @@
-import { type PuzzleResult, type PuzzleStatus, type SlotSummary } from "@purrhaps/core";
+import { normalizedScore, type PuzzleResult, type PuzzleStatus, scoreTier, type ScoreTier, type SlotSummary } from "@purrhaps/core";
 import { BASE_PATH } from "./config";
 import { getResultStore } from "./storage";
 
@@ -35,6 +35,29 @@ export function nextSlot(progress: readonly SlotProgress[]): number | null {
 
 export function dayComplete(progress: readonly SlotProgress[]): boolean {
   return progress.length > 0 && progress.every((p) => p.result);
+}
+
+/**
+ * Aggregate score tier for a completed day's puzzles.
+ * - No wins -> "missed"
+ * - Every puzzle won and Purrfect -> "purrfect"
+ * - Otherwise -> tier of the day's mean normalized score (capped at 99 so only a sweep is Purrfect).
+ */
+export function dayTier(progress: readonly SlotProgress[]): ScoreTier | null {
+  if (!dayComplete(progress)) return null;
+  const results = progress.map((p) => p.result!);
+  const won = results.filter((r) => r.outcome === "won");
+  if (won.length === 0) return "missed";
+  const allPurrfect = won.length === results.length && results.every((r) => scoreTier(r) === "purrfect");
+  if (allPurrfect) return "purrfect";
+  const average = Math.round(results.reduce((sum, r) => sum + normalizedScore(r), 0) / results.length);
+  return scoreTier({
+    outcome: "won",
+    tries: 1,
+    maxTries: 1,
+    score: Math.min(99, average),
+    perfect: false,
+  });
 }
 
 /**

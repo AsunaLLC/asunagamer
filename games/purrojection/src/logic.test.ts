@@ -130,7 +130,7 @@ describe("moves", () => {
     expect(statusOf(s, B, MAX)).toBe("lost");
     const r = resultOf(s, B, MAX)!;
     expect(r).toMatchObject({ outcome: "lost", tries: 5, score: 0, perfect: false });
-    expect(r.scoreLabel).toBe("Out of paws");
+    expect(r.scoreLabel).toBe("Out of tries");
   });
 });
 

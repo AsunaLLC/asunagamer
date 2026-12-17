@@ -30,6 +30,21 @@
   --pp-miss: var(--pp-lilac);
   --pp-miss-text: var(--pp-lilac-ink);
 
+  /* Score tiers (Purrfect -> Great -> Good -> Cleared -> Knocked off).
+     Every background/text pair meets WCAG AA (>= 4.5:1) for normal text;
+     keep in step with TIER_COLORS in tiers.ts. Purrfect uses --pp-purple-dark
+     (#6544f0, 5.77:1 vs #fff), the AA-accessible step of the brand purple. */
+  --pp-tier-purrfect: var(--pp-purple-dark);
+  --pp-tier-purrfect-text: #fff;
+  --pp-tier-great: #5ac9a6;
+  --pp-tier-great-text: var(--pp-ink);
+  --pp-tier-good: var(--pp-tangerine);
+  --pp-tier-good-text: var(--pp-ink);
+  --pp-tier-cleared: #edd29a;
+  --pp-tier-cleared-text: var(--pp-ink);
+  --pp-tier-missed: var(--pp-lilac);
+  --pp-tier-missed-text: var(--pp-lilac-ink);
+
   /* Sticker look: thick ink outline, hard offset shadow */
   --pp-outline: 3px solid var(--pp-ink);
   --pp-shadow: 4px 4px 0 var(--pp-ink);

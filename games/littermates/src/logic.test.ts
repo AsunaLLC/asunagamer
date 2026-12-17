@@ -188,7 +188,7 @@ describe("scoring", () => {
       tries: 13,
       score: 10,
       perfect: false,
-      scoreLabel: "Out of paws",
+      scoreLabel: "Out of tries",
     });
   });
 
