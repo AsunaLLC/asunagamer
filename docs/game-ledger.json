@@ -88,7 +88,8 @@
       "status": "testing",
       "verdictDate": null,
       "feedback": null,
-      "lessons": []
+      "lessons": [],
+      "notes": "Made harder (v0.6.0, 2026-12-17): passes at 2 or fewer out of place (scores 100/85/65, then 30). Sim, casual: 11-85% win by level; strong 88-100%."
     },
     {
       "id": "price-check",
@@ -98,7 +99,8 @@
       "status": "testing",
       "verdictDate": null,
       "feedback": null,
-      "lessons": []
+      "lessons": [],
+      "notes": "Made harder (v0.6.0, 2026-12-17): each item scores 100 minus twice the percentage error (10% off is 80); 65% average passes. Sim: typical shopper (prices known to ±15%) 48-88% win by market, expert (±6%) 78-100%; old markets stay hard because single items drift from inflation."
     },
     {
       "id": "one-under",
@@ -164,7 +166,8 @@
       "status": "testing",
       "verdictDate": null,
       "feedback": null,
-      "lessons": []
+      "lessons": [],
+      "notes": "Made harder (v0.6.0, 2026-12-17): passes at 2 or fewer out of place (scores 100/85/65, then 30). Sim, typical (±35% value sense): 37-81% win per level (one easy level 99.8%), Purrfect 1-9%; strong (±10%) 84-100%."
     },
     {
       "id": "tip-the-scale",
@@ -191,7 +194,7 @@
       "lessons": [
         "Every ordering game uses the shared sortable list from @purrhaps/play. A game-specific drag control, however good, reads as a different UX next to the others; if the shared list lacks something, extend it instead of forking it."
       ],
-      "notes": "Renamed from Pecking Order on 2026-12-16 to avoid a title trademark risk (legal review). Winning Moves holds a \"Pecking Order\" mark for board games. Closest existing games: RUNDLE, Rough Draft.",
+      "notes": "Renamed from Pecking Order on 2026-12-16 to avoid a title trademark risk (legal review). Winning Moves holds a \"Pecking Order\" mark for board games. Closest existing games: RUNDLE, Rough Draft. Made harder (v0.6.0, 2026-12-17): three submissions, and marks say only right place or not (no orange one-off). Sim: knowledgeable and reads marks 96-99% (mostly Good, 5-16% Purrfect); ignores marks 8-25%; no knowledge 7-21%.",
       "aka": [
         "Pecking Order"
       ]
@@ -385,7 +388,7 @@
       "lessons": [
         "After a try is scored, reset the input so the board clearly asks for a new attempt. Keep the old attempt in the try history, not on the board where it looks unfinished."
       ],
-      "notes": "First game made end to end with the purrhaps-game-generation skill. Bot simulation (60 routes): random 0%, ignores dark tiles 25%, uses only the latest try 73%, uses every clue 100% (median 3 of 5 tries). Deduction is getting crowded (Tip the Scale, Rule Breaker, Cat Scan); Catwalk is the only spatial one."
+      "notes": "First game made end to end with the purrhaps-game-generation skill. Bot simulation (60 routes): random 0%, ignores dark tiles 25%, uses only the latest try 73%, uses every clue 100% (median 3 of 5 tries). Deduction is getting crowded (Tip the Scale, Rule Breaker, Cat Scan); Catwalk is the only spatial one. Made harder (v0.4.0, 2026-12-17): four tries instead of five. Sim: only-uses-latest-try 40-75% win, strong 92-98%."
     },
     {
       "id": "biscuit-beat",

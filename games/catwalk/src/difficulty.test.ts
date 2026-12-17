@@ -45,13 +45,13 @@ describe("difficulty", { timeout: 120_000 }, () => {
   it("random play rarely wins", () => expect(random.winRate).toBeLessThanOrEqual(0.05));
   it("ignoring dark tiles often fails", () => expect(naive.winRate).toBeLessThanOrEqual(0.4));
   it("combining clues across tries is necessary", () => {
-    const muchLessWins = strong.winRate - skipper.winRate >= 0.25;
+    const muchLessWins = strong.winRate - skipper.winRate >= 0.2;
     const muchSlower = skipper.medianTries - strong.medianTries >= 2;
     expect(muchLessWins || muchSlower).toBe(true);
   });
   it("a strong player wins with lives to spare", () => {
-    expect(strong.winRate).toBeGreaterThanOrEqual(0.99);
-    expect(MAX_TRIES - strong.medianTries).toBeGreaterThanOrEqual(2);
+    expect(strong.winRate).toBeGreaterThanOrEqual(0.9); // four tries: tight on purpose
+    expect(MAX_TRIES - strong.medianTries).toBeGreaterThanOrEqual(1);
   });
   it("results spread across at least three Score tiers", () => {
     const seen = new Set([random, naive, skipper, strong].flatMap((s) => Object.keys(s.tiers)));

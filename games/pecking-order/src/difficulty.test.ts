@@ -13,7 +13,7 @@
 import { describe, expect, it } from "vitest";
 import { markOrder, type Puzzle, resultOf, type State, statusOf } from "./logic";
 
-const MAX_TRIES = 5; // keep in step with package.json purrhaps.maxTries
+const MAX_TRIES = 3; // keep in step with package.json purrhaps.maxTries
 const RUNS = Number(process.env.SIM_RUNS ?? 300);
 /** How far off a typical player's sense of each item is, as a fraction of the range. */
 const HUNCH_SD = 0.2;
@@ -79,7 +79,7 @@ const byBelief = (belief: number[]) => belief.map((_, i) => i).sort((a, b) => be
 /** Each slot's mark as 0 (hit), 1 (near) or 2 (miss), packed base 3. `rank[item]` is the item's true slot. */
 function code(guess: number[], rank: number[]): number {
   let c = 0;
-  for (let pos = 0; pos < guess.length; pos++) c = c * 3 + Math.min(2, Math.abs(rank[guess[pos]!]! - pos));
+  for (let pos = 0; pos < guess.length; pos++) c = c * 3 + (rank[guess[pos]!] === pos ? 0 : 2);
   return c;
 }
 
@@ -236,11 +236,13 @@ describe.each(levels.map((l) => [l.name, l.puzzle] as const))("difficulty: %s", 
     const muchSlower = sim.skipper.medianTries - sim.strong.medianTries >= 2;
     expect(muchLessWins || muchSlower).toBe(true);
   });
-  it("a strong player wins with paws to spare, sometimes perfectly", () => {
-    expect(sim.strong.winRate).toBeGreaterThanOrEqual(0.99);
-    expect(MAX_TRIES - sim.strong.medianTries).toBeGreaterThanOrEqual(2);
+  it("a strong player nearly always wins, sometimes perfectly", () => {
+    // Three tries and right-or-not marks: knowing the topic matters. Guessing
+    // with no knowledge (blind) rarely gets there.
+    expect(sim.strong.winRate).toBeGreaterThanOrEqual(0.95);
+    expect(MAX_TRIES - sim.strong.medianTries).toBeGreaterThanOrEqual(1);
     expect(sim.strong.tiers.purrfect ?? 0).toBeGreaterThan(0);
-    expect(sim.blind.winRate).toBeGreaterThanOrEqual(0.99);
+    expect(sim.blind.winRate).toBeLessThanOrEqual(0.3);
   });
   it("results spread across at least three Score tiers", () => {
     const seen = new Set((["naive", "skipper", "strong"] as const).flatMap((b) => Object.keys(sim[b].tiers)));

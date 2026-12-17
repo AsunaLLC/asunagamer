@@ -1,14 +1,14 @@
 {
   "name": "@purrhaps/game-pecking-order",
-  "version": "0.5.4",
+  "version": "0.6.0",
   "private": true,
   "type": "module",
   "purrhaps": {
     "id": "pecking-order",
     "title": "Purrecedence",
     "tagline": "Six things, one hidden order. Sort them before you run out of lives.",
-    "rules": "Put the items in order by the measure shown, then submit. Drag a row to move it and the others make room, or use its up and down arrows. After each submission, purple rows are in the right place, orange rows are one place away, and grey rows are further off. Each submission costs a life, and you have five. Sort them all to win; the fewer lives you use, the higher your score.",
-    "maxTries": 5
+    "rules": "Put the items in order by the measure shown, then submit. Drag a row to move it and the others make room, or use its up and down arrows. After each submission, purple rows are in the right place and grey rows are not; it won't say how far off. Each submission costs a life, and you have three. Sort them all to win; the fewer lives you use, the higher your score.",
+    "maxTries": 3
   },
   "scripts": {
     "build": "vite build",

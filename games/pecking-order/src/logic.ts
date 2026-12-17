@@ -68,13 +68,14 @@ export function isOrder(order: unknown, n: number): order is number[] {
   );
 }
 
-/** Mark each slot: right item, item one place away, or further off. */
+/**
+ * Mark each slot after a submission: right place or not. (Until 0.6 an orange
+ * "one place off" mark sat in between; it told a careful player too much.)
+ * The finished review (`reveal`) still shows how far off each item was.
+ */
 export function markOrder(order: number[], puzzle: Puzzle): Mark[] {
   const rank = new Map(solution(puzzle).map((item, pos) => [item, pos]));
-  return order.map((item, pos) => {
-    const d = Math.abs((rank.get(item) ?? -99) - pos);
-    return d === 0 ? "hit" : d === 1 ? "near" : "miss";
-  });
+  return order.map((item, pos) => (rank.get(item) === pos ? "hit" : "miss"));
 }
 
 export function statusOf(state: State, puzzle: Puzzle, maxTries: number): Status {

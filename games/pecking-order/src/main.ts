@@ -9,7 +9,7 @@ import { drawCard, edgeLabel, markRow } from "./view";
 
 const app = document.getElementById("app")!;
 
-const MARK_TEXT = { hit: "right place", near: "one place off", miss: "further off" } as const;
+const MARK_TEXT = { hit: "right place", near: "one place off", miss: "not the right place" } as const;
 
 function ordinal(n: number): string {
   const tens = n % 100;

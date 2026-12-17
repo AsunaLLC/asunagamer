@@ -44,7 +44,7 @@ export const INTRO: IntroOptions = {
       },
     },
     {
-      caption: "Then you see the real price. 10% off scores 90%.",
+      caption: "Then you see the real price. 10% off scores 80%; 50% off scores nothing.",
       duration: 3400,
       render(stage) {
         scene(stage, receipt([line(270)]));

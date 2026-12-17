@@ -31,10 +31,10 @@ export function outOfPlace(order: readonly number[]): number {
 }
 
 /** Ordering games pass with this many items or fewer out of place. */
-export const OUT_OF_PLACE_PASS = 3;
-const OUT_OF_PLACE_SCORES = [100, 90, 80, 60, 30, 20];
+export const OUT_OF_PLACE_PASS = 2;
+const OUT_OF_PLACE_SCORES = [100, 85, 65, 30, 20];
 
-/** Score for an order `misplaced` items from right: Purrfect, Great, Great, Good, then Knocked off. */
+/** Score for an order `misplaced` items from right: Purrfect, Great, Good, then Knocked off. */
 export function outOfPlaceScore(misplaced: number): number {
   return OUT_OF_PLACE_SCORES[misplaced] ?? 10;
 }
