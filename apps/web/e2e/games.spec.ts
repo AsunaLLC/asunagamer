@@ -3,6 +3,7 @@ import { boardOf, type Puzzle } from "../../../games/catwalk/src/logic";
 import { routesMatching } from "../../../games/catwalk/src/solver";
 import { sharedBody } from "./share";
 import { findGame, FROZEN_NOW, manifest, reloadAfterSave as reloadPuzzle, serveAsToday, TODAY } from "./queue";
+import { settled } from "./layout";
 import { collapseResults, results } from "./results";
 
 test.use({ viewport: { width: 390, height: 830 }, hasTouch: true, isMobile: true });
@@ -85,8 +86,10 @@ test("Time Warp opens on its intro, reorders via drag and reviews both orders", 
   // Reopening the finished puzzle restores the review: real timeline with dates, then the player's order.
   await page.reload();
   const review = frame.getByRole("region", { name: "Your result" });
-  // The restored game re-sends its result (reopening the sheet) as the review renders.
-  await expect(review).toContainText(label);
+  // The restored game re-sends its result as the review renders; the first result stands.
+  await expect(review).toContainText("Real timeline");
+  // The results sheet owns the score line; the review doesn't repeat it.
+  await expect(review).not.toContainText(label);
   await collapseResults(page);
   const rows = review.locator(".tw-row");
   await expect(rows).toHaveCount(8);
@@ -121,29 +124,12 @@ test("Price Check opens on its intro, restores a partial receipt and wins withou
     await expect(frame.locator(".receipt").nth(i + 1)).toContainText(i === 4 ? "0.0%" : "100.0%");
   }
   await expect(frame.getByRole("columnheader", { name: "Guess" })).toBeAttached();
-  await expect(frame.getByText("You win: 60% average needed to win.")).toBeAttached();
+  // The results sheet carries the score and Mewtex's reaction; the game shows only the receipt.
+  await expect(frame.getByRole("heading", { name: "Your guesses vs. the real prices" })).toBeAttached();
+  await expect(frame.locator("main")).not.toContainText("80.0% accuracy");
   await verifyResult(page, "80.0% accuracy");
   await viewBoard(page);
   await expect(page.frameLocator("iframe").locator(".receipt")).toHaveCount(6);
-});
-
-test("One Under banks around the bumpers, saves a hole in one and keeps its scorecard", async ({ page }) => {
-  const { frame: game } = await openGame(page, "One Under");
-  await game.getByRole("dialog", { name: "How to play One Under" }).getByRole("button", { name: "Start" }).tap();
-  const canvas = game.locator("canvas");
-  const box = (await canvas.boundingBox())!;
-  await canvas.tap({ position: { x: 296 * box.width / 332, y: 40 * box.height / 512 } });
-  await game.getByRole("slider").fill("66");
-  await game.getByRole("button", { name: "Putt" }).tap();
-  const card = game.getByRole("region", { name: "Scorecard: 1 stroke · hole in one" });
-  await expect(card).toContainText("Par 3");
-  await expect(results(page)).toContainText("1 stroke · par 3");
-  await page.reload();
-  await expect(card).toBeVisible();
-  await expect(game.getByRole("dialog", { name: "How to play One Under" })).toHaveCount(0);
-  await verifyResult(page, "1 stroke · par 3");
-  await viewBoard(page);
-  expect(await savedShareBody(page)).toBe("🐾⛳");
 });
 
 test("Odd One Out locks in one pick per round across reloads and reviews every round", async ({ page }) => {
@@ -155,6 +141,11 @@ test("Odd One Out locks in one pick per round across reloads and reviews every r
     await item.tap();
     await expect(item).toHaveAttribute("aria-pressed", "true");
     await game.getByRole("button", { name: "Lock in" }).tap();
+    // Every round is played: Mewtex reacts, but never counts down lives.
+    if (i < 5) {
+      await expect(page.locator(".watcher-bubble")).toHaveClass(/\bvisible\b/);
+      await expect(page.locator(".watcher-bubble")).not.toContainText(/life|lives|running low/i);
+    }
     if (i === 0) await reloadAfterSave(page, day);
     if (i < 5) await game.getByText("Next round").tap();
   }
@@ -170,29 +161,102 @@ test("Odd One Out locks in one pick per round across reloads and reviews every r
   await expect(rounds.nth(1)).toContainText("Months with 30 days");
 });
 
-test("Ricochet gives one launch, counts unique paw prints and reviews the board", async ({ page }) => {
-  const { frame: game } = await openGame(page, "Ricochet");
-  await game.getByRole("button", { name: "Start" }).tap();
-  await game.getByRole("slider").fill("100");
-  await game.getByRole("button", { name: "Launch" }).tap();
-  await expect(results(page)).toBeVisible({ timeout: 9000 });
-  const review = game.getByRole("region", { name: "Results review" });
-  await expect(review).toContainText("2 hit");
-  await expect(review).toContainText("10 missed");
-  await verifyResult(page, "2/12 paw prints");
+test.describe("Odd One Out on a 320×560 phone", () => {
+  test.use({ viewport: { width: 320, height: 560 } });
+
+  /** Anything in the game frame that scrolls on its own. The frame is as tall as the game, so nothing should. */
+  const frameScrollers = (page: Page) =>
+    page.frames().find((f) => f !== page.mainFrame())!.evaluate(() => {
+      const doc = document.scrollingElement ?? document.documentElement;
+      const out = doc.scrollHeight > doc.clientHeight + 1 ? [`document ${doc.scrollHeight}/${doc.clientHeight}`] : [];
+      for (const el of document.querySelectorAll<HTMLElement>("body *")) {
+        const st = getComputedStyle(el);
+        const y = /auto|scroll/.test(st.overflowY) && el.scrollHeight > el.clientHeight + 1;
+        const x = /auto|scroll/.test(st.overflowX) && el.scrollWidth > el.clientWidth + 1;
+        if (x || y) out.push(`${el.tagName.toLowerCase()}.${el.className}`);
+      }
+      return out;
+    });
+
+  test("only the page scrolls through the intro, a round and the review", async ({ page }) => {
+    const { frame: game } = await openGame(page, "Odd One Out");
+    await expect(game.getByRole("dialog", { name: "How to play Odd One Out" })).toBeVisible();
+    await expect.poll(() => frameScrollers(page)).toEqual([]);
+    await game.getByRole("button", { name: "Start" }).tap();
+    await settled(page);
+    await expect.poll(() => frameScrollers(page)).toEqual([]);
+    for (const [i, name] of ["Fennec", "June", "Bergen", "Fe", "Rotorcraft", "Triton"].entries()) {
+      await game.getByRole("button", { name, exact: true }).tap();
+      await game.getByRole("button", { name: "Lock in" }).tap();
+      if (i < 5) await game.getByText("Next round").tap();
+    }
+    await collapseResults(page);
+    await game.getByText("Review all rounds").tap();
+    const rounds = game.getByRole("list", { name: "All rounds" }).locator(".review-round");
+    await expect(rounds).toHaveCount(6);
+    await expect.poll(() => frameScrollers(page)).toEqual([]);
+    expect(await page.evaluate(() => document.scrollingElement!.scrollHeight > innerHeight)).toBe(true);
+    // The whole review is in the frame: scrolling the page reaches its last round.
+    await page.evaluate(() => window.scrollTo(0, document.scrollingElement!.scrollHeight));
+    await expect(rounds.last()).toBeInViewport();
+  });
 });
 
-test("Reel Prowl opens on its intro, restores the first link and reviews the shortest trail", async ({ page }) => {
+test("Ricochet lights prints in order over four shots, resumes mid-game and reviews Mewtex's route", async ({ page }) => {
+  const { frame: game } = await openGame(page, "Ricochet");
+  await game.getByRole("button", { name: "Start", exact: true }).tap();
+  // Mewtex's route for the queued board as fine-tune presses from straight up:
+  // [5° steps, 0.25° steps, power]. It lights 3, 3, 4 and 2 prints.
+  const route = [[-7, -16, 92], [31, 8, 99], [25, 13, 100], [9, 7, 98]] as const;
+  for (const [i, [coarse, fine, power]] of route.entries()) {
+    const launch = game.getByRole("button", { name: "Launch" });
+    await expect(launch).toBeEnabled({ timeout: 15000 });
+    await game.getByRole("slider").fill(String(power));
+    await launch.focus();
+    for (let k = 0; k < Math.abs(coarse); k++) await page.keyboard.press(coarse < 0 ? "Shift+ArrowLeft" : "Shift+ArrowRight");
+    for (let k = 0; k < Math.abs(fine); k++) await page.keyboard.press(fine < 0 ? "ArrowLeft" : "ArrowRight");
+    await launch.tap();
+    if (i === 0) {
+      await expect(game.locator("main")).toContainText("3 shots left", { timeout: 15000 });
+      await reloadAfterSave(page);
+      await expect(game.locator("main")).toContainText("3 shots left");
+      await expect(game.getByRole("dialog")).toHaveCount(0);
+    }
+  }
+  await expect(results(page)).toBeVisible({ timeout: 15000 });
+  const review = game.getByRole("region", { name: "Results review" });
+  await expect(review).toContainText("12 hit");
+  await expect(review).toContainText("Prints per shot: 3, 3, 4, 2");
+  await verifyResult(page, "12/12 paw prints");
+  await viewBoard(page);
+  expect(await savedShareBody(page)).toMatch(/^🟪{3} · 🟪{3} · 🟪{4} · 🟪{2}\n/u);
+  await collapseResults(page);
+  const toggle = review.getByRole("button", { name: "Show Mewtex's route" });
+  await toggle.tap();
+  await expect(review.getByRole("button", { name: "Show my shots" })).toHaveAttribute("aria-pressed", "true");
+});
+
+test("Reel Prowl opens on its intro, recovers from a wrong turn with undo and reviews the shortest trail", async ({ page }) => {
   const { frame: game, day } = await openGame(page, "Reel Prowl");
   await expect(game.getByRole("dialog", { name: "How to play Reel Prowl" })).toBeVisible();
   await game.getByRole("button", { name: "Start" }).tap();
+  await expect(game.getByRole("status")).toHaveText("Barbie is 4 links away.");
   await game.getByText("Catch Me If You Can").tap();
+  await expect(game.getByRole("status")).toContainText("Not closer: Barbie is 5 links away.");
   await reloadAfterSave(page, day);
   await expect(game.getByRole("dialog")).toHaveCount(0);
-  await game.getByText("The Wolf of Wall Street").tap();
+  await expect(game.getByText("6 picks left")).toBeVisible();
+  await game.getByRole("button", { name: "Undo last pick" }).tap();
+  await expect(game.getByRole("status")).toHaveText("Undone. Barbie is 4 links away.");
+  await expect(game.getByText("6 picks left")).toBeVisible();
+  await game.getByText("Galaxy Quest").tap();
+  await expect(game.getByRole("status")).toHaveText("Closer! Barbie is 3 links away.");
+  await game.getByText("Love Actually").tap();
+  await game.getByText("About Time").tap();
   await game.getByRole("button", { name: /Barbie/ }).tap();
-  await expect(game.getByText("That’s the shortest trail there is.", { exact: false })).toBeVisible();
-  await verifyResult(page, "3 links · par 3");
+  await expect(game.getByText("1 extra pick over the shortest trail", { exact: false })).toBeVisible();
+  await expect(game.getByText("Undone: Catch Me If You Can")).toBeVisible();
+  await verifyResult(page, "5 picks · par 4");
 });
 
 test("Ranked scores the eight planets by equatorial diameter", async ({ page }) => {
@@ -212,12 +276,13 @@ test("Ranked scores the eight planets by equatorial diameter", async ({ page }) 
   }
   await game.getByText("Lock in order").tap();
   // The review sets your ranking beside the answer, with every diameter.
-  const review = game.getByRole("table", { name: "Score 100" });
+  const review = game.getByRole("table", { name: "Your order beside the real order" });
   await expect(review.locator(".review-pick.hit")).toHaveCount(8);
   await expect(review.locator(".review-truth").first()).toContainText("Jupiter");
   await expect(review.locator(".review-truth").first()).toContainText("142,984 km");
   await expect(results(page)).toContainText("Score 100");
-  await expect(game.locator(".review-summary")).toHaveText("Perfect order. You beat Mewtex.");
+  // The results sheet owns the score and verdict; the review only shows the shelf.
+  await expect(game.locator(".play-review")).not.toContainText(/Score \d+|beat Mewtex/);
   await expect(game.locator(".play-review")).not.toContainText(/out of place|pairs?\b/);
   // Reopening a finished puzzle skips the intro and keeps the review.
   await page.reload();
@@ -236,6 +301,8 @@ test("Purrecedence drags to reorder, falls back to keys and arrows, and reviews 
   await expect(labels).toHaveText(["Golden Gate Bridge", "Statue of Liberty", "Sydney Opera House", "Brooklyn Bridge", "Empire State Building", "Eiffel Tower"]);
 
   // Drag Brooklyn Bridge to the top: the rows above slide down while it is held.
+  // The host scrolls and refits the frame as the intro closes, so measure once it holds still.
+  await settled(page);
   const from = (await slots.nth(3).boundingBox())!;
   const to = (await slots.nth(0).boundingBox())!;
   await page.mouse.move(from.x + from.width * 0.3, from.y + from.height / 2);
@@ -272,6 +339,8 @@ test("Purrecedence drags to reorder, falls back to keys and arrows, and reviews 
   await expect(results(page)).toContainText(label);
   await collapseResults(page);
   await expect(frame.getByRole("list", { name: "The real order" })).toBeVisible();
+  // The results sheet has the verdict and Mewtex's reaction; the game only shows the review.
+  await expect(frame.locator(".kit-message")).toBeHidden();
   const real = frame.locator(".cards > li");
   await expect(real.first()).toContainText("Brooklyn Bridge");
   await expect(real.first()).toContainText("1883");
@@ -334,7 +403,10 @@ test("Deep Scratch matches typed names, charges only for real answers, resumes a
   await page.reload();
   await expect(results(page)).toContainText(label);
   await collapseResults(page);
-  await expect(game.locator(".review-score")).toContainText("5 of 5 found · 4 deep cuts · 6 tries used");
+  await expect(game.locator(".review-tally")).toHaveText("5 of 5 found · 4 deep cuts · 6 tries used");
+  // The results sheet carries the score and Mewtex's verdict; the review doesn't repeat them.
+  await expect(game.locator(".feedback")).toBeHidden();
+  await expect(game.locator("#app")).not.toContainText(label, { useInnerText: true });
   await expect(game.getByRole("list", { name: "Your answers" })).toContainText("736K reads");
   const missed = game.getByRole("region", { name: "Deep cuts you missed" });
   await expect(missed.locator(".answer-line").first()).toContainText("Malawi");
@@ -359,16 +431,18 @@ test("Deep Scratch knocks you off after eight wrong answers and still shows the 
   await expect(game.getByRole("region", { name: "Deep cuts you missed" }).locator(".answer-line").first()).toContainText(
     "Saint Vincent and the Grenadines",
   );
-  // At 320x560 the review is taller than the screen: the page grows instead of scrolling inside a box.
+  // At 320x560 the review is taller than the screen: the frame grows to fit it and the host page
+  // scrolls, with nothing scrolling inside the game.
   await game.getByText("All 54 answers, least-read first").tap();
-  const layout = await game.locator("body").evaluate(() => ({
-    grows: document.documentElement.scrollHeight > innerHeight,
+  const layout = () => game.locator("body").evaluate(() => ({
+    framed: document.documentElement.scrollHeight <= innerHeight + 1,
     innerScrollers: [...document.querySelectorAll("*")].filter(
       (e) => ["auto", "scroll"].includes(getComputedStyle(e).overflowY) && e.scrollHeight > e.clientHeight,
     ).length,
     wide: document.documentElement.scrollWidth > innerWidth,
   }));
-  expect(layout).toEqual({ grows: true, innerScrollers: 0, wide: false });
+  await expect.poll(layout).toEqual({ framed: true, innerScrollers: 0, wide: false });
+  expect(await page.evaluate(() => document.scrollingElement!.scrollHeight > innerHeight)).toBe(true);
 });
 
 test.describe("on a 320×560 phone", () => {
@@ -428,6 +502,7 @@ test("Catwalk draws by drag and by tap, keeps its clues across reloads and revie
   await expect(frame.getByRole("dialog", { name: "How to play Catwalk" })).toBeVisible({ timeout: 10_000 });
   await frame.getByRole("figure", { name: "Demo" }).waitFor();
   await frame.getByRole("button", { name: "Start" }).tap();
+  await settled(page);
 
   // Primary gesture: one drag from the flap along the walk.
   const centre = async (c: number) => {
@@ -487,6 +562,9 @@ test("Catwalk draws by drag and by tap, keeps its clues across reloads and revie
   await collapseResults(page);
   await expect(frame.locator(".meter")).toContainText("The cat's real walk");
   await expect(frame.locator(".tile.truth")).toHaveCount(board.length);
+  // The results sheet has the score and Mewtex's line; the review doesn't repeat them.
+  await expect(frame.locator(".kit-message")).toBeHidden();
+  await expect(frame.locator(".counter")).toBeHidden();
   await expect(frame.getByRole("button", { name: "Submit walk" })).toBeHidden();
   await page.reload();
   await verifyResult(page, label);
@@ -573,7 +651,11 @@ test.describe("Littermates", () => {
     expect(share).not.toContain("Chimpanzee");
     await viewBoard(page);
     await collapseResults(page);
-    const rounds = game.getByRole("region", { name: "Your result" }).locator(".review-item");
+    const review = game.getByRole("region", { name: "Your result" });
+    // The results sheet has the tier, the result line and Mewtex: the review doesn't repeat them.
+    await expect(review).not.toContainText("tries · par");
+    await expect(game.locator(".kit-message")).toBeHidden();
+    const rounds = review.locator(".review-item");
     await expect(rounds).toHaveCount(6);
     await expect(rounds.first()).toContainText("Closest relatives: Human + Chimpanzee");
     await expect(rounds.first()).toContainText("Wrong guesses: Gorilla + Chimpanzee");
@@ -607,7 +689,7 @@ test.describe("Littermates", () => {
     await expect(results(page)).toContainText("Out of tries", { timeout: 5000 });
     await expect(results(page)).toContainText("Knocked off");
     await collapseResults(page);
-    await game.getByRole("button", { name: "See results" }).tap();
+    await game.getByRole("button", { name: "Review all rounds" }).tap();
     const rounds = game.getByRole("region", { name: "Your result" }).locator(".review-item");
     await expect(rounds.nth(5)).toContainText("Not reached");
     await expect(rounds.nth(5)).toContainText("Closest relatives: Greater flamingo + Great crested grebe");

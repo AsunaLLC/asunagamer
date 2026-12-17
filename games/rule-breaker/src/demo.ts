@@ -1,7 +1,7 @@
 /** The how-to-play walkthrough, drawn with the game's own pieces. */
 import { createLives, el, type IntroOptions } from "@purrhaps/game-kit";
 import type { Tile } from "./logic";
-import { evidenceBox, icon, MARK_SVG, tileNode } from "./view";
+import { evidenceBox, iconLabel, MARK_SVG, tileNode } from "./view";
 
 // Demo rule, not today's: "it's a circle".
 const t = (count: 1 | 2 | 3, color: Tile["color"], fill: Tile["fill"], shape: Tile["shape"]): Tile => ({ count, color, fill, shape });
@@ -17,49 +17,66 @@ function board(follows: Tile[], breaks: Tile[], tested: Tile[] = []) {
   };
 }
 
+/** Two sort bins with tiles in them, as in the game's step 2. */
+function bins(follows: Tile[], breaks: Tile[]) {
+  return (stage: HTMLElement) => {
+    const wrap = stage.appendChild(el("div", "demo-bins"));
+    for (const [title, svg, tiles] of [["Follows", MARK_SVG.yes, follows], ["Breaks", MARK_SVG.no, breaks]] as const) {
+      const bin = wrap.appendChild(el("div", "bin"));
+      bin.appendChild(iconLabel("span", "bin-title", svg, title));
+      const row = bin.appendChild(el("div", "bin-tiles"));
+      for (const tile of tiles) row.appendChild(tileNode(tile, "tile kit-pop"));
+    }
+  };
+}
+
+const MYSTERY_FOLLOWS = [t(3, "purple", "solid", "circle"), t(2, "pink", "hollow", "circle")];
+const MYSTERY_BREAKS = [t(1, "tangerine", "hollow", "square")];
+
 export const INTRO: IntroOptions = {
   title: "Rule Breaker",
   tagline: "A secret rule sorts the tiles. Crack it.",
   rules: [
-    "A secret rule decides which tiles follow it, based on shape, colour, count and fill.",
-    "Study the examples, then build up to three tiles of your own to test your theory.",
-    "Then sort the six mystery tiles. You only get one sort.",
-    "All six right is Purrfect; five still passes.",
+    "A secret rule decides which tiles follow it. It can use shape, colour, number of shapes and fill.",
+    "Test a tile: build any tile and see whether it follows the rule. Each test costs 1 try.",
+    "Sort: put the six mystery tiles into Follows or Breaks and check. A right sort wins. A wrong sort costs 3 tries and only tells you it's wrong.",
+    "You have 8 tries. Par is 3: two tests and a right sort.",
   ],
   demo: [
-    { caption: "A secret rule sorts tiles. These tiles follow it…", render: board(FOLLOWS, []) },
-    { caption: "…and these break it. What's the rule? (Here: it's a circle.)", duration: 3400, render: board(FOLLOWS, BREAKS) },
+    { caption: "A secret rule sorts tiles. These follow it…", render: board(FOLLOWS, []) },
+    { caption: "…and these break it. Here the rule is \"circles\". Yours will be trickier.", duration: 3400, render: board(FOLLOWS, BREAKS) },
     {
-      caption: "Build any tile and test it to check your theory.",
+      caption: "Step 1, test: build any tile and press Test this tile. It costs 1 try.",
       render(stage) {
         const wrap = stage.appendChild(el("div", "demo-test"));
         wrap.appendChild(tileNode(TEST, "tile big kit-pop"));
         wrap.appendChild(el("span", "kit-btn primary kit-tap", "Test this tile"));
       },
     },
-    { caption: "The answer joins the evidence. Two triangles: breaks.", duration: 3200, render: board(FOLLOWS, BREAKS, [TEST]) },
+    { caption: "The tile lands on its side. Two triangles: breaks the rule.", duration: 3200, render: board(FOLLOWS, BREAKS, [TEST]) },
     {
-      caption: "Then sort six mystery tiles, once. Each one you get right counts.",
-      duration: 3600,
+      caption: "Step 2, sort: drag the six mystery tiles into Follows or Breaks, then press Check sort.",
+      duration: 3800,
       render(stage) {
-        const wrap = stage.appendChild(el("div", "demo-sort"));
-        const tiles = [t(3, "purple", "solid", "circle"), t(1, "tangerine", "hollow", "square"), t(2, "pink", "solid", "circle")];
-        const verdicts = [true, false, true];
-        tiles.forEach((tile, i) => {
-          const cell = wrap.appendChild(el("div", "demo-sort-cell"));
-          cell.appendChild(tileNode(tile));
-          const verdict = cell.appendChild(el("b", `demo-verdict ${verdicts[i] ? "yes" : "no"} kit-pop`));
-          verdict.appendChild(icon(verdicts[i] ? MARK_SVG.yes : MARK_SVG.no));
-        });
-        stage.appendChild(el("p", "demo-note", "3 of 3 right!"));
+        bins(MYSTERY_FOLLOWS, MYSTERY_BREAKS)(stage);
+        stage.appendChild(el("span", "kit-btn primary kit-tap", "Check sort"));
       },
     },
     {
-      caption: "Three tests, then one sort. Choose tests that split your theories.",
+      caption: "A right sort wins. A wrong sort costs 3 tries and doesn't say which tiles are wrong, so test first.",
+      duration: 3800,
       render(stage) {
-        const lives = createLives(4);
-        lives.update(2);
+        bins(MYSTERY_FOLLOWS, MYSTERY_BREAKS)(stage);
+        stage.appendChild(el("p", "demo-note", "Not right: 3 tries gone"));
+      },
+    },
+    {
+      caption: "You have 8 tries. Par is 3: two tests and a right sort.",
+      render(stage) {
+        const lives = createLives(8);
+        lives.update(5);
         stage.appendChild(lives.node).classList.add("demo-lives");
+        stage.appendChild(el("p", "demo-note", "5 tries left"));
       },
     },
   ],

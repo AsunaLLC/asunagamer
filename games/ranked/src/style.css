@@ -1,7 +1,6 @@
 /* Ranked: the finished-puzzle review and the how-to-play demo. */
 
 .review { display: grid; gap: 6px; }
-.review-summary { text-align: center; font-size: 14px; font-weight: 900; color: var(--pp-ink); }
 .review-note { text-align: center; font-size: 12px; font-weight: 700; }
 
 .review-table {
@@ -11,7 +10,6 @@
   margin: -3px -4px;
   width: calc(100% + 8px);
 }
-.review-caption { text-align: left; font-weight: 900; padding: 0 4px 2px; }
 .review-table th[scope=col] {
   padding: 0 8px;
   text-align: left;
@@ -69,11 +67,10 @@
 .review-swatch.near { background: var(--pp-near); }
 .review-swatch.miss { background: var(--pp-miss); }
 
-@media (max-height: 600px) {
-  .review { gap: 4px; }
-  .review-table { border-spacing: 4px 2px; }
-  .review-key { font-size: 12px; }
-}
+/* Short screens (whenShortScreen in main.ts), not a height media query: the frame grows with the game. */
+:where(.ranked-short-screen) .review { gap: 4px; }
+:where(.ranked-short-screen) .review-table { border-spacing: 4px 2px; }
+:where(.ranked-short-screen) .review-key { font-size: 12px; }
 
 /* Demo scenes, sized to fit the intro's 16:10 screen from 320px wide. */
 
@@ -118,7 +115,6 @@
 @keyframes demo-down { to { transform: translateY(calc(100% + 3px)); } }
 
 .demo-review { max-width: 300px; }
-.demo-review .review-caption { display: none; }
 .demo-review th[scope=col] { font-size: 10px; }
 .demo-review .review-pick, .demo-review .review-truth { padding: 1px 6px 5px; border-radius: 8px; }
 .demo-review .review-name { font-size: 12px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }

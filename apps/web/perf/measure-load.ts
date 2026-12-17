@@ -20,18 +20,9 @@
  *   pnpm measure --url https://asunallc.github.io/asunagamer
  *   pnpm measure --runs 7 --dwell 1000 --game 3 --out /tmp/load.json --no-throttle
  */
-import { type ChildProcess, spawn } from "node:child_process";
 import { writeFileSync } from "node:fs";
-import { createServer } from "node:net";
-import { fileURLToPath } from "node:url";
-import { type Browser, chromium, devices, type Page } from "@playwright/test";
-
-const args = process.argv.slice(2);
-const opt = (name: string): string | undefined => {
-  const i = args.indexOf(name);
-  return i === -1 ? undefined : args[i + 1];
-};
-const flag = (name: string) => args.includes(name);
+import { type Browser, devices, type Page } from "@playwright/test";
+import { flag, launch, opt, startLocalServer, throttle } from "./harness";
 
 const RUNS = Number(opt("--runs") ?? 5);
 const DWELL_MS = Number(opt("--dwell") ?? 1000);
@@ -40,13 +31,6 @@ const THROTTLE = !flag("--no-throttle");
 const OUT = opt("--out");
 const LOCAL_DIR = opt("--dir") ?? "apps/web/out";
 
-const NETWORK = {
-  offline: false,
-  latency: 150,
-  downloadThroughput: (1.6 * 1024 * 1024) / 8,
-  uploadThroughput: (750 * 1024) / 8,
-};
-const CPU_SLOWDOWN = 4;
 const TIMEOUT_MS = 60_000;
 
 /**
@@ -95,12 +79,7 @@ async function newSession(browser: Browser): Promise<Session> {
   });
   await context.addInitScript(INSTRUMENT);
   const page = await context.newPage();
-  if (THROTTLE) {
-    const cdp = await context.newCDPSession(page);
-    await cdp.send("Network.enable");
-    await cdp.send("Network.emulateNetworkConditions", NETWORK);
-    await cdp.send("Emulation.setCPUThrottlingRate", { rate: CPU_SLOWDOWN });
-  }
+  if (THROTTLE) await throttle(context, page);
   const sizes: Promise<number>[] = [];
   page.on("requestfinished", (request) => {
     sizes.push(request.sizes().then((s) => s.responseBodySize + s.responseHeadersSize, () => 0));
@@ -207,46 +186,11 @@ function summarize(runs: Run[]): Summary {
   return out;
 }
 
-/** A port nothing else is listening on (other checkouts may run servers too). */
-function freePort(): Promise<number> {
-  return new Promise((resolve, reject) => {
-    const probe = createServer();
-    probe.once("error", reject);
-    probe.listen(0, () => {
-      const address = probe.address();
-      probe.close(() => (typeof address === "object" && address ? resolve(address.port) : reject(new Error("no port"))));
-    });
-  });
-}
-
-async function startLocalServer(): Promise<{ base: string; server: ChildProcess }> {
-  const root = fileURLToPath(new URL("../../../", import.meta.url));
-  const port = await freePort();
-  const server = spawn("node", ["scripts/serve-static.mjs", LOCAL_DIR, "--port", String(port), "--cache", "max-age=600"], {
-    cwd: root,
-    stdio: "ignore",
-  });
-  const base = `http://localhost:${port}`;
-  for (let i = 0; i < 100; i++) {
-    if (server.exitCode !== null) break;
-    try {
-      if ((await fetch(`${base}/`)).ok) return { base, server };
-    } catch {
-      // not up yet
-    }
-    await new Promise((r) => setTimeout(r, 100));
-  }
-  server.kill();
-  throw new Error("local server did not start; run `pnpm build` first");
-}
-
 async function main() {
   const url = opt("--url")?.replace(/\/$/, "");
-  const local = url ? null : await startLocalServer();
+  const local = url ? null : await startLocalServer(LOCAL_DIR);
   const base = url ?? local!.base;
-  // Keep the sandboxed game frame in the page's process so the page's network
-  // and CPU throttling also apply to it.
-  const browser = await chromium.launch({ args: ["--disable-features=IsolateSandboxedIframes", "--disable-site-isolation-trials"] });
+  const browser = await launch();
   const scenarios = { "landing → play": landingToPlay, "/games/ → game": browseToGame, "direct /play/": directPlay };
   const report: Record<string, Summary> = {};
   console.log(`Measuring ${base}: ${RUNS} cold runs, ${THROTTLE ? "Lighthouse mobile throttling" : "no throttling"}, ${DWELL_MS} ms dwell`);

@@ -38,6 +38,7 @@ pnpm ledger       # validate docs/game-ledger.json and regenerate docs/game-ledg
 pnpm mewtex status   # next day to write, eligible games, answers already used
 pnpm mewtex check    # every rule a day must pass (part of pnpm check)
 pnpm measure      # time landing → play and /games/ → game on a throttled phone (after `pnpm build`; `--url` for live)
+pnpm measure:cls  # layout shift (CLS) per page and the elements that moved, 390x844 and 320x560 (after `pnpm build`; `--url` for live)
 pnpm feedback     # per-game summary of negative playtest feedback; unflagged games are implicit keeps (needs gh)
 pnpm speedrun     # build (or reuse) and serve /speedrun/ on 0.0.0.0:3200: every game back to back on content/playtest/ levels; feedback to .speedrun/
 pnpm --filter <pkg> test   # one package, e.g. @purrhaps/core, @purrhaps/game-common-thread
@@ -137,9 +138,9 @@ Workspace packages are consumed **as TypeScript source** (`exports` points at
   every game use `@purrhaps/theme`: its `tokens.css` (cream, ink, tangerine,
   pink, purple, plus the unified WCAG-AA `--pp-tier-*` score-tier palette and
   `tierColor(tier)` export; thick outlines and hard shadows; Nunito), its
-  mascot and its voice. The mascot is **Mewtex**, a little computer who is also
-  a cat: it writes each day's game and dares the player to beat it (smug when
-  you struggle, a sore loser when you win). Its face is a screen; moods are
+  mascot and its voice. The mascot is **Mewtex**, a ginger tabby in purple glasses
+  at a keyboard. It writes each day's puzzles and dares the player to beat them
+  (smug when you struggle, a sore loser when you win). Its moods are
   `smug`, `won`, `lost`, `napping`, `error`. Buttons, rules, status lines, and
   counters must use plain words that say what they do (`Submit`, `Check`,
   `Guess`, `Lock in`, `Next`, `Undo`; `"3 tries left"` / `"lives left"`) —
@@ -181,6 +182,11 @@ Workspace packages are consumed **as TypeScript source** (`exports` points at
   in `init`); the boot script, the manifest/catalog cache and prefetching live
   in `apps/web/src/lib/boot.ts` and `cdn.ts`. Run `pnpm measure` before and
   after changes that touch loading.
+- **Keep layout shift near zero.** Pages render the shape of what is loading
+  (skeletons, reserved heights) and keep anything below a loading card hidden
+  until it settles; `e2e/layout-shift.spec.ts` fails over 0.1 CLS. Games never
+  size from the frame's height (`vh` units, height media queries): the frame
+  grows to fit the game, so they reflow it (`pnpm lint:units`).
 - Keep `packages/core` free of DOM and React, so the future Expo app can reuse it.
   Storage goes through the `KeyValueStore` interface.
 - Prefer small, focused files. Add a dependency only when it clearly pays for itself.

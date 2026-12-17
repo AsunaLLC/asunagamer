@@ -1,5 +1,6 @@
 import { expect, type FrameLocator, type Page, test } from "@playwright/test";
 import { boardOf, dash, type Dir, type Puzzle, quit, resultOf, type State } from "../../../games/slippurry/src/logic";
+import { settled } from "./layout";
 import { FROZEN_NOW, serveAsToday } from "./queue";
 import { collapseResults, results } from "./results";
 import { sharedBody } from "./share";
@@ -30,6 +31,11 @@ async function start(game: FrameLocator) {
   await game.getByRole("button", { name: "Start", exact: true }).tap();
 }
 
+async function startAndSettle(page: Page, game: FrameLocator) {
+  await start(game);
+  await settled(page);
+}
+
 /** Drag a box's centre to another box's centre with the mouse (pointer events). */
 async function drag(page: Page, from: { boundingBox(): Promise<{ x: number; y: number; width: number; height: number } | null> }, to: typeof from) {
   const a = (await from.boundingBox())!;
@@ -46,7 +52,7 @@ test("Slippurry: drag cushions down, swipe and tap the dashes, resume mid-run, w
   const { game, board } = await open(page, request);
   const { cushions, dashes } = board.solution;
   expect(cushions).toHaveLength(board.cushions);
-  await start(game);
+  await startAndSettle(page, game);
 
   // Dragging is the primary gesture; tapping the cushion then a tile is the fallback.
   await drag(page, cushion(game, 0), tile(game, cushions[0]!));

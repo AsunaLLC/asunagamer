@@ -1,7 +1,6 @@
 import { createLives, el, introButton, onTap, showIntro } from "@purrhaps/game-kit";
 import "@purrhaps/game-kit/kit.css";
-import { connectToHost, type GameClient } from "@purrhaps/sdk/game";
-import { pickLine } from "@purrhaps/theme";
+import { connectToHost, type GameClient, onPageChange, pageView } from "@purrhaps/sdk/game";
 import "@purrhaps/theme/tokens.css";
 import { INTRO } from "./demo";
 import {
@@ -80,6 +79,10 @@ function start(puzzle: Puzzle, puzzleNumber: number, maxTries: number, state: St
   const reviewSlot = el("div", "review-slot");
 
   app.replaceChildren(top, tabs, panel, footer, log, reviewSlot);
+  // Short screens get a tighter layout. The frame is as tall as the game, so ask the host, not a media query.
+  const fitScreen = () => app.classList.toggle("short", pageView().screen < 600);
+  fitScreen();
+  onPageChange(fitScreen);
 
   let chips = partChips(puzzle.machines[0]!, (id) => tapPart(id));
   let shownMachine = -1;
@@ -134,7 +137,7 @@ function start(puzzle: Puzzle, puzzleNumber: number, maxTries: number, state: St
     (e) => {
       if (!traced) return;
       traced = false;
-      e.stopPropagation();
+      e.stopImmediatePropagation();
       e.preventDefault();
     },
     true,
@@ -288,8 +291,10 @@ function start(puzzle: Puzzle, puzzleNumber: number, maxTries: number, state: St
     log.hidden = mine.length === 0;
 
     app.classList.toggle("over", over);
+    message.hidden = over;
     if (over) {
-      message.textContent = pickLine(status, puzzleNumber);
+      // The host's results sheet has the score and Mewtex's reaction; the game shows only the review.
+      message.textContent = "";
       panel.hidden = true;
       tabs.hidden = true;
       log.hidden = true;

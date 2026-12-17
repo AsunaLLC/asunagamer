@@ -1,33 +1,68 @@
 import { describe, expect, it } from "vitest";
+import { contentKeys, parsePuzzle } from "./content";
 import {
-  bounds,
-  closestIndex,
+  addGuess,
+  alreadyCrossedOut,
+  betweenQuestions,
+  catches,
+  current,
   formatNumber,
   isValidPuzzle,
-  judge,
-  LAST_TRY_SCORE,
-  offBy,
+  MAX_RATIO,
+  nextQuestion,
   parseGuess,
+  pointsFor,
+  type Puzzle,
+  QUESTIONS,
+  type Range,
+  rangeProblem,
   restoreState,
   resultOf,
   shareBody,
+  solvedCount,
+  type State,
   statusOf,
+  triesUsed,
 } from "./logic";
-import { contentKeys, parsePuzzle } from "./content";
 
-const puzzle = { question: "How far is the Moon?", answer: 384_400, unit: "km", source: "NASA" };
+const q = (question: string, answer: number, unit = "", source = "A source") => ({ question, answer, unit, source });
+const puzzle: Puzzle = { questions: [q("How far is the Moon?", 384_400, "km", "NASA"), q("How many keys?", 88, "keys"), q("How tall?", 828, "m")] };
+/** Answers 100, 1000 and 10, so ranges are easy to read. */
+const P: Puzzle = { questions: [q("A?", 100), q("B?", 1000), q("C?", 10)] };
+const MAX = 9;
+
+/** Play ranges question by question, pressing Next whenever a question is caught. */
+function play(rounds: Range[][], p = P, max = MAX): State {
+  let state: State = { guesses: [[]] };
+  for (const round of rounds) {
+    if (betweenQuestions(state, p, max)) state = nextQuestion(state, p, max);
+    for (const r of round) state = addGuess(state, p, max, r);
+  }
+  return state;
+}
 
 describe("validation", () => {
-  it("accepts a positive answer with text", () => {
+  it("accepts three different questions with positive answers", () => {
     expect(isValidPuzzle(puzzle)).toBe(true);
-    expect(isValidPuzzle({ ...puzzle, unit: "" })).toBe(true);
+    expect(isValidPuzzle({ questions: [q("A?", 1), q("B?", 2), q("C?", 3, "")] })).toBe(true);
   });
-  it.each([{ answer: 0 }, { answer: -3 }, { answer: "5" }, { answer: Infinity }, { question: "" }, { source: 4 }])(
-    "rejects %j",
+  it.each([{ answer: 0 }, { answer: -3 }, { answer: "5" }, { answer: Infinity }, { question: "" }, { source: 4 }, { unit: "x".repeat(21) }])(
+    "rejects a question with %j",
     (patch) => {
-      expect(isValidPuzzle({ ...puzzle, ...patch })).toBe(false);
+      expect(isValidPuzzle({ questions: [puzzle.questions[0], { ...puzzle.questions[1], ...patch }, puzzle.questions[2]] })).toBe(false);
     },
   );
+  it("rejects the wrong number of questions, a repeated question and the old one-question shape", () => {
+    expect(QUESTIONS).toBe(3);
+    expect(isValidPuzzle({ questions: puzzle.questions.slice(0, 2) })).toBe(false);
+    expect(isValidPuzzle({ questions: [...puzzle.questions, q("D?", 4)] })).toBe(false);
+    expect(isValidPuzzle({ questions: [q("Same?", 1), q(" same? ", 2), q("C?", 3)] })).toBe(false);
+    expect(isValidPuzzle(puzzle.questions[0])).toBe(false);
+    expect(() => parsePuzzle(puzzle.questions[0])).toThrow(/3 different/);
+  });
+  it("keys content on all three questions", () => {
+    expect(contentKeys(P)).toEqual({ answer: "A? / B? / C?", options: ["A?", "B?", "C?"] });
+  });
 });
 
 describe("parseGuess", () => {
@@ -47,110 +82,127 @@ describe("parseGuess", () => {
   });
 });
 
-describe("judging", () => {
-  it("bands guesses by how far off they are", () => {
-    expect(judge(400_000, 384_400)).toEqual({ mark: "hit", direction: "lower" });
-    expect(judge(300_000, 384_400)).toEqual({ mark: "near", direction: "higher" });
-    expect(judge(1_000_000, 384_400)).toEqual({ mark: "miss", direction: "lower" });
-    expect(judge(384_400, 384_400)).toEqual({ mark: "hit", direction: "exact" });
+describe("ranges", () => {
+  it("catches an answer inside the range, ends included", () => {
+    expect(catches([90, 110], 100)).toBe(true);
+    expect(catches([100, 200], 100)).toBe(true);
+    expect(catches([50, 100], 100)).toBe(true);
+    expect(catches([101, 200], 100)).toBe(false);
   });
-  it("treats exactly 5% as a hit", () => {
-    expect(judge(105, 100).mark).toBe("hit");
-    expect(judge(125, 100).mark).toBe("near");
-    expect(judge(126, 100).mark).toBe("miss");
+  it("refuses a range upside down or wider than 10 times, for free", () => {
+    expect(rangeProblem(200, 100)).toBe("order");
+    expect(rangeProblem(100, 1001)).toBe("wide");
+    expect(rangeProblem(100, 1000)).toBeNull();
+    expect(rangeProblem(88, 88)).toBeNull();
+    const state = play([[[200, 100]], [[1, 11]]]);
+    expect(triesUsed(state)).toBe(0);
   });
-  it("tracks the narrowing range", () => {
-    expect(bounds({ guesses: [100_000, 1_000_000, 200_000, 500_000] }, 384_400)).toEqual({ above: 200_000, below: 500_000 });
+  it("is worth more the narrower it is", () => {
+    expect(pointsFor([88, 88])).toBe(100);
+    expect(pointsFor([100, 101])).toBe(100);
+    expect(pointsFor([100, 110])).toBe(96);
+    expect(pointsFor([100, 200])).toBe(70);
+    expect(pointsFor([100, 300])).toBe(52);
+    expect(pointsFor([100, 1000])).toBe(10);
+    expect(pointsFor([100, 1000 / 1.01])).toBe(10);
+    expect(MAX_RATIO).toBe(10);
   });
-});
-
-describe("review", () => {
-  it("says exactly how far off each guess was", () => {
-    expect(offBy(384_400, 384_400)).toBe("Spot on");
-    expect(offBy(390_000, 384_400)).toBe("1.5% high");
-    expect(offBy(350_000, 384_400)).toBe("9.0% low");
-    expect(offBy(200_000, 384_400)).toBe("48% low");
-    expect(offBy(1_000_000, 384_400)).toBe("2.6× high");
-  });
-  it("keeps wild guesses short", () => {
-    expect(offBy(2_500, 100)).toBe("25× high");
-    expect(offBy(1e15, 384_400)).toBe("100×+ high");
-    expect(offBy(1, 384_400)).toBe("99% low");
-  });
-  it("never rounds a guess into a closer colour band", () => {
-    expect(judge(105.04, 100).mark).toBe("near");
-    expect(offBy(105.04, 100)).toBe("5.1% high");
-    expect(offBy(105, 100)).toBe("5.0% high");
-    expect(offBy(125.2, 100)).toBe("26% high");
-  });
-  it("finds the closest guess by relative error, earliest on ties", () => {
-    expect(closestIndex({ guesses: [] }, 100)).toBe(-1);
-    expect(closestIndex({ guesses: [200, 80, 120, 90] }, 100)).toBe(3);
-    expect(closestIndex({ guesses: [110, 90] }, 100)).toBe(0);
+  it("refuses a range that sits inside one already crossed out", () => {
+    expect(alreadyCrossedOut([[200, 900]], [300, 400])).toBe(true);
+    expect(alreadyCrossedOut([[200, 900]], [150, 400])).toBe(false);
+    const state = play([[[200, 900], [300, 400]]]);
+    expect(triesUsed(state)).toBe(1);
   });
 });
 
-describe("status, share and restore", () => {
-  it("wins within 5% and loses after maxTries", () => {
-    const state = { guesses: [1_000_000, 300_000, 390_000] };
-    expect(statusOf(state, puzzle, 6)).toBe("won");
-    expect(statusOf({ guesses: [1] }, puzzle, 1)).toBe("lost");
-    expect(shareBody(state, puzzle)).toBe("🐾⬛⬇️\n🐾🟧⬆️\n🐾🟪🥛");
+describe("three questions, one pool of tries", () => {
+  it("crosses out a miss, then waits on a caught question until Next", () => {
+    let state = play([[[200, 900], [60, 150]]]);
+    expect(triesUsed(state)).toBe(2);
+    expect(betweenQuestions(state, P, MAX)).toBe(true);
+    expect(addGuess(state, P, MAX, [90, 110])).toBe(state);
+    state = nextQuestion(state, P, MAX);
+    expect(current(state, P)).toMatchObject({ index: 1, guesses: [] });
+    expect(nextQuestion(state, P, MAX)).toBe(state);
+    expect(statusOf(state, P, MAX)).toBe("playing");
   });
-  it("drops junk from saved state", () => {
-    expect(restoreState({ guesses: [5, "6", -1, NaN, 7] }, 6).guesses).toEqual([5, 7]);
+  it("wins when all three are caught and shares the tries across them", () => {
+    const state = play([[[50, 60], [90, 110]], [[900, 1100]], [[20, 30], [8, 12]]]);
+    expect(solvedCount(state, P)).toBe(3);
+    expect(statusOf(state, P, MAX)).toBe("won");
+    expect(betweenQuestions(state, P, MAX)).toBe(false);
+  });
+  it("loses when the pool runs out, even mid-question", () => {
+    const state = play([[[90, 110]], [[1, 2], [3, 4], [5, 6], [7, 8]]], P, 5);
+    expect(statusOf(state, P, 5)).toBe("lost");
+    expect(addGuess(state, P, 5, [900, 1100])).toBe(state);
+  });
+  it("never mutates the state it is given", () => {
+    const state = play([[[200, 300]]]);
+    const copy = JSON.parse(JSON.stringify(state));
+    addGuess(state, P, MAX, [90, 110]);
+    nextQuestion(addGuess(state, P, MAX, [90, 110]), P, MAX);
+    expect(state).toEqual(copy);
+  });
+  it("shares a line per question with no numbers: misses, a tight or loose catch, and naps", () => {
+    const state = play([[[100_000, 200_000], [350_000, 400_000]], [[10, 100]]], puzzle);
+    expect(shareBody(state, puzzle)).toBe("🐾⬛🟪🥛\n🐾🟧🥛\n🐾💤");
+    expect(shareBody(state, puzzle)).not.toMatch(/\d/);
   });
   it("formats numbers for display", () => {
     expect(formatNumber(384_400)).toBe("384,400");
     expect(formatNumber(2.345)).toBe("2.35");
+    expect(formatNumber(42.195)).toBe("42.2");
+    expect(formatNumber(42.195, true)).toBe("42.195");
+    expect(formatNumber(1609.344, true)).toBe("1,609.344");
   });
 });
 
-describe("scoring (attempts model)", () => {
-  const p100 = { ...puzzle, answer: 100 };
-  it("is still playing until a hit or the last paw", () => {
-    expect(resultOf({ guesses: [] }, p100, 6)).toBeNull();
-    expect(resultOf({ guesses: [200, 50] }, p100, 6)).toBeNull();
+describe("restore", () => {
+  it("starts fresh from nothing, junk or older one-number shapes", () => {
+    for (const saved of [null, {}, { guesses: "x" }, { guesses: [5, 7] }, { guesses: [[5, 100]] }]) {
+      expect(restoreState(saved, P, MAX)).toEqual({ guesses: [[]] });
+    }
   });
-  it("makes a first-try pounce Purrfect", () => {
-    expect(resultOf({ guesses: [104] }, p100, 6)).toEqual({
+  it("drops bad ranges, ranges after a catch and questions reached too early", () => {
+    const saved = { guesses: [[[5, 6], [6, 5], [1, 100], ["9", 10], [-1, 5], [90, 110], [200, 300]], [[900, 1100]], [[8, 12]]] };
+    expect(restoreState(saved, P, MAX)).toEqual({ guesses: [[[5, 6], [90, 110]], [[900, 1100]], [[8, 12]]] });
+    expect(restoreState({ guesses: [[[5, 6]], [[900, 1100]]] }, P, MAX)).toEqual({ guesses: [[[5, 6]]] });
+  });
+  it("never keeps more than maxTries ranges", () => {
+    expect(restoreState({ guesses: [[[1, 2], [3, 4], [5, 6], [7, 8], [9, 10]]] }, P, 4)).toEqual({ guesses: [[[1, 2], [3, 4], [5, 6], [7, 8]]] });
+  });
+  it("keeps a caught question waiting for Next", () => {
+    expect(betweenQuestions(restoreState({ guesses: [[[90, 110]]] }, P, MAX), P, MAX)).toBe(true);
+  });
+});
+
+describe("scoring (points model)", () => {
+  it("is still playing until all three are caught or the tries run out", () => {
+    expect(resultOf({ guesses: [[]] }, P, MAX)).toBeNull();
+    expect(resultOf(play([[[90, 110]], [[900, 1100]]]), P, MAX)).toBeNull();
+  });
+  it("makes three exact catches Purrfect", () => {
+    expect(resultOf(play([[[100, 100]], [[1000, 1000]], [[10, 10]]]), P, MAX)).toEqual({
       outcome: "won",
-      tries: 1,
-      shareBody: "🐾🟪🥛",
-      scoreLabel: "Solved in 1/6",
+      tries: 3,
+      shareBody: "🐾🟪🥛\n🐾🟪🥛\n🐾🟪🥛",
+      scoreLabel: "300/300 points",
       score: 100,
       perfect: true,
     });
   });
-  it("steps slower wins down evenly to 40 on the last paw", () => {
-    const scores = [1, 2, 3, 4, 5].map((misses) => {
-      const r = resultOf({ guesses: [...Array<number>(misses).fill(200), 100] }, p100, 6)!;
-      expect(r.outcome).toBe("won");
-      expect(r.perfect).toBe(false);
-      expect(r.scoreLabel).toBe(`Solved in ${misses + 1}/6`);
-      return r.score;
-    });
-    expect(scores).toEqual([88, 76, 64, 52, 40]);
+  it("adds the points of each catching range, whatever the misses before it", () => {
+    const r = resultOf(play([[[1, 2], [100, 200]], [[500, 1500]], [[5, 50]]]), P, MAX)!;
+    expect(r).toMatchObject({ outcome: "won", tries: 4, perfect: false, scoreLabel: "132/300 points", score: 44 });
   });
-  it("counts exactly 5% off as a win and just past it as a loss", () => {
-    expect(resultOf({ guesses: [95] }, p100, 1)?.outcome).toBe("won");
-    const lost = resultOf({ guesses: [94.9] }, p100, 1)!;
-    expect(lost).toMatchObject({ outcome: "lost", tries: 1, perfect: false, scoreLabel: "Out of tries" });
-    expect(lost.score).toBe(33);
+  it("scores a loss on the points caught so far, as Out of tries", () => {
+    const r = resultOf(play([[[90, 110]], [[1, 2], [3, 4]]], P, 3), P, 3)!;
+    expect(r).toMatchObject({ outcome: "lost", tries: 3, perfect: false, scoreLabel: "Out of tries", score: 30 });
+    expect(resultOf(play([[[1, 2], [3, 4]]], P, 2), P, 2)).toMatchObject({ score: 0 });
   });
-  it("gives a loss partial credit for the closest guess, always below the slowest win", () => {
-    const near = resultOf({ guesses: [300, 50, 80, 120, 90, 111] }, p100, 6)!;
-    expect(near).toMatchObject({ outcome: "lost", tries: 6, perfect: false, scoreLabel: "Out of tries" });
-    expect(near.score).toBe(32);
-    expect(near.score).toBeLessThan(LAST_TRY_SCORE);
-    const wild = resultOf({ guesses: Array<number>(6).fill(1_000) }, p100, 6)!;
-    expect(wild).toMatchObject({ score: 0, scoreLabel: "Out of tries" });
-  });
-  it("keeps the label short and the share card free of numbers", () => {
-    const r = resultOf({ guesses: [1_000_000, 200_000, 300_000, 350_000, 450_000, 420_000] }, puzzle, 6)!;
-    expect(r.scoreLabel.length).toBeLessThanOrEqual(80);
-    expect(r.shareBody).not.toMatch(/\d/);
-    expect(r.shareBody).toBe("🐾⬛⬇️\n🐾⬛⬆️\n🐾🟧⬆️\n🐾🟧⬆️\n🐾🟧⬇️\n🐾🟧⬇️");
+  it("keeps the label short", () => {
+    expect(resultOf(play([[[100, 100]], [[1000, 1000]], [[10, 10]]]), P, MAX)!.scoreLabel.length).toBeLessThanOrEqual(80);
   });
 });
 
@@ -177,10 +229,13 @@ describe("playtest levels", () => {
     expect(playtest.levels).toHaveLength(3);
     expect(new Set(playtest.levels.map((l) => l.name)).size).toBe(3);
   });
-  it.each(playtest.levels.map((l) => [l.name, l.puzzle] as const))("%s passes parsePuzzle and is unused in the queue", (_, raw) => {
+  it.each(playtest.levels.map((l) => [l.name, l.puzzle] as const))("%s passes parsePuzzle and shares no question with the queue", (_, raw) => {
     const puzzle = parsePuzzle(raw);
-    const used = new Set(queued.flatMap((q) => [contentKeys(q).answer, ...contentKeys(q).options]));
-    expect(used.has(contentKeys(puzzle).answer)).toBe(false);
-    expect(queued.some((q) => q.answer === puzzle.answer)).toBe(false);
+    const used = new Set(queued.flatMap((p) => contentKeys(p).options.map((x) => x.toLowerCase())));
+    for (const question of contentKeys(puzzle).options) expect(used.has(question.toLowerCase()), question).toBe(false);
+  });
+  it("never asks the same question twice across the queue and the playtest levels", () => {
+    const all = [...queued, ...playtest.levels.map((l) => parsePuzzle(l.puzzle))].flatMap((p) => p.questions.map((x) => x.question.toLowerCase()));
+    expect(new Set(all).size).toBe(all.length);
   });
 });

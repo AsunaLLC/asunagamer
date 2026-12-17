@@ -128,6 +128,23 @@ test.describe("at 320x560", () => {
     await game.getByRole("button", { name: "Pink pad, left (F key)" }).tap();
     await tapAlong(frame(), pressesFor(puzzle, 0), barMs);
     await expect(game.getByText(/^Pattern 2\/6/)).toBeVisible({ timeout: 10_000 });
+    // Mid-take on a 320x560 phone: only the page scrolls, and the ring and both pads are on screen together.
+    const fit = await game.locator("body").evaluate(() => {
+      const doc = document.documentElement;
+      return {
+        frameScrolls: doc.scrollHeight > innerHeight + 1,
+        innerScrollers: [...document.querySelectorAll("body *")].filter(
+          (e) => /auto|scroll/.test(getComputedStyle(e).overflowY) && e.scrollHeight > e.clientHeight + 1,
+        ).length,
+      };
+    });
+    expect(fit).toEqual({ frameScrolls: false, innerScrollers: 0 });
+    const viewport = page.viewportSize()!;
+    for (const part of [game.locator("svg.ring"), game.locator(".pad-L"), game.locator(".pad-R")]) {
+      const box = (await part.boundingBox())!;
+      expect(box.y).toBeGreaterThanOrEqual(0);
+      expect(box.y + box.height).toBeLessThanOrEqual(viewport.height + 1);
+    }
     // The middle of the ring says what to do in plain words: pattern 2 opens on a watch lap.
     await expect(game.locator(".hub-word")).toHaveText("WATCH");
     await expect(game.locator(".hub-sub")).toHaveText("not scored");
@@ -152,17 +169,23 @@ test.describe("at 320x560", () => {
     await expect(results(page)).toContainText("Knocked off", { timeout: 10_000 });
     await expect(results(page)).toContainText("0% on the beat");
     await collapseResults(page);
-    await expect(game.getByRole("heading", { name: "0%: knocked off the cushion" })).toBeVisible();
+    // The review is about the take; the results sheet alone shows the score, tier and Mewtex's line.
+    const review = game.getByRole("region", { name: "Your result" });
+    await expect(review.getByRole("heading", { name: "Your timing" })).toBeVisible();
+    await expect(review).not.toContainText("0% on the beat");
+    await expect(review).not.toContainText(/knocked off/i);
     await expect(game.locator(".sec-row")).toHaveCount(6);
-    // The review is taller than the screen: the page grows instead of scrolling inside a box.
-    const layout = await game.locator("body").evaluate(() => ({
-      grows: document.documentElement.scrollHeight > innerHeight,
+    // The review is taller than the screen: the frame grows to fit it and the host page scrolls,
+    // with nothing scrolling inside the game.
+    const layout = () => game.locator("body").evaluate(() => ({
+      framed: document.documentElement.scrollHeight <= innerHeight + 1,
       innerScrollers: [...document.querySelectorAll("*")].filter(
         (e) => ["auto", "scroll"].includes(getComputedStyle(e).overflowY) && e.scrollHeight > e.clientHeight,
       ).length,
       wide: document.documentElement.scrollWidth > innerWidth,
     }));
-    expect(layout).toEqual({ grows: true, innerScrollers: 0, wide: false });
+    await expect.poll(layout).toEqual({ framed: true, innerScrollers: 0, wide: false });
+    expect(await page.evaluate(() => document.scrollingElement!.scrollHeight > innerHeight)).toBe(true);
   });
 });
 

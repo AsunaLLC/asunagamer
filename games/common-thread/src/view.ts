@@ -22,6 +22,11 @@ export function threadBoard(h: Hints, answer?: string, freshFrom = 0, links?: st
     phrase.append(before, el("b", "", match), after);
   });
   const knot = board.appendChild(el("div", `knot${answer ? " solved" : ""}`));
-  knot.appendChild(el("span", "knot-word", answer ? answer.toUpperCase() : "?"));
+  if (answer) knot.appendChild(el("span", "knot-word", answer.toUpperCase()));
+  else if (h.length !== null) {
+    const blanks = knot.appendChild(el("span", "blanks"));
+    blanks.setAttribute("aria-label", `${h.length} letters${h.first ? `, starting with ${h.first}` : ""}`);
+    for (let i = 0; i < h.length; i++) blanks.appendChild(el("span", "blank", i === 0 && h.first ? h.first : ""));
+  } else knot.appendChild(el("span", "knot-word", "?"));
   return board;
 }

@@ -11,10 +11,29 @@
   --accent: var(--pp-purple);
   --danger: #b4432f;
   --topbar: 60px;
+  --sheet-bar: 68px;
+}
+
+/* Things scrolled into view (from the host or a game) stay clear of the bars over the page. */
+html:has(.topbar[data-screen-edge="top"]) {
+  scroll-padding-top: calc(var(--topbar) + env(safe-area-inset-top));
+}
+
+html:has(.results-bar[data-stuck="true"]) {
+  scroll-padding-bottom: var(--sheet-bar);
 }
 
 * {
   box-sizing: border-box;
+}
+
+/*
+ * Nunito's own "normal" line height, as a number: text looks the same, but a
+ * line is just as tall in the fallback font, so the page doesn't move when
+ * Nunito finishes loading (font-display: swap).
+ */
+html {
+  line-height: 1.364;
 }
 
 html,
@@ -23,6 +42,35 @@ body {
   min-height: 100%;
   background: var(--bg);
   color: var(--text);
+}
+
+/*
+ * Phones: no double-tap zoom delay (pinch zoom still works), no landscape
+ * text inflation, and nothing under the notch or rounded corners: the
+ * viewport covers the whole screen (layout.tsx), so the body keeps clear of
+ * the safe areas. The bottom inset is left to each page's last bar or footer.
+ */
+html {
+  touch-action: manipulation;
+  -webkit-text-size-adjust: 100%;
+  text-size-adjust: 100%;
+}
+
+body {
+  padding: env(safe-area-inset-top) env(safe-area-inset-right) 0 env(safe-area-inset-left);
+}
+
+/* 16px or more, so iOS never zooms into a field on focus. */
+input,
+textarea,
+select {
+  font: inherit;
+  font-size: max(16px, 1em);
+}
+
+:focus-visible {
+  outline: 3px solid var(--pp-pink);
+  outline-offset: 2px;
 }
 
 a {
@@ -257,8 +305,8 @@ a {
 }
 
 .icon-button {
-  height: 38px;
-  min-width: 38px;
+  height: 44px;
+  min-width: 44px;
   padding: 0 10px;
   display: inline-grid;
   place-items: center;
@@ -290,7 +338,7 @@ a {
 /* ---------- Landing page ---------- */
 
 .page {
-  min-height: 100dvh;
+  min-height: calc(100dvh - env(safe-area-inset-top));
   display: flex;
   flex-direction: column;
 }
@@ -309,6 +357,9 @@ a {
 }
 
 .wordmark {
+  min-height: 44px;
+  display: inline-flex;
+  align-items: center;
   white-space: nowrap;
   font-size: 22px;
   font-weight: 900;
@@ -362,6 +413,65 @@ a {
   color: var(--muted);
   font-size: 14px;
   font-weight: 600;
+}
+
+/*
+ * Loading. Today's card shows its skeleton, and everything after it waits
+ * (hidden, still laid out) until the card has its real height: the card grows
+ * into the space below, so nothing on screen is pushed down as it loads.
+ */
+.page[data-loading] .landing > :not(.today),
+.page[data-loading] > .site-footer {
+  visibility: hidden;
+}
+
+.skeleton-bar {
+  display: block;
+  height: 0.8em;
+  border-radius: 999px;
+  background: var(--pp-faint);
+  animation: skeleton-pulse 1.4s ease-in-out infinite;
+}
+
+@keyframes skeleton-pulse {
+  50% {
+    opacity: 0.55;
+  }
+}
+
+.skeleton-title {
+  width: min(100%, 9em);
+  height: 0.72em;
+  margin: 0.18em auto;
+}
+
+.day-row-skeleton {
+  pointer-events: none;
+}
+
+.day-row-skeleton .day-info {
+  width: 100%;
+  gap: 8px;
+  padding: 4px 0;
+}
+
+.skeleton-day-title {
+  width: 45%;
+  height: 16px;
+}
+
+.skeleton-day-line {
+  width: 100%;
+  height: 11px;
+}
+
+.skeleton-day-line.short {
+  width: 70%;
+}
+
+.skeleton-button {
+  color: transparent;
+  pointer-events: none;
 }
 
 /* ---------- Player and results ---------- */
@@ -508,6 +618,8 @@ button:disabled {
 }
 
 .backup summary, .personal summary {
+  min-height: 44px;
+  padding-block: 12px;
   cursor: pointer;
   font-weight: 600;
 }
@@ -613,7 +725,7 @@ button:disabled {
 /* ---------- Game browser ---------- */
 
 .header-back-link {
-  min-height: 38px;
+  min-height: 44px;
   padding: 0 14px;
   display: inline-flex;
   align-items: center;
@@ -701,7 +813,7 @@ button:disabled {
 }
 
 .filter-pill {
-  min-height: 36px;
+  min-height: 44px;
   padding: 0 14px;
   display: inline-flex;
   align-items: center;
@@ -953,8 +1065,7 @@ a.day-row:focus-visible {
   line-height: 1.35;
 }
 
-.dialog .day-list,
-.results-body .day-list {
+.dialog .day-list {
   margin: 4px 0 16px;
 }
 
@@ -989,7 +1100,7 @@ a.day-row:focus-visible {
   color: var(--pp-ink);
   border: 2px solid var(--pp-ink);
   border-radius: 999px;
-  font-size: 11px;
+  font-size: 12px;
   font-weight: 900;
   letter-spacing: 0.05em;
   text-transform: uppercase;
@@ -1085,22 +1196,43 @@ a.day-row:focus-visible {
 
 /* ---------- Game page ---------- */
 
+/* The page scrolls as one: the game frame is as tall as the game, and the top bar stays put. */
 .shell {
-  height: 100dvh;
+  min-height: 100dvh;
   display: flex;
   flex-direction: column;
 }
 
+/* The game page's sticky top bar carries the notch inset itself, so it stays clear of it when pinned. */
+body:has(.shell > .topbar) {
+  padding-top: 0;
+}
+
 .topbar {
-  height: var(--topbar);
+  position: sticky;
+  top: 0;
+  z-index: 20;
+  height: calc(var(--topbar) + env(safe-area-inset-top));
   flex: none;
   display: flex;
   align-items: center;
   justify-content: space-between;
   gap: 12px;
-  padding: 0 16px;
+  padding: env(safe-area-inset-top) 16px 0;
   border-bottom: var(--pp-outline);
   background: var(--surface);
+}
+
+/* 320px phones: three 44px buttons and Mewtex still leave the wordmark room. */
+@media (max-width: 380px) {
+  .topbar {
+    gap: 8px;
+    padding-inline: 10px;
+  }
+
+  .topbar .actions {
+    gap: 4px;
+  }
 }
 
 .brand {
@@ -1118,6 +1250,9 @@ a.day-row:focus-visible {
 }
 
 .home-link {
+  min-height: 44px;
+  display: inline-flex;
+  align-items: center;
   text-decoration: none;
 }
 
@@ -1141,18 +1276,21 @@ a.day-row:focus-visible {
 }
 
 .stage {
-  flex: 1;
-  min-height: 0;
+  flex: 1 0 auto;
   display: flex;
   justify-content: center;
+  align-items: flex-start;
 }
 
-/* The game's box: the frame, with Mewtex behind it until the game paints over him. */
+/*
+ * The game's box: the frame, with Mewtex behind it until the game paints over
+ * him. A screen tall until GameFrame sets its height from the game's own.
+ */
 .game-slot {
   position: relative;
   width: 100%;
   max-width: 560px;
-  height: 100%;
+  height: calc(100dvh - var(--topbar) - env(safe-area-inset-top));
 }
 
 .game-frame {
@@ -1222,36 +1360,30 @@ a.day-row:focus-visible {
 /* ---------- Results sheet (finished puzzles) ---------- */
 
 /*
- * Phones: the stage and a bar-high dock stack in the play area, so the
- * collapsed bar has its own row and never covers the game's review. The
- * expanded sheet rises over the game from the dock, leaving its top in view.
- * Wide screens: the sheet is a column beside the game (see the media query).
+ * Phones: the sheet follows the game in the page, so its bar has a row of its
+ * own after the game and never covers the end of it. While that row is below
+ * the screen the bar is pinned to the bottom edge and the page scrolls under
+ * it. Wide screens: the sheet is a column beside the game (see the media query).
+ * Nothing here scrolls on its own: the page does.
  */
 .play-area {
-  --sheet-bar: 68px;
-  position: relative;
-  flex: 1;
-  min-height: 0;
+  flex: 1 0 auto;
   display: flex;
   flex-direction: column;
+}
+
+/* The game stops above the home bar; with results, the dock keeps that space. */
+.play-area:not(.has-results) {
+  padding-bottom: env(safe-area-inset-bottom);
 }
 
 .results-dock {
   flex: none;
-  height: calc(var(--sheet-bar) + env(safe-area-inset-bottom));
 }
 
 .results-sheet {
-  position: absolute;
-  z-index: 5;
-  left: 0;
-  right: 0;
-  bottom: 0;
   width: min(100%, 600px);
-  max-height: calc(100% - 56px);
   margin-inline: auto;
-  display: flex;
-  flex-direction: column;
   padding-bottom: env(safe-area-inset-bottom);
   border: var(--pp-outline);
   border-bottom: 0;
@@ -1265,23 +1397,47 @@ a.day-row:focus-visible {
   outline: none;
 }
 
+.results-bar-slot {
+  height: calc(var(--sheet-bar) - 3px);
+}
+
 .results-bar {
-  flex: none;
   display: flex;
   align-items: center;
   gap: 8px;
-  height: calc(var(--sheet-bar) - 3px);
+  height: 100%;
   padding: 0 10px 0 8px;
+  background: var(--surface);
+  border-radius: 20px 20px 0 0;
+}
+
+/* Its row is below the screen: pinned to the bottom edge, over the page. */
+.results-bar[data-stuck="true"] {
+  position: fixed;
+  z-index: 15;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  width: min(100%, 600px);
+  height: calc(var(--sheet-bar) + env(safe-area-inset-bottom));
+  margin-inline: auto;
+  padding-bottom: env(safe-area-inset-bottom);
+  border: var(--pp-outline);
+  border-bottom: 0;
+  box-shadow: 0 -4px 0 rgb(42 27 61 / 0.12);
 }
 
 .results-sheet[data-expanded="true"] .results-bar {
   border-bottom: 2px solid var(--pp-faint);
 }
 
-/* The whole tier-and-score block is the toggle: one big target. */
+/*
+ * The whole tier-and-score block is the toggle: one big target. It never
+ * shrinks below its tier and score, so a long tier like "Knocked off" can't
+ * run under the chevron: the action's title gives way instead.
+ */
 .results-toggle {
-  flex: 1;
-  min-width: 0;
+  flex: 1 0 auto;
   min-height: 48px;
   display: flex;
   align-items: center;
@@ -1313,20 +1469,21 @@ a.day-row:focus-visible {
   gap: 3px;
 }
 
+/* Spelled like every other tier label (Score tiers, history), and narrower than capitals. */
 .results-tier {
   padding: 1px 8px;
   border: 2px solid var(--pp-ink);
   border-radius: 999px;
-  font-size: 11px;
+  font-size: 13px;
   font-weight: 900;
-  line-height: 1.3;
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
+  line-height: 1.25;
+  letter-spacing: 0.01em;
   white-space: nowrap;
 }
 
+/* Scores are short ("Solved in 3/5"); a long custom one shortens rather than squeezing the action. */
 .results-bar-score {
-  max-width: 100%;
+  max-width: 9.5em;
   font-size: 15px;
   font-weight: 800;
   line-height: 1.25;
@@ -1360,7 +1517,7 @@ a.day-row:focus-visible {
 .results-action {
   flex: 0 1 auto;
   min-width: 0;
-  max-width: 200px;
+  max-width: 220px;
   height: 48px;
   gap: 8px;
   padding: 0 14px;
@@ -1379,7 +1536,7 @@ a.day-row:focus-visible {
 }
 
 .results-action-kicker {
-  font-size: 11px;
+  font-size: 12px;
   font-weight: 900;
   letter-spacing: 0.08em;
   text-transform: uppercase;
@@ -1393,10 +1550,6 @@ a.day-row:focus-visible {
 }
 
 .results-body {
-  flex: 1 1 auto;
-  min-height: 0;
-  overflow-y: auto;
-  overscroll-behavior: contain;
   padding: 4px 20px 20px;
 }
 
@@ -1411,12 +1564,6 @@ a.day-row:focus-visible {
   }
 }
 
-.results-headline {
-  margin: 14px 0 0;
-  font-size: 24px;
-  font-weight: 900;
-  text-align: center;
-}
 
 .results-body p {
   line-height: 1.5;
@@ -1428,15 +1575,36 @@ a.day-row:focus-visible {
 
 @media (max-width: 420px) {
   .results-action {
-    max-width: 136px;
     padding: 0 12px;
   }
 }
 
 @media (max-width: 380px) {
+  .results-bar {
+    gap: 6px;
+  }
+
+  .results-toggle {
+    gap: 6px;
+    padding-inline: 6px;
+  }
+
   .results-chevron {
     width: 26px;
     height: 26px;
+  }
+
+  /* "Next:" already says where it goes: the arrow's room goes to the title. */
+  .results-action {
+    padding: 0 10px;
+  }
+
+  .results-action svg {
+    display: none;
+  }
+
+  .results-action-label {
+    font-size: 14px;
   }
 
   .results-body {
@@ -1457,24 +1625,21 @@ a.day-row:focus-visible {
   }
 
   .results-dock {
-    flex: 0 0 360px;
-    height: auto;
-    min-height: 0;
-    display: flex;
-    flex-direction: column;
+    flex: 0 0 380px;
     padding: 16px 0 24px;
   }
 
   .results-sheet {
-    position: static;
     width: auto;
-    max-height: none;
-    min-height: 0;
     margin: 0;
     padding-bottom: 0;
     border: var(--pp-outline);
     border-radius: 20px;
     box-shadow: 6px 6px 0 var(--pp-ink);
+  }
+
+  .results-bar-slot {
+    height: auto;
   }
 
   /* The body opens below the bar here, so the chevron flips. */
@@ -1501,7 +1666,17 @@ a.day-row:focus-visible {
 
 /* ---------- Dialogs ---------- */
 
+/*
+ * Opened where the player is (Dialog sets --dialog-top) and part of the page:
+ * a dialog taller than the screen makes the page scroll, never itself.
+ */
 .dialog {
+  position: absolute;
+  inset-block: auto;
+  top: var(--dialog-top, 16px);
+  max-height: none;
+  overflow: visible;
+  margin: 0 auto 16px;
   width: min(420px, calc(100vw - 32px));
   padding: 0;
   border: var(--pp-outline);
@@ -1548,13 +1723,6 @@ a.day-row:focus-visible {
   margin: 8px 0 4px;
 }
 
-.result-score {
-  margin: 0;
-  font-size: 20px;
-  font-weight: 800;
-  text-align: center;
-  overflow-wrap: anywhere;
-}
 
 .stats h3 {
   margin: 18px 0 8px;
@@ -1565,9 +1733,14 @@ a.day-row:focus-visible {
   color: var(--muted);
 }
 
+.stats h3 + .stat-row {
+  margin-top: 0;
+}
+
 .stat-row {
   display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
+  grid-auto-flow: column;
+  grid-auto-columns: minmax(0, 1fr);
   gap: 6px;
   margin-top: 18px;
   text-align: center;
@@ -1586,7 +1759,7 @@ a.day-row:focus-visible {
 }
 
 .stat-label {
-  font-size: clamp(11px, 3vw, 12px);
+  font-size: 12px;
   font-weight: 700;
   color: var(--muted);
   white-space: nowrap;
@@ -1630,18 +1803,17 @@ a.day-row:focus-visible {
   font-weight: 800;
 }
 
+/* This result's tier: its bar lifts like a button, the other labels step back. */
 .dist-bar.current {
   box-shadow: var(--pp-shadow-sm);
-  outline: 2px solid var(--pp-ink);
-  outline-offset: 1px;
 }
 
-.distribution li[data-current="true"] .dist-label {
-  font-weight: 900;
-  color: var(--text);
+.distribution:has(li[data-current="true"]) li:not([data-current="true"]) .dist-label {
+  color: var(--muted);
 }
 
 /* ---------- Unified score-tier colours (tokens from @purrhaps/theme) ---------- */
+
 
 .tier-pill {
   display: inline-block;
@@ -1705,6 +1877,38 @@ a.day-row:focus-visible {
   font-weight: 600;
 }
 
+/* The day is done: what Share sends, the streak and the next puzzles, in two quiet lines. */
+.day-done {
+  margin-top: 4px;
+}
+
+.day-done .next-puzzle {
+  margin-top: 4px;
+}
+
+/* Streak and countdown each stay whole: side by side, or one under the other on a narrow screen. */
+.day-done-line {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  align-items: center;
+  gap: 6px 10px;
+}
+
+.day-done-line > * {
+  white-space: nowrap;
+}
+
+.streak-chip {
+  padding: 1px 10px;
+  border: 2px solid var(--pp-ink);
+  border-radius: 999px;
+  background: var(--surface);
+  color: var(--text);
+  font-size: 13px;
+  font-weight: 800;
+}
+
 .dialog-footer-link {
   margin: 10px 0 0;
   text-align: center;
@@ -1716,7 +1920,7 @@ a.day-row:focus-visible {
   color: var(--text);
 }
 
-/* ---------- Finish celebration (Celebration.tsx, ScoreMeter.tsx, MewtexSays react) ---------- */
+/* ---------- Finish celebration (Celebration.tsx, MewtexSays react) ---------- */
 
 .celebration {
   position: fixed;
@@ -1811,8 +2015,9 @@ a.day-row:focus-visible {
 }
 
 /* The tier pill stamps down and the headline pops on a fresh finish. */
-.result-summary[data-play] .tier-pill {
-  animation: tier-stamp 0.42s cubic-bezier(0.2, 1.6, 0.4, 1) var(--stamp-at, 0.9s) backwards;
+.result-summary[data-play] .tier-pill,
+.results-bar[data-play] .results-tier {
+  animation: tier-stamp 0.42s cubic-bezier(0.2, 1.6, 0.4, 1) var(--stamp-at, 0.45s) backwards;
 }
 
 .results-headline[data-play] {
@@ -1837,57 +2042,6 @@ a.day-row:focus-visible {
   }
 }
 
-.score-meter {
-  position: relative;
-  width: min(240px, 100%);
-  height: 16px;
-  border: var(--pp-outline);
-  border-radius: 999px;
-  background: #fff;
-}
-
-.score-meter-fill {
-  position: absolute;
-  inset: 0 auto 0 0;
-  width: var(--score);
-  border-radius: 999px;
-}
-
-.score-meter[data-play] .score-meter-fill {
-  animation: meter-fill var(--fill-ms) cubic-bezier(0.33, 1, 0.68, 1) backwards;
-}
-
-.score-meter-tick {
-  position: absolute;
-  top: -5px;
-  bottom: -5px;
-  width: 3px;
-  margin-left: -1.5px;
-  border-radius: 2px;
-  background: var(--pp-ink);
-}
-
-.score-meter[data-play] .score-meter-tick[data-hit] {
-  animation: tick-pop 0.35s var(--at) ease-out;
-}
-
-.score-meter[data-tier="purrfect"] .score-meter-fill { background: var(--pp-tier-purrfect); color: var(--pp-tier-purrfect-text); }
-.score-meter[data-tier="great"] .score-meter-fill { background: var(--pp-tier-great); color: var(--pp-tier-great-text); }
-.score-meter[data-tier="good"] .score-meter-fill { background: var(--pp-tier-good); color: var(--pp-tier-good-text); }
-.score-meter[data-tier="cleared"] .score-meter-fill { background: var(--pp-tier-cleared); color: var(--pp-tier-cleared-text); }
-.score-meter[data-tier="missed"] .score-meter-fill { background: var(--pp-tier-missed); color: var(--pp-tier-missed-text); }
-
-@keyframes meter-fill {
-  from {
-    width: 0;
-  }
-}
-
-@keyframes tick-pop {
-  50% {
-    transform: scaleY(1.7);
-  }
-}
 
 /* Mewtex reacts once. Its resting pose is the end state, so reduced motion just shows it. */
 .mewtex-says-body {
@@ -1904,23 +2058,23 @@ a.day-row:focus-visible {
 }
 
 .mewtex-says[data-react="missed"] .mewtex-says-body {
-  animation: mewtex-gloat 0.7s ease-in-out var(--stamp-at, 0.9s) 2;
+  animation: mewtex-gloat 0.7s ease-in-out var(--stamp-at, 0.45s) 2;
 }
 
 .mewtex-says[data-react="purrfect"] .mewtex-says-body {
-  animation: mewtex-shake 0.5s var(--stamp-at, 0.9s);
+  animation: mewtex-shake 0.5s var(--stamp-at, 0.45s);
 }
 
 .mewtex-says[data-react="rare"] .mewtex-says-body {
-  animation: mewtex-topple 2.6s var(--stamp-at, 0.9s);
+  animation: mewtex-topple 2.6s var(--stamp-at, 0.45s);
 }
 
 .mewtex-says[data-react="sweep"] .mewtex-says-body {
-  animation: mewtex-storm-off 2.8s var(--stamp-at, 0.9s);
+  animation: mewtex-storm-off 2.8s var(--stamp-at, 0.45s);
 }
 
 .mewtex-says:is([data-react="purrfect"], [data-react="rare"], [data-react="sweep"]) .mewtex-glitch {
-  animation: mewtex-glitch 0.8s steps(1) var(--stamp-at, 0.9s);
+  animation: mewtex-glitch 0.8s steps(1) var(--stamp-at, 0.45s);
 }
 
 @keyframes mewtex-gloat {
@@ -2002,7 +2156,7 @@ a.day-row:focus-visible {
 }
 
 .dev-tools .ghost-button {
-  height: 36px;
+  height: 44px;
   min-width: 0;
   padding: 0 16px;
   font-size: 13px;
@@ -2104,6 +2258,8 @@ a.day-row:focus-visible {
   align-items: center;
   gap: 12px;
   min-width: 0;
+  /* As tall as the profile button from the first paint, so the header doesn't grow when it appears. */
+  min-height: 44px;
 }
 
 .header-account {
@@ -2123,6 +2279,10 @@ a.day-row:focus-visible {
   font-weight: 800;
   white-space: nowrap;
   cursor: pointer;
+}
+
+.header-account.is-pending {
+  visibility: hidden;
 }
 
 .header-account:hover {
@@ -2248,7 +2408,7 @@ a.wordmark {
   justify-content: center;
   gap: 10px;
   margin-top: auto;
-  padding: 24px 20px 28px;
+  padding: 24px 20px calc(28px + env(safe-area-inset-bottom));
   font-size: 14px;
   font-weight: 700;
 }

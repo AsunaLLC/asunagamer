@@ -1,7 +1,7 @@
 /* Biscuit Beat. Colours, font and the sticker look come from @purrhaps/theme/tokens.css. */
 
 #app {
-  min-height: 100%;
+  min-height: var(--pp-viewport-height, 100dvh);
   display: flex;
   flex-direction: column;
   align-items: center;
@@ -15,14 +15,12 @@
 }
 
 /*
- * While playing, the screen is exactly one viewport tall so the ring and both
- * pads are always in view together. Everywhere else (the review) the page
- * grows with its content: no inner scroll boxes.
+ * Before and during a take the game is exactly one screen tall (the screen
+ * height the host gives us, not the frame, which is as tall as the game), so
+ * the ring and both pads are in view together. The review grows the page.
  */
-html.fit,
-html.fit body,
 html.fit #app {
-  height: 100%;
+  height: var(--pp-viewport-height, 100dvh);
 }
 
 /* Only the ring shrinks to fit; text, panels and pads keep their size. */
@@ -386,7 +384,7 @@ html.fit #app {
 
 .pad {
   min-height: 44px;
-  height: clamp(88px, 21vh, 150px);
+  height: clamp(76px, calc(19 * var(--pp-vh, 1vh)), 150px);
   border: var(--pp-outline);
   border-radius: var(--pp-radius);
   box-shadow: var(--pp-shadow);
@@ -475,12 +473,6 @@ html.fit #app {
   font-weight: 1000;
 }
 
-.review-line {
-  margin: 0;
-  color: var(--pp-muted);
-  font-weight: 800;
-}
-
 .tally {
   list-style: none;
   margin: 0;
@@ -496,7 +488,7 @@ html.fit #app {
   background: var(--pp-paper);
   padding: 4px 2px;
   display: grid;
-  font-size: 11px;
+  font-size: 12px;
   font-weight: 800;
   overflow-wrap: anywhere;
 }
@@ -815,16 +807,13 @@ html.fit #app {
 
 /* ------------------------------------------------------------- small and calm */
 
-@media (max-height: 600px) {
-  .pad {
-    height: clamp(76px, 18vh, 120px);
-  }
-  .panel {
-    padding: 8px 10px;
-  }
-  .panel-note {
-    display: none;
-  }
+/* Short screens (from the host's screen height, set in main.ts): tighter panels. */
+html.short .panel {
+  padding: 8px 10px;
+}
+
+html.short .panel-note {
+  display: none;
 }
 
 @media (prefers-reduced-motion: reduce) {

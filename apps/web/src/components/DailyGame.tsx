@@ -1,9 +1,9 @@
 "use client";
 
 import {
+  computeStats,
   type DailyManifest,
   PUZZLES_PER_DAY,
-  normalizedScore,
   type PuzzleResult,
   scoreTier,
   type SlotManifest,
@@ -12,9 +12,9 @@ import {
 import type { CompleteResult, GuessMeta } from "@purrhaps/sdk";
 import { type Reaction, watchReaction } from "@purrhaps/theme";
 import Link from "next/link";
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { FeedbackPanel } from "@/feedback/FeedbackPanel";
-import { finishReaction, lineSeed, useCelebration } from "@/lib/celebration";
+import { finishReaction, FINISH_DELAY_MS, lineSeed, useCelebration } from "@/lib/celebration";
 import { fetchManifest, gameUrl, PuzzleNotFoundError, recheckManifest } from "@/lib/cdn";
 import { SITE_NAME } from "@/lib/config";
 import { currentPuzzleNumber, parseRequestedPuzzleNumber, parseRequestedSlot } from "@/lib/day";
@@ -34,7 +34,6 @@ import { Dialog } from "./Dialog";
 import { GameFrame, type GameFrameHandle, GameLoader } from "./GameFrame";
 import { MewtexSays } from "./MewtexSays";
 import { ResultsSheet } from "./ResultsSheet";
-import { meterFillMs, ScoreMeter, stampAt } from "./ScoreMeter";
 import { SimulationBanner } from "./SimulationBanner";
 import { StatsPanel, TIER_META } from "./StatsPanel";
 import { Watcher } from "./Watcher";
@@ -172,6 +171,9 @@ export function DailyGame() {
       // A puzzle left open past midnight is no longer today's: don't record it.
       if (load.status !== "ready" || todayNumber !== currentPuzzleNumber()) return;
       const { manifest, slot } = load;
+      // A restored game reports its result again on reopen: the first one stands, and the
+      // sheet stays as the player left it (they may have collapsed it to see the review).
+      if (result && result.puzzleNumber === manifest.puzzleNumber && slotOf(result) === slot.slot) return;
       let recorded: PuzzleResult;
       try {
         recorded = getResultStore().record({
@@ -202,7 +204,7 @@ export function DailyGame() {
       openSheet();
       celebration.start();
     },
-    [load, refresh, todayNumber, openSheet, celebration],
+    [load, refresh, todayNumber, openSheet, result, celebration],
   );
 
   const progress = load.status === "ready" || load.status === "locked" ? load.progress : [];
@@ -219,6 +221,12 @@ export function DailyGame() {
 
   const slot = load.status === "ready" ? load.slot : null;
   const stats = player?.allStats ?? null;
+  // The results sheet is about this game: its own record, not the whole site's.
+  const gameId = result?.gameId;
+  const gameStats = useMemo(
+    () => (player && gameId ? computeStats(player.history.filter((r) => r.gameId === gameId), player.today) : null),
+    [player, gameId],
+  );
   const todaysGames = load.status === "ready" && isToday
     ? load.manifest.puzzles.map((p) => ({ puzzleNumber: load.manifest.puzzleNumber, maxTries: p.maxTries, game: p.game, title: p.title }))
     : undefined;
@@ -228,12 +236,11 @@ export function DailyGame() {
   const nextUp = upNext !== null && slot && upNext !== slot.slot ? progress[upNext - 1]!.summary : null;
   const note = complete ? shareNote(entries, isToday) : "";
   const finish = result && slot ? finishReaction(result, slot.slot, entries.map((e) => e.result)) : null;
-  const playing = celebration.playing ? true : undefined;
 
   return (
     <main className="shell" data-puzzle-number={puzzleNumber ?? undefined} data-slot={slot?.slot} data-puzzle-id={slot?.puzzleId}>
       <SimulationBanner />
-      <header className="topbar">
+      <header className="topbar" data-screen-edge="top">
         <div className="brand">
           <h1>
             <Link href="/" className="home-link">
@@ -248,7 +255,8 @@ export function DailyGame() {
           )}
         </div>
         <nav className="actions">
-          {load.status === "ready" && !result && <Watcher reaction={reaction} />}
+          {/* Mewtex watches from the first paint, so the icons beside him never move. */}
+          {(load.status === "loading" || (load.status === "ready" && !result)) && <Watcher reaction={reaction} />}
           <Link href="/games/" className="icon-button" aria-label="All days" title="All days">
             <svg width="16" height="16" viewBox="0 0 16 16" fill="currentColor" aria-hidden="true">
               <rect x="1" y="1" width="6" height="6" rx="1.5" />
@@ -342,6 +350,7 @@ export function DailyGame() {
           <ResultsSheet
             tier={scoreTier(result)}
             tierLabel={TIER_META[scoreTier(result)].label}
+            play={celebration.playing}
             score={displayScore(result)}
             expanded={sheetOpen}
             onExpandedChange={toggleSheet}
@@ -366,40 +375,40 @@ export function DailyGame() {
               )
             }
           >
-            <h2 className="results-headline" data-play={playing}>
-              {resultHeadline(result, complete)}
-            </h2>
-            <div className="result-summary" data-play={playing} style={stampAt(result)}>
-              <MewtexSays mood={result.outcome} line={finish!.line} react={playing && finish!.kind} />
-              <ScoreMeter score={normalizedScore(result)} tier={scoreTier(result)} play={celebration.playing} />
-              <span className="tier-pill" data-tier={scoreTier(result)}>
-                {TIER_META[scoreTier(result)].label}
-              </span>
-              <p className="result-score">
-                #{result.puzzleNumber} · {slot.title} · {displayScore(result)}
-              </p>
-              {note && <p className="share-note">{note}</p>}
+            {/*
+              The bar above is the result (tier, score) and the one next step, and the top bar names
+              the game and the day: the body never repeats them, nor lists the day's games.
+            */}
+            <div className="result-summary" data-play={celebration.playing || undefined}>
+              <MewtexSays mood={finish!.mood} line={finish!.line} react={celebration.playing ? finish!.kind : undefined} />
             </div>
+            {/* Until the day is done, the bar's Next is the next step: no countdown competing with it. */}
+            {complete && (
+              <div className="day-done">
+                {note && <p className="share-note">{note}</p>}
+                <p className="next-puzzle day-done-line">
+                  {isToday && player && player.allStats.currentStreak > 0 && (
+                    <span className="streak-chip" data-testid="day-streak">
+                      {player.allStats.currentStreak}-day streak
+                    </span>
+                  )}
+                  <span>
+                    <Countdown />
+                  </span>
+                </p>
+              </div>
+            )}
             {isToday && player && sheetOpen && (
               <SocialPanel placement="result" profile={player.profile} today={player.today} results={player.personal.history} games={todaysGames} />
             )}
-            {progress.length > 0 && <DayList progress={progress} puzzleNumber={linkNumber} current={slot.slot} showTaglines={false} />}
+            {gameStats && <StatsPanel stats={gameStats} scope="game" highlightTier={scoreTier(result)} />}
             {load.status === "ready" && load.manifest.puzzleNumber === result.puzzleNumber && slotOf(result) === slot.slot && (
               <FeedbackPanel manifest={slot} result={result} />
             )}
-            {stats && <StatsPanel stats={stats} highlightTier={scoreTier(result)} />}
-            <p className="next-puzzle">
-              <Countdown />
-            </p>
             <AccountButton />
-            <p className="dialog-footer-link">
-              <Link href="/games/" className="text-button">
-                Browse all days →
-              </Link>
-            </p>
           </ResultsSheet>
         )}
-        {finish && result && <Celebration kind={finish.kind} run={celebration.run} delayMs={meterFillMs(normalizedScore(result))} />}
+        {finish && <Celebration kind={finish.kind} run={celebration.run} delayMs={FINISH_DELAY_MS} />}
       </div>
 
       <Dialog open={dialog === "help"} title={slot ? `How to play ${slot.title}` : "How to play"} onClose={closeDialog}>
@@ -428,10 +437,3 @@ export function DailyGame() {
   );
 }
 
-function resultHeadline(result: PuzzleResult, complete: boolean): string {
-  if (complete) return "All three done!";
-  const tier = scoreTier(result);
-  if (tier === "purrfect") return "Purrfect!";
-  if (tier === "missed") return "Knocked off the table";
-  return "You landed it!";
-}

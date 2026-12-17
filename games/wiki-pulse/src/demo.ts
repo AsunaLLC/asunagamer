@@ -3,24 +3,29 @@ import { createLives, el, type IntroOptions } from "@purrhaps/game-kit";
 import { daysBetween } from "./dates";
 import demoData from "./demo-data.json";
 import type { Puzzle } from "./logic";
-import { createChart, graphTab, markIcon, notesList, subjectButton } from "./view";
+import { createChart, markIcon, progressSteps, subjectButton } from "./view";
 
-// Christmas, FIFA World Cup, Super Bowl, Summer Olympics and Wordle, with Halloween as the decoy: not today's subjects.
+// Super Bowl, Christmas, Wordle, FIFA World Cup and Summer Olympics, with Halloween as the decoy: not today's subjects.
 const DEMO = demoData as Puzzle;
-const CHRISTMAS = 1;
-const SUPER_BOWL = 0;
+/** Graph A is the Super Bowl (subject 3); Halloween (subject 2) is the decoy. */
+const SUPER_BOWL_GRAPH = 0;
+const SUPER_BOWL = 3;
+const HALLOWEEN = 2;
 
 const reducedMotion = () => window.matchMedia?.("(prefers-reduced-motion: reduce)").matches ?? false;
 
-function tabsRow(stage: HTMLElement, active: number, matched: number[] = []) {
-  const row = stage.appendChild(el("div", "tabs demo-tabs"));
-  DEMO.graphs.forEach((g, i) => {
-    const tab = row.appendChild(graphTab(i, g));
-    tab.tabIndex = -1;
-    tab.classList.toggle("active", i === active);
-    tab.classList.toggle("matched", matched.includes(i));
-    if (matched.includes(i)) tab.querySelector(".tab-crosses")!.appendChild(markIcon("hit"));
-  });
+function stepsRow(stage: HTMLElement, current: number, done: number) {
+  const steps = progressSteps(DEMO.graphs.length);
+  steps.update(current, DEMO.graphs.map((_, g) => g < done));
+  return stage.appendChild(steps.node);
+}
+
+function triesRow(stage: HTMLElement, left: number) {
+  const row = stage.appendChild(el("div", "tries demo-tries"));
+  const lives = createLives(3);
+  lives.update(left);
+  row.appendChild(lives.node);
+  row.appendChild(el("p", "tries-left", `${left} ${left === 1 ? "try" : "tries"} left`));
   return row;
 }
 
@@ -73,73 +78,72 @@ export const INTRO: IntroOptions = {
   title: "Wiki Pulse",
   tagline: "Five mystery Wikipedia traffic graphs, six names. Who's who?",
   rules: [
-    "Each graph is a few years of Wikipedia views for one of six subjects. One subject is a decoy with no graph.",
+    "Five graphs, one at a time. Each shows a few years of Wikipedia views for one of six names. One name is a decoy with no graph.",
     "Drag across a graph to read the dates. Spikes are when the world got curious.",
-    "Pick a subject and pounce. A right pounce reveals the story behind the spikes.",
-    "A wrong pounce costs one of your three paws and crosses that name off for that graph.",
+    "Pick a name and tap Submit. A right answer shows the story behind the spikes; tap Next for the next graph.",
+    "A wrong answer costs one of your three tries and crosses that name off for that graph.",
   ],
   demo: [
     {
-      caption: "Five graphs, lettered A to E: weekly Wikipedia views for five of these six pages.",
+      caption: "Five graphs, one at a time. Each is Wikipedia views for one of these six names.",
       render(stage) {
         const col = stage.appendChild(el("div", "demo-col"));
-        tabsRow(col, -1)
-          .querySelectorAll(".tab")
-          .forEach((t, i) => {
-            t.classList.add("kit-pop");
-            (t as HTMLElement).style.animationDelay = `${i * 120}ms`;
-          });
-        const s = col.appendChild(el("div", "demo-chips"));
-        for (const subject of DEMO.subjects) s.appendChild(el("span", "demo-chip", subject.name));
+        stepsRow(col, 0, 0).classList.add("kit-pop");
+        const chips = col.appendChild(el("div", "demo-chips"));
+        DEMO.subjects.forEach((subject, i) => {
+          const chip = chips.appendChild(el("span", "demo-chip kit-pop", subject.name));
+          chip.style.animationDelay = `${i * 100}ms`;
+        });
       },
     },
     {
-      caption: "Drag across a graph to read the dates. This one jumps every December.",
+      caption: "Drag across the graph to read the dates. Graph A jumps every February.",
       duration: 3800,
       render(stage) {
-        chartScene(stage, CHRISTMAS, { scrubFrom: weekOf("2023-06-05"), scrubTo: weekOf("2023-12-25") });
+        chartScene(stage, SUPER_BOWL_GRAPH, { scrubFrom: weekOf("2023-09-04"), scrubTo: weekOf("2024-02-12") });
       },
     },
     {
-      caption: "Pick the subject you think it is, then pounce.",
+      caption: "Pick the name you think it is, then tap Submit.",
       duration: 3400,
       render(stage) {
         const col = stage.appendChild(el("div", "demo-col"));
-        subjectsScene(col, 0);
-        const b = col.appendChild(el("span", "kit-btn primary demo-pounce", "Pounce: B is Christmas"));
+        subjectsScene(col, SUPER_BOWL);
+        const b = col.appendChild(el("span", "kit-btn primary demo-button", "Submit: Super Bowl"));
         b.classList.add("kit-pop");
         b.style.animationDelay = "700ms";
       },
     },
     {
-      caption: "A right pounce locks the match and explains the spikes.",
+      caption: "Right! The story behind the spikes appears. Tap Next for the next graph.",
       duration: 3800,
       render(stage) {
-        const col = stage.appendChild(el("div", "demo-col"));
-        chartScene(col, CHRISTMAS, { matched: true });
-        col.appendChild(notesList(DEMO.graphs[CHRISTMAS]!)).classList.add("kit-pop");
+        const col = stage.appendChild(el("div", "demo-col demo-compact"));
+        chartScene(col, SUPER_BOWL_GRAPH, { matched: true });
+        const name = col.appendChild(el("p", "reveal-name kit-pop"));
+        name.appendChild(markIcon("hit"));
+        name.appendChild(el("b", "", DEMO.subjects[SUPER_BOWL]!.name));
+        name.appendChild(el("span", "", DEMO.graphs[SUPER_BOWL_GRAPH]!.story));
+        const next = col.appendChild(el("span", "kit-btn primary demo-button kit-pop", "Next graph"));
+        next.style.animationDelay = "600ms";
       },
     },
     {
-      caption: "A wrong pounce costs a paw and crosses that name off for that graph.",
+      caption: "A wrong answer costs one of three tries and crosses that name off for this graph.",
       duration: 3600,
       render(stage) {
         const col = stage.appendChild(el("div", "demo-col"));
-        tabsRow(col, SUPER_BOWL, [CHRISTMAS]);
-        subjectsScene(col, null, [5], { 0: "B" });
-        const lives = createLives(3);
-        lives.update(2);
-        col.appendChild(lives.node).classList.add("demo-lives");
+        stepsRow(col, 1, 1);
+        subjectsScene(col, null, [HALLOWEEN], { [SUPER_BOWL]: "A" });
+        triesRow(col, 2);
       },
     },
     {
-      caption: "One name is a decoy with no graph. Match all five without losing a paw for a Purrfect.",
+      caption: "One name is a decoy with no graph. Answer all five with no wrong answers to score 100.",
       render(stage) {
         const col = stage.appendChild(el("div", "demo-col"));
-        tabsRow(col, -1, [0, 1, 2, 3, 4]);
-        const lives = createLives(3);
-        lives.update(3);
-        col.appendChild(lives.node).classList.add("demo-lives", "kit-pop");
+        stepsRow(col, 4, 5);
+        triesRow(col, 3).classList.add("kit-pop");
       },
     },
   ],

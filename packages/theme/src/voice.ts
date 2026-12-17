@@ -19,7 +19,7 @@ const LINES = {
   resume: [
     "Back already? Your lives are right where you left them.",
     "You came back. The game didn't solve itself.",
-    "Still stuck? I can wait. I'm a computer.",
+    "Still stuck? I can wait. I nap professionally.",
   ],
   /** You beat the game. */
   won: [
@@ -30,6 +30,15 @@ const LINES = {
   ],
   /** You ran out of lives. */
   lost: ["Works as intended.", "Skill issue. Mine is fine.", "Another one for the logs.", "No refunds. Try again tomorrow."],
+  /** Results: a Purrfect, the best a puzzle allows. Mewtex is beaten and knows it. */
+  purrfect: [
+    "Flawless. I'm checking the logs for cheats.",
+    "Not one mistake? Rude.",
+    "Perfect. I hate that.",
+    "Error 404: my winning streak.",
+  ],
+  /** Results: a pass, but only just (Cleared). Mewtex counts it as a near win. */
+  scraped: ["Barely. I'm calling that a draw.", "Scraped through. I saw that.", "A win's a win. Technically."],
   /** No game published for today yet. */
   napping: ["Still compiling today's game…", "Building… 47%. Check back soon.", "Writing today's game. No peeking."],
   /** Something broke. */

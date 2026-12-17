@@ -15,7 +15,7 @@ import { usePlayer } from "@/lib/usePlayer";
 import { SocialPanel } from "@/social/SocialPanel";
 import { Countdown } from "./Countdown";
 import { DayList } from "./DayList";
-import { Mascot, PawIcon } from "./Mascot";
+import { PawIcon } from "./Mascot";
 import { MewtexSays } from "./MewtexSays";
 import { HeaderAccount } from "./HeaderAccount";
 import { PlayerProfile } from "./PlayerProfile";
@@ -129,38 +129,41 @@ export function Landing() {
       </>
     ) : null;
 
+  const loading = today.status === "loading";
   return (
-    <div className="page">
+    // While today's card loads, what follows it stays hidden (globals.css), so
+    // the card can take its real height without pushing anything on screen.
+    <div className="page" data-loading={loading || undefined}>
       <SimulationBanner />
       <header className="site-header">
         <div>
           <span className="wordmark">{SITE_NAME}</span>
-          {puzzleNumber !== null && <div className="muted">{formatPuzzleDate(puzzleNumber)}</div>}
+          {/* The line is there from the first paint, so the date filling it in moves nothing. */}
+          <div className="muted">{puzzleNumber !== null ? formatPuzzleDate(puzzleNumber) : "\u00a0"}</div>
         </div>
+        {/* Sign in and the profile arrive together, so neither nudges the other. */}
         <div className="header-end">
-          <HeaderAccount />
+          {player && <HeaderAccount />}
           {player && <PlayerProfile profile={player.profile} results={player.history} refresh={refresh} />}
         </div>
       </header>
 
       <main className="landing" data-puzzle-number={puzzleNumber ?? undefined}>
         {player && !player.persistent && <p role="alert">Storage is unavailable. Progress will be lost on reload.</p>}
-        <section className="today" aria-labelledby="today-title">
+        {/* A new card replaces the skeleton (keyed by status) rather than reflowing it. */}
+        <section key={loading ? "loading" : "loaded"} className="today" aria-labelledby="today-title" aria-busy={loading || undefined}>
           {reaction ? (
             <MewtexSays mood={reaction.mood} line={reaction.line} size="lg" />
           ) : (
-            <Mascot mood="smug" className="mascot-hero" />
+            <MewtexSays mood="smug" line={"\u2026"} size="lg" />
           )}
           <p className="eyebrow">
             Today&apos;s {PUZZLES_PER_DAY} by {CHARACTER.name}
-            {puzzleNumber !== null && ` · #${puzzleNumber}`}
+            {/* The number arrives with the loaded card: added to this centred line it would nudge it sideways. */}
+            {!loading && puzzleNumber !== null && ` · #${puzzleNumber}`}
           </p>
 
-          {today.status === "loading" && (
-            <h2 id="today-title" className="today-title" aria-busy="true">
-              &nbsp;
-            </h2>
-          )}
+          {loading && <TodaySkeleton />}
 
           {today.status === "not-ready" && (
             <>
@@ -259,6 +262,35 @@ export function Landing() {
       </main>
       <LegalFooter />
     </div>
+  );
+}
+
+/** The shape of today's card while it loads: title, the day's puzzles and the Play button. */
+function TodaySkeleton() {
+  return (
+    <>
+      <h2 id="today-title" className="today-title">
+        <span className="visually-hidden">Loading today&apos;s puzzles</span>
+        <span className="skeleton-bar skeleton-title" aria-hidden="true" />
+      </h2>
+      <ol className="day-list" aria-hidden="true">
+        {Array.from({ length: PUZZLES_PER_DAY }, (_, i) => (
+          <li key={i}>
+            <span className="day-row day-row-skeleton">
+              <span className="day-slot">{i + 1}</span>
+              <span className="day-info">
+                <span className="skeleton-bar skeleton-day-title" />
+                <span className="skeleton-bar skeleton-day-line" />
+                <span className="skeleton-bar skeleton-day-line short" />
+              </span>
+            </span>
+          </li>
+        ))}
+      </ol>
+      <div className="button-row" aria-hidden="true">
+        <span className="primary-button skeleton-button">Play</span>
+      </div>
+    </>
   );
 }
 

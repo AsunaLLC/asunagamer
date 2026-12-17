@@ -1,4 +1,5 @@
 import { expect, type Locator, type Page, test } from "@playwright/test";
+import { settled } from "./layout";
 import { FROZEN_NOW, finished, manifest, serveAsToday, TODAY } from "./queue";
 import { collapseResults, expandResults, results } from "./results";
 import { sharedText } from "./share";
@@ -13,11 +14,13 @@ async function box(locator: Locator) {
   return b;
 }
 
-/** The game frame ends where the results bar begins: the bar never sits on the game. */
+/** At the end of the page the bar has its own row after the game: it never sits on the game's end. */
 async function expectFrameAboveBar(page: Page) {
+  await page.evaluate(() => window.scrollTo(0, document.scrollingElement!.scrollHeight));
+  const bar = page.locator(".results-bar");
+  await expect(bar).toHaveAttribute("data-stuck", "false");
   const frame = await box(page.locator('iframe[title="Daily puzzle"]'));
-  const sheet = await box(results(page));
-  expect(frame.y + frame.height).toBeLessThanOrEqual(sheet.y + 1);
+  expect(frame.y + frame.height).toBeLessThanOrEqual((await box(bar)).y + 1);
 }
 
 test("results dock under the game: collapse to see the review beside the score bar, re-expand and share", async ({ page, request }) => {
@@ -28,10 +31,19 @@ test("results dock under the game: collapse to see the review beside the score b
   await game.getByRole("button", { name: "Start" }).tap();
   await game.getByText("Lock in order").tap();
 
-  // Finishing opens the sheet expanded, with focus in it, over the game.
+  // Finishing opens the sheet expanded under the game and scrolls the page to it, with focus in it.
   const sheet = results(page);
-  await expect(sheet.getByRole("heading", { name: "Knocked off the table" })).toBeVisible();
+  await expect(sheet.getByRole("button", { name: /^Hide results: Knocked off / })).toBeVisible();
   await expect(sheet).toBeFocused();
+  // Each fact once: the bar holds the tier, the score and the next step; Mewtex gloats on a loss.
+  // (The Score tiers chart below is a legend, not a repeat.) No list of the day's games either.
+  await expect(sheet.locator(".results-bar, .result-summary").getByText("Knocked off", { exact: true })).toHaveCount(1);
+  await expect(sheet.getByText(/next/i)).toHaveCount(1);
+  await expect(sheet.locator(".day-list")).toHaveCount(0);
+  for (const p of (await manifest(request, TODAY)).puzzles.filter((p) => p.game.id !== first.game.id)) {
+    await expect(sheet.locator(".results-body")).not.toContainText(p.title);
+  }
+  await expect(sheet.locator(".mewtex-says .mascot")).toHaveAttribute("data-mood", "lost");
   await expect(sheet.getByRole("region", { name: "Statistics" })).toBeVisible();
   await expect(sheet).not.toContainText(/\p{Extended_Pictographic}/u);
   await expect(sheet.getByRole("button", { name: /^Hide results/ })).toHaveAttribute("aria-expanded", "true");
@@ -54,11 +66,15 @@ test("results dock under the game: collapse to see the review beside the score b
   // The game's review sits above the bar, all the way to its last row, and its controls work.
   await expectFrameAboveBar(page);
   const review = game.getByRole("region", { name: "Your result" });
-  await expect(review).toContainText(LABEL);
-  const last = review.locator(".tw-row").last();
-  await last.scrollIntoViewIfNeeded();
-  const lastRow = await box(last);
-  expect(lastRow.y + lastRow.height).toBeLessThanOrEqual((await box(sheet)).y + 1);
+  await expect(review).toContainText("Real timeline");
+  const lastRow = await box(review.locator(".tw-row").last());
+  expect(lastRow.y + lastRow.height).toBeLessThanOrEqual((await box(page.locator(".results-bar"))).y + 1);
+  // Scrolled back up the game, the bar rides along at the bottom of the screen.
+  await page.evaluate(() => window.scrollTo(0, 0));
+  await expect(page.locator(".results-bar")).toHaveAttribute("data-stuck", "true");
+  const pinned = await box(page.locator(".results-bar"));
+  expect(pinned.y + pinned.height).toBeCloseTo(560, 0);
+  await expect(next).toBeInViewport();
   await review.getByRole("tab", { name: "Your order" }).tap();
   await expect(review.getByRole("tab", { name: "Your order" })).toHaveAttribute("aria-selected", "true");
   expect(await page.evaluate(() => document.documentElement.scrollWidth > document.documentElement.clientWidth)).toBe(false);
@@ -67,7 +83,8 @@ test("results dock under the game: collapse to see the review beside the score b
   await expandResults(page);
   await expect(sheet.getByTestId("stat-played")).toHaveText("1");
   await expect(sheet.getByRole("button", { name: "Something off? Tell us" })).toBeVisible();
-  await expect(sheet).toContainText("Next puzzles in");
+  // Mid-day the countdown to tomorrow would compete with Next: it waits until all three are done.
+  await expect(sheet).not.toContainText("Next puzzles in");
 
   // The Statistics button reopens a collapsed sheet too.
   await collapseResults(page);
@@ -95,9 +112,11 @@ test("results dock under the game: collapse to see the review beside the score b
   await page.goto("/games/");
   await page.locator(`.game-row[data-puzzle-number="${TODAY}"]`).tap();
   await expect(page).toHaveURL(new RegExp(`/play/\\?n=${TODAY}&p=1$`));
-  await expect(sheet.getByRole("heading", { name: "All three done!" })).toBeVisible();
+  await expect(sheet.getByRole("button", { name: "Share all 3" })).toBeVisible();
+  await expect(sheet).toContainText("Next puzzles in");
+  await expect(sheet.locator(".day-list")).toHaveCount(0);
   await expect(sheet).toBeFocused();
-  await expect(review).toContainText(LABEL);
+  await expect(review).toContainText("Real timeline");
   await collapseResults(page);
   await expectFrameAboveBar(page);
   await review.getByRole("tab", { name: "Real timeline" }).tap();
@@ -106,10 +125,30 @@ test("results dock under the game: collapse to see the review beside the score b
   expect(text).toMatch(new RegExp(`^Purrhaps #${TODAY} · `));
   expect(text).toContain("Time Warp");
 
-  // Reloading the finished puzzle reopens the sheet expanded.
+  // Reloading the finished puzzle reopens the sheet expanded, straight from this device's results.
+  // The game then loads and reports its result again: the first result stands and the sheet
+  // stays as the player left it: collapsed, with focus where they left it. (Hold the game back to collapse first.)
+  let release!: () => void;
+  const held = new Promise<void>((resolve) => (release = resolve));
+  await page.route("**/cdn/games/time-warp/**", async (route) => {
+    await held;
+    await route.continue();
+  });
   await page.reload();
   await expect(sheet.getByRole("button", { name: /^Hide results/ })).toBeVisible();
   await expect(sheet).toBeFocused();
+  await settled(page);
+  await collapseResults(page);
+  await expect(page.locator(".results-body")).toBeHidden();
+  const toggle = sheet.getByRole("button", { name: /results: / });
+  await expect(toggle).toBeFocused();
+  release();
+  await expect(review).toContainText("Real timeline");
+  await page.waitForTimeout(600);
+  await expect(page.locator(".results-body")).toBeHidden();
+  await expect(toggle).toBeFocused();
+  await page.unroute("**/cdn/games/time-warp/**");
+  await expandResults(page);
 
   // Wide screens put the expanded sheet beside the game instead of over it.
   await page.setViewportSize({ width: 1280, height: 800 });
@@ -119,4 +158,32 @@ test("results dock under the game: collapse to see the review beside the score b
   await expect(sheet.getByTestId("stat-played")).toBeVisible();
   await review.getByRole("tab", { name: "Your order" }).click();
   await expect(review.getByRole("tab", { name: "Your order" })).toHaveAttribute("aria-selected", "true");
+});
+
+test("a long tier never runs under the chevron, whatever the action and the width", async ({ page, request }) => {
+  await page.clock.setFixedTime(FROZEN_NOW);
+  const day = await manifest(request, TODAY);
+  const first = day.puzzles[0]!;
+  // A loss ("Knocked off") with the next puzzle's title as the action: the widest bar there is.
+  await page.addInitScript((r) => {
+    if (window === window.top) localStorage.setItem("dg:v3:results", JSON.stringify({ [r.puzzleId ?? r.gameId]: r }));
+  }, finished(TODAY, 1, first.game.id, { outcome: "lost", tries: 5, maxTries: 5, score: 0, perfect: false, scoreLabel: "Out of tries" }));
+  await page.goto("/play/?p=1");
+  const sheet = results(page);
+  // Stand in the longest real title, so the Next button wants all the room it can get.
+  await sheet.locator(".results-action-label").evaluate((el) => (el.textContent = "The Longest Possible Puzzle Title"));
+  for (const width of [320, 390, 1000, 1280]) {
+    await page.setViewportSize({ width, height: 700 });
+    const tier = sheet.locator(".results-tier");
+    await expect(tier).toHaveText("Knocked off");
+    const pill = await box(tier);
+    const chevron = await box(sheet.locator(".results-chevron"));
+    const action = await box(sheet.getByRole("link", { name: /^Next: / }));
+    expect(pill.x + pill.width, `pill vs chevron at ${width}px`).toBeLessThanOrEqual(chevron.x);
+    expect(chevron.x + chevron.width, `chevron vs action at ${width}px`).toBeLessThanOrEqual(action.x);
+    expect(await tier.evaluate((el) => el.scrollWidth <= el.clientWidth), `whole tier shows at ${width}px`).toBe(true);
+    const score = sheet.locator(".results-bar-score");
+    expect(await score.evaluate((el) => el.scrollWidth <= el.clientWidth), `whole score shows at ${width}px`).toBe(true);
+    expect(action.height).toBeGreaterThanOrEqual(44);
+  }
 });

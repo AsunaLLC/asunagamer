@@ -71,8 +71,8 @@ export function iconLabel<K extends keyof HTMLElementTagNameMap>(tag: K, classNa
   return node;
 }
 
-/** A labelled box of example tiles: "Follows" or "Breaks". */
-export function evidenceBox(kind: "follows" | "breaks", examples: Tile[], tested: Tile[]): HTMLElement {
+/** A labelled box of example tiles: "Follows" or "Breaks". Your tests are dashed; the newest one pops in. */
+export function evidenceBox(kind: "follows" | "breaks", examples: Tile[], tested: Tile[], fresh: Tile | null = null): HTMLElement {
   const box = el("section", `evidence ${kind}`);
   box.appendChild(
     kind === "follows"
@@ -81,6 +81,9 @@ export function evidenceBox(kind: "follows" | "breaks", examples: Tile[], tested
   );
   const tiles = box.appendChild(el("div", "evidence-tiles"));
   for (const t of examples) tiles.appendChild(tileNode(t));
-  for (const t of tested) tiles.appendChild(tileNode(t, "tile tested"));
+  for (const t of tested) {
+    const node = tiles.appendChild(tileNode(t, t === fresh ? "tile tested kit-pop" : "tile tested"));
+    node.setAttribute("aria-label", `${tileName(t)}, your test`);
+  }
   return box;
 }

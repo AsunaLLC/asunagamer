@@ -2,7 +2,6 @@ import { createLives, el, introButton, landInTurn, onTap, placeable, showIntro }
 import "@purrhaps/game-kit/kit.css";
 import "@purrhaps/game-kit/place.css";
 import { connectToHost, type GameClient } from "@purrhaps/sdk/game";
-import { pickLine } from "@purrhaps/theme";
 import "@purrhaps/theme/tokens.css";
 import { INTRO } from "./demo";
 import {
@@ -19,7 +18,6 @@ import {
   restoreState,
   resultOf,
   rightSince,
-  scoreOf,
   type State,
   statusOf,
   tray,
@@ -55,8 +53,6 @@ function start(puzzle: Puzzle, puzzleNumber: number, maxTries: number, initial: 
   message.setAttribute("aria-live", "polite");
   const log = top.appendChild(el("ol", "pounce-log"));
   log.setAttribute("aria-label", "Your checks");
-  const summary = top.appendChild(el("p", "summary"));
-  const ending = top.appendChild(el("p", "kit-message"));
 
   const cards = el("ol", "cards");
   cards.setAttribute("aria-label", "Contents cards");
@@ -92,7 +88,6 @@ function start(puzzle: Puzzle, puzzleNumber: number, maxTries: number, initial: 
     root: app,
     enabled: () => !over(),
     label: (item) => titleOf(Number(item)),
-    edges: () => ({ top: 0, bottom: dock.hidden ? 0 : dock.getBoundingClientRect().height }),
     onHold(item) {
       note = item === null ? null : `Where does ${titleOf(Number(item))} go? Tap its card.`;
       renderMessage();
@@ -222,10 +217,6 @@ function start(puzzle: Puzzle, puzzleNumber: number, maxTries: number, initial: 
     dock.hidden = done;
     message.hidden = done;
     credits.hidden = !done;
-    summary.hidden = !done;
-    ending.hidden = !done;
-    summary.textContent = done ? scoreOf(state, maxTries).scoreLabel : "";
-    ending.textContent = status === "won" ? pickLine("won", puzzleNumber) : status === "lost" ? pickLine("lost", puzzleNumber) : "";
 
     if (focusTag !== null) {
       app.querySelector<HTMLElement>(`[data-place-item="${focusTag}"]`)?.focus({ preventScroll: true });

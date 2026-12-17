@@ -69,6 +69,10 @@ What it should be:
 - Treat a tiny movement (< 6px) as a tap, so the tap-to-pick fallback and drag
   share one handler.
 - On `pointercancel` or a drop outside any target, animate back to the origin.
+- The host page scrolls, not the frame: edge-scroll a long drag with
+  `scrollPage` and read the screen with `pageView()` from `@purrhaps/sdk/game`
+  (a still pointer moves by the change in `pageView().shift`). Prefer
+  `placeable()` or `orderGame()`, which already do this.
 - Mirror state in `aria-*`: a live region announces "Circle placed on the left
   pan"; each place is a button for the tap fallback.
 - Reduced motion: no fly-back or settle animations; just move it.

@@ -1,5 +1,6 @@
 /** Drawing helpers shared by the game and its how-to-play demo. */
 import { el, onTap } from "@purrhaps/game-kit";
+import { pageView, revealInPage } from "@purrhaps/sdk/game";
 import { choicesOf, decoysOf, type Machine, partOf, reach } from "./logic";
 
 /** A small hand: marks the part the player works. */
@@ -17,8 +18,10 @@ export function drawingImage(src: string, alt: string, className = "drawing-img"
 export type BadgeState = "idle" | "start" | "placed" | "confirmed" | "turning" | "jammed" | "decoy";
 
 /**
- * The drawing with a lettered badge on every part. Badges are buttons when
- * `onPart` is given (tap to add a part to the chain), and decoration otherwise.
+ * The drawing with a lettered badge on every part. With `onPart`, a tap picks
+ * the nearest badge within TAP_RADIUS (a 48px target, and close parts never
+ * fight over a tap); the part buttons under the drawing are the same choices
+ * for keyboards and screen readers, so the badges themselves stay decoration.
  */
 export interface Board {
   node: HTMLElement;
@@ -28,8 +31,11 @@ export interface Board {
   badge(id: string, state: BadgeState, order?: number): void;
 }
 
+/** How far from a badge's centre a tap still picks it, in px. */
+const TAP_RADIUS = 24;
+
 export function createBoard(opts: { onPart?: (id: string) => void; onZoom?: () => void } = {}): Board {
-  const node = el("figure", "board");
+  const node = el("figure", `board${opts.onPart ? " tappable" : ""}`);
   const sheet = node.appendChild(el("div", "board-sheet"));
   const frame = sheet.appendChild(el("div", "board-frame"));
   const zoom = opts.onZoom ? sheet.appendChild(onTap("", "board-zoom", opts.onZoom)) : null;
@@ -38,7 +44,20 @@ export function createBoard(opts: { onPart?: (id: string) => void; onZoom?: () =
     zoom.innerHTML = `<svg viewBox="0 0 16 16" aria-hidden="true"><circle cx="7" cy="7" r="4.5" fill="none" stroke="currentColor" stroke-width="2"/><path d="M10.5 10.5 14 14M5 7h4M7 5v4" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>`;
   }
   let img: HTMLImageElement | null = null;
+  let start = "";
   const badges = new Map<string, HTMLElement>();
+  if (opts.onPart) {
+    frame.addEventListener("click", (e) => {
+      let best: string | null = null;
+      let bestDistance = TAP_RADIUS;
+      for (const [id, b] of badges) {
+        const r = b.getBoundingClientRect();
+        const distance = Math.hypot(e.clientX - (r.left + r.width / 2), e.clientY - (r.top + r.height / 2));
+        if (distance <= bestDistance) [best, bestDistance] = [id, distance];
+      }
+      if (best && best !== start) opts.onPart?.(best);
+    });
+  }
   // Fit the frame to the drawing, so badge percentages land on the parts.
   const fit = () => {
     if (!img?.naturalWidth) return;
@@ -63,19 +82,16 @@ export function createBoard(opts: { onPart?: (id: string) => void; onZoom?: () =
       }
       for (const b of badges.values()) b.remove();
       badges.clear();
+      start = machine.start;
       for (const part of machine.parts) {
-        const start = part.id === machine.start;
-        const b = frame.appendChild(opts.onPart && !start ? el("button", "badge") : el("span", "badge"));
-        if (b instanceof HTMLButtonElement) {
-          b.type = "button";
-          b.addEventListener("click", () => opts.onPart?.(part.id));
-        } else b.setAttribute("aria-hidden", "true");
+        const isStart = part.id === machine.start;
+        const b = frame.appendChild(el("span", "badge"));
+        b.setAttribute("aria-hidden", "true");
         b.style.left = `${part.x}%`;
         b.style.top = `${part.y}%`;
         b.dataset.part = part.id;
         b.appendChild(el("span", "badge-id", part.id));
-        if (start) b.insertAdjacentHTML("beforeend", `<span class="badge-hand">${HAND_SVG}</span>`);
-        b.setAttribute("aria-label", `${part.id}, ${part.name}${start ? ", the part you work" : ""}`);
+        if (isStart) b.insertAdjacentHTML("beforeend", `<span class="badge-hand">${HAND_SVG}</span>`);
         badges.set(part.id, b);
       }
     },
@@ -88,7 +104,7 @@ export function createBoard(opts: { onPart?: (id: string) => void; onZoom?: () =
   };
 }
 
-/** Show a drawing as large as the frame allows, badges and all. Tap, Escape or Close shuts it. */
+/** Show a drawing as large as the screen allows, badges and all. Tap, Escape or Close shuts it. */
 export function showZoom(machine: Machine, caption: string, paint?: (board: Board) => void): void {
   const previous = document.activeElement as HTMLElement | null;
   const overlay = el("section", "zoom");
@@ -110,13 +126,31 @@ export function showZoom(machine: Machine, caption: string, paint?: (board: Boar
     e.stopPropagation();
   };
   document.addEventListener("keydown", onKey, true);
+  // Over the part of the game on screen (above any host bar pinned to the bottom); the page scrolls, not the overlay.
+  // Kept inside the game's current height, so opening it never makes the page taller (and closing never refits it).
+  const view = pageView();
+  const height = Math.max(view.height, Math.min(view.screen, 360));
+  const body = document.body.getBoundingClientRect();
+  const bottom = body.top + window.scrollY + Math.max(document.body.scrollHeight, body.height);
+  overlay.style.top = `${Math.max(0, Math.min(view.top + window.scrollY, bottom - height))}px`;
+  overlay.style.height = `${height}px`;
+  // The game behind is covered, so keep focus and screen readers out of it.
+  const behind = document.getElementById("app");
+  behind?.setAttribute("inert", "");
   document.body.appendChild(overlay);
-  close.focus();
+  close.focus({ preventScroll: true });
+  const box = overlay.getBoundingClientRect();
+  revealInPage(box.top, box.bottom, window, 0);
 
   function done() {
     document.removeEventListener("keydown", onKey, true);
     overlay.remove();
-    previous?.focus();
+    behind?.removeAttribute("inert");
+    if (previous) {
+      previous.focus({ preventScroll: true });
+      const at = previous.getBoundingClientRect();
+      revealInPage(at.top, at.bottom);
+    }
   }
 }
 

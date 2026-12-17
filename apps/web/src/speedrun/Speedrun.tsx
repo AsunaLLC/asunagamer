@@ -14,7 +14,7 @@ import {
   speedrunTally,
 } from "@purrhaps/core";
 import type { CompleteResult } from "@purrhaps/sdk";
-import { celebrationFor, celebrationLine, pickLine } from "@purrhaps/theme";
+import { celebrationFor, celebrationLine, resultReaction } from "@purrhaps/theme";
 import Link from "next/link";
 import { useEffect, useState } from "react";
 import { Dialog } from "@/components/Dialog";
@@ -22,9 +22,8 @@ import { GameFrame, GameLoader } from "@/components/GameFrame";
 import { Celebration } from "@/components/Celebration";
 import { MewtexSays } from "@/components/MewtexSays";
 import { ResultsSheet } from "@/components/ResultsSheet";
-import { meterFillMs, ScoreMeter } from "@/components/ScoreMeter";
 import { TIER_META } from "@/components/StatsPanel";
-import { useCelebration } from "@/lib/celebration";
+import { FINISH_DELAY_MS, useCelebration } from "@/lib/celebration";
 import { fetchPlaytestCatalog, fetchPlaytestManifest, gameUrl, prefetchGame } from "@/lib/cdn";
 import { SITE_NAME } from "@/lib/config";
 import { hostFonts } from "@/lib/fonts";
@@ -58,11 +57,6 @@ const withEntry = (run: SpeedrunRun, entry: SpeedrunEntry): SpeedrunRun => ({ ..
 /** ".speedrun/feedback.json": the server's file, short enough for a phone. */
 const shortPath = (file: string) => file.split(/[\\/]/).slice(-2).join("/");
 
-function headline(play: SpeedrunPlay): string {
-  if (play.tier === "purrfect") return "Purrfect!";
-  if (play.tier === "missed") return "Knocked off the table";
-  return "You landed it!";
-}
 
 const playLabel = (play: SpeedrunPlay) => play.scoreLabel || `${play.outcome === "won" ? play.tries : "X"}/${play.maxTries}`;
 
@@ -393,7 +387,7 @@ export function Speedrun() {
 
   return (
     <main className="shell speedrun-shell" data-speedrun-view="play" data-speedrun-game={game.game.id} data-speedrun-level={currentLevel.id}>
-      <header className="topbar speedrun-topbar">
+      <header className="topbar speedrun-topbar" data-screen-edge="top">
         <div className="speedrun-where">
           <span className="speedrun-progress" aria-label={`Game ${index + 1} of ${games.length}`}>
             {index + 1} / {games.length}
@@ -462,6 +456,7 @@ export function Speedrun() {
         </section>
         {play && (
           <ResultsSheet
+            play={celebration.playing}
             tier={play.tier}
             tierLabel={`${TIER_META[play.tier].label} ${play.score}`}
             score={playLabel(play)}
@@ -474,26 +469,13 @@ export function Speedrun() {
               </button>
             }
           >
-            <h2 className="results-headline" data-play={celebration.playing || undefined}>
-              {headline(play)}
-            </h2>
-            <div
-              className="result-summary"
-              data-play={celebration.playing || undefined}
-              style={{ "--stamp-at": `${meterFillMs(play.score)}ms` } as React.CSSProperties}
-            >
+            {/* The bar is the result and the top bar names the game and level: only Mewtex reacts here. */}
+            <div className="result-summary" data-play={celebration.playing || undefined}>
               <MewtexSays
-                mood={play.outcome}
-                line={finishKind === "purrfect" || finishKind === "rare" ? celebrationLine(finishKind, currentLevel.puzzleNumber) : pickLine(play.outcome, currentLevel.puzzleNumber)}
+                mood={resultReaction(play.tier, currentLevel.puzzleNumber).mood}
+                line={finishKind === "purrfect" || finishKind === "rare" ? celebrationLine(finishKind, currentLevel.puzzleNumber) : resultReaction(play.tier, currentLevel.puzzleNumber).line}
                 react={celebration.playing && finishKind ? finishKind : undefined}
               />
-              <ScoreMeter score={play.score} tier={play.tier} play={celebration.playing} />
-              <span className="tier-pill" data-tier={play.tier}>
-                {TIER_META[play.tier].label} · {play.score}/100
-              </span>
-              <p className="speedrun-level-line">
-                {game.title} · Level {levelNumber}: {currentLevel.name} · {sourceLabel(currentLevel.source)}
-              </p>
             </div>
             <FeedbackForm title={game.title} draft={draft} onDraft={setDraft} open={offOpen} onToggle={() => setOffOpen((o) => !o)} />
             <p className="speedrun-status" role="status">
@@ -501,7 +483,7 @@ export function Speedrun() {
             </p>
           </ResultsSheet>
         )}
-        {play && finishKind && <Celebration kind={finishKind} run={celebration.run} delayMs={meterFillMs(play.score)} />}
+        {play && finishKind && <Celebration kind={finishKind} run={celebration.run} delayMs={FINISH_DELAY_MS} />}
         {skipping && !play && (
           <SkipSheet
             title={game.title}

@@ -1,5 +1,5 @@
-.ordering { gap: clamp(6px, 1.5vh, 14px); }
-.ordering ol { display: grid; gap: clamp(4px, 0.9vh, 8px); padding: 0; list-style: none; }
+.ordering { gap: clamp(6px, calc(1.5 * var(--pp-vh, 1vh)), 14px); }
+.ordering ol { display: grid; gap: clamp(4px, calc(0.9 * var(--pp-vh, 1vh)), 8px); padding: 0; list-style: none; }
 .ordering li { min-width: 0; }
 /* Rows reorder in place on drop; keep the browser from scrolling to chase them. */
 .order-list { overflow-anchor: none; }
@@ -10,7 +10,7 @@
   align-items: center;
   width: 100%;
   gap: 6px;
-  min-height: clamp(44px, 7vh, 62px);
+  min-height: clamp(44px, calc(7 * var(--pp-vh, 1vh)), 62px);
   padding: 4px 4px 4px 8px;
   background: var(--surface);
   border: var(--pp-outline);
@@ -118,7 +118,6 @@ main .order-move {
   background: var(--pp-near);
   color: var(--pp-near-text);
 }
-@media (max-height: 580px) {
-  .ordering { gap: 5px; padding-block: 6px; }
-  .ordering p { font-size: 13px; }
-}
+/* Short screens (whenShortScreen in sortable.ts), not a height media query: the frame grows with the game. */
+:where(.order-short-screen) .ordering { gap: 5px; padding-block: 6px; }
+:where(.order-short-screen) .ordering p { font-size: 13px; }

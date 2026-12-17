@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { findRepeats } from "@purrhaps/core";
 import playtest from "../../../content/playtest/rule-breaker.json";
-import { contentKeys, parsePuzzle } from "./content";
+import { contentKeys, parsePuzzle, qualityProblems } from "./content";
 import {
   type Action,
   allTiles,
@@ -10,14 +10,15 @@ import {
   isTestable,
   isValidPuzzle,
   matches,
-  PASS_AT,
+  MIN_WIN_SCORE,
+  PAR,
+  WRONG_SORT_COST,
   type Puzzle,
   puzzleProblem,
   restoreState,
   resultOf,
   review,
   type Rule,
-  scoreFor,
   scoreOf,
   shareBody,
   type State,
@@ -94,45 +95,41 @@ describe("play", () => {
     expect(isTestable(puzzle, state, t(3, "purple", "solid", "square"))).toBe("tested");
     expect(isTestable(puzzle, state, t(2, "tangerine", "solid", "square"))).toBe("ok");
   });
-  it("stops testing after three, so the fourth paw is the sort", () => {
-    const three: State = { actions: [t(3, "purple", "solid", "square"), t(2, "tangerine", "solid", "square"), t(1, "purple", "hollow", "square")].map((tile) => ({ kind: "test", tile })) };
-    expect(isTestable(puzzle, three, t(2, "pink", "hollow", "circle"), 4)).toBe("paws");
-    expect(isTestable(puzzle, three, t(2, "pink", "hollow", "circle"))).toBe("ok");
-  });
-  it("one sort ends the game: six or five right wins, and shares without spoilers", () => {
+  it("counts correct verdicts, wins on six and shares without spoilers", () => {
     expect(correctCount(puzzle, right)).toBe(6);
-    const oneOff = right.map((v, i) => (i === 0 ? !v : v));
-    const twoOff = right.map((v, i) => (i < 2 ? !v : v));
-    const test: Action = { kind: "test", tile: t(3, "purple", "solid", "square") };
-    expect(statusOf({ actions: [test] }, puzzle, 4)).toBe("playing");
-    expect(statusOf({ actions: [test, { kind: "sort", verdicts: right }] }, puzzle, 4)).toBe("won");
-    expect(statusOf({ actions: [test, { kind: "sort", verdicts: oneOff }] }, puzzle, 4)).toBe("won");
-    expect(statusOf({ actions: [test, { kind: "sort", verdicts: twoOff }] }, puzzle, 4)).toBe("lost");
-    expect(PASS_AT).toBe(5);
-    expect(shareBody({ actions: [test, { kind: "sort", verdicts: oneOff }] }, puzzle, 4)).toBe("🔬 1/3 tests\n🟪🟪🟪🟪🟪⬛");
+    const wrong = right.map((v, i) => (i < 2 ? !v : v));
+    expect(correctCount(puzzle, wrong)).toBe(4);
+    const state: State = {
+      actions: [
+        { kind: "test", tile: t(3, "purple", "solid", "square") },
+        { kind: "sort", verdicts: wrong },
+        { kind: "sort", verdicts: right },
+      ],
+    };
+    expect(statusOf(state, puzzle, 8)).toBe("won");
+    expect(statusOf({ actions: state.actions.slice(0, 2) }, puzzle, 2)).toBe("lost");
+    expect(shareBody(state, puzzle, 8)).toBe("🔬 1 test · 🐾 3 left\n🔬⬛🟪");
   });
-  it("reviews the tests and the sort tile by tile", () => {
+  it("reviews tests, every sort and the last sort tile by tile", () => {
     const wrong = right.map((v, i) => (i < 2 ? !v : v));
     const state: State = {
       actions: [
         { kind: "test", tile: t(3, "purple", "solid", "square") },
+        { kind: "sort", verdicts: right.map((v, i) => (i < 3 ? !v : v)) },
         { kind: "test", tile: t(2, "tangerine", "solid", "square") },
         { kind: "sort", verdicts: wrong },
       ],
     };
     const r = review(state, puzzle);
     expect(r.tests).toBe(2);
-    expect(r.sorts).toEqual([4]);
+    expect(r.sorts).toEqual([3, 4]);
     expect(r.tiles.map((x) => x.truth)).toEqual(right);
     expect(r.tiles.map((x) => x.said)).toEqual(wrong);
     expect(review({ actions: [] }, puzzle).tiles.every((x) => x.said === null)).toBe(true);
   });
   it("restores only well-formed actions", () => {
     const saved = { actions: [{ kind: "test", tile: { shape: "hexagon" } }, { kind: "sort", verdicts: [true] }, { kind: "sort", verdicts: right }] };
-    expect(restoreState(saved, 4).actions).toEqual([{ kind: "sort", verdicts: right }]);
-    const extra = { actions: [1, 2, 3, 4, 5].map((n) => ({ kind: "test", tile: t(((n % 3) + 1) as 1, "purple", n > 2 ? "hollow" : "solid", "square") })) };
-    expect(restoreState(extra, 4).actions).toHaveLength(3);
-    expect(restoreState({ actions: [{ kind: "sort", verdicts: right }, { kind: "sort", verdicts: right }] }, 4).actions).toHaveLength(1);
+    expect(restoreState(saved, 8).actions).toEqual([{ kind: "sort", verdicts: right }]);
   });
 });
 
@@ -149,23 +146,53 @@ describe("scoring", () => {
     ],
   });
 
-  it("scores the sort by tiles right: 6 Purrfect, 5 Good, less a small consolation", () => {
-    expect([0, 1, 2, 3, 4, 5, 6].map(scoreFor)).toEqual([0, 5, 10, 15, 20, 75, 100]);
-    expect(resultOf(play(3, 0), puzzle, 4)).toMatchObject({ outcome: "won", tries: 4, score: 100, perfect: true, scoreLabel: "6/6 tiles" });
-    expect(resultOf(play(0, 0), puzzle, 4)).toMatchObject({ outcome: "won", tries: 1, score: 100, perfect: true });
-    expect(resultOf(play(1, 1, false), puzzle, 4)).toMatchObject({ outcome: "won", score: 75, perfect: false, scoreLabel: "5/6 tiles" });
-    const twoOff: State = { actions: [{ kind: "sort", verdicts: right.map((v, i) => (i < 2 ? !v : v)) }] };
-    expect(resultOf(twoOff, puzzle, 4)).toMatchObject({ outcome: "lost", score: 20, perfect: false, scoreLabel: "4/6 tiles" });
+  it("is Purrfect within par, and a wrong sort costs three tries", () => {
+    expect(PAR).toBe(3);
+    expect(WRONG_SORT_COST).toBe(3);
+    expect(resultOf(play(0, 0), puzzle, 8)).toMatchObject({ outcome: "won", tries: 1, score: 100, perfect: true, scoreLabel: "1 try · par 3" });
+    expect(resultOf(play(2, 0), puzzle, 8)).toMatchObject({ score: 100, perfect: true, scoreLabel: "3 tries · par 3" });
+    expect(resultOf(play(3, 0), puzzle, 8)).toMatchObject({ score: 90, perfect: false, scoreLabel: "4 tries · par 3" });
+    expect(resultOf(play(0, 1), puzzle, 8)).toMatchObject({ tries: 4, score: 90, perfect: false, scoreLabel: "4 tries · par 3" });
+    expect(resultOf(play(1, 1), puzzle, 8)).toMatchObject({ tries: 5, score: 80, perfect: false, scoreLabel: "5 tries · par 3" });
+  });
+
+  it("knocks you off once the tries run out, wrong sorts counting three", () => {
+    expect(statusOf(play(2, 1, false), puzzle, 8)).toBe("playing"); // 5 tries
+    expect(statusOf(play(2, 2, false), puzzle, 8)).toBe("lost"); // 8 tries
+    expect(statusOf(play(1, 2), puzzle, 8)).toBe("won"); // the last try can still crack it
+  });
+
+  it("steps down across slower clears but never below the win floor", () => {
+    expect(scoreOf(play(4, 0), puzzle, 8).score).toBe(80);
+    expect(scoreOf(play(6, 0), puzzle, 8).score).toBe(60);
+    expect(scoreOf(play(7, 0), puzzle, 8).score).toBe(50);
+    expect(scoreOf(play(0, 2), puzzle, 8).score).toBe(60);
+    expect(MIN_WIN_SCORE).toBeLessThanOrEqual(50);
+  });
+
+  it("gives a loss partial credit from the best sort, always below any win", () => {
+    const lost = resultOf(play(5, 1, false), puzzle, 8);
+    expect(lost).toMatchObject({ outcome: "lost", tries: 8, score: 25, perfect: false, scoreLabel: "Out of tries" });
+    expect(resultOf(play(8, 0, false), puzzle, 8)).toMatchObject({ score: 0, scoreLabel: "Out of tries" });
+    expect(lost.shareBody).toBe("🔬 5 tests · 🐾 0 left\n🔬🔬🔬🔬🔬⬛");
   });
 
   it("keeps the share card and label within host limits and free of the rule", () => {
-    for (const state of [play(0, 0), play(3, 0), play(1, 1, false)]) {
-      const r = resultOf(state, puzzle, 4);
+    for (const state of [play(0, 0), play(7, 0), play(0, 7), play(8, 0, false)]) {
+      const r = resultOf(state, puzzle, 8);
       expect(r.scoreLabel!.length).toBeLessThanOrEqual(80);
       expect(r.scoreLabel).not.toMatch(/\n/);
       expect(r.shareBody.length).toBeLessThanOrEqual(600);
       expect(r.shareBody).not.toMatch(/pink|odd|circle|square|triangle/i);
     }
+  });
+});
+
+describe("content quality gate", () => {
+  // Shaped like the old daily: the examples point straight at the true sort.
+  it("rejects a puzzle you can win without testing", { timeout: 30_000 }, () => {
+    const problems = qualityProblems(puzzle);
+    expect(problems.join(" ")).toMatch(/without testing|% likely/);
   });
 });
 

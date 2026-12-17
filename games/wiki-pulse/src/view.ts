@@ -22,16 +22,6 @@ export type Tone = "open" | "hit" | "miss";
 
 export const letter = (g: number) => LETTERS[g] ?? "?";
 
-/** A tiny thumbnail of a series. */
-export function sparkline(views: (number | null)[], className = "spark"): SVGSVGElement {
-  const box: Box = { width: 60, height: 26, left: 1, right: 1, top: 2, bottom: 1 };
-  const root = svg("svg", { viewBox: `0 0 ${box.width} ${box.height}`, class: className, "aria-hidden": "true", focusable: "false" });
-  const { line, area } = seriesPaths(views, peakOf(views), box);
-  svg("path", { d: area, class: "area" }, root);
-  svg("path", { d: line, class: "line" }, root);
-  return root;
-}
-
 /** A plain-language summary of a graph for screen readers. */
 export function describeGraph(g: number, graph: Graph, source: Source): string {
   const months = topWeeks(graph.views).map((i) => formatMonth(addDays(source.start, i * 7 + 3)));
@@ -215,15 +205,29 @@ export function createChart(label = "Graph"): Chart {
   };
 }
 
-/** Graph tab: letter, thumbnail and a mark once it's matched. */
-export function graphTab(g: number, graph: Graph): HTMLButtonElement {
-  const b = el("button", "tab");
-  b.type = "button";
-  b.setAttribute("role", "tab");
-  b.appendChild(el("b", "tab-letter", letter(g)));
-  b.appendChild(sparkline(graph.views));
-  b.appendChild(el("span", "tab-crosses"));
-  return b;
+export interface Steps {
+  node: HTMLElement;
+  /** `current` is the graph on screen; `matched[g]` says whether graph g is done. */
+  update(current: number, matched: boolean[]): void;
+}
+
+/** Progress through the five graphs: "2 / 5" and a lettered step for each graph. Not interactive. */
+export function progressSteps(count: number): Steps {
+  const node = el("div", "steps");
+  const counter = node.appendChild(el("p", "steps-count"));
+  const list = node.appendChild(el("ol", "steps-list"));
+  list.setAttribute("aria-hidden", "true");
+  const items = Array.from({ length: count }, (_, g) => list.appendChild(el("li", "step", letter(g))));
+  return {
+    node,
+    update(current, matched) {
+      counter.textContent = `${current + 1} / ${count}`;
+      counter.setAttribute("aria-label", `Graph ${current + 1} of ${count}`);
+      items.forEach((li, g) => {
+        li.className = `step${matched[g] ? " done" : ""}${g === current ? " current" : ""}`;
+      });
+    },
+  };
 }
 
 /** A tick or a cross, drawn rather than typed. */

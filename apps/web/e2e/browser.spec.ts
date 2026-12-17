@@ -59,10 +59,10 @@ test("landing → browser lists every published day, plays one of its puzzles, a
   // Make one move so state saves as in-progress, then return via the topbar's All days link.
   const game = page.frameLocator('iframe[title="Daily puzzle"]');
   await game.getByRole("button", { name: "Start" }).tap();
-  await game.getByText("Catch Me If You Can").tap();
+  await game.getByText("Galaxy Quest").tap();
   await reloadAfterSave(page, found.slot.puzzleId);
 
-  await page.getByRole("link", { name: "All days" }).click();
+  await page.getByRole("link", { name: "All days", exact: true }).click();
   await expect(page).toHaveURL(/\/games\/$/);
   await expect(dayRow).toContainText("0/3 done");
   await expect(dayRow).toHaveAttribute("data-status", "in-progress");
@@ -70,12 +70,15 @@ test("landing → browser lists every published day, plays one of its puzzles, a
   // Reopen the day (resuming skips the intro) and complete its first puzzle.
   await dayRow.click();
   const resumed = page.frameLocator('iframe[title="Daily puzzle"]');
-  await resumed.getByText("The Wolf of Wall Street").tap();
+  await resumed.getByText("Love Actually").tap();
+  await resumed.getByText("About Time").tap();
   await resumed.getByRole("button", { name: /Barbie/ }).tap();
 
   const sheet = results(page);
-  await expect(sheet).toContainText(`#${n} · Reel Prowl · 3 links · par 3`);
-  await sheet.getByRole("link", { name: /Browse all days/ }).click();
+  await expect(sheet).toContainText("4 picks · par 4");
+  // The sheet doesn't repeat the top bar's way back to all days.
+  await expect(sheet.getByRole("link", { name: /Browse all days/ })).toHaveCount(0);
+  await page.getByRole("link", { name: "All days", exact: true }).click();
 
   // The browser shows the day's progress, and the day opens on its next puzzle.
   await expect(page).toHaveURL(/\/games\/$/);

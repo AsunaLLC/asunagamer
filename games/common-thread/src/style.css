@@ -23,6 +23,105 @@
   width: 100%;
 }
 
+/* Which word you're on: a label and three knots. */
+.progress {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.round-label {
+  margin: 0;
+  font-weight: 900;
+}
+
+.steps {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  gap: 6px;
+}
+
+.step {
+  width: 14px;
+  height: 14px;
+  border: 2px solid var(--pp-ink);
+  border-radius: 999px;
+  background: var(--pp-paper);
+}
+
+.step.current {
+  background: var(--pp-pink);
+}
+
+.step.done {
+  background: var(--pp-purple);
+}
+
+.next {
+  min-height: 48px;
+  min-width: 160px;
+}
+
+.counter {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+}
+
+.tries-left {
+  margin: 0;
+  font-size: 14px;
+  font-weight: 800;
+  color: var(--pp-muted);
+}
+
+/* Finished: every round, one after another. The page scrolls; nothing scrolls inside it. */
+.review {
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+}
+
+.review-round {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+}
+
+.review-round .thread {
+  width: 100%;
+}
+
+.review-head {
+  margin: 0;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 16px;
+  font-weight: 900;
+}
+
+.review-status {
+  padding: 1px 8px;
+  border: 2px solid var(--pp-lilac-ink);
+  border-radius: 999px;
+  background: var(--pp-miss);
+  color: var(--pp-miss-text);
+  font-size: 12px;
+  font-weight: 800;
+}
+
+.review-status.solved {
+  border-color: var(--pp-ink);
+  background: var(--pp-hit);
+  color: var(--pp-hit-text);
+}
+
 .thread {
   display: flex;
   flex-direction: column;
@@ -113,6 +212,21 @@
   letter-spacing: 0.08em;
 }
 
+.blanks {
+  display: flex;
+  gap: 5px;
+}
+
+.blank {
+  width: 22px;
+  height: 30px;
+  border-bottom: 3px solid var(--pp-ink);
+  display: grid;
+  place-items: center;
+  font-size: 20px;
+  font-weight: 900;
+}
+
 .entry {
   display: flex;
   gap: 8px;
@@ -169,12 +283,6 @@
   background: var(--pp-hit);
   color: var(--pp-hit-text);
   text-decoration: none;
-}
-
-.summary {
-  margin: 0;
-  text-align: center;
-  font-weight: 800;
 }
 
 .links {
@@ -240,6 +348,12 @@
   font-size: 16px;
 }
 
+.demo .blank {
+  width: 14px;
+  height: 20px;
+  font-size: 14px;
+}
+
 .demo .miss {
   font-size: 11px;
   padding: 1px 7px;
@@ -252,13 +366,4 @@
 .demo-lives .kit-paw {
   width: 30px;
   height: 30px;
-}
-
-.skip {
-  min-height: 44px;
-  margin-top: -4px;
-}
-
-.misses .pass {
-  background: var(--pp-tangerine);
 }

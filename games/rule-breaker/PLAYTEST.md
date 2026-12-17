@@ -1,93 +1,80 @@
 # Rule Breaker playtest levels
 
-Three fresh levels for the local speedrun, in
-`content/playtest/rule-breaker.json`. None of them uses the queued daily's rule
-or tile set, and each one passes `parsePuzzle` and `findRepeats` against the
-queue, so any of them could become a real day later. Level names don't give the
-rule away. (The rules themselves are in the JSON, so testers shouldn't open it.)
+Speedrun feedback on 0.3.0, verdict Fix: "Not fun, Confusing rules, Too easy"
+(Purrfect on Warm-up after 2 tests). 0.4.0 answers it:
 
-| # | Level | Difficulty | Rule family | After the examples alone |
+- **Testing is the only way in.** A sort now says just right or wrong, never
+  how many tiles were right, and a wrong sort costs 3 tries. A sort can't be
+  used as a cheap test any more.
+- **The examples don't give the sort away.** Every puzzle must pass
+  `qualityProblems` (in `src/content.ts`, run by `pnpm mewtex check`): the
+  likeliest sort from the examples alone is at most 50% likely, the true sort
+  is not among the first two guesses, and a careful tester wins with 2 tries
+  to spare.
+- **Clear rules.** One page with two numbered steps, "1 Test a tile" and "2 Sort
+  the mystery tiles", each explaining itself and showing its latest result under
+  its button. Mystery tiles are dragged (or tapped, then a bin tapped) into
+  Follows or Breaks; "Check sort" checks them. A "5 tries left" counter sits
+  under the paw icons.
+
+Three fresh levels for the local speedrun are in
+`content/playtest/rule-breaker.json`. Each passes `parsePuzzle`,
+`qualityProblems` and `findRepeats` against the queue, so any of them could
+become a real day. The queued daily (day #4, slot 3) was replaced by a new
+puzzle under the same gates. Level names don't give the rule away (the rules
+are in the JSON, so testers shouldn't open it).
+
+| Level | Difficulty | Sorts still possible from the examples | Likeliest | True sort's rank |
 | --- | --- | --- | --- | --- |
-| 1 | Warm-up | approachable | one feature | 30 possible sorts, best guess 34% likely, the true sort 33% |
-| 2 | Second look | typical | two features, "or" | 14 possible sorts, best guess 24%, the true sort 12% |
-| 3 | Sore loser | hard | three features, "or" plus "and" | 13 possible sorts, best guess 37%, the true sort 5% (the examples point somewhere else) |
-
-For comparison, the queued daily gives its sort away: with the examples alone the
-true sort is 58% likely, and a bot that never tests wins it Purrfect every time.
+| Warm-up | approachable | 15 | 29% | 5th |
+| Second look | typical | 30 | 34% | 5th |
+| Sore loser | hard | 12 | 33% | 8th |
+| daily (day #4) | typical | 36 | 34% | 6th |
 
 ## Bot simulations
 
-Run by `src/difficulty.test.ts`: 100 runs per bot per level with fixed seeds and
-8 paws. The bots live in `src/sim.ts` and reason over 3,764 distinct rules (one
-feature, two features joined by and/or, and three features in every and/or
-shape), with simple rules favoured.
+`src/difficulty.test.ts`: 100 runs per bot, fixed seeds, 8 tries, par 3. The
+bots (`src/sim.ts`) reason over 3,764 distinct rules of one, two or three
+features, favouring simple ones.
 
-- **random**: a coin flip between testing any legal tile and submitting any sort.
+- **random**: a coin flip between testing any legal tile and checking any sort.
 - **naive**: tests two random tiles, then sorts each mystery tile like the
-  evidence tile it most resembles, and never uses the sort counts.
-- **skipper**: perfect reasoning, but it never tests and only sorts (it skips
-  the core mechanic).
-- **intuitive**: a good player who only considers one- or two-feature rules
-  until the evidence rules them all out.
-- **strong**: near-optimal. It spends its two free tests on the most
-  informative tiles, then sorts once one sort is 60% likely.
+  evidence tile it most resembles; learns nothing from a wrong sort.
+- **skipper**: perfect reasoning, never tests (skips the core mechanic).
+- **intuitive**: a good human-like player: considers only one- or two-feature
+  rules until they're ruled out, picks one of its three most useful tests and
+  sorts once it feels 60–90% sure.
+- **strong**: near-optimal: always the most informative test, sorts at 80% sure.
 
 | Level | Bot | Win | Median tries | Median score | Purrfect |
 | --- | --- | --- | --- | --- | --- |
-| Warm-up | random | 3% | 8 | 20 | 0% |
-| | naive | 2% | 8 | 20 | 0% |
-| | skipper | 100% | 2 | 80 | 0% |
-| | intuitive | 100% | 3 | 100 | 100% |
-| | strong | 100% | 3 | 100 | 100% |
+| Warm-up | random | 1% | 8 | 20 | 0% |
+| | naive | 11% | 8 | 25 | 9% |
+| | skipper | 0% | 8 | 25 | 0% |
+| | intuitive | 100% | 4 | 90 | 33% |
+| | strong | 100% | 4 | 90 | 0% |
 | Second look | random | 4% | 8 | 20 | 0% |
-| | naive | 13% | 8 | 25 | 10% |
-| | skipper | 100% | 3 | 60 | 0% |
-| | intuitive | 100% | 3 | 100 | 64% |
-| | strong | 100% | 4 | 90 | 45% |
-| Sore loser | random | 8% | 8 | 20 | 3% |
-| | naive | 1% | 8 | 20 | 0% |
-| | skipper | 100% | 3 | 60 | 0% |
-| | intuitive | 100% | 4 | 80 | 0% |
-| | strong | 100% | 4 | 90 | 4% |
+| | naive | 4% | 8 | 20 | 4% |
+| | skipper | 0% | 8 | 20 | 0% |
+| | intuitive | 98% | 7 | 60 | 1% |
+| | strong | 100% | 5 | 80 | 0% |
+| Sore loser | random | 2% | 8 | 20 | 1% |
+| | naive | 0% | 8 | 15 | 0% |
+| | skipper | 0% | 8 | 25 | 0% |
+| | intuitive | 69% | 8 | 50 | 0% |
+| | strong | 100% | 6 | 70 | 0% |
+| daily (day #4) | random | 2% | 8 | 20 | 1% |
+| | naive | 0% | 8 | 15 | 0% |
+| | skipper | 0% | 8 | 20 | 0% |
+| | intuitive | 100% | 7 | 60 | 4% |
+| | strong | 100% | 5 | 80 | 0% |
 
-Gates that pass on every level: naive play wins 13% or less with a median score
-in Knocked off; strong play wins every time with 4 or 5 paws to spare; results
-cover at least three Score tiers; never testing costs 20 to 30 points at the
-median and never reaches Purrfect. Difficulty rises from level to level: the
-intuitive player's Purrfect rate goes 100% → 64% → 0%.
+Every gate passes on every level and the daily: random wins 5% or less; naive
+wins 11% or less with a median in Knocked off; never testing loses every time
+(0.3.0: it won every time); a careful tester always wins with 2–3 tries to
+spare; Purrfect is rare (strong 0%, intuitive 0–4% outside the Warm-up's 33%);
+results cover at least three Score tiers; and the levels get harder in order
+(intuitive median 90 → 60 → 50, wins 100% → 98% → 69%).
 
-## Known gaps (rules, not levels)
-
-These come from the game's rules, so no level can fix them. They are levers for
-the next version:
-
-1. **Random play wins 3–9%** (skill target: 5% or less). Each random sort wins 1
-   time in 64, and 8 paws allow several of them. Lever: 7 paws, or seven mystery
-   tiles.
-2. **Never testing isn't slower, it just scores worse.** "N of 6 right" can say
-   one of seven things, while a test says one of two, so a perfect reasoner who
-   only sorts wins in a median 2–3 tries, against the strong player's 3–4. The
-   skill wants the skipper to be 2 or more tries slower, or to win 25 points
-   less often. Since 0.3.0 a wrong sort costs three paws (a test one), and the
-   result is "N paws · par 3", so a skipper is both slower and scores worse:
-   60 against the strong player's 90 on Second look and Sore loser. Warm-up
-   has only two candidate rules, so one wrong sort settles it and the skipper
-   still scores 90 there, 10 under the strong player. Lever left: a sort only
-   says right or wrong.
-
-## 0.4.0: three tests, one graded sort
-
-Rule Breaker 0.4.0 replaced the paw budget (a test 1, a wrong sort 3, eight
-paws) with three tests and one sort, scored by tiles right (6/6 Purrfect, 5/6
-Good, less loses). `difficulty.test.ts` (100 runs each):
-
-| Level | random | naive | skipper | intuitive | strong |
-| --- | --- | --- | --- | --- | --- |
-| Warm-up | 12% | 12% | 100% (5/6, Good) | 100% | 100% |
-| Second look | 15% | 84% (8% Purrfect) | 0% | 98% | 100% |
-| Sore loser | 10% | 17% | 0% | 0% | 92% |
-
-Never testing now loses outright on two of three levels (it won 100% before).
-The bots reason perfectly within what they imagine, so they split into "cracks
-it" and "can't": real players land between. Second look is easy to eyeball;
-new days should prefer rules that need a test to tell apart.
+A Purrfect now needs a lucky or inspired two tests: the strong bot never
+risks a sort that early, because a wrong sort costs as much as three tests.

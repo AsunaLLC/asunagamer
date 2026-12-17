@@ -13,7 +13,7 @@ review screens): no overflow, no overlap, every target at least 44 px.
 | Level | Things | Look | Decoys | Feel |
 | --- | --- | --- | --- | --- |
 | Tidy shelf | 6 | 15 s | 5: 2 colour twins (vase, sock), 3 strangers | Approachable: few things, but plenty of floor clutter |
-| Odd socks | 7 | 15 s | 4: 2 colour twins (sock, apple), 2 strangers | Typical: one thing short of the daily shelf, two odd socks to tell apart |
+| Odd socks | 7 | 15 s | 4: 2 colour twins (sock, cardboard box), 2 strangers | Typical: one thing short of the daily shelf, two odd socks to tell apart |
 | Packed shelf | 9 | 20 s | 3: all colour twins (mug, fish, vase) | Hard: a full shelf, and every decoy is a near miss |
 
 ## Bot simulations

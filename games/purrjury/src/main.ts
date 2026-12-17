@@ -1,7 +1,6 @@
 import { createLives, el, introButton, landInTurn, onTap, showIntro } from "@purrhaps/game-kit";
 import "@purrhaps/game-kit/kit.css";
 import { connectToHost, type GameClient } from "@purrhaps/sdk/game";
-import { pickLine } from "@purrhaps/theme";
 import "@purrhaps/theme/tokens.css";
 import { INTRO } from "./demo";
 import {
@@ -125,9 +124,10 @@ function start(p: Puzzle, puzzleNumber: number, maxTries: number, initial: State
     accuseButton.textContent = armed ? "Accuse: final answer" : "Accuse";
     accuseButton.classList.toggle("armed", armed);
     lives.update(paws - state.sniffs.length - (done ? 1 : 0));
-    if (status === "won") message.textContent = pickLine("won", puzzleNumber);
-    else if (status === "lost") message.textContent = pickLine("lost", puzzleNumber);
-    else if (note) message.textContent = note;
+    // The results sheet carries Mewtex's reaction; the review shows only the puzzle.
+    message.hidden = status !== "playing";
+    if (status !== "playing") return;
+    if (note) message.textContent = note;
     else if (!armed) message.textContent = "Truthful cats say only true things; liars only false ones. Exactly one cat did it.";
   }
 

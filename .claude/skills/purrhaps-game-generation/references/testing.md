@@ -87,6 +87,9 @@ Cover:
   (`results(page)` from `apps/web/e2e/results.ts`) shows the expected
   `scoreLabel` and the share text. Call `collapseResults(page)` before tapping
   the game's review on a phone: the expanded sheet rises over the game.
+- **Measured drags:** the host page scrolls back to the game and refits its
+  frame just after the intro closes. Before reading boxes for `page.mouse` or a
+  touch drag, call `settled(page)` from `apps/web/e2e/layout.ts`.
 - **Loss path:** spend every life; assert "Knocked off" and the review shows
   the truth.
 - **Resume:** make one move, reload: no intro, the move is still there, lives

@@ -54,9 +54,9 @@ judgement calls.
 
 ## Mewtex: who it is
 
-Mewtex is a little computer who is also a cat. It **wrote today's game** and
+Mewtex is a ginger tabby in purple glasses at a keyboard. It **wrote today's game** and
 dares the player to beat it: smug while they struggle, a sore loser when they
-win. Its face is a screen; moods are `smug`, `won` (grumpy), `lost`
+win. Its moods are `smug`, `won` (grumpy), `lost`
 (gloating), `napping` (compiling), `error`.
 
 ### Where Mewtex already appears (don't duplicate it)
@@ -65,7 +65,7 @@ win. Its face is a screen; moods are `smug`, `won` (grumpy), `lost`
 | --- | --- | --- |
 | Landing page | host | Dare / resume / reaction bubble |
 | Game page top bar | host (`Watcher`) | Reacts after every `client.reportGuess()` using `watchReaction()`: neutral `watch` lines, plus `lowLives` → `lastLife` only when the game actually has lives |
-| Results sheet | host | Won/lost line and mood |
+| Results sheet | host | Reaction to the score tier (`resultReaction`): beaten on a Purrfect, sulking on Great/Good, smug on Cleared, gloating on a loss |
 | How-to-play intro | game-kit (`showIntro`) | Mewtex's head and the day's `dare` line (pass `puzzleNumber`) |
 
 So inside the game:
@@ -78,7 +78,9 @@ So inside the game:
 - Don't draw another Mewtex reacting to moves in the game; one Mewtex on
   screen is enough. `mascotSvg()` is fine for a deliberate moment (e.g. a demo
   step, or an empty state), not as a second watcher.
-- End-of-game message: `pickLine("won" | "lost", puzzleNumber)`, never random.
+- No end-of-game Mewtex line, and no `scoreLabel` or tier headline: the
+  results sheet beside the review already shows them. The finished screen is
+  the review of the puzzle itself.
 
 ### Writing in Mewtex's voice
 

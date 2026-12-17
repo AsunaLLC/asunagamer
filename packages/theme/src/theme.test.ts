@@ -2,7 +2,7 @@ import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { describe, expect, it } from "vitest";
-import { type LineKind, MOODS, mascotSvg, pickLine, TIER_COLORS, TIER_ORDER, tierColor, watchReaction } from "./index";
+import { type LineKind, MOODS, mascotSvg, pickLine, resultReaction, TIER_COLORS, TIER_ORDER, tierColor, watchReaction } from "./index";
 
 const KINDS: LineKind[] = ["dare", "resume", "won", "lost", "napping", "error", "watch", "lowLives", "lastLife"];
 
@@ -58,6 +58,15 @@ describe("pickLine", () => {
     for (const kind of KINDS) {
       for (const n of [0, 1, 2, 3, 4, 5, 99, -3, 2.5]) expect(pickLine(kind, n)).not.toBe("");
     }
+  });
+});
+
+describe("resultReaction", () => {
+  it("matches the score tier: beaten on a Purrfect, smug on a scrape, gloating on a loss", () => {
+    expect(resultReaction("purrfect", 3)).toEqual({ mood: "won", line: pickLine("purrfect", 3) });
+    expect(resultReaction("great", 3)).toEqual({ mood: "won", line: pickLine("won", 3) });
+    expect(resultReaction("cleared", 3)).toEqual({ mood: "smug", line: pickLine("scraped", 3) });
+    expect(resultReaction("missed", 3)).toEqual({ mood: "lost", line: pickLine("lost", 3) });
   });
 });
 

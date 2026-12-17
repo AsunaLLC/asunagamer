@@ -22,6 +22,8 @@
  * `onPlace` (and re-renders). Import `@purrhaps/game-kit/place.css` too.
  */
 
+import { pageView, scrollPage } from "@purrhaps/sdk/game";
+
 /** Pointer travel, in px, that turns a press into a drag. Less is a tap. */
 export const DRAG_THRESHOLD = 6;
 
@@ -37,7 +39,10 @@ export interface PlaceOptions {
   onHold?(item: string | null): void;
   /** Short name for screen-reader announcements. Default: the item's aria-label or text. */
   label?(item: string): string;
-  /** Heights of sticky bars at the top and bottom of the viewport, so edge scrolling starts beyond them. */
+  /**
+   * Heights of sticky bars at the top and bottom of the viewport, so edge scrolling starts beyond them.
+   * Ignored when the host page scrolls (`pageView().hosted`): the frame is as tall as the game, so nothing in it sticks.
+   */
   edges?(): { top: number; bottom: number };
 }
 
@@ -93,9 +98,19 @@ interface Drag {
   startX: number;
   startY: number;
   x: number;
+  /** The pointer's client y at its last event, and the page's `shift` then (see `pointerY`). */
   y: number;
+  shift: number;
   ghost: HTMLElement | null;
   over: HTMLElement | null;
+}
+
+/**
+ * Where the pointer is now, in client px. When the host page scrolls, this
+ * frame moves under a finger that holds still, without a pointer event.
+ */
+function pointerY(d: Drag): number {
+  return d.y + pageView().shift - d.shift;
 }
 
 function reducedMotion(): boolean {
@@ -209,7 +224,8 @@ export function placeable(opts: PlaceOptions): Placer {
     if (!enabled() || (e.pointerType === "mouse" && e.button !== 0)) return;
     const source = (e.target as Element).closest<HTMLElement>("[data-place-item]");
     if (!source || !root.contains(source)) return;
-    drag = { item: source.dataset.placeItem ?? "", pointerId: e.pointerId, source, startX: e.clientX, startY: e.clientY, x: e.clientX, y: e.clientY, ghost: null, over: null };
+    const shift = pageView().shift;
+    drag = { item: source.dataset.placeItem ?? "", pointerId: e.pointerId, source, startX: e.clientX, startY: e.clientY, x: e.clientX, y: e.clientY, shift, ghost: null, over: null };
     source.setPointerCapture?.(e.pointerId);
   }
 
@@ -231,8 +247,12 @@ export function placeable(opts: PlaceOptions): Placer {
     frame = requestAnimationFrame(scrollLoop);
   }
 
+  function moveGhost(d: Drag) {
+    if (d.ghost) d.ghost.style.transform = `translate(${d.x - d.startX}px, ${pointerY(d) - d.startY}px)`;
+  }
+
   function hover(d: Drag) {
-    const hit = targetOf(document.elementFromPoint(d.x, d.y));
+    const hit = targetOf(document.elementFromPoint(d.x, pointerY(d)));
     const over = hit && accepts(d.item, hit.dataset.placeTarget ?? "") ? hit : null;
     if (over !== d.over) {
       d.over = over;
@@ -240,13 +260,22 @@ export function placeable(opts: PlaceOptions): Placer {
     }
   }
 
+  let lastShift = 0;
   function scrollLoop() {
     const d = drag;
     if (!d?.ghost) return;
-    const dy = edgeScroll(d.y, window.innerHeight, opts.edges?.());
-    if (dy) {
-      window.scrollBy(0, dy);
+    const view = pageView();
+    // The host page moved since the last frame (it scrolls asynchronously).
+    if (view.shift !== lastShift) {
+      lastShift = view.shift;
+      moveGhost(d);
       hover(d);
+    }
+    const dy = edgeScroll(pointerY(d) - view.top, view.height, view.hosted ? undefined : opts.edges?.());
+    if (dy) {
+      scrollPage(dy);
+      // A frame that scrolls itself moves at once, under a pointer whose client y stays put.
+      if (!view.hosted) hover(d);
     }
     frame = requestAnimationFrame(scrollLoop);
   }
@@ -256,12 +285,14 @@ export function placeable(opts: PlaceOptions): Placer {
     if (!d || e.pointerId !== d.pointerId) return;
     d.x = e.clientX;
     d.y = e.clientY;
+    d.shift = pageView().shift;
     if (!d.ghost) {
       if (!isDrag(d.x - d.startX, d.y - d.startY)) return;
+      lastShift = d.shift;
       startGhost(d);
     }
     e.preventDefault();
-    d.ghost!.style.transform = `translate(${d.x - d.startX}px, ${d.y - d.startY}px)`;
+    moveGhost(d);
     hover(d);
   }
 

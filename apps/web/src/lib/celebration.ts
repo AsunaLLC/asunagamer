@@ -1,5 +1,5 @@
 import { PUZZLES_PER_DAY, type PuzzleResult, scoreTier } from "@purrhaps/core";
-import { type Celebration, celebrationFor, celebrationLine, pickLine } from "@purrhaps/theme";
+import { type Celebration, celebrationFor, celebrationLine, type Mood, resultReaction } from "@purrhaps/theme";
 import { useCallback, useEffect, useRef, useState } from "react";
 
 /** Mewtex's line for one puzzle of a day: varies by slot, the same for everyone. */
@@ -17,7 +17,7 @@ export function finishReaction(
   slot: number,
   dayResults: readonly PuzzleResult[],
   puzzlesPerDay = PUZZLES_PER_DAY,
-): { kind: Celebration; line: string } {
+): { kind: Celebration; mood: Mood; line: string } {
   const kind = celebrationFor(scoreTier(result), {
     puzzleNumber: result.puzzleNumber,
     slot,
@@ -25,9 +25,13 @@ export function finishReaction(
     puzzlesPerDay,
   });
   const seed = lineSeed(result.puzzleNumber, slot);
-  const line = kind === "purrfect" || kind === "rare" || kind === "sweep" ? celebrationLine(kind, seed) : pickLine(result.outcome, seed);
-  return { kind, line };
+  const base = resultReaction(scoreTier(result), seed);
+  const line = kind === "purrfect" || kind === "rare" || kind === "sweep" ? celebrationLine(kind, seed) : base.line;
+  return { kind, mood: base.mood, line };
 }
+
+/** When the finish lands: the sheet has slid up and the tier mark stamps (ms). */
+export const FINISH_DELAY_MS = 450;
 
 /** Longest finish reaction, after which the sheet stops marking itself as playing (ms). */
 const PLAY_MS = 5000;

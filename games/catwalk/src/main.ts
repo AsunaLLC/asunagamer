@@ -1,7 +1,6 @@
 import { createLives, el, introButton, onTap, showIntro } from "@purrhaps/game-kit";
 import "@purrhaps/game-kit/kit.css";
 import { connectToHost, type GameClient } from "@purrhaps/sdk/game";
-import { pickLine } from "@purrhaps/theme";
 import "@purrhaps/theme/tokens.css";
 import { INTRO } from "./demo";
 import {
@@ -236,7 +235,9 @@ function start(puzzle: Puzzle, puzzleNumber: number, maxTries: number, state: St
 
     lives.update(maxTries - state.guesses.length);
     triesLeft.textContent = triesText(maxTries - state.guesses.length);
-    triesLeft.hidden = done;
+    // Finished: the host's results sheet has the score and Mewtex's reaction; the review is the real walk and the tries.
+    counter.hidden = done;
+    message.hidden = done;
     const rows = state.guesses.map((g, i) => tryRow(i + 1, g, board.onRoute, board.start, board.end));
     if (fresh) rows.at(-1)?.classList.add("new");
     log.replaceChildren(...rows.reverse());
@@ -244,8 +245,7 @@ function start(puzzle: Puzzle, puzzleNumber: number, maxTries: number, state: St
 
     message.classList.remove("warn");
     const n = state.guesses.length;
-    if (status === "won") message.textContent = pickLine("won", puzzleNumber);
-    else if (status === "lost") message.textContent = pickLine("lost", puzzleNumber);
+    if (done) message.textContent = "";
     else if (complete) message.textContent = `All ${board.length} tiles drawn. Tap Submit walk.`;
     else if (path.length === 1 && last) {
       message.textContent = `Try ${n}: ${hitsOf(last, board)} of ${board.length} tiles lit. Draw try ${n + 1} from the cat flap.`;

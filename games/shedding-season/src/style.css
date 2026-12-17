@@ -55,6 +55,11 @@
   touch-action: manipulation;
 }
 
+/* Letters to tap are full 44px targets; a long word wraps onto a second line on narrow phones. */
+button.letter {
+  width: 44px;
+}
+
 button.letter:active:not(:disabled) {
   transform: translateY(2px);
 }
@@ -195,7 +200,7 @@ button.letter:active:not(:disabled) {
   padding: 8px 12px;
 }
 
-/* Narrow phones: seven letters fit the fur ball on one line, and the placeholder fits the box. */
+/* Narrow phones: tighter fur ball, and the placeholder fits the box. */
 @media (max-width: 360px) {
   .furball {
     gap: 4px;

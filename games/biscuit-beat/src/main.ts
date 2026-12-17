@@ -1,7 +1,6 @@
 import { el, introButton, onTap, showIntro } from "@purrhaps/game-kit";
 import "@purrhaps/game-kit/kit.css";
-import { connectToHost, type GameClient } from "@purrhaps/sdk/game";
-import { pickLine } from "@purrhaps/theme";
+import { connectToHost, type GameClient, onPageChange, pageView, refitPage, revealInPage } from "@purrhaps/sdk/game";
 import "@purrhaps/theme/tokens.css";
 import { createEngine, type Cue, type Engine } from "./audio";
 import { INTRO } from "./demo";
@@ -84,7 +83,12 @@ function start(puzzle: Puzzle, puzzleNumber: number, state: State, client: GameC
   const review = el("div", "review-slot");
 
   app.replaceChildren(top, message, stage, panel, pads.node, review);
-  document.documentElement.classList.add("fit");
+  const root = document.documentElement;
+  root.classList.add("fit");
+  // Compact panels on short screens: the host's screen height, never the frame's.
+  const measureScreen = () => root.classList.toggle("short", pageView().screen < 600);
+  measureScreen();
+  onPageChange(measureScreen);
 
   const save = () => client.saveState(state);
   const songMs = (ctxTime: number) => (ctxTime - origin) * 1000 + fromMs;
@@ -308,6 +312,12 @@ function start(puzzle: Puzzle, puzzleNumber: number, state: State, client: GameC
     panel.hidden = true;
     howTo.hidden = true;
     stage.classList.add("playing");
+    // Back to one screen, with the ring and both pads in view, before the first beat.
+    refitPage();
+    requestAnimationFrame(() => {
+      const box = app.getBoundingClientRect();
+      revealInPage(box.top, box.bottom);
+    });
     const s = state.sections.length;
     const fromBar = sectionStartBar(puzzle, s);
     fromMs = fromBar * bar;
@@ -431,12 +441,7 @@ function start(puzzle: Puzzle, puzzleNumber: number, state: State, client: GameC
     const result = resultOf(puzzle, state);
     if (!result) return showReady();
     const summary = summarize(puzzle, state);
-    const headline = summary.perfect
-      ? "Purrfect biscuits!"
-      : summary.won
-        ? `${summary.score}% on the beat`
-        : `${summary.score}%: knocked off the cushion`;
-    document.documentElement.classList.remove("fit");
+    root.classList.remove("fit");
     stage.hidden = true;
     panel.hidden = true;
     pads.node.hidden = true;
@@ -444,7 +449,8 @@ function start(puzzle: Puzzle, puzzleNumber: number, state: State, client: GameC
     howTo.hidden = false;
     progress.textContent = "";
     message.textContent = "";
-    review.replaceChildren(reviewView(puzzle, summary, headline, pickLine(summary.won ? "won" : "lost", puzzleNumber)));
+    // The host's results sheet shows the score, tier and Mewtex's reaction; this is just the review.
+    review.replaceChildren(reviewView(puzzle, summary));
     if (fresh) setTimeout(() => client.complete(result), 900);
     else client.complete(result);
   }

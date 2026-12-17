@@ -1,7 +1,6 @@
 import { createLives, el, introButton, landInTurn, onTap, showIntro } from "@purrhaps/game-kit";
 import "@purrhaps/game-kit/kit.css";
 import { connectToHost, type GameClient } from "@purrhaps/sdk/game";
-import { pickLine } from "@purrhaps/theme";
 import "@purrhaps/theme/tokens.css";
 import { INTRO } from "./demo";
 import { errors, isValidPuzzle, ITEMS, PLACEMENTS, pounce, pounceProblem, type Puzzle, restoreState, resultOf, rightCount, type State, statusOf, truthOf } from "./logic";
@@ -13,7 +12,7 @@ const app = document.getElementById("app")!;
 function start(p: Puzzle, puzzleNumber: number, maxTries: number, initial: State, client: GameClient<State>) {
   let state = initial;
   let draft: number[] = state.draft ? [...state.draft] : Array<number>(ITEMS).fill(-1);
-  /** The last pounce asks twice, so a stray tap can't spend it. */
+  /** The one check asks twice, so a stray tap can't spend it. */
   let armed = false;
 
   const top = el("div", "top");
@@ -23,10 +22,10 @@ function start(p: Puzzle, puzzleNumber: number, maxTries: number, initial: State
 
   const diagram = createDiagram();
   const rows = createRows(p, toggle);
-  const pounceButton = onTap("Pounce", "kit-btn primary pounce", submit);
+  const pounceButton = onTap("Check", "kit-btn primary pounce", submit);
   const lives = createLives(maxTries);
   const log = el("ol", "log");
-  log.setAttribute("aria-label", "Your pounces");
+  log.setAttribute("aria-label", "Your checks");
   const source = el("p", "source");
   app.replaceChildren(top, diagram.node, rows.node, pounceButton, lives.node, log, source);
 
@@ -45,7 +44,7 @@ function start(p: Puzzle, puzzleNumber: number, maxTries: number, initial: State
   function submit() {
     const problem = pounceProblem(state, p, maxTries, draft);
     if (problem === "unplaced") return flash("Sort every thing first: tap its loops, or None.");
-    if (problem === "again") return flash("You pounced with exactly this before. Move something.");
+    if (problem === "again") return flash("You checked exactly this before. Move something.");
     if (problem) return;
     if (maxTries - state.pounces.length === 1 && !armed) {
       armed = true;
@@ -86,12 +85,12 @@ function start(p: Puzzle, puzzleNumber: number, maxTries: number, initial: State
     diagram.set(p, shown, done ? [0, 0, 0] : last && last.every((m, i) => m === draft[i]) ? errors(last, p) : undefined);
     rows.set(p, shown, done);
     if (done) {
-      // In the review, mark things the pounce had wrong.
+      // In the review, mark things the check had wrong.
       rows.buttons.forEach((bs, i) => bs[0]!.parentElement!.classList.toggle("missed", last![i] !== truth[i]));
     }
     pounceButton.hidden = done;
     pounceButton.disabled = draft.some((m) => m < 0);
-    pounceButton.textContent = armed ? "Pounce: final answer" : "Pounce";
+    pounceButton.textContent = armed ? "Check: final answer" : "Check";
     pounceButton.classList.toggle("armed", armed);
     lives.update(maxTries - state.pounces.length);
     log.replaceChildren(
@@ -107,14 +106,15 @@ function start(p: Puzzle, puzzleNumber: number, maxTries: number, initial: State
     source.hidden = !done;
     source.textContent = `Source: ${p.source}`;
 
-    if (status === "won") message.textContent = pickLine("won", puzzleNumber);
-    else if (status === "lost") message.textContent = pickLine("lost", puzzleNumber);
-    else if (justPounced) {
+    // The results sheet carries Mewtex's reaction; the review shows only the puzzle.
+    message.hidden = status !== "playing";
+    if (status !== "playing") return;
+    if (justPounced) {
       const e = errors(last!, p);
       message.textContent = `${e.map((n, r) => `${p.rings[r]}: ${n === 0 ? "all right" : `${n} wrong side`}`).join(". ")}.`;
     } else if (draft.some((m) => m < 0)) message.textContent = `Sort all eight: ${draft.filter((m) => m < 0).length} to go.`;
-    else if (armed) message.textContent = "You only pounce once. Tap Pounce again to lock it in.";
-    else message.textContent = "All sorted. Check each one, then pounce: you only get one.";
+    else if (armed) message.textContent = "You only check once. Tap Check again to lock it in.";
+    else message.textContent = "All sorted. Look over each one, then check: you only get one.";
   }
 
   render();

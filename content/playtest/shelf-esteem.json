@@ -6,11 +6,11 @@
       "puzzle": {
         "seconds": 15,
         "shelf": [
-          ["apple-pink", null, null, "vase-purple"],
-          [null, "trophy-tangerine", "sock-lilac", null],
-          ["mouse-lilac", null, "hourglass-tangerine", null]
+          ["box-pink", null, null, "vase-purple"],
+          [null, "milk-tangerine", "sock-lilac", null],
+          ["mouse-lilac", null, "post-tangerine", null]
         ],
-        "decoys": ["vase-tangerine", "sock-purple", "bell-purple", "candle-pink", "lamp-lilac"]
+        "decoys": ["vase-tangerine", "sock-purple", "bell-purple", "brush-pink", "feather-lilac"]
       }
     },
     {
@@ -18,11 +18,11 @@
       "puzzle": {
         "seconds": 15,
         "shelf": [
-          ["book-lilac", null, "sock-pink", "hourglass-purple"],
-          ["mouse-tangerine", null, null, "apple-purple"],
-          [null, "teapot-pink", "trophy-lilac", null]
+          ["bowl-lilac", null, "sock-pink", "post-purple"],
+          ["mouse-tangerine", null, null, "box-purple"],
+          [null, "teapot-pink", "milk-lilac", null]
         ],
-        "decoys": ["sock-purple", "apple-tangerine", "plant-lilac", "fish-pink"]
+        "decoys": ["sock-purple", "box-tangerine", "catnip-lilac", "fish-pink"]
       }
     },
     {
@@ -30,9 +30,9 @@
       "puzzle": {
         "seconds": 20,
         "shelf": [
-          ["candle-purple", "mug-tangerine", null, "bell-lilac"],
+          ["brush-purple", "mug-tangerine", null, "bell-lilac"],
           [null, "vase-pink", "yarn-lilac", "clock-purple"],
-          ["plant-tangerine", null, "fish-lilac", "trophy-pink"]
+          ["catnip-tangerine", null, "fish-lilac", "milk-pink"]
         ],
         "decoys": ["mug-purple", "fish-pink", "vase-purple"]
       }

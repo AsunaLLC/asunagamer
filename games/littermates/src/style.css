@@ -1,7 +1,6 @@
 /* Littermates. Colours, font and the sticker look come from @purrhaps/theme/tokens.css. */
 
 #app {
-  min-height: 100%;
   display: flex;
   flex-direction: column;
   align-items: center;
@@ -112,7 +111,8 @@
 }
 
 .card {
-  min-height: 84px;
+  /* Shorter cards on short screens; --pp-vh is 1% of the screen, not the frame. */
+  min-height: clamp(72px, calc(var(--pp-vh, 6px) * 15), 84px);
   min-width: 0;
   padding: 10px 8px;
   display: flex;
@@ -280,36 +280,10 @@
 
 /* Results review */
 
-.summary {
-  width: 100%;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 6px;
-  padding: 12px;
-  border: var(--pp-outline);
-  border-radius: var(--pp-radius);
-  background: var(--pp-paper);
-  box-shadow: var(--pp-shadow);
-}
-
-.summary-score {
+.review-title {
   margin: 0;
-  font-size: 20px;
+  font-size: 18px;
   font-weight: 900;
-  text-align: center;
-}
-
-.summary .paws {
-  justify-content: center;
-}
-
-.summary-note {
-  margin: 0;
-  font-size: 13px;
-  font-weight: 700;
-  color: var(--pp-muted);
-  text-align: center;
 }
 
 .review-list {
@@ -435,10 +409,6 @@
 }
 
 @media (max-width: 359px) {
-  .card {
-    min-height: 76px;
-  }
-
   .card-name {
     font-size: 15px;
   }
@@ -544,9 +514,3 @@
   border-radius: 3px;
 }
 
-@media (max-height: 620px) {
-  .card {
-    min-height: 72px;
-    padding: 7px 6px;
-  }
-}

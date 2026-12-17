@@ -1,14 +1,14 @@
 {
   "name": "@purrhaps/game-fat-cat",
-  "version": "0.4.0",
+  "version": "0.6.2",
   "private": true,
   "type": "module",
   "purrhaps": {
     "id": "fat-cat",
     "title": "Fat Cat",
-    "tagline": "One question, one number. Get within 5% to win.",
-    "rules": "Guess the number. After each guess you're told whether the answer is higher or lower, and how close you are: purple is within 5% (a win), orange is within 25%, and grey is further. You can type shorthand like 2.5k or 3m. You have six tries: fewer guesses score higher, and a first-guess win is Purrfect.",
-    "maxTries": 6
+    "tagline": "Three number questions. Catch each answer in a range: the narrower the range, the more it's worth.",
+    "rules": "Answer three number questions, one at a time. For each, type a range: the lowest and highest you think the answer could be. If the answer is in it, you catch it, and narrower ranges are worth more (up to 100 points; To can be at most 10 times From). If not, that range is crossed out and you try again. All three questions share 9 tries: catch all three to win. Shorthand works: 2.5k, 3m.",
+    "maxTries": 9
   },
   "scripts": {
     "build": "vite build",

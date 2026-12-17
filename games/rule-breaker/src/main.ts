@@ -1,7 +1,8 @@
-import { createLives, el, introButton, land, landInTurn, onTap, showIntro } from "@purrhaps/game-kit";
+import { createLives, el, introButton, onTap, placeable, showIntro } from "@purrhaps/game-kit";
 import "@purrhaps/game-kit/kit.css";
-import { connectToHost, type GameClient } from "@purrhaps/sdk/game";
-import { PAW_SVG, pickLine } from "@purrhaps/theme";
+import "@purrhaps/game-kit/place.css";
+import { connectToHost, type GameClient, revealInPage } from "@purrhaps/sdk/game";
+import { PAW_SVG } from "@purrhaps/theme";
 import "@purrhaps/theme/tokens.css";
 import { INTRO } from "./demo";
 import {
@@ -13,7 +14,6 @@ import {
   isValidPuzzle,
   matches,
   MYSTERY_COUNT,
-  pawsSpent,
   type Puzzle,
   restoreState,
   resultOf,
@@ -22,9 +22,9 @@ import {
   SHAPES,
   type State,
   statusOf,
-  testsAllowed,
-  testsUsed,
   type Tile,
+  triesUsed,
+  WRONG_SORT_COST,
 } from "./logic";
 import "./style.css";
 import { evidenceBox, icon, iconLabel, MARK_SVG, tileName, tileNode, tileSvg } from "./view";
@@ -35,39 +35,60 @@ const REFUSALS = {
   example: "That one's already an example. Try a new tile.",
   mystery: "Nice try. That's a mystery tile: you have to sort it yourself.",
   tested: "You've already tested that tile.",
-  paws: "That's all three tests. Time to sort.",
 } as const;
+
+const triesLeft = (n: number) => `${n} ${n === 1 ? "try" : "tries"} left`;
 
 function reviewNote({ tests, sorts }: Review): string {
   const testLine = tests === 0 ? "You didn't test any tiles." : `Dashed tiles are your ${tests} ${tests === 1 ? "test" : "tests"}.`;
-  const sortLine = sorts.length === 0 ? "You never sorted." : `Your sort: ${sorts[0]}/${MYSTERY_COUNT} right.`;
+  const sortLine =
+    sorts.length === 0
+      ? "You never checked a sort."
+      : `Sorts: ${sorts.map((n) => (n === MYSTERY_COUNT ? "right" : `wrong (${n} of ${MYSTERY_COUNT} tiles right)`)).join(", ")}`;
   return `${testLine}\n${sortLine}`;
+}
+
+type Bin = "tray" | "follows" | "breaks";
+const binOf = (v: boolean | null): Bin => (v === null ? "tray" : v ? "follows" : "breaks");
+const sameSort = (a: readonly (boolean | null)[], b: readonly boolean[]) => a.every((v, i) => v === b[i]);
+
+function stepHeading(n: number, title: string): HTMLElement {
+  const h = el("h2", "step-title");
+  h.append(el("span", "step-number", String(n)), title);
+  return h;
 }
 
 function start(puzzle: Puzzle, puzzleNumber: number, maxTries: number, state: State, client: GameClient<State>) {
   // Start the builder on a tile that can actually be tested.
   let draft: Tile = allTiles().find((t) => isTestable(puzzle, state, t) === "ok") ?? allTiles()[0]!;
-  let verdicts: (boolean | null)[] = Array(MYSTERY_COUNT).fill(null);
-  let mode: "test" | "sort" = "test";
-  /** The one sort asks twice, so a stray tap can't spend it. */
-  let armed = false;
+  // Where each mystery tile sits (null: still in the tray). Starts from the last checked sort.
+  const lastSort = [...state.actions].reverse().find((a) => a.kind === "sort");
+  const verdicts: (boolean | null)[] = lastSort?.kind === "sort" ? [...lastSort.verdicts] : Array(MYSTERY_COUNT).fill(null);
+  let fresh: Tile | null = null;
+  let focusAfter: string | null = null;
 
   const top = el("div", "top");
   top.appendChild(introButton({ ...INTRO, puzzleNumber }));
   const message = top.appendChild(el("p", "kit-message"));
   message.setAttribute("aria-live", "polite");
 
+  // Results: the rule, revealed once the puzzle is over (and on every reopen after that).
+  const reveal = el("section", "reveal");
+  reveal.setAttribute("aria-label", "The rule");
+  reveal.appendChild(iconLabel("h2", "section-title", PAW_SVG, "Mewtex's secret rule"));
+  const revealRule = reveal.appendChild(el("p", "reveal-rule"));
+  const revealNote = reveal.appendChild(el("p", "reveal-note"));
+  revealRule.setAttribute("aria-live", "polite");
+
   const board = el("div", "board");
 
-  const tabs = el("div", "tabs");
-  tabs.setAttribute("role", "tablist");
-  const testTab = tabs.appendChild(onTap("Test a tile", "tab", () => setMode("test")));
-  const sortTab = tabs.appendChild(onTap("Sort", "tab", () => setMode("sort")));
-  for (const t of [testTab, sortTab]) t.setAttribute("role", "tab");
-
-  // Test panel: a tile builder.
-  const testPanel = el("div", "panel");
-  const builder = testPanel.appendChild(el("div", "builder"));
+  // Step 1: build a tile and test it.
+  const testStep = el("section", "step");
+  testStep.append(
+    stepHeading(1, "Test a tile"),
+    el("p", "step-hint", "Build any tile and test it to see which side it goes on. Each test costs 1 try."),
+  );
+  const builder = testStep.appendChild(el("div", "builder"));
   const preview = builder.appendChild(el("span", "tile big"));
   const options = builder.appendChild(el("div", "options"));
   const optionButtons: { button: HTMLButtonElement; key: keyof Tile; value: Tile[keyof Tile] }[] = [];
@@ -96,74 +117,64 @@ function start(puzzle: Puzzle, puzzleNumber: number, maxTries: number, state: St
   optionRow("color", COLORS, (color) => sample({ color }));
   optionRow("count", COUNTS, (count) => String(count));
   optionRow("fill", FILLS, (fill) => sample({ fill, color: "pink" }));
-  const testButton = testPanel.appendChild(el("div", "buttons")).appendChild(onTap("Test this tile", "kit-btn primary", doTest));
+  const testButton = testStep.appendChild(el("div", "buttons")).appendChild(onTap("Test this tile", "kit-btn primary", doTest));
+  // The latest result, next to the button that caused it (the message at the top may be scrolled away).
+  const testNote = testStep.appendChild(el("p", "step-note"));
 
-  // Sort panel: decide each mystery tile. Once it's over, it shows the answers against your last sort.
-  const sortPanel = el("div", "panel");
-  const mysteryTitle = sortPanel.appendChild(el("h2", "section-title", "Your last sort vs the answers"));
-  const mysteryGrid = sortPanel.appendChild(el("div", "mystery"));
-  const verdictButtons = puzzle.mystery.map((tile, i) => {
-    const cell = mysteryGrid.appendChild(el("div", "mystery-cell"));
-    cell.appendChild(tileNode(tile));
-    const pair = cell.appendChild(el("div", "verdicts"));
-    const yes = pair.appendChild(onTap("", "verdict yes", () => decide(i, true)));
-    const no = pair.appendChild(onTap("", "verdict no", () => decide(i, false)));
-    yes.appendChild(icon(MARK_SVG.yes));
-    no.appendChild(icon(MARK_SVG.no));
-    yes.setAttribute("aria-label", `${tileName(tile)} follows`);
-    no.setAttribute("aria-label", `${tileName(tile)} breaks`);
-    const mark = cell.appendChild(el("span", "mark"));
-    return { yes, no, cell, mark };
-  });
-  const sortButton = sortPanel.appendChild(el("div", "buttons")).appendChild(onTap("Submit sort", "kit-btn primary", doSort));
+  // Step 2: drag the mystery tiles into Follows or Breaks, then check.
+  const sortStep = el("section", "step");
+  sortStep.append(
+    stepHeading(2, "Sort the mystery tiles"),
+    el(
+      "p",
+      "step-hint",
+      `Drag each tile into Follows or Breaks, then check. A right sort wins. A wrong sort costs ${WRONG_SORT_COST} tries and doesn't say which tiles are wrong.`,
+    ),
+  );
+  const sortArea = sortStep.appendChild(el("div", "sort-area"));
+  const sortButton = sortStep.appendChild(el("div", "buttons")).appendChild(onTap("Check sort", "kit-btn primary", doSort));
+  const sortNote = sortStep.appendChild(el("p", "step-note"));
 
+  // After the game: the last sort against the answers.
+  const answers = el("section", "answers");
+  answers.appendChild(el("h2", "section-title", "Your last sort vs the answers"));
+  const answerGrid = answers.appendChild(el("div", "answer-grid"));
+
+  const livesRow = el("div", "lives-row");
   const lives = createLives(maxTries);
+  const triesText = el("p", "tries-left");
+  livesRow.append(lives.node, triesText);
 
-  // Results: the rule, revealed once the puzzle is over (and on every reopen after that).
-  const reveal = el("section", "reveal");
-  reveal.setAttribute("aria-label", "The rule");
-  reveal.appendChild(iconLabel("h2", "section-title", PAW_SVG, "Mewtex's secret rule"));
-  const revealRule = reveal.appendChild(el("p", "reveal-rule"));
-  const revealNote = reveal.appendChild(el("p", "reveal-note"));
-  revealRule.setAttribute("aria-live", "polite");
+  app.replaceChildren(top, reveal, board, testStep, sortStep, answers, livesRow);
 
-  app.replaceChildren(top, reveal, board, tabs, testPanel, sortPanel, lives.node);
-
-  function setMode(m: typeof mode) {
-    mode = m;
-    render();
-  }
-
-  function decide(i: number, v: boolean) {
-    armed = false;
-    verdicts[i] = verdicts[i] === v ? null : v;
-    render();
-  }
+  placeable({
+    root: sortArea,
+    enabled: () => statusOf(state, puzzle, maxTries) === "playing",
+    label: (item) => tileName(puzzle.mystery[Number(item.slice(1))]!),
+    onPlace(item, target) {
+      const i = Number(item.slice(1));
+      verdicts[i] = target === "follows" ? true : target === "breaks" ? false : null;
+      focusAfter = item;
+      render();
+    },
+  });
 
   function act(action: State["actions"][number]) {
     state.actions.push(action);
     client.saveState(state);
-    client.reportGuess(Math.min(maxTries, pawsSpent(state, puzzle)));
+    client.reportGuess(Math.min(maxTries, triesUsed(state, puzzle)));
+    fresh = action.kind === "test" ? action.tile : null;
     render();
     const status = statusOf(state, puzzle, maxTries);
     if (status !== "playing") {
-      reveal.scrollIntoView({ block: "nearest" });
-      // The answers land one by one: right calls sealed, misses thud.
-      const said = review(state, puzzle).tiles;
-      void landInTurn(verdictButtons.map(({ cell }, i) => ({ el: cell, kind: said[i]!.said === said[i]!.truth ? "hit" : "miss" } as const)), 180).then(() =>
-        setTimeout(() => client.complete(resultOf(state, puzzle, maxTries)), 400),
-      );
-    } else if (action.kind === "test") {
-      // The tested tile drops into its box (follows first, breaks second), last in line.
-      const box = board.children[matches(puzzle.rule, action.tile) ? 0 : 1];
-      const tiles = box?.querySelectorAll<HTMLElement>(".tile");
-      const added = tiles?.[tiles.length - 1];
-      if (added) land(added, "near", { seal: false });
+      const box = reveal.getBoundingClientRect();
+      revealInPage(box.top, box.bottom);
+      setTimeout(() => client.complete(resultOf(state, puzzle, maxTries)), 1000);
     }
   }
 
   function doTest() {
-    const verdict = isTestable(puzzle, state, draft, maxTries);
+    const verdict = isTestable(puzzle, state, draft);
     if (verdict !== "ok") {
       message.textContent = REFUSALS[verdict];
       return;
@@ -173,15 +184,32 @@ function start(puzzle: Puzzle, puzzleNumber: number, maxTries: number, state: St
 
   function doSort() {
     if (verdicts.some((v) => v === null)) {
-      message.textContent = "Decide every mystery tile first.";
+      message.textContent = "Put every mystery tile in Follows or Breaks first.";
       return;
     }
-    if (!armed) {
-      armed = true;
-      return render();
-    }
-    armed = false;
     act({ kind: "sort", verdicts: [...verdicts] as boolean[] });
+  }
+
+  function bin(id: Bin, title: string, svg: string | null): HTMLElement {
+    const node = el("div", `bin bin-${id}`);
+    node.dataset.placeTarget = id;
+    if (id === "tray") node.dataset.placePool = "";
+    node.setAttribute("role", "group");
+    node.setAttribute("aria-label", title);
+    // A button, so tap and keyboard players can drop the held tile here.
+    const head = node.appendChild(onTap(title, "bin-title", () => {}));
+    if (svg) head.prepend(icon(svg));
+    const tiles = node.appendChild(el("div", "bin-tiles"));
+    verdicts.forEach((v, i) => {
+      if (binOf(v) !== id) return;
+      const tile = tiles.appendChild(el("button", "mystery-tile"));
+      tile.type = "button";
+      tile.dataset.placeItem = `m${i}`;
+      tile.innerHTML = tileSvg(puzzle.mystery[i]!);
+      tile.setAttribute("aria-label", tileName(puzzle.mystery[i]!));
+    });
+    if (!tiles.childElementCount) tiles.appendChild(el("p", "bin-empty", id === "tray" ? "All placed" : "Drop tiles here"));
+    return node;
   }
 
   function render() {
@@ -189,9 +217,10 @@ function start(puzzle: Puzzle, puzzleNumber: number, maxTries: number, state: St
     const over = status !== "playing";
     const tested = state.actions.flatMap((a) => (a.kind === "test" ? [a.tile] : []));
     board.replaceChildren(
-      evidenceBox("follows", puzzle.follows, tested.filter((t) => matches(puzzle.rule, t))),
-      evidenceBox("breaks", puzzle.breaks, tested.filter((t) => !matches(puzzle.rule, t))),
+      evidenceBox("follows", puzzle.follows, tested.filter((t) => matches(puzzle.rule, t)), fresh),
+      evidenceBox("breaks", puzzle.breaks, tested.filter((t) => !matches(puzzle.rule, t)), fresh),
     );
+    fresh = null; // pop in once, not on every redraw
 
     preview.innerHTML = tileSvg(draft);
     preview.setAttribute("aria-label", `Your tile: ${tileName(draft)}`);
@@ -200,60 +229,61 @@ function start(puzzle: Puzzle, puzzleNumber: number, maxTries: number, state: St
       button.classList.toggle("chosen", on);
       button.setAttribute("aria-pressed", String(on));
     }
-    const testable = isTestable(puzzle, state, draft, maxTries);
-    const left = testsAllowed(maxTries) - testsUsed(state);
-    testButton.textContent =
-      testable === "ok" ? `Test this tile (${left} left)` : testable === "tested" ? "Already tested" : testable === "paws" ? "No tests left" : "Can't test this one";
+    const testable = isTestable(puzzle, state, draft);
+    testButton.textContent = testable === "ok" ? "Test this tile" : testable === "tested" ? "Already tested" : "Can't test this one";
     testButton.disabled = over || testable !== "ok";
 
-    const result = review(state, puzzle);
-    verdictButtons.forEach(({ yes, no, cell, mark }, i) => {
-      const { truth, said } = result.tiles[i]!;
-      const v = over ? truth : verdicts[i];
-      const missed = over && said !== null && said !== truth;
-      yes.classList.toggle("chosen", v === true);
-      no.classList.toggle("chosen", v === false);
-      yes.classList.toggle("missed", missed && said === true);
-      no.classList.toggle("missed", missed && said === false);
-      yes.setAttribute("aria-pressed", String(v === true));
-      no.setAttribute("aria-pressed", String(v === false));
-      yes.disabled = no.disabled = over;
-      cell.classList.toggle("revealed", over);
-      cell.classList.toggle("right", over && said === truth);
-      cell.classList.toggle("wrong", missed);
-      mark.hidden = !over;
-      if (said === null) mark.replaceChildren("Not sorted");
-      else if (said === truth) mark.replaceChildren(icon(PAW_SVG), "Right");
-      else mark.replaceChildren("Missed", el("span", "sr-only", ` (you said ${said ? "follows" : "breaks"})`));
-    });
-    mysteryTitle.hidden = !over;
-    sortButton.disabled = over || verdicts.some((v) => v === null);
-    sortButton.textContent = armed ? "Submit: final answer" : "Submit sort";
-    sortButton.classList.toggle("armed", armed);
+    const bins = el("div", "bins");
+    bins.append(bin("follows", "Follows", MARK_SVG.yes), bin("breaks", "Breaks", MARK_SVG.no));
+    sortArea.replaceChildren(bin("tray", "Mystery tiles", null), bins);
+    const unplaced = verdicts.filter((v) => v === null).length;
+    const checked = state.actions.some((a) => a.kind === "sort" && sameSort(verdicts, a.verdicts));
+    sortButton.textContent = unplaced ? `Place ${unplaced} more ${unplaced === 1 ? "tile" : "tiles"}` : checked ? "Already checked" : "Check sort";
+    sortButton.disabled = over || unplaced > 0 || checked;
 
-    testTab.classList.toggle("active", mode === "test");
-    sortTab.classList.toggle("active", mode === "sort");
-    testTab.setAttribute("aria-selected", String(mode === "test"));
-    sortTab.setAttribute("aria-selected", String(mode === "sort"));
-    tabs.hidden = over;
-    testPanel.hidden = over || mode !== "test";
-    // When it's over, the mystery tiles stay visible, showing the true answers.
-    sortPanel.hidden = !over && mode !== "sort";
-    sortButton.hidden = over;
+    if (focusAfter) {
+      const id = focusAfter;
+      focusAfter = null;
+      sortArea.querySelector<HTMLElement>(`[data-place-item="${id}"]`)?.focus({ preventScroll: true });
+    }
 
-    lives.update(Math.max(0, maxTries - pawsSpent(state, puzzle)));
+    testStep.hidden = sortStep.hidden = over;
+    answers.hidden = !over;
+    if (over) {
+      const result = review(state, puzzle);
+      answerGrid.replaceChildren(
+        ...puzzle.mystery.map((tile, i) => {
+          const { truth, said } = result.tiles[i]!;
+          const cell = el("div", `answer${said === null ? "" : said === truth ? " right" : " wrong"}`);
+          cell.appendChild(tileNode(tile));
+          cell.appendChild(iconLabel("span", "answer-side", truth ? MARK_SVG.yes : MARK_SVG.no, truth ? "Follows" : "Breaks"));
+          const mark = cell.appendChild(el("span", "mark"));
+          if (said === null) mark.textContent = "Not sorted";
+          else if (said === truth) mark.append(icon(PAW_SVG), "Right");
+          else mark.textContent = `You said ${said ? "follows" : "breaks"}`;
+          return cell;
+        }),
+      );
+    }
+
+    const left = Math.max(0, maxTries - triesUsed(state, puzzle));
+    lives.update(left);
+    triesText.textContent = triesLeft(left);
 
     const last = state.actions.at(-1);
-    if (status === "won") message.textContent = pickLine("won", puzzleNumber);
-    else if (status === "lost") message.textContent = pickLine("lost", puzzleNumber);
-    else if (last?.kind === "test") {
-      message.textContent = `${tileName(last.tile)}: ${matches(puzzle.rule, last.tile) ? "follows the rule" : "breaks the rule"}`;
-    } else if (armed) {
-      message.textContent = "You only sort once. Tap Submit again to lock it in.";
-    } else message.textContent = `What's the rule? You have ${testsAllowed(maxTries)} tests, then one sort.`;
+    const lastTest = [...state.actions].reverse().find((a) => a.kind === "test");
+    testNote.textContent = lastTest?.kind === "test" ? `${tileName(lastTest.tile)}: ${matches(puzzle.rule, lastTest.tile) ? "follows" : "breaks"} the rule.` : "";
+    // While playing, every checked sort was wrong.
+    sortNote.textContent = state.actions.some((a) => a.kind === "sort") ? `Not right: at least one tile is on the wrong side. That cost ${WRONG_SORT_COST} tries.` : "";
+    // Once it's over, the host's results sheet has the score and Mewtex's reaction; the game shows only the review.
+    message.hidden = livesRow.hidden = over;
+    if (over) message.textContent = "";
+    else if (last?.kind === "test") message.textContent = testNote.textContent;
+    else if (last?.kind === "sort") message.textContent = sortNote.textContent;
+    else message.textContent = "What's the rule? Test tiles to find out, then sort the mystery tiles.";
     reveal.hidden = !over;
     revealRule.textContent = over ? puzzle.explanation : "";
-    revealNote.textContent = over ? reviewNote(result) : "";
+    revealNote.textContent = over ? reviewNote(review(state, puzzle)) : "";
   }
 
   render();

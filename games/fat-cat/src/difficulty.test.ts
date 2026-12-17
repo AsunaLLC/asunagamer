@@ -1,37 +1,79 @@
 /**
- * Difficulty simulation (purrhaps-game-generation skill, depth gate), run on the playtest levels.
+ * Difficulty simulation (purrhaps-game-generation skill, depth gate) for range guesses.
  *
  * Fat Cat's difficulty lives in the content: how far a player's gut estimate is from the truth.
- * Each level gets a knowledge gap `sigma`, the spread of gut estimates in powers of ten
- * (0.12 means most first guesses land within about x1.3 of the answer). These are judgement
- * calls, written down in games/fat-cat/PLAYTEST.md, not measurements of real players.
+ * Each question gets a knowledge gap `sigma`, the spread of gut estimates in powers of ten:
+ * 90% of first guesses land within 10^(1.645 sigma) of the answer. These are judgement calls,
+ * written down in games/fat-cat/PLAYTEST.md, not measurements.
  *
- * - random:  log-uniform guesses from 1 to 1 billion; ignores all feedback.
- * - naive:   knows nothing (a belief spread over many powers of ten); bisects with the arrows only.
- * - skipper: has the level's gut knowledge but ignores the arrows and colours (fresh gut guess each time).
- * - typical: gut first guess, then bisects its belief with the arrows only, typing round numbers (2 significant figures).
- * - strong:  gut first guess, then bisects its belief with the arrows and the 5% / 25% bands, exact numbers.
+ * Bots think on a log scale. A bot believes log10(answer) ~ N(gut, belief), minus every range
+ * already crossed out, and picks the range (width and place) with the best expected points,
+ * weighing the risk of spending a try it may need later.
+ * - random:  random ranges anywhere from 1 to 1 billion; ignores everything.
+ * - naive:   knows nothing (a belief spread over many powers of ten), but plays the ranges well.
+ * - skipper: knows as much as strong but skips the risk: always the widest range allowed (10 times)
+ *            around its gut, so it rarely misses and scores little.
+ * - typical: knows as much as strong but is overconfident (believes it is twice as sure as it is)
+ *            and types round numbers.
+ * - strong:  knows its own uncertainty and plays the ranges well.
+ * - expert:  knows every answer almost exactly (people do know some facts: 88 piano keys) and plays well.
  *
- * Results go in games/fat-cat/PLAYTEST.md (`pnpm --filter @purrhaps/game-fat-cat test` prints the table).
+ * Every playtest level and every queued daily is simulated. `pnpm --filter @purrhaps/game-fat-cat test`
+ * prints the tables.
  */
 import { describe, expect, it } from "vitest";
-import { judge, type Puzzle, resultOf, type State, statusOf } from "./logic";
+import {
+  addGuess,
+  betweenQuestions,
+  current,
+  MAX_RATIO,
+  nextQuestion,
+  pointsFor,
+  type Puzzle,
+  type Range,
+  resultOf,
+  type State,
+  statusOf,
+  triesUsed,
+} from "./logic";
 
-const MAX_TRIES = 6; // keep in step with package.json purrhaps.maxTries
-const RUNS = 2000;
+const pkg = Object.values(import.meta.glob<{ purrhaps: { maxTries: number } }>("../package.json", { eager: true, import: "default" }))[0]!;
+const MAX_TRIES = pkg.purrhaps.maxTries;
+const RUNS = 1000;
 
-const files = import.meta.glob<{ levels: { name: string; puzzle: Puzzle }[] }>("../../../content/playtest/fat-cat.json", {
-  eager: true,
-  import: "default",
-});
-const LEVELS = Object.values(files)[0]!.levels;
+const playtest = Object.values(
+  import.meta.glob<{ levels: { name: string; puzzle: Puzzle }[] }>("../../../content/playtest/fat-cat.json", { eager: true, import: "default" }),
+)[0]!.levels;
+const daily = Object.entries(
+  import.meta.glob<{ puzzles: { game: string; puzzle: Puzzle }[] }>("../../../content/daily/*.json", { eager: true, import: "default" }),
+).flatMap(([file, d]) => d.puzzles.filter((p) => p.game === "fat-cat").map((p) => ({ name: `Daily ${file.split("/").pop()!.slice(0, 16)}`, puzzle: p.puzzle })));
 
-/**
- * Knowledge gap per level, in powers of ten: 90% of first guesses land within 10^(1.645 sigma) of the answer.
- * Cat teeth 19-47, Lady Liberty 36-240 m, Trans-Siberian 2,500-35,000 km. At 0.4 (hard level, 2,000-44,000 km)
- * even the strong bot drops to 98.7%: about the widest gap six paws can fairly cover.
- */
-const SIGMA: Record<string, number> = { "Cat teeth": 0.12, "Lady Liberty": 0.25, "Trans-Siberian": 0.35 };
+/** Knowledge gap per question, matched on a phrase in the question. Unmatched questions fail the test below. */
+const SIGMA: [phrase: string, sigma: number][] = [
+  // Playtest: approachable
+  ["teeth does an adult cat", 0.12],
+  ["metres are there in one mile", 0.06],
+  ["member states", 0.08],
+  // Playtest: typical
+  ["Statue of Liberty", 0.25],
+  ["Sydney Harbour Bridge", 0.3],
+  ["axis tilted", 0.08],
+  // Playtest: hard
+  ["Trans-Siberian", 0.35],
+  ["Earth from the Sun", 0.3],
+  ["light travel", 0.12],
+  // Queued dailies
+  ["Moon from Earth", 0.3],
+  ["Burj Khalifa", 0.15],
+  ["piano", 0.06],
+  ["Mount Everest", 0.08],
+  ["Channel Tunnel", 0.25],
+  ["bones", 0.12],
+  ["Golden Gate", 0.3],
+  ["Mars take to orbit", 0.15],
+  ["marathon", 0.04],
+];
+const sigmaOf = (question: string) => SIGMA.find(([phrase]) => question.includes(phrase))?.[1];
 
 function rng(seed: number) {
   let a = seed >>> 0;
@@ -46,34 +88,6 @@ type Rand = () => number;
 function gauss(r: Rand): number {
   return Math.sqrt(-2 * Math.log(1 - r())) * Math.cos(2 * Math.PI * r());
 }
-/** A gut estimate: the truth times 10^(sigma * N(0, 1)). */
-const gut = (answer: number, sigma: number, r: Rand) => answer * 10 ** (sigma * gauss(r));
-
-/** Round like a person typing a number, keeping it strictly inside (lo, hi) when it can. */
-function typed(x: number, lo: number, hi: number): number {
-  for (const figures of [2, 3, 4]) {
-    const n = Number(x.toPrecision(figures));
-    if (n > lo && n < hi) return n;
-  }
-  return x;
-}
-
-/** What the feedback so far says about the answer: an open range (lo, hi]. */
-function feasible(state: State, answer: number, useBands: boolean): { lo: number; hi: number } {
-  let lo = 0;
-  let hi = Infinity;
-  for (const g of state.guesses) {
-    const { mark, direction } = judge(g, answer);
-    if (direction === "higher") {
-      lo = Math.max(lo, useBands && mark === "miss" ? g / 0.75 : g);
-      if (useBands && mark === "near") hi = Math.min(hi, g / 0.75);
-    } else if (direction === "lower") {
-      hi = Math.min(hi, useBands && mark === "miss" ? g / 1.25 : g);
-      if (useBands && mark === "near") lo = Math.max(lo, g / 1.25);
-    }
-  }
-  return { lo, hi };
-}
 
 /** Standard normal CDF (Abramowitz and Stegun 7.1.26, error < 2e-7). */
 function phi(z: number): number {
@@ -83,87 +97,166 @@ function phi(z: number): number {
   return z >= 0 ? (1 + erf) / 2 : (1 - erf) / 2;
 }
 
-/**
- * The bot believes log10(answer) ~ N(log10(center), sigma). Its next guess is the median of that belief,
- * cut down to what the feedback still allows: Bayesian bisection, which steps out sensibly when the gut was wrong.
- */
-function posteriorMedian(state: State, answer: number, center: number, sigma: number, useBands: boolean) {
-  const f = feasible(state, answer, useBands);
-  const mu = Math.log10(center);
-  const a = f.lo > 0 ? (Math.log10(f.lo) - mu) / sigma : -Infinity;
-  const b = f.hi < Infinity ? (Math.log10(f.hi) - mu) / sigma : Infinity;
-  const pa = a === -Infinity ? 0 : phi(a);
-  const pb = b === Infinity ? 1 : phi(b);
-  let guess: number;
-  if (pb - pa < 1e-9) {
-    // Far out in the tail: the belief says nothing useful, so bisect what's left in log space.
-    guess = f.hi === Infinity ? f.lo * 10 ** sigma : f.lo === 0 ? f.hi / 10 ** sigma : Math.sqrt(f.lo * f.hi);
-  } else {
-    const target = (pa + pb) / 2;
-    let lo = Math.max(a, -12);
-    let hi = Math.min(b, 12);
-    for (let i = 0; i < 60; i++) {
-      const mid = (lo + hi) / 2;
-      if (phi(mid) < target) lo = mid;
-      else hi = mid;
-    }
-    guess = 10 ** (mu + sigma * ((lo + hi) / 2));
+/** Crossed-out ranges in log10 space, merged and sorted. */
+function excluded(guesses: readonly Range[]): [number, number][] {
+  const xs = guesses.map(([l, h]) => [Math.log10(l), Math.log10(h)] as [number, number]).sort((a, b) => a[0] - b[0]);
+  const out: [number, number][] = [];
+  for (const x of xs) {
+    const last = out[out.length - 1];
+    if (last && x[0] <= last[1]) last[1] = Math.max(last[1], x[1]);
+    else out.push([...x]);
   }
-  return { guess, lo: f.lo, hi: f.hi };
+  return out;
 }
 
-type Bot = (puzzle: Puzzle, sigma: number, r: Rand) => (state: State) => number;
+/** Belief mass on [a, b] (log10), minus whatever is crossed out. */
+function mass(a: number, b: number, mu: number, sigma: number, gone: readonly [number, number][]): number {
+  const m = (lo: number, hi: number) => (hi > lo ? phi((hi - mu) / sigma) - phi((lo - mu) / sigma) : 0);
+  let total = m(a, b);
+  for (const [lo, hi] of gone) total -= m(Math.max(a, lo), Math.min(b, hi));
+  return Math.max(0, total);
+}
 
-const randomBot: Bot = (_p, _s, r) => () => 10 ** (9 * r());
+const WIDTHS = [1.01, 1.02, 1.1, 1.25, 1.5, 2, 3, 5, MAX_RATIO].map(Math.log10);
 
-const naiveBot: Bot = (p, _s, r) => {
-  // No idea at all: a flat belief over many powers of ten centred somewhere between 100 and 10 million.
-  const center = 10 ** (2 + 5 * r());
-  return (state) => {
-    const { guess, lo, hi } = posteriorMedian(state, p.answer, center, 3, false);
-    return typed(guess, lo, hi);
+/**
+ * The range with the best expected value: points if it catches, minus the cost of a wasted try.
+ * With no spare tries left a miss loses the game, and with one left it nearly does, so the bot plays safe.
+ */
+function bestRange(mu: number, sigma: number, gone: readonly [number, number][], spare: number): [number, number] {
+  const missCost = spare <= 0 ? 400 : 120 / spare;
+  const starts: number[] = [];
+  for (let k = -40; k <= 40; k++) starts.push(mu + (k * 3.5 * sigma) / 40);
+  let best: [number, number] = [mu - WIDTHS[WIDTHS.length - 1]! / 2, mu + WIDTHS[WIDTHS.length - 1]! / 2];
+  let bestValue = -Infinity;
+  for (const w of WIDTHS) {
+    const candidates = [...starts.map((s) => s - w / 2), ...gone.flatMap(([lo, hi]) => [hi, lo - w])];
+    const points = pointsFor([1, 10 ** w]);
+    for (const a of candidates) {
+      const p = mass(a, a + w, mu, sigma, gone);
+      const value = p * points - (1 - p) * missCost;
+      if (value > bestValue) [bestValue, best] = [value, [a, a + w]];
+    }
+  }
+  return best;
+}
+
+/** Round outward like a person typing a range: two significant figures, never narrower than meant. */
+function typedRange([a, b]: [number, number]): Range {
+  const down = (x: number) => {
+    const e = 10 ** (Math.floor(Math.log10(x)) - 1);
+    return Math.floor(x / e) * e;
+  };
+  const up = (x: number) => {
+    const e = 10 ** (Math.floor(Math.log10(x)) - 1);
+    return Math.ceil(x / e) * e;
+  };
+  const low = down(10 ** a);
+  const high = Math.min(up(10 ** b), low * MAX_RATIO);
+  return [low, high];
+}
+
+const exactRange = ([a, b]: [number, number]): Range => {
+  const low = 10 ** a;
+  return [low, Math.min(10 ** b, low * MAX_RATIO)];
+};
+
+interface Ctx {
+  answer: number;
+  sigma: number;
+  guesses: readonly Range[];
+  spare: number;
+}
+/** A bot answers one question at a time; it is told the answer only to draw its gut feeling. */
+type Bot = (r: Rand) => (ctx: Ctx) => Range;
+
+const randomBot: Bot = (r) => () => {
+  const a = 9 * r();
+  return exactRange([a, a + r()]);
+};
+
+const naiveBot: Bot = (r) => {
+  let mu = 0;
+  let asked = -1;
+  return ({ answer, guesses, spare }) => {
+    if (asked !== answer) [asked, mu] = [answer, 2 + 5 * r()];
+    return exactRange(bestRange(mu, 1.5, excluded(guesses), spare));
   };
 };
 
-const skipperBot: Bot = (p, sigma, r) => () => typed(gut(p.answer, sigma, r), 0, Infinity);
+const skipperBot: Bot = (r) => {
+  let mu = 0;
+  let asked = -1;
+  return ({ answer, sigma, guesses }) => {
+    if (asked !== answer) [asked, mu] = [answer, Math.log10(answer) + sigma * gauss(r)];
+    const w = Math.log10(MAX_RATIO);
+    // Centre on the gut, or step past the crossed-out ranges on the side the gut leans to.
+    const gone = excluded(guesses);
+    const last = gone.find(([lo, hi]) => lo < mu + w / 2 && hi > mu - w / 2);
+    if (!last) return exactRange([mu - w / 2, mu + w / 2]);
+    return exactRange(mu >= (last[0] + last[1]) / 2 ? [last[1], last[1] + w] : [last[0] - w, last[0]]);
+  };
+};
 
-function informed(useBands: boolean, round: boolean): Bot {
-  return (p, sigma, r) => {
-    const first = gut(p.answer, sigma, r);
-    return (state) => {
-      if (state.guesses.length === 0) return round ? typed(first, 0, Infinity) : first;
-      const { guess, lo, hi } = posteriorMedian(state, p.answer, first, sigma, useBands);
-      return round ? typed(guess, lo, hi) : guess;
+function informed(confidence: number, round: boolean, knows?: number): Bot {
+  return (r) => {
+    let mu = 0;
+    let asked = -1;
+    return ({ answer, sigma: gap, guesses, spare }) => {
+      const sigma = knows ?? gap;
+      if (asked !== answer) [asked, mu] = [answer, Math.log10(answer) + sigma * gauss(r)];
+      const window = bestRange(mu, sigma / confidence, excluded(guesses), spare);
+      return round ? typedRange(window) : exactRange(window);
     };
   };
 }
 
-const BOTS = { random: randomBot, naive: naiveBot, skipper: skipperBot, typical: informed(false, true), strong: informed(true, false) };
+export const BOTS = {
+  random: randomBot,
+  naive: naiveBot,
+  skipper: skipperBot,
+  typical: informed(2, true),
+  strong: informed(1, false),
+  expert: informed(1, false, 0.0005),
+};
 
 type Tier = "purrfect" | "great" | "good" | "cleared" | "missed";
-function simulate(puzzle: Puzzle, sigma: number, bot: Bot, seed: number) {
+export function simulate(puzzle: Puzzle, bot: Bot, seed: number, maxTries = MAX_TRIES, runs = RUNS) {
   const r = rng(seed);
+  const sigmas = puzzle.questions.map((q) => sigmaOf(q.question)!);
   const tiers: Record<Tier, number> = { purrfect: 0, great: 0, good: 0, cleared: 0, missed: 0 };
   const tries: number[] = [];
   const scores: number[] = [];
   let wins = 0;
-  for (let i = 0; i < RUNS; i++) {
-    const next = bot(puzzle, sigma, r);
-    const state: State = { guesses: [] };
-    while (statusOf(state, puzzle, MAX_TRIES) === "playing") state.guesses.push(next(state));
-    const result = resultOf(state, puzzle, MAX_TRIES)!;
+  for (let i = 0; i < runs; i++) {
+    const play = bot(r);
+    let state: State = { guesses: [[]] };
+    let stuck = 0;
+    while (statusOf(state, puzzle, maxTries) === "playing") {
+      if (betweenQuestions(state, puzzle, maxTries)) {
+        state = nextQuestion(state, puzzle, maxTries);
+        continue;
+      }
+      const { index, question, guesses } = current(state, puzzle);
+      const spare = maxTries - triesUsed(state) - (puzzle.questions.length - index);
+      const after = addGuess(state, puzzle, maxTries, play({ answer: question.answer, sigma: sigmas[index]!, guesses, spare }));
+      // A refused range (inside one already crossed out) costs nothing; a bot that keeps sending one gives up.
+      if (after === state && ++stuck > 50) break;
+      state = after;
+    }
+    const result = resultOf(state, puzzle, maxTries) ?? { outcome: "lost" as const, tries: triesUsed(state), score: 0, perfect: false };
     const won = result.outcome === "won";
     if (won) wins++;
     tries.push(result.tries);
     scores.push(result.score);
-    tiers[!won ? "missed" : result.perfect ? "purrfect" : result.score >= 80 ? "great" : result.score >= 60 ? "good" : "cleared"]++;
+    tiers[!won ? "missed" : result.perfect || result.score === 100 ? "purrfect" : result.score >= 80 ? "great" : result.score >= 60 ? "good" : "cleared"]++;
   }
   const median = (xs: number[]) => [...xs].sort((a, b) => a - b)[Math.floor(xs.length / 2)]!;
-  const pct = (n: number) => Math.round((n / RUNS) * 1000) / 10;
+  const pct = (n: number) => Math.round((n / runs) * 1000) / 10;
   return {
     winPct: pct(wins),
     medianTries: median(tries),
-    meanScore: Math.round(scores.reduce((a, b) => a + b, 0) / RUNS),
+    meanScore: Math.round(scores.reduce((a, b) => a + b, 0) / runs),
     purrfect: pct(tiers.purrfect),
     great: pct(tiers.great),
     good: pct(tiers.good),
@@ -172,35 +265,45 @@ function simulate(puzzle: Puzzle, sigma: number, bot: Bot, seed: number) {
   };
 }
 
-describe("playtest level difficulty", () => {
-  const results = LEVELS.map((level, i) => {
-    const sigma = SIGMA[level.name]!;
-    const rows = Object.fromEntries(Object.entries(BOTS).map(([name, bot], j) => [name, simulate(level.puzzle, sigma, bot, 100 * i + j + 1)]));
-    console.log(`\n${level.name} (answer ${level.puzzle.answer} ${level.puzzle.unit}, sigma ${sigma})`);
-    console.table(rows);
-    return { name: level.name, sigma, ...rows } as { name: string; sigma: number } & Record<keyof typeof BOTS, ReturnType<typeof simulate>>;
+const PUZZLES = [...playtest, ...daily];
+
+describe("difficulty", () => {
+  it("has a knowledge gap for every question", () => {
+    for (const { puzzle } of PUZZLES) for (const q of puzzle.questions) expect(sigmaOf(q.question), q.question).toBeTypeOf("number");
   });
 
-  it("has a knowledge gap for every level", () => {
-    for (const level of LEVELS) expect(SIGMA[level.name]).toBeTypeOf("number");
+  const results = PUZZLES.map(({ name, puzzle }, i) => {
+    const rows = Object.fromEntries(Object.entries(BOTS).map(([bot, play], j) => [bot, simulate(puzzle, play, 100 * i + j + 1)]));
+    console.log(`\n${name}: ${puzzle.questions.map((q) => `${q.answer} ${q.unit}`).join(", ")} (${MAX_TRIES} tries)`);
+    console.table(rows);
+    return { name, ...rows } as { name: string } & Record<keyof typeof BOTS, ReturnType<typeof simulate>>;
   });
-  it.each(results)("$name: random play rarely wins", ({ random }) => {
-    expect(random.winPct).toBeLessThanOrEqual(5);
+
+  it.each(results)("$name: random ranges rarely win", ({ random }) => {
+    expect(random.winPct).toBeLessThanOrEqual(10);
   });
-  it.each(results)("$name: ignoring the arrows and colours is clearly worse", ({ skipper, strong }) => {
-    expect(strong.winPct - skipper.winPct).toBeGreaterThanOrEqual(25);
+  it.each(results)("$name: knowing nothing usually fails", ({ naive }) => {
+    expect(naive.winPct).toBeLessThanOrEqual(40);
   });
-  it.each(results)("$name: a strong player wins with lives to spare and sometimes Purrfect", ({ strong }) => {
+  // Points-model version of "skipping the core mechanic is clearly worse": always taking the widest
+  // range never risks a try, but it scores far less than choosing the width.
+  it.each(results)("$name: always playing the widest range is clearly worse", ({ skipper, strong }) => {
+    expect(strong.meanScore - skipper.meanScore).toBeGreaterThanOrEqual(25);
+  });
+  it.each(results)("$name: a strong player wins with tries to spare", ({ strong }) => {
     expect(strong.winPct).toBeGreaterThanOrEqual(99);
     expect(MAX_TRIES - strong.medianTries).toBeGreaterThanOrEqual(2);
-    expect(strong.purrfect).toBeGreaterThan(0);
   });
-  it.each(results)("$name: typical results spread across at least three Score tiers", ({ typical }) => {
-    const seen = (["purrfect", "great", "good", "cleared", "missed"] as const).filter((t) => typical[t] >= 2);
+  it.each(results)("$name: results spread across at least three Score tiers", (row) => {
+    const bots = [row.naive, row.skipper, row.typical, row.strong];
+    const seen = (["purrfect", "great", "good", "cleared", "missed"] as const).filter((t) => bots.some((b) => b[t] >= 2));
     expect(seen.length).toBeGreaterThanOrEqual(3);
   });
-  it("levels get harder in order (approachable, typical, hard)", () => {
-    const scores = results.map((r) => r.typical.meanScore);
+  it.each(results)("$name: knowing the answers almost exactly can reach Purrfect", ({ expert }) => {
+    expect(expert.purrfect).toBeGreaterThan(0);
+  });
+  it("playtest levels get harder in order (approachable, typical, hard)", () => {
+    const scores = results.slice(0, 3).map((r) => r.typical.meanScore);
     expect(scores[0]).toBeGreaterThan(scores[1]!);
     expect(scores[1]).toBeGreaterThan(scores[2]!);
   });

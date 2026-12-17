@@ -1,7 +1,6 @@
 /* Wiki Pulse. Colours, font and the sticker look come from @purrhaps/theme/tokens.css. */
 
 #app {
-  min-height: 100%;
   display: flex;
   flex-direction: column;
   align-items: stretch;
@@ -33,9 +32,23 @@
   font-size: 13px;
 }
 
-.top .kit-lives .kit-paw {
-  width: 24px;
-  height: 24px;
+.tries {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 2px;
+}
+
+.tries .kit-paw {
+  width: 22px;
+  height: 22px;
+}
+
+.tries-left {
+  margin: 0;
+  font-size: 13px;
+  font-weight: 800;
+  color: var(--pp-muted);
 }
 
 .kit-message {
@@ -53,84 +66,55 @@
   gap: 10px;
 }
 
-/* Graph tabs */
+/* Progress through the five graphs */
 
-.tabs {
-  display: grid;
-  grid-template-columns: repeat(5, minmax(0, 1fr));
+.steps {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.steps-count {
+  margin: 0;
+  font-size: 15px;
+  font-weight: 900;
+}
+
+.steps-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
   gap: 6px;
 }
 
-.tab {
-  position: relative;
-  min-height: 50px;
-  padding: 4px 3px 3px;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 1px;
+.step {
+  width: 28px;
+  height: 28px;
+  display: grid;
+  place-items: center;
   border: 2px solid var(--pp-ink);
-  border-radius: var(--pp-radius-sm);
+  border-radius: 50%;
   background: var(--pp-paper);
-  cursor: pointer;
-  touch-action: manipulation;
+  color: var(--pp-muted);
+  font-size: 12px;
+  font-weight: 900;
 }
 
-.tab.active {
-  background: var(--pp-tangerine);
-  border-width: 3px;
-  padding: 3px 2px 2px;
-  box-shadow: var(--pp-shadow-sm);
-}
-
-.tab.matched {
+.step.done {
   background: var(--pp-hit);
   color: var(--pp-hit-text);
 }
 
-.tab.matched.active {
-  outline: 3px solid var(--pp-tangerine);
-  outline-offset: 1px;
+.step.current {
+  border-width: 3px;
+  box-shadow: var(--pp-shadow-sm);
+  color: var(--pp-ink);
 }
 
-.tab-letter {
-  font-size: 13px;
-  font-weight: 900;
-  line-height: 1;
-}
-
-.spark {
-  display: block;
-  width: 100%;
-  height: 22px;
-}
-
-.spark .area {
-  fill: color-mix(in srgb, currentColor 22%, transparent);
-}
-
-.spark .line {
-  fill: none;
-  stroke: currentColor;
-  stroke-width: 1.4;
-  stroke-linejoin: round;
-  vector-effect: non-scaling-stroke;
-}
-
-.tab-crosses {
-  position: absolute;
-  top: -7px;
-  right: -6px;
-  display: flex;
-}
-
-.tab-crosses .mark {
-  width: 16px;
-  height: 16px;
-  margin-left: -5px;
-  border-radius: 50%;
-  border: 2px solid var(--pp-ink);
-  background: var(--pp-paper);
+.step.current:not(.done) {
+  background: var(--pp-tangerine);
 }
 
 .mark path {
@@ -143,10 +127,6 @@
 
 .mark.miss {
   background: var(--pp-miss);
-}
-
-.tab-crosses .mark.hit {
-  background: var(--pp-paper);
 }
 
 .mark.hit path {
@@ -423,7 +403,7 @@
 }
 
 .subject-kind {
-  font-size: 11px;
+  font-size: 12px;
   font-weight: 700;
   color: var(--pp-muted);
   line-height: 1.2;
@@ -485,18 +465,26 @@
   padding-right: 26px;
 }
 
-/* Stays in reach while the subject list scrolls on short screens. */
-.pounce {
-  position: sticky;
-  bottom: 8px;
-  z-index: 2;
+.question {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.prompt {
+  margin: 0;
+  font-size: 15px;
+  font-weight: 900;
+}
+
+.wide {
   min-height: 48px;
   width: 100%;
   font-size: 15px;
   line-height: 1.2;
 }
 
-.pounce:disabled {
+.wide:disabled {
   opacity: 1;
   background: var(--pp-lilac);
   color: var(--pp-lilac-ink);
@@ -504,20 +492,11 @@
 
 /* Review */
 
-.review-head {
-  text-align: center;
-}
-
-.review-head h2 {
+.review-title {
   margin: 0;
   font-size: 20px;
   font-weight: 900;
-}
-
-.review-score {
-  margin: 2px 0 0;
-  font-weight: 800;
-  color: var(--pp-muted);
+  text-align: center;
 }
 
 .review-card {
@@ -567,7 +546,7 @@
 .verdict {
   align-self: flex-start;
   margin-top: 3px;
-  font-size: 11px;
+  font-size: 12px;
   font-weight: 900;
   padding: 3px 8px;
   border: 2px solid var(--pp-ink);
@@ -610,7 +589,7 @@
 
 .source {
   margin: 0;
-  font-size: 11px;
+  font-size: 12px;
   line-height: 1.35;
   color: var(--pp-muted);
   text-align: center;
@@ -628,8 +607,30 @@
   max-width: 330px;
 }
 
-.demo-tabs .tab {
-  min-height: 40px;
+.demo-col .steps {
+  justify-content: center;
+}
+
+.demo-tries {
+  align-items: center;
+}
+
+/* The "right answer" scene: a smaller chart so the Next button fits above the caption. */
+.demo-compact {
+  gap: 4px;
+}
+
+.demo-compact .chart {
+  width: 74%;
+  align-self: center;
+}
+
+.demo-compact .readout {
+  display: none;
+}
+
+.demo-compact .reveal-name {
+  justify-content: center;
 }
 
 .demo-chips {
@@ -643,7 +644,7 @@
   border: 2px solid var(--pp-ink);
   border-radius: 999px;
   padding: 1px 8px;
-  font-size: 11px;
+  font-size: 12px;
   font-weight: 800;
   background: var(--pp-paper);
 }
@@ -665,18 +666,14 @@
   display: none;
 }
 
-.demo-pounce {
+.demo-button {
   text-align: center;
   font-size: 13px;
   padding: 6px 10px;
 }
 
-.demo-col .notes {
-  font-size: 11px;
-}
-
 .demo-col .readout {
-  font-size: 11px;
+  font-size: 12px;
 }
 
 .demo-lives {

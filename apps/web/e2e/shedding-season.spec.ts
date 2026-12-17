@@ -46,7 +46,7 @@ test("Shedding Season: tap the fur ball, type the rest, slip once, resume, and r
   await rung(game, 0).tap();
   for (const ch of words[0]!) await game.getByRole("button", { name: `Type ${ch}` }).first().tap();
   await expect(input(game)).toHaveValue(words[0]!);
-  await game.getByRole("button", { name: "Pounce" }).tap();
+  await game.getByRole("button", { name: "Submit" }).tap();
   await expect(rung(game, 0)).toHaveAccessibleName(/solved: /);
 
   // A refusal is free: letters the top word doesn't have.

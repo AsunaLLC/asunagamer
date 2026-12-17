@@ -17,7 +17,7 @@ async function open(page: Page, request: Parameters<typeof serveAsToday>[1]) {
   return { game, puzzle: manifest.puzzle as Puzzle };
 }
 
-const pounceButton = (game: FrameLocator) => game.getByRole("button", { name: /^Pounce/ });
+const pounceButton = (game: FrameLocator) => game.getByRole("button", { name: /^Check/ });
 
 async function start(game: FrameLocator) {
   await expect(game.getByRole("dialog", { name: "How to play Purrlap" })).toBeVisible({ timeout: 10_000 });
@@ -36,7 +36,7 @@ async function sort(game: FrameLocator, p: Puzzle, item: number, from: number, t
   }
 }
 
-test("Purrlap: tap things into loops, resume, and pounce once (confirming) to be graded", async ({ page, request }) => {
+test("Purrlap: tap things into loops, resume, and check once (confirming) to be graded", async ({ page, request }) => {
   const errors: string[] = [];
   page.on("pageerror", (e) => errors.push(e.message));
   const { game, puzzle } = await open(page, request);
@@ -57,9 +57,9 @@ test("Purrlap: tap things into loops, resume, and pounce once (confirming) to be
   await expect(game.getByRole("dialog")).toHaveCount(0);
   expect(await game.locator("body").evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
 
-  // One pounce: the first tap arms, the second is graded.
+  // One check: the first tap arms, the second is graded.
   await pounceButton(game).tap();
-  await expect(game.locator(".kit-message")).toContainText("Tap Pounce again");
+  await expect(game.locator(".kit-message")).toContainText("Tap Check again");
   await pounceButton(game).tap();
 
   const state = pounce({ pounces: [] }, puzzle, MAX, placed);

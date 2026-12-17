@@ -1,125 +1,231 @@
 import { createLives, el, introButton, onTap, showIntro } from "@purrhaps/game-kit";
 import "@purrhaps/game-kit/kit.css";
-import { connectToHost, type GameClient } from "@purrhaps/sdk/game";
-import { pickLine } from "@purrhaps/theme";
+import { connectToHost, type GameClient, revealInPage } from "@purrhaps/sdk/game";
 import "@purrhaps/theme/tokens.css";
-import { INTRO } from "./demo";
-import { bounds, closestIndex, formatNumber, isValidPuzzle, offBy, parseGuess, type Puzzle, restoreState, resultOf, type State, statusOf } from "./logic";
+import { intro } from "./demo";
+import {
+  addGuess,
+  alreadyCrossedOut,
+  betweenQuestions,
+  catches,
+  current,
+  isValidPuzzle,
+  MAX_RATIO,
+  nextQuestion,
+  parseGuess,
+  pointsFor,
+  type Puzzle,
+  QUESTIONS,
+  type Range,
+  rangeProblem,
+  restoreState,
+  resultOf,
+  type State,
+  statusOf,
+  triesUsed,
+} from "./logic";
 import "./style.css";
-import { guessRow, questionCard, triesLeft } from "./view";
+import { numberLine, questionCard, rangeRow, summary, triesLeft } from "./view";
 
 const app = document.getElementById("app")!;
 
-function start(puzzle: Puzzle, puzzleNumber: number, maxTries: number, state: State, client: GameClient<State>) {
-  const { answer, unit } = puzzle;
-  const withUnit = (n: number) => `${formatNumber(n)}${unit ? ` ${unit}` : ""}`;
-
-  const top = el("div", "top");
-  top.appendChild(introButton({ ...INTRO, puzzleNumber }));
-  top.appendChild(questionCard(puzzle.question));
-
-  // Not a <form>: the sandbox has no allow-forms, so the browser would block submission.
-  const form = el("div", "entry");
-  const input = form.appendChild(el("input", "number-input"));
+function field(label: string): { wrap: HTMLLabelElement; input: HTMLInputElement; name: HTMLSpanElement } {
+  const wrap = el("label", "field");
+  const name = wrap.appendChild(el("span", "field-name", label));
+  const input = wrap.appendChild(el("input", "number-input"));
   input.type = "text";
   input.inputMode = "decimal";
   input.autocomplete = "off";
-  input.placeholder = "Your guess";
-  input.setAttribute("aria-label", `Your guess${unit ? ` in ${unit}` : ""}`);
-  if (unit) form.appendChild(el("span", "unit", unit));
-  const button = form.appendChild(onTap("Guess", "kit-btn primary", () => submit()));
+  return { wrap, input, name };
+}
+
+function start(puzzle: Puzzle, puzzleNumber: number, maxTries: number, saved: State, client: GameClient<State>) {
+  let state = saved;
+
+  const top = el("div", "top");
+  top.appendChild(introButton({ ...intro(maxTries), puzzleNumber }));
+  const steps = top.appendChild(el("ol", "steps"));
+  const stepDots = puzzle.questions.map((_, i) => steps.appendChild(el("li", "step", String(i + 1))));
+  const card = top.appendChild(questionCard(""));
+
+  const line = el("div", "line-slot");
+
+  // Not a <form>: the sandbox has no allow-forms, so the browser would block submission.
+  const form = el("div", "entry");
+  const fields = form.appendChild(el("div", "fields"));
+  const from = field("From");
+  const to = field("To");
+  fields.append(from.wrap, to.wrap);
+  const worth = form.appendChild(el("p", "worth"));
+  worth.setAttribute("aria-live", "polite");
+  const button = form.appendChild(onTap("Check range", "kit-btn primary check", () => submit()));
 
   const message = el("p", "kit-message");
   message.setAttribute("aria-live", "polite");
-  const range = el("p", "range");
+  // Shown between questions: the answer just caught, then a button to move on.
+  const solvedCard = el("div", "solved");
+  const next = onTap("Next question", "kit-btn primary next", () => advance());
   const lives = createLives(maxTries);
   // The text is the counter; the paws are decoration.
   lives.node.setAttribute("aria-hidden", "true");
   const left = el("p", "tries-left");
   const counter = el("div", "counter");
   counter.append(lives.node, left);
-  const list = el("ol", "guesses");
-  list.setAttribute("aria-label", "Your guesses");
-  // Sits above the guesses so the answer is on screen without scrolling once the game is over.
-  const reveal = el("section", "reveal");
-  reveal.setAttribute("aria-label", "The answer");
+  const crossedList = el("ol", "ranges");
+  crossedList.setAttribute("aria-label", "Ranges crossed out on this question");
+  // The finished review: every question with its answer, source and your ranges.
+  const review = el("div", "review");
 
-  app.replaceChildren(top, form, message, range, reveal, counter, list);
+  app.replaceChildren(top, line, form, message, solvedCard, counter, crossedList, review);
 
-  input.addEventListener("keydown", (e) => {
+  /** The range typed so far, or null when either box isn't a number yet. */
+  function typed(): Range | null {
+    const low = parseGuess(from.input.value);
+    const high = parseGuess(to.input.value);
+    return low === null || high === null ? null : [low, high];
+  }
+
+  function preview() {
+    const { guesses } = current(state, puzzle);
+    const range = typed();
+    let pending: Range | null = null;
+    if (!range) worth.textContent = "Type the lowest and highest the answer could be.";
+    else {
+      const problem = rangeProblem(range[0], range[1]);
+      if (problem === "order") worth.textContent = "From must be lower than To.";
+      else if (problem === "wide") worth.textContent = `Too wide: To can be at most ${MAX_RATIO} times From.`;
+      else if (alreadyCrossedOut(guesses, range)) worth.textContent = "That range is already crossed out.";
+      else {
+        pending = range;
+        worth.textContent = `Worth ${pointsFor(range)} points if the answer is in it.`;
+      }
+    }
+    worth.classList.toggle("problem", !!range && !pending);
+    line.replaceChildren(numberLine({ crossed: guesses, pending }));
+  }
+
+  from.input.addEventListener("input", preview);
+  to.input.addEventListener("input", preview);
+  from.input.addEventListener("keydown", (e) => {
+    if (e.key === "Enter") to.input.focus({ preventScroll: true });
+  });
+  to.input.addEventListener("keydown", (e) => {
     if (e.key === "Enter") submit();
   });
 
   function submit() {
-    if (statusOf(state, puzzle, maxTries) !== "playing") return;
-    const guess = parseGuess(input.value);
-    if (guess === null) return flash("That isn't a number. Try 1200 or 1.2k.");
-    state.guesses.push(guess);
-    input.value = "";
+    const range = typed();
+    if (!range) return flash("Type a number in both boxes. Shorthand works: 1.2k, 3m.");
+    const after = addGuess(state, puzzle, maxTries, range);
+    // Refused for free; the line under the boxes already says why.
+    if (after === state) return shake();
+    const { question } = current(state, puzzle);
+    state = after;
+    const hit = catches(range, question.answer);
+    if (!hit) {
+      // Keep the range in the boxes so it's easy to shift or widen.
+      from.input.select();
+    } else {
+      from.input.value = "";
+      to.input.value = "";
+    }
     client.saveState(state);
-    client.reportGuess(state.guesses.length);
-    render();
+    client.reportGuess(triesUsed(state));
+    render(hit ? "caught" : "missed");
+    if (betweenQuestions(state, puzzle, maxTries)) {
+      next.focus({ preventScroll: true });
+      const box = solvedCard.getBoundingClientRect();
+      revealInPage(box.top, box.bottom);
+    }
     const result = resultOf(state, puzzle, maxTries);
     if (result) setTimeout(() => client.complete(result), 900);
   }
 
-  function flash(text: string) {
-    message.textContent = text;
+  function advance() {
+    const after = nextQuestion(state, puzzle, maxTries);
+    if (after === state) return;
+    state = after;
+    client.saveState(state);
+    render();
+    from.input.focus({ preventScroll: true });
+    const box = card.getBoundingClientRect();
+    revealInPage(box.top, box.bottom);
+  }
+
+  function shake() {
     form.classList.remove("shake");
     void form.offsetWidth;
     form.classList.add("shake");
   }
 
-  function render() {
+  function flash(text: string) {
+    message.textContent = text;
+    shake();
+  }
+
+  function render(last?: "caught" | "missed") {
     const status = statusOf(state, puzzle, maxTries);
     const over = status !== "playing";
-    input.disabled = over;
-    button.disabled = over;
-    form.hidden = over;
-    lives.update(maxTries - state.guesses.length);
-    left.textContent = triesLeft(maxTries - state.guesses.length);
-    left.hidden = over;
-    // While playing the newest guess sits by the input; the review reads in order, try 1 first.
-    list.replaceChildren(
-      ...(over
-        ? state.guesses.map((g, i) => guessRow(g, answer, unit, i + 1))
-        : state.guesses.map((g) => guessRow(g, answer, unit)).reverse()),
-    );
+    const waiting = betweenQuestions(state, puzzle, maxTries);
+    const { index, question, guesses } = current(state, puzzle);
+    const remaining = maxTries - triesUsed(state);
 
-    const { above, below } = bounds(state, answer);
-    range.hidden = over;
-    range.textContent =
-      over || (above === null && below === null)
-        ? ""
-        : above !== null && below !== null
-          ? `Somewhere between ${withUnit(above)} and ${withUnit(below)}.`
-          : above !== null
-            ? `More than ${withUnit(above)}.`
-            : `Less than ${withUnit(below!)}.`;
+    steps.hidden = over;
+    steps.setAttribute("aria-label", `Question ${index + 1} of ${QUESTIONS}`);
+    stepDots.forEach((dot, i) => {
+      dot.className = `step${i < index || (i === index && waiting) ? " done" : ""}${i === index ? " current" : ""}`;
+    });
+    card.hidden = over;
+    card.textContent = question.question;
 
-    if (status === "won") message.textContent = pickLine("won", puzzleNumber);
-    else if (status === "lost") message.textContent = pickLine("lost", puzzleNumber);
-    else message.textContent = state.guesses.length ? "" : "Get within 5% to win.";
+    const playing = !over && !waiting;
+    form.hidden = line.hidden = !playing;
+    for (const f of [from, to]) {
+      f.input.disabled = !playing;
+      f.name.textContent = `${f === from ? "From" : "To"}${question.unit ? ` (${question.unit})` : ""}`;
+    }
+    button.disabled = !playing;
+    if (playing) preview();
 
-    reveal.hidden = !over;
+    lives.update(remaining);
+    left.textContent = triesLeft(remaining);
+    counter.hidden = over;
+
+    const crossed = guesses.filter((g) => !catches(g, question.answer));
+    crossedList.hidden = !playing || crossed.length === 0;
+    // The newest crossed-out range sits nearest the boxes.
+    crossedList.replaceChildren(...crossed.map((g) => rangeRow(g, question.answer, question.unit)).reverse());
+
+    // Once it's over the host's results sheet speaks for Mewtex; the game shows only the review.
+    message.hidden = over;
+    if (over) message.textContent = "";
+    else if (waiting) message.textContent = index === QUESTIONS - 2 ? "Caught it. One question to go." : "Caught it. On to the next one.";
+    else if (last === "missed") message.textContent = "Not in here. It's crossed out: try another range.";
+    else message.textContent = guesses.length ? "" : `Question ${index + 1} of ${QUESTIONS}. Catch the answer in a range.`;
+
+    solvedCard.hidden = !waiting;
+    if (waiting) {
+      const answered = summary(question, guesses, "Caught");
+      answered.append(next);
+      solvedCard.replaceChildren(answered);
+    }
+
+    review.hidden = !over;
     if (over) {
-      const best = closestIndex(state, answer);
-      const guess = state.guesses[best]!;
-      const verdict =
-        status === "won"
-          ? `Got it on try ${best + 1}: ${withUnit(guess)}, ${offBy(guess, answer).toLowerCase()}.`
-          : `Closest: try ${best + 1}, ${withUnit(guess)}, ${offBy(guess, answer).toLowerCase()}.`;
-      reveal.replaceChildren(
-        el("p", "answer-label", "The answer"),
-        el("p", "answer", withUnit(answer)),
-        el("p", "verdict", verdict),
-        el("p", "source", `Source: ${puzzle.source}`),
+      review.replaceChildren(
+        ...puzzle.questions.map((q, i) => {
+          const section = summary(q, state.guesses[i] ?? [], `Question ${i + 1} of ${QUESTIONS}`, true);
+          section.setAttribute("aria-label", `Question ${i + 1}`);
+          return section;
+        }),
       );
     }
   }
 
   render();
-  if (statusOf(state, puzzle, maxTries) === "playing") input.focus({ preventScroll: true });
+  if (statusOf(state, puzzle, maxTries) === "playing") {
+    (betweenQuestions(state, puzzle, maxTries) ? next : from.input).focus({ preventScroll: true });
+  }
 
   const restored = resultOf(state, puzzle, maxTries);
   if (restored) client.complete(restored);
@@ -131,8 +237,8 @@ connectToHost<unknown, State>()
       client.reportError("Fat Cat received an invalid puzzle.");
       return;
     }
-    const state = restoreState(init.savedState, init.maxTries);
-    if (state.guesses.length === 0) await showIntro({ ...INTRO, puzzleNumber: init.puzzleNumber });
+    const state = restoreState(init.savedState, init.puzzle, init.maxTries);
+    if (triesUsed(state) === 0) await showIntro({ ...intro(init.maxTries), puzzleNumber: init.puzzleNumber });
     start(init.puzzle, init.puzzleNumber, init.maxTries, state, client);
   })
   .catch((err: Error) => {

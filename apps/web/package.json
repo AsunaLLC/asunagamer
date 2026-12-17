@@ -10,7 +10,8 @@
     "typecheck": "tsc -p .",
     "e2e": "playwright test",
     "measure": "tsx perf/measure-load.ts",
-    "test": "vitest run src/"
+    "test": "vitest run src/",
+    "measure:cls": "tsx perf/measure-cls.ts"
   },
   "dependencies": {
     "@purrhaps/core": "workspace:*",

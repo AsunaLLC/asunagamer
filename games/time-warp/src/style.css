@@ -2,7 +2,7 @@
 
 .tw-review {
   display: grid;
-  gap: clamp(6px, 1.2vh, 10px);
+  gap: clamp(6px, calc(1.2 * var(--pp-vh, 1vh)), 10px);
 }
 
 .tw-summary {
@@ -15,12 +15,6 @@
 .tw-summary strong {
   font-size: 1.35em;
   font-weight: 1000;
-}
-
-.tw-bar {
-  display: block;
-  color: var(--pp-muted);
-  font-size: 12px;
 }
 
 .tw-tabs {
@@ -43,7 +37,7 @@
 
 .tw-list {
   display: grid;
-  gap: clamp(3px, .8vh, 6px);
+  gap: clamp(3px, calc(0.8 * var(--pp-vh, 1vh)), 6px);
   padding: 0;
   list-style: none;
 }
@@ -53,7 +47,7 @@
   grid-template-columns: 26px 1fr auto;
   align-items: center;
   gap: 8px;
-  min-height: clamp(40px, 6.6vh, 56px);
+  min-height: clamp(40px, calc(6.6 * var(--pp-vh, 1vh)), 56px);
   padding: 3px 8px 3px 4px;
   border: 2px solid var(--pp-ink);
   border-radius: var(--pp-radius-sm);
@@ -102,7 +96,7 @@
 
 .tw-where small {
   display: block;
-  font-size: 10px;
+  font-size: 12px;
   font-weight: 800;
   line-height: 1.1;
 }
@@ -177,7 +171,7 @@
 .tw-review.tw-demo .tw-list { gap: 3px; }
 .tw-review.tw-demo .tw-row { min-height: 0; padding-block: 1px; }
 .tw-review.tw-demo .tw-text strong { font-size: 12px; }
-.tw-review.tw-demo .tw-date { font-size: 11px; }
+.tw-review.tw-demo .tw-date { font-size: 12px; }
 .tw-review.tw-demo .tw-slot { width: 22px; height: 22px; font-size: 12px; }
 
 .tw-demo-col {

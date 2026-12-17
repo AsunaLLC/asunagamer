@@ -1,15 +1,15 @@
 import { createLives, el, introButton, onTap, showIntro } from "@purrhaps/game-kit";
 import "@purrhaps/game-kit/kit.css";
-import { connectToHost, type GameClient } from "@purrhaps/sdk/game";
-import { pickLine } from "@purrhaps/theme";
+import { connectToHost, type GameClient, revealInPage } from "@purrhaps/sdk/game";
 import "@purrhaps/theme/tokens.css";
 import { formatViews } from "./chart";
 import { formatDate } from "./dates";
 import { INTRO } from "./demo";
 import {
-  applyPounce,
-  canPounce,
+  applyAnswer,
+  currentGraph,
   decoyOf,
+  GRAPHS,
   isValidPuzzle,
   LIVES,
   type Progress,
@@ -21,10 +21,11 @@ import {
   windowEnd,
 } from "./logic";
 import "./style.css";
-import { createChart, graphTab, letter, markIcon, notesList, subjectButton } from "./view";
+import { createChart, letter, markIcon, notesList, progressSteps, subjectButton } from "./view";
 
 const app = document.getElementById("app")!;
 const reducedMotion = () => window.matchMedia?.("(prefers-reduced-motion: reduce)").matches ?? false;
+const triesText = (left: number) => `${left} ${left === 1 ? "try" : "tries"} left`;
 
 function flashClass(node: HTMLElement, name: string) {
   if (reducedMotion()) return;
@@ -33,36 +34,38 @@ function flashClass(node: HTMLElement, name: string) {
   node.classList.add(name);
 }
 
+function andList(items: string[]): string {
+  return items.length < 2 ? (items[0] ?? "") : `${items.slice(0, -1).join(", ")} and ${items[items.length - 1]}`;
+}
+
 function start(puzzle: Puzzle, puzzleNumber: number, initial: State, client: GameClient<State>) {
   const { graphs, subjects, source } = puzzle;
   let state = initial;
   let progress = progressOf(state, puzzle);
-  let graph = Math.max(0, progress.matched.indexOf(null));
+  // The graph on screen: the one being answered, or a solved one whose story is showing until Next.
+  let viewing = currentGraph(progress) ?? GRAPHS - 1;
   let pick: number | null = null;
   let zoom = false;
   let note = "";
+  let completed = false;
 
   const top = el("div", "top");
   top.appendChild(introButton({ ...INTRO, puzzleNumber }));
+  // Paw icons show the tries; the text says it plainly (and is what screen readers hear).
+  const tries = top.appendChild(el("div", "tries"));
   const lives = createLives(LIVES);
-  top.appendChild(lives.node);
+  lives.node.setAttribute("aria-hidden", "true");
+  tries.appendChild(lives.node);
+  const triesLeft = tries.appendChild(el("p", "tries-left"));
   const message = el("p", "kit-message");
   message.setAttribute("aria-live", "polite");
 
-  // Play screen
   const play = el("section", "play");
   play.setAttribute("aria-label", "Match the graphs");
-  const tabs = play.appendChild(el("div", "tabs"));
-  tabs.setAttribute("role", "tablist");
-  tabs.setAttribute("aria-label", "Graphs");
-  const tabButtons = graphs.map((g, i) => {
-    const b = tabs.appendChild(graphTab(i, g));
-    b.addEventListener("click", () => select(i));
-    return b;
-  });
+  const steps = progressSteps(GRAPHS);
+  play.appendChild(steps.node);
 
   const card = play.appendChild(el("div", "card"));
-  card.setAttribute("role", "tabpanel");
   const head = card.appendChild(el("div", "card-head"));
   const titles = head.appendChild(el("div", "card-titles"));
   const title = titles.appendChild(el("h2", "card-title"));
@@ -77,7 +80,9 @@ function start(puzzle: Puzzle, puzzleNumber: number, initial: State, client: Gam
   card.appendChild(chart.node);
   const reveal = card.appendChild(el("div", "reveal"));
 
-  const subjectsBox = play.appendChild(el("div", "subjects"));
+  const question = play.appendChild(el("div", "question"));
+  const prompt = question.appendChild(el("h3", "prompt"));
+  const subjectsBox = question.appendChild(el("div", "subjects"));
   subjectsBox.setAttribute("role", "group");
   const subjectButtons = subjects.map((s, i) => {
     const b = subjectsBox.appendChild(subjectButton(s.name, s.kind));
@@ -88,63 +93,81 @@ function start(puzzle: Puzzle, puzzleNumber: number, initial: State, client: Gam
     });
     return b;
   });
-  const pounceButton = play.appendChild(onTap("Pounce", "kit-btn primary pounce", pounce));
+  const submitButton = question.appendChild(onTap("Submit", "kit-btn primary wide", submit));
+  const nextButton = play.appendChild(onTap("Next graph", "kit-btn primary wide next", next));
 
   const review = el("section", "review");
   review.setAttribute("aria-label", "Results review");
 
   app.replaceChildren(top, message, play, review);
 
-  function select(i: number) {
-    graph = i;
-    if (pick !== null && !canPounce(progress, { graph, subject: pick })) pick = null;
-    note = "";
-    render();
-  }
-
-  function pounce() {
+  function submit() {
     if (pick === null) return;
     const subject = pick;
-    const next = applyPounce(state, puzzle, { graph, subject });
-    if (!next) return;
+    const g = viewing;
+    const after = applyAnswer(state, puzzle, { graph: g, subject });
+    if (!after) return;
     const before = progress;
-    state = next;
+    state = after;
     progress = progressOf(state, puzzle);
     client.saveState(state);
     pick = null;
     const name = subjects[subject]?.name ?? "";
-    if (progress.misses > before.misses) {
+    const wrong = progress.misses > before.misses;
+    const matched = progress.matched[g];
+    const only = matched !== null && matched !== undefined && matched !== subject ? subjects[matched]?.name : null;
+    if (wrong) {
       client.reportGuess(progress.misses);
-      note = `Graph ${letter(graph)} isn't ${name}. That's a paw.`;
       flashClass(card, "shake");
+      if (progress.status === "lost") note = `Not ${name}. Out of tries.`;
+      else if (only) note = `Not ${name}. Only ${only} is left for graph ${letter(g)}, so that's the match. ${triesText(LIVES - progress.misses)}.`;
+      else note = `Not ${name}. ${triesText(LIVES - progress.misses)}.`;
     } else {
-      note = `Fine. Graph ${letter(graph)} is ${name}.`;
-      if (progress.autoMatched !== null) {
-        const last = progress.autoMatched;
-        note += ` That leaves graph ${letter(last)} as ${subjects[progress.matched[last] ?? 0]?.name}.`;
-      }
       flashClass(card, "pop");
+      note = `Correct! Graph ${letter(g)} is ${name}.`;
     }
     render();
-    if (progress.status !== "playing") setTimeout(finish, reducedMotion() ? 0 : 1100);
+    // A loss goes straight to the answers; a win waits on the last story until "See results".
+    if (progress.status === "lost") setTimeout(finish, reducedMotion() ? 0 : 1200);
+    if (progress.matched[g] !== null) nextButton.focus({ preventScroll: true });
   }
 
-  function finish() {
+  function next() {
+    if (progress.status === "won") {
+      finish();
+      return;
+    }
+    viewing = Math.min(GRAPHS - 1, viewing + 1);
+    pick = null;
+    zoom = false;
+    note = "";
+    render();
+    // Bring the new graph (its progress row through the chart) on screen; the host scrolls the page.
+    revealInPage(steps.node.getBoundingClientRect().top, card.getBoundingClientRect().bottom);
+  }
+
+  /** Send the result once. Reopening a finished game calls `finish` again, which re-reports it. */
+  function report() {
     const result = resultOf(progress);
-    if (!result) return;
-    renderReview(progress);
+    if (!result || completed) return;
+    completed = true;
     client.complete(result);
   }
 
+  function finish() {
+    // The host scrolls its results sheet into view once the result arrives; the review sits just above it.
+    renderReview(progress);
+    report();
+  }
+
   function renderSubjects(p: Progress) {
-    const matched = p.matched[graph] !== null;
-    subjectsBox.hidden = matched || p.status !== "playing";
-    pounceButton.hidden = subjectsBox.hidden;
-    subjectsBox.setAttribute("aria-label", `Who is graph ${letter(graph)}?`);
+    const g = viewing;
+    subjectsBox.setAttribute("aria-label", `Which name matches graph ${letter(g)}?`);
+    prompt.textContent = `Which name matches graph ${letter(g)}?`;
     subjectButtons.forEach((b, s) => {
       const name = subjects[s]?.name ?? "";
       const owner = p.matched.indexOf(s);
-      const ruled = (p.ruledOut[graph] ?? []).includes(s);
+      const ruled = (p.ruledOut[g] ?? []).includes(s);
       const tag = b.querySelector(".subject-tag")!;
       tag.replaceChildren();
       b.classList.toggle("selected", pick === s);
@@ -155,22 +178,22 @@ function start(puzzle: Puzzle, puzzleNumber: number, initial: State, client: Gam
       if (owner >= 0) {
         tag.appendChild(markIcon("hit"));
         tag.appendChild(document.createTextNode(letter(owner)));
-        b.setAttribute("aria-label", `${name}: matched to graph ${letter(owner)}`);
+        b.setAttribute("aria-label", `${name}: already matched to graph ${letter(owner)}`);
       } else if (ruled) {
         tag.appendChild(markIcon("miss"));
-        b.setAttribute("aria-label", `${name}: not graph ${letter(graph)}`);
+        b.setAttribute("aria-label", `${name}: not graph ${letter(g)}`);
       } else b.setAttribute("aria-label", name);
     });
     const chosen = pick === null ? null : subjects[pick]?.name;
-    pounceButton.disabled = chosen === null;
-    pounceButton.textContent = chosen ? `Pounce: ${letter(graph)} is ${chosen}` : "Pounce";
+    submitButton.disabled = !chosen;
+    submitButton.textContent = chosen ? `Submit: ${chosen}` : "Submit";
   }
 
   function renderReveal(p: Progress) {
-    const matched = p.matched[graph] ?? null;
+    const matched = p.matched[viewing] ?? null;
     reveal.replaceChildren();
     reveal.hidden = matched === null;
-    const g = graphs[graph];
+    const g = graphs[viewing];
     if (matched === null || !g) return;
     const s = subjects[matched];
     const name = reveal.appendChild(el("p", "reveal-name"));
@@ -183,90 +206,70 @@ function start(puzzle: Puzzle, puzzleNumber: number, initial: State, client: Gam
 
   function render() {
     const p = progress;
-    lives.update(LIVES - p.misses);
-    tabButtons.forEach((b, i) => {
-      const matched = p.matched[i] !== null;
-      const crosses = (p.ruledOut[i] ?? []).length;
-      b.classList.toggle("active", i === graph);
-      b.classList.toggle("matched", matched);
-      b.setAttribute("aria-selected", String(i === graph));
-      b.tabIndex = i === graph ? 0 : -1;
-      const marks = b.querySelector(".tab-crosses")!;
-      marks.replaceChildren();
-      if (matched) marks.appendChild(markIcon("hit"));
-      else for (let k = 0; k < crosses; k++) marks.appendChild(markIcon("miss"));
-      const status = matched ? `matched to ${subjects[p.matched[i] ?? 0]?.name}` : crosses ? `${crosses} ruled out` : "unmatched";
-      b.setAttribute("aria-label", `Graph ${letter(i)}, ${status}`);
-    });
+    const left = LIVES - p.misses;
+    lives.update(left);
+    triesLeft.textContent = triesText(left);
+    steps.update(viewing, p.matched.map((m) => m !== null));
 
-    const g = graphs[graph]!;
-    const matched = p.matched[graph] !== null;
-    title.textContent = `Graph ${letter(graph)}`;
+    const g = graphs[viewing]!;
+    const solved = p.matched[viewing] !== null;
+    title.textContent = `Graph ${letter(viewing)}`;
     peak.textContent = `Busiest day: ${formatViews(g.peak.views)} views`;
     zoomButton.textContent = zoom ? "Zoom out" : "Zoom in";
     zoomButton.setAttribute("aria-pressed", String(zoom));
     zoomButton.setAttribute("aria-label", zoom ? "Zoom out to show the spikes" : "Zoom in on the quiet weeks");
-    chart.show(graph, g, source, { tone: matched ? "hit" : "open", zoom, markers: matched });
+    chart.show(viewing, g, source, { tone: solved ? "hit" : "open", zoom, markers: solved });
     renderReveal(p);
     renderSubjects(p);
 
+    const answering = !solved && p.status === "playing";
+    question.hidden = !answering;
+    nextButton.hidden = !solved || p.status === "lost";
+    nextButton.textContent = p.status === "won" ? "See results" : "Next graph";
+
     if (note) message.textContent = note;
-    else if (matched) message.textContent = `Graph ${letter(graph)} is solved. Pick another graph.`;
-    else if (pick !== null) message.textContent = `Sure about that? Pounce when ready.`;
-    else message.textContent = `Whose traffic is graph ${letter(graph)}? Pick a subject.`;
+    else if (solved) message.textContent = `Graph ${letter(viewing)} is ${subjects[p.matched[viewing] ?? 0]?.name}.`;
+    else if (pick !== null) message.textContent = `${subjects[pick]?.name} picked. Tap Submit.`;
+    else message.textContent = "Read the graph, pick a name, then tap Submit.";
   }
 
-  // Arrow keys move between tabs, as in any tab list.
-  tabs.addEventListener("keydown", (e) => {
-    const delta = e.key === "ArrowRight" ? 1 : e.key === "ArrowLeft" ? -1 : 0;
-    if (!delta) return;
-    e.preventDefault();
-    select((graph + delta + graphs.length) % graphs.length);
-    tabButtons[graph]?.focus();
-  });
-
+  /** The puzzle's answers and the player's picks. The host's results sheet owns the score, tier and Mewtex's reaction. */
   function renderReview(p: Progress) {
-    const result = resultOf(p);
     play.hidden = true;
     review.hidden = false;
-    lives.update(LIVES - p.misses);
-    message.textContent = pickLine(p.status === "won" ? "won" : "lost", puzzleNumber);
+    tries.hidden = true;
+    message.hidden = true;
     review.replaceChildren();
-    const head = review.appendChild(el("div", "review-head"));
-    head.appendChild(el("h2", "", "The case files"));
-    if (result) head.appendChild(el("p", "review-score", result.scoreLabel));
+    review.appendChild(el("h2", "review-title", "Answers and stories"));
 
     graphs.forEach((g, i) => {
       const item = review.appendChild(el("article", "review-card"));
       const subject = subjects[g.subject];
       const attempts = p.attempts[i] ?? [];
-      const caught = p.matched[i] !== null;
-      const verdict =
-        p.autoMatched === i
-          ? "Fell into place"
-          : !caught
-            ? "Got away"
-            : attempts.length === 1
-              ? "First pounce"
-              : `Caught on pounce ${attempts.length}`;
+      const right = p.matched[i] !== null;
+      const firstTry = right && attempts.length === 1 && attempts[0] === true;
+      const verdict = !right
+        ? attempts.length ? "Missed" : "Not reached"
+        : !attempts.includes(true)
+          ? "Matched by elimination"
+          : firstTry
+            ? "Right first try"
+            : `Right on try ${attempts.length}`;
       const row = item.appendChild(el("div", "review-row"));
-      row.appendChild(el("b", `review-letter ${caught ? "hit" : "miss"}`, letter(i)));
+      row.appendChild(el("b", `review-letter ${right ? "hit" : "miss"}`, letter(i)));
       const who = row.appendChild(el("div", "review-who"));
       who.appendChild(el("b", "", subject?.name ?? ""));
       who.appendChild(el("span", "", subject?.kind ?? ""));
-      who.appendChild(el("span", `verdict ${caught ? (attempts.length > 1 ? "near" : "hit") : "miss"}`, verdict));
+      who.appendChild(el("span", `verdict ${right ? (firstTry ? "hit" : "near") : "miss"}`, verdict));
 
       const c = createChart("Review graph");
-      c.show(i, g, source, { tone: caught ? "hit" : "miss", markers: true });
+      c.show(i, g, source, { tone: right ? "hit" : "miss", markers: true });
       item.appendChild(c.node);
       item.appendChild(el("p", "peakline", `Busiest day: ${formatDate(g.peak.date)}, ${formatViews(g.peak.views)} views`));
       item.appendChild(el("p", "story", g.story));
       item.appendChild(notesList(g));
       const wrong = (p.ruledOut[i] ?? []).map((s) => subjects[s]?.name ?? "");
-      if (wrong.length) {
-        const tried = wrong.join(", then ");
-        item.appendChild(el("p", "tried", caught ? `Before that you tried ${tried}.` : `You tried ${tried}.`));
-      }
+      if (wrong.length) item.appendChild(el("p", "tried", `Your wrong answer${wrong.length === 1 ? "" : "s"}: ${wrong.join(", ")}.`));
     });
 
     const decoy = decoyOf(puzzle);
@@ -276,13 +279,10 @@ function start(puzzle: Puzzle, puzzleNumber: number, initial: State, client: Gam
     const fakeWho = fakeRow.appendChild(el("div", "review-who"));
     fakeWho.appendChild(el("b", "", subjects[decoy]?.name ?? ""));
     fakeWho.appendChild(el("span", "", subjects[decoy]?.kind ?? ""));
-    fakeWho.appendChild(el("span", "verdict none", "The decoy: no graph"));
+    fakeWho.appendChild(el("span", "verdict none", "Decoy: no graph"));
     fake.appendChild(el("p", "story", puzzle.decoy));
     const fooled = p.ruledOut.flatMap((r, g) => (r.includes(decoy) ? [letter(g)] : []));
-    if (fooled.length) {
-      const list = fooled.length === 1 ? fooled[0] : `${fooled.slice(0, -1).join(", ")} and ${fooled[fooled.length - 1]}`;
-      fake.appendChild(el("p", "tried", `You pounced on it for graph${fooled.length === 1 ? "" : "s"} ${list}.`));
-    }
+    if (fooled.length) fake.appendChild(el("p", "tried", `You picked it for graph${fooled.length === 1 ? "" : "s"} ${andList(fooled)}.`));
 
     review.appendChild(
       el(
@@ -307,7 +307,7 @@ connectToHost<unknown, State>()
       return;
     }
     if (init.maxTries !== LIVES) {
-      client.reportError("Wiki Pulse expects three paws.");
+      client.reportError("Wiki Pulse expects three tries.");
       return;
     }
     const state = restoreState(init.savedState, init.puzzle);

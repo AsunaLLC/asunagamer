@@ -1,52 +1,91 @@
 /** The how-to-play walkthrough, drawn with the game's own pieces. */
 import { createLives, el, type IntroOptions } from "@purrhaps/game-kit";
-import { guessRow, questionCard, triesLeft } from "./view";
+import { pointsFor, QUESTIONS, type Range } from "./logic";
+import { numberLine, questionCard, rangeRow, summary, triesLeft } from "./view";
 
 // Demo question, not today's: the Eiffel Tower is about 330 m tall.
-const Q = "How tall is the Eiffel Tower, in metres?";
-const A = 330;
+const Q = { question: "How tall is the Eiffel Tower, in metres?", answer: 330, unit: "m", source: "" };
+const MISS: Range = [400, 800];
+const CATCH: Range = [280, 380];
 
-function scene(guesses: number[], typing?: string) {
+function steps(at: number, caughtUpTo: number): HTMLElement {
+  const list = el("ol", "steps");
+  for (let i = 0; i < QUESTIONS; i++) list.appendChild(el("li", `step${i < caughtUpTo ? " done" : ""}${i === at ? " current" : ""}`, String(i + 1)));
+  return list;
+}
+
+/** The From and To boxes on one line, small enough for the demo screen. */
+function fakeFields(range: Range | null): HTMLElement {
+  const row = el("div", "demo-fields");
+  row.append(
+    el("span", "", "From"),
+    el("span", "fake-input", range ? String(range[0]) : ""),
+    el("span", "", "to"),
+    el("span", "fake-input", range ? String(range[1]) : ""),
+    el("span", "", Q.unit),
+  );
+  return row;
+}
+
+function scene(crossed: Range[], typing: Range | null, worth?: string) {
   return (stage: HTMLElement) => {
     const wrap = stage.appendChild(el("div", "demo"));
-    wrap.appendChild(questionCard(Q));
-    if (typing !== undefined) {
-      const row = wrap.appendChild(el("div", "entry"));
-      row.appendChild(el("span", "fake-input", typing));
-      row.appendChild(el("span", "kit-btn primary kit-tap", "Guess"));
+    wrap.appendChild(questionCard(Q.question));
+    wrap.appendChild(numberLine({ crossed, pending: typing }));
+    wrap.appendChild(fakeFields(typing));
+    if (worth) wrap.appendChild(el("p", "worth", worth));
+    else if (crossed.length) {
+      const list = wrap.appendChild(el("ol", "ranges"));
+      crossed.forEach((r) => list.appendChild(rangeRow(r, Q.answer, Q.unit)).classList.add("kit-pop"));
     }
-    const list = wrap.appendChild(el("ol", "guesses"));
-    guesses.forEach((g, i) => {
-      const row = list.appendChild(guessRow(g, A, "m"));
-      if (i === guesses.length - 1) row.classList.add("kit-pop");
-    });
   };
 }
 
-export const INTRO: IntroOptions = {
-  title: "Fat Cat",
-  tagline: "One question, one number. Get within 5%.",
-  rules: [
-    "Guess the number that answers today's question.",
-    "Each guess tells you whether to go higher or lower.",
-    "Grey is more than 25% off, orange is within 25%, and purple (within 5%) wins.",
-    "Shorthand works: 2.5k, 3m, 1.2bn. You have six tries.",
-  ],
-  demo: [
-    { caption: "One question, one number.", render: scene([]) },
-    { caption: "Type a number and press Guess. Shorthand like 2.5k works too.", render: scene([], "500") },
-    { caption: "Grey: more than 25% off. The arrow says go lower.", duration: 3200, render: scene([500]) },
-    { caption: "Orange: within 25%. Getting warm, go a bit higher.", duration: 3200, render: scene([500, 300]) },
-    { caption: "Purple: within 5%. You win, and the fat cat gets the cream.", duration: 3200, render: scene([500, 300, 325]) },
-    {
-      caption: "Each guess uses a try. Fewer tries, higher score. First try? Purrfect.",
-      render(stage) {
-        const counter = stage.appendChild(el("div", "counter demo-lives"));
-        const lives = createLives(6);
-        lives.update(3);
-        lives.node.setAttribute("aria-hidden", "true");
-        counter.append(lives.node, el("p", "tries-left", triesLeft(3)));
+/** The intro needs the puzzle's try count, which the host sends with the puzzle. */
+export function intro(maxTries: number): IntroOptions {
+  return {
+    title: "Fat Cat",
+    tagline: "Three number questions. Catch each answer in a range: the narrower the range, the more it's worth.",
+    rules: [
+      "Answer three number questions, one at a time.",
+      "For each, type a range: the lowest and highest you think the answer could be.",
+      "If the answer is in it, you catch it. Narrower ranges are worth more, up to 100 points. To can be at most 10 times From.",
+      `If not, that range is crossed out and you try again. All three questions share ${maxTries} tries.`,
+    ],
+    demo: [
+      { caption: "Three questions, one number each.", render: scene([], null) },
+      {
+        caption: "Type the lowest and highest it could be. Narrower is worth more.",
+        duration: 3200,
+        render: scene([], MISS, `Worth ${pointsFor(MISS)} points if the answer is in it.`),
       },
-    },
-  ],
-};
+      { caption: "Not in there: that range is crossed out. Try another.", duration: 3200, render: scene([MISS], null) },
+      {
+        caption: "A tighter range on the other side...",
+        duration: 3000,
+        render: scene([MISS], CATCH, `Worth ${pointsFor(CATCH)} points if the answer is in it.`),
+      },
+      {
+        caption: `Caught! ${pointsFor(CATCH)} points, and the fat cat gets the cream.`,
+        duration: 3400,
+        render(stage) {
+          const wrap = stage.appendChild(el("div", "demo"));
+          const card = wrap.appendChild(summary(Q, [MISS, CATCH], "Caught"));
+          card.appendChild(el("span", "kit-btn primary kit-tap next", "Next question"));
+        },
+      },
+      {
+        caption: `All three share ${maxTries} tries. Catch all three to win. Exact answers score 300: Purrfect.`,
+        render(stage) {
+          const wrap = stage.appendChild(el("div", "demo"));
+          wrap.appendChild(steps(1, 1));
+          const counter = wrap.appendChild(el("div", "counter"));
+          const lives = createLives(maxTries);
+          lives.update(maxTries - 2);
+          lives.node.setAttribute("aria-hidden", "true");
+          counter.append(lives.node, el("p", "tries-left", triesLeft(maxTries - 2)));
+        },
+      },
+    ],
+  };
+}

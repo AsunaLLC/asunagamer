@@ -2,7 +2,6 @@ import { createLives, el, introButton, onTap, placeable, showIntro } from "@purr
 import "@purrhaps/game-kit/kit.css";
 import "@purrhaps/game-kit/place.css";
 import { connectToHost, type GameClient } from "@purrhaps/sdk/game";
-import { pickLine } from "@purrhaps/theme";
 import "@purrhaps/theme/tokens.css";
 import { INTRO } from "./demo";
 import {
@@ -203,9 +202,10 @@ function start(board: Board, puzzleNumber: number, maxTries: number, initial: St
         .reverse(),
     );
 
-    if (status === "won") say(pickLine("won", puzzleNumber));
-    else if (status === "lost") say(pickLine("lost", puzzleNumber));
-    else if (run) say(eaten.size ? `${board.bowls.length - eaten.size} to go. ${board.budget - run.dashes.length} dashes left.` : "Dashing! Stop on a bowl to eat it.");
+    // The results sheet carries Mewtex's reaction; the review shows only the puzzle.
+    message.hidden = status !== "playing";
+    if (status !== "playing") return;
+    if (run) say(eaten.size ? `${board.bowls.length - eaten.size} to go. ${board.budget - run.dashes.length} dashes left.` : "Dashing! Stop on a bowl to eat it.");
     else if (state.runs.length) say("That run's over. Move your cushions if you like, then dash again.");
     else if (state.draft.length < board.cushions) say("Drag your cushions onto the floor, then swipe to dash.");
     else say("Cushions down. Swipe the room or use the arrows to dash.");

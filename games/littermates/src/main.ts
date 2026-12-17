@@ -1,7 +1,6 @@
 import { createLives, el, introButton, onTap, showIntro } from "@purrhaps/game-kit";
 import "@purrhaps/game-kit/kit.css";
-import { connectToHost, type GameClient } from "@purrhaps/sdk/game";
-import { pickLine } from "@purrhaps/theme";
+import { connectToHost, type GameClient, revealInPage } from "@purrhaps/sdk/game";
 import "@purrhaps/theme/tokens.css";
 import { INTRO } from "./demo";
 import {
@@ -125,7 +124,9 @@ function start(puzzle: Puzzle, puzzleNumber: number, maxPaws: number, state: Sta
     save();
     render();
     if (!prog.finished) cards[0]?.focus({ preventScroll: true });
-    window.scrollTo({ top: 0 });
+    // Bring the next round (header to Submit) or the review's top back on screen.
+    const from = (prog.finished ? review : head).getBoundingClientRect();
+    revealInPage(from.top, prog.finished ? from.top : submit.getBoundingClientRect().bottom);
   }
 
   function renderPlay(prog: Progress) {
@@ -159,12 +160,11 @@ function start(puzzle: Puzzle, puzzleNumber: number, maxPaws: number, state: Sta
         ? `Correct! Found in ${n} ${n === 1 ? "try" : "tries"}.`
         : `Out of tries. The pair was ${pairText(round, kinOf(round))}.`;
       prompt.className = `prompt ${playRound.found ? "hit" : "miss"}`;
-      message.textContent = playRound.found
-        ? voiceLine(n === 1 ? "hit" : "late", prog.used, puzzleNumber)
-        : pickLine("lost", puzzleNumber);
+      // The results sheet has Mewtex's last word, so the last round gets no quip.
+      message.textContent = prog.finished ? "" : voiceLine(n === 1 ? "hit" : "late", prog.used, puzzleNumber);
       treeSlot.replaceChildren(treeDiagram(round));
       why.textContent = round.why;
-      next.textContent = prog.finished ? "See results" : "Next round";
+      next.textContent = prog.finished ? "Review all rounds" : "Next round";
       return;
     }
     prompt.textContent = "Which two are closest relatives?";
@@ -177,26 +177,9 @@ function start(puzzle: Puzzle, puzzleNumber: number, maxPaws: number, state: Sta
     else message.textContent = "Tap two species, then Submit.";
   }
 
+  // The results sheet shows the tier, the result line and Mewtex; the review is only the puzzle.
   function renderReview(prog: Progress) {
-    message.textContent = pickLine(prog.status === "won" ? "won" : "lost", puzzleNumber);
-    const result = resultOf(state, puzzle, maxPaws);
-
-    const summary = el("div", "summary");
-    summary.appendChild(el("p", "summary-score", result.scoreLabel));
-    const spent = createLives(maxPaws);
-    spent.update(prog.left);
-    spent.node.classList.add("paws");
-    spent.node.setAttribute("aria-hidden", "true");
-    summary.appendChild(spent.node);
-    summary.appendChild(
-      el(
-        "p",
-        "summary-note",
-        prog.status === "won"
-          ? `${triesText(prog.left)}. One guess per round is Purrfect.`
-          : `Find all ${total} pairs within ${maxPaws} tries to win.`,
-      ),
-    );
+    message.textContent = "";
 
     const list = el("ol", "review-list");
     list.setAttribute("aria-label", "Every round, your guesses and the closest pair");
@@ -219,7 +202,7 @@ function start(puzzle: Puzzle, puzzleNumber: number, maxPaws: number, state: Sta
       item.appendChild(el("p", "why", round.why));
     });
 
-    review.replaceChildren(summary, list, el("p", "source", puzzle.source));
+    review.replaceChildren(el("h2", "review-title", "Round by round"), list, el("p", "source", puzzle.source));
   }
 
   function render() {
@@ -229,6 +212,7 @@ function start(puzzle: Puzzle, puzzleNumber: number, maxPaws: number, state: Sta
     review.hidden = !showReview;
     if (showReview) renderReview(prog);
     else renderPlay(prog);
+    message.hidden = message.textContent === "";
   }
 
   render();

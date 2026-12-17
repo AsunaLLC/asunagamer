@@ -1,103 +1,290 @@
-# Fat Cat playtest levels
+# Fat Cat playtest notes
 
-Three fresh levels for the local speedrun, in `content/playtest/fat-cat.json`. None is in the
-daily queue (the queue has the Moon, Everest and the Golden Gate), and each passes
-`parsePuzzle` with a question and answer the queue hasn't used, so any of them could be
-promoted to a real day later. `src/logic.test.ts` checks both.
+## 0.6.0: catch each answer in a range
 
-| Level | Difficulty | Question | Answer | Source (checked 2026-12-16) |
-| --- | --- | --- | --- | --- |
-| Cat teeth | Approachable | How many permanent teeth does an adult cat have? | 30 teeth | MSD Veterinary Manual, *Dental Development of Cats*: "26 deciduous teeth and 30 permanent teeth" (dental formula 16 upper + 14 lower) |
-| Lady Liberty | Typical | How tall is the Statue of Liberty from the ground to the tip of her torch, in metres? | 93 m | US National Park Service, *Statue Statistics*: ground to tip of torch 305 ft 1 in, 92.99 m |
-| Trans-Siberian | Hard | How long is the Trans-Siberian Railway from Moscow to Vladivostok, in kilometres? | 9,288 km | Encyclopaedia Britannica: 5,771 mi (9,288 km); the km 9,288 marker at Vladivostok station agrees (timetables say 9,289) |
+**Why:** the 2026-12-16 legal review found that Fat Cat's feedback copied Costcodle: higher/lower
+arrows, "close" within 25% and a win within 5%. The user chose to "Rework the feedback into
+something original (e.g. a number-line bracket or range guesses, no arrows or 5%/25% bands)".
 
-All three are stable facts: a skeleton, a monument and a finished railway. The 5% win band
-is wider than any disagreement between sources. Lady Liberty's question says "from the
-ground to the tip of her torch", so the 46 m statue on its own is a fair wrong answer rather
-than an ambiguity.
+**Prior art (2026-12-17):** "set a range; a range that catches the answer scores; narrower scores
+more" is already a published loop:
 
-## Bot simulations
+- **RangeGuess** (rangeguess.online): two sliders on a log scale; tighter ranges score more and a
+  miss scores nothing; seven questions.
+- **Range Squeeze** (rangesqueeze.com): drag a range; seven questions a day.
+- **Best Guess** (bestguess.it): the score depends on Max ÷ Min.
+- Also **Interval** (interval.mateopaula.com), **Gatherilla's The Range** and **Jane Street's
+  Estimathon**.
 
-`src/difficulty.test.ts` runs 2,000 games per bot per level against the real rules
-(`judge`, `statusOf`, `resultOf`). It's committed, so a change to the rules or the levels
-can't quietly break these targets.
+Two alternatives were tried:
 
-In Fat Cat, how hard a level is depends on how far off a player's gut estimate is. Each level
-has a **knowledge gap** σ, in powers of ten: 90% of first guesses land within 10^(1.645σ) of
-the answer. These are judgement calls, not measurements, and the speedrun is the place to
-check them.
+- **Zooming number line:** pick one of several preset ranges, then zoom in. The research flagged it
+  as the same loop.
+- **Build the number digit by digit:** borderline, close to The Price Is Right's "Pathfinder". It
+  was also a lottery in sims (the strong bot won 10–60%).
 
-| Level | σ | 90% of first guesses |
+Shown these results, the user chose **"Ranges with our twists (accept prior-art risk)"**.
+
+**Our twists, which those games don't have:**
+
+- You type **From** and **To**; there are no sliders.
+- A missed range is **crossed out** on a number line and you **try again**; it reveals nothing
+  about direction.
+- **Three questions** are played in order and **share 9 tries**.
+- You must catch all three to win.
+
+**Rules:**
+
+- A range can be at most 10× wide (To ≤ 10 × From).
+- A caught range is worth **100 × (1 − log₁₀(To ÷ From))** points, never below 10. That's about
+  70 for a range 2× wide, 52 for 3×, and 100 for an exact (within about 1%) answer.
+- The result line is the points out of 300, e.g. "251/300 points". Score = points ÷ 3. Purrfect
+  needs 300.
+- A range inside one already crossed out is refused for free.
+- Running out of tries is Knocked off (Out of tries), scored on the points caught so far.
+
+The questions (and their sources, checked for 0.5.0) are unchanged. Only the rules changed.
+
+### Bots
+
+Each question's knowledge gap σ is the same as in 0.5.0. Bots think on a log scale: a bot believes
+log₁₀(answer) ~ N(gut, σ) minus every crossed-out range. It picks the width and place with the best
+expected points, weighing the cost of a miss against the tries it still needs.
+
+- **Random:** random ranges anywhere from 1 to 1 billion.
+- **Naive:** no knowledge (a belief spread over many powers of ten), but plays the ranges well.
+- **Skipper:** never takes a risk; always the widest range (10×) around its gut.
+- **Typical:** knows as much as strong, but believes it is twice as sure as it is, and types
+  round numbers.
+- **Strong:** knows its own uncertainty and plays well.
+- **Expert:** knows every answer almost exactly, as people do for some facts (88 piano keys).
+
+#### Cat teeth: 30 teeth, 1609.344 m, 193 countries (9 tries)
+
+| Bot | Win % | Median tries | Mean score | Purrfect | Great | Good | Cleared | Knocked off |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| random | 1.7 | 9 | 7 | 0 | 0 | 0.1 | 1.6 | 98.3 |
+| naive | 5.1 | 9 | 4 | 0 | 0 | 0 | 5.1 | 94.9 |
+| skipper | 100 | 3 | 10 | 0 | 0 | 0 | 100 | 0 |
+| typical | 99.7 | 3 | 75 | 0 | 11.3 | 88.1 | 0.3 | 0.3 |
+| strong | 100 | 3 | 68 | 0 | 0 | 95.1 | 4.9 | 0 |
+| expert | 100 | 3 | 100 | 100 | 0 | 0 | 0 | 0 |
+
+#### Lady Liberty: 93 m, 503 m, 23.44 degrees (9 tries)
+
+| Bot | Win % | Median tries | Mean score | Purrfect | Great | Good | Cleared | Knocked off |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| random | 1.5 | 9 | 6 | 0 | 0 | 0.1 | 1.4 | 98.5 |
+| naive | 2.8 | 9 | 6 | 0 | 0 | 0 | 2.8 | 97.2 |
+| skipper | 100 | 3 | 10 | 0 | 0 | 0 | 100 | 0 |
+| typical | 95.3 | 5 | 68 | 0 | 7.3 | 80.7 | 7.3 | 4.7 |
+| strong | 99.9 | 4 | 62 | 0 | 0 | 53.5 | 46.4 | 0.1 |
+| expert | 100 | 3 | 100 | 100 | 0 | 0 | 0 | 0 |
+
+#### Trans-Siberian: 9288 km, 149597871 km, 299792.458 km/s (9 tries)
+
+| Bot | Win % | Median tries | Mean score | Purrfect | Great | Good | Cleared | Knocked off |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| random | 1.2 | 9 | 6 | 0 | 0 | 0 | 1.2 | 98.8 |
+| naive | 5.2 | 9 | 8 | 0 | 0 | 0 | 5.2 | 94.8 |
+| skipper | 100 | 3 | 10 | 0 | 0 | 0 | 100 | 0 |
+| typical | 94 | 5 | 62 | 0 | 0.1 | 61.9 | 32 | 6 |
+| strong | 99.8 | 5 | 59 | 0 | 0 | 33.1 | 66.7 | 0.2 |
+| expert | 100 | 3 | 100 | 100 | 0 | 0 | 0 | 0 |
+
+#### Daily 2026-12-16T00-03: 384400 km, 828 m, 88 keys (9 tries)
+
+| Bot | Win % | Median tries | Mean score | Purrfect | Great | Good | Cleared | Knocked off |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| random | 1.2 | 9 | 6 | 0 | 0 | 0 | 1.2 | 98.8 |
+| naive | 11.9 | 9 | 10 | 0 | 0 | 0 | 11.9 | 88.1 |
+| skipper | 100 | 3 | 10 | 0 | 0 | 0 | 100 | 0 |
+| typical | 98.5 | 4 | 69 | 0 | 3.5 | 94 | 1 | 1.5 |
+| strong | 100 | 3 | 61 | 0 | 0 | 46.8 | 53.2 | 0 |
+| expert | 100 | 3 | 100 | 100 | 0 | 0 | 0 | 0 |
+
+#### Daily 2026-12-16T11-12: 8849 m, 50.46 km, 206 bones (9 tries)
+
+| Bot | Win % | Median tries | Mean score | Purrfect | Great | Good | Cleared | Knocked off |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| random | 1.1 | 9 | 6 | 0 | 0 | 0.1 | 1 | 98.9 |
+| naive | 6.9 | 9 | 9 | 0 | 0 | 0 | 6.9 | 93.1 |
+| skipper | 100 | 3 | 10 | 0 | 0 | 0 | 100 | 0 |
+| typical | 98 | 4 | 71 | 0 | 3.8 | 90.6 | 3.6 | 2 |
+| strong | 100 | 4 | 64 | 0 | 0 | 79.4 | 20.6 | 0 |
+| expert | 100 | 3 | 100 | 100 | 0 | 0 | 0 | 0 |
+
+#### Daily 2026-12-16T14-09: 1280 m, 687 days, 42.195 km (9 tries)
+
+| Bot | Win % | Median tries | Mean score | Purrfect | Great | Good | Cleared | Knocked off |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| random | 1.3 | 9 | 7 | 0 | 0 | 0.1 | 1.2 | 98.7 |
+| naive | 7.1 | 9 | 9 | 0 | 0 | 0 | 7.1 | 92.9 |
+| skipper | 100 | 3 | 10 | 0 | 0 | 0 | 100 | 0 |
+| typical | 97.7 | 4 | 71 | 0 | 4.9 | 92.4 | 0.4 | 2.3 |
+| strong | 99.9 | 4 | 65 | 0 | 0 | 97.4 | 2.5 | 0.1 |
+| expert | 100 | 3 | 100 | 100 | 0 | 0 | 0 | 0 |
+
+### Gates (`src/difficulty.test.ts`, 1,000 games per bot, all pass at 9 tries)
+
+| Gate | Result |
+| --- | --- |
+| Random wins ≤ 10% (points game) | 1.1–1.7% |
+| Naive wins ≤ 40% | 0.8–5.7% |
+| Skipping the risk is clearly worse | Skipper always wins but scores 10, against strong's 59–68. This is the points-model version of "≥ 25 points lower win rate", which can't apply when the widest range never misses. |
+| Strong wins ≥ 99%, ≥ 2 tries spare at the median | 99.8–100%, median 3–5 tries |
+| Results cover ≥ 3 Score tiers | yes (Good, Cleared, Knocked off, and Great for typical) |
+| Purrfect reachable | the expert scores 300/300 every time; nobody else does |
+| Levels harder in order (typical mean score) | 75 → 68 → 62 |
+
+9 tries is the smallest pool where the strong bot wins at least 99% of every puzzle. At 8, the
+hard level drops to about 97%.
+
+### Watch for in the speedrun
+
+- **Boldness pays.** The overconfident typical bot outscores the careful strong bot (62–75 against
+  59–68), because a miss costs only a try, not points. If that feels wrong, misses could also
+  cost points.
+- **Typing two numbers per try** on a phone: is it quick enough? Dragging ends on the number line
+  would be faster but closer to RangeGuess's sliders.
+- Most typical results land in **Good** (60–79). Great needs ranges under about 1.6×, and Purrfect
+  needs exact answers.
+
+## 0.5.0: three questions, one pool of tries (superseded)
+
+Speedrun feedback (2026-12-17): Fix, "Too easy". "i think we should have 3 rounds of this instead
+of just 1 round". The 0.4.0 notes below already found the cause: with six tries for one number,
+halving the range wins once you're roughly close, so nearly everyone won.
+
+What changed:
+
+- A puzzle is three questions in a row (`{ questions: [3 × { question, answer, unit, source }] }`).
+  Solve one (within 5%), see its answer and source, then press **Next question**.
+- All three share **14 tries** (about 4.7 a question, against 6 before). A wasted guess on question
+  one is a guess you don't have on question three.
+- Scoring is still the attempts model. All three on the first guess (3 tries) is Purrfect (100),
+  and each extra try steps the score down evenly to 40 at 14. Running out is Knocked off, with
+  partial credit of at most 34: 35 × (questions solved + closeness on the open one) / 3.
+- The finished review lists every question, including the ones you never reached, with its
+  answer, source and your guesses.
+
+### Choosing the pool
+
+The sims (`src/difficulty.test.ts`, 2,000 games per bot) swept pools of 9 to 15 tries over the
+three queued dailies and the playtest levels. At **13 or fewer**, the strong bot drops under the
+99% fairness bar on puzzles with two questions people are usually way off on (two with a
+knowledge gap of 0.3 or more). At **14**, every queued daily and playtest level passes. At **15**,
+a typical player wins about 99% of dailies, which is the "too easy" we're fixing.
+
+The pool limits the content: a puzzle should have **at most two questions** with a big knowledge
+gap (σ ≥ 0.3). Three of them (σ total about 0.95) fails the fairness gate even with 14 tries.
+
+### Questions
+
+All 12 new questions were checked on 2026-12-17. NASA's Earth and Mars fact sheets, CTBUH (Burj
+Khalifa), NIST CODATA (speed of light) and un.org (193 member states, counted from the list) were
+read directly. The mile, the marathon and the astronomical unit are fixed by definition. The
+Channel Tunnel (50.46 km), the Sydney Harbour Bridge (503 m), the piano (88 keys) and the skeleton
+(206 bones) were checked against their cited Wikipedia articles because the official sites were
+unreachable from here, so their source lines say so.
+
+| Puzzle | Questions | σ each |
 | --- | --- | --- |
-| Cat teeth | 0.12 | 19 to 47 (humans have 32, so most people guess close) |
-| Lady Liberty | 0.25 | 36 to 240 m |
-| Trans-Siberian | 0.35 | 2,500 to 35,000 km |
+| Daily (2026-12-16T00-03) | Moon distance 384,400 km · Burj Khalifa 828 m · piano 88 keys | 0.30 · 0.15 · 0.06 |
+| Daily (2026-12-16T11-12) | Everest 8,849 m · Channel Tunnel 50.46 km · adult bones 206 | 0.08 · 0.25 · 0.12 |
+| Daily (2026-12-16T14-09) | Golden Gate span 1,280 m · Mars year 687 days · marathon 42.195 km | 0.30 · 0.15 · 0.04 |
+| Playtest: Cat teeth (approachable) | cat teeth 30 · metres in a mile 1,609.344 · UN members 193 | 0.12 · 0.06 · 0.08 |
+| Playtest: Lady Liberty (typical) | Statue of Liberty 93 m · Sydney Harbour Bridge arch 503 m · Earth's tilt 23.44° | 0.25 · 0.30 · 0.08 |
+| Playtest: Trans-Siberian (hard) | Trans-Siberian 9,288 km · Earth–Sun 149,597,871 km · speed of light 299,792.458 km/s | 0.35 · 0.30 · 0.12 |
 
-The bots:
+σ is the knowledge gap in powers of ten: 90% of first guesses land within 10^(1.645σ) of the
+answer. These are judgement calls, not measurements, so the speedrun is the place to check them.
 
-- **Random:** log-uniform guesses from 1 to 1 billion, ignoring all feedback.
-- **Naive:** no knowledge (a belief spread over many powers of ten); bisects using the arrows only.
-- **Skipper:** has the level's gut knowledge but ignores the arrows and colours, taking a fresh gut guess every time.
-- **Typical:** a gut first guess, then bisects its belief using the arrows only, typing round numbers (2 significant figures).
-- **Strong:** a gut first guess, then bisects its belief using the arrows and the 5% / 25% bands, with exact numbers.
+### Bots
 
-"Bisects its belief" means each guess is the median of the bot's log-normal belief, cut down
-to whatever the feedback still allows.
+- **Random:** log-uniform guesses from 1 to 1 billion.
+- **Naive:** no knowledge; bisects using the arrows only.
+- **Skipper:** gut guesses that ignore all feedback.
+- **Typical:** a gut first guess, then bisects its belief using the arrows, typing round numbers.
+- **Strong:** the same, but also using the 5% / 25% bands, with exact numbers.
 
-Win rates and tier shares are percentages. Mean score is on the 0–100 scale.
-
-### Cat teeth (approachable)
-
-| Bot | Win % | Median tries | Mean score | Purrfect | Great | Good | Cleared | Knocked off |
-| --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| random | 3.3 | 6 | 12 | 0.7 | 0.4 | 1.0 | 1.3 | 96.7 |
-| naive | 22.0 | 6 | 33 | 0 | 0.5 | 4.2 | 17.3 | 78.1 |
-| skipper | 59.5 | 5 | 58 | 14.4 | 11.3 | 19.7 | 14.2 | 40.6 |
-| typical | 97.2 | 3 | 77 | 15.0 | 24.1 | 52.7 | 5.6 | 2.8 |
-| strong | 100 | 2 | 83 | 14.5 | 38.7 | 45.4 | 1.4 | 0.1 |
-
-### Lady Liberty (typical)
+### Cat teeth: 30 teeth, 1609.344 m, 193 countries (14 tries)
 
 | Bot | Win % | Median tries | Mean score | Purrfect | Great | Good | Cleared | Knocked off |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| random | 2.7 | 6 | 12 | 0.4 | 0.6 | 0.9 | 0.9 | 97.4 |
-| naive | 23.4 | 6 | 35 | 0 | 0.7 | 5.2 | 17.6 | 76.6 |
-| skipper | 33.2 | 6 | 44 | 6.7 | 6.3 | 11.1 | 9.1 | 66.8 |
-| typical | 95.5 | 4 | 66 | 6.2 | 11.1 | 50.7 | 27.5 | 4.5 |
-| strong | 99.8 | 3 | 76 | 7.6 | 22.1 | 62.6 | 7.6 | 0.2 |
+| random | 0 | 14 | 6 | 0 | 0 | 0 | 0 | 100 |
+| naive | 1 | 14 | 23 | 0 | 0 | 0 | 1 | 99 |
+| skipper | 45 | 14 | 41 | 0.6 | 6.2 | 17.4 | 21 | 55 |
+| typical | 98.9 | 8 | 73 | 0.7 | 24.8 | 61.6 | 11.8 | 1.2 |
+| strong | 100 | 7 | 79 | 1.1 | 45 | 51.5 | 2.4 | 0 |
 
-### Trans-Siberian (hard)
+### Lady Liberty: 93 m, 503 m, 23.44 degrees (14 tries)
 
 | Bot | Win % | Median tries | Mean score | Purrfect | Great | Good | Cleared | Knocked off |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| random | 2.7 | 6 | 12 | 0.5 | 0.3 | 1.0 | 0.9 | 97.4 |
-| naive | 32.5 | 6 | 38 | 1.3 | 1.1 | 6.4 | 23.7 | 67.6 |
-| skipper | 24.6 | 6 | 39 | 4.5 | 4.2 | 8.6 | 7.4 | 75.4 |
-| typical | 94.8 | 5 | 61 | 5.7 | 5.8 | 38.1 | 45.3 | 5.3 |
-| strong | 99.3 | 3 | 72 | 5.0 | 16.4 | 64.0 | 13.9 | 0.8 |
+| random | 0 | 14 | 6 | 0 | 0 | 0 | 0 | 100 |
+| naive | 1.3 | 14 | 23 | 0 | 0 | 0.1 | 1.2 | 98.8 |
+| skipper | 11.2 | 14 | 22 | 0 | 1 | 3.6 | 6.7 | 88.8 |
+| typical | 93.1 | 11 | 58 | 0 | 4.6 | 43.8 | 44.8 | 6.9 |
+| strong | 99.7 | 8 | 70 | 0.2 | 13.3 | 73.2 | 13.1 | 0.3 |
 
-### Gates
+### Trans-Siberian: 9288 km, 149597871 km, 299792.458 km/s (14 tries)
 
-| Gate | Cat teeth | Lady Liberty | Trans-Siberian |
-| --- | --- | --- | --- |
-| Random wins ≤ 5% | 3.3 pass | 2.7 pass | 2.7 pass |
-| Naive wins ≤ 40% | 22.0 pass | 23.4 pass | 32.5 pass |
-| Skipper ≥ 25 points below Strong | 40.5 pass | 66.6 pass | 74.7 pass |
-| Strong wins ≥ 99%, ≥ 2 paws spare at the median, some Purrfect | pass | pass | pass |
-| Typical results span ≥ 3 Score tiers | 4 pass | 4 pass | 4 pass |
-| Harder in order (typical mean score) | 77 | 66 | 61 pass |
+| Bot | Win % | Median tries | Mean score | Purrfect | Great | Good | Cleared | Knocked off |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| random | 0 | 14 | 6 | 0 | 0 | 0 | 0 | 100 |
+| naive | 0.9 | 14 | 23 | 0 | 0 | 0.1 | 0.9 | 99.1 |
+| skipper | 4.5 | 14 | 18 | 0 | 0.2 | 1.7 | 2.6 | 95.6 |
+| typical | 85.1 | 12 | 52 | 0 | 2.1 | 27 | 56.1 | 14.9 |
+| strong | 99.4 | 9 | 67 | 0.1 | 7.8 | 72.3 | 19.2 | 0.7 |
 
-## Watch for in the speedrun
+### Daily 2026-12-16T00-03: 384400 km, 828 m, 88 keys (14 tries)
 
-- **The win rate barely changes between levels.** A typical player wins about 95% of the time
-  on all three. Difficulty shows up in the Score tiers (Purrfect / Great on Cat teeth, mostly
-  Good / Cleared on Trans-Siberian), not in losses. This is the bisection issue from the
-  skill's Fat Cat case study: once you know roughly where to aim, the arrows carry you in.
-  Fixing it is a rules change (fewer paws, a tighter band, or scoring the first guess) for
-  the next version.
-- **Hard has a ceiling.** At σ = 0.4 (first guesses spread from 2,000 to 44,000 km) even the
-  strong bot wins only 98.7%, under the fairness gate. Six paws can't fairly cover a question
-  where people are usually off by more than about 2.5×.
-- **Naive here isn't the case study's naive.** The case study's no-knowledge bisector won
-  46.5% from a flat range of 1 thousand to 1 billion. This naive bot's blind range is centred
-  anywhere from 100 to 10 million, so it starts further off on average.
+| Bot | Win % | Median tries | Mean score | Purrfect | Great | Good | Cleared | Knocked off |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| random | 0 | 14 | 6 | 0 | 0 | 0 | 0 | 100 |
+| naive | 1.6 | 14 | 24 | 0 | 0 | 0.2 | 1.4 | 98.4 |
+| skipper | 21.2 | 14 | 26 | 0.2 | 2.8 | 7.8 | 10.5 | 78.8 |
+| typical | 97.4 | 9 | 66 | 0.5 | 9.4 | 64.2 | 23.4 | 2.6 |
+| strong | 100 | 8 | 73 | 0.2 | 21.6 | 70.1 | 8.1 | 0.1 |
+
+### Daily 2026-12-16T11-12: 8849 m, 50.46 km, 206 bones (14 tries)
+
+| Bot | Win % | Median tries | Mean score | Purrfect | Great | Good | Cleared | Knocked off |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| random | 0 | 14 | 6 | 0 | 0 | 0 | 0 | 100 |
+| naive | 0.9 | 14 | 24 | 0 | 0 | 0.1 | 0.8 | 99.1 |
+| skipper | 25.2 | 14 | 33 | 0.1 | 3 | 9.9 | 12.2 | 74.9 |
+| typical | 96.9 | 9 | 65 | 0.2 | 10.1 | 60.7 | 26 | 3.1 |
+| strong | 100 | 8 | 74 | 0.2 | 22.7 | 70.5 | 6.8 | 0 |
+
+### Daily 2026-12-16T14-09: 1280 m, 687 days, 42.195 km (14 tries)
+
+| Bot | Win % | Median tries | Mean score | Purrfect | Great | Good | Cleared | Knocked off |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| random | 0 | 14 | 6 | 0 | 0 | 0 | 0 | 100 |
+| naive | 1.4 | 14 | 23 | 0 | 0 | 0.2 | 1.2 | 98.7 |
+| skipper | 17.5 | 14 | 23 | 0.1 | 2.4 | 7.1 | 7.9 | 82.6 |
+| typical | 95.8 | 10 | 63 | 0.1 | 8.6 | 57.9 | 29.3 | 4.3 |
+| strong | 99.8 | 8 | 74 | 0.2 | 24.7 | 68.1 | 6.9 | 0.2 |
+
+### Gates (all pass at 14 tries)
+
+| Gate | Result |
+| --- | --- |
+| Random wins ≤ 5% | 0% everywhere |
+| Naive wins ≤ 40% | 0.9–1.6% (was 22–33% with one question) |
+| Skipper ≥ 25 points below Strong | 55–95 points |
+| Strong wins ≥ 99%, ≥ 2 tries spare at the median, some Purrfect | 99.4–100%, median 7–9 tries |
+| Typical spans ≥ 3 Score tiers | yes, mostly Good and Cleared |
+| Levels harder in order (typical mean score) | 73 → 58 → 52 |
+
+Compared with 0.4.0, a typical player on the hard level drops from a 95% to an 85% win rate,
+and from a mean score of 61 to 52. The naive bisector, which used to win a third of the time,
+now almost never wins. Purrfect (three first-guess solves) is rare, at 0.1–1%, as it should be.
+
+## 0.4.0: one question (superseded)
+
+The first playtest levels were single questions with six tries. A typical player won about 95%
+of the time on every level, so difficulty showed only in the Score tiers. The fix was a rules
+change, now made in 0.5.0.

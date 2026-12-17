@@ -4,25 +4,68 @@
     {
       "name": "Loose knot",
       "puzzle": {
-        "clues": ["WEIGHT", "SAND", "WALL", "NEWS"],
-        "answer": "PAPER",
-        "links": ["paperweight", "sandpaper", "wallpaper", "newspaper"]
+        "rounds": [
+          {
+            "clues": ["CAT", "GOLD", "SWORD", "JELLY"],
+            "answer": "FISH",
+            "links": ["catfish", "goldfish", "swordfish", "jellyfish"]
+          },
+          {
+            "clues": ["FLASH", "SPOT", "MOON", "HOUSE"],
+            "answer": "LIGHT",
+            "links": ["flashlight", "spotlight", "moonlight", "lighthouse"]
+          },
+          {
+            "clues": ["SAND", "WALL", "WEIGHT", "NEWS"],
+            "answer": "PAPER",
+            "links": ["sandpaper", "wallpaper", "paperweight", "newspaper"]
+          }
+        ]
       }
     },
     {
       "name": "Double knot",
       "puzzle": {
-        "clues": ["TIME", "TURN", "COFFEE", "TENNIS"],
-        "answer": "TABLE",
-        "links": ["timetable", "turntable", "coffee table", "table tennis"]
+        "rounds": [
+          {
+            "clues": ["TIME", "COFFEE", "TURN", "TENNIS"],
+            "answer": "TABLE",
+            "links": ["timetable", "coffee table", "turntable", "table tennis"]
+          },
+          {
+            "clues": ["FRIEND", "WAR", "SPACE", "WRECK"],
+            "answer": "SHIP",
+            "links": ["friendship", "warship", "spaceship", "shipwreck"]
+          },
+          {
+            "clues": ["MILE", "CORNER", "LIME", "KIDNEY"],
+            "answer": "STONE",
+            "links": ["milestone", "cornerstone", "limestone", "kidney stone"]
+          }
+        ]
       }
     },
     {
       "name": "Tangled yarn",
       "puzzle": {
-        "clues": ["DARK", "POWER", "SEA", "SHOE"],
-        "answer": "HORSE",
-        "links": ["dark horse", "horsepower", "seahorse", "horseshoe"]
+        "rounds": [
+          {
+            "clues": ["DARK", "POWER", "SEA", "SHOE"],
+            "answer": "HORSE",
+            "links": ["dark horse", "horsepower", "seahorse", "horseshoe"]
+          },
+          {
+            "clues": ["BOOK", "EAR", "TAPE", "SILK"],
+            "answer": "WORM",
+            "links": ["bookworm", "earworm", "tapeworm", "silkworm"]
+          },
+          {
+            "clues": ["HEART", "DRAW", "BOW", "HAM"],
+            "answer": "STRING",
+            "accept": ["strings"],
+            "links": ["heartstrings", "drawstring", "bowstring", "hamstring"]
+          }
+        ]
       }
     }
   ]

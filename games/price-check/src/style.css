@@ -1,10 +1,10 @@
-main { text-align: center; gap: clamp(12px, 3vh, 32px); }
+main { text-align: center; gap: clamp(12px, calc(3 * var(--pp-vh, 1vh)), 32px); }
 .top { display: flex; align-items: center; justify-content: space-between; gap: 8px; text-align: left; }
 .top p { font-size: 13px; text-align: right; }
 .top .kit-chip { flex: none; white-space: nowrap; min-height: 44px; padding-inline: 14px; font-size: 13px; }
 .prompt { display: grid; grid-template-columns: minmax(0, 1fr); gap: 8px; }
 .prompt h2 { font-size: clamp(28px, 8vw, 40px); }
-.prompt h2.line { font-size: clamp(20px, 6vw, 26px); }
+.prompt h2.review-title { font-size: clamp(20px, 6vw, 26px); }
 .prompt .lives { justify-self: center; }
 .price {
   display: flex;
@@ -47,7 +47,6 @@ input::placeholder { color: var(--muted); }
 .acc.close { background: var(--pp-near); color: var(--pp-near-text); }
 .acc.off { background: var(--pp-miss); color: var(--pp-miss-text); }
 .score { font-size: clamp(28px, 9vw, 40px); font-weight: 1000; color: var(--text); line-height: 1.1; }
-.verdict { font-weight: 800; }
 .source { font-size: 12px; }
 .prompt p:empty { display: none; }
 

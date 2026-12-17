@@ -1,7 +1,6 @@
 /* Purrsona. Colours, font and the sticker look come from @purrhaps/theme/tokens.css. */
 
 #app {
-  min-height: 100%;
   display: flex;
   flex-direction: column;
   gap: 10px;
@@ -11,18 +10,14 @@
   font-family: var(--pp-font);
 }
 
-/* The bar stays put while the file scrolls under it, so the guess box is
-   always on screen (also with a phone keyboard up). */
+/* In the page flow: the host page scrolls, so nothing here is pinned. */
 .bar {
-  position: sticky;
-  top: 0;
-  z-index: 3;
+  position: relative;
+  z-index: 3; /* keeps the suggestion list above the fact file */
   display: flex;
   flex-direction: column;
   gap: 8px;
-  padding: 10px 0 8px;
-  background: var(--pp-cream);
-  box-shadow: 0 8px 8px -8px rgb(42 27 61 / 0.25);
+  padding: 10px 0 0;
 }
 
 .top {
@@ -193,7 +188,7 @@
 }
 
 .file-kicker {
-  font-size: 11px;
+  font-size: 12px;
   font-weight: 900;
   letter-spacing: 0.14em;
   text-transform: uppercase;
@@ -362,11 +357,11 @@
 
 .unseen-tag {
   flex: none;
-  padding: 1px 6px;
+  padding: 1px 7px;
   border: 2px dashed var(--pp-lilac);
   border-radius: 999px;
   color: var(--pp-muted);
-  font-size: 10px;
+  font-size: 12px;
   font-weight: 900;
   text-transform: uppercase;
   white-space: nowrap;
@@ -383,11 +378,6 @@
 
 .review p {
   margin: 0;
-}
-
-.review-score {
-  font-size: 18px;
-  font-weight: 900;
 }
 
 .review-line {
@@ -428,21 +418,23 @@
 }
 
 .file.mini .redacted {
-  font-size: 10px;
+  padding: 1px 20px;
+  font-size: 12px;
 }
 
+/* The demo's file is small: the redacted bar alone says what it is. */
 .file.mini .file-kicker {
-  font-size: 9px;
+  display: none;
 }
 
 .file.mini .file-label {
-  padding: 2px 6px 2px 8px;
-  font-size: 11px;
+  padding: 1px 6px 1px 8px;
+  font-size: 12px;
 }
 
 .file.mini .file-cell {
-  min-height: 24px;
-  padding: 2px 6px;
+  min-height: 22px;
+  padding: 1px 6px;
 }
 
 .file.mini .file-value {
@@ -451,13 +443,13 @@
 
 .file.mini .peek {
   min-height: 20px;
-  font-size: 11px;
+  font-size: 12px;
 }
 
 .file.mini .order {
-  width: 16px;
-  height: 16px;
-  font-size: 10px;
+  width: 18px;
+  height: 18px;
+  font-size: 12px;
 }
 
 .file.mini .unseen-tag {

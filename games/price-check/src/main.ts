@@ -4,9 +4,9 @@ import { element, start } from "@purrhaps/play";
 import { INTRO } from "./demo";
 import { parsePuzzle } from "./content";
 import { PASS_ACCURACY, parsePrice, rounds, summarize } from "./logic";
-import { finalCard, itemCard, priceField, receipt } from "./view";
+import { itemCard, priceField, receipt, reviewHeading } from "./view";
 
-start(rounds, parsePuzzle, (puzzle, saved, client, { introButton, seed }) => {
+start(rounds, parsePuzzle, (puzzle, saved, client, { introButton }) => {
   const guesses: number[] = [];
   if (saved !== null) {
     if (!Array.isArray(saved) || saved.length > rounds ||
@@ -47,7 +47,7 @@ start(rounds, parsePuzzle, (puzzle, saved, client, { introButton, seed }) => {
       input.value = "";
       error.textContent = "";
     } else {
-      prompt.append(...finalCard(guesses, prices, seed));
+      prompt.append(reviewHeading());
     }
     bill.replaceChildren();
     if (!guesses.length) {

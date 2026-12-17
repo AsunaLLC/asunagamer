@@ -1,13 +1,13 @@
 {
   "name": "@purrhaps/game-wiki-pulse",
-  "version": "0.2.0",
+  "version": "0.3.4",
   "private": true,
   "type": "module",
   "purrhaps": {
     "id": "wiki-pulse",
     "title": "Wiki Pulse",
-    "tagline": "Five mystery Wikipedia traffic graphs, six famous names. Read the spikes and pounce on who's who.",
-    "rules": "Each graph shows a few years of weekly Wikipedia views for one of six subjects; one subject is a decoy with no graph. Drag across a graph to read dates, then pick a subject and pounce. A right pounce locks the match and reveals the story behind the spikes. A wrong pounce costs a paw and crosses that subject off for that graph. Match all five graphs before your three paws run out. No missed pounces is Purrfect.",
+    "tagline": "Five mystery Wikipedia traffic graphs, six famous names. Read the spikes and match who's who.",
+    "rules": "Five graphs, one at a time. Each shows a few years of weekly Wikipedia views for one of six names; one name is a decoy with no graph. Drag across a graph to read the dates, pick a name and tap Submit. A right answer shows the story behind the spikes; tap Next for the next graph. A wrong answer costs one of your three tries and crosses that name off for that graph. Answer all five graphs before your tries run out. No wrong answers scores 100.",
     "maxTries": 3
   },
   "scripts": {

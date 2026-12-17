@@ -6,6 +6,7 @@
  * replay). Games can't load remote media and a recorded clip would bloat the
  * single-file bundle and drift from the real UI, so the demo is rendered live.
  */
+import { refitPage, revealInPage } from "@purrhaps/sdk/game";
 import { CHARACTER, mascotSvg, pickLine } from "@purrhaps/theme";
 import { el, onTap } from "./dom";
 
@@ -76,6 +77,9 @@ export function showIntro(opts: IntroOptions): Promise<void> {
       onTap(opts.startLabel ?? "Start", "kit-btn primary kit-intro-start", () => {
         player.dispatchEvent(new Event("kit:stop"));
         overlay.remove();
+        // The intro made the page taller: fit the game again, and go back to the top of it.
+        refitPage();
+        revealInPage(0, 0, window, 0);
         document.removeEventListener("keydown", onKey, true);
         resolve();
       }),
@@ -90,13 +94,19 @@ export function showIntro(opts: IntroOptions): Promise<void> {
 
     document.body.appendChild(overlay);
     start.focus({ preventScroll: true });
+    // The page may be scrolled down a long game: bring the intro's top on screen.
+    revealInPage(overlay.getBoundingClientRect().top, undefined, window, 0);
   });
 }
 
 /** A small "How to play" button that reopens the intro. */
 export function introButton(opts: IntroOptions): HTMLButtonElement {
   const button = onTap("", "kit-chip", () => {
-    void showIntro({ ...opts, startLabel: "Back to the game" }).then(() => button.focus());
+    void showIntro({ ...opts, startLabel: "Back to the game" }).then(() => {
+      button.focus({ preventScroll: true });
+      const box = button.getBoundingClientRect();
+      revealInPage(box.top, box.bottom);
+    });
   });
   const icon = el("span", "kit-chip-icon");
   icon.setAttribute("aria-hidden", "true");
@@ -116,15 +126,41 @@ function createPlayer(steps: DemoStep[]): HTMLElement {
 
   const bar = root.appendChild(el("div", "kit-player-bar"));
   const toggle = bar.appendChild(onTap("", "kit-player-toggle", () => (playing ? pause() : play())));
+  // A single slider, not one tiny button per step: on a phone each step would be ~28px wide.
   const chapters = bar.appendChild(el("div", "kit-player-chapters"));
-  const segments = steps.map((step, i) => {
-    const seg = chapters.appendChild(onTap("", "kit-player-seg", () => {
-      show(i);
-      if (playing) schedule();
-    }));
-    seg.setAttribute("aria-label", `Step ${i + 1}: ${step.caption}`);
+  chapters.tabIndex = 0;
+  chapters.setAttribute("role", "slider");
+  chapters.setAttribute("aria-label", "Demo step");
+  chapters.setAttribute("aria-valuemin", "1");
+  chapters.setAttribute("aria-valuemax", String(steps.length));
+  const segments = steps.map(() => {
+    const seg = chapters.appendChild(el("span", "kit-player-seg"));
     seg.appendChild(el("span", "kit-player-fill"));
     return seg;
+  });
+  const jump = (i: number) => {
+    const next = Math.max(0, Math.min(steps.length - 1, i));
+    if (next === index) return;
+    show(next);
+    if (playing) schedule();
+  };
+  const stepAt = (x: number) => {
+    const box = chapters.getBoundingClientRect();
+    return Math.floor(((x - box.left) / Math.max(1, box.width)) * steps.length);
+  };
+  chapters.addEventListener("pointerdown", (event) => {
+    jump(stepAt(event.clientX));
+    chapters.setPointerCapture?.(event.pointerId);
+  });
+  chapters.addEventListener("pointermove", (event) => {
+    if (chapters.hasPointerCapture?.(event.pointerId)) jump(stepAt(event.clientX));
+  });
+  chapters.addEventListener("keydown", (event) => {
+    const keys: Record<string, number> = { ArrowLeft: index - 1, ArrowDown: index - 1, ArrowRight: index + 1, ArrowUp: index + 1, Home: 0, End: steps.length - 1 };
+    const to = keys[event.key];
+    if (to === undefined) return;
+    event.preventDefault();
+    jump(to);
   });
 
   let index = 0;
@@ -138,6 +174,8 @@ function createPlayer(steps: DemoStep[]): HTMLElement {
     stage.replaceChildren();
     step.render(stage);
     caption.textContent = step.caption;
+    chapters.setAttribute("aria-valuenow", String(i + 1));
+    chapters.setAttribute("aria-valuetext", `Step ${i + 1} of ${steps.length}: ${step.caption}`);
     segments.forEach((seg, j) => {
       seg.classList.toggle("done", j < i);
       seg.classList.toggle("current", j === i);

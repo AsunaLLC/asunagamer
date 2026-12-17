@@ -1,13 +1,13 @@
 import "@purrhaps/play/style.css";
 import "./style.css";
 import { element, start } from "@purrhaps/play";
-import { pickLine } from "@purrhaps/theme";
+import { revealInPage } from "@purrhaps/sdk/game";
 import { INTRO } from "./demo";
 import { parsePuzzle } from "./content";
 import { count, marks, restoreState, review, summarize, WIN_AT } from "./logic";
 import { choiceGrid, reviewList, roundTracker } from "./view";
 
-start(count, parsePuzzle, (puzzle, saved, client, { introButton, seed }) => {
+start(count, parsePuzzle, (puzzle, saved, client, { introButton }) => {
   const questions = puzzle.rounds;
   const { picks, ...rest } = restoreState(puzzle, saved);
   let revealed = rest.revealed;
@@ -29,7 +29,8 @@ start(count, parsePuzzle, (puzzle, saved, client, { introButton, seed }) => {
     selected = undefined;
     revealed = true;
     client.saveState({ picks, revealed });
-    // No reportGuess: the host's watch lines count down lives, and every round here is played.
+    // Every round is played, so there are no lives to count down.
+    client.reportGuess(picks.length, { livesLeft: null });
     render();
     // Let the last reveal land before the host shows the result.
     if (picks.length === count) complete(900);
@@ -41,10 +42,14 @@ start(count, parsePuzzle, (puzzle, saved, client, { introButton, seed }) => {
     return row;
   }
 
-  function render() {
+  function render(reveal = true) {
     if (reviewing) renderReview();
     else renderRound();
-    window.scrollTo(0, 0);
+    // Bring the new round (or the top of the review) on screen. The host page scrolls, not the frame.
+    if (reveal) {
+      const { top, bottom } = main.getBoundingClientRect();
+      revealInPage(top, bottom);
+    }
   }
 
   function renderRound() {
@@ -88,22 +93,13 @@ start(count, parsePuzzle, (puzzle, saved, client, { introButton, seed }) => {
   }
 
   function renderReview() {
-    const { outcome, points, scoreLabel } = summarize(puzzle, picks);
+    // The host's results sheet shows the tier, score line and Mewtex's reaction; this is just the puzzle.
     const heading = element("div", "", "row");
     heading.append(element("strong", "All rounds"), roundTracker(marks(puzzle, picks), count));
-    const verdict = outcome === "won"
-      ? `You won: ${points} of ${count} right, and you needed ${WIN_AT}.`
-      : `Not enough: ${points} of ${count} right, and you needed ${WIN_AT}.`;
-    main.replaceChildren(
-      bar(),
-      heading,
-      element("h2", scoreLabel),
-      element("p", verdict, "verdict"),
-      element("strong", pickLine(outcome, seed)),
-      reviewList(review(puzzle, picks)),
-    );
+    main.replaceChildren(bar(), heading, reviewList(review(puzzle, picks)));
   }
 
-  render();
+
+  render(false);
   if (picks.length === count) complete(0);
 }, { intro: INTRO });

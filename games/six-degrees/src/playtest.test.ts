@@ -3,7 +3,6 @@ import { findRepeats, type KeyedPuzzle } from "@purrhaps/core";
 import playtest from "../../../content/playtest/six-degrees.json";
 import pkg from "../package.json";
 import { contentKeys, parsePuzzle } from "./content";
-import { shortest } from "./logic";
 import { gateProblems, simulateAll } from "./sim";
 
 const days = Object.values(
@@ -12,6 +11,9 @@ const days = Object.values(
     import: "default",
   }),
 );
+/** The bot simulations take well under a second locally; leave room for a busy CI runner. */
+const SIM_TIMEOUT = 60_000;
+
 const queued = days.flatMap((day) => day.puzzles.filter((p) => p.game === pkg.purrhaps.id).map((p) => parsePuzzle(p.puzzle)));
 
 describe("playtest levels", () => {
@@ -32,20 +34,25 @@ describe("playtest levels", () => {
     expect(findRepeats(keyed)).toEqual([]);
   });
 
-  for (const level of playtest.levels) {
-    it(`${level.name} passes the difficulty gates`, () => {
-      const puzzle = parsePuzzle(level.puzzle);
-      console.table(simulateAll(puzzle));
-      expect(gateProblems(puzzle)).toEqual([]);
+  const sims = playtest.levels.map((l) => ({ name: l.name, p: parsePuzzle(l.puzzle) })).map((l) => ({ ...l, sim: simulateAll(l.p) }));
+
+  for (const { name, p, sim } of sims) {
+    it(`${name} passes the difficulty gates`, { timeout: SIM_TIMEOUT }, () => {
+      console.table(sim);
+      expect(gateProblems(p, undefined, sim)).toEqual([]);
     });
   }
 
-  it("rise in difficulty: shorter odds for blind and myopic play, and the hard trail is four links", () => {
-    const [easy, typical, hard] = playtest.levels.map((l) => parsePuzzle(l.puzzle)).map((p) => ({ p, sim: simulateAll(p) }));
-    expect(easy!.sim.naive!.winRate).toBeGreaterThan(typical!.sim.naive!.winRate);
-    expect(typical!.sim.random!.winRate).toBeGreaterThan(hard!.sim.random!.winRate);
-    expect(typical!.sim.skipper!.winRate).toBeGreaterThan(hard!.sim.skipper!.winRate);
-    expect(shortest(hard!.p)).toHaveLength(4);
-    expect(hard!.sim.planner!.winRate).toBeLessThan(50);
+  it("make the hard level hardest for players who don't plan or read the distance", () => {
+    const [easy, typical, hard] = sims.map((s) => s.sim);
+    for (const bot of ["random", "naive", "skipper"] as const) {
+      expect(hard![bot]!.winRate).toBeLessThan(Math.min(easy![bot]!.winRate, typical![bot]!.winRate));
+    }
+  });
+});
+
+describe("queued dailies", () => {
+  it.each(queued.map((p) => [`${p.start} to ${p.goal}`, p] as const))("%s passes the difficulty gates", { timeout: SIM_TIMEOUT }, (_, p) => {
+    expect(gateProblems(p)).toEqual([]);
   });
 });

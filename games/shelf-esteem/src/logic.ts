@@ -39,22 +39,22 @@ export const MAX_SECONDS = 30;
 export const CREDIT = [1, 0.5, 0.25, 0.1] as const;
 
 export const KINDS = {
-  mug: "mug",
+  mug: "cat mug",
   yarn: "ball of yarn",
-  plant: "potted plant",
-  book: "book",
+  catnip: "catnip pot",
+  bowl: "food bowl",
   clock: "alarm clock",
   fish: "toy fish",
-  bell: "bell",
-  candle: "candle",
+  bell: "collar bell",
+  brush: "brush",
   sock: "sock",
   teapot: "teapot",
   mouse: "toy mouse",
   vase: "vase",
-  lamp: "lamp",
-  hourglass: "hourglass",
-  trophy: "trophy",
-  apple: "apple",
+  feather: "feather wand",
+  post: "scratching post",
+  milk: "milk carton",
+  box: "cardboard box",
 } as const;
 export type Kind = keyof typeof KINDS;
 
@@ -398,7 +398,7 @@ export const DEMO_PUZZLE: Puzzle = {
   seconds: 15,
   shelf: [
     ["clock-lilac", null, "mug-pink", null],
-    [null, "plant-tangerine", null, "book-purple"],
+    [null, "catnip-tangerine", null, "bowl-purple"],
     ["yarn-purple", null, "fish-tangerine", null],
   ],
   decoys: ["mug-purple", "bell-pink"],

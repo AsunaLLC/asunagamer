@@ -85,7 +85,7 @@ test("a backup needs confirmation and cannot reopen a completed game", async ({ 
   expect(await other.evaluate(() => localStorage.getItem("dg:v2:profile"))).toBe(original);
   await other.getByRole("button", { name: "Close", exact: true }).click();
   await other.locator("section.today").getByRole("link", { name: /^Puzzle 1: Common Thread/ }).click();
-  await expect(results(other)).toContainText("#1 · Common Thread · 3/5");
+  await expect(results(other).getByRole("button", { name: /results: \w+ 3\/5$/ })).toBeVisible();
   await expect(other.getByText(/restored without a board/)).toBeVisible();
   await expect(other.locator("iframe")).toHaveCount(0);
   await other.close();

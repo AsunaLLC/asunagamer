@@ -64,11 +64,11 @@ function start(puzzle: Puzzle, puzzleNumber: number, maxTries: number, state: St
   slots.setAttribute("aria-label", "Your answers");
   const wrongs = el("ul", "wrongs");
   wrongs.setAttribute("aria-label", "Wrong answers");
-  const scoreCard = el("div", "review-score");
+  const tally = el("p", "review-tally");
   const review = el("section", "review");
   review.setAttribute("aria-label", "Deep cuts you missed");
 
-  app.replaceChildren(top, card, bar, box.node, message, quip, scoreCard, slots, wrongs, review);
+  app.replaceChildren(top, card, bar, box.node, message, quip, tally, slots, wrongs, review);
 
   function say(text: string, aside = "") {
     message.textContent = text;
@@ -157,18 +157,9 @@ function start(puzzle: Puzzle, puzzleNumber: number, maxTries: number, state: St
     const hits = hitsOf(state);
     const deep = hits.filter((i) => isDeep(points[i]!)).length;
 
-    const big = el("p", "review-big");
-    big.appendChild(el("b", "", String(summary.score)));
-    big.appendChild(el("span", "", "/100 points"));
+    // The results sheet shows the score; the review only says what you did.
     const used = state.pounces.length;
-    scoreCard.replaceChildren(
-      big,
-      el(
-        "p",
-        "review-sub",
-        `${summary.found} of ${puzzle.picks} found · ${deep} deep ${deep === 1 ? "cut" : "cuts"} · ${used} ${used === 1 ? "try" : "tries"} used`,
-      ),
-    );
+    tally.textContent = `${summary.found} of ${puzzle.picks} found · ${deep} deep ${deep === 1 ? "cut" : "cuts"} · ${used} ${used === 1 ? "try" : "tries"} used`;
 
     const missedTitle = el("h3", "review-title", "Deep cuts you missed");
     const missed = el("ol", "answer-list");
@@ -219,11 +210,11 @@ function start(puzzle: Puzzle, puzzleNumber: number, maxTries: number, state: St
     box.node.hidden = over;
     box.button.disabled = over;
     review.hidden = !over;
-    scoreCard.hidden = !over;
-    if (over) {
-      say(pickLine(status, puzzleNumber));
-      drawReview();
-    }
+    tally.hidden = !over;
+    // Mewtex's verdict lives in the results sheet; a finished game shows only its review.
+    message.hidden = over;
+    quip.hidden = over;
+    if (over) drawReview();
   }
 
   render();

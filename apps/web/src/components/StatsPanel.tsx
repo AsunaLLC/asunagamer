@@ -55,17 +55,30 @@ export const TIER_META: Record<ScoreTier, { label: string; range: string }> = {
   missed: { label: "Knocked off", range: "missed" },
 };
 
-export function StatsPanel({ stats, highlightTier }: { stats: Stats; highlightTier?: ScoreTier }) {
+/**
+ * Totals and score tiers. `scope="game"` is one game's record (the results
+ * sheet): no day streak, since days are all three games together.
+ */
+export function StatsPanel({
+  stats,
+  highlightTier,
+  scope = "all",
+}: {
+  stats: Stats;
+  highlightTier?: ScoreTier;
+  scope?: "all" | "game";
+}) {
   if (!stats.played) return <p className="muted">Finish a puzzle to start your history in this browser.</p>;
   const best = Math.max(1, ...SCORE_TIERS.map((tier) => stats.tiers[tier]));
   const tiles: [string, number, string][] = [
     ["Played", stats.played, "stat-played"],
     ["Win %", stats.winRate, "stat-winrate"],
-    ["Streak", stats.currentStreak, "stat-streak"],
+    ...(scope === "all" ? [["Streak", stats.currentStreak, "stat-streak"] as [string, number, string]] : []),
     ["Purrfects", stats.purrfects, "stat-purrfects"],
   ];
   return (
     <section className="stats" aria-label="Statistics">
+      {scope === "game" && <h3>This game</h3>}
       <div className="stat-row">
         {tiles.map(([label, value, id]) => (
           <div key={label} className="stat">
@@ -88,7 +101,7 @@ export function StatsPanel({ stats, highlightTier }: { stats: Stats; highlightTi
               key={tier}
               data-tier={tier}
               data-current={isCurrent ? "true" : undefined}
-              aria-label={`${meta.label} (${meta.range}): ${count}`}
+              aria-label={`${meta.label} (${meta.range}): ${count}${isCurrent ? ", this result" : ""}`}
             >
               <span className="dist-label">{meta.label}</span>
               <span className="dist-track">

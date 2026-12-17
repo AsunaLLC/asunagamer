@@ -4,6 +4,7 @@
  * skill import it too.
  */
 import type { ContentKeys } from "@purrhaps/core";
+import { gateProblems } from "./sim";
 
 export interface Puzzle {
   /** The movie the trail starts from. */
@@ -14,10 +15,11 @@ export interface Puzzle {
   cast: Record<string, string[]>;
 }
 
-/** Most links a trail may have. */
-export const LIMIT = 6;
-/** The shortest trail must leave room to take detours, and need more than one guess. */
-export const MIN_SHORTEST = 3;
+/**
+ * The shortest trail is always 4 links: three real choices before the goal is
+ * offered, and three spare picks to undo wrong turns.
+ */
+export const MIN_SHORTEST = 4;
 export const MAX_SHORTEST = 4;
 
 function isRecord(v: unknown): v is Record<string, unknown> {
@@ -64,11 +66,20 @@ export function parsePuzzle(raw: unknown): Puzzle {
   const puzzle = { start, goal, cast };
   const shortest = shortestLength(puzzle);
   if (shortest === null || shortest < MIN_SHORTEST || shortest > MAX_SHORTEST) {
-    throw new Error(`the shortest trail must be ${MIN_SHORTEST}–${MAX_SHORTEST} links (it is ${shortest ?? "unreachable"})`);
+    throw new Error(`the shortest trail must be ${MIN_SHORTEST} links (it is ${shortest ?? "unreachable"})`);
   }
   return puzzle;
 }
 
 export function contentKeys(p: Puzzle): ContentKeys {
   return { answer: `${p.start} -> ${p.goal}`, options: Object.keys(p.cast) };
+}
+
+/**
+ * The difficulty gates (src/sim.ts): random play rarely wins, a player who
+ * ignores the distance does clearly worse, and a player with some film
+ * knowledge who reads the distance always recovers from wrong turns.
+ */
+export function qualityProblems(p: Puzzle): string[] {
+  return gateProblems(p, 1500);
 }

@@ -21,8 +21,10 @@ test("Mewtex holds the game's box while it loads, then the game opens with the h
 
   await expect(page.frameLocator('iframe[title="Daily puzzle"]').getByRole("button").first()).toBeVisible();
   await expect(page.locator(".game-loading")).toHaveCount(0);
-  // Same box before and after: nothing jumps when the game arrives.
-  expect(await page.locator(".game-slot").boundingBox()).toEqual(box);
+  // Same place before and after: nothing jumps when the game arrives. It only grows, to fit the game.
+  const after = (await page.locator(".game-slot").boundingBox())!;
+  expect({ x: after.x, y: after.y, width: after.width }).toEqual({ x: box!.x, y: box!.y, width: box!.width });
+  expect(after.height).toBeGreaterThanOrEqual(box!.height);
 
   const frame = page.frames().find((f) => f !== page.mainFrame())!;
   const faces = await frame.evaluate(() => [...document.fonts].map((f) => `${f.family.replace(/"/g, "")} ${f.status}`));
