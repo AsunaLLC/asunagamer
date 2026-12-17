@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { parsePuzzle } from "./content";
-import { hints, isCorrect, isValidPuzzle, normalize, type Puzzle, restoreState, resultOf, reviewLine, scoreOf, shareBody, splitLink, statusOf } from "./logic";
+import { hints, isCorrect, isValidPuzzle, normalize, PASS, type Puzzle, restoreState, resultOf, reviewLine, scoreOf, shareBody, splitLink, statusOf } from "./logic";
 
 const puzzle: Puzzle = {
   clues: ["CAKE", "SWISS", "BLUE", "COTTAGE"],
@@ -27,16 +27,23 @@ describe("guessing", () => {
     expect(isCorrect("cheeses", puzzle)).toBe(false);
     expect(isCorrect("cheeses", { ...puzzle, accept: ["cheeses"] })).toBe(true);
   });
-  it("adds a hint for each miss", () => {
-    expect(hints(puzzle, 0)).toEqual({ clues: ["CAKE", "SWISS", "BLUE"], length: null, first: null });
-    expect(hints(puzzle, 1).clues).toHaveLength(4);
-    expect(hints(puzzle, 2)).toMatchObject({ length: 6, first: null });
-    expect(hints(puzzle, 3)).toMatchObject({ length: 6, first: "C" });
+  it("starts with two clues and adds one per miss or skip, nothing else", () => {
+    expect(hints(puzzle, 0)).toEqual({ clues: ["CAKE", "SWISS"] });
+    expect(hints(puzzle, 1).clues).toHaveLength(3);
+    expect(hints(puzzle, 2).clues).toHaveLength(4);
+    expect(hints(puzzle, 5).clues).toHaveLength(4);
+  });
+  it("a skip uses a try, never wins and shares as orange", () => {
+    expect(isCorrect(PASS, puzzle)).toBe(false);
+    expect(statusOf({ guesses: [PASS, "cheese"] }, puzzle, 3)).toBe("won");
+    expect(shareBody({ guesses: [PASS, "cheese"] }, puzzle, 3)).toBe("🟧🟪 🐾");
+    expect(restoreState({ guesses: [PASS, "bread"] }, 3).guesses).toEqual([PASS, "bread"]);
   });
   it("wins, loses and shares", () => {
     expect(statusOf({ guesses: ["bread", "Cheese"] }, puzzle, 5)).toBe("won");
     expect(statusOf({ guesses: ["bread"] }, puzzle, 1)).toBe("lost");
     expect(shareBody({ guesses: ["bread", "milk", "cheese"] }, puzzle, 5)).toBe("⬛⬛🟪 🐾🐾");
+    expect(shareBody({ guesses: ["bread", "cheese"] }, puzzle, 3)).toBe("⬛🟪 🐾");
     expect(shareBody({ guesses: ["a", "b", "c", "d", "cheese"] }, puzzle, 5)).toBe("⬛⬛⬛⬛🟪");
     expect(shareBody({ guesses: ["bread"] }, puzzle, 1)).toBe("⬛ 😿");
   });
@@ -47,6 +54,9 @@ describe("guessing", () => {
 
 describe("scoring", () => {
   const found = (n: number) => ({ guesses: [...["a", "b", "c", "d"].slice(0, n - 1), "cheese"] });
+  it("scores three tries as Purrfect, Good, Cleared", () => {
+    expect([1, 2, 3].map((n) => scoreOf(found(n), puzzle, 3).score)).toEqual([100, 70, 40]);
+  });
   it("steps from Purrfect on the first guess down to a pass on the last", () => {
     expect([1, 2, 3, 4, 5].map((n) => scoreOf(found(n), puzzle, 5).score)).toEqual([100, 85, 70, 55, 40]);
     expect(scoreOf(found(1), puzzle, 5)).toEqual({ score: 100, perfect: true, scoreLabel: "Solved in 1/5" });
@@ -72,7 +82,7 @@ describe("results review", () => {
     expect(splitLink("fireman fire", "FIREMAN", "FIRE")).toEqual(["fireman ", "fire", ""]);
   });
   it("names the answer and when it was found", () => {
-    expect(reviewLine({ guesses: ["cheese"] }, puzzle, 5)).toBe("Found the thread on the first guess.");
+    expect(reviewLine({ guesses: ["cheese"] }, puzzle, 5)).toBe("Found the thread from just two clues.");
     expect(reviewLine({ guesses: ["bread", "cheese"] }, puzzle, 5)).toBe("Found the thread on guess 2 of 5.");
     expect(reviewLine({ guesses: ["bread"] }, puzzle, 1)).toBe("Out of paws. The thread was CHEESE.");
   });

@@ -22,10 +22,9 @@ export const INTRO: IntroOptions = {
   tagline: "A secret rule sorts the tiles. Crack it.",
   rules: [
     "A secret rule decides which tiles follow it, based on shape, colour, count and fill.",
-    "Study the examples, then build your own tiles to test your theory. Each test costs a paw.",
-    "When you're sure, sort the six mystery tiles and submit. You only learn how many you got right.",
-    "A test costs a paw, a wrong sort costs three. You have eight.",
-    "Crack it within three paws, say two tests and a sort, for a Purrfect.",
+    "Study the examples, then build up to three tiles of your own to test your theory.",
+    "Then sort the six mystery tiles. You only get one sort.",
+    "All six right is Purrfect; five still passes.",
   ],
   demo: [
     { caption: "A secret rule sorts tiles. These tiles follow it…", render: board(FOLLOWS, []) },
@@ -40,7 +39,7 @@ export const INTRO: IntroOptions = {
     },
     { caption: "The answer joins the evidence. Two triangles: breaks.", duration: 3200, render: board(FOLLOWS, BREAKS, [TEST]) },
     {
-      caption: "Then sort six mystery tiles. You're only told how many are right.",
+      caption: "Then sort six mystery tiles, once. Each one you get right counts.",
       duration: 3600,
       render(stage) {
         const wrap = stage.appendChild(el("div", "demo-sort"));
@@ -56,10 +55,10 @@ export const INTRO: IntroOptions = {
       },
     },
     {
-      caption: "A test costs a paw, a wrong sort three. Crack it with paws to spare.",
+      caption: "Three tests, then one sort. Choose tests that split your theories.",
       render(stage) {
-        const lives = createLives(8);
-        lives.update(5);
+        const lives = createLives(4);
+        lives.update(2);
         stage.appendChild(lives.node).classList.add("demo-lives");
       },
     },

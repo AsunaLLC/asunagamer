@@ -4,17 +4,17 @@
     {
       "name": "Loose knot",
       "puzzle": {
-        "clues": ["SAND", "WALL", "WEIGHT", "NEWS"],
+        "clues": ["WEIGHT", "SAND", "WALL", "NEWS"],
         "answer": "PAPER",
-        "links": ["sandpaper", "wallpaper", "paperweight", "newspaper"]
+        "links": ["paperweight", "sandpaper", "wallpaper", "newspaper"]
       }
     },
     {
       "name": "Double knot",
       "puzzle": {
-        "clues": ["TIME", "COFFEE", "TURN", "TENNIS"],
+        "clues": ["TIME", "TURN", "COFFEE", "TENNIS"],
         "answer": "TABLE",
-        "links": ["timetable", "coffee table", "turntable", "table tennis"]
+        "links": ["timetable", "turntable", "coffee table", "table tennis"]
       }
     },
     {

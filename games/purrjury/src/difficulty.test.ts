@@ -6,9 +6,11 @@
  * - random: accuses a random culprit and random liars, no sniffing.
  * - naive: reasons perfectly from the statements but never sniffs; accuses
  *   one of the answers that fit.
- * - sniffer: sniffs every clue it can, then reasons perfectly. Always right,
- *   but spends paws instead of thought: the skill is choosing what to sniff.
- * - hunch: sniffs random clues until one answer fits, then accuses.
+ * - sniffer: sniffs clues in order as far as the cap allows, then reasons
+ *   perfectly. Sniffs are capped at par + 1, so it can never sniff everything.
+ * - hunch (the typical player): sniffs random clues until one answer fits or
+ *   the sniffs run out, then accuses. It reasons perfectly, so it overstates
+ *   a real player; the gate still keeps its Purrfects rare.
  * - strong: sniffs the clue that splits the answers best each time.
  */
 import { describe, expect, it } from "vitest";
@@ -88,7 +90,9 @@ describe("difficulty", () => {
 
   it("random verdicts never win", () => expect(table.random!.win).toBeLessThanOrEqual(5));
   it("guessing from the statements alone mostly fails", () => expect(table.naive!.win).toBeLessThanOrEqual(40));
-  it("sniffing everything wins but rarely purrfectly", () => expect(table.strong!.purrfect - table.sniffer!.purrfect).toBeGreaterThanOrEqual(25));
+  it("sniffing in order can't brute-force the case", () => expect(table.sniffer!.win).toBeLessThanOrEqual(90));
+  it("sniffing without a plan rarely gets Purrfect", () => expect(table.hunch!.purrfect).toBeLessThanOrEqual(45));
+  it("sniffing without a plan loses sometimes", () => expect(table.hunch!.win).toBeLessThanOrEqual(88));
   it("the strong player always wins purrfectly", () => expect(table.strong!.purrfect).toBe(100));
   it("the demo case is consistent", () => expect(worldsFitting(DEMO, knownClues(DEMO, [0, 1, 2]))).toHaveLength(1));
 });

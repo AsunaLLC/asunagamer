@@ -1,10 +1,10 @@
-import { createLives, el, introButton, onTap, showIntro } from "@purrhaps/game-kit";
+import { createLives, el, introButton, land, onTap, showIntro } from "@purrhaps/game-kit";
 import "@purrhaps/game-kit/kit.css";
 import { connectToHost, type GameClient } from "@purrhaps/sdk/game";
 import { pickLine } from "@purrhaps/theme";
 import "@purrhaps/theme/tokens.css";
 import { INTRO } from "./demo";
-import { hints, isCorrect, isValidPuzzle, misses, normalize, type Puzzle, restoreState, resultOf, reviewLine, type State, statusOf } from "./logic";
+import { CLUE_COUNT, hints, isCorrect, isValidPuzzle, misses, normalize, PASS, type Puzzle, restoreState, resultOf, reviewLine, type State, statusOf } from "./logic";
 import "./style.css";
 import { threadBoard } from "./view";
 
@@ -31,12 +31,13 @@ function start(puzzle: Puzzle, puzzleNumber: number, maxTries: number, state: St
   input.setAttribute("aria-label", "Your guess");
   const button = form.appendChild(onTap("Pounce", "kit-btn primary", () => submit()));
 
+  const skip = onTap("Show another clue (uses a paw)", "kit-btn skip", () => pass());
   const lives = createLives(maxTries);
   const list = el("ul", "misses");
   list.setAttribute("aria-label", "Wrong guesses");
   const summary = el("p", "summary");
 
-  app.replaceChildren(top, board, form, lives.node, summary, list);
+  app.replaceChildren(top, board, form, skip, lives.node, summary, list);
 
   input.addEventListener("keydown", (e) => {
     if (e.key === "Enter") submit();
@@ -47,15 +48,31 @@ function start(puzzle: Puzzle, puzzleNumber: number, maxTries: number, state: St
     const guess = input.value.trim();
     if (!normalize(guess)) return flash("Type a word first.");
     if (state.guesses.some((g) => normalize(g) === normalize(guess))) return flash("You already tried that one.");
-    state.guesses.push(guess);
     input.value = "";
+    play(guess);
+  }
+
+  function pass() {
+    if (statusOf(state, puzzle, maxTries) !== "playing" || hints(puzzle, misses(state, puzzle)).clues.length >= CLUE_COUNT) return;
+    play(PASS);
+  }
+
+  function play(guess: string) {
+    state.guesses.push(guess);
     client.saveState(state);
     client.reportGuess(state.guesses.length);
     render();
-    if (!isCorrect(guess, puzzle) && statusOf(state, puzzle, maxTries) === "playing") flash("Nope. Here's a hint.", false);
     const status = statusOf(state, puzzle, maxTries);
-    if (status !== "playing") {
-      setTimeout(() => client.complete(resultOf(state, puzzle, maxTries)), 900);
+    // The guess lands: a miss thuds into the list, a find seals the knot.
+    const chip = list.lastElementChild as HTMLElement | null;
+    if (status === "won") {
+      const knot = board.querySelector<HTMLElement>(".knot");
+      if (knot) land(knot, "hit", { streak: 4 - state.guesses.length });
+    } else if (chip) land(chip, guess === PASS ? "near" : "miss");
+    if (status === "playing") {
+      flash(guess === PASS ? "Here's another clue." : "Nope. Here's another clue.", guess !== PASS);
+    } else {
+      setTimeout(() => client.complete(resultOf(state, puzzle, maxTries)), 1100);
     }
   }
 
@@ -76,6 +93,7 @@ function start(puzzle: Puzzle, puzzleNumber: number, maxTries: number, state: St
     board.replaceChildren(threadBoard(shown, over ? puzzle.answer : undefined, cluesShown, puzzle.links));
     cluesShown = shown.clues.length;
     form.hidden = over;
+    skip.hidden = over || h.clues.length >= CLUE_COUNT;
     input.disabled = over;
     button.disabled = over;
     lives.update(maxTries - state.guesses.length);
@@ -85,15 +103,16 @@ function start(puzzle: Puzzle, puzzleNumber: number, maxTries: number, state: St
     list.replaceChildren(
       ...listed.map((g) => {
         const hit = isCorrect(g, puzzle);
-        const chip = el("li", hit ? "hit" : "miss", g.toUpperCase());
-        if (over) chip.setAttribute("aria-label", `${g.toUpperCase()}, ${hit ? "correct" : "wrong"}`);
+        const skipped = g === PASS;
+        const chip = el("li", hit ? "hit" : skipped ? "miss pass" : "miss", skipped ? "Skipped" : g.toUpperCase());
+        if (over) chip.setAttribute("aria-label", skipped ? "Skipped for a clue" : `${g.toUpperCase()}, ${hit ? "correct" : "wrong"}`);
         return chip;
       }),
     );
 
     if (status === "won") message.textContent = pickLine("won", puzzleNumber);
     else if (status === "lost") message.textContent = pickLine("lost", puzzleNumber);
-    else if (!state.guesses.length) message.textContent = "What word goes with all of these?";
+    else if (!state.guesses.length) message.textContent = "What word goes with both of these?";
     summary.textContent = over ? reviewLine(state, puzzle, maxTries) : "";
     summary.hidden = !over;
   }

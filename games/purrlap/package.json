@@ -1,14 +1,14 @@
 {
   "name": "@purrhaps/game-purrlap",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "private": true,
   "type": "module",
   "purrhaps": {
     "id": "purrlap",
     "title": "Purrlap",
-    "tagline": "Three yarn loops, three facts, eight things. Sort each one into its loops, then read what they tell you.",
-    "rules": "Each of the three loops is a fact. Sort all eight things: tap A, B or C on a thing to put it inside every loop whose fact is true for it, or None if no loop fits. Then pounce. Each loop shows how many things sit on the wrong side of it, never which ones. Move things and pounce again. Four pounces. Right on the first pounce is Purrfect.",
-    "maxTries": 4
+    "tagline": "Three yarn loops, three facts, eight things. Sort each one into its loops. One pounce: every placement counts.",
+    "rules": "Each of the three loops is a fact. Sort all eight things: tap A, B or C on a thing to put it inside every loop whose fact is true for it, or None if no loop fits. Then pounce, once. Each thing is on the right or wrong side of each loop, 24 placements in all: all 24 is Purrfect, and 21 or more passes.",
+    "maxTries": 1
   },
   "scripts": {
     "build": "vite build",

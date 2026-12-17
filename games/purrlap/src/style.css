@@ -292,3 +292,8 @@
   display: flex;
   justify-content: center;
 }
+
+.pounce.armed {
+  background: var(--pp-pink);
+  color: var(--pp-ink);
+}

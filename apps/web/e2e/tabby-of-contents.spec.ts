@@ -74,14 +74,14 @@ async function finger(page: Page) {
   };
 }
 
-test("Tabby of Contents: drag titles onto contents, check for a count, resume and review", async ({ page }) => {
+test("Tabby of Contents: drag titles onto contents, resume, check once and review", async ({ page }) => {
   const game = await openToday(page);
   expect(await noOverflow(game)).toBe(0);
   const triesLeft = game.locator(".tries-left");
 
   await drag(page, game, "Emu War", 1);
   await expect(card(game, 1).locator(".card-head")).toContainText("Emu War");
-  await expect(triesLeft).toHaveText("4 tries left"); // moving titles is free
+  await expect(triesLeft).toHaveText("1 try left"); // moving titles is free
 
   // A real finger drags a title up from the list of titles to place.
   await card(game, 0).evaluate((el) => el.scrollIntoView({ block: "start" }));
@@ -113,38 +113,40 @@ test("Tabby of Contents: drag titles onto contents, check for a count, resume an
   const checkButton = game.getByRole("button", { name: /^Check how many cards are right/ });
   await expect(checkButton).toBeDisabled();
   await tapPlace(game, "Larry (cat)", 4);
-  await tapPlace(game, "Dancing plague of 1518", 2); // the two outbreaks, the wrong way round
-  await tapPlace(game, "Tanganyika laughter epidemic", 5);
-  await checkButton.tap();
-  await expect(game.getByText("4 of 6 right.")).toBeVisible();
-  await expect(triesLeft).toHaveText("3 tries left");
-  await expect(game.getByText("Already checked", { exact: true })).toBeVisible();
-  await expect(checkButton).toBeDisabled(); // the same titles again are refused, not charged
-  await expect(game.getByRole("listitem", { name: "Check 1: 4 of 6 right" })).toBeAttached();
+  await tapPlace(game, "Dancing plague of 1518", 5);
+  await tapPlace(game, "Tanganyika laughter epidemic", 2);
 
   // Dragging is free in every direction: back to the titles list, then onto a full card, which swaps the two.
   await drag(page, game, "Tanganyika laughter epidemic", "tray");
   await expect(game.getByRole("button", { name: "Tanganyika laughter epidemic, not placed yet" })).toBeVisible();
-  await drag(page, game, "Tanganyika laughter epidemic", 2);
+  await drag(page, game, "Tanganyika laughter epidemic", 5);
   await expect(game.getByRole("button", { name: "Dancing plague of 1518, not placed yet" })).toBeVisible();
-  await drag(page, game, "Dancing plague of 1518", 5);
-  await expect(card(game, 2).locator(".card-head")).toContainText("Tanganyika laughter epidemic");
+  await drag(page, game, "Dancing plague of 1518", 2);
+  // The two outbreaks are now the wrong way round: two slips, still a pass.
+  await expect(card(game, 5).locator(".card-head")).toContainText("Tanganyika laughter epidemic");
+
+  // One check: the first tap arms, the second locks it in.
+  await checkButton.tap();
+  await expect(game.getByText("You only get one check")).toBeVisible();
   await checkButton.tap();
 
-  const label = "Solved in 2/4";
+  const label = "4/6 cards";
   const sheet = results(page);
   await expect(sheet).toContainText(label);
+  await expect(sheet).toContainText("Good");
   await expect(sheet).not.toContainText(/\p{Extended_Pictographic}/u);
-  expect(await sharedBody(page)).toBe("🟪🟪🟪🟪⬛⬛\n🟪🟪🟪🟪🟪🟪 🐾🐾");
+  expect(await sharedBody(page)).toBe("🟪🟪🟪🟪⬛⬛");
 
   // Reopening the finished puzzle shows every contents list with its true article and its source.
   await page.reload();
   await expect(sheet).toContainText(label);
   await collapseResults(page);
   await expect(game.getByRole("dialog")).toHaveCount(0);
-  await expect(game.locator(".card.matched")).toHaveCount(6);
+  await expect(game.locator(".card.matched")).toHaveCount(4);
+  await expect(game.locator(".card.missed")).toHaveCount(2);
   await expect(game.locator(".dock")).toBeHidden();
-  await expect(card(game, 2)).toContainText("Right from check 2");
+  await expect(card(game, 0)).toContainText("Right from your first check");
+  await expect(card(game, 2)).toContainText("Your last pick was Dancing plague of 1518");
   await expect(card(game, 2)).toContainText("1962 outbreak of mass hysteria");
   await expect(card(game, 5)).toContainText("Veracity of deaths");
   await expect(card(game, 1)).toContainText("revision 1386571001 of 19 Nov 2026");
@@ -152,24 +154,20 @@ test("Tabby of Contents: drag titles onto contents, check for a count, resume an
   expect(await noOverflow(game)).toBe(0);
 });
 
-test("Tabby of Contents is knocked off after four wrong checks and reveals the answers", async ({ page }) => {
+test("Tabby of Contents is knocked off when the one check has under four right, and reveals the answers", async ({ page }) => {
   const game = await openToday(page);
   // Alphabetical titles on A to F: none of them right.
   const titles = ["Anglo-Zanzibar War", "Dancing plague of 1518", "Emu War", "Larry (cat)", "Stubbs (cat)", "Tanganyika laughter epidemic"];
   for (const [i, t] of titles.entries()) await tapPlace(game, t, i);
   const checkButton = game.getByRole("button", { name: /^Check how many cards are right/ });
   await checkButton.tap();
-  await expect(game.getByText("0 of 6 right. Bold choices.")).toBeVisible();
-  // Three more wrong shelves, each a swap of two cards.
-  for (const [a, b] of [["Anglo-Zanzibar War", 1], ["Emu War", 3], ["Stubbs (cat)", 5]] as const) {
-    await tapPlace(game, a, b);
-    await checkButton.tap();
-  }
+  await checkButton.tap();
   const sheet = results(page);
-  await expect(sheet).toContainText("Out of tries");
-  expect(await sharedBody(page)).toBe(`${"⬛".repeat(6)}\n`.repeat(4).trimEnd() + " 😿");
+  await expect(sheet).toContainText("0/6 cards");
+  await expect(sheet).toContainText("Knocked off");
+  expect(await sharedBody(page)).toBe(`${"⬛".repeat(6)} 😿`);
   await collapseResults(page);
-  await expect(game.locator(".card.missed")).not.toHaveCount(0);
+  await expect(game.locator(".card.missed")).toHaveCount(6);
   await expect(card(game, 0)).toContainText("Stubbs (cat)");
   await expect(card(game, 0)).toContainText("Your last pick was");
 });

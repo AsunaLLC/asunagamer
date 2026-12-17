@@ -113,21 +113,6 @@
   letter-spacing: 0.08em;
 }
 
-.blanks {
-  display: flex;
-  gap: 5px;
-}
-
-.blank {
-  width: 22px;
-  height: 30px;
-  border-bottom: 3px solid var(--pp-ink);
-  display: grid;
-  place-items: center;
-  font-size: 20px;
-  font-weight: 900;
-}
-
 .entry {
   display: flex;
   gap: 8px;
@@ -255,12 +240,6 @@
   font-size: 16px;
 }
 
-.demo .blank {
-  width: 14px;
-  height: 20px;
-  font-size: 14px;
-}
-
 .demo .miss {
   font-size: 11px;
   padding: 1px 7px;
@@ -273,4 +252,13 @@
 .demo-lives .kit-paw {
   width: 30px;
   height: 30px;
+}
+
+.skip {
+  min-height: 44px;
+  margin-top: -4px;
+}
+
+.misses .pass {
+  background: var(--pp-tangerine);
 }

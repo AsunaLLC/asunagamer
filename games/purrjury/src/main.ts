@@ -1,4 +1,4 @@
-import { createLives, el, introButton, onTap, showIntro } from "@purrhaps/game-kit";
+import { createLives, el, introButton, landInTurn, onTap, showIntro } from "@purrhaps/game-kit";
 import "@purrhaps/game-kit/kit.css";
 import { connectToHost, type GameClient } from "@purrhaps/sdk/game";
 import { pickLine } from "@purrhaps/theme";
@@ -10,6 +10,7 @@ import {
   isValidPuzzle,
   knownClues,
   type Notes,
+  pawsFor,
   type Puzzle,
   restoreState,
   resultOf,
@@ -27,6 +28,7 @@ function start(p: Puzzle, puzzleNumber: number, maxTries: number, initial: State
   let state = initial;
   let notes: Notes = state.notes ?? { lying: p.cats.map(() => null), culprit: null };
   let armed = false;
+  const paws = pawsFor(p, maxTries);
 
   const top = el("div", "top");
   top.appendChild(introButton({ ...INTRO, puzzleNumber }));
@@ -48,7 +50,7 @@ function start(p: Puzzle, puzzleNumber: number, maxTries: number, initial: State
     sniff(clue) {
       if (over()) return;
       const problem = sniffProblem(state, p, maxTries, clue);
-      if (problem === "paws") return flash("Mewtex keeps your last paw for the verdict.");
+      if (problem === "paws") return flash("No sniffs left: Mewtex keeps your last paw for the verdict.");
       if (problem) return;
       state = { ...sniff(state, p, maxTries, clue), notes };
       armed = false;
@@ -60,7 +62,7 @@ function start(p: Puzzle, puzzleNumber: number, maxTries: number, initial: State
   });
   const clueTitle = el("h2", "section", "Clues to sniff");
   const accuseButton = onTap("Accuse", "kit-btn primary accuse", tryAccuse);
-  const lives = createLives(maxTries);
+  const lives = createLives(paws);
   app.replaceChildren(top, scene, board.node, clueTitle, board.clueNode, accuseButton, lives.node);
 
   const over = () => statusOf(state, p) !== "playing";
@@ -87,7 +89,18 @@ function start(p: Puzzle, puzzleNumber: number, maxTries: number, initial: State
     client.reportGuess(Math.min(maxTries, state.sniffs.length + 1));
     render();
     const result = resultOf(state, p, maxTries);
-    if (result) setTimeout(() => client.complete(result), 900);
+    if (!result) return;
+    // The verdict: each cat's card lands in turn, right calls sealed, the culprit last.
+    const a = answerOf(p);
+    const order = p.cats.map((_, i) => i).filter((i) => i !== a.culprit).concat(a.culprit);
+    void landInTurn(
+      order.map((i) => {
+        const lying = ((a.liars >> i) & 1) === 1;
+        const ok = notes.lying[i] === lying && (notes.culprit === i) === (a.culprit === i);
+        return { el: board.cats[i]!, kind: ok ? "hit" : "miss" } as const;
+      }),
+      220,
+    ).then(() => setTimeout(() => client.complete(result), 300));
   }
 
   let flashTimer = 0;
@@ -111,7 +124,7 @@ function start(p: Puzzle, puzzleNumber: number, maxTries: number, initial: State
     accuseButton.disabled = !ready();
     accuseButton.textContent = armed ? "Accuse: final answer" : "Accuse";
     accuseButton.classList.toggle("armed", armed);
-    lives.update(maxTries - state.sniffs.length - (done ? 1 : 0));
+    lives.update(paws - state.sniffs.length - (done ? 1 : 0));
     if (status === "won") message.textContent = pickLine("won", puzzleNumber);
     else if (status === "lost") message.textContent = pickLine("lost", puzzleNumber);
     else if (note) message.textContent = note;

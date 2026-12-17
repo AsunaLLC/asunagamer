@@ -1,14 +1,14 @@
 {
   "name": "@purrhaps/game-rule-breaker",
-  "version": "0.3.0",
+  "version": "0.4.0",
   "private": true,
   "type": "module",
   "purrhaps": {
     "id": "rule-breaker",
     "title": "Rule Breaker",
-    "tagline": "A secret rule sorts the tiles. Test your theory, then sort six new tiles.",
-    "rules": "A secret rule decides which tiles follow it, based on shape, colour, how many shapes there are and whether they are filled. Study the examples, then build tiles to test them: each test tells you whether that tile follows the rule. When you're sure, sort the six mystery tiles and submit. A submission tells you how many you got right. A test costs a paw and a wrong submission costs three; you have eight. Crack it within three paws, say two tests and a sort, for a Purrfect.",
-    "maxTries": 8
+    "tagline": "A secret rule sorts the tiles. Three tests, then one sort of six new tiles.",
+    "rules": "A secret rule decides which tiles follow it, based on shape, colour, how many shapes there are and whether they are filled. Study the examples, then build up to three tiles to test: each test tells you whether that tile follows the rule. Then sort the six mystery tiles once. You're scored by how many you sort right: all six is Purrfect, and five still passes.",
+    "maxTries": 4
   },
   "scripts": {
     "build": "vite build",

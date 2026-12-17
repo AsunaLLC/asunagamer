@@ -1,14 +1,14 @@
 {
   "name": "@purrhaps/game-common-thread",
-  "version": "0.3.0",
+  "version": "0.4.0",
   "private": true,
   "type": "module",
   "purrhaps": {
     "id": "common-thread",
     "title": "Common Thread",
     "tagline": "One hidden word joins every clue. Find it.",
-    "rules": "Find the one word that forms a compound word or common phrase with every clue, either before or after it. Each wrong guess costs a life and earns a hint: another clue, the word's length, then its first letter. You have five lives.",
-    "maxTries": 5
+    "rules": "Find the one word that forms a compound word or common phrase with every clue, either before or after it. You start with two clues. Each wrong guess costs a try and shows another clue, and you can skip a guess to see one. You have three tries, so finding the thread from fewer clues scores higher.",
+    "maxTries": 3
   },
   "scripts": {
     "build": "vite build",

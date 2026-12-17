@@ -26,7 +26,7 @@ export const INTRO: IntroOptions = {
   rules: [
     "Exactly one cat did it. Each cat says two things.",
     "A truthful cat's two statements are both true. A liar's are both false.",
-    "Sniff a clue to learn whether it's really there. Each sniff costs a paw.",
+    "Sniff a clue to learn whether it's really there. Each sniff costs a paw, and you only get par plus one.",
     "Mark every cat Truthful or Lying, pick who did it, and accuse. You get one verdict.",
   ],
   demo: [

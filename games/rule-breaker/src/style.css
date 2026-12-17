@@ -380,3 +380,8 @@
   width: 26px;
   height: 26px;
 }
+
+.kit-btn.armed {
+  background: var(--pp-pink);
+  color: var(--pp-ink);
+}

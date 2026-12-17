@@ -74,3 +74,20 @@ the next version:
    has only two candidate rules, so one wrong sort settles it and the skipper
    still scores 90 there, 10 under the strong player. Lever left: a sort only
    says right or wrong.
+
+## 0.4.0: three tests, one graded sort
+
+Rule Breaker 0.4.0 replaced the paw budget (a test 1, a wrong sort 3, eight
+paws) with three tests and one sort, scored by tiles right (6/6 Purrfect, 5/6
+Good, less loses). `difficulty.test.ts` (100 runs each):
+
+| Level | random | naive | skipper | intuitive | strong |
+| --- | --- | --- | --- | --- | --- |
+| Warm-up | 12% | 12% | 100% (5/6, Good) | 100% | 100% |
+| Second look | 15% | 84% (8% Purrfect) | 0% | 98% | 100% |
+| Sore loser | 10% | 17% | 0% | 0% | 92% |
+
+Never testing now loses outright on two of three levels (it won 100% before).
+The bots reason perfectly within what they imagine, so they split into "cracks
+it" and "can't": real players land between. Second look is easy to eyeball;
+new days should prefer rules that need a test to tell apart.

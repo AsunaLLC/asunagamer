@@ -1,7 +1,7 @@
 /** Pure rules for Rule Breaker. No DOM here, so it is easy to test. */
-import { OUT_OF_PAWS, parLabel } from "@purrhaps/play/labels";
+import { countLabel } from "@purrhaps/play/labels";
 import type { CompleteResult } from "@purrhaps/sdk";
-import { PAW, SHARE_EMOJI } from "@purrhaps/theme";
+import { SHARE_EMOJI } from "@purrhaps/theme";
 
 export const SHAPES = ["circle", "triangle", "square"] as const;
 export const COLORS = ["purple", "tangerine", "pink"] as const;
@@ -129,8 +129,16 @@ export function isValidPuzzle(p: unknown): p is Puzzle {
   return puzzleProblem(p) === null;
 }
 
-/** Tiles the player may not test: the examples (already known) and the mystery tiles (that would give it away). */
-export function isTestable(puzzle: Puzzle, state: State, tile: Tile): "ok" | "example" | "mystery" | "tested" {
+/** Tests allowed before the sort: every paw but the last, which is the sort. */
+export const testsAllowed = (maxTries: number): number => Math.max(0, maxTries - 1);
+export const testsUsed = (state: State): number => state.actions.filter((a) => a.kind === "test").length;
+
+/**
+ * Tiles the player may not test: the examples (already known) and the mystery
+ * tiles (that would give it away). Pass `maxTries` to also stop at the test limit.
+ */
+export function isTestable(puzzle: Puzzle, state: State, tile: Tile, maxTries = Infinity): "ok" | "example" | "mystery" | "tested" | "paws" {
+  if (testsUsed(state) >= testsAllowed(maxTries)) return "paws";
   const key = tileKey(tile);
   if ([...puzzle.follows, ...puzzle.breaks].some((t) => tileKey(t) === key)) return "example";
   if (puzzle.mystery.some((t) => tileKey(t) === key)) return "mystery";
@@ -142,20 +150,19 @@ export function correctCount(puzzle: Puzzle, verdicts: boolean[]): number {
   return puzzle.mystery.filter((t, i) => matches(puzzle.rule, t) === verdicts[i]).length;
 }
 
-/** A test or a right sort costs one paw; a wrong sort costs three, so guessing by sorting doesn't beat testing. */
-export const WRONG_SORT_PAWS = 3;
+/** Tiles right in the sort to pass: one slip is forgiven, a Purrfect needs all six. */
+export const PASS_AT = MYSTERY_COUNT - 1;
 
-export function pawCost(puzzle: Puzzle, action: Action): number {
-  return action.kind === "sort" && correctCount(puzzle, action.verdicts) < MYSTERY_COUNT ? WRONG_SORT_PAWS : 1;
+/** Every action costs one paw: up to maxTries - 1 tests, then the one sort. */
+export function pawsSpent(state: State, _puzzle?: Puzzle): number {
+  return state.actions.length;
 }
 
-export function pawsSpent(state: State, puzzle: Puzzle): number {
-  return state.actions.reduce((n, a) => n + pawCost(puzzle, a), 0);
-}
-
-export function statusOf(state: State, puzzle: Puzzle, maxTries: number): Status {
-  if (state.actions.some((a) => a.kind === "sort" && correctCount(puzzle, a.verdicts) === MYSTERY_COUNT)) return "won";
-  return pawsSpent(state, puzzle) >= maxTries ? "lost" : "playing";
+/** The first sort ends the game: at least PASS_AT tiles right wins. */
+export function statusOf(state: State, puzzle: Puzzle, _maxTries?: number): Status {
+  const sorted = state.actions.find((a) => a.kind === "sort");
+  if (!sorted) return "playing";
+  return correctCount(puzzle, sorted.verdicts) >= PASS_AT ? "won" : "lost";
 }
 
 /** What the results screen shows: how many tests, each sort's score, and the last sort tile by tile. */
@@ -176,9 +183,8 @@ export function review(state: State, puzzle: Puzzle): Review {
 }
 
 export function shareBody(state: State, puzzle: Puzzle, maxTries: number): string {
-  const tests = state.actions.filter((a) => a.kind === "test").length;
-  const left = Math.max(0, maxTries - pawsSpent(state, puzzle));
-  const lines = [`🔬 ${plural(tests, "test")} · ${PAW} ${left} left`];
+  const tests = testsUsed(state);
+  const lines = [`🔬 ${tests}/${testsAllowed(maxTries)} tests`];
   for (const a of state.actions) {
     if (a.kind !== "sort") continue;
     const right = correctCount(puzzle, a.verdicts);
@@ -187,35 +193,23 @@ export function shareBody(state: State, puzzle: Puzzle, maxTries: number): strin
   return lines.join("\n");
 }
 
-function plural(n: number, word: string): string {
-  return `${n} ${word}${n === 1 ? "" : "s"}`;
-}
-
-/** A Purrfect cracks the rule on the first sort after at most this many tests. */
-export const PERFECT_TESTS = 2;
-/** The lowest score a win can earn, so every clear beats every miss. */
-export const MIN_WIN_SCORE = 40;
-
-/** Paws for a Purrfect crack: two tests and the sort. */
-export const PAR = PERFECT_TESTS + 1;
 
 /**
- * Par scoring. A test or the winning sort spends a paw, a wrong sort three; a
- * win within par is 100, minus 10 per paw over par, never below 40 (so 10 per
- * extra test, 30 per wrong sort). A loss earns 5 per tile right in the best
- * sort, so at most 25.
+ * Partial credit from the one sort: six right is 100, five is 75 (one slip
+ * passes as Good); under the pass line, 5 per tile, so at most 20.
  */
-export function scoreOf(state: State, puzzle: Puzzle, maxTries: number): { score: number; perfect: boolean } {
-  const { sorts } = review(state, puzzle);
-  if (statusOf(state, puzzle, maxTries) !== "won") return { score: 5 * Math.max(0, ...sorts), perfect: false };
-  const over = Math.max(0, pawsSpent(state, puzzle) - PAR);
-  return { score: Math.max(MIN_WIN_SCORE, 100 - 10 * over), perfect: over === 0 };
+export function scoreFor(right: number): number {
+  return right >= MYSTERY_COUNT ? 100 : right >= PASS_AT ? 75 : 5 * right;
 }
 
-/** The headline the host shows: "5 paws · par 3", or "Out of paws". */
-export function scoreLabel(state: State, puzzle: Puzzle, maxTries: number): string {
-  if (statusOf(state, puzzle, maxTries) !== "won") return OUT_OF_PAWS;
-  return parLabel(pawsSpent(state, puzzle), ["paw", "paws"], PAR);
+export function scoreOf(state: State, puzzle: Puzzle, _maxTries?: number): { score: number; perfect: boolean } {
+  const right = Math.max(0, ...review(state, puzzle).sorts);
+  return { score: scoreFor(right), perfect: right === MYSTERY_COUNT };
+}
+
+/** The headline the host shows: "5/6 tiles". */
+export function scoreLabel(state: State, puzzle: Puzzle, _maxTries?: number): string {
+  return countLabel(Math.max(0, ...review(state, puzzle).sorts), MYSTERY_COUNT, "tiles");
 }
 
 /** Everything the host needs once the puzzle is over. */
@@ -223,7 +217,7 @@ export function resultOf(state: State, puzzle: Puzzle, maxTries: number): Comple
   const status = statusOf(state, puzzle, maxTries);
   return {
     outcome: status === "won" ? "won" : "lost",
-    tries: Math.max(1, Math.min(maxTries, pawsSpent(state, puzzle))),
+    tries: Math.max(1, Math.min(maxTries, pawsSpent(state))),
     shareBody: shareBody(state, puzzle, maxTries),
     scoreLabel: scoreLabel(state, puzzle, maxTries),
     ...scoreOf(state, puzzle, maxTries),
@@ -246,5 +240,12 @@ export function restoreState(saved: unknown, maxTries: number): State {
       clean.push({ kind: "sort", verdicts: a.verdicts });
     }
   }
-  return { actions: clean.slice(0, maxTries) };
+  // Keep tests up to the limit, and stop at the one sort.
+  const kept: Action[] = [];
+  for (const a of clean) {
+    if (a.kind === "test" && kept.length >= testsAllowed(maxTries)) continue;
+    kept.push(a);
+    if (a.kind === "sort") break;
+  }
+  return { actions: kept };
 }

@@ -5,8 +5,9 @@
  * makes two statements. A truthful cat's statements are both true; a lying
  * cat's are both false. Some statements are about the scene ("I saw fur on
  * the curtain"), and the player can sniff a clue to learn whether it's really
- * there, for a paw. Then they accuse once: the culprit and every liar. Get it
- * all right to win.
+ * there, for a paw. There are only par + 1 sniffs, never enough to sniff
+ * everything. Then they accuse once: the culprit and every liar. Get it all
+ * right to win.
  *
  * Every puzzle is checked by the solver (`worldsFitting`): the statements alone
  * must leave at least four answers open (so guessing fails), every clue
@@ -119,8 +120,28 @@ export function knownClues(p: Puzzle, sniffs: readonly number[]): Map<number, bo
   return new Map(sniffs.map((c) => [c, p.clues[c]!.there]));
 }
 
+const parCache = new WeakMap<Puzzle, number>();
+
 /** Fewest sniffs that guarantee a single answer, whatever the clues turn out to be. */
 export function parOf(p: Puzzle): number {
+  let par = parCache.get(p);
+  if (par === undefined) {
+    par = computePar(p);
+    parCache.set(p, par);
+  }
+  return par;
+}
+
+/**
+ * Paws for the case: par sniffs, one spare, and one for the verdict. Sniffing
+ * every clue is never possible (par leaves at least two unsniffed), so each
+ * sniff has to be chosen.
+ */
+export function pawsFor(p: Puzzle, maxTries: number): number {
+  return Math.min(maxTries, parOf(p) + 2);
+}
+
+function computePar(p: Puzzle): number {
   const clues = p.clues.map((_, i) => i);
   function need(known: Map<number, boolean>, depth: number): boolean {
     if (worldsFitting(p, known).length <= 1) return true;
@@ -202,12 +223,12 @@ export function statusOf(state: State, p: Puzzle): Status {
 
 export type SniffProblem = "over" | "clue" | "sniffed" | "paws" | null;
 
-/** The last paw is kept for the accusation. */
+/** Sniffs are capped at par + 1; the last paw is kept for the accusation. */
 export function sniffProblem(state: State, p: Puzzle, maxTries: number, clue: number): SniffProblem {
   if (statusOf(state, p) !== "playing") return "over";
   if (!Number.isInteger(clue) || clue < 0 || clue >= p.clues.length) return "clue";
   if (state.sniffs.includes(clue)) return "sniffed";
-  if (state.sniffs.length >= maxTries - 1) return "paws";
+  if (state.sniffs.length >= pawsFor(p, maxTries) - 1) return "paws";
   return null;
 }
 
@@ -223,9 +244,9 @@ export function accuse(state: State, p: Puzzle, answer: Answer): State {
   return { sniffs: [...state.sniffs], accusation: { culprit: answer.culprit, liars: answer.liars } };
 }
 
-/** Attempts model: sniffs over par cost points. */
+/** Attempts model: par is Purrfect; the one spare sniff drops the case to Good. */
 export function scoreFor(sniffs: number, par: number): number {
-  return Math.max(40, 100 - 15 * Math.max(0, sniffs - par));
+  return Math.max(40, 100 - 35 * Math.max(0, sniffs - par));
 }
 
 export function shareBody(state: State, p: Puzzle): string {

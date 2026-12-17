@@ -46,7 +46,7 @@ export const INTRO: IntroOptions = {
     "Every square of the rug holds 0 to 4 boxes. You see the fort's shadows and footprint, and how many boxes there are.",
     "The bars below show each column's tallest stack; the bars on the right, each row's.",
     "Set every stack and build. A fort that doesn't fit the shadows is refused for free; a wrong one costs a paw.",
-    "A lamp along a row or column shows its stacks, for a paw. Five paws; Mewtex's par is Purrfect.",
+    "A lamp along a row or column shows its stacks, for a paw. You can spend only Mewtex's par.",
   ],
   demo: [
     { caption: "Boxes stand on the purple squares. The bars are the fort's shadows from the front and the side.", render: rug({}, 0) },
@@ -58,10 +58,10 @@ export const INTRO: IntroOptions = {
     },
     { caption: "When only one fort fits everything you know, build it. Matching Mewtex's par is Purrfect.", render: rug({ heights: board.heights }, board.total) },
     {
-      caption: "Lamps and wrong builds cost paws. You have five.",
+      caption: "Lamps and wrong builds cost paws, and you only have par to spend: choose your lamps well.",
       render(stage) {
-        const lives = createLives(5);
-        lives.update(3);
+        const lives = createLives(3);
+        lives.update(1);
         stage.appendChild(el("div", "demo-lives")).appendChild(lives.node);
       },
     },

@@ -69,7 +69,7 @@ test("landing → play → solve → the next puzzle unlocks", async ({ page, re
   await expect(sheet).toBeVisible();
   await expect(sheet.getByRole("heading", { name: "You landed it!" })).toBeVisible();
   await expect(sheet.getByTestId("stat-played")).toHaveText("1");
-  await expect(sheet.getByTestId("tier-great")).toHaveClass(/\bcurrent\b/);
+  await expect(sheet.getByTestId("tier-good")).toHaveClass(/\bcurrent\b/);
   // No share until all three are done: the next puzzle is offered instead.
   await expect(sheet.getByRole("button", { name: /Share/ })).toHaveCount(0);
   const next = sheet.getByRole("link", { name: /^Next: / });
@@ -300,7 +300,7 @@ test("each game opens on its how-to-play intro", async ({ page, request }) => {
     ["tip-the-scale", "Tip the Scale", "Weigh"],
     ["pecking-order", "Purrecedence", "Submit order"],
     ["fat-cat", "Fat Cat", "Guess"],
-    ["rule-breaker", "Rule Breaker", "Test this tile"],
+    ["rule-breaker", "Rule Breaker", "Test this tile (3 left)"],
     ["common-thread", "Common Thread", "Pounce"],
     ["catwalk", "Catwalk", "Submit walk"],
   ];

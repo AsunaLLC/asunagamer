@@ -4,15 +4,11 @@
  * Three overlapping yarn loops, each a fact ("Landlocked", "A monarchy", …),
  * and eight things to sort. The player drags each thing into the region of
  * the diagram where it belongs (inside any mix of loops, or outside all
- * three) and pounces. Feedback is one number per loop: how many things are on
- * the wrong side of that loop. Fix them all.
- *
- * Knowledge gets a player started; the per-loop counts finish it: moving one
- * thing across one loop between pounces is an experiment. See
- * difficulty.test.ts for why the counts are per loop and why there are four
- * pounces.
+ * three) and pounces, once. Every thing-and-loop pair is one placement, 24 in
+ * all, and the pounce is graded on how many are right: knowing the facts is
+ * the game, not iterating on feedback.
  */
-import { OUT_OF_PAWS, triesLabel } from "@purrhaps/play/labels";
+import { countLabel } from "@purrhaps/play/labels";
 import { PAW, SHARE_EMOJI } from "@purrhaps/theme";
 import type { CompleteResult } from "@purrhaps/sdk";
 
@@ -20,6 +16,10 @@ export const RINGS = 3;
 export const ITEMS = 8;
 /** Regions are bitmasks: bit r set means inside loop r. 0 is outside all three. */
 export const REGIONS = 1 << RINGS;
+/** Each thing is on the right or wrong side of each loop: 24 placements. */
+export const PLACEMENTS = ITEMS * RINGS;
+/** Placements right to pass: up to three slips. */
+export const PASS_AT = PLACEMENTS - 3;
 
 export interface Item {
   label: string;
@@ -79,9 +79,16 @@ export function errors(placement: readonly number[], p: Puzzle): number[] {
 
 export const isRight = (placement: readonly number[], p: Puzzle) => errors(placement, p).every((e) => e === 0);
 
+/** Placements right: thing-and-loop pairs on the correct side. */
+export const rightCount = (placement: readonly number[], p: Puzzle) => PLACEMENTS - errors(placement, p).reduce((a, b) => a + b, 0);
+
+export const bestRight = (state: State, p: Puzzle) => Math.max(0, ...state.pounces.map((x) => rightCount(x, p)));
+
+/** All right ends it; otherwise the last pounce decides: at least PASS_AT placements right passes. */
 export function statusOf(state: State, p: Puzzle, maxTries: number): Status {
   if (state.pounces.some((x) => isRight(x, p))) return "won";
-  return state.pounces.length >= maxTries ? "lost" : "playing";
+  if (state.pounces.length < maxTries) return "playing";
+  return bestRight(state, p) >= PASS_AT ? "won" : "lost";
 }
 
 export type PounceProblem = "over" | "unplaced" | "again" | null;
@@ -98,9 +105,14 @@ export function pounce(state: State, p: Puzzle, maxTries: number, placement: rea
   return { pounces: [...state.pounces.map((x) => [...x]), [...placement]], draft: [...placement] };
 }
 
-/** Attempts model: right on the first pounce is purrfect. */
-export function scoreFor(pounces: number): number {
-  return [100, 85, 70, 55][pounces - 1] ?? 40;
+/**
+ * Partial credit: 24 right is 100, each slip about 8.5 less (23 Great, 21
+ * Good and the pass line); under it, a little credit. Extra pounces, where a
+ * day allows them, cost 15 each.
+ */
+export function scoreFor(right: number, pounces = 1): number {
+  if (right < PASS_AT) return Math.round(right * 1.2);
+  return Math.max(40, Math.round(100 - 8.5 * (PLACEMENTS - right)) - 15 * Math.max(0, pounces - 1));
 }
 
 const SHARE_DIGITS = ["0️⃣", "1️⃣", "2️⃣", "3️⃣", "4️⃣", "5️⃣", "6️⃣", "7️⃣", "8️⃣"];
@@ -116,21 +128,16 @@ export function shareBody(state: State, p: Puzzle): string {
 export function resultOf(state: State, p: Puzzle, maxTries: number): CompleteResult | null {
   const outcome = statusOf(state, p, maxTries);
   if (outcome === "playing") return null;
-  const share = shareBody(state, p);
-  if (outcome === "lost") {
-    const best = Math.min(...state.pounces.map((x) => errors(x, p).reduce((a, b) => a + b, 0)));
-    return { outcome, tries: maxTries, shareBody: share, scoreLabel: OUT_OF_PAWS, score: 0, perfect: false };
-  }
-  const index = state.pounces.findIndex((x) => isRight(x, p)) + 1;
-  const score = scoreFor(index);
-  const perfect = score === 100;
+  const best = bestRight(state, p);
+  const tries = state.pounces.length;
+  const score = scoreFor(best, tries);
   return {
     outcome,
-    tries: index,
-    shareBody: share,
-    scoreLabel: triesLabel(index, maxTries),
+    tries,
+    shareBody: shareBody(state, p),
+    scoreLabel: countLabel(best, PLACEMENTS, "placements"),
     score,
-    perfect,
+    perfect: outcome === "won" && score === 100,
   };
 }
 

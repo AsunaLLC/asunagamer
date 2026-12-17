@@ -1,10 +1,15 @@
 /** Pure rules for Tabby of Contents. No DOM here, so it is easy to test. */
-import { OUT_OF_TRIES, triesLabel } from "@purrhaps/play/labels";
+import { countLabel } from "@purrhaps/play/labels";
 import type { CompleteResult } from "@purrhaps/sdk";
 import { PAW, SHARE_EMOJI } from "@purrhaps/theme";
 
 /** Every puzzle has six articles: six contents cards and six titles. */
 export const ARTICLE_COUNT = 6;
+/**
+ * Cards right to pass. Six titles can't be exactly five right, so this is one
+ * swapped pair: close calls pass, but a Purrfect needs every card.
+ */
+export const PASS_AT = ARTICLE_COUNT - 2;
 /** Contents show headings and their subheadings (2.1), like Wikipedia's own box, but no deeper. */
 export const MAX_DEPTH = 2;
 /** Reference and navigation sections say nothing about the article, so puzzles leave them out. */
@@ -135,9 +140,14 @@ export function hits(shelf: Shelf): number {
   return shelf.filter((a, card) => a === card).length;
 }
 
+/** Most cards right in any check. */
+export const bestHits = (state: State): number => Math.max(0, ...state.pounces.map(hits));
+
+/** Every card right ends the game; otherwise the last check decides: at least PASS_AT right passes. */
 export function statusOf(state: State, maxTries: number): Status {
   if (state.pounces.some((p) => hits(p) === ARTICLE_COUNT)) return "won";
-  return state.pounces.length >= maxTries ? "lost" : "playing";
+  if (state.pounces.length < maxTries) return "playing";
+  return bestHits(state) >= PASS_AT ? "won" : "lost";
 }
 
 /** Titles not on any card, in display order. */
@@ -196,27 +206,29 @@ export function rightSince(state: State, card: number): number | null {
 }
 
 export interface Score {
-  /** 0..100. Shelved on the first pounce is 100, then 80, 60, 40; a loss keeps a little credit for its best pounce. */
+  /** 0..100: all six is 100, one swapped pair 70; under the pass line, a little credit per card. */
   score: number;
-  /** All six right on the first pounce. */
+  /** All six right on the first check. */
   perfect: boolean;
-  /** Single line and spoiler-free, e.g. "Shelved in 2/4 pounces". */
+  /** Single line and spoiler-free, e.g. "4/6 cards". */
   scoreLabel: string;
 }
 
-/** Attempts model from the Purrhaps Game Standard: any full shelf within the paws is a pass. */
+/** Partial-credit model: graded by the cards right in the best check; extra checks (if a day allows them) cost 15. */
+export function scoreFor(right: number, checks = 1): number {
+  const base = right >= ARTICLE_COUNT ? 100 : right >= PASS_AT ? 70 : Math.round((right / ARTICLE_COUNT) * 50);
+  return right >= PASS_AT ? Math.max(40, base - 15 * Math.max(0, checks - 1)) : base;
+}
+
 export function scoreOf(state: State, maxTries: number): Score {
+  const best = bestHits(state);
   const used = state.pounces.length;
-  if (statusOf(state, maxTries) !== "won") {
-    const best = Math.max(0, ...state.pounces.map(hits));
-    return {
-      score: Math.round((best / ARTICLE_COUNT) * 30),
-      perfect: false,
-      scoreLabel: OUT_OF_TRIES,
-    };
-  }
-  const score = maxTries <= 1 ? 100 : Math.round(40 + (60 * (maxTries - used)) / (maxTries - 1));
-  return { score, perfect: used === 1, scoreLabel: triesLabel(used, maxTries) };
+  const won = statusOf(state, maxTries) === "won";
+  return {
+    score: won ? scoreFor(best, used) : Math.min(scoreFor(best), 30),
+    perfect: won && best === ARTICLE_COUNT && used === 1,
+    scoreLabel: countLabel(best, ARTICLE_COUNT, "cards"),
+  };
 }
 
 /**
@@ -226,8 +238,7 @@ export function scoreOf(state: State, maxTries: number): Score {
 export function shareBody(state: State, maxTries: number): string {
   const rows = state.pounces.map((p) => SHARE_EMOJI.hit.repeat(hits(p)) + SHARE_EMOJI.miss.repeat(ARTICLE_COUNT - hits(p)));
   const won = statusOf(state, maxTries) === "won";
-  const left = maxTries - state.pounces.length;
-  const tail = won ? (left > 0 ? ` ${PAW.repeat(left)}` : "") : " 😿";
+  const tail = won ? (bestHits(state) === ARTICLE_COUNT ? ` ${PAW}` : "") : " 😿";
   return rows.join("\n") + tail;
 }
 

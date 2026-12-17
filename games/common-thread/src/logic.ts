@@ -6,7 +6,7 @@ import { PAW, SHARE_EMOJI } from "@purrhaps/theme";
 export type Status = "playing" | "won" | "lost";
 
 export interface Puzzle {
-  /** Four clue words. The first three show at the start; the fourth is the first hint. */
+  /** Four clue words. The first two show at the start; each miss or skip shows the next. */
   clues: string[];
   /** The hidden word. */
   answer: string;
@@ -21,7 +21,9 @@ export interface State {
 }
 
 export const CLUE_COUNT = 4;
-export const START_CLUES = 3;
+export const START_CLUES = 2;
+/** A skipped turn: the player asks for the next clue, which uses a try. */
+export const PASS = "*";
 
 /** Lowercase letters only: "Fire!" → "fire". */
 export function normalize(s: string): string {
@@ -47,6 +49,7 @@ export function isValidPuzzle(p: unknown): p is Puzzle {
 }
 
 export function isCorrect(guess: string, puzzle: Puzzle): boolean {
+  if (guess === PASS) return false;
   const g = normalize(guess);
   return [puzzle.answer, ...(puzzle.accept ?? [])].some((a) => normalize(a) === g);
 }
@@ -57,20 +60,15 @@ export function misses(state: State, puzzle: Puzzle): number {
 
 export interface Hints {
   clues: string[];
-  /** Answer length, after two misses. */
-  length: number | null;
-  /** First letter, after three misses. */
-  first: string | null;
 }
 
-/** What the player can see after `missCount` wrong guesses. */
+/**
+ * What the player can see after `missCount` wrong guesses or skips: two
+ * clues, then one more each time. No length or letter hints: the clues are
+ * the only help, and finding the thread from fewer of them scores higher.
+ */
 export function hints(puzzle: Puzzle, missCount: number): Hints {
-  const answer = normalize(puzzle.answer);
-  return {
-    clues: puzzle.clues.slice(0, missCount >= 1 ? CLUE_COUNT : START_CLUES),
-    length: missCount >= 2 ? answer.length : null,
-    first: missCount >= 3 ? answer[0]!.toUpperCase() : null,
-  };
+  return { clues: puzzle.clues.slice(0, Math.min(CLUE_COUNT, START_CLUES + missCount)) };
 }
 
 /**
@@ -103,11 +101,12 @@ export function statusOf(state: State, puzzle: Puzzle, maxTries: number): Status
 }
 
 /**
- * Cat-themed and spoiler-free: one square per guess, then the paws left over, or a sad cat if the thread got away.
- * "⬛⬛🟪 🐾🐾" is found on the third guess with two paws to spare.
+ * Cat-themed and spoiler-free: one square per guess (orange for a skipped
+ * turn), then the paws left over, or a sad cat if the thread got away.
+ * "⬛🟪 🐾" is found on the second guess with a paw to spare.
  */
 export function shareBody(state: State, puzzle: Puzzle, maxTries: number): string {
-  const grid = state.guesses.map((g) => (isCorrect(g, puzzle) ? SHARE_EMOJI.hit : SHARE_EMOJI.miss)).join("");
+  const grid = state.guesses.map((g) => (isCorrect(g, puzzle) ? SHARE_EMOJI.hit : g === PASS ? SHARE_EMOJI.near : SHARE_EMOJI.miss)).join("");
   if (statusOf(state, puzzle, maxTries) !== "won") return `${grid} 😿`;
   const left = maxTries - state.guesses.length;
   return left > 0 ? `${grid} ${PAW.repeat(left)}` : grid;
@@ -116,7 +115,7 @@ export function shareBody(state: State, puzzle: Puzzle, maxTries: number): strin
 export interface Score {
   /** 0..100: found on the first guess is 100, stepping down to 40 on the last guess; not found is 0. */
   score: number;
-  /** Found on the first guess, before any hint. */
+  /** Found on the first guess, from the first two clues. */
   perfect: boolean;
   /** Single line, cat-themed and spoiler-free, e.g. "Solved in 3/5". */
   scoreLabel: string;
@@ -143,7 +142,7 @@ export function resultOf(state: State, puzzle: Puzzle, maxTries: number): Comple
 /** The one-line recap under a finished board. It names the answer, so it never goes in the share text. */
 export function reviewLine(state: State, puzzle: Puzzle, maxTries: number): string {
   const at = state.guesses.findIndex((g) => isCorrect(g, puzzle));
-  if (at === 0) return "Found the thread on the first guess.";
+  if (at === 0) return "Found the thread from just two clues.";
   if (at > 0) return `Found the thread on guess ${at + 1} of ${maxTries}.`;
   return `Out of paws. The thread was ${puzzle.answer.toUpperCase()}.`;
 }
@@ -152,6 +151,8 @@ export function restoreState(saved: unknown, maxTries: number): State {
   const guesses = (saved as State | null)?.guesses;
   if (!Array.isArray(guesses)) return { guesses: [] };
   return {
-    guesses: guesses.filter((g): g is string => typeof g === "string" && normalize(g).length > 0 && g.length <= 30).slice(0, maxTries),
+    guesses: guesses
+      .filter((g): g is string => typeof g === "string" && (g === PASS || normalize(g).length > 0) && g.length <= 30)
+      .slice(0, maxTries),
   };
 }

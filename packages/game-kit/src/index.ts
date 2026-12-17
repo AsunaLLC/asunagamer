@@ -2,3 +2,4 @@ export { el, onTap } from "./dom";
 export { introButton, showIntro, type DemoStep, type IntroOptions } from "./intro";
 export { createLives, type Lives } from "./lives";
 export { DRAG_THRESHOLD, edgeScroll, isDrag, placeable, tapItem, tapTarget, type PlaceOptions, type Placer, type TapAction } from "./place";
+export { createStreak, land, landInTurn, type Landing, sealSize, type Streak } from "./juice";

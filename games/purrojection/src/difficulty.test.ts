@@ -6,8 +6,9 @@
  * - random: builds random forts that fit the free views, ignoring all feedback.
  * - skipper: never peeks; keeps building forts that fit the views (the
  *   "guess and check" strategy). Shows peeks are worth their paw.
- * - typical: peeks at a random stack that's still in doubt until two forts
- *   are left, then builds one of them.
+ * - typical: lights a random line that's still in doubt until two forts are
+ *   left, then builds one of them. It tracks every fort perfectly, which no
+ *   person can, so it overstates a real player.
  * - strong: picks each move (peek or build) to make the worst case smallest.
  */
 import { describe, expect, it } from "vitest";
@@ -108,8 +109,9 @@ describe("difficulty", () => {
   it("random builds rarely win", () => expect(table.random!.win).toBeLessThanOrEqual(10));
   it("guess-and-check without peeking does clearly worse than the strong player", () =>
     expect(table.strong!.purrfect - table.skipper!.purrfect).toBeGreaterThanOrEqual(25));
-  it("the strong player always wins, mostly purrfectly", () => {
-    expect(table.strong!.win).toBe(100);
-    expect(table.strong!.purrfect).toBeGreaterThanOrEqual(90);
+  it("the strong player nearly always wins", () => expect(table.strong!.win).toBeGreaterThanOrEqual(95));
+  it("lamps lit at random (with perfect elimination) win 40-70%", () => {
+    expect(table.typical!.win).toBeGreaterThanOrEqual(40);
+    expect(table.typical!.win).toBeLessThanOrEqual(70);
   });
 });

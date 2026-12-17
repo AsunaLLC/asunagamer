@@ -17,14 +17,14 @@ import {
   isTestable,
   matches,
   MYSTERY_COUNT,
-  pawsSpent,
-  PERFECT_TESTS,
   type Puzzle,
   resultOf,
   type Rule,
   SHAPES,
   type State,
   statusOf,
+  testsAllowed,
+  testsUsed,
   type Tile,
   tileKey,
 } from "./logic";
@@ -169,14 +169,14 @@ function topClass(b: Belief, r: Rand): number | null {
   return best.length ? pick(best, r) : null;
 }
 
-const testable = (puzzle: Puzzle, state: State) => TILES.filter((t) => isTestable(puzzle, state, t) === "ok");
+const testable = (puzzle: Puzzle, state: State, maxTries = Infinity) => TILES.filter((t) => isTestable(puzzle, state, t, maxTries) === "ok");
 const sort = (bits: number): Action => ({ kind: "sort", verdicts: bitsVerdicts(bits) });
 
 export type Bot = (puzzle: Puzzle, r: Rand, maxTries: number) => (state: State) => Action;
 
 /** Random: a coin flip between testing any legal tile and submitting any sort. */
-export const randomBot: Bot = (puzzle, r) => (state) => {
-  const tiles = testable(puzzle, state);
+export const randomBot: Bot = (puzzle, r, maxTries) => (state) => {
+  const tiles = testable(puzzle, state, maxTries);
   if (tiles.length && r() < 0.5) return { kind: "test", tile: pick(tiles, r) };
   return sort(Math.floor(r() * 64));
 };
@@ -186,9 +186,9 @@ export const randomBot: Bot = (puzzle, r) => (state) => {
  * evidence tile it most resembles (most attributes in common). It never forms
  * a rule and ignores sort counts, so it just reshuffles ties on a miss.
  */
-export const naiveBot: Bot = (puzzle, r) => (state) => {
+export const naiveBot: Bot = (puzzle, r, maxTries) => (state) => {
   const tests = state.actions.filter((a) => a.kind === "test").length;
-  const tiles = testable(puzzle, state);
+  const tiles = testable(puzzle, state, maxTries);
   if (tests < 2 && tiles.length) return { kind: "test", tile: pick(tiles, r) };
   const { known } = evidence(puzzle, state);
   const same = (a: Tile, b: Tile) => +(a.shape === b.shape) + +(a.color === b.color) + +(a.count === b.count) + +(a.fill === b.fill);
@@ -213,14 +213,10 @@ export const naiveBot: Bot = (puzzle, r) => (state) => {
 /** Mechanic-skipper: reasons well about the rule but never tests; each sort is the likeliest one left. */
 export const skipperBot: Bot = (puzzle, r) => (state) => sort(topClass(belief(puzzle, state), r) ?? 0);
 
-/** How sure the strong bot must be before it sorts instead of paying for a test. */
-export const STRONG_CONFIDENCE = 0.6;
-
 /**
- * Strong: plays for score. It spends its two free tests on the tiles that best
- * split the rules still in play (most expected certainty about the sort),
- * then sorts once one sort is at least 60% likely, when no test helps, or
- * when two paws are left; otherwise it pays for another test.
+ * Strong: spends its tests on the tiles that best split the rules still in
+ * play (most expected certainty about the sort), and sorts when it's sure,
+ * when no test helps, or when the tests run out.
  */
 export const strongBot: Bot = (puzzle, r, maxTries) => thinker(puzzle, r, maxTries, 3);
 
@@ -234,11 +230,8 @@ const thinker = (puzzle: Puzzle, r: Rand, maxTries: number, maxSize: 1 | 2 | 3) 
   const b = belief(puzzle, state, maxSize);
   const top = topClass(b, r) ?? 0;
   const sure = (b.mass.get(top) ?? 0) / b.total;
-  const lives = maxTries - pawsSpent(state, puzzle);
-  const tests = state.actions.filter((a) => a.kind === "test").length;
-  const tiles = testable(puzzle, state);
-  if (sure >= 1 - 1e-9 || lives <= 2 || !tiles.length) return sort(top);
-  if (tests >= PERFECT_TESTS && sure >= STRONG_CONFIDENCE) return sort(top);
+  const tiles = testable(puzzle, state, maxTries);
+  if (sure >= 1 - 1e-9 || testsUsed(state) >= testsAllowed(maxTries) || !tiles.length) return sort(top);
   let best: Tile[] = [];
   let bestGain = -1;
   for (const t of tiles) {

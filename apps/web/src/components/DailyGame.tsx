@@ -3,16 +3,18 @@
 import {
   type DailyManifest,
   PUZZLES_PER_DAY,
+  normalizedScore,
   type PuzzleResult,
   scoreTier,
   type SlotManifest,
   slotOf,
 } from "@purrhaps/core";
 import type { CompleteResult, GuessMeta } from "@purrhaps/sdk";
-import { pickLine, type Reaction, watchReaction } from "@purrhaps/theme";
+import { type Reaction, watchReaction } from "@purrhaps/theme";
 import Link from "next/link";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { FeedbackPanel } from "@/feedback/FeedbackPanel";
+import { finishReaction, lineSeed, useCelebration } from "@/lib/celebration";
 import { fetchManifest, gameUrl, PuzzleNotFoundError, recheckManifest } from "@/lib/cdn";
 import { SITE_NAME } from "@/lib/config";
 import { currentPuzzleNumber, parseRequestedPuzzleNumber, parseRequestedSlot } from "@/lib/day";
@@ -25,12 +27,14 @@ import { pushResult, useResultsChanged } from "@/lib/sync";
 import { usePlayer } from "@/lib/usePlayer";
 import { SocialPanel } from "@/social/SocialPanel";
 import { AccountButton } from "./AccountButton";
+import { Celebration } from "./Celebration";
 import { Countdown } from "./Countdown";
 import { DayList } from "./DayList";
 import { Dialog } from "./Dialog";
 import { GameFrame, type GameFrameHandle, GameLoader } from "./GameFrame";
 import { MewtexSays } from "./MewtexSays";
 import { ResultsSheet } from "./ResultsSheet";
+import { meterFillMs, ScoreMeter, stampAt } from "./ScoreMeter";
 import { SimulationBanner } from "./SimulationBanner";
 import { StatsPanel, TIER_META } from "./StatsPanel";
 import { Watcher } from "./Watcher";
@@ -53,11 +57,6 @@ type Load =
       rev: number;
     };
 
-/** Mewtex's line for one puzzle of a day: varies by slot, the same for everyone. */
-function lineSeed(puzzleNumber: number, slot: number): number {
-  return (puzzleNumber - 1) * PUZZLES_PER_DAY + slot;
-}
-
 export function DailyGame() {
   const { player, refresh } = usePlayer("play");
   const [saveError, setSaveError] = useState("");
@@ -75,6 +74,7 @@ export function DailyGame() {
   const [reaction, setReaction] = useState<Reaction | null>(null);
   const reactionTimer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
   const frame = useRef<GameFrameHandle>(null);
+  const celebration = useCelebration();
 
   useEffect(() => () => clearTimeout(reactionTimer.current), []);
 
@@ -200,8 +200,9 @@ export function DailyGame() {
       setResult(recorded);
       setLoad({ ...load, progress: readDayProgress(manifest.puzzleNumber, manifest.puzzles) });
       openSheet();
+      celebration.start();
     },
-    [load, refresh, todayNumber, openSheet],
+    [load, refresh, todayNumber, openSheet, celebration],
   );
 
   const progress = load.status === "ready" || load.status === "locked" ? load.progress : [];
@@ -226,6 +227,8 @@ export function DailyGame() {
   const upNext = nextSlot(progress);
   const nextUp = upNext !== null && slot && upNext !== slot.slot ? progress[upNext - 1]!.summary : null;
   const note = complete ? shareNote(entries, isToday) : "";
+  const finish = result && slot ? finishReaction(result, slot.slot, entries.map((e) => e.result)) : null;
+  const playing = celebration.playing ? true : undefined;
 
   return (
     <main className="shell" data-puzzle-number={puzzleNumber ?? undefined} data-slot={slot?.slot} data-puzzle-id={slot?.puzzleId}>
@@ -363,9 +366,12 @@ export function DailyGame() {
               )
             }
           >
-            <h2 className="results-headline">{resultHeadline(result, complete)}</h2>
-            <div className="result-summary">
-              <MewtexSays mood={result.outcome} line={pickLine(result.outcome, lineSeed(result.puzzleNumber, slot.slot))} />
+            <h2 className="results-headline" data-play={playing}>
+              {resultHeadline(result, complete)}
+            </h2>
+            <div className="result-summary" data-play={playing} style={stampAt(result)}>
+              <MewtexSays mood={result.outcome} line={finish!.line} react={playing && finish!.kind} />
+              <ScoreMeter score={normalizedScore(result)} tier={scoreTier(result)} play={celebration.playing} />
               <span className="tier-pill" data-tier={scoreTier(result)}>
                 {TIER_META[scoreTier(result)].label}
               </span>
@@ -393,6 +399,7 @@ export function DailyGame() {
             </p>
           </ResultsSheet>
         )}
+        {finish && result && <Celebration kind={finish.kind} run={celebration.run} delayMs={meterFillMs(normalizedScore(result))} />}
       </div>
 
       <Dialog open={dialog === "help"} title={slot ? `How to play ${slot.title}` : "How to play"} onClose={closeDialog}>

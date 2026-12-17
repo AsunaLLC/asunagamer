@@ -14,14 +14,17 @@ import {
   speedrunTally,
 } from "@purrhaps/core";
 import type { CompleteResult } from "@purrhaps/sdk";
-import { pickLine } from "@purrhaps/theme";
+import { celebrationFor, celebrationLine, pickLine } from "@purrhaps/theme";
 import Link from "next/link";
 import { useEffect, useState } from "react";
 import { Dialog } from "@/components/Dialog";
 import { GameFrame, GameLoader } from "@/components/GameFrame";
+import { Celebration } from "@/components/Celebration";
 import { MewtexSays } from "@/components/MewtexSays";
 import { ResultsSheet } from "@/components/ResultsSheet";
+import { meterFillMs, ScoreMeter } from "@/components/ScoreMeter";
 import { TIER_META } from "@/components/StatsPanel";
+import { useCelebration } from "@/lib/celebration";
 import { fetchPlaytestCatalog, fetchPlaytestManifest, gameUrl, prefetchGame } from "@/lib/cdn";
 import { SITE_NAME } from "@/lib/config";
 import { hostFonts } from "@/lib/fonts";
@@ -122,6 +125,8 @@ export function Speedrun() {
   const currentLevel = game ? (game.levels.find((l) => l.id === entry?.level) ?? game.levels[0]!) : null;
   const levelNumber = game && currentLevel ? game.levels.indexOf(currentLevel) + 1 : 0;
   const play = currentLevel ? (entry?.plays.find((p) => p.levelId === currentLevel.id) ?? null) : null;
+  // A level plays like a lone puzzle: no clean sweep, but the rare Purrfect can turn up.
+  const finishKind = play && currentLevel ? celebrationFor(play.tier, { puzzleNumber: currentLevel.puzzleNumber, slot: 1, dayTiers: [play.tier], puzzlesPerDay: 3 }) : null;
   const gameId = game?.game.id;
   const levelId = view === "play" ? currentLevel?.id : undefined;
 
@@ -206,6 +211,8 @@ export function Speedrun() {
     setView("play");
   };
 
+  const celebration = useCelebration();
+
   const onComplete = (r: CompleteResult) => {
     if (!run || !game || !currentLevel) return;
     const e = entryOf(run, game);
@@ -229,6 +236,7 @@ export function Speedrun() {
     setSkipping(false);
     setSheetOpen(true);
     setSheetFocus((n) => n + 1);
+    celebration.start();
   };
 
   /** Keep (or save what's off) and go to the next game, or to the summary after the last one. */
@@ -466,9 +474,20 @@ export function Speedrun() {
               </button>
             }
           >
-            <h2 className="results-headline">{headline(play)}</h2>
-            <div className="result-summary">
-              <MewtexSays mood={play.outcome} line={pickLine(play.outcome, currentLevel.puzzleNumber)} />
+            <h2 className="results-headline" data-play={celebration.playing || undefined}>
+              {headline(play)}
+            </h2>
+            <div
+              className="result-summary"
+              data-play={celebration.playing || undefined}
+              style={{ "--stamp-at": `${meterFillMs(play.score)}ms` } as React.CSSProperties}
+            >
+              <MewtexSays
+                mood={play.outcome}
+                line={finishKind === "purrfect" || finishKind === "rare" ? celebrationLine(finishKind, currentLevel.puzzleNumber) : pickLine(play.outcome, currentLevel.puzzleNumber)}
+                react={celebration.playing && finishKind ? finishKind : undefined}
+              />
+              <ScoreMeter score={play.score} tier={play.tier} play={celebration.playing} />
               <span className="tier-pill" data-tier={play.tier}>
                 {TIER_META[play.tier].label} · {play.score}/100
               </span>
@@ -482,6 +501,7 @@ export function Speedrun() {
             </p>
           </ResultsSheet>
         )}
+        {play && finishKind && <Celebration kind={finishKind} run={celebration.run} delayMs={meterFillMs(play.score)} />}
         {skipping && !play && (
           <SkipSheet
             title={game.title}

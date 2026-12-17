@@ -12,7 +12,7 @@ import { describe, expect, it } from "vitest";
 import { ARTICLE_COUNT, type State } from "./logic";
 import { bestShelf, gumbel, overlap, play, type Rand, type Reading, rng, SHELVES, summarize } from "./sim";
 
-const MAX_TRIES = 4; // keep in step with package.json purrhaps.maxTries
+const MAX_TRIES = 1; // keep in step with package.json purrhaps.maxTries
 const RUNS = 240;
 
 /** A reader whose hunches point at the truth with `signal` (0 = no idea), plus noise. */
@@ -85,26 +85,26 @@ describe("difficulty", () => {
     expect(random.winRate).toBeLessThanOrEqual(0.05);
   });
 
-  it("skimming without reasoning from the counts often fails", () => {
-    expect(naive.winRate).toBeLessThanOrEqual(0.4);
+  it("skimming the contents fails more often than not", () => {
+    expect(naive.winRate).toBeLessThanOrEqual(0.5);
   });
 
   it("reading the contents is necessary: ignoring them is clearly worse", () => {
-    expect(strong.winRate - skipper.winRate).toBeGreaterThanOrEqual(0.25);
+    expect(skipper.winRate).toBeLessThanOrEqual(0.05);
+    expect(strong.winRate - skipper.winRate).toBeGreaterThanOrEqual(0.6);
   });
 
-  it("a strong reader wins with paws to spare, sometimes perfectly", () => {
-    expect(strong.winRate).toBeGreaterThanOrEqual(0.99);
-    expect(MAX_TRIES - strong.medianTries).toBeGreaterThanOrEqual(2);
-    expect(strong.perfectRate).toBeGreaterThan(0);
+  it("a strong reader usually passes, often perfectly", () => {
+    expect(strong.winRate).toBeGreaterThanOrEqual(0.85);
+    expect(strong.perfectRate).toBeGreaterThanOrEqual(0.5);
   });
 
-  it("today's puzzle: spotting the three look-alike pairs always clears, but a Purrfect takes more", () => {
-    expect(pairsOnly.winRate).toBe(1);
-    expect(pairsOnly.perfectRate).toBeLessThan(0.25);
-    // Reading the headings closely enough to lean the right way within each pair leaves paws to spare.
-    expect(careful.winRate).toBe(1);
-    expect(MAX_TRIES - careful.medianTries).toBeGreaterThanOrEqual(2);
+  it("today's puzzle: spotting the pairs and coin-flipping within them is a typical player's 40-70%", () => {
+    expect(pairsOnly.winRate).toBeGreaterThanOrEqual(0.4);
+    expect(pairsOnly.winRate).toBeLessThanOrEqual(0.7);
+    expect(pairsOnly.perfectRate).toBeLessThan(0.2);
+    // Reading the headings closely enough to lean the right way within each pair mostly passes.
+    expect(careful.winRate).toBeGreaterThanOrEqual(0.75);
   });
 
   it("results spread across at least three Score tiers", () => {

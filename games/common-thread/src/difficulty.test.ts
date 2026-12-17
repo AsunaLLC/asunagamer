@@ -12,21 +12,21 @@ import { describe, expect, it } from "vitest";
 import { parsePuzzle } from "./content";
 import { hints, normalize, type Puzzle, resultOf, type State, statusOf } from "./logic";
 
-const MAX_TRIES = 5; // keep in step with package.json purrhaps.maxTries
+const MAX_TRIES = 3; // keep in step with package.json purrhaps.maxTries
 const PLAYERS = 400;
 
 /** Partners of each clue, most familiar first. Keyed by answer, then clue. */
 const LEXICON: Record<string, Record<string, string[]>> = {
   paper: {
+    weight: ["light", "heavy", "over", "dead", "body", "feather", "paper", "counter", "under", "middle", "welter", "net"],
     sand: ["castle", "box", "paper", "stone", "bag", "storm", "quick", "bank", "dune", "pit", "bar", "dollar", "board"],
     wall: ["paper", "fire", "flower", "stone", "dry", "sea", "pay", "brick", "street", "great", "board", "ball"],
-    weight: ["light", "heavy", "over", "dead", "body", "feather", "paper", "counter", "under", "middle", "welter", "net"],
     news: ["paper", "letter", "room", "cast", "flash", "anchor", "feed", "stand", "reel", "agent", "fake", "good"],
   },
   table: {
     time: ["line", "zone", "out", "table", "frame", "machine", "bomb", "keeper", "piece", "lapse", "over", "travel", "night", "half"],
-    coffee: ["shop", "cup", "table", "bean", "break", "maker", "mug", "pot", "house", "cake", "black", "iced"],
     turn: ["over", "around", "table", "off", "key", "coat", "out", "pike", "stile", "back", "down", "signal"],
+    coffee: ["shop", "cup", "table", "bean", "break", "maker", "mug", "pot", "house", "cake", "black", "iced"],
     tennis: ["court", "ball", "table", "racket", "lawn", "elbow", "player", "shoes", "match"],
   },
   horse: {
@@ -109,8 +109,7 @@ type Bot = (puzzle: Puzzle, state: State, m: Mind, r: Rand) => string;
 
 function shownClues(puzzle: Puzzle, state: State, useHints: boolean) {
   const misses = state.guesses.length; // every earlier guess was a miss, or the game would be over
-  const h = hints(puzzle, useHints ? misses : 0);
-  return { clues: h.clues.map(normalize), length: useHints ? h.length : null, first: useHints ? h.first?.toLowerCase() ?? null : null };
+  return { clues: hints(puzzle, useHints ? misses : 0).clues.map(normalize) };
 }
 
 /**
@@ -118,14 +117,13 @@ function shownClues(puzzle: Puzzle, state: State, useHints: boolean) {
  * Players weigh only a few ideas per clue at first and dig deeper after each miss.
  */
 function threadGuess(puzzle: Puzzle, state: State, m: Mind, useHints: boolean, lex: Record<string, string[]>): string {
-  const { clues, length, first } = shownClues(puzzle, state, useHints);
+  const { clues } = shownClues(puzzle, state, useHints);
+  void lex;
   const tried = new Set(state.guesses.map(normalize));
-  const allowed = (w: string) => !tried.has(w) && (length === null || w.length === length) && (first === null || w.startsWith(first));
+  const allowed = (w: string) => !tried.has(w);
   const ideas = (budget: number) => [...new Set(clues.flatMap((c) => (m.recalled[c] ?? []).slice(0, budget)))].filter(allowed);
   let pool = ideas(m.ideas + 2 * state.guesses.length);
   if (pool.length === 0) pool = ideas(Infinity);
-  // With the length and first letter in hand, a player can search past free recall.
-  if (pool.length === 0 && first !== null) pool = [...new Set(clues.flatMap((c) => lex[c] ?? []))].filter(allowed);
   if (pool.length === 0) return "pass";
   const fit = (w: string) => clues.filter((c) => m.knows(c, w)).length;
   const fam = (w: string) => Math.min(...clues.map((c) => (m.knows(c, w) ? m.rank(c, w) : 99)));
@@ -150,11 +148,11 @@ const bots: Record<string, { skill: Skill; bot: (lex: Record<string, string[]>) 
     }
     return "pass";
   } },
-  /** Looks for a common thread, but ignores the hints: never reads the fourth clue, the length or the first letter. */
+  /** Looks for a common thread, but only ever reads the first two clues. */
   skipper: { skill: TYPICAL, bot: (lex) => (puzzle, state, m) => threadGuess(puzzle, state, m, false, lex) },
-  /** A typical player: common thread across the shown clues, plus every hint. */
+  /** A typical player: common thread across every clue shown so far. */
   typical: { skill: TYPICAL, bot: (lex) => (puzzle, state, m) => threadGuess(puzzle, state, m, true, lex) },
-  /** Knows every association in the lexicon and uses every hint. */
+  /** Knows every association in the lexicon and reads every clue shown. */
   strong: { skill: EXPERT, bot: (lex) => (puzzle, state, m) => threadGuess(puzzle, state, m, true, lex) },
 };
 
@@ -218,10 +216,14 @@ describe("playtest difficulty", () => {
   it.each(table)("$level.name: random play rarely wins", ({ random }) => expect(random.winRate).toBeLessThanOrEqual(0.05));
   it.each(table)("$level.name: a strong player wins with lives to spare", ({ strong }) => {
     expect(strong.winRate).toBe(1);
-    expect(MAX_TRIES - strong.medianTriesWhenWon!).toBeGreaterThanOrEqual(2);
+    expect(MAX_TRIES - strong.medianTriesWhenWon!).toBeGreaterThanOrEqual(1);
   });
   it.each(table)("$level.name: a typical player usually gets there (fair)", ({ typical }) => expect(typical.winRate).toBeGreaterThanOrEqual(0.85));
-  it.each(table)("$level.name: the hints matter (ignoring them is worse)", ({ skipper, typical }) => {
+  it.each(table)("$level.name: Purrfect (the thread from two clues) is earned, not routine", ({ typical }) => {
+    expect((typical.tiers.purrfect ?? 0) / PLAYERS).toBeLessThanOrEqual(0.65);
+  });
+  it("Purrfect gets rare as the levels get harder", () => expect((table.at(-1)!.typical.tiers.purrfect ?? 0) / PLAYERS).toBeLessThanOrEqual(0.1));
+  it.each(table)("$level.name: the extra clues matter (ignoring them is worse)", ({ skipper, typical }) => {
     expect(typical.winRate).toBeGreaterThan(skipper.winRate);
   });
   it("the typical and hard levels beat one-clue-at-a-time guessing", () => {

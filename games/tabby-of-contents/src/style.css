@@ -624,3 +624,8 @@
   width: 24px;
   height: 24px;
 }
+
+.check.armed {
+  background: var(--pp-pink);
+  color: var(--pp-ink);
+}

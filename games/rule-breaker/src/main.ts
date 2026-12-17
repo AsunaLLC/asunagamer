@@ -1,4 +1,4 @@
-import { createLives, el, introButton, onTap, showIntro } from "@purrhaps/game-kit";
+import { createLives, el, introButton, land, landInTurn, onTap, showIntro } from "@purrhaps/game-kit";
 import "@purrhaps/game-kit/kit.css";
 import { connectToHost, type GameClient } from "@purrhaps/sdk/game";
 import { PAW_SVG, pickLine } from "@purrhaps/theme";
@@ -7,7 +7,6 @@ import { INTRO } from "./demo";
 import {
   allTiles,
   COLORS,
-  correctCount,
   COUNTS,
   FILLS,
   isTestable,
@@ -23,6 +22,8 @@ import {
   SHAPES,
   type State,
   statusOf,
+  testsAllowed,
+  testsUsed,
   type Tile,
 } from "./logic";
 import "./style.css";
@@ -34,11 +35,12 @@ const REFUSALS = {
   example: "That one's already an example. Try a new tile.",
   mystery: "Nice try. That's a mystery tile: you have to sort it yourself.",
   tested: "You've already tested that tile.",
+  paws: "That's all three tests. Time to sort.",
 } as const;
 
 function reviewNote({ tests, sorts }: Review): string {
   const testLine = tests === 0 ? "You didn't test any tiles." : `Dashed tiles are your ${tests} ${tests === 1 ? "test" : "tests"}.`;
-  const sortLine = sorts.length === 0 ? "You never sorted." : `Sorts: ${sorts.map((n) => `${n}/${MYSTERY_COUNT}`).join(" → ")}`;
+  const sortLine = sorts.length === 0 ? "You never sorted." : `Your sort: ${sorts[0]}/${MYSTERY_COUNT} right.`;
   return `${testLine}\n${sortLine}`;
 }
 
@@ -47,6 +49,8 @@ function start(puzzle: Puzzle, puzzleNumber: number, maxTries: number, state: St
   let draft: Tile = allTiles().find((t) => isTestable(puzzle, state, t) === "ok") ?? allTiles()[0]!;
   let verdicts: (boolean | null)[] = Array(MYSTERY_COUNT).fill(null);
   let mode: "test" | "sort" = "test";
+  /** The one sort asks twice, so a stray tap can't spend it. */
+  let armed = false;
 
   const top = el("div", "top");
   top.appendChild(introButton({ ...INTRO, puzzleNumber }));
@@ -131,6 +135,7 @@ function start(puzzle: Puzzle, puzzleNumber: number, maxTries: number, state: St
   }
 
   function decide(i: number, v: boolean) {
+    armed = false;
     verdicts[i] = verdicts[i] === v ? null : v;
     render();
   }
@@ -143,12 +148,22 @@ function start(puzzle: Puzzle, puzzleNumber: number, maxTries: number, state: St
     const status = statusOf(state, puzzle, maxTries);
     if (status !== "playing") {
       reveal.scrollIntoView({ block: "nearest" });
-      setTimeout(() => client.complete(resultOf(state, puzzle, maxTries)), 1000);
+      // The answers land one by one: right calls sealed, misses thud.
+      const said = review(state, puzzle).tiles;
+      void landInTurn(verdictButtons.map(({ cell }, i) => ({ el: cell, kind: said[i]!.said === said[i]!.truth ? "hit" : "miss" } as const)), 180).then(() =>
+        setTimeout(() => client.complete(resultOf(state, puzzle, maxTries)), 400),
+      );
+    } else if (action.kind === "test") {
+      // The tested tile drops into its box (follows first, breaks second), last in line.
+      const box = board.children[matches(puzzle.rule, action.tile) ? 0 : 1];
+      const tiles = box?.querySelectorAll<HTMLElement>(".tile");
+      const added = tiles?.[tiles.length - 1];
+      if (added) land(added, "near", { seal: false });
     }
   }
 
   function doTest() {
-    const verdict = isTestable(puzzle, state, draft);
+    const verdict = isTestable(puzzle, state, draft, maxTries);
     if (verdict !== "ok") {
       message.textContent = REFUSALS[verdict];
       return;
@@ -161,6 +176,11 @@ function start(puzzle: Puzzle, puzzleNumber: number, maxTries: number, state: St
       message.textContent = "Decide every mystery tile first.";
       return;
     }
+    if (!armed) {
+      armed = true;
+      return render();
+    }
+    armed = false;
     act({ kind: "sort", verdicts: [...verdicts] as boolean[] });
   }
 
@@ -180,8 +200,10 @@ function start(puzzle: Puzzle, puzzleNumber: number, maxTries: number, state: St
       button.classList.toggle("chosen", on);
       button.setAttribute("aria-pressed", String(on));
     }
-    const testable = isTestable(puzzle, state, draft);
-    testButton.textContent = testable === "ok" ? "Test this tile" : testable === "tested" ? "Already tested" : "Can't test this one";
+    const testable = isTestable(puzzle, state, draft, maxTries);
+    const left = testsAllowed(maxTries) - testsUsed(state);
+    testButton.textContent =
+      testable === "ok" ? `Test this tile (${left} left)` : testable === "tested" ? "Already tested" : testable === "paws" ? "No tests left" : "Can't test this one";
     testButton.disabled = over || testable !== "ok";
 
     const result = review(state, puzzle);
@@ -206,6 +228,8 @@ function start(puzzle: Puzzle, puzzleNumber: number, maxTries: number, state: St
     });
     mysteryTitle.hidden = !over;
     sortButton.disabled = over || verdicts.some((v) => v === null);
+    sortButton.textContent = armed ? "Submit: final answer" : "Submit sort";
+    sortButton.classList.toggle("armed", armed);
 
     testTab.classList.toggle("active", mode === "test");
     sortTab.classList.toggle("active", mode === "sort");
@@ -224,9 +248,9 @@ function start(puzzle: Puzzle, puzzleNumber: number, maxTries: number, state: St
     else if (status === "lost") message.textContent = pickLine("lost", puzzleNumber);
     else if (last?.kind === "test") {
       message.textContent = `${tileName(last.tile)}: ${matches(puzzle.rule, last.tile) ? "follows the rule" : "breaks the rule"}`;
-    } else if (last?.kind === "sort") {
-      message.textContent = `${correctCount(puzzle, last.verdicts)} of ${MYSTERY_COUNT} right. Not quite: a wrong sort costs three paws.`;
-    } else message.textContent = "What's the rule? Test a tile to find out.";
+    } else if (armed) {
+      message.textContent = "You only sort once. Tap Submit again to lock it in.";
+    } else message.textContent = `What's the rule? You have ${testsAllowed(maxTries)} tests, then one sort.`;
     reveal.hidden = !over;
     revealRule.textContent = over ? puzzle.explanation : "";
     revealNote.textContent = over ? reviewNote(result) : "";

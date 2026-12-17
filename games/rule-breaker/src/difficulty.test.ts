@@ -32,32 +32,29 @@ describe("playtest difficulty", { timeout: 60_000 }, () => {
     ),
   );
 
-  it.each(levels)("$name: random play rarely wins (8 paws at 1 in 64 per sort caps this near 6-9%)", ({ random }) => {
-    expect(random.winRate).toBeLessThanOrEqual(0.1);
+  it.each(levels)("$name: random play almost never wins (one sort, five of six to pass)", ({ random }) => {
+    expect(random.winRate).toBeLessThanOrEqual(0.15);
   });
-  it.each(levels)("$name: eyeballing the examples usually fails", ({ naive }) => {
-    expect(naive.winRate).toBeLessThanOrEqual(0.4);
-    expect(naive.medianScore).toBeLessThan(60);
+  it.each(levels)("$name: eyeballing the examples never earns a Purrfect", ({ naive }) => {
+    expect(naive.medianScore).toBeLessThan(100);
+    expect(naive.perfectRate).toBeLessThanOrEqual(0.1);
   });
-  // Warm-up has only two candidate rules, so one wrong sort (three paws) settles it:
-  // never testing costs 10 there, and at least 20 on every other level (PLAYTEST.md, gap 2).
-  it.each(levels)("$name: testing is necessary (never testing costs points, and never Purrfect)", ({ name, skipper, strong }) => {
-    expect(strong.medianScore - skipper.medianScore).toBeGreaterThanOrEqual(name === "Warm-up" ? 10 : 20);
+  // Warm-up has only two candidate rules, so a sort with no tests still gets five of six: Good, never Purrfect.
+  it.each(levels)("$name: testing is necessary (never testing is clearly worse, and never Purrfect)", ({ name, skipper, strong }) => {
+    expect(strong.medianScore - skipper.medianScore).toBeGreaterThanOrEqual(name === "Warm-up" ? 25 : 60);
     expect(skipper.perfectRate).toBe(0);
   });
-  it.each(levels)("$name: a strong player always wins with paws to spare", ({ strong }) => {
-    expect(strong.winRate).toBe(1);
-    expect(MAX_TRIES - strong.medianTries).toBeGreaterThanOrEqual(2);
+  it.each(levels)("$name: a strong player almost always passes", ({ strong }) => {
+    expect(strong.winRate).toBeGreaterThanOrEqual(0.9);
   });
   it.each(levels)("$name: results spread across at least three Score tiers", (l) => {
     const seen = new Set([l.random, l.naive, l.skipper, l.intuitive, l.strong].flatMap((s) => Object.keys(s.tiers)));
     expect(seen.size).toBeGreaterThanOrEqual(3);
   });
-  it("runs from approachable to hard, with Purrfects possible", () => {
+  it("runs from approachable to hard: a player who only imagines one- and two-feature rules can't crack the hard one", () => {
     const [easy, typical, hard] = levels.map((l) => l.intuitive);
-    expect(easy!.perfectRate).toBeGreaterThan(typical!.perfectRate);
-    expect(typical!.perfectRate).toBeGreaterThan(hard!.perfectRate);
-    expect(hard!.medianScore).toBeLessThan(100);
-    expect(levels.some((l) => l.strong.perfectRate > 0.5)).toBe(true);
+    expect(easy!.winRate).toBeGreaterThanOrEqual(typical!.winRate);
+    expect(typical!.winRate).toBeGreaterThanOrEqual(hard!.winRate);
+    expect(hard!.winRate).toBeLessThan(0.5);
   });
 });
