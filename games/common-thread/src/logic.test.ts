@@ -9,7 +9,6 @@ import {
   type Puzzle,
   restoreState,
   resultOf,
-  reviewLine,
   type Round,
   roundsPlayed,
   scoreOf,
@@ -141,11 +140,6 @@ describe("results review", () => {
   });
   it("prefers the answer outside the clue", () => {
     expect(splitLink("fireman fire", "FIREMAN", "FIRE")).toEqual(["fireman ", "fire", ""]);
-  });
-  it("sums up the whole puzzle in plain words", () => {
-    expect(reviewLine({ guesses: ["cheese", "fish", "line"] }, puzzle, MAX)).toBe("All three words on the first guess.");
-    expect(reviewLine({ guesses: ["a", "cheese", "fish", "line"] }, puzzle, MAX)).toBe("All three words in 4 of 8 tries.");
-    expect(reviewLine({ guesses: ["cheese", "a", "b"] }, puzzle, 3)).toBe("Out of tries on word 2 of 3. You found 1.");
   });
 });
 

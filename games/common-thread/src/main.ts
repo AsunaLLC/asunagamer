@@ -1,7 +1,6 @@
 import { createLives, el, introButton, onTap, showIntro } from "@purrhaps/game-kit";
 import "@purrhaps/game-kit/kit.css";
 import { connectToHost, type GameClient } from "@purrhaps/sdk/game";
-import { pickLine } from "@purrhaps/theme";
 import "@purrhaps/theme/tokens.css";
 import { INTRO } from "./demo";
 import {
@@ -15,7 +14,6 @@ import {
   type Puzzle,
   restoreState,
   resultOf,
-  reviewLine,
   type Round,
   type RoundPlay,
   roundsPlayed,
@@ -71,10 +69,9 @@ function start(puzzle: Puzzle, puzzleNumber: number, maxTries: number, state: St
 
   const list = el("ul", "misses");
   list.setAttribute("aria-label", "Wrong guesses");
-  const summary = el("p", "summary");
   const review = el("div", "review");
 
-  app.replaceChildren(top, progress, board, form, next, counter, list, summary, review);
+  app.replaceChildren(top, progress, board, form, next, counter, list, review);
 
   input.addEventListener("keydown", (e) => {
     if (e.key === "Enter") submit();
@@ -159,11 +156,10 @@ function start(puzzle: Puzzle, puzzleNumber: number, maxTries: number, state: St
     list.hidden = over;
     list.replaceChildren(...guessChips(play.guesses.filter((g) => !isCorrect(g, play.round)), play.round, false));
 
-    if (status === "won") message.textContent = pickLine("won", puzzleNumber);
-    else if (status === "lost") message.textContent = pickLine("lost", puzzleNumber);
+    // The host's results sheet owns the outcome, score and Mewtex's reaction; the finished screen is only the review.
+    if (over) message.textContent = "";
     else if (!state.guesses.length) message.textContent = "What word goes with all of these?";
-    summary.textContent = over ? reviewLine(state, puzzle, maxTries) : "";
-    summary.hidden = !over;
+    message.hidden = over;
     review.hidden = !over;
     if (over) review.replaceChildren(...puzzle.rounds.map((round, i) => reviewRound(round, i, played[i])));
   }

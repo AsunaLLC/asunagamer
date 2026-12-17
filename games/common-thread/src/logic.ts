@@ -195,17 +195,6 @@ export function resultOf(state: State, puzzle: Puzzle, maxTries: number): Comple
   };
 }
 
-/** The one-line recap under a finished puzzle. It can name answers, so it never goes in the share text. */
-export function reviewLine(state: State, puzzle: Puzzle, maxTries: number): string {
-  const played = roundsPlayed(state, puzzle);
-  const found = played.filter((r) => r.solved).length;
-  const used = state.guesses.length;
-  if (statusOf(state, puzzle, maxTries) === "won") {
-    return used === puzzle.rounds.length ? "All three words on the first guess." : `All three words in ${used} of ${maxTries} tries.`;
-  }
-  return `Out of tries on word ${played.length} of ${puzzle.rounds.length}. You found ${found}.`;
-}
-
 export function restoreState(saved: unknown, maxTries: number): State {
   const guesses = (saved as State | null)?.guesses;
   if (!Array.isArray(guesses)) return { guesses: [] };
