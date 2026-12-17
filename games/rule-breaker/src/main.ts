@@ -2,7 +2,7 @@ import { createLives, el, introButton, onTap, placeable, showIntro } from "@purr
 import "@purrhaps/game-kit/kit.css";
 import "@purrhaps/game-kit/place.css";
 import { connectToHost, type GameClient, revealInPage } from "@purrhaps/sdk/game";
-import { PAW_SVG, pickLine } from "@purrhaps/theme";
+import { PAW_SVG } from "@purrhaps/theme";
 import "@purrhaps/theme/tokens.css";
 import { INTRO } from "./demo";
 import {
@@ -275,8 +275,9 @@ function start(puzzle: Puzzle, puzzleNumber: number, maxTries: number, state: St
     testNote.textContent = lastTest?.kind === "test" ? `${tileName(lastTest.tile)}: ${matches(puzzle.rule, lastTest.tile) ? "follows" : "breaks"} the rule.` : "";
     // While playing, every checked sort was wrong.
     sortNote.textContent = state.actions.some((a) => a.kind === "sort") ? `Not right: at least one tile is on the wrong side. That cost ${WRONG_SORT_COST} tries.` : "";
-    if (status === "won") message.textContent = pickLine("won", puzzleNumber);
-    else if (status === "lost") message.textContent = pickLine("lost", puzzleNumber);
+    // Once it's over, the host's results sheet has the score and Mewtex's reaction; the game shows only the review.
+    message.hidden = livesRow.hidden = over;
+    if (over) message.textContent = "";
     else if (last?.kind === "test") message.textContent = testNote.textContent;
     else if (last?.kind === "sort") message.textContent = sortNote.textContent;
     else message.textContent = "What's the rule? Test tiles to find out, then sort the mystery tiles.";

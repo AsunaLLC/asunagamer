@@ -134,6 +134,8 @@ test("Rule Breaker: test a tile, drag and tap to sort, a wrong sort costs three,
   await expect(game.locator(".answer").last()).toBeInViewport();
   await expect(game.locator(".step")).toHaveCount(2);
   await expect(game.locator(".step").first()).toBeHidden();
+  await expect(game.locator(".kit-message")).toBeHidden();
+  await expect(triesLeft(game)).toBeHidden();
   expect(errors).toEqual([]);
 });
 
@@ -157,5 +159,7 @@ test("Rule Breaker is lost when two wrong sorts use up the tries", async ({ page
   await expect(sheet).toContainText("Out of tries");
   await collapseResults(page);
   await expect(game.locator(".answer.wrong")).toHaveCount(2);
-  await expect(triesLeft(game)).toHaveText("0 tries left");
+  // The results sheet owns the score and Mewtex's reaction: the game shows only its review.
+  await expect(triesLeft(game)).toBeHidden();
+  await expect(game.locator(".kit-message")).toBeHidden();
 });
