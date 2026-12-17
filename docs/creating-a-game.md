@@ -47,6 +47,24 @@ client.complete({                  // once, when the game ends
 client.reportError("message");     // fatal problems
 ```
 
+The SDK also reports the game's content height to the host by itself (a
+`ResizeObserver` in `connectToHost`), and the host makes the frame that tall
+(at least a screen): **the host page scrolls, never the frame.** For code that
+scrolls or measures the screen, use these from `@purrhaps/sdk/game` instead of
+`window.scrollBy`, `scrollIntoView`, `innerHeight` or `scrollY`:
+
+```ts
+import { onPageChange, pageView, revealInPage, scrollPage } from "@purrhaps/sdk/game";
+
+pageView();                  // { hosted, top, height, screen, shift }: the part of the game on screen
+scrollPage(16);              // scroll the host page (drag edge-scrolling)
+revealInPage(top, bottom);   // bring client y top..bottom on screen, e.g. a row the player just moved
+onPageChange(() => { ... }); // the host scrolled or resized
+```
+
+`@purrhaps/game-kit`'s `placeable()` and `@purrhaps/play`'s `orderGame()`
+already edge-scroll this way.
+
 If the game is restored in a finished state, call `complete()` again. The host
 keeps only the first result per puzzle, and this covers the player leaving
 before it was recorded.
@@ -77,10 +95,9 @@ accessibility rules.
   automatically, or replaces it with a game-supplied `review(container, summary, result)`
   hook when provided; `course()` accepts an optional `review(container, state, used, result)` hook.
   The host never covers the review with a modal: on phones its results sheet
-  collapses to a bar in its own row under the game frame (the frame is about
-  70px shorter once the puzzle is finished), and on wide screens it sits beside
-  the game. Let the review scroll inside the frame rather than assuming a fixed
-  height.
+  follows the game in the page (its bar rides along at the bottom of the screen
+  until the page reaches it), and on wide screens it sits beside the game. A
+  long review just makes the game, and so the page, taller.
 
 ### 2. No emoji outside share text (strict rule)
 
@@ -129,8 +146,24 @@ accessibility rules.
 ### 5. Layout, touch targets & motion
 
 - **Touch targets:** At least **44×44px** on every interactive control.
-- **Viewport:** Fill the frame (`height: 100%`) cleanly with zero horizontal
-  overflow down to **320×560** (mobile portrait) and up to desktop.
+- **Viewport:** Zero horizontal overflow down to **320×560** (mobile portrait)
+  and up to desktop.
+- **One scrolling page (strict rule):** The host makes the frame as tall as the
+  game and the page scrolls, so nothing in a game scrolls on its own and the
+  document must be free to grow:
+  - No `overflow: auto` or `overflow: scroll` containers, and no `max-height`
+    that clips content into one. Let lists, reviews and panels grow.
+  - No fixed-height bodies: never `height: 100%` / `100vh` / `100dvh` on `html`,
+    `body` or the game's root. The frame is as tall as the game, so these
+    measure the game itself and pin it at its tallest. To fill or fit one
+    screen use `min-height: var(--pp-viewport-height)` (the screen height the
+    host gives the game, under its bars) and `var(--pp-vh)` (1% of it) in place
+    of `vh`/`dvh` units.
+  - No `position: fixed` or `sticky` bars: the frame doesn't scroll, so they
+    pin to the frame, not the screen. Overlays (like the how-to-play intro) go
+    in the page, over the game, as tall as their content.
+  - Scroll with `scrollPage` / `revealInPage` (above), never `window.scrollBy`,
+    `scrollTo` or `scrollIntoView`.
 - **Reduced motion:** Respect `@media (prefers-reduced-motion: reduce)` and
   `matchMedia("(prefers-reduced-motion: reduce)")` — disable non-essential
   animations and FLIP/shake transitions.
@@ -375,6 +408,7 @@ Verify every item before publishing a new game or bumping an existing game's ver
 - [ ] **Copyable share card:** `Purrhaps #N · <Title> · <scoreLabel>` + `shareBody` reads cleanly on its own, reveals no answers, and has no awkward `X/1` or duplicated headers.
 - [ ] **Reload & state safety:** `saveState()` runs after every meaningful move with cloned arrays; mid-game reload resumes cleanly; post-completion reload restores the review view and calls `complete()` again.
 - [ ] **Sandbox, theme & 320×560 fit:** validates `init.puzzle` and `savedState`; no `<form>` submit or remote assets; `@purrhaps/theme` tokens + deterministic `pickLine()`; ≥ 44×44px touch targets; zero horizontal overflow at 320×560; respects `prefers-reduced-motion`.
+- [ ] **One scrolling page:** no `overflow: auto/scroll` containers, no fixed-height `html`/`body`/root (`100%`/`vh`/`dvh`; use `--pp-viewport-height`/`--pp-vh`), no fixed or sticky bars, scrolling only through `scrollPage`/`revealInPage`; at 320×560 the frame never scrolls inside (`e2e/page-scroll.spec.ts` shows how to check).
 - [ ] **Content contract:** `src/content.ts` exports `parsePuzzle` and `contentKeys` (plus `qualityProblems` if fairness needs simulation); copy is generic; `pnpm mewtex check` passes.
 - [ ] **Tests & version bump:** DOM-free rules & scoring edge cases (threshold boundary, `perfect`, loss) tested in `src/logic.test.ts`; live game edits bump `package.json` `version`; `pnpm check` and `pnpm e2e` pass.
 - [ ] **Game ledger:** not a remake of a cut or rejected game in `docs/game-ledger.md`; its standing rules and lessons are applied; its `docs/game-ledger.json` entry is current (`pnpm ledger`).

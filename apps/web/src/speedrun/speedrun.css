@@ -119,11 +119,9 @@
   margin-top: 10px;
 }
 
-/* Skipped: a small sheet of its own under the game. */
+/* Skipped: a small sheet of its own under the game, part of the page. */
 .speedrun-sheet {
   flex: none;
-  max-height: 62dvh;
-  overflow-y: auto;
   display: grid;
   gap: 8px;
   padding: 8px 12px 12px;
@@ -188,10 +186,8 @@
 }
 
 .dialog .speedrun-list {
-  max-height: 46dvh;
   margin: 8px 0 14px;
-  padding: 0 4px 4px 0;
-  overflow-y: auto;
+  padding: 0;
 }
 
 .speedrun-row-body {

@@ -1,7 +1,7 @@
 import { describe, expect, it, vi } from "vitest";
-import { connectToHost } from "./game";
-import { attachGame, parseCompleteResult, parseGuess } from "./host";
-import { MAX_HOST_FONT_BYTES, MAX_SCORE_LABEL_LENGTH, PROTOCOL, unwrap, wrap } from "./protocol";
+import { connectToHost, pageView, refitPage, revealInPage, scrollPage } from "./game";
+import { attachGame, parseCompleteResult, parseGuess, postViewport } from "./host";
+import { MAX_FRAME_HEIGHT, MAX_HOST_FONT_BYTES, MAX_SCORE_LABEL_LENGTH, PROTOCOL, unwrap, wrap } from "./protocol";
 
 /** Minimal fake of a window pair, enough for postMessage round-trips. */
 function fakeWindows() {
@@ -184,6 +184,92 @@ describe("host <-> game handshake", () => {
     expect(added).toEqual([{ family: "Purrhaps Nunito", descriptors: { display: "swap", weight: "200 1000" } }]);
     expect(received).not.toHaveProperty("fonts");
     expect(received).toMatchObject(init);
+  });
+
+  it("lets a game scroll the host page once the host sends a viewport, and keeps it out of init", async () => {
+    const { host, game } = fakeWindows();
+    const scrollBy = vi.fn();
+    Object.assign(game, { scrollY: 0, innerHeight: 9999, scrollBy });
+    const onScroll = vi.fn();
+    const frame = { contentWindow: game as unknown as Window };
+    const viewport = { height: 500, top: 0, bottom: 500, scroll: -60 };
+    attachGame(frame, { ...init, viewport }, { onComplete: vi.fn(), onScroll }, host);
+
+    const { init: received } = await connectToHost(game as unknown as Window);
+    expect(received).not.toHaveProperty("viewport");
+    const win = game as unknown as Window;
+    expect(pageView(win)).toEqual({ hosted: true, top: 0, height: 500, screen: 500, shift: -60 });
+
+    // The player scrolled the page: 120px of the game are above the screen, and its bars leave 440px.
+    postViewport(frame, { height: 500, top: 120, bottom: 560, scroll: 120 });
+    postViewport(frame, { height: 500, top: 900, bottom: 100, scroll: 0 }); // bottom above top: ignored
+    postViewport(frame, { height: 500, top: 0, bottom: 10, scroll: Number.NaN });
+    await new Promise((r) => setTimeout(r, 0));
+    expect(pageView(win)).toEqual({ hosted: true, top: 120, height: 440, screen: 500, shift: 120 });
+
+    scrollPage(-30.4, win);
+    revealInPage(700, 760, win); // below the screen: scroll just far enough
+    revealInPage(200, 260, win); // already on screen
+    await new Promise((r) => setTimeout(r, 0));
+    expect(onScroll.mock.calls).toEqual([[-30], [208]]);
+    expect(scrollBy).not.toHaveBeenCalled();
+  });
+
+  it("asks for a one-screen frame on refit, then reports the game's real height", async () => {
+    const { host, game } = fakeWindows();
+    const frames: (() => void)[] = [];
+    Object.assign(game, {
+      scrollY: 0,
+      innerHeight: 900,
+      addEventListener: (type: string, l: (e: MessageEvent) => void) => type === "message" && game.listeners.add(l),
+      requestAnimationFrame: (f: () => void) => frames.push(f),
+      getComputedStyle: () => ({ position: "static" }),
+      document: { documentElement: { style: { setProperty: vi.fn() }, getBoundingClientRect: () => ({ bottom: 900 }) }, body: null },
+    });
+    const onSize = vi.fn();
+    const frame = { contentWindow: game as unknown as Window };
+    attachGame(frame, { ...init, viewport: { height: 500, top: 0, bottom: 500, scroll: -60 } }, { onComplete: vi.fn(), onSize }, host);
+    await connectToHost(game as unknown as Window);
+    const flush = async () => {
+      for (const f of frames.splice(0)) f();
+      await new Promise((r) => setTimeout(r, 0));
+    };
+    await flush();
+    expect(onSize.mock.calls).toEqual([[900]]);
+
+    refitPage(game as unknown as Window);
+    await flush(); // the host hasn't shrunk the frame yet: nothing stale is reported
+    expect(onSize.mock.calls).toEqual([[900], [500]]);
+    Object.assign(game, { innerHeight: 500 });
+    (game as unknown as { document: { documentElement: { getBoundingClientRect: () => { bottom: number } } } })
+      .document.documentElement.getBoundingClientRect = () => ({ bottom: 640 });
+    await flush();
+    expect(onSize.mock.calls).toEqual([[900], [500], [640]]);
+  });
+
+  it("scrolls the frame itself under a host that doesn't size it", async () => {
+    const { host, game } = fakeWindows();
+    const scrollBy = vi.fn();
+    Object.assign(game, { scrollY: 40, innerHeight: 600, scrollBy });
+    attachGame({ contentWindow: game as unknown as Window }, init, { onComplete: vi.fn() }, host);
+    await connectToHost(game as unknown as Window);
+    const win = game as unknown as Window;
+    expect(pageView(win)).toEqual({ hosted: false, top: 0, height: 600, screen: 600, shift: 0 });
+    scrollPage(16, win);
+    expect(scrollBy).toHaveBeenCalledWith(0, 16);
+  });
+
+  it("validates size and scroll requests before the host sees them", () => {
+    const { host, game } = fakeWindows();
+    const onSize = vi.fn();
+    const onScroll = vi.fn();
+    attachGame({ contentWindow: game as unknown as Window }, init, { onComplete: vi.fn(), onSize, onScroll }, host);
+    const send = (message: object) =>
+      host.listeners.forEach((l) => l({ data: wrap(message), source: game } as unknown as MessageEvent));
+    for (const height of [812.2, 1e9, 0, -5, Number.NaN, "900", null]) send({ type: "size", height });
+    for (const by of [-14.6, 1e9, -1e9, Number.POSITIVE_INFINITY, "10"]) send({ type: "scroll", by });
+    expect(onSize.mock.calls).toEqual([[813], [MAX_FRAME_HEIGHT]]);
+    expect(onScroll.mock.calls).toEqual([[-15], [MAX_FRAME_HEIGHT], [-MAX_FRAME_HEIGHT]]);
   });
 
   it("refuses to connect outside an iframe", async () => {

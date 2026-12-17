@@ -5,6 +5,11 @@
  *   client.saveState(state);
  *   client.reportGuess(tries);
  *   client.complete({ outcome: "won", tries, shareBody });
+ *
+ * Once connected, the game reports its content height on its own, and a host
+ * that supports it makes the frame that tall: the host page scrolls, never the
+ * frame. Code that scrolls (drag edge-scrolling, keeping something in view)
+ * goes through `pageView`, `scrollPage` and `revealInPage`, which work either way.
  */
 import {
   type CompleteResult,
@@ -12,9 +17,12 @@ import {
   type GuessMeta,
   type HostFont,
   type InitMessage,
+  MAX_FRAME_HEIGHT,
   MAX_HOST_FONT_BYTES,
   MAX_HOST_FONTS,
+  parseViewport,
   unwrap,
+  type ViewportInfo,
   wrap,
 } from "./protocol";
 
@@ -58,6 +66,147 @@ async function installFonts(win: Window, fonts: unknown): Promise<void> {
   await Promise.race([Promise.allSettled(loads), new Promise((r) => setTimeout(r, FONT_WAIT_MS))]);
 }
 
+/** The host's latest viewport, once it has said it sizes the frame to the game. */
+let hosted: { win: Window; view: ViewportInfo; send: (message: GameToHost) => void } | null = null;
+/** Shrinks the frame back to one screen and measures again (see `refitPage`); set once size reporting starts. */
+let refit: ((win: Window) => void) | null = null;
+const pageListeners = new Set<() => void>();
+
+/** Expose the screen height to CSS: `var(--pp-viewport-height)` and `var(--pp-vh)` (1% of it). */
+function applyViewport(win: Window, view: ViewportInfo) {
+  const root = (win as Partial<Window>).document?.documentElement;
+  root?.style.setProperty("--pp-viewport-height", `${view.height}px`);
+  root?.style.setProperty("--pp-vh", `${view.height / 100}px`);
+  for (const listener of pageListeners) listener();
+}
+
+export interface PageView {
+  /** The host page scrolls and the frame is as tall as the game; false when the frame itself scrolls. */
+  hosted: boolean;
+  /** The part of the game on screen, in this document's client px: from `top`, `height` px tall. */
+  top: number;
+  height: number;
+  /** Screen height for the game: what "fits on one screen" means. */
+  screen: number;
+  /**
+   * Grows by n when the host page scrolls by n (always 0 when the frame scrolls itself).
+   * A pointer that holds still is at its last event's client y plus the change in `shift` since.
+   */
+  shift: number;
+}
+
+/** Where the game is on screen. Use it, not `window.innerHeight`/`scrollY`, for edge-scrolling and fit checks. */
+export function pageView(win: Window = window): PageView {
+  if (hosted && hosted.win === win) {
+    const { view } = hosted;
+    return { hosted: true, top: view.top - win.scrollY, height: view.bottom - view.top, screen: view.height, shift: view.scroll };
+  }
+  return { hosted: false, top: 0, height: win.innerHeight, screen: win.innerHeight, shift: 0 };
+}
+
+/** Scroll the page (the host's, or this frame's) by `by` px; negative scrolls up. */
+export function scrollPage(by: number, win: Window = window): void {
+  if (!Number.isFinite(by) || by === 0) return;
+  if (hosted && hosted.win === win) hosted.send({ type: "scroll", by: Math.round(by) });
+  else win.scrollBy(0, by);
+}
+
+/** Scroll as little as possible to bring client y `top`..`bottom` on screen (its top, if it can't all fit). */
+export function revealInPage(top: number, bottom: number = top, win: Window = window, margin = 8): void {
+  const view = pageView(win);
+  const start = view.top + margin;
+  const end = view.top + view.height - margin;
+  if (top < start || bottom - top > end - start) scrollPage(top - start, win);
+  else if (bottom > end) scrollPage(bottom - end, win);
+}
+
+/**
+ * Measure the game again from one screen high. The frame only ever grows to
+ * fit; a layout sized from the frame itself (`100%`, `100vh`) would otherwise
+ * keep the height a taller moment (like the how-to-play intro) gave it. The
+ * intro calls this when it closes, and the SDK does when the screen changes.
+ */
+export function refitPage(win: Window = window): void {
+  refit?.(win);
+}
+
+/** Call `listener` whenever the host's viewport changes (it scrolls or resizes). Returns an unsubscribe. */
+export function onPageChange(listener: () => void): () => void {
+  pageListeners.add(listener);
+  return () => pageListeners.delete(listener);
+}
+
+/**
+ * The height the game needs: the root box plus anything overflowing the body
+ * (an absolutely positioned overlay, say). Fixed boxes sit on the screen, not
+ * the page, so they don't count.
+ */
+function contentHeight(win: Window, doc: Document): number {
+  let bottom = doc.documentElement.getBoundingClientRect().bottom;
+  const body = doc.body;
+  if (body) {
+    bottom = Math.max(bottom, body.getBoundingClientRect().top + body.scrollHeight);
+    for (const child of body.children) {
+      if (win.getComputedStyle(child).position === "fixed") continue;
+      bottom = Math.max(bottom, child.getBoundingClientRect().bottom);
+    }
+  }
+  return Math.min(MAX_FRAME_HEIGHT, Math.ceil(bottom + win.scrollY));
+}
+
+/** Tell the host the game's height whenever it changes, so it can size the frame to fit. */
+function reportSize(win: Window, send: (message: GameToHost) => void) {
+  const doc = (win as Partial<Window>).document;
+  if (!doc?.documentElement || typeof win.requestAnimationFrame !== "function") return;
+  let last = -1;
+  let queued = false;
+  /** A refit asked for a frame this tall: measurements wait until the host has applied it (or briefly, at most). */
+  let shrinking: { height: number; until: number } | null = null;
+  const measure = () => {
+    queued = false;
+    if (shrinking) {
+      if (win.innerHeight > shrinking.height + 1 && Date.now() < shrinking.until) {
+        schedule();
+        return;
+      }
+      shrinking = null;
+    }
+    const height = contentHeight(win, doc);
+    if (height > 0 && height !== last) {
+      last = height;
+      send({ type: "size", height });
+    }
+  };
+  const schedule = () => {
+    if (queued) return;
+    queued = true;
+    win.requestAnimationFrame(measure);
+  };
+  refit = (target) => {
+    if (target !== win || !hosted || hosted.win !== win) return;
+    const height = Math.ceil(hosted.view.height);
+    if (win.innerHeight <= height + 1) return;
+    last = height;
+    shrinking = { height, until: Date.now() + 600 };
+    send({ type: "size", height });
+    schedule();
+  };
+  const Resize = (win as Window & { ResizeObserver?: typeof ResizeObserver }).ResizeObserver;
+  if (Resize) {
+    const resize = new Resize(schedule);
+    resize.observe(doc.documentElement);
+    if (doc.body) resize.observe(doc.body);
+  }
+  const Mutation = (win as Window & { MutationObserver?: typeof MutationObserver }).MutationObserver;
+  if (Mutation) {
+    new Mutation(schedule).observe(doc.body ?? doc.documentElement, { childList: true, subtree: true, attributes: true, characterData: true });
+  }
+  win.addEventListener("load", schedule);
+  win.addEventListener("resize", schedule);
+  doc.fonts?.addEventListener?.("loadingdone", schedule);
+  schedule();
+}
+
 export interface GameClient<S> {
   /** Persist state for this puzzle; it is passed back as `savedState` on reload. */
   saveState(state: S): void;
@@ -91,12 +240,28 @@ export function connectToHost<P = unknown, S = unknown>(
   const send = (message: GameToHost) => parent.postMessage(wrap(message), "*");
 
   return new Promise((resolve) => {
+    let started = false;
     const onMessage = (event: MessageEvent) => {
       if (event.source !== parent) return;
       const msg = unwrap(event.data);
-      if (msg?.type !== "init") return;
-      win.removeEventListener("message", onMessage);
-      const { fonts, ...init } = msg as unknown as InitMessage<P, S>;
+      if (msg?.type === "viewport") {
+        const view = parseViewport(msg);
+        if (view && hosted?.win === win) {
+          const resized = view.height !== hosted.view.height;
+          hosted.view = view;
+          applyViewport(win, view);
+          if (resized) refitPage(win);
+        }
+        return;
+      }
+      if (msg?.type !== "init" || started) return;
+      started = true;
+      const { fonts, viewport, ...init } = msg as unknown as InitMessage<P, S>;
+      const view = parseViewport(viewport);
+      if (view) {
+        hosted = { win, view, send };
+        applyViewport(win, view);
+      }
       const client: GameClient<S> = {
         saveState: (state) => send({ type: "state", state }),
         reportGuess: (tries, meta) =>
@@ -104,7 +269,10 @@ export function connectToHost<P = unknown, S = unknown>(
         complete: (result) => send({ type: "complete", ...result }),
         reportError: (message) => send({ type: "error", message }),
       };
-      const done = () => resolve({ init, client });
+      const done = () => {
+        reportSize(win, send);
+        resolve({ init, client });
+      };
       void installFonts(win, fonts).then(done, done);
     };
     win.addEventListener("message", onMessage);

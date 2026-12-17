@@ -11,6 +11,16 @@
   --accent: var(--pp-purple);
   --danger: #b4432f;
   --topbar: 60px;
+  --sheet-bar: 68px;
+}
+
+/* Things scrolled into view (from the host or a game) stay clear of the bars over the page. */
+html:has(.topbar[data-screen-edge="top"]) {
+  scroll-padding-top: var(--topbar);
+}
+
+html:has(.results-bar[data-stuck="true"]) {
+  scroll-padding-bottom: var(--sheet-bar);
 }
 
 * {
@@ -1085,13 +1095,17 @@ a.day-row:focus-visible {
 
 /* ---------- Game page ---------- */
 
+/* The page scrolls as one: the game frame is as tall as the game, and the top bar stays put. */
 .shell {
-  height: 100dvh;
+  min-height: 100dvh;
   display: flex;
   flex-direction: column;
 }
 
 .topbar {
+  position: sticky;
+  top: 0;
+  z-index: 20;
   height: var(--topbar);
   flex: none;
   display: flex;
@@ -1141,18 +1155,21 @@ a.day-row:focus-visible {
 }
 
 .stage {
-  flex: 1;
-  min-height: 0;
+  flex: 1 0 auto;
   display: flex;
   justify-content: center;
+  align-items: flex-start;
 }
 
-/* The game's box: the frame, with Mewtex behind it until the game paints over him. */
+/*
+ * The game's box: the frame, with Mewtex behind it until the game paints over
+ * him. A screen tall until GameFrame sets its height from the game's own.
+ */
 .game-slot {
   position: relative;
   width: 100%;
   max-width: 560px;
-  height: 100%;
+  height: calc(100dvh - var(--topbar));
 }
 
 .game-frame {
@@ -1222,36 +1239,25 @@ a.day-row:focus-visible {
 /* ---------- Results sheet (finished puzzles) ---------- */
 
 /*
- * Phones: the stage and a bar-high dock stack in the play area, so the
- * collapsed bar has its own row and never covers the game's review. The
- * expanded sheet rises over the game from the dock, leaving its top in view.
- * Wide screens: the sheet is a column beside the game (see the media query).
+ * Phones: the sheet follows the game in the page, so its bar has a row of its
+ * own after the game and never covers the end of it. While that row is below
+ * the screen the bar is pinned to the bottom edge and the page scrolls under
+ * it. Wide screens: the sheet is a column beside the game (see the media query).
+ * Nothing here scrolls on its own: the page does.
  */
 .play-area {
-  --sheet-bar: 68px;
-  position: relative;
-  flex: 1;
-  min-height: 0;
+  flex: 1 0 auto;
   display: flex;
   flex-direction: column;
 }
 
 .results-dock {
   flex: none;
-  height: calc(var(--sheet-bar) + env(safe-area-inset-bottom));
 }
 
 .results-sheet {
-  position: absolute;
-  z-index: 5;
-  left: 0;
-  right: 0;
-  bottom: 0;
   width: min(100%, 600px);
-  max-height: calc(100% - 56px);
   margin-inline: auto;
-  display: flex;
-  flex-direction: column;
   padding-bottom: env(safe-area-inset-bottom);
   border: var(--pp-outline);
   border-bottom: 0;
@@ -1265,13 +1271,34 @@ a.day-row:focus-visible {
   outline: none;
 }
 
+.results-bar-slot {
+  height: calc(var(--sheet-bar) - 3px);
+}
+
 .results-bar {
-  flex: none;
   display: flex;
   align-items: center;
   gap: 8px;
-  height: calc(var(--sheet-bar) - 3px);
+  height: 100%;
   padding: 0 10px 0 8px;
+  background: var(--surface);
+  border-radius: 20px 20px 0 0;
+}
+
+/* Its row is below the screen: pinned to the bottom edge, over the page. */
+.results-bar[data-stuck="true"] {
+  position: fixed;
+  z-index: 15;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  width: min(100%, 600px);
+  height: calc(var(--sheet-bar) + env(safe-area-inset-bottom));
+  margin-inline: auto;
+  padding-bottom: env(safe-area-inset-bottom);
+  border: var(--pp-outline);
+  border-bottom: 0;
+  box-shadow: 0 -4px 0 rgb(42 27 61 / 0.12);
 }
 
 .results-sheet[data-expanded="true"] .results-bar {
@@ -1393,10 +1420,6 @@ a.day-row:focus-visible {
 }
 
 .results-body {
-  flex: 1 1 auto;
-  min-height: 0;
-  overflow-y: auto;
-  overscroll-behavior: contain;
   padding: 4px 20px 20px;
 }
 
@@ -1458,23 +1481,20 @@ a.day-row:focus-visible {
 
   .results-dock {
     flex: 0 0 360px;
-    height: auto;
-    min-height: 0;
-    display: flex;
-    flex-direction: column;
     padding: 16px 0 24px;
   }
 
   .results-sheet {
-    position: static;
     width: auto;
-    max-height: none;
-    min-height: 0;
     margin: 0;
     padding-bottom: 0;
     border: var(--pp-outline);
     border-radius: 20px;
     box-shadow: 6px 6px 0 var(--pp-ink);
+  }
+
+  .results-bar-slot {
+    height: auto;
   }
 
   /* The body opens below the bar here, so the chevron flips. */
@@ -1501,7 +1521,17 @@ a.day-row:focus-visible {
 
 /* ---------- Dialogs ---------- */
 
+/*
+ * Opened where the player is (Dialog sets --dialog-top) and part of the page:
+ * a dialog taller than the screen makes the page scroll, never itself.
+ */
 .dialog {
+  position: absolute;
+  inset-block: auto;
+  top: var(--dialog-top, 16px);
+  max-height: none;
+  overflow: visible;
+  margin: 0 auto 16px;
   width: min(420px, calc(100vw - 32px));
   padding: 0;
   border: var(--pp-outline);

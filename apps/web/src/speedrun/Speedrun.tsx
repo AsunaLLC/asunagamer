@@ -385,7 +385,7 @@ export function Speedrun() {
 
   return (
     <main className="shell speedrun-shell" data-speedrun-view="play" data-speedrun-game={game.game.id} data-speedrun-level={currentLevel.id}>
-      <header className="topbar speedrun-topbar">
+      <header className="topbar speedrun-topbar" data-screen-edge="top">
         <div className="speedrun-where">
           <span className="speedrun-progress" aria-label={`Game ${index + 1} of ${games.length}`}>
             {index + 1} / {games.length}

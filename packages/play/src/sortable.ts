@@ -4,6 +4,7 @@
  * uses it, and games with their own rules (several submissions, marks on the
  * rows) can use it directly so every ordering game looks and feels the same.
  */
+import { onPageChange, pageView, revealInPage, scrollPage } from "@purrhaps/sdk/game";
 import { element } from "./game";
 import { clampOffset, dropIndex, edgeScroll, keyTarget, moveIndex, type Slot, shiftOf } from "./reorder";
 import "./order.css";
@@ -14,7 +15,7 @@ const TAP_SLOP = 6;
 const HOLD_MS = 200;
 /** Moving further than this before the hold completes is a scroll, so the drag is dropped. */
 const HOLD_SLOP = 8;
-/** Holding a row this close to the frame's top or bottom scrolls it, up to EDGE_STEP px a frame. */
+/** Holding a row this close to the top or bottom of the screen scrolls the page, up to EDGE_STEP px a frame. */
 const EDGE_ZONE = 56;
 const EDGE_STEP = 14;
 
@@ -64,9 +65,12 @@ interface Drag {
   startY: number;
   startScroll: number;
   x: number;
+  /** The pointer's client y at its last event, and the host page's `shift` then. */
   y: number;
-  /** Scroll position the last layout pass used. */
+  shift: number;
+  /** Scroll positions (this document's, the host's `shift`) the last layout pass used. */
   scroll: number;
+  lastShift: number;
   /** Lifted and following the pointer (false while waiting for the tap slop or the hold). */
   active: boolean;
   hold: number;
@@ -161,7 +165,8 @@ export function sortableList(list: HTMLElement, options: SortableOptions): Sorta
     const row = rows.get(id)!;
     placeRows(before, () => {
       focusAfterMove(row, focus);
-      row.scrollIntoView({ block: "nearest" });
+      const box = row.getBoundingClientRect();
+      revealInPage(box.top, box.bottom);
     });
   }
 
@@ -187,11 +192,17 @@ export function sortableList(list: HTMLElement, options: SortableOptions): Sorta
     d.frame = requestAnimationFrame(() => edgeTick(d));
   }
 
+  /** Where the pointer is now, in client px: the host page may have scrolled since its last event. */
+  function pointerY(d: Drag) {
+    return d.y + pageView().shift - d.shift;
+  }
+
   /** Puts the dragged row under the pointer and slides the rows it has passed out of its way. */
   function follow(d: Drag) {
     d.scroll = window.scrollY;
+    d.lastShift = pageView().shift;
     const self = d.slots[d.from]!;
-    const offset = clampOffset(d.slots, d.from, d.y - d.startY + d.scroll - d.startScroll);
+    const offset = clampOffset(d.slots, d.from, pointerY(d) - d.startY + d.scroll - d.startScroll);
     d.li.style.transform = `translate3d(0, ${offset}px, 0)`;
     const to = dropIndex(d.slots, d.from, self.top + self.height / 2 + offset);
     if (to === d.to) return;
@@ -204,12 +215,13 @@ export function sortableList(list: HTMLElement, options: SortableOptions): Sorta
     syncRowChrome(moveIndex(order, d.from, to));
   }
 
-  /** Scrolls while the row is held near an edge, and keeps it under the pointer as the frame scrolls. */
+  /** Scrolls while the row is held near an edge of the screen, and keeps it under the pointer as the page scrolls. */
   function edgeTick(d: Drag) {
     if (drag !== d) return;
-    const step = edgeScroll(d.y, window.innerHeight, EDGE_ZONE, EDGE_STEP);
-    if (step !== 0) window.scrollBy(0, step);
-    if (window.scrollY !== d.scroll) follow(d);
+    const view = pageView();
+    const step = edgeScroll(pointerY(d) - view.top, view.height, EDGE_ZONE, EDGE_STEP);
+    if (step !== 0) scrollPage(step);
+    if (window.scrollY !== d.scroll || pageView().shift !== d.lastShift) follow(d);
     d.frame = requestAnimationFrame(() => edgeTick(d));
   }
 
@@ -247,10 +259,11 @@ export function sortableList(list: HTMLElement, options: SortableOptions): Sorta
     const id = Number(li.dataset.id);
     card.setPointerCapture(e.pointerId);
     const from = order.indexOf(id);
+    const shift = pageView().shift;
     const d: Drag = {
       id, li, card, pointerId: e.pointerId, from, to: from,
       startX: e.clientX, startY: e.clientY, startScroll: window.scrollY,
-      x: e.clientX, y: e.clientY, scroll: window.scrollY,
+      x: e.clientX, y: e.clientY, shift, scroll: window.scrollY, lastShift: shift,
       active: false, hold: 0, frame: 0, rows: [], slots: [], span: 0,
     };
     drag = d;
@@ -272,6 +285,7 @@ export function sortableList(list: HTMLElement, options: SortableOptions): Sorta
     if (!d || e.pointerId !== d.pointerId) return;
     d.x = e.clientX;
     d.y = e.clientY;
+    d.shift = pageView().shift;
     if (d.active) {
       follow(d);
       return;
@@ -303,15 +317,16 @@ export function sortableList(list: HTMLElement, options: SortableOptions): Sorta
   });
   list.addEventListener("dragstart", (e) => e.preventDefault());
 
-  /** Rows taller than the frame scroll it, which changes how touches on a row start a drag. */
+  /** Rows taller than the screen scroll the page, which changes how touches on a row start a drag. */
   function syncScrollMode() {
     if (drag || locked) return;
     const scroller = document.scrollingElement ?? document.documentElement;
-    list.classList.toggle("order-scrolls", scroller.scrollHeight > window.innerHeight + 1);
+    list.classList.toggle("order-scrolls", scroller.scrollHeight > pageView().screen + 1);
   }
   const observed = options.observe ?? list.closest("main") ?? list;
   if (typeof ResizeObserver === "function") new ResizeObserver(syncScrollMode).observe(observed);
   window.addEventListener("resize", syncScrollMode);
+  onPageChange(syncScrollMode);
 
   function moveButton(text: string, className: string, label: string, onClick: () => void) {
     const button = element("button", text, `order-move ${className}`);

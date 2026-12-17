@@ -823,6 +823,9 @@ importers:
 
   packages/game-kit:
     dependencies:
+      '@purrhaps/sdk':
+        specifier: workspace:*
+        version: link:../sdk
       '@purrhaps/theme':
         specifier: workspace:*
         version: link:../theme

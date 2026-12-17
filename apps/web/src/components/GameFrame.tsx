@@ -1,7 +1,7 @@
 "use client";
 
-import type { CompleteResult, GuessMeta, HostFont } from "@purrhaps/sdk";
-import { attachGame } from "@purrhaps/sdk/host";
+import type { CompleteResult, GuessMeta, HostFont, ViewportInfo } from "@purrhaps/sdk";
+import { attachGame, postViewport } from "@purrhaps/sdk/host";
 import { type Ref, useEffect, useImperativeHandle, useRef, useState } from "react";
 import { hostFonts } from "@/lib/fonts";
 import { Mascot } from "./Mascot";
@@ -30,6 +30,50 @@ interface Props {
 
 /** Games get the host's font if it is ready by then; they never wait longer for it. */
 const FONT_WAIT_MS = 1500;
+/** The shortest screen a game is given, in CSS px (a landscape phone can be shorter). */
+const MIN_SCREEN = 320;
+
+/**
+ * The screen as the game sees it. Host bars that cover an edge of the screen
+ * while the page scrolls under them are marked `data-screen-edge="top"` or
+ * `"bottom"`. The game's screen height is what the top bar leaves (it never
+ * changes as results come and go, so the game isn't refitted); bars at the
+ * bottom only trim the part of the game that is on screen.
+ */
+function screenEdges() {
+  const vh = window.innerHeight;
+  const top = document.querySelector<HTMLElement>('[data-screen-edge="top"]');
+  const bottom = document.querySelector<HTMLElement>('[data-screen-edge="bottom"]');
+  return {
+    top: Math.max(0, top?.getBoundingClientRect().bottom ?? 0),
+    bottom: Math.min(vh, bottom?.getBoundingClientRect().top ?? vh),
+    screen: Math.max(MIN_SCREEN, Math.floor(vh - (top?.offsetHeight ?? 0))),
+  };
+}
+
+/** Which part of the frame is on screen, in the game's px (see `ViewportInfo`). */
+function viewportOf(frame: HTMLIFrameElement): ViewportInfo {
+  const edges = screenEdges();
+  const box = frame.getBoundingClientRect();
+  const scroll = Math.round(edges.top - box.top);
+  const top = Math.min(box.height, Math.max(0, scroll));
+  const bottom = Math.min(box.height, Math.max(top, Math.round(edges.bottom - box.top)));
+  return { height: edges.screen, top, bottom, scroll };
+}
+
+/**
+ * Scroll the page by a game's request, but only as far as the game's own frame
+ * reaches: a game can bring more of itself on screen, never move the host past it.
+ */
+function scrollFor(frame: HTMLIFrameElement, by: number) {
+  const edges = screenEdges();
+  const box = frame.getBoundingClientRect();
+  const y = window.scrollY;
+  let next = y + by;
+  if (by > 0) next = Math.min(next, Math.max(y, y + box.bottom - edges.bottom));
+  else next = Math.max(next, Math.min(y, y + box.top - edges.top));
+  if (next !== y) window.scrollTo({ top: next, behavior: "instant" });
+}
 
 /**
  * Mewtex compiling the game. Fills the same box as the game frame, so the
@@ -49,46 +93,86 @@ export function GameLoader({ label }: { label: string }) {
  * Hosts one game bundle in a sandboxed iframe. `allow-scripts` WITHOUT
  * `allow-same-origin` gives the game an opaque origin: it cannot read the
  * host's storage, cookies or DOM, even when served from the same site.
+ *
+ * The frame is as tall as the game says it is (at least a screen), so the
+ * page scrolls, not the frame. A game that never says keeps a screen-high
+ * frame and scrolls inside it.
  */
 export function GameFrame({ ref, src, loadingLabel, ...props }: Props) {
   const frameRef = useRef<HTMLIFrameElement>(null);
   const latest = useRef(props);
   latest.current = props;
   const [connected, setConnected] = useState(false);
+  /** The game's content height, once it reports one. */
+  const [content, setContent] = useState<number | null>(null);
+  const [screen, setScreen] = useState<number | null>(null);
 
-  useImperativeHandle(ref, () => ({ focus: () => frameRef.current?.focus() }), []);
+  useImperativeHandle(ref, () => ({ focus: () => frameRef.current?.focus({ preventScroll: true }) }), []);
 
   useEffect(() => {
     const frame = frameRef.current;
     if (!frame) return;
     setConnected(false);
+    setContent(null);
+    let live = false;
+    let last = "";
+    let pending = 0;
+    // Keep the frame a screen tall, and tell the game which part of it is on screen.
+    const sync = () => {
+      pending = 0;
+      setScreen(screenEdges().screen);
+      if (!live) return;
+      const view = viewportOf(frame);
+      const key = `${view.height} ${view.top} ${view.bottom} ${view.scroll}`;
+      if (key === last) return;
+      last = key;
+      postViewport(frame, view);
+    };
+    const schedule = () => {
+      if (!pending) pending = requestAnimationFrame(sync);
+    };
+    sync();
+    const resize = new ResizeObserver(schedule);
+    resize.observe(document.documentElement);
+    window.addEventListener("scroll", schedule, { passive: true });
+    window.addEventListener("resize", schedule);
+
     let timer: ReturnType<typeof setTimeout> | undefined;
     const { puzzleNumber, maxTries, puzzle, savedState } = latest.current;
     const fonts = Promise.race([hostFonts(), new Promise<HostFont[]>((r) => (timer = setTimeout(() => r([]), FONT_WAIT_MS)))]);
     const detach = attachGame(
       frame,
-      fonts.then((f) => ({ puzzleNumber, maxTries, puzzle, savedState, fonts: f })),
+      fonts.then((f) => ({ puzzleNumber, maxTries, puzzle, savedState, fonts: f, viewport: viewportOf(frame) })),
       {
         onReady: () => {
-          if (latest.current.focusOnReady !== false) frame.focus();
+          live = true;
+          last = "";
+          if (latest.current.focusOnReady !== false) frame.focus({ preventScroll: true });
           setConnected(true);
         },
         onState: (s) => latest.current.onState(s),
         onGuess: (t, meta) => latest.current.onGuess?.(t, meta),
         onComplete: (r) => latest.current.onComplete(r),
         onError: (m) => latest.current.onError(m),
+        onSize: setContent,
+        onScroll: (by) => scrollFor(frame, by),
       },
     );
     return () => {
       detach();
       clearTimeout(timer);
+      cancelAnimationFrame(pending);
+      resize.disconnect();
+      window.removeEventListener("scroll", schedule);
+      window.removeEventListener("resize", schedule);
     };
   }, [src, props.puzzleNumber]);
 
+  const height = screen === null ? undefined : Math.max(screen, content ?? 0);
   return (
     // The loader sits behind the transparent frame, so the game covers it the
     // moment it paints; it leaves once the game has connected.
-    <div className="game-slot">
+    <div className="game-slot" style={height === undefined ? undefined : { height }}>
       {!connected && <GameLoader label={loadingLabel} />}
       <iframe
         ref={frameRef}

@@ -7,10 +7,15 @@
   box-sizing: border-box;
 }
 
+/*
+ * At least a screen high. Hosts that size the frame to the game set
+ * --pp-viewport-height to the screen height; 100% would be the frame, which is
+ * as tall as the game, so the frame could never shrink again.
+ */
 html,
 body {
   margin: 0;
-  min-height: 100%;
+  min-height: var(--pp-viewport-height, 100%);
   background: var(--pp-cream);
   color: var(--pp-ink);
   -webkit-tap-highlight-color: transparent;
@@ -126,11 +131,17 @@ button {
 
 /* Intro */
 
+/*
+ * Over the game and part of the page, never a scroll box of its own: a long
+ * intro makes the document (and so the frame) taller, and the page scrolls.
+ */
 .kit-intro {
-  position: fixed;
-  inset: 0;
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  min-height: 100%;
   z-index: 100;
-  overflow-y: auto;
   background: var(--pp-cream);
   padding: 12px 10px 20px;
   font-family: var(--pp-font);

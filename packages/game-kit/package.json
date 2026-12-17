@@ -14,6 +14,7 @@
     "test": "vitest run"
   },
   "dependencies": {
+    "@purrhaps/sdk": "workspace:*",
     "@purrhaps/theme": "workspace:*"
   },
   "devDependencies": {

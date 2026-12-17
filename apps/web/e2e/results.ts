@@ -1,6 +1,6 @@
 import { expect, type Page } from "@playwright/test";
 
-/** A finished puzzle's results sheet: tier, score, Share, stats. Docked beside the game, never over its review. */
+/** A finished puzzle's results sheet: tier, score, Share, stats. Part of the page, under or beside the game, never over its review. */
 export function results(page: Page) {
   return page.getByRole("region", { name: "Results", exact: true });
 }

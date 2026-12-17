@@ -9,7 +9,11 @@ interface Props {
   children: ReactNode;
 }
 
-/** Thin wrapper over the native <dialog> element (focus trap and Esc for free). */
+/**
+ * Thin wrapper over the native <dialog> element (focus trap and Esc for free).
+ * It opens where the player is and is part of the page, so a long one makes
+ * the page scroll instead of scrolling on its own.
+ */
 export function Dialog({ open, title, onClose, children }: Props) {
   const ref = useRef<HTMLDialogElement>(null);
   const titleId = useId();
@@ -17,7 +21,12 @@ export function Dialog({ open, title, onClose, children }: Props) {
   useEffect(() => {
     const dialog = ref.current;
     if (!dialog) return;
-    if (open && !dialog.open) dialog.showModal();
+    if (open && !dialog.open) {
+      const place = (top: number) => dialog.style.setProperty("--dialog-top", `${Math.round(window.scrollY + top)}px`);
+      place(16);
+      dialog.showModal();
+      place(Math.max(16, (window.innerHeight - dialog.offsetHeight) / 2));
+    }
     if (!open && dialog.open) dialog.close();
   }, [open]);
 

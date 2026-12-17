@@ -5,11 +5,21 @@
  * origin. It talks to the host only through these postMessage envelopes.
  *
  *   game → host  ready                     (game loaded, waiting for init)
- *   host → game  init                      (puzzle payload + saved state + fonts)
+ *   host → game  init                      (puzzle payload + saved state + fonts + viewport)
  *   game → host  state | guess | complete | error
+ *   game → host  size | scroll             (the frame grows to fit; the host page scrolls)
+ *   host → game  viewport                  (screen height and the part of the game on screen)
  *
  * Bump PROTOCOL_VERSION for breaking changes; hosts must keep supporting old
  * versions for as long as old bundles are scheduled.
+ *
+ * Additive within v1, so old and new bundles and hosts mix safely:
+ * - `init.fonts`.
+ * - Page scrolling (`size`, `scroll`, `viewport` and `init.viewport`). A host
+ *   that understands `size` makes the frame as tall as the game, so the whole
+ *   page scrolls instead of the frame. Old hosts ignore `size` and `scroll`; a
+ *   game that never sends `size` keeps a screen-high frame that scrolls inside.
+ *   A game knows the host sizes it when `init` carries a `viewport`.
  */
 export const PROTOCOL = "daily-guesser";
 export const PROTOCOL_VERSION = 1;
@@ -24,6 +34,40 @@ export const MAX_SCORE_LABEL_LENGTH = 80;
 export const EMOJI_PATTERN = /(?:\p{Extended_Pictographic}|[0-9#*]\uFE0F?\u20E3|\p{Regional_Indicator}{2})/u;
 /** Upper bound on serialized game state, in characters. */
 export const MAX_STATE_LENGTH = 64_000;
+
+/** Tallest a host makes a game frame, in CSS px. Anything taller scrolls inside the frame. */
+export const MAX_FRAME_HEIGHT = 20_000;
+/** Furthest a host page may sit from a game frame, in CSS px (bounds `ViewportInfo.scroll`). */
+const MAX_PAGE_OFFSET = 1_000_000;
+
+/**
+ * What the host tells a game about the screen. Games size "fit on one screen"
+ * layouts to `height` (exposed as the CSS variable `--pp-viewport-height`), not
+ * to `100vh`/`100dvh`, which measure the frame: as tall as the game itself.
+ */
+export interface ViewportInfo {
+  /** Screen height the host gives the game, in CSS px (under its bars). */
+  height: number;
+  /** The part of the game on screen right now: from `top` to `bottom`, in the game's document px. */
+  top: number;
+  bottom: number;
+  /**
+   * The game's document y at the top edge of the host's screen (under its top
+   * bar), unclamped: negative while the frame starts lower down. Scrolling the
+   * host page by n px adds n, so a still pointer's client y in the game grows by n.
+   */
+  scroll: number;
+}
+
+/** Validate an untrusted viewport (either side may call it). */
+export function parseViewport(value: unknown): ViewportInfo | null {
+  if (typeof value !== "object" || value === null) return null;
+  const { height, top, bottom, scroll } = value as Record<string, unknown>;
+  const ok = (n: unknown): n is number => typeof n === "number" && Number.isFinite(n) && n >= 0 && n <= MAX_FRAME_HEIGHT;
+  if (!ok(height) || !ok(top) || !ok(bottom) || bottom < top) return null;
+  if (typeof scroll !== "number" || !Number.isFinite(scroll) || Math.abs(scroll) > MAX_PAGE_OFFSET) return null;
+  return { height, top, bottom, scroll };
+}
 
 /** Most fonts a host may send, and the largest file it may send. */
 export const MAX_HOST_FONTS = 4;
@@ -53,9 +97,11 @@ export interface InitMessage<P = unknown, S = unknown> {
   savedState: S | null;
   /** Fonts from the host. Consumed by `connectToHost`; absent from the init games receive. */
   fonts?: HostFont[];
+  /** Sent by hosts that size the frame to the game; consumed by `connectToHost` (see `pageView`). */
+  viewport?: ViewportInfo;
 }
 
-export type HostToGame = InitMessage;
+export type HostToGame = InitMessage | ({ type: "viewport" } & ViewportInfo);
 
 export interface CompleteResult {
   outcome: Outcome;
@@ -86,7 +132,11 @@ export type GameToHost =
   | { type: "state"; state: unknown }
   | ({ type: "guess"; tries: number } & GuessMeta)
   | ({ type: "complete" } & CompleteResult)
-  | { type: "error"; message: string };
+  | { type: "error"; message: string }
+  /** The game's content height in CSS px, so the host can make the frame fit it. */
+  | { type: "size"; height: number }
+  /** Scroll the host page by `by` px (drag edge-scrolling, revealing part of the game). */
+  | { type: "scroll"; by: number };
 
 export interface Envelope<M> {
   protocol: typeof PROTOCOL;

@@ -230,7 +230,7 @@ export function DailyGame() {
   return (
     <main className="shell" data-puzzle-number={puzzleNumber ?? undefined} data-slot={slot?.slot} data-puzzle-id={slot?.puzzleId}>
       <SimulationBanner />
-      <header className="topbar">
+      <header className="topbar" data-screen-edge="top">
         <div className="brand">
           <h1>
             <Link href="/" className="home-link">

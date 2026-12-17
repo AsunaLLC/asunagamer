@@ -8,10 +8,12 @@ import {
   EMOJI_PATTERN,
   type GuessMeta,
   type InitMessage,
+  MAX_FRAME_HEIGHT,
   MAX_SCORE_LABEL_LENGTH,
   MAX_SHARE_BODY_LENGTH,
   MAX_STATE_LENGTH,
   unwrap,
+  type ViewportInfo,
   wrap,
 } from "./protocol";
 
@@ -21,7 +23,18 @@ export interface HostHandlers {
   onGuess?(tries: number, meta?: GuessMeta): void;
   onComplete(result: CompleteResult): void;
   onError?(message: string): void;
+  /** The game's content height, in whole CSS px within 1..MAX_FRAME_HEIGHT. */
+  onSize?(height: number): void;
+  /** The game asks to scroll the page by `by` px (within ±MAX_FRAME_HEIGHT); the host decides how far it may go. */
+  onScroll?(by: number): void;
 }
+
+/** Tell a game which part of it is on screen, and how much screen it has. */
+export function postViewport(frame: { contentWindow: Pick<Window, "postMessage"> | null }, viewport: ViewportInfo): void {
+  frame.contentWindow?.postMessage(wrap({ type: "viewport", ...viewport }), "*");
+}
+
+const finite = (n: unknown): n is number => typeof n === "number" && Number.isFinite(n);
 
 export interface MessageSource {
   addEventListener(type: "message", listener: (event: MessageEvent) => void): void;
@@ -160,6 +173,12 @@ export function attachGame(
       }
       case "error":
         handlers.onError?.(typeof msg.message === "string" ? msg.message.slice(0, 200) : "Unknown error");
+        break;
+      case "size":
+        if (finite(msg.height) && msg.height > 0) handlers.onSize?.(Math.min(MAX_FRAME_HEIGHT, Math.ceil(msg.height)));
+        break;
+      case "scroll":
+        if (finite(msg.by)) handlers.onScroll?.(Math.max(-MAX_FRAME_HEIGHT, Math.min(MAX_FRAME_HEIGHT, Math.round(msg.by))));
         break;
     }
   };

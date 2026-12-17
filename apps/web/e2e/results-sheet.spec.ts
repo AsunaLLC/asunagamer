@@ -13,11 +13,13 @@ async function box(locator: Locator) {
   return b;
 }
 
-/** The game frame ends where the results bar begins: the bar never sits on the game. */
+/** At the end of the page the bar has its own row after the game: it never sits on the game's end. */
 async function expectFrameAboveBar(page: Page) {
+  await page.evaluate(() => window.scrollTo(0, document.scrollingElement!.scrollHeight));
+  const bar = page.locator(".results-bar");
+  await expect(bar).toHaveAttribute("data-stuck", "false");
   const frame = await box(page.locator('iframe[title="Daily puzzle"]'));
-  const sheet = await box(results(page));
-  expect(frame.y + frame.height).toBeLessThanOrEqual(sheet.y + 1);
+  expect(frame.y + frame.height).toBeLessThanOrEqual((await box(bar)).y + 1);
 }
 
 test("results dock under the game: collapse to see the review beside the score bar, re-expand and share", async ({ page, request }) => {
@@ -28,7 +30,7 @@ test("results dock under the game: collapse to see the review beside the score b
   await game.getByRole("button", { name: "Start" }).tap();
   await game.getByText("Lock in order").tap();
 
-  // Finishing opens the sheet expanded, with focus in it, over the game.
+  // Finishing opens the sheet expanded under the game and scrolls the page to it, with focus in it.
   const sheet = results(page);
   await expect(sheet.getByRole("heading", { name: "Knocked off the table" })).toBeVisible();
   await expect(sheet).toBeFocused();
@@ -55,10 +57,14 @@ test("results dock under the game: collapse to see the review beside the score b
   await expectFrameAboveBar(page);
   const review = game.getByRole("region", { name: "Your result" });
   await expect(review).toContainText(LABEL);
-  const last = review.locator(".tw-row").last();
-  await last.scrollIntoViewIfNeeded();
-  const lastRow = await box(last);
-  expect(lastRow.y + lastRow.height).toBeLessThanOrEqual((await box(sheet)).y + 1);
+  const lastRow = await box(review.locator(".tw-row").last());
+  expect(lastRow.y + lastRow.height).toBeLessThanOrEqual((await box(page.locator(".results-bar"))).y + 1);
+  // Scrolled back up the game, the bar rides along at the bottom of the screen.
+  await page.evaluate(() => window.scrollTo(0, 0));
+  await expect(page.locator(".results-bar")).toHaveAttribute("data-stuck", "true");
+  const pinned = await box(page.locator(".results-bar"));
+  expect(pinned.y + pinned.height).toBeCloseTo(560, 0);
+  await expect(next).toBeInViewport();
   await review.getByRole("tab", { name: "Your order" }).tap();
   await expect(review.getByRole("tab", { name: "Your order" })).toHaveAttribute("aria-selected", "true");
   expect(await page.evaluate(() => document.documentElement.scrollWidth > document.documentElement.clientWidth)).toBe(false);

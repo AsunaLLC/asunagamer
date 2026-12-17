@@ -6,6 +6,7 @@
  * replay). Games can't load remote media and a recorded clip would bloat the
  * single-file bundle and drift from the real UI, so the demo is rendered live.
  */
+import { refitPage, revealInPage } from "@purrhaps/sdk/game";
 import { CHARACTER, mascotSvg, pickLine } from "@purrhaps/theme";
 import { el, onTap } from "./dom";
 
@@ -76,6 +77,9 @@ export function showIntro(opts: IntroOptions): Promise<void> {
       onTap(opts.startLabel ?? "Start", "kit-btn primary kit-intro-start", () => {
         player.dispatchEvent(new Event("kit:stop"));
         overlay.remove();
+        // The intro made the page taller: fit the game again, and go back to the top of it.
+        refitPage();
+        revealInPage(0, 0, window, 0);
         document.removeEventListener("keydown", onKey, true);
         resolve();
       }),
@@ -90,13 +94,19 @@ export function showIntro(opts: IntroOptions): Promise<void> {
 
     document.body.appendChild(overlay);
     start.focus({ preventScroll: true });
+    // The page may be scrolled down a long game: bring the intro's top on screen.
+    revealInPage(overlay.getBoundingClientRect().top, undefined, window, 0);
   });
 }
 
 /** A small "How to play" button that reopens the intro. */
 export function introButton(opts: IntroOptions): HTMLButtonElement {
   const button = onTap("", "kit-chip", () => {
-    void showIntro({ ...opts, startLabel: "Back to the game" }).then(() => button.focus());
+    void showIntro({ ...opts, startLabel: "Back to the game" }).then(() => {
+      button.focus({ preventScroll: true });
+      const box = button.getBoundingClientRect();
+      revealInPage(box.top, box.bottom);
+    });
   });
   const icon = el("span", "kit-chip-icon");
   icon.setAttribute("aria-hidden", "true");

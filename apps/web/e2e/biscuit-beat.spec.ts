@@ -154,15 +154,17 @@ test.describe("at 320x560", () => {
     await collapseResults(page);
     await expect(game.getByRole("heading", { name: "0%: knocked off the cushion" })).toBeVisible();
     await expect(game.locator(".sec-row")).toHaveCount(6);
-    // The review is taller than the screen: the page grows instead of scrolling inside a box.
+    // The review is taller than the screen: the frame grows to fit it and the host page scrolls,
+    // with nothing scrolling inside the game.
     const layout = await game.locator("body").evaluate(() => ({
-      grows: document.documentElement.scrollHeight > innerHeight,
+      framed: document.documentElement.scrollHeight <= innerHeight + 1,
       innerScrollers: [...document.querySelectorAll("*")].filter(
         (e) => ["auto", "scroll"].includes(getComputedStyle(e).overflowY) && e.scrollHeight > e.clientHeight,
       ).length,
       wide: document.documentElement.scrollWidth > innerWidth,
     }));
-    expect(layout).toEqual({ grows: true, innerScrollers: 0, wide: false });
+    expect(layout).toEqual({ framed: true, innerScrollers: 0, wide: false });
+    expect(await page.evaluate(() => document.scrollingElement!.scrollHeight > innerHeight)).toBe(true);
   });
 });
 
