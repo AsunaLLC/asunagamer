@@ -4,60 +4,89 @@
   "puzzles": [
     {
       "game": "six-degrees",
-      "tagline": "From Toy Story to Barbie in six links or fewer. The cat knows the cast.",
+      "tagline": "From Toy Story to Barbie in four links. The cat knows the cast.",
       "puzzle": {
         "start": "Toy Story",
         "goal": "Barbie",
         "cast": {
           "Toy Story": [
             "Tom Hanks",
-            "Tim Allen"
-          ],
-          "Catch Me If You Can": [
-            "Tom Hanks",
-            "Leonardo DiCaprio"
-          ],
-          "The Wolf of Wall Street": [
-            "Leonardo DiCaprio",
-            "Margot Robbie"
-          ],
-          "Cast Away": [
-            "Tom Hanks",
-            "Helen Hunt"
-          ],
-          "What Women Want": [
-            "Helen Hunt",
-            "Marisa Tomei"
-          ],
-          "Crazy, Stupid, Love": [
-            "Marisa Tomei",
-            "Ryan Gosling",
-            "Emma Stone"
+            "Tim Allen",
+            "Don Rickles",
+            "Annie Potts"
           ],
           "Galaxy Quest": [
             "Tim Allen",
-            "Sigourney Weaver"
-          ],
-          "Avatar": [
             "Sigourney Weaver",
-            "Zoe Saldaña"
+            "Alan Rickman",
+            "Sam Rockwell"
           ],
-          "Titanic": [
-            "Kate Winslet",
-            "Leonardo DiCaprio"
+          "Love Actually": [
+            "Hugh Grant",
+            "Emma Thompson",
+            "Alan Rickman",
+            "Bill Nighy"
           ],
-          "Avatar: The Way of Water": [
-            "Kate Winslet",
-            "Zoe Saldaña",
-            "Sigourney Weaver"
-          ],
-          "La La Land": [
-            "Emma Stone",
-            "Ryan Gosling"
+          "About Time": [
+            "Domhnall Gleeson",
+            "Rachel McAdams",
+            "Bill Nighy",
+            "Margot Robbie"
           ],
           "Barbie": [
             "Margot Robbie",
             "Ryan Gosling"
+          ],
+          "Catch Me If You Can": [
+            "Leonardo DiCaprio",
+            "Tom Hanks",
+            "Christopher Walken",
+            "Amy Adams"
+          ],
+          "The Green Mile": [
+            "Tom Hanks",
+            "Michael Clarke Duncan",
+            "Sam Rockwell",
+            "David Morse"
+          ],
+          "Ghostbusters": [
+            "Bill Murray",
+            "Dan Aykroyd",
+            "Sigourney Weaver",
+            "Annie Potts"
+          ],
+          "Die Hard": [
+            "Bruce Willis",
+            "Alan Rickman",
+            "Bonnie Bedelia"
+          ],
+          "Sense and Sensibility": [
+            "Emma Thompson",
+            "Kate Winslet",
+            "Hugh Grant",
+            "Alan Rickman"
+          ],
+          "Titanic": [
+            "Leonardo DiCaprio",
+            "Kate Winslet",
+            "Billy Zane",
+            "Kathy Bates"
+          ],
+          "Notting Hill": [
+            "Julia Roberts",
+            "Hugh Grant",
+            "Rhys Ifans"
+          ],
+          "Mean Girls": [
+            "Lindsay Lohan",
+            "Rachel McAdams",
+            "Tina Fey",
+            "Amanda Seyfried"
+          ],
+          "Ex Machina": [
+            "Domhnall Gleeson",
+            "Alicia Vikander",
+            "Oscar Isaac"
           ]
         }
       }

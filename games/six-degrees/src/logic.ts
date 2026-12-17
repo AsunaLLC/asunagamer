@@ -1,10 +1,23 @@
-import { OUT_OF_PAWS, parLabel } from "@purrhaps/play/labels";
-import { LIMIT, type Puzzle } from "./content";
+import { OUT_OF_TRIES, parLabel } from "@purrhaps/play/labels";
+import type { Puzzle } from "./content";
 
 export type { Puzzle };
-export const limit = LIMIT;
+/** Picks per puzzle (package.json `maxTries`). Undo is free, but an undone pick still counts. */
+export const limit = 7;
 
 export type Status = "playing" | "won" | "lost";
+
+/** A move: pick a movie to add a link, or `null` to undo the last link. */
+export type Move = string | null;
+
+/** Where a game stands after its moves. */
+export interface Play {
+  moves: Move[];
+  /** The movies after the start, in order. */
+  trail: string[];
+  /** Picks made so far, including picks that were later undone. */
+  picks: number;
+}
 
 /** One link of a trail: the movie reached and the actor it shares with the movie before. */
 export interface Step {
@@ -16,95 +29,155 @@ export function link(p: Puzzle, a: string, b: string) {
   return p.cast[a]!.find((actor) => p.cast[b]!.includes(actor));
 }
 
-export function options(p: Puzzle, path: string[]) {
-  const last = path.at(-1) ?? p.start;
-  if (last === p.goal || path.length >= limit) return [];
-  return Object.keys(p.cast).filter((name) =>
-    name !== p.start && !path.includes(name) && link(p, last, name));
+const end = (p: Puzzle, trail: string[]) => trail.at(-1) ?? p.start;
+
+/** Movies that can extend the trail: unused, and sharing an actor with its last movie. */
+export function options(p: Puzzle, trail: string[]) {
+  const last = end(p, trail);
+  if (last === p.goal) return [];
+  return Object.keys(p.cast).filter((name) => name !== p.start && !trail.includes(name) && link(p, last, name));
 }
 
-export function restore(p: Puzzle, value: unknown) {
-  const path: string[] = [];
-  if (value === null) return path;
-  if (!Array.isArray(value) || value.length > limit) throw new Error("Invalid saved chain.");
-  for (const name of value) {
-    if (!options(p, path).includes(name)) throw new Error("Invalid movie link.");
-    path.push(name);
+export function status(p: Puzzle, play: Play): Status {
+  if (end(p, play.trail) === p.goal) return "won";
+  return play.picks >= limit ? "lost" : "playing";
+}
+
+export function canUndo(p: Puzzle, play: Play) {
+  return play.trail.length > 0 && status(p, play) === "playing";
+}
+
+export const fresh = (): Play => ({ moves: [], trail: [], picks: 0 });
+
+/** Apply one move, or throw if it is not legal right now. */
+export function apply(p: Puzzle, play: Play, move: Move): Play {
+  if (status(p, play) !== "playing") throw new Error("The game is over.");
+  if (move === null) {
+    if (!canUndo(p, play)) throw new Error("Nothing to undo.");
+    return { moves: [...play.moves, null], trail: play.trail.slice(0, -1), picks: play.picks };
   }
-  return path;
+  if (!options(p, play.trail).includes(move)) throw new Error("Invalid movie link.");
+  return { moves: [...play.moves, move], trail: [...play.trail, move], picks: play.picks + 1 };
 }
 
-export function status(p: Puzzle, path: string[]): Status {
-  if (path.at(-1) === p.goal) return "won";
-  return options(p, path).length === 0 ? "lost" : "playing";
+/** Rebuild a game from saved moves (a plain list of picks from older versions also works). */
+export function restore(p: Puzzle, value: unknown): Play {
+  let play = fresh();
+  if (value === null) return play;
+  if (!Array.isArray(value) || value.length > limit * 2) throw new Error("Invalid saved trail.");
+  for (const move of value) {
+    if (move !== null && typeof move !== "string") throw new Error("Invalid saved move.");
+    play = apply(p, play, move);
+  }
+  return play;
+}
+
+/** Movies picked and then undone, in the order they were picked. */
+export function undone(play: Play): string[] {
+  const out: string[] = [];
+  const trail: string[] = [];
+  for (const move of play.moves) {
+    if (move === null) out.push(trail.pop()!);
+    else trail.push(move);
+  }
+  return out;
+}
+
+/**
+ * Fewest links from the end of the trail to the goal without reusing the start
+ * or any movie already on the trail: 0 at the goal, null at a dead end.
+ */
+export function distance(p: Puzzle, trail: string[]): number | null {
+  const from = end(p, trail);
+  if (from === p.goal) return 0;
+  const seen = new Set([p.start, ...trail]);
+  let frontier = [from];
+  for (let links = 1; frontier.length; links++) {
+    const next: string[] = [];
+    for (const movie of frontier) {
+      for (const other of Object.keys(p.cast)) {
+        if (seen.has(other) || !link(p, movie, other)) continue;
+        if (other === p.goal) return links;
+        seen.add(other);
+        next.push(other);
+      }
+    }
+    frontier = next;
+  }
+  return null;
 }
 
 /** The trail as shared-actor links, for display. */
-export function trail(p: Puzzle, path: string[]): Step[] {
+export function steps(p: Puzzle, trail: string[]): Step[] {
   let last = p.start;
-  return path.map((movie) => {
+  return trail.map((movie) => {
     const step = { actor: link(p, last, movie)!, movie };
     last = movie;
     return step;
   });
 }
 
-/** The shortest legal chain from start to goal (breadth-first, cast order breaks ties). */
+/** The shortest legal trail from start to goal (breadth-first, cast order breaks ties). */
 export function shortest(p: Puzzle): string[] {
   const queue: string[][] = [[]];
-  for (let path = queue.shift(); path; path = queue.shift()) {
-    if (path.at(-1) === p.goal) return path;
-    for (const movie of options(p, path)) queue.push([...path, movie]);
+  for (let trail = queue.shift(); trail; trail = queue.shift()) {
+    if (end(p, trail) === p.goal) return trail;
+    for (const movie of options(p, trail)) queue.push([...trail, movie]);
   }
-  throw new Error("No chain reaches the goal.");
+  throw new Error("No trail reaches the goal.");
 }
 
 export interface Score {
-  links: number;
-  /** Links beyond the shortest chain. */
-  detours: number;
+  picks: number;
+  /** Picks beyond the shortest trail: undone picks and longer routes both count. */
+  extra: number;
   /** 0..100. See `scoreOf`. */
   score: number;
   perfect: boolean;
   scoreLabel: string;
 }
 
-/** Points lost per link beyond the shortest chain. */
-export const DETOUR_COST = 15;
+/** Points lost per pick beyond the shortest trail (an undone pick counts too). */
+export const EXTRA_COST = 15;
 
 /**
- * Score a finished trail against the shortest possible one.
- * Matching it is Purrfect (100); each extra link costs 15 points, so with a
- * three-link optimum and a six-link limit: 3 → 100, 4 → 85, 5 → 70, 6 → 55.
- * Losing the scent (no route to the goal) scores 0.
+ * Score a finished game against the shortest trail ("par", always 4 links).
+ * Matching it scores 100 (Purrfect); each extra pick costs 15 points, so with
+ * seven picks: 4 → 100, 5 → 85, 6 → 70, 7 → 55. Running out of picks scores 0.
  */
-export function scoreOf(p: Puzzle, path: string[]): Score {
-  const links = path.length;
-  if (status(p, path) !== "won") {
-    return { links, detours: 0, score: 0, perfect: false, scoreLabel: OUT_OF_PAWS };
-  }
-  const detours = Math.max(0, links - shortest(p).length);
-  const perfect = detours === 0;
+export function scoreOf(p: Puzzle, play: Play): Score {
+  const { picks } = play;
+  if (status(p, play) !== "won") return { picks, extra: 0, score: 0, perfect: false, scoreLabel: OUT_OF_TRIES };
+  const par = shortest(p).length;
+  const extra = Math.max(0, picks - par);
   return {
-    links,
-    detours,
-    score: Math.max(1, 100 - DETOUR_COST * detours),
-    perfect,
-    // Par is the shortest trail, so links over par are the detours the score charges for.
-    scoreLabel: parLabel(links, ["link", "links"], shortest(p).length),
+    picks,
+    extra,
+    score: Math.max(1, 100 - EXTRA_COST * extra),
+    perfect: extra === 0,
+    scoreLabel: parLabel(picks, ["pick", "picks"], par),
   };
 }
 
-/** Spoiler-free share text: a reel per movie and a paw print per link, never their names. */
-export function shareBody(p: Puzzle, path: string[]): string {
-  const won = status(p, path) === "won";
-  const reels = path.map((movie) => (movie === p.goal ? "🏁" : "🎞️"));
-  const line = `🎬${reels.map((reel) => `🐾${reel}`).join("")}${won ? "" : "🙀"}`;
-  const { detours, perfect } = scoreOf(p, path);
+/** Spoiler-free share text: a paw per pick, a reel if it stayed on the trail, a puff if it was undone. */
+export function shareBody(p: Puzzle, play: Play): string {
+  const won = status(p, play) === "won";
+  const marks: string[] = [];
+  const onTrail: number[] = [];
+  for (const move of play.moves) {
+    if (move === null) {
+      marks[onTrail.pop()!] = "💨";
+      continue;
+    }
+    onTrail.push(marks.length);
+    marks.push(move === p.goal ? "🏁" : "🎞️");
+  }
+  const { extra, perfect } = scoreOf(p, play);
+  const line = `🎬${marks.map((mark) => `🐾${mark}`).join("")}${won ? "" : "🙀"}`;
   const note = !won
-    ? "Lost the scent before the credits."
+    ? "Ran out of picks before the credits."
     : perfect
-      ? "Purrfect: not a single detour."
-      : `Sniffed out the finish with ${detours} ${detours === 1 ? "detour" : "detours"}.`;
+      ? "Purrfect: not a single wasted pick."
+      : `Sniffed out the finish with ${extra} extra ${extra === 1 ? "pick" : "picks"}.`;
   return `${line}\n${note}`;
 }

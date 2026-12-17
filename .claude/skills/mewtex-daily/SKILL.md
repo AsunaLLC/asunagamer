@@ -66,7 +66,7 @@ game, then write fresh content:
 | `rule-breaker` | `rule`, `explanation`, `follows`, `breaks`, `mystery` ×N | The validator checks the examples against the rule. Make the rule findable from the examples plus a few tests. |
 | `time-warp` | `entries` ×8 (`label`, `date`), earliest first | Exact, verifiable dates. Keep at least one close pair. Labels say what happened, not when. |
 | `tip-the-scale` | `weights` (one per shape) | A weight order not used before (see the status list). |
-| `six-degrees` | `start`, `goal`, `cast` (8–16 movies → 1–4 featured actors) | **Every credit must be real.** The shortest trail must be 3–4 links. Add plausible dead ends so the shortest trail takes thought. |
+| `six-degrees` | `start`, `goal`, `cast` (8–16 movies → 1–4 featured actors) | **Every credit must be real**, and any two listed movies that share a notable actor must list that actor in both. The shortest trail must be exactly 4 links. About four choices per step, with dead ends off the trail; `qualityProblems` runs the bot gates. |
 | `one-under` | `tee`, `cup`, `yarn` 1–5 bumpers on a 300×480 green | Must pass the quality gate: no straight-putt hole, holes in one ≤ 2% of random putts, two-stroke route exists. |
 | `ricochet` | `start`, `prints` ×12 on a 300×480 table, optional `friction` (whole number 132–400, default 132) | Must pass the quality gate (a full clear is possible). Aim for far fewer random wins than the first tables (about half of random shots win there; see the `difficulty()` export). Thicker felt shortens every roll, so full-power spraying stops working; 200 and up shows a "thick felt" hint. Standard felt can't get random wins under 10%; 260–330 can (see `games/ricochet/PLAYTEST.md`). |
 

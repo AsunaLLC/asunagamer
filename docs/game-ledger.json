@@ -135,16 +135,19 @@
     {
       "id": "six-degrees",
       "name": "Reel Prowl",
-      "concept": "Link two movies through shared cast members in six links or fewer.",
+      "concept": "Link two movies through shared cast members; after each pick you see how many links away the goal is, and you can undo wrong turns.",
       "mechanic": "connections",
-      "status": "testing",
-      "verdictDate": null,
-      "feedback": null,
-      "lessons": [],
+      "status": "fix",
+      "verdictDate": "2026-12-17",
+      "feedback": "Speedrun verdict Fix: \"Not fun\". \"i think if you get off track it is unplayable\".",
+      "lessons": [
+        "A wrong move should cost score, not end the game. Give a way back (undo at a cost) and feedback that shows whether a move helped.",
+        "Check what random play wins on the actual scheduled puzzle, not only on new ones: the live Toy Story to Barbie day let random picks win 56%."
+      ],
       "aka": [
         "Six Degrees"
       ],
-      "notes": "Renamed from Six Degrees on 2026-12-16 to avoid a title trademark risk (legal review). \"SIX DEGREES\" is a registered US mark and \"Six Degrees of Kevin Bacon\" a published board game. The mechanic is also close to Typecasted's \"Make the Cut\" and Hollywoodle."
+      "notes": "Renamed from Six Degrees on 2026-12-16 to avoid a title trademark risk (legal review). \"SIX DEGREES\" is a registered US mark and \"Six Degrees of Kevin Bacon\" a published board game. The mechanic is also close to Typecasted's \"Make the Cut\" and Hollywoodle. Fixed in 0.6.0 (2026-12-17): undo (the pick still counts), the distance to the goal after every pick, seven picks, an always-four-link shortest trail and a qualityProblems gate on every day."
     },
     {
       "id": "ranked",

@@ -7,17 +7,31 @@ export function title(from: string, to: string) {
   return element("h2", `${from} → ${to}`);
 }
 
-export function progress(used: number, limit: number) {
+/** Picks left while playing; picks used once the game is over. */
+export function progress(used: number, limit: number, finished = false) {
+  const left = limit - used;
+  const text = finished ? `Used ${used} of ${limit} picks` : `${left} ${left === 1 ? "pick" : "picks"} left`;
   const row = element("div", "", "row progress");
-  row.append(element("strong", `${used} of ${limit} links`), lives(limit, used));
+  row.append(element("strong", text), lives(limit, used));
   return row;
+}
+
+/** How far the goal is, said plainly. `tone` colours it: closer, not closer, or neutral. */
+export function distanceLine(text: string, tone: "closer" | "worse" | "plain" = "plain") {
+  const line = element("p", text, `distance ${tone}`);
+  line.setAttribute("role", "status");
+  return line;
+}
+
+export function linksAway(goal: string, links: number) {
+  return `${goal} is ${links} ${links === 1 ? "link" : "links"} away.`;
 }
 
 function actorLabel(actor: string) {
   const label = element("span", "", "actor");
   const paw = element("span", "", "paw");
   paw.innerHTML = PAW_SVG; // static constant from the theme
-  label.append(paw, actor);
+  label.append(paw, `via ${actor}`);
   return label;
 }
 
@@ -36,10 +50,16 @@ export function trailList(start: string, steps: Step[], className = "") {
 /** A pickable movie and the actor it shares with the end of the trail. */
 export function choice<K extends "button" | "div">(tag: K, { actor, movie }: Step) {
   const node = element(tag, "", "choice");
-  node.append(element("strong", movie), element("span", actor));
+  node.append(element("strong", movie), element("span", `via ${actor}`));
   return node;
 }
 
+/** The undo control. In the demo it is a plain div. */
+export function undoControl<K extends "button" | "div">(tag: K) {
+  const node = element(tag, "Undo last pick", "undo");
+  if (tag === "button") (node as HTMLButtonElement).type = "button";
+  return node;
+}
 
 /** The shape of a trail without names: a frame per movie, a paw per link. */
 export function trailMarks(links: number, won: boolean) {

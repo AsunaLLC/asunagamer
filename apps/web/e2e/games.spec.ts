@@ -182,17 +182,27 @@ test("Ricochet gives one launch, counts unique paw prints and reviews the board"
   await verifyResult(page, "2/12 paw prints");
 });
 
-test("Reel Prowl opens on its intro, restores the first link and reviews the shortest trail", async ({ page }) => {
+test("Reel Prowl opens on its intro, recovers from a wrong turn with undo and reviews the shortest trail", async ({ page }) => {
   const { frame: game, day } = await openGame(page, "Reel Prowl");
   await expect(game.getByRole("dialog", { name: "How to play Reel Prowl" })).toBeVisible();
   await game.getByRole("button", { name: "Start" }).tap();
+  await expect(game.getByRole("status")).toHaveText("Barbie is 4 links away.");
   await game.getByText("Catch Me If You Can").tap();
+  await expect(game.getByRole("status")).toContainText("Not closer: Barbie is 5 links away.");
   await reloadAfterSave(page, day);
   await expect(game.getByRole("dialog")).toHaveCount(0);
-  await game.getByText("The Wolf of Wall Street").tap();
+  await expect(game.getByText("6 picks left")).toBeVisible();
+  await game.getByRole("button", { name: "Undo last pick" }).tap();
+  await expect(game.getByRole("status")).toHaveText("Undone. Barbie is 4 links away.");
+  await expect(game.getByText("6 picks left")).toBeVisible();
+  await game.getByText("Galaxy Quest").tap();
+  await expect(game.getByRole("status")).toHaveText("Closer! Barbie is 3 links away.");
+  await game.getByText("Love Actually").tap();
+  await game.getByText("About Time").tap();
   await game.getByRole("button", { name: /Barbie/ }).tap();
-  await expect(game.getByText("That’s the shortest trail there is.", { exact: false })).toBeVisible();
-  await verifyResult(page, "3 links · par 3");
+  await expect(game.getByText("1 extra pick over the shortest trail", { exact: false })).toBeVisible();
+  await expect(game.getByText("Undone: Catch Me If You Can")).toBeVisible();
+  await verifyResult(page, "5 picks · par 4");
 });
 
 test("Ranked scores the eight planets by equatorial diameter", async ({ page }) => {
