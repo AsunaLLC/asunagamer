@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { findRepeats } from "@purrhaps/core";
 import playtest from "../../../content/playtest/rule-breaker.json";
-import { contentKeys, parsePuzzle } from "./content";
+import { contentKeys, parsePuzzle, qualityProblems } from "./content";
 import {
   type Action,
   allTiles,
@@ -12,7 +12,7 @@ import {
   matches,
   MIN_WIN_SCORE,
   PAR,
-  WRONG_SORT_PAWS,
+  WRONG_SORT_COST,
   type Puzzle,
   puzzleProblem,
   restoreState,
@@ -108,7 +108,7 @@ describe("play", () => {
     };
     expect(statusOf(state, puzzle, 8)).toBe("won");
     expect(statusOf({ actions: state.actions.slice(0, 2) }, puzzle, 2)).toBe("lost");
-    expect(shareBody(state, puzzle, 8)).toBe("🔬 1 test · 🐾 3 left\n🟪🟪🟪🟪⬛⬛\n🟪🟪🟪🟪🟪🟪");
+    expect(shareBody(state, puzzle, 8)).toBe("🔬 1 test · 🐾 3 left\n🔬⬛🟪");
   });
   it("reviews tests, every sort and the last sort tile by tile", () => {
     const wrong = right.map((v, i) => (i < 2 ? !v : v));
@@ -146,20 +146,20 @@ describe("scoring", () => {
     ],
   });
 
-  it("is Purrfect within par, and a wrong sort costs three paws", () => {
+  it("is Purrfect within par, and a wrong sort costs three tries", () => {
     expect(PAR).toBe(3);
-    expect(WRONG_SORT_PAWS).toBe(3);
-    expect(resultOf(play(0, 0), puzzle, 8)).toMatchObject({ outcome: "won", tries: 1, score: 100, perfect: true, scoreLabel: "1 paw · par 3" });
-    expect(resultOf(play(2, 0), puzzle, 8)).toMatchObject({ score: 100, perfect: true, scoreLabel: "3 paws · par 3" });
-    expect(resultOf(play(3, 0), puzzle, 8)).toMatchObject({ score: 90, perfect: false, scoreLabel: "4 paws · par 3" });
-    expect(resultOf(play(0, 1), puzzle, 8)).toMatchObject({ tries: 4, score: 90, perfect: false, scoreLabel: "4 paws · par 3" });
-    expect(resultOf(play(1, 1), puzzle, 8)).toMatchObject({ tries: 5, score: 80, perfect: false, scoreLabel: "5 paws · par 3" });
+    expect(WRONG_SORT_COST).toBe(3);
+    expect(resultOf(play(0, 0), puzzle, 8)).toMatchObject({ outcome: "won", tries: 1, score: 100, perfect: true, scoreLabel: "1 try · par 3" });
+    expect(resultOf(play(2, 0), puzzle, 8)).toMatchObject({ score: 100, perfect: true, scoreLabel: "3 tries · par 3" });
+    expect(resultOf(play(3, 0), puzzle, 8)).toMatchObject({ score: 90, perfect: false, scoreLabel: "4 tries · par 3" });
+    expect(resultOf(play(0, 1), puzzle, 8)).toMatchObject({ tries: 4, score: 90, perfect: false, scoreLabel: "4 tries · par 3" });
+    expect(resultOf(play(1, 1), puzzle, 8)).toMatchObject({ tries: 5, score: 80, perfect: false, scoreLabel: "5 tries · par 3" });
   });
 
-  it("knocks you off once the paws run out, wrong sorts counting three", () => {
-    expect(statusOf(play(2, 1, false), puzzle, 8)).toBe("playing"); // 5 paws
-    expect(statusOf(play(2, 2, false), puzzle, 8)).toBe("lost"); // 8 paws
-    expect(statusOf(play(1, 2), puzzle, 8)).toBe("won"); // the last paw can still crack it
+  it("knocks you off once the tries run out, wrong sorts counting three", () => {
+    expect(statusOf(play(2, 1, false), puzzle, 8)).toBe("playing"); // 5 tries
+    expect(statusOf(play(2, 2, false), puzzle, 8)).toBe("lost"); // 8 tries
+    expect(statusOf(play(1, 2), puzzle, 8)).toBe("won"); // the last try can still crack it
   });
 
   it("steps down across slower clears but never below the win floor", () => {
@@ -171,10 +171,10 @@ describe("scoring", () => {
   });
 
   it("gives a loss partial credit from the best sort, always below any win", () => {
-    const lost = resultOf(play(5, 3, false), puzzle, 8);
+    const lost = resultOf(play(5, 1, false), puzzle, 8);
     expect(lost).toMatchObject({ outcome: "lost", tries: 8, score: 25, perfect: false, scoreLabel: "Out of tries" });
     expect(resultOf(play(8, 0, false), puzzle, 8)).toMatchObject({ score: 0, scoreLabel: "Out of tries" });
-    expect(lost.shareBody).toBe("🔬 5 tests · 🐾 0 left\n🟪🟪🟪🟪🟪⬛\n🟪🟪🟪🟪🟪⬛\n🟪🟪🟪🟪🟪⬛");
+    expect(lost.shareBody).toBe("🔬 5 tests · 🐾 0 left\n🔬🔬🔬🔬🔬⬛");
   });
 
   it("keeps the share card and label within host limits and free of the rule", () => {
@@ -185,6 +185,14 @@ describe("scoring", () => {
       expect(r.shareBody.length).toBeLessThanOrEqual(600);
       expect(r.shareBody).not.toMatch(/pink|odd|circle|square|triangle/i);
     }
+  });
+});
+
+describe("content quality gate", () => {
+  // Shaped like the old daily: the examples point straight at the true sort.
+  it("rejects a puzzle you can win without testing", { timeout: 30_000 }, () => {
+    const problems = qualityProblems(puzzle);
+    expect(problems.join(" ")).toMatch(/without testing|% likely/);
   });
 });
 

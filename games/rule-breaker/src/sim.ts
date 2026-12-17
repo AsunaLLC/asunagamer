@@ -11,14 +11,12 @@ import {
   type Action,
   allTiles,
   COLORS,
-  correctCount,
   COUNTS,
   FILLS,
   isTestable,
   matches,
+  isRightSort,
   MYSTERY_COUNT,
-  pawsSpent,
-  PERFECT_TESTS,
   type Puzzle,
   resultOf,
   type Rule,
@@ -27,6 +25,7 @@ import {
   statusOf,
   type Tile,
   tileKey,
+  triesUsed,
 } from "./logic";
 
 export type Rand = () => number;
@@ -115,17 +114,17 @@ function evidence(puzzle: Puzzle, state: State) {
     ...puzzle.follows.map((t): [number, boolean] => [indexOf(t), true]),
     ...puzzle.breaks.map((t): [number, boolean] => [indexOf(t), false]),
   ];
-  const sorts: [number, number][] = [];
+  // A sort only says right or wrong, so a wrong one rules out exactly that sort.
+  const wrongSorts: number[] = [];
   for (const a of state.actions) {
     if (a.kind === "test") known.push([indexOf(a.tile), matches(puzzle.rule, a.tile)]);
-    else sorts.push([verdictBits(a.verdicts), correctCount(puzzle, a.verdicts)]);
+    else if (!isRightSort(puzzle, a.verdicts)) wrongSorts.push(verdictBits(a.verdicts));
   }
-  return { known, sorts };
+  return { known, wrongSorts };
 }
 
 const verdictBits = (v: boolean[]) => v.reduce((bits, x, i) => bits | (x ? 1 << i : 0), 0);
 const bitsVerdicts = (bits: number) => Array.from({ length: MYSTERY_COUNT }, (_, i) => !!(bits & (1 << i)));
-const popcount = (n: number) => n.toString(2).replace(/0/g, "").length;
 
 /** How a hypothesis sorts the mystery tiles, as six bits. */
 function mysteryClass(puzzle: Puzzle, h: Hypothesis): number {
@@ -140,7 +139,7 @@ interface Belief {
 
 /** The rules still consistent with everything seen, grouped by how they sort the mystery tiles. */
 export function belief(puzzle: Puzzle, state: State, maxSize: 1 | 2 | 3 = 3): Belief {
-  const { known, sorts } = evidence(puzzle, state);
+  const { known, wrongSorts } = evidence(puzzle, state);
   const live: Belief["live"] = [];
   const mass = new Map<number, number>();
   let total = 0;
@@ -148,7 +147,7 @@ export function belief(puzzle: Puzzle, state: State, maxSize: 1 | 2 | 3 = 3): Be
     if (h.size > maxSize) continue;
     if (!known.every(([i, v]) => h.truth[i] === v)) continue;
     const cls = mysteryClass(puzzle, h);
-    if (!sorts.every(([bits, right]) => MYSTERY_COUNT - popcount(cls ^ bits) === right)) continue;
+    if (wrongSorts.includes(cls)) continue;
     live.push({ h, cls });
     mass.set(cls, (mass.get(cls) ?? 0) + h.prior);
     total += h.prior;
@@ -184,7 +183,7 @@ export const randomBot: Bot = (puzzle, r) => (state) => {
 /**
  * Naive: pokes at two random tiles, then sorts each mystery tile like the
  * evidence tile it most resembles (most attributes in common). It never forms
- * a rule and ignores sort counts, so it just reshuffles ties on a miss.
+ * a rule and learns nothing from a wrong sort, so it just reshuffles ties.
  */
 export const naiveBot: Bot = (puzzle, r) => (state) => {
   const tests = state.actions.filter((a) => a.kind === "test").length;
@@ -213,34 +212,39 @@ export const naiveBot: Bot = (puzzle, r) => (state) => {
 /** Mechanic-skipper: reasons well about the rule but never tests; each sort is the likeliest one left. */
 export const skipperBot: Bot = (puzzle, r) => (state) => sort(topClass(belief(puzzle, state), r) ?? 0);
 
-/** How sure the strong bot must be before it sorts instead of paying for a test. */
-export const STRONG_CONFIDENCE = 0.6;
+/** How sure a thinking bot must be before it sorts instead of paying for a test. */
+export const SORT_CONFIDENCE = 0.8;
 
 /**
- * Strong: plays for score. It spends its two free tests on the tiles that best
- * split the rules still in play (most expected certainty about the sort),
- * then sorts once one sort is at least 60% likely, when no test helps, or
- * when two paws are left; otherwise it pays for another test.
+ * Strong: tests the tile that tells it the most about the sort (largest
+ * expected drop in uncertainty over the rules still in play), and sorts once
+ * one sort is at least 80% likely, when no test would help, or on its last try.
  */
-export const strongBot: Bot = (puzzle, r, maxTries) => thinker(puzzle, r, maxTries, 3);
+export const strongBot: Bot = (puzzle, r, maxTries) => thinker(puzzle, r, maxTries, 3, SORT_CONFIDENCE, 1);
 
 /**
- * Intuitive: plays like Strong but only entertains rules about one or two
- * features, the way most people do, until the evidence rules them all out.
+ * Intuitive: a good human-like player. It only entertains rules about one or
+ * two features until the evidence rules them all out, picks one of its three
+ * most informative tests, and sorts once it feels 60–90% sure (drawn per game).
  */
-export const intuitiveBot: Bot = (puzzle, r, maxTries) => thinker(puzzle, r, maxTries, 2);
+export const intuitiveBot: Bot = (puzzle, r, maxTries) => thinker(puzzle, r, maxTries, 2, 0.6 + 0.3 * r(), 3);
 
-const thinker = (puzzle: Puzzle, r: Rand, maxTries: number, maxSize: 1 | 2 | 3) => (state: State): Action => {
+/** Uncertainty (in bits) about which sort is right, given class masses. */
+function entropy(masses: Iterable<number>, total: number): number {
+  let h = 0;
+  for (const m of masses) if (m > 0) h -= (m / total) * Math.log2(m / total);
+  return h;
+}
+
+const thinker = (puzzle: Puzzle, r: Rand, maxTries: number, maxSize: 1 | 2 | 3, confidence: number, choices: number) => (state: State): Action => {
   const b = belief(puzzle, state, maxSize);
   const top = topClass(b, r) ?? 0;
   const sure = (b.mass.get(top) ?? 0) / b.total;
-  const lives = maxTries - pawsSpent(state, puzzle);
-  const tests = state.actions.filter((a) => a.kind === "test").length;
+  const left = maxTries - triesUsed(state, puzzle);
   const tiles = testable(puzzle, state);
-  if (sure >= 1 - 1e-9 || lives <= 2 || !tiles.length) return sort(top);
-  if (tests >= PERFECT_TESTS && sure >= STRONG_CONFIDENCE) return sort(top);
-  let best: Tile[] = [];
-  let bestGain = -1;
+  if (sure >= confidence || left <= 1 || !tiles.length) return sort(top);
+  const now = entropy(b.mass.values(), b.total);
+  const scored: [Tile, number][] = [];
   for (const t of tiles) {
     const i = indexOf(t);
     const split = [new Map<number, number>(), new Map<number, number>()];
@@ -248,13 +252,20 @@ const thinker = (puzzle: Puzzle, r: Rand, maxTries: number, maxSize: 1 | 2 | 3) 
       const side = split[+h.truth[i]!]!;
       side.set(cls, (side.get(cls) ?? 0) + h.prior);
     }
-    const gain = split.reduce((sum, side) => sum + Math.max(0, ...side.values()), 0) / b.total;
-    if (gain > bestGain + 1e-9) {
-      best = [t];
-      bestGain = gain;
-    } else if (Math.abs(gain - bestGain) <= 1e-9) best.push(t);
+    let after = 0;
+    for (const side of split) {
+      let m = 0;
+      for (const v of side.values()) m += v;
+      if (m > 0) after += (m / b.total) * entropy(side.values(), m);
+    }
+    scored.push([t, after]);
   }
-  return bestGain <= sure + 1e-9 ? sort(top) : { kind: "test", tile: pick(best, r) };
+  // The best few distinct levels of usefulness; ties within a level are picked at random.
+  const levels = [...new Set(scored.map(([, a]) => Math.round(a * 1e6)))].sort((x, y) => x - y).slice(0, choices);
+  const bestAfter = levels[0]! / 1e6;
+  if (bestAfter >= now - 1e-6) return sort(top);
+  const level = pick(levels.filter((l) => l / 1e6 < now - 1e-6), r);
+  return { kind: "test", tile: pick(scored.filter(([, a]) => Math.round(a * 1e6) === level).map(([t]) => t), r) };
 };
 
 export interface Run {

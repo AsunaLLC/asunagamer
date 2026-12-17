@@ -212,9 +212,14 @@
       "concept": "Discover a secret rule by testing tiles you build, then sort six mystery tiles by it.",
       "mechanic": "deduction",
       "status": "testing",
-      "verdictDate": null,
-      "feedback": null,
-      "lessons": []
+      "verdictDate": "2026-12-17",
+      "feedback": "Speedrun playtest, 2026-12-17: verdict Fix, \"Not fun, Confusing rules, Too easy\" (Purrfect on Warm-up after 2 tests). Fixed in 0.4.0 (back to testing): a sort says only right or wrong and a wrong one costs 3 tries, so testing tiles is the only way to find the rule; every puzzle must pass a quality gate so the examples alone never point at the answer; one page with numbered \"Test a tile\" and \"Sort the mystery tiles\" steps, drag tiles into Follows or Breaks, then Check sort. Plain-language pass in the same version, after \"i'm fine with cat themed games but I don't want the cat theme to make the gameplay more difficult to understand you know like does the submit button really need to be called pounce.\": rules, intro and status count tries, not paws, with a \"5 tries left\" counter beside the paw icons.",
+      "lessons": [
+        "If a final answer reports a partial score (\"4 of 6 right\"), players use it as a cheap test and skip the core mechanic. Answer feedback must be right or wrong, and a wrong answer must cost more than a test.",
+        "In rule-finding games the examples must not give the answer away: check that the obvious rule sorts the mystery tiles wrong, and gate it in content (qualityProblems), not by eye.",
+        "Two tabs hid half the game. Show the whole loop on one page as numbered steps, each saying what it does and what it costs."
+      ],
+      "notes": "Bot sims and level stats in games/rule-breaker/PLAYTEST.md. Par 3 (two tests and a right sort), 8 tries; strong bot wins every puzzle in 5-6 tries and never Purrfect."
     },
     {
       "id": "common-thread",
