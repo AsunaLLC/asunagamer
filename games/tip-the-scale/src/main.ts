@@ -1,7 +1,6 @@
 import { createLives, el, introButton, onTap, showIntro } from "@purrhaps/game-kit";
 import "@purrhaps/game-kit/kit.css";
 import { connectToHost, type GameClient } from "@purrhaps/sdk/game";
-import { pickLine } from "@purrhaps/theme";
 import "@purrhaps/theme/tokens.css";
 import { INTRO } from "./demo";
 import {
@@ -15,7 +14,6 @@ import {
   type Puzzle,
   restoreState,
   resultOf,
-  scoreFor,
   SHAPE_COUNT,
   type State,
   type Tilt,
@@ -209,8 +207,9 @@ function start(puzzle: Puzzle, puzzleNumber: number, maxTries: number, state: St
         .reverse(),
     );
 
-    if (status === "won") message.textContent = pickLine("won", puzzleNumber);
-    else if (status === "lost") message.textContent = pickLine("lost", puzzleNumber);
+    // Once it's over, the host's results sheet speaks for Mewtex.
+    message.hidden = over;
+    if (over) message.textContent = "";
     else if (building) message.textContent = "Tap shapes to move them between pans.";
     else if (mode === "answer" && maxTries - used <= WRONG_ANSWER_COST) {
       message.textContent = "Careful: a wrong answer now uses up your last tries.";
@@ -221,17 +220,14 @@ function start(puzzle: Puzzle, puzzleNumber: number, maxTries: number, state: St
 
     reveal.hidden = !over;
     if (over) {
-      const perfect = status === "won" && scoreFor(used, maxTries) === 100;
-      const title = perfect ? "Purrfect balance!" : status === "won" ? "You found every weight" : "Mewtex's secret weights";
-      reveal.replaceChildren(revealCard({ title, weights, guess: lastAnswer(state), note: revealNote() }));
+      reveal.replaceChildren(revealCard({ title: "The secret weights", weights, guess: lastAnswer(state), note: revealNote() }));
     }
   }
 
   function revealNote(): string {
-    const { weighings, wrongAnswers, used } = progress(state, puzzle, maxTries);
+    const { weighings, wrongAnswers } = progress(state, puzzle, maxTries);
     const plural = (n: number, one: string, many: string) => `${n} ${n === 1 ? one : many}`;
-    const parts = [plural(weighings, "weighing", "weighings"), plural(wrongAnswers, "wrong answer", "wrong answers")];
-    return `${parts.join(", ")}: ${plural(used, "try", "tries")} used.`;
+    return `You made ${plural(weighings, "weighing", "weighings")} and ${plural(wrongAnswers, "wrong answer", "wrong answers")}.`;
   }
 
   render();
