@@ -22,6 +22,7 @@ import { PlayerProfile } from "./PlayerProfile";
 import { SimulationBanner } from "./SimulationBanner";
 import { StreakNudge } from "./StreakNudge";
 import { PersonalHistory, StatsPanel, Yesterday } from "./StatsPanel";
+import { LegalFooter } from "./LegalPage";
 
 type Today =
   | { status: "loading" }
@@ -256,6 +257,7 @@ export function Landing() {
           </button>
         </div>
       </main>
+      <LegalFooter />
     </div>
   );
 }

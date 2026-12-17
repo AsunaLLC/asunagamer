@@ -1,6 +1,6 @@
 import type { Session } from "@supabase/supabase-js";
-import { useSyncExternalStore } from "react";
-import { ACCOUNTS_ENABLED, BASE_PATH } from "./config";
+import { useEffect, useState, useSyncExternalStore } from "react";
+import { ACCOUNTS_ENABLED, BASE_PATH, SUPABASE_PUBLISHABLE_KEY, SUPABASE_URL } from "./config";
 import { getResultStore } from "./storage";
 import { getSupabase } from "./supabase";
 import { notifyResultsChanged, syncResults } from "./sync";
@@ -92,6 +92,49 @@ export function takeReturnPath(): string {
   }
   if (!saved || !saved.startsWith(home) || saved.startsWith("//") || saved.includes("/auth/callback")) return home;
   return saved;
+}
+
+const OAUTH_PROVIDERS: readonly OAuthProvider[] = ["google", "apple"];
+let enabledProviders: Promise<OAuthProvider[]> | null = null;
+
+/**
+ * The sign-in providers switched on in Supabase, read from its public
+ * settings, so a provider's button appears once it is configured there
+ * (no redeploy) and never shows up broken. Empty if the check fails.
+ */
+export function loadEnabledProviders(): Promise<OAuthProvider[]> {
+  enabledProviders ??= (async () => {
+    if (!ACCOUNTS_ENABLED) return [];
+    try {
+      const res = await fetch(`${SUPABASE_URL}/auth/v1/settings`, {
+        headers: { apikey: SUPABASE_PUBLISHABLE_KEY },
+      });
+      if (!res.ok) return [];
+      const json: unknown = await res.json();
+      const external =
+        typeof json === "object" && json !== null ? (json as { external?: unknown }).external : undefined;
+      if (typeof external !== "object" || external === null) return [];
+      return OAUTH_PROVIDERS.filter((p) => (external as Record<string, unknown>)[p] === true);
+    } catch {
+      return [];
+    }
+  })();
+  return enabledProviders;
+}
+
+/** `null` until the check above finishes. */
+export function useEnabledProviders(): OAuthProvider[] | null {
+  const [providers, setProviders] = useState<OAuthProvider[] | null>(null);
+  useEffect(() => {
+    let live = true;
+    void loadEnabledProviders().then((p) => {
+      if (live) setProviders(p);
+    });
+    return () => {
+      live = false;
+    };
+  }, []);
+  return providers;
 }
 
 export async function signInWithProvider(provider: OAuthProvider): Promise<void> {

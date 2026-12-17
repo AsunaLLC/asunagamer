@@ -1,0 +1,35 @@
+import type { ReactNode } from "react";
+import { BASE_PATH, SITE_NAME } from "@/lib/config";
+
+/** Where players reach us. The repository is public. */
+export const CONTACT_URL = "https://github.com/AsunaLLC/asunagamer/issues";
+
+/** A plain text page (privacy policy, terms) with the site header. */
+export function LegalPage({ title, updated, children }: { title: string; updated: string; children: ReactNode }) {
+  return (
+    <div className="page">
+      <header className="site-header">
+        <a className="wordmark" href={`${BASE_PATH}/`}>
+          {SITE_NAME}
+        </a>
+      </header>
+      <main className="legal">
+        <h1>{title}</h1>
+        <p className="muted">Last updated {updated}</p>
+        {children}
+      </main>
+      <LegalFooter />
+    </div>
+  );
+}
+
+/** Links to the privacy policy and terms, for the foot of a page. */
+export function LegalFooter() {
+  return (
+    <footer className="site-footer muted">
+      <a href={`${BASE_PATH}/privacy/`}>Privacy</a>
+      <span aria-hidden="true">·</span>
+      <a href={`${BASE_PATH}/terms/`}>Terms</a>
+    </footer>
+  );
+}

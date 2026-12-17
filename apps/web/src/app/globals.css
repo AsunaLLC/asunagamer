@@ -1899,3 +1899,73 @@ a.day-row:focus-visible {
   padding: 0 20px;
   white-space: nowrap;
 }
+
+/* ---------- Privacy and terms ---------- */
+
+.legal {
+  width: min(640px, 100%);
+  margin: 0 auto;
+  padding: 8px 20px 32px;
+  line-height: 1.55;
+}
+
+.legal h1 {
+  margin: 0 0 4px;
+  font-size: 28px;
+  font-weight: 900;
+}
+
+.legal h2 {
+  margin: 28px 0 8px;
+  font-size: 18px;
+  font-weight: 900;
+}
+
+.legal ul {
+  padding-left: 20px;
+}
+
+.legal li + li {
+  margin-top: 6px;
+}
+
+.legal a,
+.site-footer a,
+.account-legal a {
+  color: inherit;
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+
+a.wordmark {
+  color: inherit;
+  text-decoration: none;
+}
+
+.site-footer {
+  display: flex;
+  justify-content: center;
+  gap: 10px;
+  margin-top: auto;
+  padding: 24px 20px 28px;
+  font-size: 14px;
+  font-weight: 700;
+}
+
+.site-footer a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  padding: 0 4px;
+}
+
+.site-footer span {
+  display: inline-flex;
+  align-items: center;
+}
+
+.account-legal {
+  margin: 4px 0 0;
+  font-size: 13px;
+  text-align: center;
+}
