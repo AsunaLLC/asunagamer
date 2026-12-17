@@ -1,7 +1,6 @@
 import { createLives, el, introButton, onTap, showIntro } from "@purrhaps/game-kit";
 import "@purrhaps/game-kit/kit.css";
 import { connectToHost, type GameClient, revealInPage } from "@purrhaps/sdk/game";
-import { pickLine } from "@purrhaps/theme";
 import "@purrhaps/theme/tokens.css";
 import { intro } from "./demo";
 import {
@@ -197,8 +196,9 @@ function start(puzzle: Puzzle, puzzleNumber: number, maxTries: number, saved: St
     // The newest crossed-out range sits nearest the boxes.
     crossedList.replaceChildren(...crossed.map((g) => rangeRow(g, question.answer, question.unit)).reverse());
 
-    if (status === "won") message.textContent = pickLine("won", puzzleNumber);
-    else if (status === "lost") message.textContent = pickLine("lost", puzzleNumber);
+    // Once it's over the host's results sheet speaks for Mewtex; the game shows only the review.
+    message.hidden = over;
+    if (over) message.textContent = "";
     else if (waiting) message.textContent = index === QUESTIONS - 2 ? "Caught it. One question to go." : "Caught it. On to the next one.";
     else if (last === "missed") message.textContent = "Not in here. It's crossed out: try another range.";
     else message.textContent = guesses.length ? "" : `Question ${index + 1} of ${QUESTIONS}. Catch the answer in a range.`;
