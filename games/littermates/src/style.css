@@ -280,36 +280,10 @@
 
 /* Results review */
 
-.summary {
-  width: 100%;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 6px;
-  padding: 12px;
-  border: var(--pp-outline);
-  border-radius: var(--pp-radius);
-  background: var(--pp-paper);
-  box-shadow: var(--pp-shadow);
-}
-
-.summary-score {
+.review-title {
   margin: 0;
-  font-size: 20px;
+  font-size: 18px;
   font-weight: 900;
-  text-align: center;
-}
-
-.summary .paws {
-  justify-content: center;
-}
-
-.summary-note {
-  margin: 0;
-  font-size: 13px;
-  font-weight: 700;
-  color: var(--pp-muted);
-  text-align: center;
 }
 
 .review-list {

@@ -651,7 +651,11 @@ test.describe("Littermates", () => {
     expect(share).not.toContain("Chimpanzee");
     await viewBoard(page);
     await collapseResults(page);
-    const rounds = game.getByRole("region", { name: "Your result" }).locator(".review-item");
+    const review = game.getByRole("region", { name: "Your result" });
+    // The results sheet has the tier, the result line and Mewtex: the review doesn't repeat them.
+    await expect(review).not.toContainText("tries · par");
+    await expect(game.locator(".kit-message")).toBeHidden();
+    const rounds = review.locator(".review-item");
     await expect(rounds).toHaveCount(6);
     await expect(rounds.first()).toContainText("Closest relatives: Human + Chimpanzee");
     await expect(rounds.first()).toContainText("Wrong guesses: Gorilla + Chimpanzee");
@@ -685,7 +689,7 @@ test.describe("Littermates", () => {
     await expect(results(page)).toContainText("Out of tries", { timeout: 5000 });
     await expect(results(page)).toContainText("Knocked off");
     await collapseResults(page);
-    await game.getByRole("button", { name: "See results" }).tap();
+    await game.getByRole("button", { name: "Review all rounds" }).tap();
     const rounds = game.getByRole("region", { name: "Your result" }).locator(".review-item");
     await expect(rounds.nth(5)).toContainText("Not reached");
     await expect(rounds.nth(5)).toContainText("Closest relatives: Greater flamingo + Great crested grebe");
