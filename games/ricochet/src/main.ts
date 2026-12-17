@@ -1,30 +1,39 @@
 import "@purrhaps/play/style.css";
-import { type Course, course, field } from "@purrhaps/play/course";
+import { type Context, type Course, course, field } from "@purrhaps/play/course";
 import { PALETTE as colors } from "@purrhaps/theme";
-import { layoutOf, parsePuzzle } from "./content";
+import { layoutOf, parsePuzzle, shotOf } from "./content";
 import { INTRO } from "./demo";
-import { type Ball, bounce, initial, scoreOf, THICK_FELT, WIN_AT } from "./logic";
+import { type Ball, bounce, initial, playAll, scoreOf, SHOTS, WIN_AT } from "./logic";
 import "./style.css";
 import { drawTable, renderReview } from "./view";
 
-course(1, parsePuzzle, (puzzle): Course<Ball> => {
+course(SHOTS, parsePuzzle, (puzzle): Course<Ball> => {
   const board = layoutOf(puzzle);
   const total = board.prints.length;
+  const route = playAll(board, puzzle.route.map(shotOf));
+  let showRoute = false;
+  const finished = (ball: Ball) => ball.lit === total || (ball.perShot.length === SHOTS && !ball.vx && !ball.vy);
+  const draw = (ctx: Context, ball: Ball, shot: Parameters<typeof drawTable>[3]) => {
+    field(ctx, colors.paper);
+    if (showRoute && finished(ball)) drawTable(ctx, board, route, null, true);
+    else drawTable(ctx, board, ball, shot, finished(ball));
+  };
   return {
-    label: `Table with ${total} paw prints. Bounce the ball off the walls to hit ${WIN_AT} or more.`,
+    label: `Table with ${total} numbered paw prints. Hit them in number order with up to ${SHOTS} shots.`,
     action: "Launch",
     initial: () => initial(board),
     simulate: (ball, shot, capture) => bounce(ball, shot, capture, board),
-    title: () => `Hit ${WIN_AT} of ${total} prints`,
-    hint: (board.friction ?? 0) >= THICK_FELT
-      ? "Thick felt: the ball stops sooner."
-      : "Tap or drag to aim, set power, then Launch.",
-    won: (ball) => scoreOf(ball.hits.size, total).outcome === "won",
-    result: (ball) => scoreOf(ball.hits.size, total),
-    review: (container, ball) => renderReview(container, board, ball),
-    draw(ctx, ball, shot) {
-      field(ctx, colors.paper);
-      drawTable(ctx, board, ball, shot);
-    },
+    title: (_ball, used) => `${SHOTS - used} ${SHOTS - used === 1 ? "shot" : "shots"} left`,
+    hint: `Hit the prints in number order. ${WIN_AT} wins.`,
+    // Ends the game early: every print is lit. Win or loss comes from `result`.
+    won: (ball) => ball.lit === total,
+    result: (ball) => scoreOf(ball.lit, total, ball.perShot),
+    review: (container, ball) => renderReview(container, board, ball, (on) => {
+      showRoute = on;
+      const canvas = document.querySelector("main canvas");
+      const ctx = canvas instanceof HTMLCanvasElement ? canvas.getContext("2d") : null;
+      if (ctx) draw(ctx, ball, null);
+    }),
+    draw,
   };
 }, { intro: INTRO });

@@ -3,20 +3,26 @@ import { el, type IntroOptions } from "@purrhaps/game-kit";
 import type { Shot } from "@purrhaps/play/motion";
 import { PALETTE as colors } from "@purrhaps/theme";
 import { PRINTS } from "./content";
-import { type Ball, bounce, initial, type Layout, WIN_AT } from "./logic";
+import { type Ball, bounce, initial, type Layout, SHOTS, WIN_AT } from "./logic";
 import { drawPrint, drawTable } from "./view";
 
-/** A small landscape table, not today's board. The demo shot lights 5 of its 7 prints. */
+/**
+ * A small landscape table, not today's board, with six numbered prints. Shot 1
+ * lights 1 to 3 and rolls over print 4 too early to count; shot 2 starts where
+ * the ball stopped and lights 4 and 5. Print 6 is missed.
+ */
 export const DEMO_TABLE: Layout = {
   width: 480,
   height: 300,
-  start: { x: 80, y: 250 },
+  start: { x: 70, y: 240 },
   prints: [
-    { x: 175, y: 185 }, { x: 330, y: 75 }, { x: 448, y: 46 }, { x: 345, y: 130 },
-    { x: 230, y: 212 }, { x: 110, y: 90 }, { x: 390, y: 245 },
+    { x: 132, y: 107 }, { x: 278, y: 221 }, { x: 339, y: 230 },
+    { x: 239, y: 139 }, { x: 33, y: 71 }, { x: 418, y: 259 },
   ],
+  friction: 200,
 };
-export const DEMO_SHOT: Shot = { angle: -35 * Math.PI / 180, power: 60 };
+const deg = (d: number) => d * Math.PI / 180;
+export const DEMO_SHOTS: Shot[] = [{ angle: deg(-65.04), power: 65 }, { angle: deg(220.45), power: 60 }];
 
 const PAD = 16;
 const FRAMES_PER_MS = .06; // the game's own replay speed
@@ -100,76 +106,83 @@ function scene(ms: number, paint: (ctx: Context, t: number) => void) {
 }
 
 const AIM_FROM = -Math.PI / 2;
-const aimAt = (angle: number, reach = 150) => ({
-  x: DEMO_TABLE.start.x + reach * Math.cos(angle),
-  y: DEMO_TABLE.start.y + reach * Math.sin(angle),
+const aimAt = (from: { x: number; y: number }, angle: number, reach = 150) => ({
+  x: from.x + reach * Math.cos(angle),
+  y: from.y + reach * Math.sin(angle),
 });
 
-/** The demo shot, played through the real physics once. */
-function demoRoll(): { frames: Ball[]; final: Ball } {
-  const final = initial(DEMO_TABLE);
-  const frames: Ball[] = [];
-  bounce(final, DEMO_SHOT, (frame) => frames.push(frame), DEMO_TABLE);
-  return { frames, final };
+/** The demo shots, played through the real physics once: each shot's frames and the ball after it. */
+function demoRolls(): { frames: Ball[]; after: Ball }[] {
+  const ball = initial(DEMO_TABLE);
+  return DEMO_SHOTS.map((shot) => {
+    const frames: Ball[] = [];
+    bounce(ball, shot, (frame) => frames.push(frame), DEMO_TABLE);
+    return { frames, after: { ...ball, perShot: ball.perShot.slice(), paths: ball.paths.slice() } };
+  });
 }
-const roll = demoRoll();
-const rollMs = roll.frames.length / FRAMES_PER_MS;
+const rolls = demoRolls();
+const [first, second] = [rolls[0]!, rolls[1]!];
+const rollMs = (r: { frames: Ball[] }) => r.frames.length / FRAMES_PER_MS;
+const fresh = initial(DEMO_TABLE);
+
+function rollScene(r: { frames: Ball[]; after: Ball }) {
+  return scene(rollMs(r), (ctx, t) => {
+    const frame = t >= 1 ? r.after : r.frames[Math.floor(t * (r.frames.length - 1))] ?? r.after;
+    drawTable(ctx, DEMO_TABLE, frame, null);
+  });
+}
 
 export const INTRO: IntroOptions = {
   title: "Ricochet",
-  tagline: "One shot. Bounce the ball off the walls through as many paw prints as you can.",
+  tagline: `${SHOTS} shots. Bounce the ball off the walls to hit the numbered paw prints in order.`,
   rules: [
-    "Tap or drag on the table to aim. The arrow buttons fine-tune it. Then set the power.",
-    "You get one shot. The ball bounces off the walls until it stops (sooner on thick felt).",
-    "Every paw print it rolls through turns purple. Each one counts once.",
-    `Hit ${WIN_AT} of the ${PRINTS} prints to win. Hit all ${PRINTS} for a perfect score.`,
+    "Tap or drag on the table to aim. The arrow buttons fine-tune it. Then set the power and Launch.",
+    "Prints only light in number order: 1, then 2, then 3. Rolling over a later print does nothing.",
+    "The ball stays where it stops. Your next shot starts from there.",
+    `You get ${SHOTS} shots. Hit ${WIN_AT} of the ${PRINTS} prints to win, all ${PRINTS} for a perfect score.`,
   ],
   demo: [
     {
-      caption: "Mewtex scattered paw prints across the table. You get one shot.",
+      caption: "Mewtex numbered the paw prints. Hit them in order: 1, then 2, then 3.",
       render: scene(1200, (ctx, t) => {
         DEMO_TABLE.prints.forEach((p, i) => {
-          const s = Math.min(1, Math.max(0, t * 9 - i));
+          const s = Math.min(1, Math.max(0, t * 7 - i));
           if (s <= 0) return;
           ctx.save();
           ctx.translate(p.x, p.y);
           ctx.scale(s, s);
-          drawPrint(ctx, { x: 0, y: 0 }, "open");
+          drawPrint(ctx, { x: 0, y: 0 }, i === 0 ? "next" : "open", i + 1);
           ctx.restore();
         });
-        drawTable(ctx, { ...DEMO_TABLE, prints: [] }, initial(DEMO_TABLE), null);
+        drawTable(ctx, { ...DEMO_TABLE, prints: [] }, fresh, null);
       }),
     },
     {
-      caption: "Tap or drag on the table to aim. The dashed line shows your aim.",
+      caption: "Tap or drag on the table to aim, set the power, then Launch.",
       duration: 3200,
       render: scene(1800, (ctx, t) => {
-        const angle = AIM_FROM + (DEMO_SHOT.angle - AIM_FROM) * ease(t);
-        drawTable(ctx, DEMO_TABLE, initial(DEMO_TABLE), { angle, power: DEMO_SHOT.power });
-        fingerRing(ctx, aimAt(angle), t);
-      }),
-    },
-    {
-      caption: "Set the power. More power rolls farther and bounces off more walls.",
-      duration: 3200,
-      render: scene(1800, (ctx, t) => {
-        const power = Math.round(15 + (DEMO_SHOT.power - 15) * ease(t));
-        drawTable(ctx, DEMO_TABLE, initial(DEMO_TABLE), { angle: DEMO_SHOT.angle, power });
+        const aim = DEMO_SHOTS[0]!;
+        const angle = AIM_FROM + (aim.angle - AIM_FROM) * ease(t);
+        const power = Math.round(20 + (aim.power - 20) * ease(t));
+        drawTable(ctx, DEMO_TABLE, fresh, { angle, power });
+        fingerRing(ctx, aimAt(DEMO_TABLE.start, angle), t);
         powerMeter(ctx, power);
       }),
     },
     {
-      caption: "Launch! The ball bounces off the walls. Every print it touches turns purple.",
-      duration: Math.ceil(rollMs) + 1200,
-      render: scene(rollMs, (ctx, t) => {
-        const frame = t >= 1 ? roll.final : roll.frames[Math.floor(t * (roll.frames.length - 1))] ?? roll.final;
-        drawTable(ctx, DEMO_TABLE, frame, null);
-      }),
+      caption: "It bounces off the walls and lights 1, 2, 3. Passing 4 too early doesn't count.",
+      duration: Math.ceil(rollMs(first)) + 1400,
+      render: rollScene(first),
     },
     {
-      caption: `Each print counts once. ${roll.final.hits.size} of ${DEMO_TABLE.prints.length} here: ${WIN_AT} or more wins, all of them is a perfect score.`,
+      caption: "The ball stays where it stopped. Shot 2 starts there and lights 4 and 5.",
+      duration: Math.ceil(rollMs(second)) + 1400,
+      render: rollScene(second),
+    },
+    {
+      caption: `${second.after.lit} of ${DEMO_TABLE.prints.length} here. Today: ${SHOTS} shots, ${WIN_AT} of ${PRINTS} wins, all ${PRINTS} is a perfect score.`,
       duration: 4200,
-      render: scene(1, (ctx) => drawTable(ctx, DEMO_TABLE, roll.final, null)),
+      render: scene(1, (ctx) => drawTable(ctx, DEMO_TABLE, second.after, null, true)),
     },
   ],
 };

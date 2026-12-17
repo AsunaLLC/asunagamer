@@ -1,116 +1,96 @@
 import { describe, expect, it } from "vitest";
-import { DEMO_SHOT, DEMO_TABLE } from "./demo";
-import { contentKeys, layoutOf, parsePuzzle, qualityProblems } from "./content";
-import { bounce as bounceOn, FRICTION, initial as initialOn, scoreOf as scoreOfN, WIN_AT } from "./logic";
-import type { Shot } from "@purrhaps/play/motion";
+import { contentKeys, layoutOf, parsePuzzle, qualityProblems, shotOf } from "./content";
+import { DEMO_SHOTS, DEMO_TABLE } from "./demo";
+import { bounce, initial, type Layout, playAll, scoreOf, SHOTS, WIN_AT } from "./logic";
 
-const PUZZLE = parsePuzzle({
-  start: { x: 150, y: 432 },
-  prints: [
-    { x: 45, y: 49 }, { x: 168, y: 76 }, { x: 251, y: 41 },
-    { x: 91, y: 146 }, { x: 239, y: 158 }, { x: 40, y: 236 },
-    { x: 151, y: 213 }, { x: 262, y: 260 }, { x: 105, y: 296 },
-    { x: 207, y: 339 }, { x: 48, y: 390 }, { x: 255, y: 427 },
-  ],
-});
-const BOARD = layoutOf(PUZZLE);
-const initial = () => initialOn(BOARD);
-type Ball = ReturnType<typeof initial>;
-const bounce = (ball: Ball, shot: Shot, capture?: (b: Ball) => void) => bounceOn(ball, shot, capture, BOARD);
-const scoreOf = (hits: number) => scoreOfN(hits, 12);
+const days = Object.values(
+  import.meta.glob<{ puzzles: { game: string; puzzle: unknown }[] }>("../../../content/daily/*.json", { eager: true, import: "default" }),
+);
+const RAW = days.flatMap((d) => d.puzzles).find((p) => p.game === "ricochet")!.puzzle as Record<string, unknown>;
+const PUZZLE = parsePuzzle(RAW);
+const up = { angle: -Math.PI / 2, power: 40 };
+const lane = (prints: Layout["prints"]): Layout => ({ width: 300, height: 480, start: { x: 150, y: 440 }, prints });
 
 describe("the payload", () => {
-  it("rejects tables without twelve well-spaced prints", () => {
-    expect(() => parsePuzzle({ ...PUZZLE, prints: PUZZLE.prints.slice(1) })).toThrow(/exactly 12/);
-    expect(() => parsePuzzle({ ...PUZZLE, prints: [{ x: 50, y: 60 }, ...PUZZLE.prints.slice(1)] })).not.toThrow();
-    expect(() => parsePuzzle({ ...PUZZLE, prints: [PUZZLE.prints[0], { x: 50, y: 60 }, ...PUZZLE.prints.slice(2)] })).toThrow(/overlaps/);
-    expect(() => parsePuzzle({ ...PUZZLE, start: { x: 150, y: 479 } })).toThrow(/inside/);
+  it("needs twelve well-spaced prints and Mewtex's route of 1 to 4 shots", () => {
+    expect(() => parsePuzzle({ ...RAW, prints: PUZZLE.prints.slice(1) })).toThrow(/exactly 12/);
+    expect(() => parsePuzzle({ ...RAW, prints: [PUZZLE.prints[0], PUZZLE.prints[0], ...PUZZLE.prints.slice(2)] })).toThrow(/overlaps/);
+    expect(() => parsePuzzle({ ...RAW, start: { x: 150, y: 479 } })).toThrow(/inside/);
+    expect(() => parsePuzzle({ ...RAW, route: undefined })).toThrow(/route/);
+    expect(() => parsePuzzle({ ...RAW, route: [] })).toThrow(/1 to 4/);
+    expect(() => parsePuzzle({ ...RAW, route: Array(5).fill({ angle: 0, power: 50 }) })).toThrow(/1 to 4/);
+    expect(() => parsePuzzle({ ...RAW, route: [{ angle: 0, power: 0 }] })).toThrow(/route shot 1/);
     expect(() => parsePuzzle({ seed: 7 })).toThrow();
   });
 
-  it("accepts optional thick felt within bounds and keeps the standard felt when omitted", () => {
-    expect(parsePuzzle({ ...PUZZLE, friction: 260 }).friction).toBe(260);
-    expect(PUZZLE).not.toHaveProperty("friction");
-    for (const friction of [100, 401, 260.5, "260"]) expect(() => parsePuzzle({ ...PUZZLE, friction })).toThrow(/friction/);
-    expect(contentKeys(parsePuzzle({ ...PUZZLE, friction: 260 })).answer).not.toBe(contentKeys(PUZZLE).answer);
+  it("accepts optional thick felt within bounds", () => {
+    expect(parsePuzzle({ ...RAW, friction: 260 }).friction).toBe(260);
+    for (const friction of [100, 401, 260.5, "260"]) expect(() => parsePuzzle({ ...RAW, friction })).toThrow(/friction/);
+    const { friction: _, ...standard } = RAW;
+    expect(contentKeys(parsePuzzle({ ...standard, friction: 260 })).answer).not.toBe(contentKeys(parsePuzzle(standard)).answer);
   });
 
-  // An exhaustive shot search: well under a second alone, but CI runs every package's tests at once.
-  it("passes the quality gate: a full clear is possible", { timeout: 60_000 }, () => {
+  it("passes the quality gate only when Mewtex's route lights every print", () => {
     expect(qualityProblems(PUZZLE)).toEqual([]);
-  });
-
-  it("keys content by the start and print positions", () => {
-    expect(contentKeys(PUZZLE).options).toHaveLength(12);
+    expect(qualityProblems({ ...PUZZLE, route: PUZZLE.route.slice(0, 1) })[0]).toMatch(/lights \d+ of 12/);
   });
 });
 
-const degrees = (d: number) => d * Math.PI / 180;
+describe("the rules", () => {
+  it("lights prints only in number order", () => {
+    // Print 2 sits on the straight-up lane, print 1 is off it: nothing lights.
+    const out = initial(lane([{ x: 40, y: 200 }, { x: 150, y: 300 }]));
+    bounce(out, up, undefined, lane([{ x: 40, y: 200 }, { x: 150, y: 300 }]));
+    expect(out.lit).toBe(0);
+    // Both on the lane, in order: both light.
+    const inOrder = lane([{ x: 150, y: 300 }, { x: 150, y: 200 }]);
+    expect(playAll(inOrder, [up]).lit).toBe(2);
+    // On the lane but numbered against the direction of travel: only print 1 lights.
+    expect(playAll(lane([{ x: 150, y: 200 }, { x: 150, y: 300 }]), [{ angle: -Math.PI / 2, power: 20 }]).lit).toBe(0);
+  });
 
-it("banks through multiple targets and counts repeated passes only once", () => {
-  const ball = initial();
-  bounce(ball, { angle: degrees(-67), power: 100 });
-  expect(ball.hits.size).toBe(11);
-  const vertical = initial();
-  bounce(vertical, { angle: -Math.PI / 2, power: 100 });
-  expect(vertical.hits.size).toBe(2);
-  expect(vertical.walls).toBeGreaterThan(0);
-});
+  it("starts each shot where the last one stopped and records one path per shot", () => {
+    const ball = playAll(layoutOf(PUZZLE), PUZZLE.route.slice(0, 2).map(shotOf));
+    expect(ball.paths).toHaveLength(2);
+    expect(ball.paths[0]![0]).toEqual(PUZZLE.start);
+    expect(ball.paths[1]![0]).toEqual(ball.paths[0]!.at(-1));
+    expect(ball.paths[1]!.at(-1)).toEqual({ x: ball.x, y: ball.y });
+    expect(ball.perShot.reduce((a, b) => a + b, 0)).toBe(ball.lit);
+    for (const p of ball.paths.flat()) {
+      expect(p.x).toBeGreaterThanOrEqual(10);
+      expect(p.x).toBeLessThanOrEqual(290);
+      expect(p.y).toBeGreaterThanOrEqual(10);
+      expect(p.y).toBeLessThanOrEqual(470);
+    }
+  });
 
-it("can clear every paw print, so a full clear is the perfect score", () => {
-  // 57 taps of the counterclockwise button from the default aim, at full power.
-  const ball = initial();
-  bounce(ball, { angle: -Math.PI / 2 - 57 * Math.PI / 720, power: 100 });
-  expect(ball.hits.size).toBe(BOARD.prints.length);
-});
+  it("clears the queued board with Mewtex's route in at most four shots", () => {
+    expect(PUZZLE.route.length).toBeLessThanOrEqual(SHOTS);
+    expect(playAll(layoutOf(PUZZLE), PUZZLE.route.map(shotOf)).lit).toBe(12);
+  });
 
-it("rolls the yarn shorter on thicker felt, and the same as before on standard felt", () => {
-  const shot = { angle: degrees(-67), power: 100 };
-  const standard = initial();
-  bounce(standard, shot);
-  const same = initialOn({ ...BOARD, friction: FRICTION });
-  bounceOn(same, shot, undefined, { ...BOARD, friction: FRICTION });
-  expect(same.path).toEqual(standard.path);
-  const thick = initialOn({ ...BOARD, friction: 260 });
-  bounceOn(thick, shot, undefined, { ...BOARD, friction: 260 });
-  expect(thick.path.length).toBeLessThan(standard.path.length * .6);
-});
-
-it("records the path from the launch spot to where the ball stops, inside the table", () => {
-  const ball = initial();
-  const frames: number[] = [];
-  bounce(ball, { angle: degrees(-67), power: 60 }, (frame) => frames.push(frame.path.length));
-  expect(ball.path[0]).toEqual(BOARD.start);
-  expect(ball.path.at(-1)).toEqual({ x: ball.x, y: ball.y });
-  expect(frames.every((n, i) => i === 0 || n > frames[i - 1]!)).toBe(true);
-  for (const p of ball.path) {
-    expect(p.x).toBeGreaterThanOrEqual(10);
-    expect(p.x).toBeLessThanOrEqual(BOARD.width - 10);
-    expect(p.y).toBeGreaterThanOrEqual(10);
-    expect(p.y).toBeLessThanOrEqual(BOARD.height - 10);
-  }
-});
-
-it("demos a winning shot that still misses some prints", () => {
-  const ball = initialOn(DEMO_TABLE);
-  bounceOn(ball, DEMO_SHOT, undefined, DEMO_TABLE);
-  expect(ball.hits.size).toBe(WIN_AT);
-  expect(ball.walls).toBeGreaterThanOrEqual(2);
+  it("demos shot 1 lighting 1 to 3 after rolling over print 4, then shot 2 lighting 4 and 5", () => {
+    const one = playAll(DEMO_TABLE, DEMO_SHOTS.slice(0, 1));
+    expect(one.lit).toBe(3);
+    expect(one.paths[0]!.some((p) => Math.hypot(p.x - DEMO_TABLE.prints[3]!.x, p.y - DEMO_TABLE.prints[3]!.y) < 29)).toBe(true);
+    const two = playAll(DEMO_TABLE, DEMO_SHOTS);
+    expect(two.lit).toBe(5);
+    expect(two.walls).toBeGreaterThanOrEqual(3);
+  });
 });
 
 describe("scoreOf", () => {
-  it("scores the share of prints hit and wins from five", () => {
-    expect(scoreOf(12)).toMatchObject({ outcome: "won", score: 100, perfect: true, scoreLabel: "12/12 paw prints" });
-    expect(scoreOf(11)).toMatchObject({ outcome: "won", score: 92, perfect: false });
-    expect(scoreOf(5)).toMatchObject({ outcome: "won", score: 42, scoreLabel: "5/12 paw prints" });
-    expect(scoreOf(4)).toMatchObject({ outcome: "lost", score: 33 });
-    expect(scoreOf(0)).toMatchObject({ outcome: "lost", score: 0, perfect: false });
+  it("scores the share of prints lit and wins from six", () => {
+    expect(scoreOf(12, 12)).toMatchObject({ outcome: "won", score: 100, perfect: true, scoreLabel: "12/12 paw prints" });
+    expect(scoreOf(11, 12)).toMatchObject({ outcome: "won", score: 92, perfect: false });
+    expect(scoreOf(WIN_AT, 12)).toMatchObject({ outcome: "won", score: 50, scoreLabel: "6/12 paw prints" });
+    expect(scoreOf(WIN_AT - 1, 12)).toMatchObject({ outcome: "lost", score: 42 });
+    expect(scoreOf(0, 12)).toMatchObject({ outcome: "lost", score: 0, perfect: false });
   });
 
-  it("shares a sorted bar without revealing which prints were hit or repeating the label", () => {
-    expect(scoreOf(7).shareBody).toBe("🟪🟪🟪🟪🟪🟪🟪⬛⬛⬛⬛⬛\n🧶 Banked it past Mewtex. 🐾");
-    expect(scoreOf(4).shareBody).toBe("🟪🟪🟪🟪⬛⬛⬛⬛⬛⬛⬛⬛\n🧶 Mewtex keeps the yarn. 😼");
-    expect(scoreOf(12).shareBody).toMatch(/^🟪{12}\n🧶 Every paw print lit/u);
-    for (let hits = 0; hits <= 12; hits++) expect(scoreOf(hits).shareBody).not.toContain("paw prints");
+  it("shares prints per shot without revealing which prints or the shots", () => {
+    expect(scoreOf(7, 12, [3, 0, 2, 2]).shareBody).toBe("🟪🟪🟪 · ⬜ · 🟪🟪 · 🟪🟪\n🧶 Banked it past Mewtex. 🐾");
+    expect(scoreOf(4, 12, [1, 3]).shareBody).toBe("🟪 · 🟪🟪🟪\n🧶 Mewtex keeps the yarn. 😼");
+    expect(scoreOf(12, 12, [4, 4, 4]).shareBody).toMatch(/^(🟪{4} · ){2}🟪{4}\n🧶 Every paw print, in order/u);
   });
 });

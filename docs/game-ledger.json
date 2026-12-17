@@ -124,13 +124,16 @@
     {
       "id": "ricochet",
       "name": "Ricochet",
-      "concept": "One launch: bank a ball off the walls through as many paw prints as possible.",
+      "concept": "Four shots: bank a ball off the walls to light twelve numbered paw prints in order; the ball stays where it stops.",
       "mechanic": "physics",
-      "status": "testing",
-      "verdictDate": null,
-      "feedback": null,
-      "lessons": [],
-      "notes": "Agent review (purrhaps-game-generation skill): one random shot wins about 30% of the time, which fails the depth bar. Not a user verdict."
+      "status": "fix",
+      "verdictDate": "2026-12-17",
+      "feedback": "Speedrun verdict \"Fix\", reason \"Too easy\": \"this one was way too easy\" (Purrfect 12/12 on the Corner pocket playtest board).",
+      "lessons": [
+        "One shot is one decision: no board layout makes a single launch deep. Give the player several shots that depend on each other.",
+        "Gate Purrfect with a bot that plans like a player and aims with human error, not only random and naive bots: a full clear should need a route the player has to work out."
+      ],
+      "notes": "Reworked in 0.7.0: twelve numbered prints light only in order, four shots, and the ball stays where it stops, so each shot sets up the next. Payloads carry Mewtex's full-clear route (the quality gate replays it). Sims in games/ricochet/PLAYTEST.md. Awaiting the user's replay."
     },
     {
       "id": "six-degrees",

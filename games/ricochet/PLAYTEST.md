@@ -1,60 +1,73 @@
 # Ricochet playtest boards
 
-Three fresh boards for the local speedrun, in
+Playtest verdict on 0.6.0 (one shot through twelve prints): **Fix, "Too
+easy"**, "this one was way too easy" after a Purrfect 12/12 on Corner
+pocket. One shot is one decision, so 0.7.0 changes the rules rather than the
+boards.
+
+## Rules in 0.7.0
+
+- Twelve **numbered** paw prints light **only in number order**. Rolling over
+  print 7 while print 4 is next does nothing.
+- **Four shots.** The ball stays where it stops and the next shot starts there,
+  so every shot is also about setting up the next one.
+- **Win at 6 of 12**, perfect at 12. Score = round(lit / 12 × 100).
+- The payload carries **Mewtex's route**: up to four shots that light all
+  twelve. The quality gate replays it, and the finished review can show it.
+- Optional `friction` (132–400) as before; these boards use 200 or 260.
+
+Boards: the queued daily (replaced, since the old one had no route and the
+rules changed) and three playtest levels in
 [`content/playtest/ricochet.json`](../../content/playtest/ricochet.json).
-None of them is in the daily queue. `src/playtest.test.ts` checks that each
-one passes `parsePuzzle`, `qualityProblems` (a full clear exists) and a fast
-seeded version of the depth gate below.
+`src/difficulty.test.ts` re-runs a smaller version of these bots on every
+board.
 
-## What changed to make the depth gate passable
+## Bots
 
-On the standard felt (friction 132) a full-power ball rolls about 2,200 px
-with a 58 px hit band, sweeping most of the table. Placing the prints well
-can't fix that: the best of 120 optimized placements still let **16%** of
-random shots win, and full power in a random direction won **41–49%** even
-with the win bar raised to 7. Today's queued board measures **28.9%** random
-and **90.3%** full-power.
+| Bot | Plays like |
+| --- | --- |
+| Random | Uniform aim and power, every shot |
+| Naive | Aims straight at the next print, random power that reaches it |
+| Bank-free | Best shot that lights everything before touching a wall (no planned banks) |
+| Planner | Imagines direct and one-bank aims at the next print at 18 powers, picks the best, fires with aim error |
+| Route-knower | Knows Mewtex's route and fires it with aim error (an upper bound on players) |
+| Strong | Beam search over 720 angles × 19 powers per shot |
 
-So payloads may now set an optional **`friction`** (whole number, 132–400;
-omitted = 132). Boards without it behave exactly as before, and their saved
-shots replay the same. Thick felt (≥ 200) shortens rolls, so spraying at
-full power stops working and the bank route has to be planned. The game
-shows "Thick felt: the ball stops sooner." in the hint.
+## Numbers (1,000 runs for random and naive, 200 for planners, 300 for route-knowers)
 
-## Bots (exact, every quarter-degree angle × every power 1–100 = 144,000 shots)
-
-Win = 5 of 12 prints. "Planned" bots aim near the board's designed route
-(the shot a player reads off the print layout), with uniform error.
-
-| Bot | Corner pocket (approachable) | Side door (typical) | Center ring (hard) | Today's queued board |
+| | Daily (queued) | Warm-up lap | Zigzag | Long way round |
 | --- | --- | --- | --- | --- |
-| Felt (friction) | 260 | 260 | 330 | 132 |
-| Start | bottom left (60, 445) | left wall (40, 300) | mid table (150, 250) | bottom centre (150, 432) |
-| Designed route | 3 banks, −113°, power 89 | 3 banks, −108°, power 94 | 4 banks, −56°, power 100 | – |
-| **Random** shot wins (gate ≤ 10%) | **5.6%** | **4.1%** | **2.8%** | 28.9% |
-| **Naive**: full power, random direction (≤ 40%) | 35.9% | 28.4% | 18.5% | 90.3% |
-| **Naive**: aim at a print, any power (≤ 40%) | 6.6% (median 1 print) | 2.3% (median 2) | 6.0% (median 2) | 27.4% |
-| **Mechanic-skipper**: best straight shot, no banks | 3 prints, never wins | 3, never wins | 3, never wins | 3 |
-| **Strong**: exhaustive search | 12/12, wins 100% | 12/12, 100% | 12/12, 100% | 12/12 (at −104.25°) |
-| Shots that are Purrfect | 278 (0.19%) | 82 (0.057%) | 41 (0.028%) | – |
-| Shots that are Great or better (≥ 10) | 0.49% | 0.19% | 0.14% | – |
-| Planned ±1.5°, ±5 power | 100%, median 12 | 100%, median 12 | 100%, median 12 | – |
-| Planned ±3°, ±10 | 100%, median 11 | 100%, median 10 | 98%, median 10 | – |
-| Planned ±4°, ±15 | 100%, median 9 | 97.5%, median 9 | 92.8%, median 9 | 100%, median 8 |
-| Planned ±6°, ±20 | 93.5%, median 7 | 84.3%, median 7 | 87.3%, median 7 | – |
+| Felt | 200 | 200 | 260 | 200 |
+| Intended | typical | approachable | typical | hard |
+| **Random** wins (gate ≤ 5%) | 0.0% | 0.0% | 0.1% | 0.1% |
+| **Naive** wins (≤ 40%) | 3.0%, median 4 | 8.5%, median 4 | 6.2%, median 4 | 5.5%, median 4 |
+| **Bank-free** best | 4, never wins | 4 | 4 | 4 |
+| **Planner**, exact aim | wins 100%, median 7 | 100%, 7 | 100%, 10 | 100%, 10 |
+| **Planner**, ±1° ±3 power | 94%, median 7, perfect 0% | 100%, 8, 0% | 96%, 7, 0% | 82%, 7, 0% |
+| **Planner**, ±2° ±6 | 84%, median 7, perfect 0% | 97%, 7, 0.5% | 81%, 6, 0% | 62%, 6, 0% |
+| **Planner**, ±3° ±10 | 71%, median 6, perfect 0% | 86%, 7, 0.5% | 66%, 6, 0% | 50%, 6, 0% |
+| **Route-knower**, ±1° ±4 | perfect 16%, wins 61% | 21%, 76% | 15%, 84% | 10%, 55% |
+| **Route-knower**, ±2° ±8 | perfect 3.7% | 2.7% | 4.7% | 2.0% |
+| **Strong** | 12/12 | 12/12 | 12/12 | 12/12 |
 
-Spread: the naive bots land in Knocked off (median 1–2 prints), rough
-planning in Good (9 = 75), close planning in Great (10–11) and exact
-planning in Purrfect, so results span at least four Score tiers. Difficulty
-grows mainly through the Purrfect window (about 7× narrower from Corner
-pocket to Center ring) and a longer, mid-table route on the hard board.
+Against the old one-shot rules: on the old queued board a random shot won
+28.9% of the time and a full-power shot in a random direction 90.3%.
 
-## Still borderline
+What the numbers say:
 
-Ricochet is still one decision per day. The bots show that reading the bank
-route now matters and that random or full-power play rarely wins, but the
-depth bar's "≥ 4 meaningful decisions" and "inference" rows are not met by
-the format itself. That's the thing to judge in the playtest.
+- **Banking is necessary.** Without planned banks the best possible result is 4
+  prints, below the win bar, on every board.
+- **Thinking wins, luck doesn't.** Random and aim-at-the-print play almost
+  never reach 6. A player who works out direct and one-bank shots usually
+  wins (50–97% depending on board and aim).
+- **Purrfect is rare.** Planners almost never clear all twelve (0–0.5%). It
+  takes finding a route like Mewtex's, and even someone who knows the route
+  only clears it 10–21% of the time at ±1° aim.
+- **Spread.** Naive play lands in Knocked off (median 4), planners in Cleared
+  and Good (6–8; 6 = 50, 8 = 67), strong play in Great and Purrfect, so results
+  span all five tiers.
+- **Decisions.** Four shots, each chosen from where the last one stopped.
 
-Boards were found by optimizing print placement along a planned route
-against 3,000 random shots, then re-measured exactly as above.
+Boards were made by designing a four-shot route first (three prints per
+shot, at least one wall bounce between prints in a shot), then measured as
+above. Generator and sim scripts are kept outside the repo.

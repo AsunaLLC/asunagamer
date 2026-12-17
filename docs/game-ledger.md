@@ -217,6 +217,17 @@ _Generated from [`game-ledger.json`](game-ledger.json) by `pnpm ledger`. Edit th
   - Check what random play wins on the actual scheduled puzzle, not only on new ones: the live Toy Story to Barbie day let random picks win 56%.
 - **Notes:** Renamed from Six Degrees on 2026-12-16 to avoid a title trademark risk (legal review). "SIX DEGREES" is a registered US mark and "Six Degrees of Kevin Bacon" a published board game. The mechanic is also close to Typecasted's "Make the Cut" and Hollywoodle. Fixed in 0.6.0 (2026-12-17): undo (the pick still counts), the distance to the goal after every pick, seven picks, an always-four-link shortest trail and a qualityProblems gate on every day.
 
+#### Ricochet (`ricochet`)
+
+- **Concept:** Four shots: bank a ball off the walls to light twelve numbered paw prints in order; the ball stays where it stops.
+- **Mechanic:** physics
+- **Verdict:** fix on 2026-12-17
+- **Feedback:** Speedrun verdict "Fix", reason "Too easy": "this one was way too easy" (Purrfect 12/12 on the Corner pocket playtest board).
+- **Lessons:**
+  - One shot is one decision: no board layout makes a single launch deep. Give the player several shots that depend on each other.
+  - Gate Purrfect with a bot that plans like a player and aims with human error, not only random and naive bots: a full clear should need a route the player has to work out.
+- **Notes:** Reworked in 0.7.0: twelve numbered prints light only in order, four shots, and the ball stays where it stops, so each shot sets up the next. Payloads carry Mewtex's full-clear route (the quality gate replays it). Sims in games/ricochet/PLAYTEST.md. Awaiting the user's replay.
+
 #### Tip the Scale (`tip-the-scale`)
 
 - **Concept:** Deduce five shapes' secret weights with as few balance-scale weighings as possible.
@@ -336,7 +347,6 @@ _None._
 | Purrojection (Box Fort) | `purrojection` | deduction | A cat built a box fort on a 4x4 floor. You see only its shadows from the front and side plus the total; light a lamp to reveal a whole row or column, then rebuild the fort exactly. | Built from a five-idea pitch. Prior art: Daily Build, 3D Grid Builder (itch), GeoGebra projection puzzles; none is a daily deduce-the-heightmap-from-projections game with paid peeks. Title: 'Box Fort' collides with Box Fort Blast and Purrspective exists on itch, so it is Purrojection (no hits). USPTO TESS was not queried directly (only trademark aggregators): get attorney clearance before a real launch. First version leaked: 'N stacks right' on a wrong build let guess-and-check win 98% and random 34% (the Tip the Scale lesson), so a wrong build now says only 'wrong'. Forts need 40-1500 fits and par 2-3 lamps. Bot simulation: random 3.3%, lamp-skipper 3.3%, typical 96.1% (Purrfect 64 / Great 29 / Good 3), strong 100%. |
 | Purrsona (Curiosity, Infobox Peek) | `curiosity` | reveal | A famous person's Wikipedia-style fact file (Wikidata facts) with every fact hidden; peek at as few rows as possible, then name them. | Renamed from Curiosity on 2026-12-16 to avoid a title trademark risk (legal review). "Curiosity" also collides with NASA's rover (22cans had to rename a game for that). The mechanic is close to Whokipedia; the user kept it. |
 | Ranked | `ranked` | ordering | Rank eight items by a hidden measure (planets by diameter); one point per correctly ordered pair. |  |
-| Ricochet | `ricochet` | physics | One launch: bank a ball off the walls through as many paw prints as possible. | Agent review (purrhaps-game-generation skill): one random shot wins about 30% of the time, which fails the depth bar. Not a user verdict. |
 | Rule Breaker | `rule-breaker` | deduction | Discover a secret rule by testing tiles you build, then sort six mystery tiles by it. |  |
 | Shedding Season | `shedding-season` | word | A word ladder going down: from a 6-7 letter word to 3 letters, each rung is the one above with one letter shed and the rest rearranged. Each rung has a clue; slips cost paws. | Built from a five-idea pitch. Prior art: FunTrivia 'drop a letter' ladder quizzes (a user-made generic format: clue, drop a letter, anagram) are the closest, then Anagramish, Raddle, LinkedIn Crossclimb, Weaver. Judged a generic puzzle format, flagged as borderline in the hand-off. Title clear. Words that break the ladder (wrong length, letters not from the rung above or below) are refused for free; only clue misses cost a paw. Bot simulation: random 0%, clueless 0.9%, typical (60% clue understanding) 46.3%, strong 100% Purrfect. USPTO TESS was not queried directly (only trademark aggregators): get attorney clearance before a real launch. |
 | Slippurry (Zoomies) | `slippurry` | physics | A cat with the zoomies slides on a slippery floor until it hits something. Place a few cushions as stoppers first, then steer it through every food bowl within a dash budget. | Built from a five-idea pitch with the purrhaps-game-generation skill. Prior art: Sliiide, Flurdle, Puzzle Retreat, Slip 'n Slime and the classic ice-sliding puzzle (genre); none has the place-stoppers-then-slide-to-collect daily loop. Title: 'Zoomies' collided with several cat games and apps, so it was renamed; no game named Slippurry found; only dead SLIPPURRS/SLIPURRS clothing marks (class 25). USPTO TESS was not queried directly (only trademark aggregators): get attorney clearance before a real launch. Every room must be impossible without cushions; par 5-12 dashes, budget par+3, 3 runs; every dash in every run counts toward the par result line. Bot simulation (51 rooms): random 0%, naive 0%, cushion-skipper 7.8%, hunch 23.5%, careful 52.9% (Purrfect 11 / Great 5 / Cleared 11 of 51), strong 100% all Purrfect. |
@@ -352,7 +362,7 @@ _None._
 | --- | --- |
 | ordering | Purrecedence (testing), Ranked (testing), Time Warp (testing) |
 | estimation | Fat Cat (fix), Pinpoint (rejected), Price Check (testing) |
-| physics | One Under (testing), Ricochet (testing), Runout (cut), Slippurry (testing) |
+| physics | One Under (testing), Ricochet (fix), Runout (cut), Slippurry (testing) |
 | deduction | Cat Scan (cut), Catwalk (testing), Purrjury (testing), Purrojection (testing), Purrtent Pending (testing), Rule Breaker (testing), Tip the Scale (fix) |
 | word | Common Thread (testing), Pounce (cut), Shedding Season (testing) |
 | trivia | Deep Scratch (fix), Littermates (testing), Purrlap (testing) |

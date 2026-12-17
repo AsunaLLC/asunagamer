@@ -175,16 +175,38 @@ test("Odd One Out locks in one pick per round across reloads and reviews every r
   await expect(rounds.nth(1)).toContainText("Months with 30 days");
 });
 
-test("Ricochet gives one launch, counts unique paw prints and reviews the board", async ({ page }) => {
+test("Ricochet lights prints in order over four shots, resumes mid-game and reviews Mewtex's route", async ({ page }) => {
   const { frame: game } = await openGame(page, "Ricochet");
-  await game.getByRole("button", { name: "Start" }).tap();
-  await game.getByRole("slider").fill("100");
-  await game.getByRole("button", { name: "Launch" }).tap();
-  await expect(results(page)).toBeVisible({ timeout: 9000 });
+  await game.getByRole("button", { name: "Start", exact: true }).tap();
+  // Mewtex's route for the queued board as fine-tune presses from straight up:
+  // [5° steps, 0.25° steps, power]. It lights 3, 3, 4 and 2 prints.
+  const route = [[-7, -16, 92], [31, 8, 99], [25, 13, 100], [9, 7, 98]] as const;
+  for (const [i, [coarse, fine, power]] of route.entries()) {
+    const launch = game.getByRole("button", { name: "Launch" });
+    await expect(launch).toBeEnabled({ timeout: 15000 });
+    await game.getByRole("slider").fill(String(power));
+    await launch.focus();
+    for (let k = 0; k < Math.abs(coarse); k++) await page.keyboard.press(coarse < 0 ? "Shift+ArrowLeft" : "Shift+ArrowRight");
+    for (let k = 0; k < Math.abs(fine); k++) await page.keyboard.press(fine < 0 ? "ArrowLeft" : "ArrowRight");
+    await launch.tap();
+    if (i === 0) {
+      await expect(game.locator("main")).toContainText("3 shots left", { timeout: 15000 });
+      await reloadAfterSave(page);
+      await expect(game.locator("main")).toContainText("3 shots left");
+      await expect(game.getByRole("dialog")).toHaveCount(0);
+    }
+  }
+  await expect(results(page)).toBeVisible({ timeout: 15000 });
   const review = game.getByRole("region", { name: "Results review" });
-  await expect(review).toContainText("2 hit");
-  await expect(review).toContainText("10 missed");
-  await verifyResult(page, "2/12 paw prints");
+  await expect(review).toContainText("12 hit");
+  await expect(review).toContainText("Prints per shot: 3, 3, 4, 2");
+  await verifyResult(page, "12/12 paw prints");
+  await viewBoard(page);
+  expect(await savedShareBody(page)).toMatch(/^🟪{3} · 🟪{3} · 🟪{4} · 🟪{2}\n/u);
+  await collapseResults(page);
+  const toggle = review.getByRole("button", { name: "Show Mewtex's route" });
+  await toggle.tap();
+  await expect(review.getByRole("button", { name: "Show my shots" })).toHaveAttribute("aria-pressed", "true");
 });
 
 test("Reel Prowl opens on its intro, recovers from a wrong turn with undo and reviews the shortest trail", async ({ page }) => {

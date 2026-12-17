@@ -6,23 +6,40 @@ import { PALETTE as colors, PAW_SVG } from "@purrhaps/theme";
 import { BALL_RADIUS, type Ball, type Layout } from "./logic";
 
 type Context = CanvasRenderingContext2D;
-export type Mark = "open" | "hit" | "missed";
+export type Mark = "open" | "next" | "hit" | "missed";
 
-export function drawPrint(ctx: Context, p: Point, mark: Mark) {
+/** A numbered paw print: toes on top, its number in the pad. */
+export function drawPrint(ctx: Context, p: Point, mark: Mark, n: number) {
+  if (mark === "next") {
+    ctx.save();
+    ctx.beginPath();
+    ctx.arc(p.x, p.y, 24, 0, 2 * Math.PI);
+    ctx.strokeStyle = colors.pink;
+    ctx.lineWidth = 5;
+    ctx.stroke();
+    ctx.restore();
+  }
   disc(ctx, p, 19, colors.ink);
   disc(ctx, p, 16.5, mark === "hit" ? colors.purple : mark === "missed" ? colors.lilac : colors.tangerine);
   const ink = mark === "hit" ? colors.paper : mark === "missed" ? colors.muted : colors.ink;
-  disc(ctx, { x: p.x, y: p.y + 4 }, 6, ink);
-  for (const x of [-8, -3, 3, 8]) {
-    disc(ctx, { x: p.x + x, y: p.y - (Math.abs(x) === 3 ? 7 : 3) }, 2.6, ink);
+  for (const x of [-9, -3.5, 3.5, 9]) {
+    disc(ctx, { x: p.x + x, y: p.y - (Math.abs(x) < 5 ? 12.5 : 9.5) }, 1.8, ink);
   }
+  ctx.save();
+  ctx.fillStyle = ink;
+  ctx.font = `900 ${n > 9 ? 17 : 20}px Nunito, system-ui, sans-serif`;
+  ctx.textAlign = "center";
+  ctx.textBaseline = "middle";
+  ctx.fillText(String(n), p.x, p.y + 4);
+  ctx.restore();
 }
 
-/** The yarn the ball unspools as it rolls. */
-function drawThread(ctx: Context, path: readonly Point[]) {
+/** One shot's path. Earlier shots fade so the latest reads first. */
+function drawThread(ctx: Context, path: readonly Point[], faded: boolean) {
   const [first, ...rest] = path;
   if (!first || rest.length === 0) return;
   ctx.save();
+  ctx.globalAlpha = faded ? .4 : 1;
   ctx.beginPath();
   ctx.moveTo(first.x, first.y);
   for (const p of rest) ctx.lineTo(p.x, p.y);
@@ -44,7 +61,7 @@ function drawLaunchSpot(ctx: Context, p: Point) {
   ctx.restore();
 }
 
-function drawYarn(ctx: Context, p: Point) {
+function drawBallFace(ctx: Context, p: Point) {
   disc(ctx, p, BALL_RADIUS - 2.5, colors.pink);
   ctx.save();
   ctx.strokeStyle = colors.paper;
@@ -57,21 +74,19 @@ function drawYarn(ctx: Context, p: Point) {
   ctx.restore();
 }
 
-/** True once the ball has been launched and has come to rest. */
-export function settled(ball: Ball) {
-  return ball.path.length > 0 && !ball.vx && !ball.vy;
-}
-
-/** Prints, the thread so far and the ball. Once it settles, unlit prints show as missed. */
-export function drawTable(ctx: Context, layout: Layout, ball: Ball, shot: Shot | null) {
-  const done = settled(ball);
-  drawThread(ctx, ball.path);
-  if (ball.path.length) drawLaunchSpot(ctx, layout.start);
+/**
+ * Prints, every shot's path and the ball. Prints light in number order: the
+ * next one wears a pink ring. Once the game is `done`, unlit prints show as missed.
+ */
+export function drawTable(ctx: Context, layout: Layout, ball: Ball, shot: Shot | null, done = false) {
+  ball.paths.forEach((path, i) => drawThread(ctx, path, i < ball.paths.length - 1));
+  if (ball.paths.length) drawLaunchSpot(ctx, layout.start);
   for (const [i, p] of layout.prints.entries()) {
-    drawPrint(ctx, p, ball.hits.has(i) ? "hit" : done ? "missed" : "open");
+    const mark = i < ball.lit ? "hit" : done ? "missed" : i === ball.lit ? "next" : "open";
+    drawPrint(ctx, p, mark, i + 1);
   }
   drawBall(ctx, ball, shot);
-  drawYarn(ctx, ball);
+  drawBallFace(ctx, ball);
 }
 
 function key(kind: "hit" | "missed" | "thread", text: string) {
@@ -85,15 +100,34 @@ function key(kind: "hit" | "missed" | "thread", text: string) {
   return item;
 }
 
-/** The finished board's legend: how many prints were hit and missed, and how often the ball bounced. */
-export function renderReview(container: HTMLElement, layout: Layout, ball: Ball) {
-  const hits = ball.hits.size;
+/**
+ * The finished board's legend and per-shot counts, plus a button that swaps
+ * the table between your shots and Mewtex's full-clear route.
+ */
+export function renderReview(container: HTMLElement, layout: Layout, ball: Ball, onToggle: (route: boolean) => void) {
   const legend = document.createElement("p");
   legend.className = "ricochet-legend";
   legend.append(
-    key("hit", `${hits} hit`),
-    key("missed", `${layout.prints.length - hits} missed`),
+    key("hit", `${ball.lit} hit`),
+    key("missed", `${layout.prints.length - ball.lit} missed`),
     key("thread", `${ball.walls} ${ball.walls === 1 ? "bounce" : "bounces"}`),
   );
-  container.append(legend);
+  const shots = document.createElement("p");
+  shots.className = "ricochet-shots";
+  shots.textContent = `Prints per shot: ${ball.perShot.join(", ")}`;
+  const toggle = document.createElement("button");
+  toggle.type = "button";
+  toggle.className = "ricochet-route";
+  let route = false;
+  const label = () => {
+    toggle.textContent = route ? "Show my shots" : "Show Mewtex's route";
+    toggle.setAttribute("aria-pressed", String(route));
+  };
+  toggle.addEventListener("click", () => {
+    route = !route;
+    label();
+    onToggle(route);
+  });
+  label();
+  container.append(legend, shots, toggle);
 }
