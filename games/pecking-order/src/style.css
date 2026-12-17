@@ -1,7 +1,7 @@
 /* Purrecedence. Colours, font and the sticker look come from @purrhaps/theme/tokens.css. */
 
+/* No height here: the shared play styles make <main> at least a screen tall, and the page scrolls. */
 #app {
-  min-height: 100%;
   display: flex;
   flex-direction: column;
   align-items: center;
@@ -257,8 +257,8 @@
   white-space: nowrap;
 }
 
-/* Small phones: keep the whole board, submit included, on one screen so nothing has to scroll under a drag. */
-@media (max-width: 380px), (max-height: 600px) {
+/* Small phones: a tighter board, so more of it fits on one screen. */
+@media (max-width: 380px) {
   #app {
     gap: 5px;
     padding: 6px 10px 8px;

@@ -1,7 +1,7 @@
 import "@purrhaps/play/style.css";
 import { createLives, el, introButton, onTap, showIntro } from "@purrhaps/game-kit";
 import { sortableList } from "@purrhaps/play/order";
-import { connectToHost, type GameClient } from "@purrhaps/sdk/game";
+import { connectToHost, type GameClient, revealInPage } from "@purrhaps/sdk/game";
 import { pickLine } from "@purrhaps/theme";
 import { INTRO } from "./demo";
 import { isValidPuzzle, markOrder, type Puzzle, restoreState, resultOf, reveal, type State, statusOf } from "./logic";
@@ -87,7 +87,10 @@ function start(puzzle: Puzzle, puzzleNumber: number, maxTries: number, state: St
     client.saveState(state);
     client.reportGuess(state.guesses.length);
     render();
-    if (!playing()) setTimeout(() => client.complete(resultOf(state, puzzle, maxTries)), 1100);
+    if (playing()) return;
+    // The player is down by the Submit button: bring up the verdict and the real order.
+    revealInPage(message.getBoundingClientRect().top, review.getBoundingClientRect().bottom);
+    setTimeout(() => client.complete(resultOf(state, puzzle, maxTries)), 1100);
   }
 
   function drawReview() {

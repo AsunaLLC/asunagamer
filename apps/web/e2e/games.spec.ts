@@ -3,6 +3,7 @@ import { boardOf, type Puzzle } from "../../../games/catwalk/src/logic";
 import { routesMatching } from "../../../games/catwalk/src/solver";
 import { sharedBody } from "./share";
 import { findGame, FROZEN_NOW, manifest, reloadAfterSave as reloadPuzzle, serveAsToday, TODAY } from "./queue";
+import { settled } from "./layout";
 import { collapseResults, results } from "./results";
 
 test.use({ viewport: { width: 390, height: 830 }, hasTouch: true, isMobile: true });
@@ -254,6 +255,8 @@ test("Purrecedence drags to reorder, falls back to keys and arrows, and reviews 
   await expect(labels).toHaveText(["Golden Gate Bridge", "Statue of Liberty", "Sydney Opera House", "Brooklyn Bridge", "Empire State Building", "Eiffel Tower"]);
 
   // Drag Brooklyn Bridge to the top: the rows above slide down while it is held.
+  // The host scrolls and refits the frame as the intro closes, so measure once it holds still.
+  await settled(page);
   const from = (await slots.nth(3).boundingBox())!;
   const to = (await slots.nth(0).boundingBox())!;
   await page.mouse.move(from.x + from.width * 0.3, from.y + from.height / 2);
