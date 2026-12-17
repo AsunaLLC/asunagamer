@@ -54,7 +54,7 @@ judgement calls.
 
 ## Mewtex: who it is
 
-Mewtex is a ginger tabby in purple glasses at a keyboard. It **wrote today's game** and
+Mewtex is a calico in round glasses with a purple keycap. It **wrote today's game** and
 dares the player to beat it: smug while they struggle, a sore loser when they
 win. Its moods are `smug`, `won` (grumpy), `lost`
 (gloating), `napping` (compiling), `error`.

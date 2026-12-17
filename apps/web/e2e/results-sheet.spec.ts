@@ -8,6 +8,27 @@ test.use({ viewport: { width: 320, height: 560 }, hasTouch: true, isMobile: true
 
 const LABEL = /Score \d+/;
 
+test("Mewtex idles in the intro and results, but not in the watcher or with reduced motion", async ({ page, request }) => {
+  await page.clock.setFixedTime(FROZEN_NOW);
+  await serveAsToday(page, request, "time-warp");
+  await page.emulateMedia({ reducedMotion: "no-preference" });
+  await page.goto("/play/?p=1");
+  const game = page.frameLocator('iframe[title="Daily puzzle"]');
+  const moving = (cat: Locator) => cat.evaluate((el) => el.getAnimations({ subtree: true }).length);
+  const intro = game.locator(".kit-intro-cat svg");
+  await expect.poll(() => moving(intro)).toBe(3);
+  expect(await moving(page.locator(".watcher-cat svg"))).toBe(0);
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await expect.poll(() => moving(intro)).toBe(0);
+  await game.getByRole("button", { name: "Start" }).tap();
+  await game.getByText("Lock in order").tap();
+  const cat = results(page).locator(".mewtex-says-cat svg");
+  await expect(cat).toBeVisible();
+  expect(await moving(cat)).toBe(0);
+  await page.emulateMedia({ reducedMotion: "no-preference" });
+  await expect.poll(() => moving(cat)).toBeGreaterThan(0);
+});
+
 async function box(locator: Locator) {
   const b = await locator.boundingBox();
   if (!b) throw new Error("not laid out");

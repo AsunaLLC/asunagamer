@@ -120,7 +120,6 @@ a {
 .mascot-hero {
   width: clamp(110px, 30vw, 150px);
   margin-bottom: 8px;
-  animation: bob 3.2s ease-in-out infinite;
 }
 
 /* Mewtex with a speech bubble */
@@ -144,7 +143,6 @@ a {
 
 .mewtex-says-lg .mewtex-says-cat {
   width: clamp(96px, 26vw, 128px);
-  animation: bob 3.2s ease-in-out infinite;
 }
 
 .bubble {
@@ -236,12 +234,6 @@ a {
   right: 19px;
   border-width: 0 6px 9px;
   border-color: transparent transparent #fff;
-}
-
-@keyframes bob {
-  50% {
-    transform: translateY(-4px) rotate(-2deg);
-  }
 }
 
 /* ---------- Buttons ---------- */
@@ -1362,7 +1354,6 @@ body:has(.shell > .topbar) {
 
 .game-loading-mascot {
   width: 96px;
-  animation: bob 3.2s ease-in-out infinite;
 }
 
 .notice {
