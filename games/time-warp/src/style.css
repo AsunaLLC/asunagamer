@@ -102,7 +102,7 @@
 
 .tw-where small {
   display: block;
-  font-size: 10px;
+  font-size: 12px;
   font-weight: 800;
   line-height: 1.1;
 }
@@ -177,7 +177,7 @@
 .tw-review.tw-demo .tw-list { gap: 3px; }
 .tw-review.tw-demo .tw-row { min-height: 0; padding-block: 1px; }
 .tw-review.tw-demo .tw-text strong { font-size: 12px; }
-.tw-review.tw-demo .tw-date { font-size: 11px; }
+.tw-review.tw-demo .tw-date { font-size: 12px; }
 .tw-review.tw-demo .tw-slot { width: 22px; height: 22px; font-size: 12px; }
 
 .tw-demo-col {

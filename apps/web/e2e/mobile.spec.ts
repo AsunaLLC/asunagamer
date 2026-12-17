@@ -22,7 +22,6 @@ const PAGE_CHECKS: MobileCheck[] = ["overflow", "smallTargets", "smallInputs", "
 
 /** Per-game issues found by the audit, waiting on each game's own fix. */
 const KNOWN: Record<string, Partial<Record<MobileCheck, string>>> = {
-  "time-warp": { tinyText: "10px \"you put\" in the review" },
   "wiki-pulse": { tinyText: "11px subject kinds, source line and verdicts" },
   curiosity: { tinyText: "10-11px FACT FILE and NOT REVEALED tags" },
   "purrtent-pending": {
