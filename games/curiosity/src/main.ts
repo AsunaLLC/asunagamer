@@ -1,6 +1,6 @@
 import { createLives, el, introButton, onTap, showIntro } from "@purrhaps/game-kit";
 import "@purrhaps/game-kit/kit.css";
-import { connectToHost, type GameClient } from "@purrhaps/sdk/game";
+import { connectToHost, type GameClient, revealInPage } from "@purrhaps/sdk/game";
 import { pickLine } from "@purrhaps/theme";
 import "@purrhaps/theme/tokens.css";
 import CANDIDATES from "./candidates.json";
@@ -121,6 +121,8 @@ function start(puzzle: Puzzle, puzzleNumber: number, maxTries: number, initial: 
     input.setAttribute("aria-expanded", String(options.length > 0));
     if (active >= 0) input.setAttribute("aria-activedescendant", `option-${active}`);
     else input.removeAttribute("aria-activedescendant");
+    // The page scrolls, not the game: keep the guess box and its names on screen.
+    if (options.length > 0) revealInPage(guess.getBoundingClientRect().top, list.getBoundingClientRect().bottom);
   }
 
   function choose(name: string) {

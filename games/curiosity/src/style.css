@@ -1,7 +1,6 @@
 /* Purrsona. Colours, font and the sticker look come from @purrhaps/theme/tokens.css. */
 
 #app {
-  min-height: 100%;
   display: flex;
   flex-direction: column;
   gap: 10px;
@@ -11,18 +10,14 @@
   font-family: var(--pp-font);
 }
 
-/* The bar stays put while the file scrolls under it, so the guess box is
-   always on screen (also with a phone keyboard up). */
+/* In the page flow: the host page scrolls, so nothing here is pinned. */
 .bar {
-  position: sticky;
-  top: 0;
-  z-index: 3;
+  position: relative;
+  z-index: 3; /* keeps the suggestion list above the fact file */
   display: flex;
   flex-direction: column;
   gap: 8px;
-  padding: 10px 0 8px;
-  background: var(--pp-cream);
-  box-shadow: 0 8px 8px -8px rgb(42 27 61 / 0.25);
+  padding: 10px 0 0;
 }
 
 .top {

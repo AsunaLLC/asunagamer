@@ -126,3 +126,47 @@ test("Purrsona saves the last life for a guess and knocks you off on a miss", as
   await expect(frame.locator(".file-row.unseen")).toHaveCount(puzzle.fields.length - 5);
   await expect(frame.locator(".review-score")).toHaveText("Out of tries");
 });
+
+test.describe("on a 320×560 phone", () => {
+  test.use({ viewport: { width: 320, height: 560 } });
+
+  /** Elements in the game that scroll on their own, plus the game document if it does. */
+  const gameScrollers = (page: Page) =>
+    page.frames().find((f) => f !== page.mainFrame())!.evaluate(() => {
+      const out: string[] = [];
+      const doc = document.scrollingElement ?? document.documentElement;
+      if (doc.scrollHeight > doc.clientHeight + 1) out.push(`document ${doc.scrollHeight}/${doc.clientHeight}`);
+      for (const el of document.querySelectorAll<HTMLElement>("body *")) {
+        const style = getComputedStyle(el);
+        if (/auto|scroll/.test(style.overflowY + style.overflowX) && (el.scrollHeight > el.clientHeight + 1 || el.scrollWidth > el.clientWidth + 1)) {
+          out.push(`${el.tagName.toLowerCase()}.${el.className}`);
+        }
+        if (/sticky|fixed/.test(style.position) && !el.closest(".kit-intro")) out.push(`pinned ${el.className}`);
+      }
+      return out;
+    });
+  const pageScrolls = (page: Page) => page.evaluate(() => document.scrollingElement!.scrollHeight > window.innerHeight);
+
+  test("Purrsona grows with its file: only the page scrolls, in play and in the review", async ({ page }) => {
+    const { frame, puzzle } = await start(page);
+    await expect.poll(() => gameScrollers(page)).toEqual([]);
+    expect(await pageScrolls(page)).toBe(true);
+
+    await frame.getByRole("button", { name: `Reveal ${puzzle.fields.at(-1)!.label}. Costs a life.` }).tap();
+    const input = frame.getByRole("combobox", { name: "Who is in the file?" });
+    await input.fill("Curie");
+    await frame.getByRole("button", { name: "Guess", exact: true }).tap();
+    await expect(frame.getByRole("option", { name: "Marie Curie" })).toBeInViewport();
+    await expect.poll(() => gameScrollers(page)).toEqual([]);
+
+    for (const name of ["Elvis Presley", "David Bowie", "Madonna", "Prince", "Cher"]) {
+      await input.fill(name);
+      await frame.getByRole("button", { name: "Guess", exact: true }).tap();
+    }
+    await expect(results(page)).toContainText("Out of tries");
+    await collapseResults(page);
+    await expect(frame.locator(".review-source")).toContainText("Wikidata");
+    await expect.poll(() => gameScrollers(page)).toEqual([]);
+    expect(await pageScrolls(page)).toBe(true);
+  });
+});
