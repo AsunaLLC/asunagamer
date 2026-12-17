@@ -4,17 +4,21 @@
  * Bots play the real rules from logic.ts on today's payload plus generated
  * puzzles (the same graphs with the answers reshuffled), and the test asserts
  * the targets in references/depth-and-difficulty.md. Kept committed so a rules
- * change (paws, the decoy, auto-matching) can't quietly make the game trivial.
+ * change (tries, the decoy, auto-matching, answering in order) can't quietly
+ * make the game trivial.
  *
- * The core mechanic is reading the graphs. Bots differ in how much they read:
- * - random:  any legal pounce.
- * - naive:   knows the one most famous pair, then guesses any open graph with any open name.
- * - skipper: never reads a graph; works one graph at a time through the names still possible.
+ * Graphs are five questions answered in order (A, then B, ...), so every bot
+ * answers the current graph. The core mechanic is reading the graphs; bots
+ * differ in how much they read:
+ * - random:  any legal answer.
+ * - naive:   knows the one most famous pair, then guesses any name still possible.
+ * - skipper: never reads a graph; guesses among the names still possible.
  * - reader:  reads shapes but not dates. It can tell which family a graph is
  *            (two death spikes, two yearly cycles, a film with a late start) but
  *            guesses within the family, where the decoy hides.
  * - player:  a typical player (playtest levels): knows the dates of the
- *            subjects most people can place, reads shapes for the rest.
+ *            subjects most people can place, reads shapes for the rest, and
+ *            never guesses a name it knows belongs to a later graph.
  * - strong:  reads shapes and dates, so it knows every answer.
  *
  * Families, the decoy's family and what a typical player knows are judgement
@@ -22,7 +26,7 @@
  */
 import { describe, expect, it } from "vitest";
 import playtest from "../../../content/playtest/wiki-pulse.json";
-import { applyPounce, canPounce, decoyOf, GRAPHS, LIVES, type Pounce, progressOf, type Puzzle, resultOf, SUBJECTS, type State } from "./logic";
+import { type Answer, applyAnswer, canAnswer, currentGraph, decoyOf, fitsFor, GRAPHS, LIVES, progressOf, type Puzzle, resultOf, SUBJECTS, type State } from "./logic";
 
 const scheduled = Object.values(
   import.meta.glob<{ puzzles: { game: string; puzzle: unknown }[] }>("../../../content/daily/*.json", { eager: true, import: "default" }),
@@ -87,40 +91,38 @@ function cases(): Case[] {
   return out;
 }
 
-type Bot = (c: Case, state: State, r: Rand) => Pounce;
+type Bot = (c: Case, state: State, r: Rand) => Answer;
 
-function legal(c: Case, state: State): Pounce[] {
+function legal(c: Case, state: State): Answer[] {
   const p = progressOf(state, c.puzzle);
-  const out: Pounce[] = [];
+  const out: Answer[] = [];
   for (let graph = 0; graph < GRAPHS; graph++) {
-    for (let subject = 0; subject < SUBJECTS; subject++) if (canPounce(p, { graph, subject })) out.push({ graph, subject });
+    for (let subject = 0; subject < SUBJECTS; subject++) if (canAnswer(p, { graph, subject })) out.push({ graph, subject });
   }
   return out;
 }
 
 const answerOf = (c: Case, g: number) => c.puzzle.graphs[g]!.subject;
-const openGraphs = (c: Case, state: State) => progressOf(state, c.puzzle).matched.flatMap((m, g) => (m === null ? [g] : []));
+const current = (c: Case, state: State) => currentGraph(progressOf(state, c.puzzle))!;
 
-/** Work through one graph at a time, most constrained first, guessing among `allowed` names. */
-function focused(c: Case, state: State, r: Rand, allowed: (g: number) => number[]): Pounce {
-  const moves = legal(c, state);
-  const options = (g: number) => {
-    const fits = moves.filter((m) => m.graph === g).map((m) => m.subject);
-    const narrowed = fits.filter((s) => allowed(g).includes(s));
-    return narrowed.length ? narrowed : fits;
-  };
-  const g = [...openGraphs(c, state)].sort((a, b) => options(a).length - options(b).length)[0]!;
-  return { graph: g, subject: pick(options(g), r) };
+/** Answer the current graph, guessing among `allowed` names when any still fit, else any name that fits. */
+function guess(c: Case, state: State, r: Rand, allowed: number[]): Answer {
+  const g = current(c, state);
+  const fits = fitsFor(progressOf(state, c.puzzle), g);
+  const narrowed = fits.filter((s) => allowed.includes(s));
+  return { graph: g, subject: pick(narrowed.length ? narrowed : fits, r) };
 }
+
+const ALL = [...Array(SUBJECTS).keys()];
 
 const randomBot: Bot = (c, state, r) => pick(legal(c, state), r);
 
 const naiveBot: Bot = (c, state, r) => {
-  if (openGraphs(c, state).includes(c.famous)) return { graph: c.famous, subject: answerOf(c, c.famous) };
-  return pick(legal(c, state), r);
+  const g = current(c, state);
+  return g === c.famous ? { graph: g, subject: answerOf(c, g) } : guess(c, state, r, ALL);
 };
 
-const skipperBot: Bot = (c, state, r) => focused(c, state, r, () => [...Array(SUBJECTS).keys()]);
+const skipperBot: Bot = (c, state, r) => guess(c, state, r, ALL);
 
 function familyNames(c: Case, g: number): number[] {
   const k = c.families.findIndex((f) => f.includes(g));
@@ -128,16 +130,17 @@ function familyNames(c: Case, g: number): number[] {
   return k === c.decoyFamily ? [...names, decoyOf(c.puzzle)] : names;
 }
 
-const readerBot: Bot = (c, state, r) => focused(c, state, r, (g) => familyNames(c, g));
+const readerBot: Bot = (c, state, r) => guess(c, state, r, familyNames(c, current(c, state)));
 
 const playerBot: Bot = (c, state, r) => {
-  const known = openGraphs(c, state).find((g) => c.familiar.includes(g));
-  if (known !== undefined) return { graph: known, subject: answerOf(c, known) };
-  return focused(c, state, r, (g) => familyNames(c, g));
+  const g = current(c, state);
+  if (c.familiar.includes(g)) return { graph: g, subject: answerOf(c, g) };
+  const knownElsewhere = c.familiar.filter((x) => x !== g).map((x) => answerOf(c, x));
+  return guess(c, state, r, familyNames(c, g).filter((s) => !knownElsewhere.includes(s)));
 };
 
 const strongBot: Bot = (c, state) => {
-  const g = openGraphs(c, state)[0]!;
+  const g = current(c, state);
   return { graph: g, subject: answerOf(c, g) };
 };
 
@@ -150,7 +153,7 @@ interface Run {
 
 function play(c: Case, bot: Bot, r: Rand): Run {
   let state: State = { pounces: [] };
-  while (progressOf(state, c.puzzle).status === "playing") state = applyPounce(state, c.puzzle, bot(c, state, r)) ?? state;
+  while (progressOf(state, c.puzzle).status === "playing") state = applyAnswer(state, c.puzzle, bot(c, state, r)) ?? state;
   const result = resultOf(progressOf(state, c.puzzle))!;
   return { won: result.outcome === "won", tries: result.tries, score: result.score, perfect: result.perfect };
 }

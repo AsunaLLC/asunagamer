@@ -279,6 +279,17 @@ _None._
   - Size long reading content for the smallest phone first: one line per heading, subheadings inline, and the full layout only in the review.
   - A horizontally scrolling tray hides options; wrap them in a grid instead.
 
+#### Wiki Pulse (`wiki-pulse`)
+
+- **Concept:** Match five mystery Wikipedia page-view graphs, one at a time, to six famous names (one a decoy) by reading their spikes and dates.
+- **Mechanic:** matching
+- **Verdict:** testing on 2026-12-17
+- **Feedback:** Fix (speedrun playtest, v0.2.0): "Bugs or controls" and "after selecting one and getting correct we should have a button or obvious way to go to the next puzzle without having to click on it in the top, should be more like 5 questions than being able to go back and forth". Fixed in 0.3.0: the graph tabs are gone; the five graphs are questions answered in order with a 1 / 5 progress counter, a right answer shows its story until an obvious Next button, and the last one ends on See results. Plain-language pass: Submit (not Pounce), "2 tries left" next to the paw icons.
+- **Lessons:**
+  - A matching set reads as a list of questions: show one item at a time with a clear Next button and progress (2 / 5), not tabs the player has to navigate back and forth.
+  - After a right answer, keep the reveal on screen and let the player move on with one obvious button; don't make them find the next item themselves.
+- **Notes:** Built as Curiosity, renamed to free that id for Infobox Peek. Agent review (purrhaps-game-generation skill): five subjects with four paws let random play win about 16%, so the rules became six subjects (one decoy) and three paws; random now wins about 2%, a shape reader 87%. Not a user verdict.
+
 | Game | Id | Mechanic | Concept | Notes |
 | --- | --- | --- | --- | --- |
 | Common Thread | `common-thread` | word | Find the one hidden word that forms a compound word or phrase with every clue. |  |
@@ -298,7 +309,6 @@ _None._
 | Shelf Esteem | `shelf-esteem` | memory | One 15-second look at a shelf; the cat knocks it all off and drags in decoys. Drag the right things back into the right cubbies within four checks. | Built with the purrhaps-game-generation skill for the brief 'a game where the user has to do some memorization'. Closest existing games: Kim's Game (public-domain parlour game) and Lumosity's Memory Matrix (tiles flash on a grid); shares only 'a grid'. Marks: right cubby (locks), right shelf, or wrong (another shelf or never there, deliberately ambiguous); colour-twin decoys also differ in finish (spots, stripes). Bot simulation (60 shelves x 5 memories): random 0%, naive glance 21%, never looks but plays the marks perfectly 0.3%, typical 83%, strong memory 99.7% (median 2 of 4 checks, 27% Purrfect), perfect memory always Purrfect. A '6 of 8 back' pass bar let random play win 10% and the naive glance 80%, so the win is the whole shelf. |
 | Slippurry (Zoomies) | `slippurry` | physics | A cat with the zoomies slides on a slippery floor until it hits something. Place a few cushions as stoppers first, then steer it through every food bowl within a dash budget. | Built from a five-idea pitch with the purrhaps-game-generation skill. Prior art: Sliiide, Flurdle, Puzzle Retreat, Slip 'n Slime and the classic ice-sliding puzzle (genre); none has the place-stoppers-then-slide-to-collect daily loop. Title: 'Zoomies' collided with several cat games and apps, so it was renamed; no game named Slippurry found; only dead SLIPPURRS/SLIPURRS clothing marks (class 25). USPTO TESS was not queried directly (only trademark aggregators): get attorney clearance before a real launch. Every room must be impossible without cushions; par 5-12 dashes, budget par+3, 3 runs; every dash in every run counts toward the par result line. Bot simulation (51 rooms): random 0%, naive 0%, cushion-skipper 7.8%, hunch 23.5%, careful 52.9% (Purrfect 11 / Great 5 / Cleared 11 of 51), strong 100% all Purrfect. |
 | Time Warp | `time-warp` | ordering | Put eight pop culture milestones in chronological order; one point per correctly ordered pair. |  |
-| Wiki Pulse | `wiki-pulse` | matching | Match five mystery Wikipedia page-view graphs to six famous names (one a decoy) by reading their spikes and dates. | Built as Curiosity, renamed to free that id for Infobox Peek. Agent review (purrhaps-game-generation skill): five subjects with four paws let random play win about 16%, so the rules became six subjects (one decoy) and three paws; random now wins about 2%, a shape reader 87%. Not a user verdict. |
 
 ### In development
 

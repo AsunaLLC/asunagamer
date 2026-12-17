@@ -6,8 +6,10 @@ Elizabeth II, Daylight saving time, Oppenheimer, decoy Barbie), and none
 reuses a subject from it or from the how-to-play demo, so any level could be
 promoted to a real day (`contentKeys` repeats are checked in `src/logic.test.ts`).
 
-Same rules as the daily: five graphs, six names (one decoy with no graph),
-three paws. Every series is real English Wikipedia traffic (all access,
+Same rules as the daily: five graphs answered in order (A, then B, ...), six
+names (one decoy with no graph), three tries. Since 0.3.0 the graphs are five
+sequential questions with a Next button, per the speedrun feedback; the
+levels didn't need to change, and the numbers below are re-run under those rules. Every series is real English Wikipedia traffic (all access,
 `user` agent, so known bots are excluded) for 2019-12-30 to 2025-12-28
 (313 weeks), fetched 2026-12-16 and re-checked against the Wikimedia
 pageviews API with:
@@ -36,40 +38,40 @@ skipping the graphs at least 25 points worse than strong, strong always wins
 Purrfect, at least three Score tiers) and that the levels get harder in order.
 `SIM_TABLE=1 pnpm --filter @purrhaps/game-wiki-pulse test` prints the tables.
 
-The bots:
+The bots answer the graph on screen, in order:
 
-- **random**: any legal pounce.
+- **random**: any legal answer.
 - **naive**: knows the most famous pair (Kobe Bryant, Pope Francis, Lionel Messi), then guesses.
-- **skipper**: never reads a graph; works through names one graph at a time.
+- **skipper**: never reads a graph; guesses among the names still possible.
 - **reader**: reads shapes but no dates. It can tell which look-alike family a graph is in, then guesses within it, where the decoy hides.
-- **player**: a typical player who can date the subjects most people can place (Approachable: Thanksgiving, Leap year, Kobe Bryant; Typical: Eurovision; Hard: Messi's World Cup final) and reads shapes for the rest.
+- **player**: a typical player who can date the subjects most people can place (Approachable: Thanksgiving, Leap year, Kobe Bryant; Typical: Eurovision; Hard: Messi's World Cup final), reads shapes for the rest, and never guesses a name it knows belongs to a later graph.
 - **strong**: reads shapes and dates, so it knows every answer.
 
 The families, the decoy's family and the player's knowledge are judgement
 calls, written per level in `LEVELS` in `src/difficulty.test.ts`.
 
-Win rate (Purrfect rate):
+Win rate (Purrfect rate), 0.3.0 rules:
 
 | Bot | Approachable | Typical | Hard |
 | --- | --- | --- | --- |
-| random | 2.8% (0.1%) | 2.7% (0.1%) | 2.5% (0.0%) |
-| naive | 10.3% (0.7%) | 11.4% (0.5%) | 11.0% (0.8%) |
-| skipper | 3.4% (0.1%) | 2.7% (0.1%) | 2.6% (0.2%) |
-| reader | 100% (25%) | 87% (13%) | 27% (2%) |
-| player | 100% (50%) | 100% (25%) | 67% (8%) |
+| random | 3.1% (0.2%) | 2.9% (0.2%) | 2.7% (0.2%) |
+| naive | 4.2% (0.4%) | 6.0% (0.4%) | 7.0% (0.3%) |
+| skipper | 3.3% (0.1%) | 2.7% (0.1%) | 2.7% (0.2%) |
+| reader | 100% (25%) | 88% (13%) | 27% (2.5%) |
+| player | 100% (50%) | 100% (26%) | 67% (8%) |
 | strong | 100% (100%) | 100% (100%) | 100% (100%) |
 
 Median score for the typical player: 85 (Great), 85 (Great), 70 (Good).
-Its tiers: Approachable 50% Purrfect / 50% Great; Typical 25% Purrfect /
-49% Great / 26% Good; Hard 8% Purrfect / 26% Great / 33% Good / 33%
+Its tiers: Approachable 50% Purrfect / 50% Great; Typical 26% Purrfect /
+48% Great / 26% Good; Hard 8% Purrfect / 26% Great / 32% Good / 33%
 Knocked off.
 
-For comparison, the queued daily: random 2.1%, reader 87% (12% Purrfect),
-strong 100%.
+For comparison, the queued daily: random 2.2%, naive 7.0%, skipper 2.6%,
+reader 87% (13% Purrfect), strong 100%.
 
 ## What to judge in the speedrun
 
 - Is reading dates off a graph fun, or does it feel like a trivia lookup?
-- Does the decoy add tension, or just a wasted paw?
+- Does the decoy add tension, or just a wasted try?
 - Is the Hard level's football cluster fair without being a football fan?
 - Do the stories in the review make the spikes satisfying to see explained?

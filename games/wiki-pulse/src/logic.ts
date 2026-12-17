@@ -1,5 +1,5 @@
 /** Pure rules for Wiki Pulse. No DOM here, so it is easy to test. */
-import { OUT_OF_PAWS, triesLabel } from "@purrhaps/play/labels";
+import { OUT_OF_TRIES, triesLabel } from "@purrhaps/play/labels";
 import { PAW, SHARE_EMOJI } from "@purrhaps/theme";
 import { addDays, isIsoDate } from "./dates";
 
@@ -7,12 +7,12 @@ import { addDays, isIsoDate } from "./dates";
 export const GRAPHS = 5;
 /** Six subjects: one per graph plus a decoy with no graph. */
 export const SUBJECTS = 6;
-/** Paws: each wrong pounce costs one. This is also the game's `maxTries`. */
+/** Tries: each wrong answer costs one. This is also the game's `maxTries`. */
 export const LIVES = 3;
 export const LETTERS = ["A", "B", "C", "D", "E"] as const;
-/** Score lost per missed pounce on a win: 100, 85, 70. */
+/** Score lost per missed answer on a win: 100, 85, 70. */
 const MISS_PENALTY = 15;
-/** Score per matched graph when the paws run out: 0..40. */
+/** Score per matched graph when the tries run out: 0..40. */
 const LOSS_PAIR_POINTS = 10;
 
 export interface Note {
@@ -61,13 +61,14 @@ export interface Puzzle {
   decoy: string;
 }
 
-export interface Pounce {
+/** One answer: "graph `graph` is subject `subject`". (Saved as `pounces` since 0.1.0.) */
+export interface Answer {
   graph: number;
   subject: number;
 }
 
 export interface State {
-  pounces: Pounce[];
+  pounces: Answer[];
 }
 
 export type Status = "playing" | "won" | "lost";
@@ -152,9 +153,9 @@ export function decoyOf(puzzle: Puzzle): number {
 export interface Progress {
   /** For each graph, the subject matched to it, or null. */
   matched: (number | null)[];
-  /** For each graph, subjects already ruled out by a missed pounce, in order. */
+  /** For each graph, subjects already ruled out by a wrong answer, in order. */
   ruledOut: number[][];
-  /** For each graph, every pounce on it in order: true = hit. */
+  /** For each graph, every answer given for it in order: true = right. */
   attempts: boolean[][];
   misses: number;
   /** The graph matched for free because only one subject could still fit it, if any. */
@@ -162,20 +163,36 @@ export interface Progress {
   status: Status;
 }
 
-/** Can `pounce` be made now? (Game on, graph open, subject free, pair not tried.) */
-export function canPounce(progress: Progress, pounce: Pounce): boolean {
-  const { graph, subject } = pounce;
+/**
+ * The graph being asked about: graphs are five questions taken in order, so
+ * it is the first one not yet matched (null once every graph is matched).
+ */
+export function currentGraph(progress: Pick<Progress, "matched">): number | null {
+  const g = progress.matched.indexOf(null);
+  return g < 0 ? null : g;
+}
+
+/** Subjects that could still be the answer for graph `g`. */
+export function fitsFor(progress: Pick<Progress, "matched" | "ruledOut">, g: number): number[] {
+  return Array.from({ length: SUBJECTS }, (_, s) => s).filter(
+    (s) => !progress.matched.includes(s) && !(progress.ruledOut[g] ?? []).includes(s),
+  );
+}
+
+/** Can this answer be given now? (Game on, it's the current graph, subject free, pair not tried.) */
+export function canAnswer(progress: Progress, answer: Answer): boolean {
+  const { graph, subject } = answer;
   return (
     progress.status === "playing" &&
     isGraphIndex(graph) &&
     isSubjectIndex(subject) &&
-    progress.matched[graph] === null &&
+    graph === currentGraph(progress) &&
     !progress.matched.includes(subject) &&
     !(progress.ruledOut[graph] ?? []).includes(subject)
   );
 }
 
-/** Replay pounces from the start. Illegal pounces are ignored. */
+/** Replay answers from the start. Illegal answers are ignored. */
 export function progressOf(state: State, puzzle: Puzzle, lives = LIVES): Progress {
   const p: Progress = {
     matched: Array(GRAPHS).fill(null),
@@ -185,13 +202,13 @@ export function progressOf(state: State, puzzle: Puzzle, lives = LIVES): Progres
     autoMatched: null,
     status: "playing",
   };
-  for (const pounce of state.pounces) {
-    if (!canPounce(p, pounce)) continue;
-    const hit = puzzle.graphs[pounce.graph]?.subject === pounce.subject;
-    p.attempts[pounce.graph]?.push(hit);
-    if (hit) p.matched[pounce.graph] = pounce.subject;
+  for (const answer of state.pounces) {
+    if (!canAnswer(p, answer)) continue;
+    const hit = puzzle.graphs[answer.graph]?.subject === answer.subject;
+    p.attempts[answer.graph]?.push(hit);
+    if (hit) p.matched[answer.graph] = answer.subject;
     else {
-      p.ruledOut[pounce.graph]?.push(pounce.subject);
+      p.ruledOut[answer.graph]?.push(answer.subject);
       p.misses++;
     }
     settle(p, puzzle, lives);
@@ -204,25 +221,20 @@ function settle(p: Progress, puzzle: Puzzle, lives: number) {
     p.status = "lost";
     return;
   }
-  // The last open graph falls into place once only one subject could fit it.
-  const open = p.matched.flatMap((m, g) => (m === null ? [g] : []));
-  if (open.length === 1) {
-    const g = open[0]!;
-    const fits = Array.from({ length: SUBJECTS }, (_, s) => s).filter(
-      (s) => !p.matched.includes(s) && !(p.ruledOut[g] ?? []).includes(s),
-    );
-    if (fits.length === 1) {
-      p.matched[g] = puzzle.graphs[g]?.subject ?? null;
-      p.autoMatched = g;
-    }
+  // A graph falls into place once only one subject could still fit it.
+  for (let g = currentGraph(p); g !== null; g = currentGraph(p)) {
+    const fits = fitsFor(p, g);
+    if (fits.length !== 1) break;
+    p.matched[g] = puzzle.graphs[g]?.subject ?? null;
+    p.autoMatched ??= g;
   }
   if (p.matched.every((m) => m !== null)) p.status = "won";
 }
 
-/** Only legal pounces, so the saved log never holds junk. */
-export function applyPounce(state: State, puzzle: Puzzle, pounce: Pounce, lives = LIVES): State | null {
-  if (!canPounce(progressOf(state, puzzle, lives), pounce)) return null;
-  return { pounces: [...state.pounces, { graph: pounce.graph, subject: pounce.subject }] };
+/** Only legal answers, so the saved log never holds junk. */
+export function applyAnswer(state: State, puzzle: Puzzle, answer: Answer, lives = LIVES): State | null {
+  if (!canAnswer(progressOf(state, puzzle, lives), answer)) return null;
+  return { pounces: [...state.pounces, { graph: answer.graph, subject: answer.subject }] };
 }
 
 /** Sanitize state restored from the host (it round-trips through storage). */
@@ -231,7 +243,7 @@ export function restoreState(saved: unknown, puzzle: Puzzle, lives = LIVES): Sta
   let state: State = { pounces: [] };
   for (const x of list as unknown[]) {
     if (!isRecord(x) || !isGraphIndex(x.graph) || !isSubjectIndex(x.subject)) continue;
-    state = applyPounce(state, puzzle, { graph: x.graph, subject: x.subject }, lives) ?? state;
+    state = applyAnswer(state, puzzle, { graph: x.graph, subject: x.subject }, lives) ?? state;
   }
   return state;
 }
@@ -252,7 +264,7 @@ export function matchedCount(p: Progress): number {
 }
 
 
-/** Attempts model: fewer missed pounces is better. Null while still playing. */
+/** Attempts model: fewer wrong answers is better. Null while still playing. */
 export function resultOf(p: Progress, lives = LIVES): Result | null {
   if (p.status === "playing") return null;
   const won = p.status === "won";
@@ -262,12 +274,12 @@ export function resultOf(p: Progress, lives = LIVES): Result | null {
     tries: won ? p.misses + 1 : lives,
     score: won ? Math.max(0, 100 - MISS_PENALTY * p.misses) : LOSS_PAIR_POINTS * matched,
     perfect: won && p.misses === 0,
-    scoreLabel: won ? triesLabel(p.misses + 1, lives) : OUT_OF_PAWS,
+    scoreLabel: won ? triesLabel(p.misses + 1, lives) : OUT_OF_TRIES,
     shareBody: shareBody(p, lives),
   };
 }
 
-/** Spoiler-free: per graph, its pounces in order. Emoji live here and only here. */
+/** Spoiler-free: per graph, its answers in order. Emoji live here and only here. */
 export function shareBody(p: Progress, lives = LIVES): string {
   const row = LETTERS.map((letter, g) => {
     const marks = (p.attempts[g] ?? []).map((hit) => (hit ? SHARE_EMOJI.hit : SHARE_EMOJI.miss)).join("");

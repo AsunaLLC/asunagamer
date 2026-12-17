@@ -30,12 +30,11 @@ async function open(page: Page, request: Parameters<typeof serveAsToday>[1]) {
   return { game, answer, decoy };
 }
 
-async function pounce(game: FrameLocator, g: number, name: string) {
-  const letter = LETTERS[g]!;
-  await game.getByRole("tab", { name: new RegExp(`^Graph ${letter},`) }).tap();
+/** Answer the graph on screen: pick a name, Submit. */
+async function answer(game: FrameLocator, name: string) {
   await game.getByRole("button", { name, exact: true }).tap();
   await expect(game.getByRole("button", { name, exact: true })).toHaveAttribute("aria-pressed", "true");
-  await game.getByRole("button", { name: `Pounce: ${letter} is ${name}` }).tap();
+  await game.getByRole("button", { name: `Submit: ${name}` }).tap();
 }
 
 async function reloadAfterSave(page: Page) {
@@ -43,8 +42,16 @@ async function reloadAfterSave(page: Page) {
   await page.reload();
 }
 
-test("Wiki Pulse: scrub, a missed pounce that survives reload, a win and the case-file review", async ({ page, request }) => {
-  const { game, answer, decoy } = await open(page, request);
+test("Wiki Pulse: five graphs in order, a wrong answer that survives reload, Next after each match, and the review", async ({
+  page,
+  request,
+}) => {
+  const { game, answer: truth, decoy } = await open(page, request);
+
+  // One graph at a time: no tabs to jump around, a 1 / 5 counter instead.
+  await expect(game.getByRole("tab")).toHaveCount(0);
+  await expect(game.getByLabel("Graph 1 of 5")).toHaveText("1 / 5");
+  await expect(game.getByText("3 tries left", { exact: true })).toBeVisible();
 
   // Reading a graph: tapping the chart places the cursor and reads out that week; arrows step it.
   const chart = game.getByRole("slider", { name: "Graph A timeline" });
@@ -53,20 +60,33 @@ test("Wiki Pulse: scrub, a missed pounce that survives reload, a win and the cas
   await chart.press("End");
   await expect(chart).toHaveAttribute("aria-valuetext", /^Week of 22 Dec 2025: /);
 
-  // Nothing is spent until Pounce; a wrong pounce costs a paw and rules that name out for graph A.
-  await expect(game.getByRole("button", { name: "Pounce", exact: true })).toBeDisabled();
-  await pounce(game, 0, decoy);
-  await expect(game.getByRole("img", { name: "2 lives left" })).toBeVisible();
+  // Nothing is spent until Submit; a wrong answer costs a try and rules that name out for graph A.
+  await expect(game.getByRole("button", { name: "Submit", exact: true })).toBeDisabled();
+  await answer(game, decoy);
+  await expect(game.getByText("2 tries left", { exact: true })).toBeVisible();
   await expect(game.getByRole("button", { name: `${decoy}: not graph A` })).toBeDisabled();
+  await expect(game.getByRole("button", { name: "Next graph" })).toBeHidden();
 
   await reloadAfterSave(page);
   await expect(game.getByRole("dialog")).toHaveCount(0);
-  await expect(game.getByRole("img", { name: "2 lives left" })).toBeVisible();
+  await expect(game.getByText("2 tries left", { exact: true })).toBeVisible();
   await expect(game.getByRole("button", { name: `${decoy}: not graph A` })).toBeDisabled();
 
-  for (let g = 0; g < 5; g++) await pounce(game, g, answer(g));
+  for (let g = 0; g < 5; g++) {
+    const letter = LETTERS[g]!;
+    await expect(game.getByLabel(`Graph ${g + 1} of 5`)).toHaveText(`${g + 1} / 5`);
+    await expect(game.getByRole("heading", { name: `Graph ${letter}`, exact: true })).toBeVisible();
+    await answer(game, truth(g));
+    await expect(game.locator(".kit-message")).toHaveText(`Correct! Graph ${letter} is ${truth(g)}.`);
+    // The answer and its story stay up until Next.
+    await expect(game.locator(".reveal")).toContainText(truth(g));
+    if (g < 4) await game.getByRole("button", { name: "Next graph" }).tap();
+  }
 
+  // The last story stays up until the player asks for the results.
   const sheet = results(page);
+  await expect(sheet).toHaveCount(0);
+  await game.getByRole("button", { name: "See results" }).tap();
   await expect(sheet).toContainText("Solved in 2/3");
   expect(await sharedBody(page)).toContain("📈 A⬛🟪 B🟪 C🟪 D🟪 E🟪");
   await collapseResults(page);
@@ -74,11 +94,11 @@ test("Wiki Pulse: scrub, a missed pounce that survives reload, a win and the cas
   const review = game.getByRole("region", { name: "Results review" });
   const cards = review.locator(".review-card");
   await expect(cards).toHaveCount(6);
-  await expect(cards.first()).toContainText(answer(0));
-  await expect(cards.first()).toContainText("Caught on pounce 2");
-  await expect(cards.nth(4)).toContainText("First pounce");
-  await expect(cards.last()).toContainText(`${decoy}`);
-  await expect(cards.last()).toContainText("You pounced on it for graph A.");
+  await expect(cards.first()).toContainText(truth(0));
+  await expect(cards.first()).toContainText("Right on try 2");
+  await expect(cards.nth(4)).toContainText("Right first try");
+  await expect(cards.last()).toContainText(decoy);
+  await expect(cards.last()).toContainText("You picked it for graph A.");
   await expect(review).toContainText("Wikimedia pageviews API");
 
   await page.reload();
@@ -88,20 +108,24 @@ test("Wiki Pulse: scrub, a missed pounce that survives reload, a win and the cas
   await expect(cards).toHaveCount(6);
 });
 
-test("Wiki Pulse: three missed pounces knock you off and the review shows the truth", async ({ page, request }) => {
-  const { game, answer, decoy } = await open(page, request);
-  for (let g = 0; g < 3; g++) await pounce(game, g, decoy);
+test("Wiki Pulse: three wrong answers end the game and the review shows the truth", async ({ page, request }) => {
+  const { game, answer: truth, decoy } = await open(page, request);
+  await answer(game, decoy);
+  await answer(game, truth(1));
+  await expect(game.getByText("1 try left", { exact: true })).toBeVisible();
+  await answer(game, truth(2));
 
   const sheet = results(page);
   await expect(sheet).toContainText("Knocked off");
   await expect(sheet).toContainText("Out of tries");
-  expect(await sharedBody(page)).toContain("📈 A⬛ B⬛ C⬛ D⬜ E⬜");
+  expect(await sharedBody(page)).toContain("📈 A⬛⬛⬛ B⬜ C⬜ D⬜ E⬜");
   await collapseResults(page);
 
   const cards = game.getByRole("region", { name: "Results review" }).locator(".review-card");
   await expect(cards).toHaveCount(6);
-  for (let g = 0; g < 5; g++) await expect(cards.nth(g)).toContainText(answer(g));
-  await expect(cards.first()).toContainText("Got away");
-  await expect(cards.last()).toContainText("You pounced on it for graphs A, B and C.");
-  await expect(game.getByRole("button", { name: /^Pounce/ })).toBeHidden();
+  for (let g = 0; g < 5; g++) await expect(cards.nth(g)).toContainText(truth(g));
+  await expect(cards.first()).toContainText("Missed");
+  await expect(cards.nth(1)).toContainText("Not reached");
+  await expect(cards.last()).toContainText("You picked it for graph A.");
+  await expect(game.getByRole("button", { name: /^Submit/ })).toBeHidden();
 });

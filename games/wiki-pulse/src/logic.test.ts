@@ -4,11 +4,12 @@ import playtest from "../../../content/playtest/wiki-pulse.json";
 import { contentKeys, parsePuzzle } from "./content";
 import demo from "./demo-data.json";
 import {
-  applyPounce,
+  applyAnswer,
+  currentGraph,
   decoyOf,
   isValidPuzzle,
   LIVES,
-  type Pounce,
+  type Answer,
   progressOf,
   type Puzzle,
   restoreState,
@@ -40,9 +41,11 @@ function makePuzzle(): Puzzle {
 }
 
 const puzzle = makePuzzle();
-const play = (pounces: Pounce[]): State => pounces.reduce<State>((s, p) => applyPounce(s, puzzle, p) ?? s, { pounces: [] });
-const hit = (graph: number): Pounce => ({ graph, subject: ANSWER[graph]! });
-const miss = (graph: number): Pounce => ({ graph, subject: DECOY });
+const play = (pounces: Answer[]): State => pounces.reduce<State>((s, p) => applyAnswer(s, puzzle, p) ?? s, { pounces: [] });
+const hit = (graph: number): Answer => ({ graph, subject: ANSWER[graph]! });
+const miss = (graph: number): Answer => ({ graph, subject: DECOY });
+/** A wrong answer for `graph` that isn't the decoy: the answer of a later graph. */
+const wrongLater = (graph: number): Answer => ({ graph, subject: ANSWER[graph + 1]! });
 
 describe("puzzle validation", () => {
   it("accepts a well-formed puzzle and the demo data", () => {
@@ -70,8 +73,14 @@ describe("puzzle validation", () => {
   });
 });
 
-describe("pouncing", () => {
-  it("locks right pounces, rules out wrong ones and costs a paw only for misses", () => {
+describe("answering in order", () => {
+  it("asks about one graph at a time, starting with A", () => {
+    expect(currentGraph(progressOf(play([]), puzzle))).toBe(0);
+    expect(currentGraph(progressOf(play([hit(0)]), puzzle))).toBe(1);
+    expect(currentGraph(progressOf(play([hit(0), miss(1)]), puzzle))).toBe(1);
+  });
+
+  it("locks right answers, rules out wrong ones and costs a try only for wrong ones", () => {
     const p = progressOf(play([hit(0), miss(1)]), puzzle);
     expect(p.matched).toEqual([2, null, null, null, null]);
     expect(p.ruledOut[1]).toEqual([DECOY]);
@@ -79,12 +88,14 @@ describe("pouncing", () => {
     expect(p.status).toBe("playing");
   });
 
-  it("refuses repeat pairs, matched graphs and taken subjects", () => {
+  it("refuses later graphs, solved graphs, repeat pairs and taken subjects", () => {
     const s = play([hit(0), miss(1)]);
-    expect(applyPounce(s, puzzle, miss(1))).toBeNull();
-    expect(applyPounce(s, puzzle, { graph: 0, subject: 0 })).toBeNull();
-    expect(applyPounce(s, puzzle, { graph: 3, subject: ANSWER[0]! })).toBeNull();
-    expect(applyPounce(s, puzzle, { graph: 5, subject: 0 })).toBeNull();
+    expect(applyAnswer(s, puzzle, hit(2))).toBeNull();
+    expect(applyAnswer(s, puzzle, { graph: 0, subject: 0 })).toBeNull();
+    expect(applyAnswer(s, puzzle, miss(1))).toBeNull();
+    expect(applyAnswer(s, puzzle, { graph: 1, subject: ANSWER[0]! })).toBeNull();
+    expect(applyAnswer(s, puzzle, { graph: 5, subject: 0 })).toBeNull();
+    expect(applyAnswer(s, puzzle, hit(1))).not.toBeNull();
   });
 
   it("knows which subject is the decoy", () => {
@@ -92,23 +103,28 @@ describe("pouncing", () => {
   });
 
   it("leaves the last graph open while the decoy could still fit it", () => {
-    const p = progressOf(play([hit(4), hit(1), hit(0), hit(3)]), puzzle);
+    const p = progressOf(play([hit(0), hit(1), hit(2), hit(3)]), puzzle);
+    expect(currentGraph(p)).toBe(4);
     expect(p.autoMatched).toBeNull();
     expect(p.status).toBe("playing");
   });
 
-  it("drops the last graph into place once the decoy is ruled out for it", () => {
-    const p = progressOf(play([miss(2), hit(4), hit(1), hit(0), hit(3)]), puzzle);
-    expect(p.autoMatched).toBe(2);
+  it("drops a graph into place once only one name could fit it", () => {
+    const p = progressOf(play([hit(0), hit(1), hit(2), hit(3), miss(4)]), puzzle);
+    expect(p.autoMatched).toBe(4);
     expect(p.matched).toEqual(ANSWER);
     expect(p.status).toBe("won");
+    const early = progressOf(play([hit(0), hit(1), hit(2), miss(3), wrongLater(3)]), puzzle);
+    expect(early.autoMatched).toBe(3);
+    expect(currentGraph(early)).toBe(4);
+    expect(early.status).toBe("playing");
   });
 
-  it("is lost on the third miss", () => {
-    const s = play([miss(0), miss(1), hit(3), miss(4)]);
+  it("is lost on the third wrong answer", () => {
+    const s = play([miss(0), wrongLater(0), hit(0), miss(1)]);
     const p = progressOf(s, puzzle);
     expect(p.status).toBe("lost");
-    expect(applyPounce(s, puzzle, hit(0))).toBeNull();
+    expect(applyAnswer(s, puzzle, hit(1))).toBeNull();
   });
 });
 
@@ -117,19 +133,16 @@ describe("results", () => {
     [0, 100, "Purrfect"],
     [1, 85, "Great"],
     [2, 70, "Good"],
-  ])("a win with %i misses scores %i (%s)", (misses, score) => {
+  ])("a win with %i wrong answers scores %i (%s)", (misses, score) => {
     const misplays = [miss(0), miss(1)].slice(0, misses);
-    const r = resultOf(progressOf(play([...misplays, hit(0), hit(1), hit(2), hit(3), hit(4)]), puzzle))!;
+    const order = [misplays[0], hit(0), misplays[1], hit(1), hit(2), hit(3), hit(4)].filter((x): x is Answer => !!x);
+    const r = resultOf(progressOf(play(order), puzzle))!;
     expect(r).toMatchObject({ outcome: "won", score, tries: misses + 1, perfect: misses === 0 });
-    expect(r.scoreLabel).toBe(
-      `Solved in ${misses + 1}/${LIVES}`,
-    );
-    expect(r.scoreLabel.length).toBeLessThanOrEqual(80);
+    expect(r.scoreLabel).toBe(`Solved in ${misses + 1}/${LIVES}`);
   });
 
-  it("scores a loss by pairs found and spends every try", () => {
-    const wrong = [{ graph: 2, subject: 0 }, { graph: 2, subject: 3 }, { graph: 3, subject: 1 }];
-    const r = resultOf(progressOf(play([hit(0), hit(1), ...wrong]), puzzle))!;
+  it("scores a loss by graphs matched and spends every try", () => {
+    const r = resultOf(progressOf(play([hit(0), hit(1), miss(2), wrongLater(2), { graph: 2, subject: ANSWER[4]! }]), puzzle))!;
     expect(r).toMatchObject({ outcome: "lost", score: 20, tries: LIVES, perfect: false, scoreLabel: "Out of tries" });
   });
 
@@ -137,27 +150,27 @@ describe("results", () => {
     expect(resultOf(progressOf(play([hit(0)]), puzzle))).toBeNull();
   });
 
-  it("shares pounces per graph without naming any subject", () => {
-    const r = resultOf(progressOf(play([miss(1), hit(1), miss(2), hit(0), hit(3), hit(4)]), puzzle))!;
+  it("shares answers per graph without naming any subject", () => {
+    const r = resultOf(progressOf(play([hit(0), miss(1), hit(1), miss(2), hit(2), hit(3), hit(4)]), puzzle))!;
     expect(r.shareBody).toBe("📈 A🟪 B⬛🟪 C⬛🟪 D🟪 E🟪\n🐾 Curiosity didn't kill this cat.");
-    const lost = resultOf(progressOf(play([miss(0), miss(1), miss(2)]), puzzle))!;
-    expect(lost.shareBody).toBe("📈 A⬛ B⬛ C⬛ D⬜ E⬜\n😿 Curiosity killed the cat.");
+    const lost = resultOf(progressOf(play([miss(0), wrongLater(0), hit(0), miss(1)]), puzzle))!;
+    expect(lost.shareBody).toBe("📈 A⬛⬛🟪 B⬛ C⬜ D⬜ E⬜\n😿 Curiosity killed the cat.");
     for (const s of puzzle.subjects) expect(r.shareBody).not.toContain(s.name);
     expect(r.shareBody.length).toBeLessThanOrEqual(600);
   });
 });
 
 describe("restoring state", () => {
-  it("keeps legal pounces and drops junk", () => {
-    const saved = { pounces: [hit(0), { graph: 0, subject: 1 }, "x", { graph: 9, subject: 0 }, { graph: 1, subject: 6 }, miss(1)] };
+  it("keeps legal answers and drops junk, including answers out of order", () => {
+    const saved = { pounces: [hit(0), { graph: 0, subject: 1 }, "x", hit(3), { graph: 9, subject: 0 }, { graph: 1, subject: 6 }, miss(1)] };
     expect(restoreState(saved, puzzle).pounces).toEqual([hit(0), miss(1)]);
     expect(restoreState(null, puzzle).pounces).toEqual([]);
     expect(restoreState({ pounces: "nope" }, puzzle).pounces).toEqual([]);
   });
 
   it("stops at the end of the game", () => {
-    const saved = { pounces: [miss(0), miss(1), miss(2), hit(4)] };
-    expect(restoreState(saved, puzzle).pounces).toHaveLength(3);
+    const saved = { pounces: [miss(0), wrongLater(0), hit(0), miss(1), hit(1)] };
+    expect(restoreState(saved, puzzle).pounces).toHaveLength(4);
   });
 });
 
