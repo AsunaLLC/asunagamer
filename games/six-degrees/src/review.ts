@@ -20,11 +20,10 @@ function verdict(p: Puzzle, play: Play) {
 }
 
 export function review(p: Puzzle, play: Play) {
-  const { scoreLabel } = scoreOf(p, play);
   const best = shortest(p);
   const won = status(p, play) === "won";
   const node = element("div", "", "review");
-  node.append(element("p", scoreLabel, "score"), element("p", verdict(p, play), "note"));
+  node.append(element("p", verdict(p, play), "note"));
   node.append(block(p, `Your trail · ${won ? plural(play.trail.length, "link", "links") : "goal not reached"}`, play.trail, "yours"));
   const back = undone(play);
   if (back.length) node.append(element("p", `Undone: ${back.join(", ")}`, "undone"));

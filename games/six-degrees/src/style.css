@@ -25,9 +25,7 @@ main h3 { margin: 0 0 4px; font-size: 14px; font-weight: 900; text-transform: up
 .choice span { font-size: 14px; color: var(--pp-muted); font-weight: 700; text-align: right; }
 button.choice:active { background: var(--pp-tangerine); }
 
-.verdict { font-size: 17px; }
 .review { display: grid; gap: 12px; }
-.review .score { margin: 0; justify-self: start; padding: 4px 12px; border: var(--pp-outline); border-radius: 999px; background: var(--pp-tangerine); color: var(--pp-ink); font-weight: 1000; box-shadow: var(--pp-shadow-sm); }
 .review-trail { padding: 10px 12px; border: var(--pp-outline); border-radius: var(--pp-radius-sm); background: var(--surface); box-shadow: var(--pp-shadow-sm); }
 .review-trail.best { background: var(--pp-faint); }
 .review-trail.best h3, .review-trail.best .actor { color: var(--pp-lilac-ink); }
