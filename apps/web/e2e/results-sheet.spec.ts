@@ -62,7 +62,7 @@ test("results dock under the game: collapse to see the review beside the score b
   // The game's review sits above the bar, all the way to its last row, and its controls work.
   await expectFrameAboveBar(page);
   const review = game.getByRole("region", { name: "Your result" });
-  await expect(review).toContainText(LABEL);
+  await expect(review).toContainText("Real timeline");
   const lastRow = await box(review.locator(".tw-row").last());
   expect(lastRow.y + lastRow.height).toBeLessThanOrEqual((await box(page.locator(".results-bar"))).y + 1);
   // Scrolled back up the game, the bar rides along at the bottom of the screen.
@@ -111,7 +111,7 @@ test("results dock under the game: collapse to see the review beside the score b
   await expect(sheet.getByRole("heading", { name: "Today · all 3 done" })).toBeVisible();
   await expect(sheet).toContainText("Next puzzles in");
   await expect(sheet).toBeFocused();
-  await expect(review).toContainText(LABEL);
+  await expect(review).toContainText("Real timeline");
   await collapseResults(page);
   await expectFrameAboveBar(page);
   await review.getByRole("tab", { name: "Real timeline" }).tap();
@@ -138,7 +138,7 @@ test("results dock under the game: collapse to see the review beside the score b
   const toggle = sheet.getByRole("button", { name: /results: / });
   await expect(toggle).toBeFocused();
   release();
-  await expect(review).toContainText(LABEL);
+  await expect(review).toContainText("Real timeline");
   await page.waitForTimeout(600);
   await expect(page.locator(".results-body")).toBeHidden();
   await expect(toggle).toBeFocused();

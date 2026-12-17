@@ -87,7 +87,9 @@ test("Time Warp opens on its intro, reorders via drag and reviews both orders", 
   await page.reload();
   const review = frame.getByRole("region", { name: "Your result" });
   // The restored game re-sends its result as the review renders; the first result stands.
-  await expect(review).toContainText(label);
+  await expect(review).toContainText("Real timeline");
+  // The results sheet owns the score line; the review doesn't repeat it.
+  await expect(review).not.toContainText(label);
   await collapseResults(page);
   const rows = review.locator(".tw-row");
   await expect(rows).toHaveCount(8);

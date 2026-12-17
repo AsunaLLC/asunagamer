@@ -17,12 +17,6 @@
   font-weight: 1000;
 }
 
-.tw-bar {
-  display: block;
-  color: var(--pp-muted);
-  font-size: 12px;
-}
-
 .tw-tabs {
   display: grid;
   grid-template-columns: 1fr 1fr;
