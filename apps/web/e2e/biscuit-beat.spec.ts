@@ -156,14 +156,14 @@ test.describe("at 320x560", () => {
     await expect(game.locator(".sec-row")).toHaveCount(6);
     // The review is taller than the screen: the frame grows to fit it and the host page scrolls,
     // with nothing scrolling inside the game.
-    const layout = await game.locator("body").evaluate(() => ({
+    const layout = () => game.locator("body").evaluate(() => ({
       framed: document.documentElement.scrollHeight <= innerHeight + 1,
       innerScrollers: [...document.querySelectorAll("*")].filter(
         (e) => ["auto", "scroll"].includes(getComputedStyle(e).overflowY) && e.scrollHeight > e.clientHeight,
       ).length,
       wide: document.documentElement.scrollWidth > innerWidth,
     }));
-    expect(layout).toEqual({ framed: true, innerScrollers: 0, wide: false });
+    await expect.poll(layout).toEqual({ framed: true, innerScrollers: 0, wide: false });
     expect(await page.evaluate(() => document.scrollingElement!.scrollHeight > innerHeight)).toBe(true);
   });
 });

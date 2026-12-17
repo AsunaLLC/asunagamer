@@ -377,16 +377,18 @@ test("Deep Scratch knocks you off after eight wrong answers and still shows the 
   await expect(game.getByRole("region", { name: "Deep cuts you missed" }).locator(".answer-line").first()).toContainText(
     "Saint Vincent and the Grenadines",
   );
-  // At 320x560 the review is taller than the screen: the page grows instead of scrolling inside a box.
+  // At 320x560 the review is taller than the screen: the frame grows to fit it and the host page
+  // scrolls, with nothing scrolling inside the game.
   await game.getByText("All 54 answers, least-read first").tap();
-  const layout = await game.locator("body").evaluate(() => ({
-    grows: document.documentElement.scrollHeight > innerHeight,
+  const layout = () => game.locator("body").evaluate(() => ({
+    framed: document.documentElement.scrollHeight <= innerHeight + 1,
     innerScrollers: [...document.querySelectorAll("*")].filter(
       (e) => ["auto", "scroll"].includes(getComputedStyle(e).overflowY) && e.scrollHeight > e.clientHeight,
     ).length,
     wide: document.documentElement.scrollWidth > innerWidth,
   }));
-  expect(layout).toEqual({ grows: true, innerScrollers: 0, wide: false });
+  await expect.poll(layout).toEqual({ framed: true, innerScrollers: 0, wide: false });
+  expect(await page.evaluate(() => document.scrollingElement!.scrollHeight > innerHeight)).toBe(true);
 });
 
 test.describe("on a 320×560 phone", () => {
