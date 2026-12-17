@@ -19,7 +19,7 @@ const LINES = {
   resume: [
     "Back already? Your lives are right where you left them.",
     "You came back. The game didn't solve itself.",
-    "Still stuck? I can wait. I'm a computer.",
+    "Still stuck? I can wait. I nap professionally.",
   ],
   /** You beat the game. */
   won: [

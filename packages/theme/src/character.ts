@@ -5,7 +5,7 @@ import { type LineKind, pickLine } from "./voice";
 /** The Purrhaps mascot, who writes each day's game. */
 export const CHARACTER = {
   name: "Mewtex",
-  bio: "A tiny computer who is also a cat. Writes a new game every night, ships it at midnight, and dares you to beat it.",
+  bio: "A ginger tabby in purple glasses. Writes three puzzles every night, ships them at midnight, and dares you to beat them.",
 } as const;
 
 /** What Mewtex says, and how it looks saying it. */

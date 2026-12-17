@@ -1,69 +1,103 @@
-/**
- * Mewtex, the Purrhaps cat: a little computer who is also a cat. It writes
- * each day's game and dares you to beat it. Its face is a screen, so moods
- * are just different things drawn on that screen.
- *
- * Plain SVG strings so both the host (React) and the sandboxed games
- * (vanilla DOM) can use them. No DOM access here. The strings are static and
- * built only from the constants below, so inserting them with innerHTML is safe.
- *
- * Moods are named for the player's situation (the API games already use):
- *   smug     – default; daring you to play
- *   won      – you beat it; Mewtex is grumpy about it
- *   lost     – you ran out of lives; Mewtex gloats
- *   napping  – compiling: today's game isn't ready yet
- *   error    – something broke
- */
 import { PALETTE } from "./palette";
 
+/** Results are named for the player: Mewtex sulks when you win and gloats when you lose. */
 export type Mood = "smug" | "won" | "lost" | "napping" | "error";
 
 export const MOODS: readonly Mood[] = ["smug", "won", "lost", "napping", "error"];
 
-const { ink, cream, tangerine, pink, purple } = PALETTE;
+const { ink, cream, paper, tangerine, pink, purple, lilac } = PALETTE;
 
+// All geometry is local to the SVG. Avoid IDs: several cats can share a page.
 const BODY = `
-  <path d="M50 58 L56 18 L86 44 Z M150 58 L144 18 L114 44 Z" fill="${cream}" stroke="${ink}" stroke-width="5" stroke-linejoin="round"/>
-  <path d="M60 46 L62 32 L74 42 Z M140 46 L138 32 L126 42 Z" fill="${pink}"/>
-  <path d="M84 156 L80 178 L120 178 L116 156" fill="${cream}" stroke="${ink}" stroke-width="5" stroke-linejoin="round"/>
-  <path d="M120 176 C150 176 170 176 172 160 C174 148 186 148 186 160" fill="none" stroke="${ink}" stroke-width="5" stroke-linecap="round"/>
-  <rect x="181" y="146" width="10" height="14" rx="2" fill="${purple}" stroke="${ink}" stroke-width="3.5"/>
-  <rect x="30" y="40" width="140" height="116" rx="30" fill="${cream}" stroke="${ink}" stroke-width="5"/>
-  <rect x="48" y="58" width="104" height="72" rx="16" fill="${ink}"/>
-  <circle cx="150" cy="143" r="4" fill="${purple}"/>`;
+  <path fill="none" stroke-width="24" d="M155 175C213 199 239 119 200 115"/>
+  <path fill="none" stroke="${tangerine}" stroke-width="13" d="M155 175C213 199 239 119 200 115"/>
+  <path fill="none" stroke-width="5" d="M207 134l13-4M205 149l11 5"/>
+  <path d="M50 176Q53 96 115 96Q175 96 181 176Z"/>
+  <path fill="${cream}" stroke="none" d="M72 168Q80 108 115 108Q150 108 158 168Z"/>
+  <path fill="none" stroke="${purple}" stroke-width="8" d="M89 109L114 141L139 109"/>
+  <rect x="101" y="132" width="26" height="25" rx="6" fill="${paper}" stroke-width="4"/>
+  <g fill="${purple}" stroke="none">
+    <ellipse cx="114" cy="148" rx="6" ry="4.5"/>
+    <circle cx="108" cy="142" r="2"/><circle cx="114" cy="139" r="2"/><circle cx="120" cy="142" r="2"/>
+  </g>`;
 
-const eye = `stroke="${tangerine}" stroke-width="6" stroke-linecap="round" stroke-linejoin="round" fill="none"`;
-const mouth = `stroke="${pink}" stroke-width="4.5" stroke-linecap="round" stroke-linejoin="round" fill="none"`;
+const KEYBOARD = `
+  <path fill="${lilac}" d="M20 200V211Q20 221 30 221H210Q220 221 220 211V200Z"/>
+  <path fill="${purple}" d="M46 164H194Q202 164 205 171L219 197Q223 206 212 206H28Q17 206 21 197L35 171Q38 164 46 164Z"/>
+  <g fill="${cream}" stroke="none">
+    <rect x="42" y="173" width="18" height="10" rx="3"/>
+    <rect x="65" y="173" width="18" height="10" rx="3"/>
+    <rect x="88" y="173" width="18" height="10" rx="3"/>
+    <rect x="111" y="173" width="18" height="10" rx="3"/>
+    <rect x="134" y="173" width="18" height="10" rx="3"/>
+    <rect x="157" y="173" width="18" height="10" rx="3"/>
+    <rect x="180" y="173" width="18" height="10" rx="3"/>
+    <rect x="34" y="189" width="21" height="10" rx="3"/>
+    <rect x="60" y="189" width="21" height="10" rx="3"/>
+    <rect x="86" y="189" width="68" height="10" rx="3"/>
+    <rect x="159" y="189" width="21" height="10" rx="3"/>
+    <rect x="185" y="189" width="21" height="10" rx="3" fill="${tangerine}"/>
+  </g>`;
 
-const SCREENS: Record<Mood, string> = {
+const PAWS = `
+  <path d="M82 134C76 160 56 162 35 146C12 129 19 109 34 108Q48 107 63 127"/>
+  <g transform="translate(40 128) rotate(-30)" stroke="none">
+    <ellipse rx="14.5" ry="16" fill="${paper}"/>
+    <g fill="${pink}">
+      <ellipse cy="5" rx="7" ry="5.5"/>
+      <circle cx="-9" cy="-4" r="3.2"/><circle cy="-9" r="3.2"/><circle cx="9" cy="-4" r="3.2"/>
+    </g>
+  </g>
+  <path d="M144 133Q140 149 144 161H176Q177 137 158 111"/>
+  <path fill="${paper}" d="M142 163C142 142 178 142 178 163Q178 176 160 176Q142 176 142 163Z"/>
+  <path stroke-width="4" d="M154 174V168M166 174V168"/>`;
+
+const HEAD = `
+  <path d="M-56-13L-58-51Q-58-62-48-56L-21-39Q0-45 21-39L48-56Q58-62 58-51L56-13C76 25 46 43 0 43S-76 25-56-13Z"/>
+  <g stroke="none">
+    <path fill="${pink}" d="M-48-23L-49-45L-32-34ZM48-23L49-45L32-34Z"/>
+    <path fill="${ink}" d="M-21-39Q-15-16-10-41L-21-39M-6-42Q0-11 6-42ZM10-41Q15-16 21-39ZM-60 0L-49 4L-61 7ZM60 0L49 4L61 7Z"/>
+    <path fill="${cream}" d="M-53 21Q-40 26-17 14Q0 5 17 14Q40 26 53 21C35 47-35 47-53 21Z"/>
+    <ellipse cx="-38" cy="19" rx="6" ry="3" fill="${pink}"/>
+    <ellipse cx="38" cy="19" rx="6" ry="3" fill="${pink}"/>
+  </g>
+  <path stroke-width="4" d="M-47 13L-72 9M-45 22L-68 25M47 13L72 9M45 22L68 25"/>
+  <g fill="${cream}" stroke="${purple}" stroke-width="5">
+    <path fill="none" d="M-55-9L-45-5M-7-2Q0-6 7-2M55-9L45-5"/>
+    <circle cx="-26" cy="-2" r="19.5"/><circle cx="26" cy="-2" r="19.5"/>
+  </g>
+  <path fill="${paper}" stroke="none" d="M0 9C-24-3-33 32 0 27C33 32 24-3 0 9Z"/>
+  <path fill="${pink}" stroke-width="3" d="M-5 9Q0 7 5 9L0 13Z"/>`;
+
+const EXPRESSIONS: Record<Mood, string> = {
   smug: `
-  <path d="M66 96 L76 84 L86 96 M114 96 L124 84 L134 96" ${eye}/>
-  <path d="M90 108 Q95 114 100 108 Q105 114 110 108" ${mouth}/>
-  <rect x="120" y="112" width="12" height="5" rx="1" fill="${tangerine}"/>`,
-  // You won: flat, unimpressed eyes, a frown and a sweat drop.
+    <path fill="${ink}" stroke="none" d="M-36-6Q-29 14-16-4ZM36-6Q29 14 16-4Z"/>
+    <path stroke="${cream}" d="M-24-3v4M24-3v4"/>
+    <path d="M-36-6L-16-4M36-6L16-4M0 13V16M-11 16Q-6 22 0 16Q8 22 13 14"/>`,
   won: `
-  <path d="M64 92 L86 92 M114 92 L136 92" ${eye}/>
-  <path d="M66 80 L84 85 M134 80 L116 85" stroke="${tangerine}" stroke-width="4" stroke-linecap="round"/>
-  <path d="M90 114 Q100 106 110 114" ${mouth}/>
-  <path d="M140 66 Q135 74 140 76 Q145 74 140 66 Z" fill="#8fd3ff"/>`,
-  // You lost: big happy eyes, open grin and a sparkle.
+    <path d="M-35-9L-17-3M35-9L17-3M-34 4H-18M34 4H18M-10 23Q0 15 10 23"/>
+    <path fill="${lilac}" stroke-width="3" d="M46-32C24-8 65-8 46-32Z"/>`,
   lost: `
-  <path d="M64 94 L76 82 L88 94 M112 94 L124 82 L136 94" ${eye}/>
-  <path d="M86 104 L114 104 Q112 120 100 120 Q88 120 86 104 Z" fill="${pink}"/>
-  <path d="M136 66 v10 M131 71 h10" stroke="${tangerine}" stroke-width="3" stroke-linecap="round"/>`,
-  // Compiling: closed eyes and a progress bar.
+    <path stroke-width="6" d="M-35 1Q-26-14-17 1M17 1Q26-14 35 1"/>
+    <path fill="${pink}" d="M-12 15Q0 19 12 15Q12 30 0 30Q-12 30-12 15Z"/>`,
   napping: `
-  <path d="M66 88 Q76 96 86 88 M114 88 Q124 96 134 88" ${eye}/>
-  <rect x="68" y="106" width="64" height="10" rx="5" fill="none" stroke="${purple}" stroke-width="3"/>
-  <rect x="71" y="109" width="36" height="4" rx="2" fill="${purple}"/>`,
+    <path d="M-35-3Q-26 6-17-3M17-3Q26 6 35-3"/>
+    <ellipse cy="21" rx="4" ry="3" fill="${pink}" stroke-width="3"/>`,
   error: `
-  <path d="M68 82 L84 98 M84 82 L68 98 M116 82 L132 98 M132 82 L116 98" ${eye}/>
-  <path d="M86 112 Q93 106 100 112 Q107 118 114 112" ${mouth}/>`,
+    <path d="M-33-9L-19 5M-19-9L-33 5M19-9L33 5M33-9L19 5M-12 21Q-6 15 0 21T12 21"/>`,
 };
 
-/** Mewtex in the given mood. Decorative: the caller supplies any label. */
+/** Static decorative markup shared by the host and sandboxed games. */
 export function mascotSvg(mood: Mood): string {
-  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 190" aria-hidden="true" focusable="false">${BODY}${SCREENS[mood]}</svg>`;
+  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 240 240" aria-hidden="true" focusable="false"
+    fill="${tangerine}" stroke="${ink}" stroke-width="6" stroke-linejoin="round" stroke-linecap="round">
+    ${BODY}${KEYBOARD}${PAWS}
+    <g transform="translate(115 77) rotate(-4) scale(1.04)">
+      ${HEAD}
+      <g stroke-width="4" fill="none">${EXPRESSIONS[mood]}</g>
+    </g>
+    <path fill="${paper}" stroke-width="4" d="M10 48L14 83L22 74L29 86L38 81L30 69L43 66Z"/>
+  </svg>`;
 }
 
 /** A paw print in currentColor, used for lives and streaks. */

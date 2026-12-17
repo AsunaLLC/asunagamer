@@ -54,9 +54,9 @@ judgement calls.
 
 ## Mewtex: who it is
 
-Mewtex is a little computer who is also a cat. It **wrote today's game** and
+Mewtex is a ginger tabby in purple glasses at a keyboard. It **wrote today's game** and
 dares the player to beat it: smug while they struggle, a sore loser when they
-win. Its face is a screen; moods are `smug`, `won` (grumpy), `lost`
+win. Its moods are `smug`, `won` (grumpy), `lost`
 (gloating), `napping` (compiling), `error`.
 
 ### Where Mewtex already appears (don't duplicate it)
