@@ -140,7 +140,7 @@
       "name": "Reel Prowl",
       "concept": "Link two movies through shared cast members; after each pick you see how many links away the goal is, and you can undo wrong turns.",
       "mechanic": "connections",
-      "status": "fix",
+      "status": "testing",
       "verdictDate": "2026-12-17",
       "feedback": "Speedrun verdict Fix: \"Not fun\". \"i think if you get off track it is unplayable\".",
       "lessons": [
@@ -150,7 +150,7 @@
       "aka": [
         "Six Degrees"
       ],
-      "notes": "Renamed from Six Degrees on 2026-12-16 to avoid a title trademark risk (legal review). \"SIX DEGREES\" is a registered US mark and \"Six Degrees of Kevin Bacon\" a published board game. The mechanic is also close to Typecasted's \"Make the Cut\" and Hollywoodle. Fixed in 0.6.0 (2026-12-17): undo (the pick still counts), the distance to the goal after every pick, seven picks, an always-four-link shortest trail and a qualityProblems gate on every day."
+      "notes": "Renamed from Six Degrees on 2026-12-16 to avoid a title trademark risk (legal review). \"SIX DEGREES\" is a registered US mark and \"Six Degrees of Kevin Bacon\" a published board game. The mechanic is also close to Typecasted's \"Make the Cut\" and Hollywoodle. Fixed in 0.6.0 (2026-12-17): undo (the pick still counts), the distance to the goal after every pick, seven picks, an always-four-link shortest trail and a qualityProblems gate on every day. Back to testing for a replay."
     },
     {
       "id": "ranked",

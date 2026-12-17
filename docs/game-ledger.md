@@ -205,18 +205,6 @@ _Generated from [`game-ledger.json`](game-ledger.json) by `pnpm ledger`. Edit th
   - One estimate with generous lives is won by halving the range, whatever the question. Chain several questions on one shared pool of tries so every wasted guess costs you later, and size the pool from the strong bot.
 - **Notes:** 0.5.0 (speedrun fix): three questions per puzzle, 14 shared tries, scored together; payload is { questions: [3] }. The legal rework is still open: the 5% / 25% bands and higher / lower arrows are Costcodle's.
 
-#### Reel Prowl (`six-degrees`)
-
-- **Also called:** Six Degrees
-- **Concept:** Link two movies through shared cast members; after each pick you see how many links away the goal is, and you can undo wrong turns.
-- **Mechanic:** connections
-- **Verdict:** fix on 2026-12-17
-- **Feedback:** Speedrun verdict Fix: "Not fun". "i think if you get off track it is unplayable".
-- **Lessons:**
-  - A wrong move should cost score, not end the game. Give a way back (undo at a cost) and feedback that shows whether a move helped.
-  - Check what random play wins on the actual scheduled puzzle, not only on new ones: the live Toy Story to Barbie day let random picks win 56%.
-- **Notes:** Renamed from Six Degrees on 2026-12-16 to avoid a title trademark risk (legal review). "SIX DEGREES" is a registered US mark and "Six Degrees of Kevin Bacon" a published board game. The mechanic is also close to Typecasted's "Make the Cut" and Hollywoodle. Fixed in 0.6.0 (2026-12-17): undo (the pick still counts), the distance to the goal after every pick, seven picks, an always-four-link shortest trail and a qualityProblems gate on every day.
-
 #### Tip the Scale (`tip-the-scale`)
 
 - **Concept:** Deduce five shapes' secret weights with as few balance-scale weighings as possible.
@@ -290,6 +278,18 @@ _None._
   - Matching N items to N labels feels like relabelling, even with decoys and lean feedback. Give each item its own puzzle (here, a chain of parts per machine).
   - Patent drawings are better at showing how something works than what it is: lettered parts and the patent text give a checkable answer to a how question.
 - **Notes:** 0.2.0 carries its drawings in the payload (no built-in bank). Author machines in games/purrtent-pending/tools/machines.json. 0.4.0 plain-language pass after the speedrun note that the cat theme should not hide the gameplay: a Run button, a visible tries counter, and tries, not paws, in rules, intro and status; no inner scroll containers.
+
+#### Reel Prowl (`six-degrees`)
+
+- **Also called:** Six Degrees
+- **Concept:** Link two movies through shared cast members; after each pick you see how many links away the goal is, and you can undo wrong turns.
+- **Mechanic:** connections
+- **Verdict:** testing on 2026-12-17
+- **Feedback:** Speedrun verdict Fix: "Not fun". "i think if you get off track it is unplayable".
+- **Lessons:**
+  - A wrong move should cost score, not end the game. Give a way back (undo at a cost) and feedback that shows whether a move helped.
+  - Check what random play wins on the actual scheduled puzzle, not only on new ones: the live Toy Story to Barbie day let random picks win 56%.
+- **Notes:** Renamed from Six Degrees on 2026-12-16 to avoid a title trademark risk (legal review). "SIX DEGREES" is a registered US mark and "Six Degrees of Kevin Bacon" a published board game. The mechanic is also close to Typecasted's "Make the Cut" and Hollywoodle. Fixed in 0.6.0 (2026-12-17): undo (the pick still counts), the distance to the goal after every pick, seven picks, an always-four-link shortest trail and a qualityProblems gate on every day. Back to testing for a replay.
 
 #### Ricochet (`ricochet`)
 
@@ -366,7 +366,7 @@ _None._
 | deduction | Cat Scan (cut), Catwalk (testing), Purrjury (testing), Purrojection (testing), Purrtent Pending (testing), Rule Breaker (testing), Tip the Scale (fix) |
 | word | Common Thread (testing), Pounce (cut), Shedding Season (testing) |
 | trivia | Deep Scratch (fix), Littermates (testing), Purrlap (testing) |
-| connections | Odd One Out (testing), Reel Prowl (fix) |
+| connections | Odd One Out (testing), Reel Prowl (testing) |
 | matching | Tabby of Contents (testing), Wiki Pulse (testing) |
 | reveal | Cold Open (rejected), Purrsona (testing), Scratch Off (cut) |
 | rhythm | Biscuit Beat (testing) |

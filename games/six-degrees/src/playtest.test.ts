@@ -11,6 +11,9 @@ const days = Object.values(
     import: "default",
   }),
 );
+/** The bot simulations take well under a second locally; leave room for a busy CI runner. */
+const SIM_TIMEOUT = 60_000;
+
 const queued = days.flatMap((day) => day.puzzles.filter((p) => p.game === pkg.purrhaps.id).map((p) => parsePuzzle(p.puzzle)));
 
 describe("playtest levels", () => {
@@ -34,7 +37,7 @@ describe("playtest levels", () => {
   const sims = playtest.levels.map((l) => ({ name: l.name, p: parsePuzzle(l.puzzle) })).map((l) => ({ ...l, sim: simulateAll(l.p) }));
 
   for (const { name, p, sim } of sims) {
-    it(`${name} passes the difficulty gates`, () => {
+    it(`${name} passes the difficulty gates`, { timeout: SIM_TIMEOUT }, () => {
       console.table(sim);
       expect(gateProblems(p, undefined, sim)).toEqual([]);
     });
@@ -49,7 +52,7 @@ describe("playtest levels", () => {
 });
 
 describe("queued dailies", () => {
-  it.each(queued.map((p) => [`${p.start} to ${p.goal}`, p] as const))("%s passes the difficulty gates", (_, p) => {
+  it.each(queued.map((p) => [`${p.start} to ${p.goal}`, p] as const))("%s passes the difficulty gates", { timeout: SIM_TIMEOUT }, (_, p) => {
     expect(gateProblems(p)).toEqual([]);
   });
 });

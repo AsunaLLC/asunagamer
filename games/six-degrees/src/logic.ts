@@ -117,11 +117,18 @@ export function steps(p: Puzzle, trail: string[]): Step[] {
   });
 }
 
-/** The shortest legal trail from start to goal (breadth-first, cast order breaks ties). */
+const shortestMemo = new WeakMap<Puzzle, string[]>();
+
+/** The shortest legal trail from start to goal (breadth-first, cast order breaks ties). Puzzles never change, so it is memoized. */
 export function shortest(p: Puzzle): string[] {
+  const known = shortestMemo.get(p);
+  if (known) return [...known];
   const queue: string[][] = [[]];
   for (let trail = queue.shift(); trail; trail = queue.shift()) {
-    if (end(p, trail) === p.goal) return trail;
+    if (end(p, trail) === p.goal) {
+      shortestMemo.set(p, trail);
+      return [...trail];
+    }
     for (const movie of options(p, trail)) queue.push([...trail, movie]);
   }
   throw new Error("No trail reaches the goal.");

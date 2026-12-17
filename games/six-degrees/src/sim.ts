@@ -20,6 +20,29 @@ export function rng(seed: number): Rand {
 }
 
 const pick = <T>(xs: readonly T[], r: Rand): T => xs[Math.floor(r() * xs.length)]!;
+
+/**
+ * The bots ask for the same distances and options thousands of times, so both
+ * are memoized per puzzle and trail. Results are identical to the plain calls.
+ */
+const memo = new WeakMap<Puzzle, { distance: Map<string, number | null>; options: Map<string, string[]> }>();
+function cacheOf(p: Puzzle) {
+  let c = memo.get(p);
+  if (!c) memo.set(p, (c = { distance: new Map(), options: new Map() }));
+  return c;
+}
+function distanceOf(p: Puzzle, trail: string[]): number | null {
+  const c = cacheOf(p).distance;
+  const key = trail.join("\n");
+  if (!c.has(key)) c.set(key, distance(p, trail));
+  return c.get(key)!;
+}
+function optionsOf(p: Puzzle, trail: string[]): string[] {
+  const c = cacheOf(p).options;
+  const key = trail.join("\n");
+  if (!c.has(key)) c.set(key, options(p, trail));
+  return c.get(key)!;
+}
 const sharesActor = (p: Puzzle, a: string, b: string) => link(p, a, b) !== undefined;
 
 /** A bot: given the game so far, its next move. Made fresh for every run so it can remember. */
@@ -27,7 +50,7 @@ type Bot = (p: Puzzle, r: Rand) => (play: Play) => Move;
 
 /** Takes the goal when offered, otherwise one of `preferred` (or any option), undoing at dead ends. */
 function forward(p: Puzzle, play: Play, r: Rand, preferred: (movie: string) => boolean = () => true): Move {
-  const next = options(p, play.trail);
+  const next = optionsOf(p, play.trail);
   if (next.includes(p.goal)) return p.goal;
   if (!next.length) return null;
   const good = next.filter(preferred);
@@ -45,15 +68,15 @@ function feedbackBot(choose: (p: Puzzle, play: Play, untried: string[], r: Rand)
       const here = play.trail.slice(0, -1);
       const last = play.trail.at(-1);
       if (last !== undefined) {
-        const before = distance(p, here);
-        const now = distance(p, play.trail);
+        const before = distanceOf(p, here);
+        const now = distanceOf(p, play.trail);
         if (now === null || before === null || now >= before) {
           const key = here.join("\n");
           tried.set(key, (tried.get(key) ?? new Set()).add(last));
           return null;
         }
       }
-      const next = options(p, play.trail);
+      const next = optionsOf(p, play.trail);
       if (next.includes(p.goal)) return p.goal;
       const done = tried.get(play.trail.join("\n")) ?? new Set();
       const untried = next.filter((m) => !done.has(m));
@@ -66,7 +89,7 @@ function feedbackBot(choose: (p: Puzzle, play: Play, untried: string[], r: Rand)
 export const BOTS: Record<string, Bot> = {
   /** Any legal move: a pick or an undo, uniformly. */
   random: (p, r) => (play) => {
-    const moves: Move[] = [...options(p, play.trail), ...(canUndo(p, play) ? [null] : [])];
+    const moves: Move[] = [...optionsOf(p, play.trail), ...(canUndo(p, play) ? [null] : [])];
     return pick(moves, r);
   },
   /** Picks blindly, takes the goal when offered, and undoes only at dead ends. Ignores the distance. */
@@ -82,7 +105,7 @@ export const BOTS: Record<string, Bot> = {
   fan: feedbackBot((p, play, untried, r) => {
     const near = untried.filter((m) => sharesActor(p, m, p.goal));
     if (near.length) return pick(near, r);
-    const twoAway = untried.filter((m) => options(p, [...play.trail, m]).some((o) => sharesActor(p, o, p.goal)));
+    const twoAway = untried.filter((m) => optionsOf(p, [...play.trail, m]).some((o) => sharesActor(p, o, p.goal)));
     return pick(twoAway.length ? twoAway : untried, r);
   }),
   /** Knows the whole cast list and follows the shortest trail. */
