@@ -181,9 +181,8 @@ test.describe("games", () => {
         expect(await finishBlindly(page, gameFrame(page), finished, 200), `${id} never finished`).toBe(true);
       }
       await expect(results(page)).toBeVisible({ timeout: 15_000 });
-      // A last blind tap can land after the sheet opened; collapse it only if it is still open.
-      const hide = results(page).getByRole("button", { name: /^Hide results/ });
-      if (await hide.isVisible()) await collapseResults(page);
+      // A last blind tap can land after the sheet opened: collapseResults leaves a collapsed sheet alone.
+      await collapseResults(page);
       await expect(results(page).getByRole("button", { name: /^Show results/ })).toBeVisible();
       await atBothSizes(page, `${id} review`);
     });

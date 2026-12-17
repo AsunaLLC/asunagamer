@@ -10,18 +10,23 @@ export function results(page: Page) {
  * While the bar's own spot is below the screen (a tall review still growing
  * after the finish, or the game scrolling to itself), it rides the bottom of
  * the screen and offers "Show results": scroll down to the sheet first, as a
- * player would.
+ * player would. Retries until the sheet is collapsed, since the review can grow
+ * again between finding the button and tapping it.
  */
 export async function collapseResults(page: Page) {
-  const hide = results(page).getByRole("button", { name: /^Hide results/ });
+  const sheet = results(page);
+  const body = sheet.locator(".results-body");
+  // The sheet may still be on its way in (a missing body would count as hidden).
+  await expect(sheet.getByRole("button", { name: /results: / })).toBeVisible();
   await expect(async () => {
+    if (await body.isHidden()) return;
     if ((await page.locator(".results-bar").getAttribute("data-stuck")) === "true") {
       await page.locator(".results-bar-slot").evaluate((slot) => slot.scrollIntoView({ block: "center" }));
     }
-    await expect(hide).toBeVisible({ timeout: 1000 });
+    await sheet.getByRole("button", { name: /^Hide results/ }).click({ timeout: 1000 });
+    await expect(body).toBeHidden({ timeout: 1000 });
   }).toPass({ timeout: 20_000 });
-  await hide.click();
-  await expect(results(page).getByRole("button", { name: /^Show results/ })).toHaveAttribute("aria-expanded", "false");
+  await expect(sheet.getByRole("button", { name: /^Show results/ })).toHaveAttribute("aria-expanded", "false");
 }
 
 /** Expand the sheet again from its bar. */
