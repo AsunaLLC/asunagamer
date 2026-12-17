@@ -55,7 +55,7 @@ export function bounce(ball: Ball, shot: Shot, capture: ((ball: Ball) => void) |
 
 export interface Score {
   outcome: "won" | "lost";
-  /** Cat-themed headline, e.g. "7 of 12 paw prints". */
+  /** Result line from @purrhaps/play/labels, e.g. "7/12 paw prints". */
   scoreLabel: string;
   /** 0..100: the share of paw prints hit. A full clear is reachable, so 100 means perfect. */
   score: number;

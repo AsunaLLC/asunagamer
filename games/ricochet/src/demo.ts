@@ -117,16 +117,16 @@ const rollMs = roll.frames.length / FRAMES_PER_MS;
 
 export const INTRO: IntroOptions = {
   title: "Ricochet",
-  tagline: "One pounce. Bank your yarn ball through as many paw prints as you can.",
+  tagline: "One shot. Bounce the ball off the walls through as many paw prints as you can.",
   rules: [
-    "Tap or drag on the table to aim (the turn buttons fine-tune it), then set the power.",
-    "You get one launch. The yarn ball banks off the walls until it stops.",
-    "Every paw print it rolls through lights up purple. Each counts once.",
-    `Hit ${WIN_AT} of ${PRINTS} to win. Light up all ${PRINTS} for a Purrfect score.`,
+    "Tap or drag on the table to aim. The arrow buttons fine-tune it. Then set the power.",
+    "You get one shot. The ball bounces off the walls until it stops (sooner on thick felt).",
+    "Every paw print it rolls through turns purple. Each one counts once.",
+    `Hit ${WIN_AT} of the ${PRINTS} prints to win. Hit all ${PRINTS} for a perfect score.`,
   ],
   demo: [
     {
-      caption: "Mewtex scattered paw prints across the table. You get one ball of yarn.",
+      caption: "Mewtex scattered paw prints across the table. You get one shot.",
       render: scene(1200, (ctx, t) => {
         DEMO_TABLE.prints.forEach((p, i) => {
           const s = Math.min(1, Math.max(0, t * 9 - i));
@@ -141,7 +141,7 @@ export const INTRO: IntroOptions = {
       }),
     },
     {
-      caption: "Tap or drag on the table to aim. The dashed line shows where it rolls.",
+      caption: "Tap or drag on the table to aim. The dashed line shows your aim.",
       duration: 3200,
       render: scene(1800, (ctx, t) => {
         const angle = AIM_FROM + (DEMO_SHOT.angle - AIM_FROM) * ease(t);
@@ -150,7 +150,7 @@ export const INTRO: IntroOptions = {
       }),
     },
     {
-      caption: "Set the power. More power rolls farther and banks off more walls.",
+      caption: "Set the power. More power rolls farther and bounces off more walls.",
       duration: 3200,
       render: scene(1800, (ctx, t) => {
         const power = Math.round(15 + (DEMO_SHOT.power - 15) * ease(t));
@@ -159,7 +159,7 @@ export const INTRO: IntroOptions = {
       }),
     },
     {
-      caption: "Launch! It banks off the walls and lights up every print it rolls through.",
+      caption: "Launch! The ball bounces off the walls. Every print it touches turns purple.",
       duration: Math.ceil(rollMs) + 1200,
       render: scene(rollMs, (ctx, t) => {
         const frame = t >= 1 ? roll.final : roll.frames[Math.floor(t * (roll.frames.length - 1))] ?? roll.final;
@@ -167,7 +167,7 @@ export const INTRO: IntroOptions = {
       }),
     },
     {
-      caption: `Each print counts once. ${roll.final.hits.size} of ${DEMO_TABLE.prints.length} here: ${WIN_AT} or more wins, all of them is Purrfect.`,
+      caption: `Each print counts once. ${roll.final.hits.size} of ${DEMO_TABLE.prints.length} here: ${WIN_AT} or more wins, all of them is a perfect score.`,
       duration: 4200,
       render: scene(1, (ctx) => drawTable(ctx, DEMO_TABLE, roll.final, null)),
     },

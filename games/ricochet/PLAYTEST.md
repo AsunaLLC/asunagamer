@@ -19,7 +19,7 @@ So payloads may now set an optional **`friction`** (whole number, 132–400;
 omitted = 132). Boards without it behave exactly as before, and their saved
 shots replay the same. Thick felt (≥ 200) shortens rolls, so spraying at
 full power stops working and the bank route has to be planned. The game
-shows "Thick felt: the yarn stops sooner." in the hint.
+shows "Thick felt: the ball stops sooner." in the hint.
 
 ## Bots (exact, every quarter-degree angle × every power 1–100 = 144,000 shots)
 

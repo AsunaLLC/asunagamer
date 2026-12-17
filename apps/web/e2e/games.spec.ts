@@ -175,7 +175,7 @@ test("Ricochet gives one launch, counts unique paw prints and reviews the board"
   await game.getByRole("button", { name: "Launch" }).tap();
   await expect(results(page)).toBeVisible({ timeout: 9000 });
   const review = game.getByRole("region", { name: "Results review" });
-  await expect(review).toContainText("2 lit");
+  await expect(review).toContainText("2 hit");
   await expect(review).toContainText("10 missed");
   await verifyResult(page, "2/12 paw prints");
 });

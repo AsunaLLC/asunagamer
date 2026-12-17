@@ -1,13 +1,13 @@
 {
   "name": "@purrhaps/game-ricochet",
-  "version": "0.5.0",
+  "version": "0.6.0",
   "private": true,
   "type": "module",
   "purrhaps": {
     "id": "ricochet",
     "title": "Ricochet",
-    "tagline": "One pounce. Bank your yarn ball through as many paw prints as you can.",
-    "rules": "Tap or drag to aim and set your power. Launch once. The yarn ball banks off walls and rolls through paw prints until it stops. Each print counts only once. Some tables have thick felt that stops the yarn sooner. Hit at least five of twelve to win; light up all twelve for a Purrfect score.",
+    "tagline": "One shot. Bounce the ball off the walls through as many paw prints as you can.",
+    "rules": "Tap or drag on the table to aim, fine-tune with the arrow buttons and set the power. You get one shot. The ball bounces off the walls and rolls through paw prints until it stops; each print counts once. Some tables have thick felt that stops the ball sooner. Hit 5 of the 12 prints to win; hit all 12 for a perfect score.",
     "maxTries": 1
   },
   "scripts": { "build": "vite build", "typecheck": "tsc -p .", "test": "vitest run" },

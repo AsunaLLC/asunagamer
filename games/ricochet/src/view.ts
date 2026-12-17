@@ -85,15 +85,15 @@ function key(kind: "hit" | "missed" | "thread", text: string) {
   return item;
 }
 
-/** The finished board's legend: which prints lit, which were missed, and how the yarn rolled. */
+/** The finished board's legend: how many prints were hit and missed, and how often the ball bounced. */
 export function renderReview(container: HTMLElement, layout: Layout, ball: Ball) {
   const hits = ball.hits.size;
   const legend = document.createElement("p");
   legend.className = "ricochet-legend";
   legend.append(
-    key("hit", `${hits} lit`),
+    key("hit", `${hits} hit`),
     key("missed", `${layout.prints.length - hits} missed`),
-    key("thread", `${ball.walls} wall ${ball.walls === 1 ? "bank" : "banks"}`),
+    key("thread", `${ball.walls} ${ball.walls === 1 ? "bounce" : "bounces"}`),
   );
   container.append(legend);
 }

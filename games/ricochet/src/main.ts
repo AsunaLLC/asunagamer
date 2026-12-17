@@ -11,14 +11,14 @@ course(1, parsePuzzle, (puzzle): Course<Ball> => {
   const board = layoutOf(puzzle);
   const total = board.prints.length;
   return {
-    label: `${total} paw prints. Bank your yarn ball off the walls to hit ${WIN_AT} or more.`,
+    label: `Table with ${total} paw prints. Bounce the ball off the walls to hit ${WIN_AT} or more.`,
     action: "Launch",
     initial: () => initial(board),
     simulate: (ball, shot, capture) => bounce(ball, shot, capture, board),
-    title: () => `Hit ${WIN_AT} of ${total} paws`,
+    title: () => `Hit ${WIN_AT} of ${total} prints`,
     hint: (board.friction ?? 0) >= THICK_FELT
-      ? "Thick felt: the yarn stops sooner."
-      : "Tap to aim. More power means more bounces.",
+      ? "Thick felt: the ball stops sooner."
+      : "Tap or drag to aim, set power, then Launch.",
     won: (ball) => scoreOf(ball.hits.size, total).outcome === "won",
     result: (ball) => scoreOf(ball.hits.size, total),
     review: (container, ball) => renderReview(container, board, ball),
