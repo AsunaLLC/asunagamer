@@ -119,8 +119,8 @@
   position: relative;
   display: grid;
   place-items: center;
-  /* Sized to the screen, not the frame: the frame is as tall as the game. */
-  height: clamp(132px, calc(var(--pp-viewport-height, 100vh) - 356px), 380px);
+  /* Sized to the screen, not the frame: the frame is as tall as the game, so vh would grow with it. */
+  height: clamp(132px, calc(var(--pp-viewport-height, 560px) - 356px), 380px);
   padding: 8px;
   border: var(--pp-outline);
   border-radius: var(--pp-radius);
@@ -614,7 +614,7 @@ button.badge::before {
   position: absolute;
   left: 0;
   right: 0;
-  height: var(--pp-viewport-height, 100vh);
+  height: var(--pp-viewport-height, 560px);
   z-index: 20;
   display: flex;
   flex-direction: column;
