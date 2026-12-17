@@ -150,7 +150,7 @@ test.describe("on a 320×560 phone", () => {
   test("Purrsona grows with its file: only the page scrolls, in play and in the review", async ({ page }) => {
     const { frame, puzzle } = await start(page);
     await expect.poll(() => gameScrollers(page)).toEqual([]);
-    expect(await pageScrolls(page)).toBe(true);
+    await expect.poll(() => pageScrolls(page)).toBe(true);
 
     await frame.getByRole("button", { name: `Reveal ${puzzle.fields.at(-1)!.label}. Costs a life.` }).tap();
     const input = frame.getByRole("combobox", { name: "Who is in the file?" });
@@ -167,6 +167,6 @@ test.describe("on a 320×560 phone", () => {
     await collapseResults(page);
     await expect(frame.locator(".review-source")).toContainText("Wikidata");
     await expect.poll(() => gameScrollers(page)).toEqual([]);
-    expect(await pageScrolls(page)).toBe(true);
+    await expect.poll(() => pageScrolls(page)).toBe(true);
   });
 });
