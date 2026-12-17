@@ -16,7 +16,7 @@
 
 /* Things scrolled into view (from the host or a game) stay clear of the bars over the page. */
 html:has(.topbar[data-screen-edge="top"]) {
-  scroll-padding-top: var(--topbar);
+  scroll-padding-top: calc(var(--topbar) + env(safe-area-inset-top));
 }
 
 html:has(.results-bar[data-stuck="true"]) {
@@ -33,6 +33,35 @@ body {
   min-height: 100%;
   background: var(--bg);
   color: var(--text);
+}
+
+/*
+ * Phones: no double-tap zoom delay (pinch zoom still works), no landscape
+ * text inflation, and nothing under the notch or rounded corners: the
+ * viewport covers the whole screen (layout.tsx), so the body keeps clear of
+ * the safe areas. The bottom inset is left to each page's last bar or footer.
+ */
+html {
+  touch-action: manipulation;
+  -webkit-text-size-adjust: 100%;
+  text-size-adjust: 100%;
+}
+
+body {
+  padding: env(safe-area-inset-top) env(safe-area-inset-right) 0 env(safe-area-inset-left);
+}
+
+/* 16px or more, so iOS never zooms into a field on focus. */
+input,
+textarea,
+select {
+  font: inherit;
+  font-size: max(16px, 1em);
+}
+
+:focus-visible {
+  outline: 3px solid var(--pp-pink);
+  outline-offset: 2px;
 }
 
 a {
@@ -267,8 +296,8 @@ a {
 }
 
 .icon-button {
-  height: 38px;
-  min-width: 38px;
+  height: 44px;
+  min-width: 44px;
   padding: 0 10px;
   display: inline-grid;
   place-items: center;
@@ -300,7 +329,7 @@ a {
 /* ---------- Landing page ---------- */
 
 .page {
-  min-height: 100dvh;
+  min-height: calc(100dvh - env(safe-area-inset-top));
   display: flex;
   flex-direction: column;
 }
@@ -319,6 +348,9 @@ a {
 }
 
 .wordmark {
+  min-height: 44px;
+  display: inline-flex;
+  align-items: center;
   white-space: nowrap;
   font-size: 22px;
   font-weight: 900;
@@ -518,6 +550,8 @@ button:disabled {
 }
 
 .backup summary, .personal summary {
+  min-height: 44px;
+  padding-block: 12px;
   cursor: pointer;
   font-weight: 600;
 }
@@ -623,7 +657,7 @@ button:disabled {
 /* ---------- Game browser ---------- */
 
 .header-back-link {
-  min-height: 38px;
+  min-height: 44px;
   padding: 0 14px;
   display: inline-flex;
   align-items: center;
@@ -711,7 +745,7 @@ button:disabled {
 }
 
 .filter-pill {
-  min-height: 36px;
+  min-height: 44px;
   padding: 0 14px;
   display: inline-flex;
   align-items: center;
@@ -1018,7 +1052,7 @@ a.day-row:focus-visible {
   color: var(--pp-ink);
   border: 2px solid var(--pp-ink);
   border-radius: 999px;
-  font-size: 11px;
+  font-size: 12px;
   font-weight: 900;
   letter-spacing: 0.05em;
   text-transform: uppercase;
@@ -1121,19 +1155,36 @@ a.day-row:focus-visible {
   flex-direction: column;
 }
 
+/* The game page's sticky top bar carries the notch inset itself, so it stays clear of it when pinned. */
+body:has(.shell > .topbar) {
+  padding-top: 0;
+}
+
 .topbar {
   position: sticky;
   top: 0;
   z-index: 20;
-  height: var(--topbar);
+  height: calc(var(--topbar) + env(safe-area-inset-top));
   flex: none;
   display: flex;
   align-items: center;
   justify-content: space-between;
   gap: 12px;
-  padding: 0 16px;
+  padding: env(safe-area-inset-top) 16px 0;
   border-bottom: var(--pp-outline);
   background: var(--surface);
+}
+
+/* 320px phones: three 44px buttons and Mewtex still leave the wordmark room. */
+@media (max-width: 380px) {
+  .topbar {
+    gap: 8px;
+    padding-inline: 10px;
+  }
+
+  .topbar .actions {
+    gap: 4px;
+  }
 }
 
 .brand {
@@ -1151,6 +1202,9 @@ a.day-row:focus-visible {
 }
 
 .home-link {
+  min-height: 44px;
+  display: inline-flex;
+  align-items: center;
   text-decoration: none;
 }
 
@@ -1188,7 +1242,7 @@ a.day-row:focus-visible {
   position: relative;
   width: 100%;
   max-width: 560px;
-  height: calc(100dvh - var(--topbar));
+  height: calc(100dvh - var(--topbar) - env(safe-area-inset-top));
 }
 
 .game-frame {
@@ -1268,6 +1322,11 @@ a.day-row:focus-visible {
   flex: 1 0 auto;
   display: flex;
   flex-direction: column;
+}
+
+/* The game stops above the home bar; with results, the dock keeps that space. */
+.play-area:not(.has-results) {
+  padding-bottom: env(safe-area-inset-bottom);
 }
 
 .results-dock {
@@ -1363,7 +1422,7 @@ a.day-row:focus-visible {
   padding: 1px 8px;
   border: 2px solid var(--pp-ink);
   border-radius: 999px;
-  font-size: 11px;
+  font-size: 12px;
   font-weight: 900;
   line-height: 1.3;
   letter-spacing: 0.08em;
@@ -1425,7 +1484,7 @@ a.day-row:focus-visible {
 }
 
 .results-action-kicker {
-  font-size: 11px;
+  font-size: 12px;
   font-weight: 900;
   letter-spacing: 0.08em;
   text-transform: uppercase;
@@ -1622,7 +1681,7 @@ a.day-row:focus-visible {
 }
 
 .stat-label {
-  font-size: clamp(11px, 3vw, 12px);
+  font-size: 12px;
   font-weight: 700;
   color: var(--muted);
   white-space: nowrap;
@@ -1788,7 +1847,7 @@ a.day-row:focus-visible {
 }
 
 .dev-tools .ghost-button {
-  height: 36px;
+  height: 44px;
   min-width: 0;
   padding: 0 16px;
   font-size: 13px;
@@ -2034,7 +2093,7 @@ a.wordmark {
   justify-content: center;
   gap: 10px;
   margin-top: auto;
-  padding: 24px 20px 28px;
+  padding: 24px 20px calc(28px + env(safe-area-inset-bottom));
   font-size: 14px;
   font-weight: 700;
 }

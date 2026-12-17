@@ -14,6 +14,8 @@ export const metadata: Metadata = {
 export const viewport: Viewport = {
   width: "device-width",
   initialScale: 1,
+  // Draw under the notch and home bar; globals.css keeps content in the safe area.
+  viewportFit: "cover",
   themeColor: "#fff3dc",
 };
 

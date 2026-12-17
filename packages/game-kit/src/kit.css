@@ -25,6 +25,13 @@ body {
   height: 100%;
 }
 
+/* No double-tap zoom delay (pinch zoom still works) and no landscape text inflation on phones. */
+html {
+  touch-action: manipulation;
+  -webkit-text-size-adjust: 100%;
+  text-size-adjust: 100%;
+}
+
 button {
   font: inherit;
   color: inherit;
@@ -294,19 +301,26 @@ button {
   touch-action: manipulation;
 }
 
+/* One 44px-tall scrubber across all steps: tap or drag anywhere on it to jump to that step. */
 .kit-player-chapters {
   flex: 1;
+  min-height: 44px;
   display: flex;
+  align-items: center;
   gap: 4px;
+  border-radius: var(--pp-radius-sm);
+  cursor: pointer;
+  touch-action: pan-y;
+}
+
+.kit-player-chapters:focus-visible {
+  outline: 3px solid var(--pp-tangerine);
+  outline-offset: 2px;
 }
 
 .kit-player-seg {
   flex: 1;
-  height: 14px;
-  padding: 5px 0;
-  border: 0;
-  background: transparent;
-  cursor: pointer;
+  pointer-events: none;
 }
 
 .kit-player-fill {

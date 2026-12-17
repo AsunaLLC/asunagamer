@@ -45,7 +45,7 @@
 
 .speedrun-topbar {
   gap: 8px;
-  padding: 0 10px;
+  padding-inline: 10px;
 }
 
 .speedrun-where {

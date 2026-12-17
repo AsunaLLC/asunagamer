@@ -170,6 +170,14 @@ accessibility rules.
     in the page, over the game, as tall as their content.
   - Scroll with `scrollPage` / `revealInPage` (above), never `window.scrollBy`,
     `scrollTo` or `scrollIntoView`.
+- **Readable on phones:** text fields at **16px** or more (iOS zooms into
+  smaller ones), other text at **12px** or more, and no pinned bar covering a
+  control even at the end of the page.
+- **Mobile audit:** `apps/web/e2e/mobile.spec.ts` checks every scheduled
+  game's intro, first screen and finished review at 320×560 and 390×844
+  (overflow, 44px targets, 16px fields, 12px text, covered controls). Known
+  problems sit in its `KNOWN` list as `test.fixme`; remove your game's entry
+  when you fix it.
 - **Reduced motion:** Respect `@media (prefers-reduced-motion: reduce)` and
   `matchMedia("(prefers-reduced-motion: reduce)")` — disable non-essential
   animations and FLIP/shake transitions.
