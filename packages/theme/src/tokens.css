@@ -57,3 +57,35 @@
   color-scheme: light;
   font-family: var(--pp-font);
 }
+
+/* Pivots in the local coordinates of the SVG rig, not the rendered size. */
+@media (prefers-reduced-motion: no-preference) {
+  :is(.mewtex-says-cat, .mascot-hero, .game-loading-mascot, .kit-intro-cat) {
+    .pp-mewtex-tail {
+      transform-origin: 43px 207px;
+      animation: pp-swish 4.8s ease-in-out infinite;
+    }
+    .pp-mewtex-ear {
+      transform-origin: -57px -37px;
+      animation: pp-twitch 7s ease-in-out infinite;
+    }
+    .pp-mewtex-eyes {
+      transform-origin: 0 2px;
+      animation: pp-blink 5.2s ease-in-out infinite;
+    }
+  }
+}
+
+@keyframes pp-swish {
+  50% { transform: rotate(-9deg); }
+}
+
+@keyframes pp-twitch {
+  68%, 74% { transform: rotate(0); }
+  71% { transform: rotate(-8deg); }
+}
+
+@keyframes pp-blink {
+  52%, 56% { transform: scaleY(1); }
+  54% { transform: scaleY(.08); }
+}

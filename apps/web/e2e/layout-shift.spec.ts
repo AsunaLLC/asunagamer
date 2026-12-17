@@ -109,6 +109,27 @@ for (const viewport of [{ width: 320, height: 560 }, { width: 390, height: 844 }
       await page.clock.setFixedTime(FROZEN_NOW);
     });
 
+    test("Mewtex's idle loop causes zero layout shift in the intro and results", async ({ page, request }) => {
+      const shifts = await record(page);
+      await serveAsToday(page, request, "time-warp");
+      await page.goto("/play/?p=1");
+      const game = page.frameLocator('iframe[title="Daily puzzle"]');
+      const start = game.getByRole("button", { name: "Start" });
+      await start.waitFor();
+      for (const step of ["intro", "results"]) {
+        if (step === "results") {
+          await start.tap();
+          await game.getByText("Lock in order").tap();
+          await expect(results(page)).toBeVisible();
+        }
+        await settle(page, shifts);
+        shifts.length = 0;
+        // Observe a full cycle of the longest animation (the ear twitch).
+        await page.waitForTimeout(7100);
+        expect(cls(shifts), step).toBe(0);
+      }
+    });
+
     test("the landing page and the day list don't jump while they load", async ({ page }) => {
       const shifts = await record(page);
       await slowLoad(page);

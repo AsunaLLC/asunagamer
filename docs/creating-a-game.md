@@ -294,7 +294,7 @@ Every game is cat-themed. Depend on `@purrhaps/theme` and:
   `SHARE_EMOJI` (🟪 🟧 ⬛) when that fits the game.
 - **Lives.** Show tries visually as paw icons (`PAW_SVG`), spent ones faded,
   paired with plain text labels (`"3 lives left"` / `"3 tries left"`).
-- **Voice.** Mewtex (the mascot, a ginger tabby at a keyboard) wrote the game and is
+- **Voice.** Mewtex (the mascot, a calico in round glasses) wrote the game and is
   talking to the player: smug while they struggle, a sore loser when they win.
   Keep **gameplay copy plain** — buttons, rules, status lines and counters use
   clear words that say what they do (`Submit`, `Check`, `Guess`, `Lock in`,

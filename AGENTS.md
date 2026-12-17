@@ -138,8 +138,8 @@ Workspace packages are consumed **as TypeScript source** (`exports` points at
   every game use `@purrhaps/theme`: its `tokens.css` (cream, ink, tangerine,
   pink, purple, plus the unified WCAG-AA `--pp-tier-*` score-tier palette and
   `tierColor(tier)` export; thick outlines and hard shadows; Nunito), its
-  mascot and its voice. The mascot is **Mewtex**, a ginger tabby in purple glasses
-  at a keyboard. It writes each day's puzzles and dares the player to beat them
+  mascot and its voice. The mascot is **Mewtex**, a calico in round glasses
+  with a purple keycap. It writes each day's puzzles and dares the player to beat them
   (smug when you struggle, a sore loser when you win). Its moods are
   `smug`, `won`, `lost`, `napping`, `error`. Buttons, rules, status lines, and
   counters must use plain words that say what they do (`Submit`, `Check`,

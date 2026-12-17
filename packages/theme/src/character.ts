@@ -5,7 +5,7 @@ import { type LineKind, pickLine } from "./voice";
 /** The Purrhaps mascot, who writes each day's game. */
 export const CHARACTER = {
   name: "Mewtex",
-  bio: "A ginger tabby in purple glasses. Writes three puzzles every night, ships them at midnight, and dares you to beat them.",
+  bio: "A calico in round glasses with a favorite purple keycap. Writes three puzzles every night, ships them at midnight, and dares you to beat them.",
 } as const;
 
 /** What Mewtex says, and how it looks saying it. */
@@ -37,7 +37,7 @@ export interface WatchOptions {
 export function resultReaction(tier: Tier, seed: number): Reaction {
   if (tier === "missed") return { mood: "lost", line: pickLine("lost", seed) };
   if (tier === "cleared") return { mood: "smug", line: pickLine("scraped", seed) };
-  return { mood: "won", line: pickLine(tier === "purrfect" ? "purrfect" : "won", seed) };
+  return { mood: "won", line: pickLine(tier, seed) };
 }
 
 /**

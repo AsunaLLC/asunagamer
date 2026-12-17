@@ -1,7 +1,7 @@
 "use client";
 
 import { pickLine } from "@purrhaps/theme";
-import { type SubmitEvent, useState } from "react";
+import { type SubmitEvent, useEffect, useState } from "react";
 import {
   deleteAccount,
   type OAuthProvider,
@@ -13,6 +13,7 @@ import {
   verifyEmailCode,
 } from "@/lib/account";
 import { BASE_PATH } from "@/lib/config";
+import { currentPuzzleNumber } from "@/lib/day";
 import { Dialog } from "./Dialog";
 import { MewtexSays } from "./MewtexSays";
 
@@ -35,6 +36,11 @@ export function AccountDialog({ open, onClose }: { open: boolean; onClose(): voi
   const [code, setCode] = useState("");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  // Mewtex's line changes daily; read the date after hydration, not during render.
+  const [lineSeed, setLineSeed] = useState(0);
+  useEffect(() => {
+    if (open) setLineSeed(currentPuzzleNumber());
+  }, [open]);
 
   function close() {
     setStep({ kind: "choose" });
@@ -79,7 +85,7 @@ export function AccountDialog({ open, onClose }: { open: boolean; onClose(): voi
       <div className="account" aria-busy={busy}>
         {signedIn && step.kind !== "confirm-delete" && (
           <>
-            <MewtexSays mood="smug" line={pickLine("signedIn", 0)} />
+            <MewtexSays mood="smug" line={pickLine("signedIn", lineSeed)} />
             <p className="account-email">
               Signed in{account.email ? " as " : ""}
               {account.email && <b>{account.email}</b>}
@@ -125,7 +131,7 @@ export function AccountDialog({ open, onClose }: { open: boolean; onClose(): voi
 
         {!signedIn && step.kind === "choose" && (
           <>
-            <MewtexSays mood="smug" line={pickLine("signIn", 0)} />
+            <MewtexSays mood="smug" line={pickLine("signIn", lineSeed)} />
             <p className="muted">
               Optional. Without an account, your results stay on this device. Sign in to keep your streak on every
               device.
