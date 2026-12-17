@@ -64,6 +64,7 @@ function tier(order: number[]) {
 function simulate(puzzles: unknown[], bot: Bot, seed: number) {
   const r = rng(seed);
   const scores: number[] = [];
+  const points: number[] = [];
   const tiers: Record<string, number> = {};
   let won = 0;
   let perfect = 0;
@@ -73,16 +74,19 @@ function simulate(puzzles: unknown[], bot: Bot, seed: number) {
       const order = bot(raw, p, r);
       const s = scoreOrder(order);
       scores.push(s.misplaced);
+      points.push(s.score);
       if (s.outcome === "won") won++;
       if (s.perfect) perfect++;
       tiers[tier(order)] = (tiers[tier(order)] ?? 0) + 1;
     }
   }
   scores.sort((a, b) => a - b);
+  points.sort((a, b) => a - b);
   return {
     winRate: won / scores.length,
     perfectRate: perfect / scores.length,
     medianMisplaced: scores[scores.length >> 1]!,
+    medianScore: points[points.length >> 1]!,
     tiers,
   };
 }
@@ -98,7 +102,7 @@ const pct = (x: number) => `${Math.round(x * 100)}%`;
 function table(name: string, stats: ReturnType<typeof report>) {
   console.log(`\n${name}`);
   console.table(Object.fromEntries(Object.entries(stats).map(([bot, s]) => [bot, {
-    win: pct(s.winRate), perfect: pct(s.perfectRate), "median out of place": s.medianMisplaced,
+    win: pct(s.winRate), perfect: pct(s.perfectRate), "median score": s.medianScore, "median out of place": s.medianMisplaced,
   }])));
 }
 
@@ -122,7 +126,7 @@ const queued = Object.values(days).flatMap((d) => d.puzzles.filter((p) => p.game
 
 describe("difficulty: playtest levels", () => {
   const levels = playtest.levels.map((level) => ({ name: level.name, raw: level.puzzle, stats: report([level.puzzle]) }));
-  for (const { name, raw, stats } of levels) table(`${name} (dealt order: ${outOfPlace(dealt(raw))} out of place)`, stats);
+  for (const { name, raw, stats } of levels) table(`${name} (dealt order: score ${scoreOrder(dealt(raw)).score}, ${outOfPlace(dealt(raw))} out of place)`, stats);
 
   describe.each(levels)("$name", ({ raw, stats }) => {
     // About 17% of all 40,320 orders have 3 or fewer out of place, so a blind shuffle

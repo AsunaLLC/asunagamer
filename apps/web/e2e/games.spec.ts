@@ -79,8 +79,8 @@ test("Time Warp opens on its intro, reorders via drag and reviews both orders", 
   await expect(frame.getByRole("dialog")).toHaveCount(0);
   await frame.getByText("Lock in order").tap();
   // The starting shuffle comes from the puzzle's content, so read the score back.
-  await expect(results(page)).toContainText(/\d+ out of place|In perfect order/);
-  const label = (await results(page).textContent())!.match(/\d+ out of place|In perfect order/)![0];
+  await expect(results(page)).toContainText(/Score \d+/);
+  const label = (await results(page).textContent())!.match(/Score \d+/)![0];
 
   // Reopening the finished puzzle restores the review: real timeline with dates, then the player's order.
   await page.reload();
@@ -92,9 +92,10 @@ test("Time Warp opens on its intro, reorders via drag and reviews both orders", 
   await expect(rows).toHaveCount(8);
   await expect(rows.first()).toContainText("Nov 22, 1995");
   await expect(rows.first()).toContainText("Toy Story");
-  await expect(rows.first()).toContainText(/you #\d/);
+  await expect(rows.first()).toContainText(/you put\s*#\d/);
   await review.getByRole("tab", { name: "Your order" }).tap();
   await expect(rows.first()).toContainText(secondLabel);
+  await expect(review).not.toContainText(/out of place|pairs?\b/);
   await expect(frame.locator(".order-card")).toHaveCount(0);
 
   await page.reload();

@@ -1,4 +1,4 @@
-import { outOfPlaceLabel } from "@purrhaps/play/labels";
+import { scoreOnlyLabel } from "@purrhaps/play/labels";
 import { OUT_OF_PLACE_PASS, outOfPlace, outOfPlaceScore } from "@purrhaps/play/pairs";
 import { SHARE_EMOJI } from "@purrhaps/theme";
 import type { Puzzle } from "./content";
@@ -7,6 +7,8 @@ export { SIZE } from "./content";
 import { SIZE } from "./content";
 /** Beat Mewtex with this many milestones or fewer out of place (17% of random shuffles manage it). */
 export const PASS_OUT_OF_PLACE = OUT_OF_PLACE_PASS;
+/** The same pass line as players see it: the score it earns. */
+export const PASS_SCORE = outOfPlaceScore(PASS_OUT_OF_PLACE);
 
 export interface Milestone {
   label: string;
@@ -41,15 +43,19 @@ export function marks(order: readonly number[]): Mark[] {
 
 type Shown = Readonly<{ label: string; value: string }>;
 
-/** Scored by how many milestones you'd have to move to fix the order. */
+/**
+ * Scored internally by how many milestones you'd have to move to fix the order;
+ * players only see the 0..100 score ("Score 80"), where closer is higher.
+ */
 export function scoreOrder(order: readonly number[]) {
   const misplaced = outOfPlace(order);
+  const score = outOfPlaceScore(misplaced);
   return {
     misplaced,
-    score: outOfPlaceScore(misplaced),
+    score,
     perfect: misplaced === 0,
     outcome: misplaced <= PASS_OUT_OF_PLACE ? "won" as const : "lost" as const,
-    scoreLabel: outOfPlaceLabel(misplaced),
+    scoreLabel: scoreOnlyLabel(score),
   };
 }
 

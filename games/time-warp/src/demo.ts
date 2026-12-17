@@ -1,7 +1,7 @@
 /** The how-to-play walkthrough, drawn with the game's own pieces. */
 import { el, type IntroOptions } from "@purrhaps/game-kit";
 import { PAW_SVG } from "@purrhaps/theme";
-import { formatDate, PASS_OUT_OF_PLACE, SIZE, trueOrder, yourOrder } from "./logic";
+import { formatDate, PASS_SCORE, trueOrder, yourOrder } from "./logic";
 import { reviewList } from "./review";
 
 // Demo milestones (never in a real puzzle), in true order.
@@ -53,8 +53,8 @@ export const INTRO: IntroOptions = {
   rules: [
     "Sort eight milestones from earliest at the top to latest at the bottom.",
     "Drag a card to move it, or use its arrow buttons.",
-    "Lock in once. Your score is how many milestones are out of place: the fewest you'd have to move to fix the order.",
-    `${PASS_OUT_OF_PLACE} or fewer out of place beats Mewtex. None is purrfect.`,
+    "Lock in when you're done. You get one try.",
+    `The closer your order is to the real one, the higher your score. A perfect order scores 100; ${PASS_SCORE} or more beats Mewtex.`,
     "Then see the real dates and where each one belonged.",
   ],
   demo: [
@@ -72,23 +72,24 @@ export const INTRO: IntroOptions = {
       },
     },
     {
-      caption: "Prefer tapping? The arrow buttons move a card one slot.",
+      caption: "Prefer tapping? The arrow buttons move a card one spot.",
       duration: 3400,
       render(stage) {
         slideUp(stage, [0, 2, 3, 1], 3, [0, 2, 1, 3], "button");
       },
     },
     {
-      caption: "Happy with it? Lock in. You only get one pounce.",
+      caption: "Happy with it? Lock in. You get one try.",
       render(stage) {
         const col = stage.appendChild(el("div", "tw-demo-col"));
-        const lives = col.appendChild(el("span", "lives"));
+        const lives = col.appendChild(el("span", "lives tw-demo-tries"));
         lives.appendChild(el("span")).innerHTML = PAW_SVG; // static SVG from the theme
+        lives.append("1 try");
         col.appendChild(el("span", "tw-demo-lock kit-tap", "Lock in order"));
       },
     },
     {
-      caption: "Then the real timeline appears, with dates. Purple is spot on, orange is one slot off.",
+      caption: "Then the real timeline appears, with dates. Purple is the right spot, orange is one spot off.",
       duration: 4000,
       render(stage) {
         const wrap = stage.appendChild(el("div", "tw-demo tw-review"));
@@ -96,7 +97,7 @@ export const INTRO: IntroOptions = {
       },
     },
     {
-      caption: "Flip to your order to see where each one belonged.",
+      caption: "Flip to your order to see where to move each one.",
       duration: 3400,
       render(stage) {
         const wrap = stage.appendChild(el("div", "tw-demo tw-review"));
@@ -104,17 +105,16 @@ export const INTRO: IntroOptions = {
       },
     },
     {
-      caption: `Count the milestones you'd have to move. ${PASS_OUT_OF_PLACE} or fewer beats Mewtex. None is purrfect.`,
+      caption: `The closer to the real order, the higher your score. ${PASS_SCORE} or more beats Mewtex. A perfect order scores 100.`,
       duration: 3800,
       render(stage) {
         const col = stage.appendChild(el("div", "tw-demo-col"));
-        col.appendChild(el("p", "tw-summary")).append(el("strong", "", "2 out of place"));
-        const pips = col.appendChild(el("div", "tw-pips"));
-        for (let i = 0; i < SIZE; i++) {
-          const pip = pips.appendChild(el("i", i === 2 || i === 5 ? "" : "on"));
-          pip.style.animationDelay = `${i * 90}ms`;
-        }
-        col.appendChild(el("span", "tw-pass", `${PASS_OUT_OF_PLACE} or fewer beats Mewtex`));
+        col.appendChild(el("p", "tw-summary")).append(el("strong", "", "Score 80"));
+        col.style.setProperty("--pass", `${PASS_SCORE}%`);
+        const meter = col.appendChild(el("div", "tw-meter"));
+        meter.appendChild(el("i", "tw-meter-fill")).style.width = "80%";
+        const scale = col.appendChild(el("div", "tw-meter-scale"));
+        scale.append(el("span", "", "0"), el("span", "tw-pass", `${PASS_SCORE}+ beats Mewtex`), el("span", "", "100"));
       },
     },
   ],

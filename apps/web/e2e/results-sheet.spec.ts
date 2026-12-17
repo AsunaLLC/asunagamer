@@ -5,7 +5,7 @@ import { sharedText } from "./share";
 
 test.use({ viewport: { width: 320, height: 560 }, hasTouch: true, isMobile: true });
 
-const LABEL = /\d+ out of place|In perfect order/;
+const LABEL = /Score \d+/;
 
 async function box(locator: Locator) {
   const b = await locator.boundingBox();

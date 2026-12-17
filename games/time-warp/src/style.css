@@ -100,6 +100,19 @@
   color: var(--pp-muted);
 }
 
+.tw-where small {
+  display: block;
+  font-size: 10px;
+  font-weight: 800;
+  line-height: 1.1;
+}
+
+.tw-where b {
+  display: block;
+  color: var(--pp-ink);
+  font-weight: 900;
+}
+
 .hit > .tw-where { color: var(--pp-purple-dark); }
 .tw-where svg { display: block; margin-left: auto; }
 
@@ -176,42 +189,55 @@
 }
 
 .tw-demo-col .lives svg { width: 30px; height: 30px; }
+.tw-demo-tries { align-items: center; gap: 6px; font-weight: 900; }
 
-.tw-pips {
-  display: grid;
-  grid-template-columns: repeat(28, 1fr);
-  gap: 2px;
+.tw-meter {
+  position: relative;
   width: 100%;
-}
-
-.tw-pips i {
   height: 18px;
-  border-radius: 3px;
+  border: 2px solid var(--pp-ink);
+  border-radius: 999px;
   background: var(--pp-faint);
-  border: 1.5px solid var(--pp-ink);
+  overflow: hidden;
 }
 
-.tw-pips i.on {
+.tw-meter-fill {
+  display: block;
+  height: 100%;
   background: var(--pp-hit);
-  animation: kit-pop .3s backwards;
+  transform-origin: left;
+  animation: tw-fill .9s ease-out backwards;
 }
 
-.tw-pips i.pass { position: relative; }
-
-.tw-pips i.pass::after {
+/* The pass line, drawn over the fill. */
+.tw-meter::after {
   content: "";
   position: absolute;
-  left: 50%;
-  top: calc(100% + 3px);
-  width: 4px;
-  height: 9px;
-  border-radius: 2px;
+  top: -2px;
+  bottom: -2px;
+  left: var(--pass);
+  width: 3px;
   background: var(--pp-pink);
-  transform: translateX(-50%);
 }
 
-.tw-pass {
+@keyframes tw-fill {
+  from { transform: scaleX(0); }
+}
+
+.tw-meter-scale {
+  position: relative;
+  display: flex;
+  justify-content: space-between;
+  width: 100%;
   color: var(--pp-muted);
   font-size: 12px;
   font-weight: 800;
+}
+
+.tw-pass {
+  position: absolute;
+  left: var(--pass);
+  transform: translateX(-50%);
+  color: var(--pp-ink);
+  white-space: nowrap;
 }

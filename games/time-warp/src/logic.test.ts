@@ -3,7 +3,9 @@ import { findRepeats, normalizeKey } from "@purrhaps/core";
 import { pairs, permutation } from "@purrhaps/play/pairs";
 import playtest from "../../../content/playtest/time-warp.json";
 import { contentKeys, parsePuzzle } from "./content";
-import { marks, orderResult, PASS_OUT_OF_PLACE, scoreOrder, shareBody, timeline, trueOrder, yourOrder } from "./logic";
+import pkg from "../package.json";
+import { INTRO } from "./demo";
+import { marks, orderResult, PASS_OUT_OF_PLACE, PASS_SCORE, scoreOrder, shareBody, timeline, trueOrder, yourOrder } from "./logic";
 
 const identity = [0, 1, 2, 3, 4, 5, 6, 7];
 
@@ -47,21 +49,29 @@ it("preserves partial credit and rejects duplicate saved picks", () => {
 });
 
 describe("scoreOrder", () => {
-  it("scores by milestones out of place, the fewest you'd have to move", () => {
+  it("scores by milestones out of place, shown to players as a plain score", () => {
     expect(scoreOrder(identity)).toEqual({
-      misplaced: 0, score: 100, perfect: true, outcome: "won", scoreLabel: "In perfect order",
+      misplaced: 0, score: 100, perfect: true, outcome: "won", scoreLabel: "Score 100",
     });
     expect(scoreOrder([...identity].reverse())).toMatchObject({ misplaced: 7, score: 10, perfect: false, outcome: "lost" });
-    expect(scoreOrder([0, 1, 2, 3, 4, 5, 7, 6])).toMatchObject({ misplaced: 1, score: 90, outcome: "won", scoreLabel: "1 out of place" });
+    expect(scoreOrder([0, 1, 2, 3, 4, 5, 7, 6])).toMatchObject({ misplaced: 1, score: 90, outcome: "won", scoreLabel: "Score 90" });
     // One milestone dropped in early pushes the rest along but is still one to move.
     expect(scoreOrder([7, 0, 1, 2, 3, 4, 5, 6])).toMatchObject({ misplaced: 1, score: 90 });
   });
 
-  it("beats Mewtex with 3 or fewer out of place", () => {
+  it("beats Mewtex with 3 or fewer out of place, which players see as a score of 60 or more", () => {
     expect(PASS_OUT_OF_PLACE).toBe(3);
-    expect(scoreOrder([2, 1, 0, 4, 3, 5, 6, 7])).toMatchObject({ misplaced: 3, score: 60, outcome: "won" });
+    expect(PASS_SCORE).toBe(60);
+    expect(scoreOrder([2, 1, 0, 4, 3, 5, 6, 7])).toMatchObject({ misplaced: 3, score: 60, outcome: "won", scoreLabel: "Score 60" });
     expect(scoreOrder([3, 2, 1, 0, 4, 5, 6, 7])).toMatchObject({ misplaced: 3, outcome: "won" });
-    expect(scoreOrder([4, 3, 2, 1, 0, 5, 6, 7])).toMatchObject({ misplaced: 4, score: 30, outcome: "lost" });
+    expect(scoreOrder([4, 3, 2, 1, 0, 5, 6, 7])).toMatchObject({ misplaced: 4, score: 30, outcome: "lost", scoreLabel: "Score 30" });
+  });
+
+  it("explains the score plainly, with the real pass line", () => {
+    const copy = [pkg.purrhaps.rules, ...INTRO.rules, ...INTRO.demo.map((d) => d.caption)].join(" ");
+    expect(pkg.purrhaps.rules).toContain(`${PASS_SCORE} or more beats Mewtex`);
+    expect(copy).toContain("perfect order scores 100");
+    expect(copy).not.toMatch(/pairs?\b|out of place|pounce|purrfect/i);
   });
 });
 
@@ -87,7 +97,7 @@ describe("review", () => {
 
   it("reports the full result payload", () => {
     expect(orderResult(order)).toEqual({
-      outcome: "won", scoreLabel: "2 out of place", score: 80, perfect: false,
+      outcome: "won", scoreLabel: "Score 80", score: 80, perfect: false,
       shareBody: "🕰️ 🟧🟧🟪🟪⬛🟧🟧🟧 🐾",
     });
   });

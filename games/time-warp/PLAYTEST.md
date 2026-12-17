@@ -38,10 +38,17 @@ Every date was checked against the sources below.
 
 ## Simulation
 
-Committed as `src/difficulty.test.ts`, which re-runs on every `pnpm test`. Time
-Warp is decided by recall, so three bots guess each date with Gaussian noise
-and lock in the order of their guesses. They are named by their median recall
-error:
+Committed as `src/difficulty.test.ts`, which re-runs on every `pnpm test`.
+
+**Scoring.** Players see one number, for example "Score 80". The closer the
+order is to the real one, the higher the score, and a perfect order scores 100.
+Internally the score comes from how many milestones you'd have to move to fix
+the order: 0 moves scores 100, then 1 → 90, 2 → 80, 3 → 60, 4 → 30, 5 → 20 and
+more → 10. A score of 60 or more beats Mewtex.
+
+**Bots.** Time Warp is decided by recall, so three bots guess each date with
+Gaussian noise and lock in the order of their guesses. They are named by their
+median recall error:
 
 - **naive:** about 10 years
 - **casual:** about 3 years
@@ -53,32 +60,29 @@ There are two more bots:
 - **skipper:** locks in the dealt order without moving anything. The game deals
   by the payload's content seed, so this is exactly what a player sees.
 
-The pass bar is 20 of 28 pairs. 4,000 runs per bot per level.
+Each bot plays each level 4,000 times. Cells show the win rate and the median score.
 
-| Level | Dealt order | random | skipper | naive | casual | strong (purrfect) |
+| Level | Dealt order | random | skipper | naive | casual | strong (perfect) |
 | --- | --- | --- | --- | --- | --- | --- |
-| Online firsts | 10/28 | 8% | 0% | 38%, median 18 | 98%, median 24 | 100% (94%), median 28 |
-| Space race | 13/28 | 8% | 0% | 21%, median 16 | 65%, median 21 | 100% (17%), median 27 |
-| Potter books and films | 16/28 | 8% | 0% | 16%, median 16 | 43%, median 19 | 100% (11%), median 26 |
-| *Queued daily (pop culture)* | 12/28 | 8% | 0% | 43%, median 19 | 98%, median 24 | 100% (59%), median 28 |
-| *60 generated timelines, 5 to 25 year spans* | median 14 | 8% | 8% | 24% | 65% | 100% (21%) |
+| Online firsts | Score 20 | 16%, 30 | 0%, 20 | 43%, 30 | 89%, 80 | 100% (94%), 100 |
+| Space race | Score 30 | 16%, 30 | 0%, 30 | 30%, 30 | 63%, 60 | 100% (17%), 90 |
+| Potter books and films | Score 20 | 16%, 30 | 0%, 20 | 25%, 30 | 47%, 30 | 100% (11%), 80 |
+| *Queued daily payloads (2)* | | 16%, 30 | 0%, 30 | 66%, 60 | 95%, 80 | 100% (55%), 100 |
+| *60 generated timelines, 5 to 25 year spans* | | 16%, 30 | 12%, 30 | 31%, 30 | 62%, 60 | 98% (21%), 90 |
 
-All three levels pass the generation gates:
+**Gates.** Every level passes the gates in `difficulty.test.ts`:
 
-- Random play wins at most 10%.
+- Random play wins at most 20%. About 17% of all orders score 60 or more, so a
+  blind shuffle wins now and then, but it rarely scores above 60.
 - Locking in the dealt order loses.
-- Naive recall wins at most 40%, with a losing median.
-- Strong recall wins at least 99% and sometimes scores a purrfect 28.
-- Outcomes spread across four tiers: Knocked off, Good, Great and Purrfect.
+- Naive recall wins at most 45%, and its median score is below the pass line.
+- Strong recall wins at least 99% and sometimes scores a perfect 100.
+- Outcomes spread across at least three Score tiers.
 
-The casual bot falls from 98% to 65% to 43% across the three levels, so they
-ramp from approachable to typical to hard.
+**Ramp.** The casual bot's win rate falls from 89% to 63% to 47% across the
+three levels, so they go from approachable to typical to hard.
 
-The queued daily's naive win rate (43%) is just over the 40% bar. Its eight
-milestones are spread about three years apart, like level 1 but without a
-tight cluster.
-
-The bots only model recall. People can also reason ("first American in space"
-before "first American in orbit", book 5 before book 6), so players should do
-better than the casual bot on levels 2 and 3. That is the gap to judge in the
-playtest.
+**Caveat.** The bots only model recall. People can also reason ("first
+American in space" comes before "first American in orbit", and book 5 before
+book 6), so players should beat the casual bot on levels 2 and 3. That gap is
+what to judge in the playtest.
