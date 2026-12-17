@@ -1,6 +1,6 @@
 {
   "queued": "2026-12-17T01:54:12Z",
-  "note": "Three loops, five fibbing cats and eight moons. I wrote every alibi myself, and I never lie. Probably.",
+  "note": "Three loops, five fibbing cats and eight mountains. I wrote every alibi myself, and I never lie. Probably.",
   "puzzles": [
     {
       "game": "purrlap",
@@ -168,43 +168,43 @@
     },
     {
       "game": "ranked",
-      "tagline": "Rank eight moons by size before Mewtex bats them out of orbit.",
+      "tagline": "Rank eight countries by their highest peak before Mewtex knocks them off the shelf.",
       "puzzle": {
-        "title": "Mean diameter: largest moon first",
-        "unit": "km",
-        "source": "NASA JPL Solar System Dynamics, Planetary Satellite Physical Parameters (mean radius, doubled)",
+        "title": "Each country's highest point: tallest first",
+        "unit": "m",
+        "source": "Britannica; Everest per the 2020 China-Nepal survey, Denali per the 2015 USGS survey, Pico da Neblina per IBGE (2016)",
         "entries": [
           {
-            "label": "Ganymede",
-            "value": 5268.2
+            "label": "Nepal",
+            "value": 8849
           },
           {
-            "label": "Titan",
-            "value": 5149.5
+            "label": "Argentina",
+            "value": 6961
           },
           {
-            "label": "Callisto",
-            "value": 4820.6
+            "label": "United States",
+            "value": 6190
           },
           {
-            "label": "Io",
-            "value": 3643.2
+            "label": "Tanzania",
+            "value": 5895
           },
           {
-            "label": "Moon",
-            "value": 3474.8
+            "label": "Switzerland",
+            "value": 4634
           },
           {
-            "label": "Europa",
-            "value": 3121.6
+            "label": "Japan",
+            "value": 3776
           },
           {
-            "label": "Triton",
-            "value": 2706.8
+            "label": "Brazil",
+            "value": 2995
           },
           {
-            "label": "Titania",
-            "value": 1576.8
+            "label": "United Kingdom",
+            "value": 1345
           }
         ]
       }

@@ -40,12 +40,14 @@ const normal = (r: Rand) => Math.sqrt(-2 * Math.log(r() + 1e-12)) * Math.cos(2 *
  * The proxy a player might sort by instead, most-first, per puzzle title.
  * Planets: the rote order from the Sun. Countries: population.
  * Metals: density ("heavy means hard to melt"). Moons: size of the host planet.
+ * Highest points: the country's land area ("big country, big mountain").
  */
 const PROXIES: Record<string, string[]> = {
   "Equatorial diameter: largest first": ["Mercury", "Venus", "Earth", "Mars", "Jupiter", "Saturn", "Uranus", "Neptune"],
   "Surface area: largest first": ["India", "Japan", "Egypt", "United Kingdom", "Canada", "Australia", "Jamaica", "Iceland"],
   "Melting point: highest first": ["Gold", "Tungsten", "Lead", "Silver", "Copper", "Iron", "Tin", "Aluminum"],
   "Mean diameter: largest first": ["Ganymede", "Io", "Europa", "Titan", "Rhea", "Titania", "Triton", "The Moon"],
+  "Each country's highest point: tallest first": ["United States", "Brazil", "Argentina", "Tanzania", "Japan", "United Kingdom", "Nepal", "Switzerland"],
 };
 
 interface Run { won: boolean; score: number; perfect: boolean; misplaced: number }
