@@ -9,7 +9,7 @@ import {
   isValidPuzzle,
   kinOf,
   type Pick,
-  pounceProblem,
+  guessProblem,
   type Progress,
   progressOf,
   type Puzzle,
@@ -26,7 +26,7 @@ import {
   markRow,
   marksFor,
   pairText,
-  pounceLog,
+  guessLog,
   revealState,
   setCardState,
   speciesCard,
@@ -36,6 +36,8 @@ import {
 const app = document.getElementById("app")!;
 /** Let the reveal land before the host's results dialog opens. */
 const COMPLETE_DELAY_MS = 1400;
+
+const triesText = (left: number) => `${left} ${left === 1 ? "try" : "tries"} left`;
 
 function start(puzzle: Puzzle, puzzleNumber: number, maxPaws: number, state: State, client: GameClient<State>) {
   const { rounds } = puzzle;
@@ -52,15 +54,19 @@ function start(puzzle: Puzzle, puzzleNumber: number, maxPaws: number, state: Sta
   const play = el("section", "play");
   const head = play.appendChild(el("div", "round-head"));
   const roundTitle = head.appendChild(el("p", "round-title"));
+  // Paw icons show the tries; the text says it plainly (and is what screen readers hear).
+  const tries = head.appendChild(el("div", "tries"));
   const lives = createLives(maxPaws);
   lives.node.classList.add("paws");
-  head.appendChild(lives.node);
+  lives.node.setAttribute("aria-hidden", "true");
+  tries.appendChild(lives.node);
+  const triesLeft = tries.appendChild(el("p", "tries-left"));
   const prompt = play.appendChild(el("h2", "prompt"));
   const grid = play.appendChild(el("div", "grid"));
   grid.setAttribute("role", "group");
   const cards = Array.from({ length: 4 }, (_, i) => grid.appendChild(card(i)));
-  const pounce = play.appendChild(onTap("Pounce", "kit-btn primary wide", doPounce));
-  // The reveal keeps the next action where Pounce was, with the why and the tree below it.
+  const submit = play.appendChild(onTap("Submit", "kit-btn primary wide", doGuess));
+  // The reveal keeps the next action where Submit was, with the why and the tree below it.
   const reveal = play.appendChild(el("div", "reveal"));
   const next = reveal.appendChild(onTap("Next round", "kit-btn primary wide", doNext));
   const why = reveal.appendChild(el("p", "why"));
@@ -93,10 +99,10 @@ function start(puzzle: Puzzle, puzzleNumber: number, maxPaws: number, state: Sta
     else send();
   }
 
-  function doPounce() {
+  function doGuess() {
     if (selected.length !== 2) return;
     const pick = toPick(selected[0]!, selected[1]!);
-    const problem = pounceProblem(state, puzzle, maxPaws, pick);
+    const problem = guessProblem(state, puzzle, maxPaws, pick);
     if (problem) {
       note = problem;
       return render();
@@ -131,6 +137,7 @@ function start(puzzle: Puzzle, puzzleNumber: number, maxPaws: number, state: Sta
 
     roundTitle.replaceChildren(el("b", "", `Round ${i + 1} of ${total}`), el("span", "level", round.level));
     lives.update(prog.left);
+    triesLeft.textContent = triesText(prog.left);
     grid.setAttribute("aria-label", `Round ${i + 1} species`);
 
     round.species.forEach((s, k) => {
@@ -141,16 +148,16 @@ function start(puzzle: Puzzle, puzzleNumber: number, maxPaws: number, state: Sta
       setCardState(c, s, st, revealing, revealing ? [] : marksFor(k, playRound.picks, playRound.marks));
     });
 
-    pounce.hidden = revealing;
-    pounce.disabled = selected.length !== 2;
+    submit.hidden = revealing;
+    submit.disabled = selected.length !== 2;
     reveal.hidden = !revealing;
-    logSlot.replaceChildren(playRound.picks.length ? pounceLog(round, playRound.picks, playRound.marks) : "");
+    logSlot.replaceChildren(playRound.picks.length ? guessLog(round, playRound.picks, playRound.marks) : "");
 
     if (revealing) {
       const n = playRound.picks.length;
       prompt.textContent = playRound.found
-        ? `Found in ${n} ${n === 1 ? "pounce" : "pounces"}!`
-        : `Out of paws. It was ${pairText(round, kinOf(round))}.`;
+        ? `Correct! Found in ${n} ${n === 1 ? "try" : "tries"}.`
+        : `Out of tries. The pair was ${pairText(round, kinOf(round))}.`;
       prompt.className = `prompt ${playRound.found ? "hit" : "miss"}`;
       message.textContent = playRound.found
         ? voiceLine(n === 1 ? "hit" : "late", prog.used, puzzleNumber)
@@ -160,14 +167,14 @@ function start(puzzle: Puzzle, puzzleNumber: number, maxPaws: number, state: Sta
       next.textContent = prog.finished ? "See results" : "Next round";
       return;
     }
-    prompt.textContent = "Which two are littermates?";
+    prompt.textContent = "Which two are closest relatives?";
     prompt.className = "prompt";
     if (note) message.textContent = note;
     else if (lastMark && selected.length === 0) {
       const last = playRound.picks[playRound.picks.length - 1]!;
       message.textContent = `${pairText(round, last)}: ${MARK_TEXT[lastMark]}. ${voiceLine(lastMark, prog.used, puzzleNumber)}`;
-    } else if (selected.length === 2) message.textContent = "Locked on. Pounce when ready.";
-    else message.textContent = "Tap the two closest relatives.";
+    } else if (selected.length === 2) message.textContent = "Two picked. Tap Submit.";
+    else message.textContent = "Tap two species, then Submit.";
   }
 
   function renderReview(prog: Progress) {
@@ -179,19 +186,20 @@ function start(puzzle: Puzzle, puzzleNumber: number, maxPaws: number, state: Sta
     const spent = createLives(maxPaws);
     spent.update(prog.left);
     spent.node.classList.add("paws");
+    spent.node.setAttribute("aria-hidden", "true");
     summary.appendChild(spent.node);
     summary.appendChild(
       el(
         "p",
         "summary-note",
         prog.status === "won"
-          ? `${prog.left} ${prog.left === 1 ? "paw" : "paws"} to spare. Six pounces is Purrfect.`
-          : `Find all ${total} pairs within ${maxPaws} pounces to beat Mewtex.`,
+          ? `${triesText(prog.left)}. One guess per round is Purrfect.`
+          : `Find all ${total} pairs within ${maxPaws} tries to win.`,
       ),
     );
 
     const list = el("ol", "review-list");
-    list.setAttribute("aria-label", "Every round, your pounces and the real littermates");
+    list.setAttribute("aria-label", "Every round, your guesses and the closest pair");
     rounds.forEach((round, i) => {
       const r = prog.rounds[i]!;
       const kind = r.found ? "hit" : r.picks.length ? "miss" : "todo";
@@ -200,12 +208,12 @@ function start(puzzle: Puzzle, puzzleNumber: number, maxPaws: number, state: Sta
       row.appendChild(el("span", "review-n", `Round ${i + 1} · ${round.level}`));
       if (r.picks.length) {
         const label = r.marks.map((m) => MARK_TEXT[m]).join(", then ");
-        row.appendChild(markRow(r.marks, `Your pounces: ${label}`));
+        row.appendChild(markRow(r.marks, `Your guesses: ${label}`));
       } else row.appendChild(el("span", "chip todo", "Not reached"));
-      item.appendChild(el("p", "review-kin", `Littermates: ${pairText(round, kinOf(round))}`));
+      item.appendChild(el("p", "review-kin", `Closest relatives: ${pairText(round, kinOf(round))}`));
       const misses = r.picks.filter((_, k) => r.marks[k] !== "hit");
       if (misses.length) {
-        item.appendChild(el("p", "review-you", `Missed: ${misses.map((p) => pairText(round, p)).join("; ")}`));
+        item.appendChild(el("p", "review-you", `Wrong guesses: ${misses.map((p) => pairText(round, p)).join("; ")}`));
       }
       item.appendChild(treeDiagram(round));
       item.appendChild(el("p", "why", round.why));

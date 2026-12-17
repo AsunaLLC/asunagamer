@@ -489,11 +489,11 @@ test("Catwalk is lost after five wrong walks and shows the real one", async ({ p
 test.describe("Littermates", () => {
   type Frame = ReturnType<Page["frameLocator"]>;
   const card = (game: Frame, name: string) => game.getByRole("button", { name: new RegExp(`^${name}, `) });
-  async function pounce(game: Frame, a: string, b: string) {
+  async function guess(game: Frame, a: string, b: string) {
     await card(game, a).tap();
     await card(game, b).tap();
     await expect(card(game, b)).toHaveAttribute("aria-pressed", "true");
-    await game.getByRole("button", { name: "Pounce", exact: true }).tap();
+    await game.getByRole("button", { name: "Submit", exact: true }).tap();
   }
   const pairs = [
     ["Human", "Chimpanzee"],
@@ -510,36 +510,37 @@ test.describe("Littermates", () => {
     await expect(game.getByRole("figure", { name: "Demo" })).toBeVisible();
     await game.getByRole("button", { name: "Start" }).tap();
 
-    await pounce(game, "Gorilla", "Chimpanzee");
-    const log = game.getByRole("list", { name: "Your pounces this round" });
+    await guess(game, "Gorilla", "Chimpanzee");
+    const log = game.getByRole("list", { name: "Your guesses this round" });
     await expect(log).toContainText("Gorilla + Chimpanzee");
     await expect(log).toContainText("not the pair");
     await expect(log.locator(".mark")).toHaveClass("mark miss");
     await expect(card(game, "Gorilla")).toHaveAttribute("aria-label", /not the pair/);
     await expect(game.getByText(/one is a littermate|neither is a littermate|half right/i)).toHaveCount(0);
-    await expect(game.getByRole("img", { name: "12 lives left" })).toBeVisible();
+    await expect(game.getByText("12 tries left")).toBeVisible();
+    await expect(game.getByRole("button", { name: /pounce/i })).toHaveCount(0);
 
-    // Reloading mid-round keeps the pounce and the paws, and skips the intro.
+    // Reloading mid-round keeps the guess and the tries, and skips the intro.
     await reloadAfterSave(page, day);
     await expect(game.getByRole("dialog")).toHaveCount(0);
     await expect(log).toContainText("Gorilla + Chimpanzee");
     await expect(log).toContainText("not the pair");
     // The same pair again is refused and costs nothing.
-    await pounce(game, "Gorilla", "Chimpanzee");
-    await expect(game.getByText("You already pounced on that pair.")).toBeVisible();
-    await expect(game.getByRole("img", { name: "12 lives left" })).toBeVisible();
+    await guess(game, "Gorilla", "Chimpanzee");
+    await expect(game.getByText("You already tried that pair.")).toBeVisible();
+    await expect(game.getByText("12 tries left")).toBeVisible();
     await card(game, "Gorilla").tap();
     await card(game, "Human").tap();
-    await game.getByRole("button", { name: "Pounce", exact: true }).tap();
-    await expect(game.getByText("Found in 2 pounces!")).toBeVisible();
+    await game.getByRole("button", { name: "Submit", exact: true }).tap();
+    await expect(game.getByText("Correct! Found in 2 tries.")).toBeVisible();
     await expect(game.getByRole("img", { name: /Human and Chimpanzee are closest/ })).toBeVisible();
     await game.getByRole("button", { name: "Next round" }).tap();
 
     for (const [i, [a, b]] of pairs.slice(1).entries()) {
-      await pounce(game, a, b);
+      await guess(game, a, b);
       if (i < 4) await game.getByRole("button", { name: "Next round" }).tap();
     }
-    await verifyResult(page, "7 pounces · par 6");
+    await verifyResult(page, "7 tries · par 6");
     const share = await savedShareBody(page);
     expect(share).toBe("⬛🟪\n🟪\n🟪\n🟪\n🟪\n🟪\n😺 🐾🐾🐾🐾🐾🐾");
     expect(share).not.toContain("Chimpanzee");
@@ -547,13 +548,13 @@ test.describe("Littermates", () => {
     await collapseResults(page);
     const rounds = game.getByRole("region", { name: "Your result" }).locator(".review-item");
     await expect(rounds).toHaveCount(6);
-    await expect(rounds.first()).toContainText("Littermates: Human + Chimpanzee");
-    await expect(rounds.first()).toContainText("Missed: Gorilla + Chimpanzee");
+    await expect(rounds.first()).toContainText("Closest relatives: Human + Chimpanzee");
+    await expect(rounds.first()).toContainText("Wrong guesses: Gorilla + Chimpanzee");
     await expect(rounds.nth(3)).toContainText("Musteloidea");
     await expect(game.getByText("Open Tree of Life")).toBeVisible();
   });
 
-  test("running out of paws knocks you off and the review shows every answer", async ({ page }) => {
+  test("running out of tries knocks you off and the review shows every answer", async ({ page }) => {
     const { frame: game } = await openGame(page, "Littermates");
     await game.getByRole("button", { name: "Start" }).tap();
     const misses = [
@@ -562,26 +563,26 @@ test.describe("Littermates", () => {
     ] as const;
     for (const [i, round] of misses.entries()) {
       for (const [j, [a, b]] of round.entries()) {
-        await pounce(game, a, b);
+        await guess(game, a, b);
         if (i === 0 && j === 1) {
-          const log = game.getByRole("list", { name: "Your pounces this round" });
+          const log = game.getByRole("list", { name: "Your guesses this round" });
           await expect(log.locator(".mark")).toHaveClass(["mark miss", "mark miss"]);
           await expect(log.locator(".log-note")).toHaveText(["not the pair", "not the pair"]);
         }
       }
-      await pounce(game, pairs[i]![0], pairs[i]![1]);
+      await guess(game, pairs[i]![0], pairs[i]![1]);
       await game.getByRole("button", { name: "Next round" }).tap();
     }
-    await pounce(game, "Pig", "Hippopotamus");
-    await pounce(game, "Pig", "White rhinoceros");
-    await pounce(game, "Hippopotamus", "White rhinoceros");
-    await expect(game.getByText("Out of paws. It was Hippopotamus + Humpback whale.")).toBeVisible();
+    await guess(game, "Pig", "Hippopotamus");
+    await guess(game, "Pig", "White rhinoceros");
+    await guess(game, "Hippopotamus", "White rhinoceros");
+    await expect(game.getByText("Out of tries. The pair was Hippopotamus + Humpback whale.")).toBeVisible();
     await expect(results(page)).toContainText("Out of tries", { timeout: 5000 });
     await expect(results(page)).toContainText("Knocked off");
     await collapseResults(page);
     await game.getByRole("button", { name: "See results" }).tap();
     const rounds = game.getByRole("region", { name: "Your result" }).locator(".review-item");
     await expect(rounds.nth(5)).toContainText("Not reached");
-    await expect(rounds.nth(5)).toContainText("Littermates: Greater flamingo + Great crested grebe");
+    await expect(rounds.nth(5)).toContainText("Closest relatives: Greater flamingo + Great crested grebe");
   });
 });

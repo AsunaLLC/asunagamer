@@ -2,9 +2,9 @@
 import { createLives, el, type IntroOptions } from "@purrhaps/game-kit";
 import { DEMO_ROUND } from "./demo-round";
 import { markOf, type Pick, toPick } from "./logic";
-import { type CardState, marksFor, pounceLog, revealState, setCardState, speciesCard, treeDiagram } from "./view";
+import { type CardState, marksFor, guessLog, revealState, setCardState, speciesCard, treeDiagram } from "./view";
 
-// The demo player first pounces on the two lookalikes (dolphin and shark),
+// The demo player first guesses the two lookalikes (dolphin and shark),
 // then finds the pair by swapping the shark for the orca.
 const FIRST: Pick = toPick(0, 1);
 const SECOND: Pick = toPick(0, 3);
@@ -21,7 +21,7 @@ function grid(stage: HTMLElement, state: (i: number) => CardState, tapped: reado
 }
 
 function log(stage: HTMLElement, picks: Pick[]) {
-  const list = pounceLog(DEMO_ROUND, picks, picks.map((p) => markOf(DEMO_ROUND, p)));
+  const list = guessLog(DEMO_ROUND, picks, picks.map((p) => markOf(DEMO_ROUND, p)));
   list.classList.add("demo-log", "kit-pop");
   stage.appendChild(list);
 }
@@ -30,14 +30,14 @@ export const INTRO: IntroOptions = {
   title: "Littermates",
   tagline: "Four species, one secret pair of closest relatives.",
   rules: [
-    "Each round shows four species. Two are littermates: each other's closest living relatives.",
-    "Tap those two, then pounce. A miss tells you only that the pair isn't right.",
-    "Every pounce costs a paw, from one pool of 13 for all six rounds. Looks can lie.",
-    "Find all six pairs to beat Mewtex. Six pounces is Purrfect.",
+    "Each round shows four species. Find the two that are each other's closest living relatives.",
+    "Tap two cards, then tap Submit. A wrong guess only tells you that pair isn't right.",
+    "You get 13 tries for all six rounds together. Looks can lie.",
+    "Find all six pairs to win. One guess per round is Purrfect.",
   ],
   demo: [
     {
-      caption: "Four species. Two of them are each other's closest kin.",
+      caption: "Four species. Two of them are each other's closest relatives.",
       render(stage) {
         const g = grid(stage, () => "idle");
         g.querySelectorAll(".card").forEach((c, i) => {
@@ -47,16 +47,16 @@ export const INTRO: IntroOptions = {
       },
     },
     {
-      caption: "Tap two cards, then pounce. This player went with the two sleek swimmers.",
+      caption: "Tap two cards, then Submit. This player picked the two sleek swimmers.",
       duration: 3400,
       render(stage) {
         const col = stage.appendChild(el("div", "demo-col"));
         grid(col, (i) => (FIRST.includes(i) ? "selected" : "idle"), FIRST);
-        col.appendChild(el("span", "kit-btn primary demo-pounce kit-tap", "Pounce"));
+        col.appendChild(el("span", "kit-btn primary demo-submit kit-tap", "Submit"));
       },
     },
     {
-      caption: "Not the pair. Try another combination.",
+      caption: "Wrong pair. The game only says no, so try another combination.",
       duration: 3600,
       render(stage) {
         const col = stage.appendChild(el("div", "demo-col"));
@@ -65,7 +65,7 @@ export const INTRO: IntroOptions = {
       },
     },
     {
-      caption: "This time: dolphin and orca. Found! Orcas are dolphins.",
+      caption: "Next guess: dolphin and orca. Correct! Orcas are dolphins.",
       duration: 3800,
       render(stage) {
         const col = stage.appendChild(el("div", "demo-col"));
@@ -81,7 +81,7 @@ export const INTRO: IntroOptions = {
       },
     },
     {
-      caption: "Every pounce costs a paw: 13 for six rounds. Six pounces is Purrfect.",
+      caption: "Each guess uses a try: 13 tries for all six rounds. One guess per round is Purrfect.",
       render(stage) {
         const lives = createLives(13);
         lives.update(11);

@@ -4,8 +4,8 @@
  *
  * A miss says only "not the pair", so a round is won by knowing species, not
  * by decoding feedback. Knowledge is modelled per round, decided before the
- * first pounce: the bot knows the pair, is sure of one littermate (a hunch),
- * or knows nothing. Without the pair it pounces on pairs it hasn't tried, and a
+ * first guess: the bot knows the pair, is sure of one littermate (a hunch),
+ * or knows nothing. Without the pair it guesses pairs it hasn't tried, and a
  * lured bot reaches for the lookalike pair first.
  */
 import { kinOf, type Pick, progressOf, type Puzzle, resultOf, type Round, type State } from "./logic";

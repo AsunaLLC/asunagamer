@@ -67,6 +67,20 @@
   letter-spacing: 0.06em;
 }
 
+.tries {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+}
+
+.tries-left {
+  margin: 0;
+  font-size: 13px;
+  font-weight: 800;
+  color: var(--pp-muted);
+}
+
 .paws.kit-lives {
   gap: 3px;
 }
@@ -397,7 +411,7 @@
   font-size: 10px;
 }
 
-.demo-pounce {
+.demo-submit {
   padding: 4px 16px;
   font-size: 13px;
 }
@@ -468,7 +482,7 @@
   gap: 3px;
 }
 
-/* Pounce log */
+/* Guess log */
 
 .log-slot {
   width: 100%;

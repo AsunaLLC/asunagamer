@@ -1,13 +1,13 @@
 {
   "name": "@purrhaps/game-littermates",
-  "version": "0.2.0",
+  "version": "0.3.0",
   "private": true,
   "type": "module",
   "purrhaps": {
     "id": "littermates",
     "title": "Littermates",
-    "tagline": "Four species, one secret pair of closest relatives. Sniff out six littermate pairs before your 13 paws run out.",
-    "rules": "Each round shows four species. Two of them are each other's closest living relatives: tap those two, then pounce. A miss tells you only that the pair isn't right. Every pounce costs a paw from one pool of 13 for all six rounds. Find all six pairs before the paws run out to win. Six pounces is Purrfect; each extra pounce costs 10 points.",
+    "tagline": "Four species, one pair of closest relatives. Find all six pairs before your 13 tries run out.",
+    "rules": "Each round shows four species. Two of them are each other's closest living relatives: tap those two, then tap Submit. A wrong guess only tells you that pair isn't right. You get 13 tries for all six rounds together. Find all six pairs before your tries run out to win. One guess per round (6 tries) is Purrfect; each extra try costs 10 points.",
     "maxTries": 13
   },
   "scripts": {

@@ -1,5 +1,5 @@
 /** Pure rules for Littermates. No DOM here, so it is easy to test. */
-import { OUT_OF_PAWS, parLabel } from "@purrhaps/play/labels";
+import { OUT_OF_TRIES, parLabel } from "@purrhaps/play/labels";
 import { SHARE_EMOJI } from "@purrhaps/theme";
 
 export interface Species {
@@ -36,11 +36,11 @@ export const MAX_ROUNDS = 8;
 /** Two species indices, ascending. */
 export type Pick = [number, number];
 
-/** A pounce either finds the pair or misses. */
+/** A guess either finds the pair or misses. */
 export type Mark = "hit" | "miss";
 
 export interface State {
-  /** Every pounce in order. Rounds are played one after another. */
+  /** Every guess in order. Rounds are played one after another. */
   picks: Pick[];
   /** Rounds whose reveal the player has moved past. */
   advanced: number;
@@ -140,13 +140,13 @@ export interface Progress {
   left: number;
   found: number;
   outOfPaws: boolean;
-  /** Rounds that are over: found, plus the one the paws ran out on. */
+  /** Rounds that are over: found, plus the one the tries ran out on. */
   resolved: number;
   finished: boolean;
   status: Status;
 }
 
-/** Replay the pounces: each round lasts until its pair is found. */
+/** Replay the guesses: each round lasts until its pair is found. */
 export function progressOf(state: State, puzzle: Puzzle, maxPaws: number): Progress {
   const total = puzzle.rounds.length;
   const rounds: RoundPlay[] = puzzle.rounds.map(() => ({ picks: [], marks: [], found: false }));
@@ -184,11 +184,11 @@ export function statusOf(state: State, puzzle: Puzzle, maxPaws: number): Status 
   return progressOf(state, puzzle, maxPaws).status;
 }
 
-/** Why a pounce isn't allowed right now, or null if it is. */
-export function pounceProblem(state: State, puzzle: Puzzle, maxPaws: number, pick: Pick): string | null {
+/** Why a guess isn't allowed right now, or null if it is. */
+export function guessProblem(state: State, puzzle: Puzzle, maxPaws: number, pick: Pick): string | null {
   const prog = progressOf(state, puzzle, maxPaws);
   if (prog.finished || isRevealing(state, prog)) return "This round is over.";
-  if (prog.rounds[prog.current]?.picks.some((p) => samePick(p, pick))) return "You already pounced on that pair.";
+  if (prog.rounds[prog.current]?.picks.some((p) => samePick(p, pick))) return "You already tried that pair.";
   return null;
 }
 
@@ -212,9 +212,9 @@ export function candidates(round: Round, tried: readonly Pick[], marks: readonly
 
 // ------------------------------------------------------------------- scoring
 
-/** One pounce per round is par: "7 pounces · par 6". */
+/** One guess per round is par: "7 tries · par 6". */
 export function scoreLabel(prog: Progress, total: number): string {
-  return prog.status === "won" ? parLabel(prog.used, ["pounce", "pounces"], total) : OUT_OF_PAWS;
+  return prog.status === "won" ? parLabel(prog.used, ["try", "tries"], total) : OUT_OF_TRIES;
 }
 
 /**
@@ -247,7 +247,7 @@ export function resultOf(state: State, puzzle: Puzzle, maxPaws: number): Result 
     tries: Math.max(1, Math.min(prog.used, maxPaws)),
     shareBody: shareBody(state, puzzle, maxPaws),
     scoreLabel: scoreLabel(prog, total),
-    // Attempts model: every extra pounce costs 10, a clear is worth at least 40.
+    // Attempts model: every extra try costs 10, a clear is worth at least 40.
     score: won ? Math.max(40, 100 - 10 * (prog.used - total)) : Math.round((30 * prog.found) / total),
     perfect: won && prog.used === total,
   };
@@ -263,7 +263,7 @@ export function restoreState(saved: unknown, puzzle: Puzzle, maxPaws: number): S
   for (const p of Array.isArray(raw.picks) ? raw.picks : []) {
     if (!isPick(p)) break;
     const pick: Pick = [p[0], p[1]];
-    if (pounceProblem({ picks: state.picks, advanced: Number.MAX_SAFE_INTEGER }, puzzle, maxPaws, pick) !== null) break;
+    if (guessProblem({ picks: state.picks, advanced: Number.MAX_SAFE_INTEGER }, puzzle, maxPaws, pick) !== null) break;
     state.picks.push(pick);
   }
   const prog = progressOf(state, puzzle, maxPaws);
@@ -277,13 +277,13 @@ export function restoreState(saved: unknown, puzzle: Puzzle, maxPaws: number): S
 
 /** Short Mewtex quips, picked by position, never at random. */
 const LINES: Record<Mark | "late", readonly string[]> = {
-  hit: ["Lucky pounce.", "Fine. That one was easy.", "Hmph. Noted.", "You've been reading Wikipedia."],
+  hit: ["Lucky guess.", "Fine. That one was easy.", "Hmph. Noted.", "You've been reading Wikipedia."],
   late: ["Took you long enough.", "Got there eventually.", "Sniffed it out. Barely."],
   miss: ["Not that pair.", "Keep sniffing.", "Try another pair."],
 };
 
 /** `late` is a find after at least one miss in the round. */
-export function voiceLine(mark: Mark | "late", pounce: number, puzzleNumber: number): string {
+export function voiceLine(mark: Mark | "late", guess: number, puzzleNumber: number): string {
   const lines = LINES[mark];
-  return lines[Math.abs(pounce + puzzleNumber) % lines.length] ?? lines[0]!;
+  return lines[Math.abs(guess + puzzleNumber) % lines.length] ?? lines[0]!;
 }

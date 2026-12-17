@@ -15,7 +15,7 @@ export function speciesCard(species: Species): HTMLButtonElement {
 }
 
 /**
- * `marks` are the results of this round's pounces that included this card,
+ * `marks` are the results of this round's guesses that included this card,
  * shown as small squares so the clues sit where the player reasons.
  */
 export function setCardState(
@@ -28,24 +28,24 @@ export function setCardState(
   card.className = `card ${state}`;
   card.disabled = locked;
   card.setAttribute("aria-pressed", String(state === "selected"));
-  const note = state === "selected" ? ", selected" : state === "kin" ? ", a littermate" : "";
-  const clues = marks.length ? `, in ${marks.length} earlier ${marks.length === 1 ? "pounce" : "pounces"}: ${marks.map((m) => MARK_TEXT[m]).join(", ")}` : "";
+  const note = state === "selected" ? ", selected" : state === "kin" ? ", one of the closest pair" : "";
+  const clues = marks.length ? `, in ${marks.length} earlier ${marks.length === 1 ? "guess" : "guesses"}: ${marks.map((m) => MARK_TEXT[m]).join(", ")}` : "";
   card.setAttribute("aria-label", `${species.name}, ${species.latin}${note}${clues}`);
   card.querySelector(".card-marks")?.replaceChildren(...marks.map(markSquare));
 }
 
-/** The marks of every pounce in `picks` that included species `i`. */
+/** The marks of every guess in `picks` that included species `i`. */
 export function marksFor(i: number, picks: readonly Pick[], marks: readonly Mark[]): Mark[] {
   return picks.flatMap((p, k) => (p.includes(i) ? [marks[k] ?? "miss"] : []));
 }
 
-/** Once a round is over, the littermates light up and the rest fade. */
+/** Once a round is over, the closest pair lights up and the rest fade. */
 export function revealState(round: Round, i: number): CardState {
   return i === round.tree[0] || i === round.tree[1] ? "kin" : "dim";
 }
 
 export const MARK_TEXT: Record<Mark, string> = {
-  hit: "littermates",
+  hit: "correct",
   miss: "not the pair",
 };
 
@@ -56,7 +56,7 @@ export function markSquare(mark: Mark): HTMLElement {
   return s;
 }
 
-/** A row of squares, one per pounce. */
+/** A row of squares, one per guess. */
 export function markRow(marks: readonly Mark[], label: string): HTMLElement {
   const row = el("span", "marks");
   row.setAttribute("role", "img");
@@ -69,10 +69,10 @@ export function pairText(round: Round, pick: Pick): string {
   return pick.map((i) => round.species[i]?.name ?? "").join(" + ");
 }
 
-/** One line per pounce: the pair and what it told you. */
-export function pounceLog(round: Round, picks: readonly Pick[], marks: readonly Mark[]): HTMLElement {
+/** One line per guess: the pair and what it told you. */
+export function guessLog(round: Round, picks: readonly Pick[], marks: readonly Mark[]): HTMLElement {
   const list = el("ol", "log");
-  list.setAttribute("aria-label", "Your pounces this round");
+  list.setAttribute("aria-label", "Your guesses this round");
   picks.forEach((p, k) => {
     const mark = marks[k] ?? "miss";
     const item = list.appendChild(el("li", `log-row ${mark}`));
