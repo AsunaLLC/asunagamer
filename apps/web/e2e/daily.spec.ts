@@ -141,9 +141,11 @@ test("finishing all three keeps the streak and shares one card for the day", asy
     finished(TODAY, 2, b!.game.id, { outcome: "lost", tries: 5, maxTries: 5, shareBody: "" }),
     finished(TODAY, 3, c!.game.id, { shareBody: "🐾🐾" }),
   ]);
-  await expect(today.getByRole("heading", { name: "2 of 3 beaten" })).toBeVisible();
-  await expect(today).toContainText("1-day streak");
-  await expect(today).toContainText("Next puzzles in");
+  // A finished day says so, with the countdown: one lost puzzle never makes it read as unfinished.
+  await expect(today.getByRole("heading", { name: "All done for today" })).toBeVisible();
+  await expect(today.locator(".today-done-meta")).toContainText("1-day streak");
+  await expect(today.locator(".today-done-meta")).toContainText("Next puzzles in");
+  await expect(today).not.toContainText(/beaten|2 of 3/);
   await today.getByRole("button", { name: "Share all 3" }).click();
   await expect(today.getByRole("button", { name: "Copied!" })).toBeVisible();
   const text = await page.evaluate(() => navigator.clipboard.readText());
@@ -168,11 +170,18 @@ test("finishing all three keeps the streak and shares one card for the day", asy
   await page.goto("/play/?p=3");
   const sheet = results(page);
   await expect(sheet.getByRole("button", { name: "Share all 3" })).toBeVisible();
+  await expect(sheet.locator(".day-done-title")).toHaveText("All done for today");
   await expect(sheet).toContainText("Next puzzles in");
   await expect(sheet.getByTestId("day-streak")).toHaveText("1-day streak");
   await expect(sheet.getByRole("heading", { name: "This game" })).toBeVisible();
   await expect(sheet.getByTestId("stat-played")).toHaveText("1");
   await expect(sheet.getByTestId("stat-streak")).toHaveCount(0);
+
+  // All days marks it finished too, whatever was won.
+  await page.goto("/games/");
+  const row = page.locator(`.game-row[data-puzzle-number="${TODAY}"]`);
+  await expect(row).toContainText("All 3 done");
+  await expect(row).not.toContainText("beaten");
 });
 
 test("Score tiers and custom scoreLabel render across the results sheet, landing, and browser on 320px mobile", async ({ page, request }) => {

@@ -415,6 +415,11 @@ a {
   font-weight: 600;
 }
 
+/* A finished day: the countdown sits right under "All done for today". */
+.today-done-meta {
+  margin: 0 0 16px;
+}
+
 /*
  * Loading. Today's card shows its skeleton, and everything after it waits
  * (hidden, still laid out) until the card has its real height: the card grows
@@ -1910,9 +1915,17 @@ body:has(.shell > .topbar) {
   font-weight: 600;
 }
 
-/* The day is done: what Share sends, the streak and the next puzzles, in two quiet lines. */
+/* The day is done: said plainly, then the streak and the next puzzles, then what Share sends. */
 .day-done {
   margin-top: 4px;
+  text-align: center;
+}
+
+.day-done-title {
+  margin: 4px 0 0;
+  font-size: 18px;
+  font-weight: 900;
+  color: var(--text);
 }
 
 .day-done .next-puzzle {

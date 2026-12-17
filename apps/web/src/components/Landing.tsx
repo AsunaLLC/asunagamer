@@ -3,7 +3,7 @@
 import { type DailyManifest, PUZZLES_PER_DAY } from "@purrhaps/core";
 import { CHARACTER, type Mood, pickLine } from "@purrhaps/theme";
 import Link from "next/link";
-import { useEffect, useState } from "react";
+import { type ReactNode, useEffect, useState } from "react";
 import { fetchCatalog, fetchManifest, prefetchGame, PuzzleNotFoundError } from "@/lib/cdn";
 import { SITE_NAME } from "@/lib/config";
 import { getSimulatedDays, setSimulatedDays } from "@/lib/day";
@@ -184,14 +184,21 @@ export function Landing() {
             </>
           )}
 
-          {today.status === "ready" && puzzleNumber !== null && <TodayCard today={today} />}
-
-          {today.status === "ready" && (
-            <p className="today-meta">
-              {streakLine}
-              {streakLine && dayComplete(today.progress) && " · "}
-              {dayComplete(today.progress) && <Countdown />}
-            </p>
+          {today.status === "ready" && puzzleNumber !== null && (
+            <TodayCard
+              today={today}
+              meta={
+                dayComplete(today.progress) ? (
+                  <>
+                    {streakLine}
+                    {streakLine && " · "}
+                    <Countdown />
+                  </>
+                ) : (
+                  streakLine
+                )
+              }
+            />
           )}
           {today.status === "ready" && dayComplete(today.progress) && puzzleNumber !== null && (
             <>
@@ -294,18 +301,22 @@ function TodaySkeleton() {
   );
 }
 
-/** Today's three puzzles and the call to action for the next one. */
-function TodayCard({ today }: { today: Extract<Today, { status: "ready" }> }) {
+/**
+ * Today's three puzzles and the call to action for the next one. A finished day
+ * says so plainly, with the countdown beside it: how many were won is in the
+ * list below and the share card, never in a line that reads as unfinished.
+ */
+function TodayCard({ today, meta }: { today: Extract<Today, { status: "ready" }>; meta: ReactNode }) {
   const { progress } = today;
   const upNext = nextSlot(progress);
   const done = upNext === null;
-  const won = progress.filter((p) => p.result?.outcome === "won").length;
   const next = upNext === null ? null : progress[upNext - 1]!;
   return (
     <>
       <h2 id="today-title" className="today-title">
-        {done ? `${won} of ${progress.length} beaten` : `Puzzle ${upNext} of ${progress.length}: ${next!.summary.title}`}
+        {done ? "All done for today" : `Puzzle ${upNext} of ${progress.length}: ${next!.summary.title}`}
       </h2>
+      {done && <p className="today-meta today-done-meta">{meta}</p>}
       {/* The call to action sits above the list so it is on a phone's first screen. */}
       {next && (
         <div className="button-row today-cta">
@@ -315,6 +326,7 @@ function TodayCard({ today }: { today: Extract<Today, { status: "ready" }> }) {
         </div>
       )}
       <DayList progress={progress} current={upNext ?? undefined} />
+      {!done && <p className="today-meta">{meta}</p>}
     </>
   );
 }
