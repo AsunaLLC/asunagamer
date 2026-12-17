@@ -336,6 +336,8 @@ test("Purrecedence drags to reorder, falls back to keys and arrows, and reviews 
   await expect(results(page)).toContainText(label);
   await collapseResults(page);
   await expect(frame.getByRole("list", { name: "The real order" })).toBeVisible();
+  // The results sheet has the verdict and Mewtex's reaction; the game only shows the review.
+  await expect(frame.locator(".kit-message")).toBeHidden();
   const real = frame.locator(".cards > li");
   await expect(real.first()).toContainText("Brooklyn Bridge");
   await expect(real.first()).toContainText("1883");

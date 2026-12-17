@@ -2,7 +2,6 @@ import "@purrhaps/play/style.css";
 import { createLives, el, introButton, onTap, showIntro } from "@purrhaps/game-kit";
 import { sortableList } from "@purrhaps/play/order";
 import { connectToHost, type GameClient, revealInPage } from "@purrhaps/sdk/game";
-import { pickLine } from "@purrhaps/theme";
 import { INTRO } from "./demo";
 import { isValidPuzzle, markOrder, type Puzzle, restoreState, resultOf, reveal, type State, statusOf } from "./logic";
 import "./style.css";
@@ -29,7 +28,7 @@ function start(puzzle: Puzzle, puzzleNumber: number, maxTries: number, state: St
   const top = el("div", "top");
   const topRow = top.appendChild(el("div", "top-row"));
   topRow.append(introButton({ ...INTRO, puzzleNumber }), lives.node);
-  top.appendChild(el("h1", "prompt", puzzle.prompt));
+  const prompt = top.appendChild(el("h1", "prompt", puzzle.prompt));
   const message = top.appendChild(el("p", "kit-message"));
   message.setAttribute("role", "status");
   message.setAttribute("aria-live", "polite");
@@ -89,7 +88,7 @@ function start(puzzle: Puzzle, puzzleNumber: number, maxTries: number, state: St
     render();
     if (playing()) return;
     // The player is down by the Submit button: bring up the verdict and the real order.
-    revealInPage(message.getBoundingClientRect().top, review.getBoundingClientRect().bottom);
+    revealInPage(prompt.getBoundingClientRect().top, review.getBoundingClientRect().bottom);
     setTimeout(() => client.complete(resultOf(state, puzzle, maxTries)), 1100);
   }
 
@@ -131,8 +130,10 @@ function start(puzzle: Puzzle, puzzleNumber: number, maxTries: number, state: St
     lives.update(left);
     history.replaceChildren(...state.guesses.map((g) => markRow(markOrder(g, puzzle))));
 
-    if (status === "won") message.textContent = pickLine("won", puzzleNumber);
-    else if (status === "lost") message.textContent = `${pickLine("lost", puzzleNumber)} You had ${hits} of ${n} right.`;
+    // The results sheet next to the game has the verdict, score and Mewtex's reaction; the game only reviews the puzzle.
+    message.hidden = status === "won";
+    if (status === "won") message.textContent = "";
+    else if (status === "lost") message.textContent = `You had ${hits} of ${n} in the right place.`;
     else if (last) message.textContent = `${hits} of ${n} in the right place. ${livesLeft(left)}.`;
     else message.textContent = "Drag rows into order, then submit.";
   }
