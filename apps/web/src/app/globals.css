@@ -474,6 +474,39 @@ a {
   pointer-events: none;
 }
 
+.today-cta {
+  margin: 4px 0 18px;
+}
+
+/* Phones: a smaller hero so the title and Play fit on the first screen, above Safari's bottom bar. */
+@media (max-width: 480px) {
+  .today {
+    margin-top: 8px;
+    padding: 20px 16px 24px;
+  }
+
+  .today .mascot-hero {
+    width: 96px;
+    margin-bottom: 4px;
+  }
+
+  .today .mewtex-says-lg {
+    margin-bottom: 4px;
+  }
+
+  .today .mewtex-says-lg .mewtex-says-cat {
+    width: 80px;
+  }
+
+  .today .bubble {
+    font-size: 14px;
+  }
+
+  .today-title {
+    font-size: clamp(28px, 8.5vw, 40px);
+  }
+}
+
 /* ---------- Player and results ---------- */
 
 .profile-button {
@@ -2195,6 +2228,13 @@ body:has(.shell > .topbar) {
   color: inherit;
   text-decoration: underline;
   text-underline-offset: 2px;
+}
+
+/* Inline links: vertical padding on an inline box grows the tap area to 44px without moving the text. */
+.legal p a,
+.legal li a,
+.account-legal a {
+  padding-block: 13px;
 }
 
 a.wordmark {

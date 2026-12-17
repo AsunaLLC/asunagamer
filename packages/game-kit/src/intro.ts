@@ -70,9 +70,6 @@ export function showIntro(opts: IntroOptions): Promise<void> {
 
     const player = card.appendChild(createPlayer(opts.demo));
 
-    const list = card.appendChild(el("ol", "kit-intro-rules"));
-    for (const rule of opts.rules) list.appendChild(el("li", "", rule));
-
     const start = card.appendChild(
       onTap(opts.startLabel ?? "Start", "kit-btn primary kit-intro-start", () => {
         player.dispatchEvent(new Event("kit:stop"));
@@ -84,6 +81,10 @@ export function showIntro(opts: IntroOptions): Promise<void> {
         resolve();
       }),
     );
+
+    // The written rules come after Start, so Start sits right under the demo on a phone's first screen.
+    const list = card.appendChild(el("ol", "kit-intro-rules"));
+    for (const rule of opts.rules) list.appendChild(el("li", "", rule));
 
     // Keep keyboard input (e.g. a game's typing handler) away from the game underneath.
     const onKey = (e: KeyboardEvent) => {
@@ -121,6 +122,7 @@ function createPlayer(steps: DemoStep[]): HTMLElement {
   const screen = root.appendChild(el("div", "kit-player-screen"));
   const stage = screen.appendChild(el("div", "kit-player-stage"));
   stage.setAttribute("aria-hidden", "true"); // the caption carries the meaning
+  stage.inert = true; // pictures of controls, not controls: no focus, no taps
   const caption = root.appendChild(el("figcaption", "kit-player-caption"));
   caption.setAttribute("aria-live", "polite");
 
