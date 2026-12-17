@@ -562,6 +562,9 @@ test("Catwalk draws by drag and by tap, keeps its clues across reloads and revie
   await collapseResults(page);
   await expect(frame.locator(".meter")).toContainText("The cat's real walk");
   await expect(frame.locator(".tile.truth")).toHaveCount(board.length);
+  // The results sheet has the score and Mewtex's line; the review doesn't repeat them.
+  await expect(frame.locator(".kit-message")).toBeHidden();
+  await expect(frame.locator(".counter")).toBeHidden();
   await expect(frame.getByRole("button", { name: "Submit walk" })).toBeHidden();
   await page.reload();
   await verifyResult(page, label);
