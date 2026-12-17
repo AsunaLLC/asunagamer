@@ -21,7 +21,7 @@ async function open(page: Page, request: Parameters<typeof serveAsToday>[1]) {
 }
 
 const chip = (frame: FrameLocator, id: string) => frame.locator(".chip").filter({ has: frame.locator(".chip-id", { hasText: new RegExp(`^${id}$`) }) });
-const badge = (frame: FrameLocator, id: string) => frame.locator(`.board-frame button.badge[data-part="${id}"]`);
+const badge = (frame: FrameLocator, id: string) => frame.locator(`.board-frame .badge[data-part="${id}"]`);
 const runButton = (frame: FrameLocator) => frame.getByRole("button", { name: "Run", exact: true });
 const spentPaws = (frame: FrameLocator) => frame.locator(".footer .kit-paw.spent");
 

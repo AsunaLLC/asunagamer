@@ -38,7 +38,7 @@
 }
 
 .tab {
-  min-height: 40px;
+  min-height: 44px;
   display: grid;
   grid-template-columns: auto 1fr;
   grid-template-rows: auto auto;
@@ -76,7 +76,7 @@
 }
 
 .tab-mark {
-  font-size: 11px;
+  font-size: 12px;
   font-weight: 800;
   color: var(--pp-muted);
   min-height: 1.1em;
@@ -180,12 +180,12 @@
   touch-action: manipulation;
 }
 
-button.badge {
+.tappable .badge {
   cursor: pointer;
 }
 
-/* A bigger hit area than the badge itself. */
-button.badge::before {
+/* A trace picks up a badge from a little way off (a tap uses the nearest badge, in view.ts). */
+.tappable .badge::before {
   content: "";
   position: absolute;
   inset: -8px;
@@ -242,16 +242,16 @@ button.badge::before {
 .badge[data-order]:not([data-order=""])::after {
   content: attr(data-order);
   position: absolute;
-  top: -9px;
-  left: -9px;
-  min-width: 16px;
-  height: 16px;
+  top: -10px;
+  left: -10px;
+  min-width: 18px;
+  height: 18px;
   padding: 0 3px;
   border-radius: 999px;
   background: var(--pp-pink);
   color: var(--pp-ink);
-  font-size: 10px;
-  line-height: 16px;
+  font-size: 12px;
+  line-height: 18px;
   text-align: center;
 }
 
@@ -346,7 +346,7 @@ button.badge::before {
   border-radius: 50%;
   background: var(--pp-faint);
   color: var(--pp-ink);
-  font-size: 11px;
+  font-size: 12px;
 }
 
 .slot.start {
@@ -447,7 +447,7 @@ button.badge::before {
   place-items: center;
   border: 2px solid var(--pp-ink);
   border-radius: 50%;
-  font-size: 11px;
+  font-size: 12px;
 }
 
 .chip-name {
@@ -466,7 +466,7 @@ button.badge::before {
   height: 18px;
   border-radius: 999px;
   background: var(--pp-pink);
-  font-size: 11px;
+  font-size: 12px;
   font-weight: 900;
   line-height: 18px;
   text-align: center;
@@ -796,7 +796,7 @@ button.badge::before {
 
 .review-credit {
   margin: 0;
-  font-size: 11px;
+  font-size: 12px;
   color: var(--pp-muted);
   text-align: center;
 }

@@ -370,7 +370,7 @@
         "Matching N items to N labels feels like relabelling, even with decoys and lean feedback. Give each item its own puzzle (here, a chain of parts per machine).",
         "Patent drawings are better at showing how something works than what it is: lettered parts and the patent text give a checkable answer to a how question."
       ],
-      "notes": "0.2.0 carries its drawings in the payload (no built-in bank). Author machines in games/purrtent-pending/tools/machines.json. 0.4.0 plain-language pass after the speedrun note that the cat theme should not hide the gameplay: a Run button, a visible tries counter, and tries, not paws, in rules, intro and status; no inner scroll containers. 0.4.1 follows the one-scrolling-page rule: sized from the screen, not the frame, and the zoom sits in the page. 0.4.2 drops the last vh fallback."
+      "notes": "0.2.0 carries its drawings in the payload (no built-in bank). Author machines in games/purrtent-pending/tools/machines.json. 0.4.0 plain-language pass after the speedrun note that the cat theme should not hide the gameplay: a Run button, a visible tries counter, and tries, not paws, in rules, intro and status; no inner scroll containers. 0.4.1 follows the one-scrolling-page rule: sized from the screen, not the frame, and the zoom sits in the page. 0.4.2 drops the last vh fallback. 0.4.3 passes the mobile audit: 44px tabs, 12px text, a 48px nearest-badge tap on the drawing (the part buttons stay the accessible controls) and an inert game behind the zoom."
     },
     {
       "id": "catwalk",

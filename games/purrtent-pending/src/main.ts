@@ -138,7 +138,7 @@ function start(puzzle: Puzzle, puzzleNumber: number, maxTries: number, state: St
     (e) => {
       if (!traced) return;
       traced = false;
-      e.stopPropagation();
+      e.stopImmediatePropagation();
       e.preventDefault();
     },
     true,
