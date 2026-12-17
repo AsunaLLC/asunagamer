@@ -78,7 +78,7 @@
   outline-offset: 1px;
 }
 
-.pounce {
+.guess-button {
   flex: none;
   min-height: 48px;
 }
@@ -127,6 +127,19 @@
   align-items: center;
   justify-content: space-between;
   gap: 6px 10px;
+}
+
+.lives {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.lives-count {
+  font-size: 13px;
+  font-weight: 900;
+  color: var(--pp-muted);
+  white-space: nowrap;
 }
 
 .status .kit-lives {
@@ -466,7 +479,7 @@
   min-height: 40px;
 }
 
-.demo-guess .pounce {
+.demo-guess .guess-button {
   min-height: 40px;
   display: flex;
   align-items: center;

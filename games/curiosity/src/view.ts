@@ -26,7 +26,7 @@ export function fileHead(name: string | null, description = ""): HTMLElement {
 export type RowView =
   | { kind: "closed"; label: string; locked?: boolean; onPeek?: () => void }
   | { kind: "open"; label: string; value: string; order?: number; flip?: boolean }
-  /** Shown after the game: a fact the player never peeked at. */
+  /** Shown after the game: a fact the player never revealed. */
   | { kind: "unseen"; label: string; value: string };
 
 export function fileRow(row: RowView): HTMLElement {
@@ -36,18 +36,21 @@ export function fileRow(row: RowView): HTMLElement {
   if (row.kind === "closed") {
     const button = dd.appendChild(onTap("", "peek", () => row.onPeek?.()));
     button.appendChild(pawIcon());
-    button.appendChild(el("span", "", row.locked ? "Locked" : "Peek"));
+    button.appendChild(el("span", "", row.locked ? "Locked" : "Reveal"));
     button.disabled = row.locked === true || !row.onPeek;
-    button.setAttribute("aria-label", row.locked ? `${row.label}: locked, pounce with your last life` : `Peek at ${row.label}. Costs a life.`);
+    button.setAttribute(
+      "aria-label",
+      row.locked ? `${row.label}: locked. Your last life is for guessing.` : `Reveal ${row.label}. Costs a life.`,
+    );
     return node;
   }
   const value = dd.appendChild(el("span", `file-value${row.kind === "open" && row.flip ? " flip" : ""}`, row.value));
   value.tabIndex = -1;
   if (row.kind === "open" && row.order !== undefined) {
     const badge = dd.appendChild(el("span", "order", String(row.order)));
-    badge.setAttribute("aria-label", `peek ${row.order}`);
+    badge.setAttribute("aria-label", `revealed ${row.order}${row.order === 1 ? "st" : row.order === 2 ? "nd" : row.order === 3 ? "rd" : "th"}`);
   } else if (row.kind === "unseen") {
-    dd.appendChild(el("span", "unseen-tag", "not peeked"));
+    dd.appendChild(el("span", "unseen-tag", "not revealed"));
   }
   return node;
 }

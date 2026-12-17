@@ -34,9 +34,10 @@ export const INTRO: IntroOptions = {
   tagline: "A famous person's fact file, with every fact hidden.",
   rules: [
     "The file is about one famous person. You can read the labels, not the facts.",
-    "Tap a row to peek at its fact. Each peek costs one of your six lives.",
-    "Type a name and pounce. A wrong pounce costs a life too, and your last life is for pouncing.",
-    "You can't see every row, so pick the ones that narrow it down fastest. One peek or none is Purrfect.",
+    "Tap Reveal on a row to see its fact. Each reveal costs one of your six lives.",
+    "Type a name, pick it from the list and press Guess. A wrong guess costs a life too.",
+    "Your last life can only be used to guess, so you can reveal at most five rows.",
+    "Pick the rows that narrow it down fastest. Guess right after one reveal or none for a Purrfect score.",
   ],
   demo: [
     {
@@ -44,29 +45,29 @@ export const INTRO: IntroOptions = {
       render: scene([], { lives: 6 }),
     },
     {
-      caption: "Tap a row to peek. Each peek costs one of your six lives.",
+      caption: "Tap Reveal to see a row's fact. Each reveal costs one of your six lives.",
       render: scene([0], { lives: 5, tap: 0, flip: 0 }),
     },
     {
-      caption: "Choose clues that narrow it down fast. Born in 1867, in Warsaw…",
+      caption: "Choose rows that narrow it down fast. Born in 1867, in Warsaw…",
       duration: 3400,
       render: scene([0, 1], { lives: 4, tap: 1, flip: 1 }),
     },
     {
-      caption: "Know who it is? Type a name, pick it from the list and pounce.",
+      caption: "Know who it is? Type a name, pick it from the list and press Guess.",
       duration: 3400,
       render(stage) {
         const wrap = stage.appendChild(el("div", "demo-col"));
         const row = wrap.appendChild(el("div", "guess-row demo-guess"));
         row.appendChild(el("span", "guess-input fake", "Marie Cu"));
-        row.appendChild(el("span", "kit-btn primary pounce", "Pounce"));
+        row.appendChild(el("span", "kit-btn primary guess-button", "Guess"));
         const list = wrap.appendChild(el("ul", "suggest demo-suggest"));
         list.appendChild(el("li", "option active kit-tap", "Marie Curie"));
         list.appendChild(el("li", "option", "Pierre Curie"));
       },
     },
     {
-      caption: "Got it in two peeks! Every life you keep counts. Wrong pounces cost one too.",
+      caption: "Solved after two reveals. Wrong guesses cost a life too, so guess when you're fairly sure.",
       duration: 3600,
       render: scene([0, 1], { name: "Marie Curie", lives: 4 }),
     },

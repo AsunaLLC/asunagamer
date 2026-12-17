@@ -24,6 +24,7 @@ import "./style.css";
 import { fileCard, fileHead, type RowView } from "./view";
 
 const app = document.getElementById("app")!;
+const LAST_LIFE = "Last life: you can only guess now.";
 
 function start(puzzle: Puzzle, puzzleNumber: number, maxTries: number, initial: State, client: GameClient<State>) {
   const index = buildIndex(CANDIDATES.names, puzzle.answer, puzzle.accept);
@@ -53,7 +54,7 @@ function start(puzzle: Puzzle, puzzleNumber: number, maxTries: number, initial: 
   input.setAttribute("aria-autocomplete", "list");
   input.setAttribute("aria-controls", "suggestions");
   input.setAttribute("aria-expanded", "false");
-  const pounceButton = guessRow.appendChild(onTap("Pounce", "kit-btn primary pounce", submit));
+  const guessButton = guessRow.appendChild(onTap("Guess", "kit-btn primary guess-button", submit));
   const list = guess.appendChild(el("ul", "suggest"));
   list.id = "suggestions";
   list.setAttribute("role", "listbox");
@@ -63,10 +64,13 @@ function start(puzzle: Puzzle, puzzleNumber: number, maxTries: number, initial: 
   list.addEventListener("pointerdown", (e) => e.preventDefault());
 
   const status = bar.appendChild(el("div", "status"));
+  const livesBox = status.appendChild(el("div", "lives"));
   const lives = createLives(maxTries);
-  status.appendChild(lives.node);
+  livesBox.appendChild(lives.node);
+  const livesText = livesBox.appendChild(el("span", "lives-count"));
+  livesText.setAttribute("aria-hidden", "true"); // the paws carry the same count for screen readers
   const missed = status.appendChild(el("ul", "misses"));
-  missed.setAttribute("aria-label", "Wrong pounces");
+  missed.setAttribute("aria-label", "Wrong guesses");
 
   const fileSlot = el("div", "file-slot");
   const review = el("div", "review");
@@ -127,37 +131,36 @@ function start(puzzle: Puzzle, puzzleNumber: number, maxTries: number, initial: 
 
   function submit() {
     const text = input.value.trim();
-    if (!text) return say("Type a name first, human.");
+    if (!text) return say("Type a name first.");
     const r = resolve(index, text);
-    if (r.kind === "unknown") return say("Never heard of them. Pick a name from the list.");
+    if (r.kind === "unknown") return say("That name isn't on the list, so no life lost. Pick one from the suggestions.");
     if (r.kind === "ambiguous") {
       showOptions(r.options);
-      return say("Which one? Pick a name.");
+      return say("Which one? Pick a name from the list.");
     }
     const move: Move = { kind: "pounce", name: r.name };
-    if (refusal(state, puzzle, maxTries, move) === "repeat") return say(`You already pounced on ${r.name}.`);
+    if (refusal(state, puzzle, maxTries, move) === "repeat") return say(`You already guessed ${r.name}. No life lost.`);
     input.value = "";
     showOptions([]);
     const wrong = act(move) && statusOf(state, puzzle, maxTries) === "playing";
-    if (wrong) note = `Not ${r.name}. ${voice()}`;
+    if (wrong) note = `Not ${r.name}. ${nextStep()}`;
     render();
   }
 
-  function peek(field: number) {
+  function reveal(field: number) {
     const move: Move = { kind: "peek", field };
-    if (refusal(state, puzzle, maxTries, move) === "last-life") return say("Last life. No more peeking: pounce.");
+    if (refusal(state, puzzle, maxTries, move) === "last-life") return say(LAST_LIFE);
     if (!act(move)) return;
     justPeeked = field;
-    note = voice();
+    note = "";
     render();
     fileSlot.querySelector<HTMLElement>(".file-value.flip")?.focus({ preventScroll: true });
   }
 
-  function voice(): string {
-    const left = livesLeft(state, puzzle, maxTries);
-    if (left === 1) return "Last life. No more peeking: pounce.";
-    if (left === 2) return pickLine("lowLives", puzzleNumber + state.moves.length);
-    return pickLine("watch", puzzleNumber + state.moves.length);
+  /** What the player can do now, in plain words. */
+  function nextStep(): string {
+    if (livesLeft(state, puzzle, maxTries) <= 1) return LAST_LIFE;
+    return state.moves.length === 0 ? "Reveal a row, or guess if you know." : "Reveal another row, or guess.";
   }
 
   function say(text: string) {
@@ -190,7 +193,7 @@ function start(puzzle: Puzzle, puzzleNumber: number, maxTries: number, initial: 
       const n = order.indexOf(i);
       if (n >= 0) return { kind: "open", label: f.label, value: f.value, order: n + 1, flip: i === justPeeked };
       if (over) return { kind: "unseen", label: f.label, value: f.value };
-      return { kind: "closed", label: f.label, locked, onPeek: () => peek(i) };
+      return { kind: "closed", label: f.label, locked, onPeek: () => reveal(i) };
     });
     justPeeked = null;
     fileSlot.replaceChildren(
@@ -198,20 +201,19 @@ function start(puzzle: Puzzle, puzzleNumber: number, maxTries: number, initial: 
     );
 
     lives.update(left);
+    livesText.textContent = left === 0 ? "No lives left" : `${left} ${left === 1 ? "life" : "lives"} left`;
     const wrong = misses(state, puzzle);
     missed.replaceChildren(...wrong.map((name) => el("li", "miss", name)));
     missed.hidden = wrong.length === 0;
 
     guess.hidden = over;
     input.disabled = over;
-    pounceButton.disabled = over;
+    guessButton.disabled = over;
     if (over) showOptions([]);
 
     if (status === "won") message.textContent = pickLine("won", puzzleNumber);
     else if (status === "lost") message.textContent = `${pickLine("lost", puzzleNumber)} It was ${puzzle.answer}.`;
-    else if (note) message.textContent = note;
-    else if (state.moves.length === 0) message.textContent = `${maxTries} lives. Peek at a row, or pounce if you know.`;
-    else message.textContent = locked ? "Last life. No more peeking: pounce." : `${left} lives left. Peek or pounce.`;
+    else message.textContent = note || nextStep();
 
     review.hidden = !over;
     if (over) drawReview();
@@ -222,14 +224,10 @@ function start(puzzle: Puzzle, puzzleNumber: number, maxTries: number, initial: 
     const seen = peeked(state).length;
     const parts: HTMLElement[] = [el("p", "review-score", result.scoreLabel)];
     parts.push(
-      el(
-        "p",
-        "review-line",
-        `You peeked at ${seen} of ${puzzle.fields.length} rows. The faded rows stayed hidden.`,
-      ),
+      el("p", "review-line", `You revealed ${seen} of ${puzzle.fields.length} rows. Faded rows were never revealed.`),
     );
     const wrong = misses(state, puzzle);
-    if (wrong.length > 0) parts.push(el("p", "review-line", `Wrong pounces: ${wrong.join(", ")}.`));
+    if (wrong.length > 0) parts.push(el("p", "review-line", `Wrong guesses: ${wrong.join(", ")}.`));
     const { item, retrieved } = puzzle.source;
     parts.push(
       el("p", "review-source", `Facts from Wikidata item ${item} (CC0)${retrieved ? `, retrieved ${retrieved}` : ""}.`),

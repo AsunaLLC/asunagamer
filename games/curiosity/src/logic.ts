@@ -1,5 +1,5 @@
 /** Pure rules for Purrsona. No DOM here, so it is easy to test. */
-import { OUT_OF_PAWS, triesLabel } from "@purrhaps/play/labels";
+import { OUT_OF_TRIES, triesLabel } from "@purrhaps/play/labels";
 import { PAW, SHARE_EMOJI } from "@purrhaps/theme";
 import { normalize } from "./match";
 
@@ -153,7 +153,7 @@ export function resultOf(state: State, puzzle: Puzzle, maxTries: number): Result
     return {
       outcome: "lost",
       tries,
-      scoreLabel: OUT_OF_PAWS,
+      scoreLabel: OUT_OF_TRIES,
       score: 0,
       perfect: false,
       shareBody: shareBody(state, puzzle, maxTries),

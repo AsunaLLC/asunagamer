@@ -30,18 +30,21 @@ async function start(page: Page) {
 
 const lives = (frame: ReturnType<Page["frameLocator"]>) => frame.locator(".kit-lives");
 
-test("Purrsona peeks rows, resumes, forgives names, refuses free guesses and reviews the file", async ({ page }) => {
+test("Purrsona reveals rows, resumes, forgives names, refuses free guesses and reviews the file", async ({ page }) => {
   const { frame, puzzle } = await start(page);
   await expect(frame.locator(".file-row")).toHaveCount(puzzle.fields.length);
   await expect(frame.locator(".redacted")).toBeVisible();
   await expect(lives(frame)).toHaveAttribute("aria-label", "6 lives left");
+  await expect(frame.locator(".lives-count")).toHaveText("6 lives left");
+  await expect(frame.locator(".kit-message")).toHaveText("Reveal a row, or guess if you know.");
 
   const died = puzzle.fields.find((f) => f.label === "Died")!;
-  await frame.getByRole("button", { name: "Peek at Died. Costs a life." }).tap();
+  await frame.getByRole("button", { name: "Reveal Died. Costs a life." }).tap();
   await expect(frame.locator(".file-row.open")).toContainText(died.value);
   await expect(lives(frame)).toHaveAttribute("aria-label", "5 lives left");
+  await expect(frame.locator(".lives-count")).toHaveText("5 lives left");
 
-  // Mid-game reload: no intro, the peek is still there.
+  // Mid-game reload: no intro, the revealed row is still there.
   await expect.poll(() => page.evaluate(() => localStorage.getItem("dg:v3:state:curiosity"))).not.toBeNull();
   await page.reload();
   await expect(frame.locator(".file-row.open")).toContainText(died.value);
@@ -50,31 +53,34 @@ test("Purrsona peeks rows, resumes, forgives names, refuses free guesses and rev
 
   // Ambiguous and unknown names cost nothing.
   const input = frame.getByRole("combobox", { name: "Who is in the file?" });
-  const pounce = frame.getByRole("button", { name: "Pounce", exact: true });
+  const guess = frame.getByRole("button", { name: "Guess", exact: true });
   await input.fill("Curie");
-  await pounce.tap();
-  await expect(frame.locator(".kit-message")).toHaveText("Which one? Pick a name.");
+  await guess.tap();
+  await expect(frame.locator(".kit-message")).toHaveText("Which one? Pick a name from the list.");
   await expect(frame.getByRole("option", { name: "Marie Curie" })).toBeVisible();
   await input.fill("Zzyzx Qwerty");
-  await pounce.tap();
-  await expect(frame.locator(".kit-message")).toContainText("Never heard of them");
+  await guess.tap();
+  await expect(frame.locator(".kit-message")).toContainText("isn't on the list, so no life lost");
   await expect(lives(frame)).toHaveAttribute("aria-label", "5 lives left");
 
-  // A wrong pounce costs a life, and pouncing on them again doesn't.
+  // A wrong guess costs a life, and guessing them again doesn't.
   await input.fill("david bowie");
-  await pounce.tap();
-  await expect(frame.getByRole("list", { name: "Wrong pounces" })).toContainText("David Bowie");
+  await guess.tap();
+  await expect(frame.getByRole("list", { name: "Wrong guesses" })).toContainText("David Bowie");
+  await expect(frame.locator(".kit-message")).toHaveText("Not David Bowie. Reveal another row, or guess.");
   await expect(lives(frame)).toHaveAttribute("aria-label", "4 lives left");
   await input.fill("Bowie");
-  await pounce.tap();
-  await expect(frame.locator(".kit-message")).toHaveText("You already pounced on David Bowie.");
+  await guess.tap();
+  await expect(frame.locator(".kit-message")).toHaveText("You already guessed David Bowie. No life lost.");
   await expect(lives(frame)).toHaveAttribute("aria-label", "4 lives left");
 
   // Pick the answer from the autocomplete.
   await input.fill(puzzle.answer.slice(0, 5));
   await frame.getByRole("option", { name: puzzle.answer }).tap();
   await expect(input).toHaveValue(puzzle.answer);
-  await pounce.tap();
+  // Plain words for every control and status: no cat jargon for the mechanics.
+  await expect(frame.locator("main")).not.toContainText(/pounc|peek/i);
+  await guess.tap();
 
   const label = "Solved in 3/6";
   const sheet = results(page);
@@ -90,24 +96,27 @@ test("Purrsona peeks rows, resumes, forgives names, refuses free guesses and rev
   await expect(frame.locator(".file-name")).toHaveText(puzzle.answer);
   await expect(frame.locator(".file-row.unseen")).toHaveCount(puzzle.fields.length - 1);
   for (const f of puzzle.fields) await expect(frame.locator(".file")).toContainText(f.value);
-  await expect(frame.locator(".review")).toContainText("Wrong pounces: David Bowie.");
+  await expect(frame.locator(".review-score")).toHaveText(label);
+  await expect(frame.locator(".review")).toContainText("You revealed 1 of");
+  await expect(frame.locator(".review")).toContainText("Wrong guesses: David Bowie.");
   await expect(frame.locator(".review-source")).toContainText("Wikidata");
   await expect(frame.locator("main")).not.toContainText(/\p{Extended_Pictographic}/u);
 });
 
-test("Purrsona saves the last life for a pounce and knocks you off on a miss", async ({ page }) => {
+test("Purrsona saves the last life for a guess and knocks you off on a miss", async ({ page }) => {
   const { frame, puzzle } = await start(page);
   for (const f of puzzle.fields.slice(0, 5)) {
-    await frame.getByRole("button", { name: `Peek at ${f.label}. Costs a life.` }).tap();
+    await frame.getByRole("button", { name: `Reveal ${f.label}. Costs a life.` }).tap();
   }
   await expect(lives(frame)).toHaveAttribute("aria-label", "1 life left");
   const locked = frame.locator(".peek");
   await expect(locked).toHaveCount(puzzle.fields.length - 5);
   for (const b of await locked.all()) await expect(b).toBeDisabled();
-  await expect(frame.locator(".kit-message")).toContainText("Last life");
+  await expect(frame.locator(".kit-message")).toHaveText("Last life: you can only guess now.");
+  await expect(frame.locator(".lives-count")).toHaveText("1 life left");
 
   await frame.getByRole("combobox", { name: "Who is in the file?" }).fill("Elvis Presley");
-  await frame.getByRole("button", { name: "Pounce", exact: true }).tap();
+  await frame.getByRole("button", { name: "Guess", exact: true }).tap();
   const sheet = results(page);
   await expect(sheet).toContainText("Knocked off");
   await expect(sheet).toContainText("Out of tries");
@@ -115,4 +124,5 @@ test("Purrsona saves the last life for a pounce and knocks you off on a miss", a
   await expect(frame.locator(".kit-message")).toContainText(`It was ${puzzle.answer}.`);
   await expect(frame.locator(".file-name")).toHaveText(puzzle.answer);
   await expect(frame.locator(".file-row.unseen")).toHaveCount(puzzle.fields.length - 5);
+  await expect(frame.locator(".review-score")).toHaveText("Out of tries");
 });
