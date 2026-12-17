@@ -114,6 +114,19 @@ _Generated from [`game-ledger.json`](game-ledger.json) by `pnpm ledger`. Edit th
 
 ### Cut (never remake)
 
+#### Cat Scan (`cat-scan`)
+
+- **Also called:** Split
+- **Concept:** Corner one hidden film out of sixteen with yes-or-no scans; each kind of fact (year, runtime, Oscars, look, language, director) can be scanned once, scored against a minimax par.
+- **Mechanic:** deduction
+- **Verdict:** cut on 2026-12-16
+- **Feedback:** Speedrun verdict: "Not fun". "i feel like i just always pick the scan that divides things in half, feels like there is no strategy or think"
+- **Lessons:**
+  - Halving what's left is everyone's first instinct. If the move that feels best is usually the most even split, a deduction game has no strategy for the player, whatever the solver finds underneath.
+  - Bot sims can hide this: blind bisection only won 25% (the one-scan-per-category lock caught it late), yet playing still felt like picking the half-and-half split each time. Depth that only shows up as an end-game trap the player never sees coming doesn't feel like strategy.
+  - A preview that prints the exact yes/no split hands the player the bisection heuristic. Make the good move visibly different from the even split, or don't show the split.
+- **Notes:** Closest existing game: Guess Who? / Twenty Questions (yes/no elimination is the genre). Ours: 16 real films with Wikidata facts (CC0), fixed factual scans with a live split preview, one scan per kind of fact so planning matters, par from a minimax solver. Exact bot sims on the first board (6 scans): random wins 4.4%, blind bisection 25%, tapping down/up the list 0%, careful-but-unplanned 21% Purrfect / 52% Great / 28% Cleared, solver 100% at par 4.
+
 #### Pounce (`word-hunt`)
 
 - **Concept:** Guess a hidden five-letter word in six tries with per-letter right-spot / wrong-spot / absent colour feedback.
@@ -213,7 +226,6 @@ _None._
 | Game | Id | Mechanic | Concept | Notes |
 | --- | --- | --- | --- | --- |
 | Biscuit Beat | `biscuit-beat` | rhythm | Rhythm: a cat-tail hand sweeps a ring of paw prints once per bar; knead each print with the matching paw on the beat, and swap paws on laps marked FLIP. | User asked for a rhythm game. Call-and-response from memory was dropped at the originality gate (Simon, PaRappa): the pattern stays visible, and the skill is timing plus the FLIP swap. Bot simulation (80 days): random 0%, every-beat 0%, masher 0%, ignores FLIP 2.5% (median 34), strong 100% (median 100); timing ladder sigma 20/30/45/60/80 ms scores 97/90/77/66/50. |
-| Cat Scan (Split) | `cat-scan` | deduction | Corner one hidden film out of sixteen with yes-or-no scans; each kind of fact (year, runtime, Oscars, look, language, director) can be scanned once, scored against a minimax par. | Closest existing game: Guess Who? / Twenty Questions (yes/no elimination is the genre). Ours: 16 real films with Wikidata facts (CC0), fixed factual scans with a live split preview, one scan per kind of fact so planning matters, par from a minimax solver. Exact bot sims on the first board (6 scans): random wins 4.4%, blind bisection 25%, tapping down/up the list 0%, careful-but-unplanned 21% Purrfect / 52% Great / 28% Cleared, solver 100% at par 4. |
 | Catwalk | `catwalk` | deduction | Retrace the cat's hidden walk across a 6x6 garden: draw a walk of the stated length, see which tiles it really stepped on, and find it within five tries. | First game made end to end with the purrhaps-game-generation skill. Bot simulation (60 routes): random 0%, ignores dark tiles 25%, uses only the latest try 73%, uses every clue 100% (median 3 of 5 tries). Deduction is getting crowded (Tip the Scale, Rule Breaker, Cat Scan); Catwalk is the only spatial one. |
 | Common Thread | `common-thread` | word | Find the one hidden word that forms a compound word or phrase with every clue. |  |
 | Littermates (Closest Kin) | `littermates` | trivia | Six rounds of four species: pounce on the two closest living relatives. A miss only rules out that pair; 13 paws for all six rounds. | Trees verified against Open Tree of Life (games/littermates/SOURCES.md). Count hints removed (issue #11) and paws 12 -> 13, the most the random-bot gate allows. Bot sims: random 2.6%, naive 0%, typical 49%, one-littermate hunches 49%, keen 100%, strong 100% Purrfect. |
@@ -248,7 +260,7 @@ _None._
 | ordering | Purrecedence (testing), Ranked (testing), Time Warp (testing) |
 | estimation | Fat Cat (fix), Pinpoint (rejected), Price Check (testing) |
 | physics | One Under (testing), Ricochet (testing), Runout (cut), Slippurry (testing) |
-| deduction | Cat Scan (testing), Catwalk (testing), Purrjury (testing), Purrojection (testing), Purrtent Pending (testing), Rule Breaker (testing), Tip the Scale (testing) |
+| deduction | Cat Scan (cut), Catwalk (testing), Purrjury (testing), Purrojection (testing), Purrtent Pending (testing), Rule Breaker (testing), Tip the Scale (testing) |
 | word | Common Thread (testing), Pounce (cut), Shedding Season (testing) |
 | trivia | Deep Scratch (fix), Littermates (testing), Purrlap (testing) |
 | connections | Odd One Out (testing), Reel Prowl (testing) |

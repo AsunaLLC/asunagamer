@@ -265,10 +265,14 @@
       ],
       "concept": "Corner one hidden film out of sixteen with yes-or-no scans; each kind of fact (year, runtime, Oscars, look, language, director) can be scanned once, scored against a minimax par.",
       "mechanic": "deduction",
-      "status": "testing",
-      "verdictDate": null,
-      "feedback": null,
-      "lessons": [],
+      "status": "cut",
+      "verdictDate": "2026-12-16",
+      "feedback": "Speedrun verdict: \"Not fun\". \"i feel like i just always pick the scan that divides things in half, feels like there is no strategy or think\"",
+      "lessons": [
+        "Halving what's left is everyone's first instinct. If the move that feels best is usually the most even split, a deduction game has no strategy for the player, whatever the solver finds underneath.",
+        "Bot sims can hide this: blind bisection only won 25% (the one-scan-per-category lock caught it late), yet playing still felt like picking the half-and-half split each time. Depth that only shows up as an end-game trap the player never sees coming doesn't feel like strategy.",
+        "A preview that prints the exact yes/no split hands the player the bisection heuristic. Make the good move visibly different from the even split, or don't show the split."
+      ],
       "notes": "Closest existing game: Guess Who? / Twenty Questions (yes/no elimination is the genre). Ours: 16 real films with Wikidata facts (CC0), fixed factual scans with a live split preview, one scan per kind of fact so planning matters, par from a minimax solver. Exact bot sims on the first board (6 scans): random wins 4.4%, blind bisection 25%, tapping down/up the list 0%, careful-but-unplanned 21% Purrfect / 52% Great / 28% Cleared, solver 100% at par 4."
     },
     {
