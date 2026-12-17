@@ -68,17 +68,17 @@ describe("pouncing", () => {
   it("wins on the right placement", () => {
     const s = play([truth]);
     expect(isRight(truth, P)).toBe(true);
-    expect(resultOf(s, P, MAX)).toMatchObject({ outcome: "won", tries: 1, score: 100, perfect: true, scoreLabel: "Sorted in 1 pounce · Purrfect!" });
+    expect(resultOf(s, P, MAX)).toMatchObject({ outcome: "won", tries: 1, score: 100, perfect: true, scoreLabel: "Solved in 1/4" });
   });
   it("scores later pounces lower", () => {
     expect([1, 2, 3, 4].map(scoreFor)).toEqual([100, 85, 70, 55]);
     const s = play([nudge(0, 2, 2), truth]);
-    expect(resultOf(s, P, MAX)).toMatchObject({ outcome: "won", tries: 2, score: 85, perfect: false, scoreLabel: "Sorted in 2 pounces" });
+    expect(resultOf(s, P, MAX)).toMatchObject({ outcome: "won", tries: 2, score: 85, perfect: false, scoreLabel: "Solved in 2/4" });
   });
   it("loses after four wrong pounces", () => {
     const s = play([0, 1, 2, 3].map((i) => nudge(0, i, 4)));
     expect(statusOf(s, P, MAX)).toBe("lost");
-    expect(resultOf(s, P, MAX)).toMatchObject({ outcome: "lost", tries: 4, score: 0, scoreLabel: "Out of pounces · 1 off at best" });
+    expect(resultOf(s, P, MAX)).toMatchObject({ outcome: "lost", tries: 4, score: 0, scoreLabel: "Out of paws" });
   });
   it("share text shows counts, never things", () => {
     const body = shareBody(play([nudge(0, 2, 2), truth]), P);

@@ -71,7 +71,7 @@ test("Purrlap: tap things into loops, read the counts, resume, and sort it on th
 
   const state = [first, truth].reduce<State>((s, x) => pounce(s, puzzle, MAX, x), { pounces: [] });
   const expected = resultOf(state, puzzle, MAX)!;
-  expect(expected).toMatchObject({ outcome: "won", scoreLabel: "Sorted in 2 pounces" });
+  expect(expected).toMatchObject({ outcome: "won", scoreLabel: "Solved in 2/4" });
   const sheet = results(page);
   await expect(sheet).toContainText(expected.scoreLabel!);
   expect(await sharedBody(page)).toBe(expected.shareBody);

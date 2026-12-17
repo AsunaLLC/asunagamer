@@ -37,7 +37,7 @@ export const INTRO: IntroOptions = {
     "The cat only dashes: straight on until furniture, a cushion or the wall stops it.",
     "It eats a bowl only by stopping on it.",
     "Drag your cushions onto the floor first to make new places to stop. Then swipe to dash.",
-    "Eat every bowl within a run's dashes. Three runs; par in your first is Purrfect.",
+    "Eat every bowl within a run's dashes. Three runs, and every dash in every run counts: par is Purrfect.",
   ],
   demo: [
     { caption: "Two bowls. The cat can only dash, and slides until something stops it.", render: dashing([], []) },

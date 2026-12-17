@@ -13,6 +13,7 @@
  * be impossible without cushions (so placing them is the puzzle), and its par
  * must be long enough to need planning.
  */
+import { OUT_OF_PAWS, parLabel } from "@purrhaps/play/labels";
 import { PAW, SHARE_EMOJI } from "@purrhaps/theme";
 import type { CompleteResult } from "@purrhaps/sdk";
 
@@ -301,8 +302,9 @@ export function canCushion(board: Board, c: number): boolean {
 }
 
 /** Attempts model: par in the first run is purrfect; each extra dash or run costs. */
-export function scoreFor(run: number, dashes: number, par: number): number {
-  return Math.max(40, 100 - 10 * Math.max(0, dashes - par) - 20 * (run - 1));
+/** Par model: every dash counts, in every run up to the winning one. */
+export function scoreFor(dashes: number, par: number): number {
+  return Math.max(40, 100 - 10 * Math.max(0, dashes - par));
 }
 
 export function shareBody(state: State, board: Board): string {
@@ -319,15 +321,12 @@ export function resultOf(state: State, board: Board, maxTries: number): Complete
   if (outcome === "playing") return null;
   const tries = Math.min(maxTries, Math.max(1, state.runs.length));
   const share = shareBody(state, board);
-  if (outcome === "lost") {
-    const most = Math.max(0, ...state.runs.map((r) => replay(board, r.cushions, r.dashes).eaten.size));
-    return { outcome, tries, shareBody: share, scoreLabel: `Out of runs · ${most}/${board.bowls.length} bowls`, score: 0, perfect: false };
-  }
+  if (outcome === "lost") return { outcome, tries, shareBody: share, scoreLabel: OUT_OF_PAWS, score: 0, perfect: false };
   const index = state.runs.findIndex((r) => runWon(board, r));
-  const dashes = state.runs[index]!.dashes.length;
-  const score = scoreFor(index + 1, dashes, board.par);
+  const dashes = state.runs.slice(0, index + 1).reduce((n, r) => n + r.dashes.length, 0);
+  const score = scoreFor(dashes, board.par);
   const perfect = score === 100;
-  const scoreLabel = `${dashes} dashes (par ${board.par}) · run ${index + 1}${perfect ? " · Purrfect!" : ""}`;
+  const scoreLabel = parLabel(dashes, ["dash", "dashes"], board.par);
   return { outcome, tries: index + 1, shareBody: share, scoreLabel, score, perfect };
 }
 

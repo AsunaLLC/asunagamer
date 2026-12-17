@@ -88,12 +88,12 @@ describe("playing", () => {
   it("the right verdict wins; at par it's purrfect", () => {
     const s = accuse(sniff(sniff(fresh(), P, MAX, 2), P, MAX, 3), P, right);
     expect(statusOf(s, P)).toBe("won");
-    expect(resultOf(s, P, MAX)).toMatchObject({ outcome: "won", tries: 3, score: 100, perfect: true, scoreLabel: "Case closed · 2 sniffs (par 2) · Purrfect!" });
+    expect(resultOf(s, P, MAX)).toMatchObject({ outcome: "won", tries: 3, score: 100, perfect: true, scoreLabel: "2 sniffs · par 2" });
   });
   it("one wrong liar loses", () => {
     const s = accuse(fresh(), P, { culprit: right.culprit, liars: right.liars ^ 1 });
     expect(statusOf(s, P)).toBe("lost");
-    expect(resultOf(s, P, MAX)).toMatchObject({ outcome: "lost", tries: 1, score: 0, scoreLabel: "Wrong verdict after 0 sniffs" });
+    expect(resultOf(s, P, MAX)).toMatchObject({ outcome: "lost", tries: 1, score: 0, scoreLabel: "Out of paws" });
   });
   it("no moves after the verdict", () => {
     const s = accuse(fresh(), P, right);

@@ -14,6 +14,7 @@
  * one answer (`parOf`), must leave at least two clues unsniffed, so choosing
  * what to sniff matters.
  */
+import { OUT_OF_PAWS, parLabel } from "@purrhaps/play/labels";
 import { PAW, SHARE_EMOJI } from "@purrhaps/theme";
 import type { CompleteResult } from "@purrhaps/sdk";
 
@@ -239,11 +240,11 @@ export function resultOf(state: State, p: Puzzle, maxTries: number): CompleteRes
   const n = state.sniffs.length;
   const tries = Math.min(maxTries, n + 1);
   const share = shareBody(state, p);
-  if (outcome === "lost") return { outcome, tries, shareBody: share, scoreLabel: `Wrong verdict after ${n} sniff${n === 1 ? "" : "s"}`, score: 0, perfect: false };
+  if (outcome === "lost") return { outcome, tries, shareBody: share, scoreLabel: OUT_OF_PAWS, score: 0, perfect: false };
   const par = parOf(p);
   const score = scoreFor(n, par);
   const perfect = score === 100;
-  return { outcome, tries, shareBody: share, scoreLabel: `Case closed · ${n} sniff${n === 1 ? "" : "s"} (par ${par})${perfect ? " · Purrfect!" : ""}`, score, perfect };
+  return { outcome, tries, shareBody: share, scoreLabel: parLabel(n, ["sniff", "sniffs"], par), score, perfect };
 }
 
 export function restoreState(saved: unknown, p: Puzzle, maxTries: number): State {

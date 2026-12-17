@@ -120,7 +120,7 @@ describe("runs", () => {
     expect(statusOf(s, B, MAX)).toBe("won");
     const r = resultOf(s, B, MAX)!;
     expect(r).toMatchObject({ outcome: "won", tries: 1, score: 100, perfect: true });
-    expect(r.scoreLabel).toBe(`${B.par} dashes (par ${B.par}) · run 1 · Purrfect!`);
+    expect(r.scoreLabel).toBe(`${B.par} dashes · par ${B.par}`);
   });
   it("a run ends when the budget is spent; three spent runs lose", () => {
     let s = fresh();
@@ -131,7 +131,7 @@ describe("runs", () => {
     expect(statusOf(s, B, MAX)).toBe("lost");
     const r = resultOf(s, B, MAX)!;
     expect(r).toMatchObject({ outcome: "lost", tries: 3, score: 0, perfect: false });
-    expect(r.scoreLabel).toMatch(/^Out of runs · \d\/\d bowls$/);
+    expect(r.scoreLabel).toBe("Out of paws");
   });
   it("calling the cat back ends the run", () => {
     let s = run(fresh(), [], B.solution.dashes.slice(0, 1));
@@ -140,7 +140,8 @@ describe("runs", () => {
     expect(s.runs).toHaveLength(1);
     s = run(s, B.solution.cushions, B.solution.dashes);
     const r = resultOf(s, B, MAX)!;
-    expect(r).toMatchObject({ outcome: "won", tries: 2, score: 80, perfect: false });
+    // The called-back run's dash counts too.
+    expect(r).toMatchObject({ outcome: "won", tries: 2, score: 90, perfect: false, scoreLabel: `${B.par + 1} dashes · par ${B.par}` });
   });
   it("replay eats a bowl only when the cat stops on it", () => {
     const { eaten, ate } = replay(B, B.solution.cushions, B.solution.dashes);
@@ -150,12 +151,12 @@ describe("runs", () => {
 });
 
 describe("scoring", () => {
-  it("steps down per extra dash and run, floor 40", () => {
-    expect(scoreFor(1, 7, 7)).toBe(100);
-    expect(scoreFor(1, 8, 7)).toBe(90);
-    expect(scoreFor(1, 10, 7)).toBe(70);
-    expect(scoreFor(2, 7, 7)).toBe(80);
-    expect(scoreFor(3, 10, 7)).toBe(40);
+  it("steps down per dash over par, in any run, floor 40", () => {
+    expect(scoreFor(7, 7)).toBe(100);
+    expect(scoreFor(8, 7)).toBe(90);
+    expect(scoreFor(10, 7)).toBe(70);
+    expect(scoreFor(13, 7)).toBe(40);
+    expect(scoreFor(20, 7)).toBe(40);
   });
   it("share text shows the shape of each run, never the room", () => {
     const s = run(quit(run(fresh(), [], B.solution.dashes.slice(0, 1)), B), B.solution.cushions, B.solution.dashes);

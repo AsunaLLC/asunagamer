@@ -122,7 +122,7 @@ describe("moves", () => {
   it("the right build wins for free", () => {
     const s = play([{ peek: 0 }, { build: B.heights }]);
     expect(statusOf(s, B, MAX)).toBe("won");
-    expect(resultOf(s, B, MAX)).toMatchObject({ outcome: "won", tries: 2, score: 100, perfect: true, scoreLabel: "1 paw (par 3) · Purrfect!" });
+    expect(resultOf(s, B, MAX)).toMatchObject({ outcome: "won", tries: 2, score: 100, perfect: true, scoreLabel: "1 paw · par 3" });
   });
   it("five spent paws lose", () => {
     const wrong = B.candidates.filter((f) => f.some((h, i) => h !== B.heights[i])).slice(0, 5);
@@ -130,7 +130,7 @@ describe("moves", () => {
     expect(statusOf(s, B, MAX)).toBe("lost");
     const r = resultOf(s, B, MAX)!;
     expect(r).toMatchObject({ outcome: "lost", tries: 5, score: 0, perfect: false });
-    expect(r.scoreLabel).toMatch(/^Out of paws · best \d+\/10 stacks$/);
+    expect(r.scoreLabel).toBe("Out of paws");
   });
 });
 

@@ -17,6 +17,7 @@
  * views (so it needs thinking), and par is how many paws a careful player needs
  * (`parOf`, a minimax over peeks).
  */
+import { OUT_OF_PAWS, parLabel } from "@purrhaps/play/labels";
 import { PAW, SHARE_EMOJI } from "@purrhaps/theme";
 import type { CompleteResult } from "@purrhaps/sdk";
 
@@ -285,11 +286,11 @@ export function resultOf(state: State, board: Board, maxTries: number): Complete
   if (outcome === "lost") {
     const stacks = board.heights.filter((h) => h > 0).length;
     const best = Math.max(0, ...state.moves.map((m) => ("build" in m ? rightStacks(m.build, board.heights) : 0)));
-    return { outcome, tries: maxTries, shareBody: shareText, scoreLabel: `Out of paws · best ${best}/${stacks} stacks`, score: 0, perfect: false };
+    return { outcome, tries: maxTries, shareBody: shareText, scoreLabel: OUT_OF_PAWS, score: 0, perfect: false };
   }
   const score = scoreFor(spent, board.par);
   const perfect = score === 100;
-  const scoreLabel = `${spent} paw${spent === 1 ? "" : "s"} (par ${board.par})${perfect ? " · Purrfect!" : ""}`;
+  const scoreLabel = parLabel(spent, ["paw", "paws"], board.par);
   return { outcome, tries: Math.min(maxTries, spent + 1), shareBody: shareText, scoreLabel, score, perfect };
 }
 

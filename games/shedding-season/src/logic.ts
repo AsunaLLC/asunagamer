@@ -9,6 +9,7 @@
  * A wrong word costs a paw. Words that can't fit (wrong letters, or not one
  * letter off a solved neighbour) are refused for free.
  */
+import { OUT_OF_PAWS, triesLabel } from "@purrhaps/play/labels";
 import { PAW, SHARE_EMOJI } from "@purrhaps/theme";
 import type { CompleteResult } from "@purrhaps/sdk";
 
@@ -165,12 +166,13 @@ export function resultOf(state: State, p: Puzzle, maxTries: number): CompleteRes
   const total = p.rungs.length;
   if (outcome === "lost") {
     const got = solved(state, p).filter(Boolean).length;
-    return { outcome, tries: maxTries, shareBody: shareText, scoreLabel: `${got}/${total} rungs · out of paws`, score: 0, perfect: false };
+    return { outcome, tries: maxTries, shareBody: shareText, scoreLabel: OUT_OF_PAWS, score: 0, perfect: false };
   }
   const score = scoreFor(slips);
   const perfect = slips === 0;
-  const scoreLabel = perfect ? `${total}/${total} rungs · no slips · Purrfect!` : `${total}/${total} rungs · ${slips} slip${slips === 1 ? "" : "s"}`;
-  return { outcome, tries: Math.min(maxTries, slips + 1), shareBody: shareText, scoreLabel, score, perfect };
+  const tries = Math.min(maxTries, slips + 1);
+  const scoreLabel = triesLabel(tries, maxTries);
+  return { outcome, tries, shareBody: shareText, scoreLabel, score, perfect };
 }
 
 export function restoreState(saved: unknown, p: Puzzle, maxTries: number): State {

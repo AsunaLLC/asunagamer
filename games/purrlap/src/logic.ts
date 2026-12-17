@@ -12,6 +12,7 @@
  * difficulty.test.ts for why the counts are per loop and why there are four
  * pounces.
  */
+import { OUT_OF_PAWS, triesLabel } from "@purrhaps/play/labels";
 import { PAW, SHARE_EMOJI } from "@purrhaps/theme";
 import type { CompleteResult } from "@purrhaps/sdk";
 
@@ -118,7 +119,7 @@ export function resultOf(state: State, p: Puzzle, maxTries: number): CompleteRes
   const share = shareBody(state, p);
   if (outcome === "lost") {
     const best = Math.min(...state.pounces.map((x) => errors(x, p).reduce((a, b) => a + b, 0)));
-    return { outcome, tries: maxTries, shareBody: share, scoreLabel: `Out of pounces · ${best} off at best`, score: 0, perfect: false };
+    return { outcome, tries: maxTries, shareBody: share, scoreLabel: OUT_OF_PAWS, score: 0, perfect: false };
   }
   const index = state.pounces.findIndex((x) => isRight(x, p)) + 1;
   const score = scoreFor(index);
@@ -127,7 +128,7 @@ export function resultOf(state: State, p: Puzzle, maxTries: number): CompleteRes
     outcome,
     tries: index,
     shareBody: share,
-    scoreLabel: `Sorted in ${index} pounce${index === 1 ? "" : "s"}${perfect ? " · Purrfect!" : ""}`,
+    scoreLabel: triesLabel(index, maxTries),
     score,
     perfect,
   };

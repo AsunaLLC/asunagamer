@@ -97,17 +97,17 @@ describe("pouncing", () => {
   it("wins when every rung is solved", () => {
     const s = play(all);
     expect(statusOf(s, P, MAX)).toBe("won");
-    expect(resultOf(s, P, MAX)).toMatchObject({ outcome: "won", tries: 1, score: 100, perfect: true, scoreLabel: "5/5 rungs · no slips · Purrfect!" });
+    expect(resultOf(s, P, MAX)).toMatchObject({ outcome: "won", tries: 1, score: 100, perfect: true, scoreLabel: "Solved in 1/4" });
   });
   it("loses on the fourth slip", () => {
     const s = play([[2, "RANGE"], [3, "RAGE"], [4, "ERA"], [4, "ARE"], [1, "GARNET"]]);
     expect(statusOf(s, P, MAX)).toBe("lost");
-    expect(resultOf(s, P, MAX)).toMatchObject({ outcome: "lost", tries: 4, score: 0, perfect: false, scoreLabel: "0/5 rungs · out of paws" });
+    expect(resultOf(s, P, MAX)).toMatchObject({ outcome: "lost", tries: 4, score: 0, perfect: false, scoreLabel: "Out of paws" });
   });
   it("scores slips", () => {
     expect([0, 1, 2, 3].map(scoreFor)).toEqual([100, 85, 70, 55]);
     const s = play([[2, "RANGE"], ...all]);
-    expect(resultOf(s, P, MAX)).toMatchObject({ tries: 2, score: 85, perfect: false, scoreLabel: "5/5 rungs · 1 slip" });
+    expect(resultOf(s, P, MAX)).toMatchObject({ tries: 2, score: 85, perfect: false, scoreLabel: "Solved in 2/4" });
   });
   it("share text has no words", () => {
     const body = shareBody(play([[2, "RANGE"], ...all]), P);
