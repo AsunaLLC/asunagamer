@@ -1,7 +1,8 @@
 /** The how-to-play walkthrough, drawn with the game's own pieces. */
 import { element, type IntroOptions } from "@purrhaps/play";
+import { countLabel } from "@purrhaps/play/labels";
 import type { Round } from "./logic";
-import { choiceGrid, markRow, reviewList } from "./view";
+import { choiceGrid, reviewList, roundTracker } from "./view";
 
 // Demo rounds, not today's.
 const SOUNDS: Round = {
@@ -14,13 +15,13 @@ const NAPS: Round = {
   choices: ["Snooze", "Doze", "Zoomies", "Nap"],
   odd: "Zoomies",
   connection: "Ways to sleep",
-  why: "Snooze, doze and nap all mean sleep. Zoomies are the opposite.",
+  why: "Snooze, doze and nap all mean sleep.",
 };
 
-function scene(round: Round, opts: { pick?: string; reveal?: boolean; pop?: boolean; pounce?: boolean } = {}) {
+function scene(round: Round, opts: { pick?: string; reveal?: boolean; pop?: boolean; lock?: boolean } = {}) {
   return (stage: HTMLElement) => {
     const wrap = stage.appendChild(element("div", "", "demo"));
-    wrap.append(element("strong", opts.reveal ? (opts.pick === round.odd ? "You caught it!" : `It was ${round.odd}.`) : "Which one doesn’t belong?"));
+    wrap.append(element("strong", opts.reveal ? (opts.pick === round.odd ? "Correct!" : `Wrong: the odd one out was ${round.odd}.`) : "Which one doesn’t belong?"));
     const grid = wrap.appendChild(opts.reveal
       ? choiceGrid(round.choices, { pick: opts.pick, odd: round.odd })
       : choiceGrid(round.choices, { selected: opts.pick }));
@@ -29,39 +30,39 @@ function scene(round: Round, opts: { pick?: string; reveal?: boolean; pop?: bool
         button.classList.add("kit-pop");
         (button as HTMLElement).style.animationDelay = `${i * 120}ms`;
       }
-      if (!opts.reveal && !opts.pounce && button.textContent === opts.pick) button.classList.add("kit-tap");
+      if (!opts.reveal && !opts.lock && button.textContent === opts.pick) button.classList.add("kit-tap");
     });
     if (opts.reveal) wrap.append(element("p", round.why, "kit-pop"));
-    else if (opts.pick) wrap.append(element("span", "Pounce!", `demo-pounce${opts.pounce ? " kit-tap" : ""}`));
+    else if (opts.pick) wrap.append(element("span", "Lock in", `demo-lock${opts.lock ? " kit-tap" : ""}`));
   };
 }
 
 export const INTRO: IntroOptions = {
   title: "Odd One Out",
-  tagline: "Three belong together. Pounce on the misfit.",
+  tagline: "Three belong together. Find the one that doesn’t.",
   rules: [
-    "Each round shows four items. Three share a hidden connection.",
-    "Tap the one that doesn’t belong, then pounce to lock it in. One pounce per round, then the connection is revealed.",
-    "Six rounds. Catch four misfits to win, all six for a Purrfect.",
-    "When you finish, review every round: your pounce, the misfit and the connection.",
+    "Each round shows four items. Three of them share a hidden connection.",
+    "Tap the one that doesn’t belong, then press Lock in. You get one pick per round.",
+    "After each pick you see the answer and the connection.",
+    "There are 6 rounds. Get 4 right to win, all 6 for a perfect score. Then review every round.",
   ],
   demo: [
     { caption: "Four items. Three of them share a hidden connection.", render: scene(SOUNDS, { pop: true }) },
-    { caption: "Tap the one that doesn’t belong to pick it.", render: scene(SOUNDS, { pick: "Bark" }) },
-    { caption: "Then pounce to lock it in. One pounce per round.", duration: 2400, render: scene(SOUNDS, { pick: "Bark", pounce: true }) },
-    { caption: "Caught it! Purple marks the misfit, then the connection is revealed.", duration: 3600, render: scene(SOUNDS, { pick: "Bark", reveal: true }) },
-    { caption: "Miss, and you still see the misfit before the next round.", duration: 3600, render: scene(NAPS, { pick: "Doze", reveal: true }) },
+    { caption: "Tap the one you think doesn’t belong.", render: scene(SOUNDS, { pick: "Bark" }) },
+    { caption: "Press Lock in to submit it. One pick per round.", duration: 2400, render: scene(SOUNDS, { pick: "Bark", lock: true }) },
+    { caption: "Correct! Purple marks the odd one out, and the connection is explained.", duration: 3600, render: scene(SOUNDS, { pick: "Bark", reveal: true }) },
+    { caption: "Wrong? You still see the answer before the next round.", duration: 3600, render: scene(NAPS, { pick: "Doze", reveal: true }) },
     {
-      caption: "Six rounds. Catch four misfits to win, all six for a Purrfect.",
+      caption: "Six rounds. Get 4 right to win, all 6 for a perfect score.",
       render(stage) {
         const wrap = stage.appendChild(element("div", "", "demo"));
-        const label = "5/6 misfits caught";
-        wrap.append(element("strong", label, "kit-pop"), markRow([true, true, false, true, true, true], label));
+        const results = [true, true, false, true, true, true];
+        wrap.append(element("strong", countLabel(5, 6, "misfits"), "kit-pop"), roundTracker(results, 6));
         wrap.lastElementChild!.classList.add("kit-pop");
       },
     },
     {
-      caption: "Afterwards, review every round: your pounce, the misfit and the connection.",
+      caption: "At the end, review every round: your pick, the answer and the connection.",
       duration: 3600,
       render(stage) {
         const rows = [{ ...NAPS, pick: "Doze", caught: false }];

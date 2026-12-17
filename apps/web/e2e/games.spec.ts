@@ -145,7 +145,7 @@ test("One Under banks around the bumpers, saves a hole in one and keeps its scor
   expect(await savedShareBody(page)).toBe("🐾⛳");
 });
 
-test("Odd One Out locks in one pounce per round across reloads and reviews every round", async ({ page }) => {
+test("Odd One Out locks in one pick per round across reloads and reviews every round", async ({ page }) => {
   const { frame: game, day } = await openGame(page, "Odd One Out");
   await game.getByRole("button", { name: "Start" }).tap();
   const picks = ["Fennec", "June", "Bergen", "Fe", "Rotorcraft", "Triton"];
@@ -153,7 +153,7 @@ test("Odd One Out locks in one pounce per round across reloads and reviews every
     const item = game.getByRole("button", { name, exact: true });
     await item.tap();
     await expect(item).toHaveAttribute("aria-pressed", "true");
-    await game.getByRole("button", { name: "Pounce!" }).tap();
+    await game.getByRole("button", { name: "Lock in" }).tap();
     if (i === 0) await reloadAfterSave(page, day);
     if (i < 5) await game.getByText("Next round").tap();
   }
@@ -162,9 +162,10 @@ test("Odd One Out locks in one pounce per round across reloads and reviews every
   // Spoiler-free share card: one mark per round.
   expect(await savedShareBody(page)).toBe("🐾⬛🐾🐾🐾🐾");
   await collapseResults(page);
-  const rounds = game.getByRole("list", { name: "Every round" }).locator(".review-round");
+  await expect(game.getByRole("img", { name: "5 right, 1 wrong" })).toBeVisible();
+  const rounds = game.getByRole("list", { name: "All rounds" }).locator(".review-round");
   await expect(rounds).toHaveCount(6);
-  await expect(rounds.nth(1)).toContainText("You pounced on June. The misfit was August.");
+  await expect(rounds.nth(1)).toContainText("You picked June. The odd one out was August.");
   await expect(rounds.nth(1)).toContainText("Months with 30 days");
 });
 

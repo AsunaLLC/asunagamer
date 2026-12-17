@@ -21,6 +21,8 @@ main .choices button:disabled { opacity: 1; }
 .mark svg, .chip-paw svg { display: block; width: 100%; height: 100%; }
 .mark.caught { color: var(--pp-purple-dark); }
 .mark.missed { background: var(--pp-ink); border-radius: 4px; transform: scale(.75); }
+.mark.pending { border: 2px solid var(--pp-ink); border-radius: 50%; opacity: .35; transform: scale(.7); }
+.verdict { color: var(--text); font-weight: 800; }
 .chip-paw { display: inline-block; width: 13px; height: 13px; margin-right: 4px; vertical-align: -1px; }
 .review { list-style: none; padding: 0; margin: 0; display: grid; gap: 10px; text-align: left; }
 .review-round {
@@ -44,14 +46,14 @@ main .choices button:disabled { opacity: 1; }
 .review-verdict { color: var(--text); font-weight: 800; font-size: 14px; }
 .review-why { font-size: 14px; }
 
-.demo { width: 100%; display: grid; gap: 8px; justify-items: center; text-align: center; }
+.demo { width: 100%; display: grid; gap: 6px; justify-items: center; text-align: center; }
 .demo .choices { width: 100%; gap: 8px; }
 .demo .choices button { min-height: 40px; padding: 4px 8px; font-size: 15px; }
 .demo p { font-size: 13px; line-height: 1.3; }
 .demo .mark { width: 28px; height: 28px; }
 .demo .review { width: 100%; }
 .demo .review-round { padding: 8px 10px; gap: 4px; }
-.demo-pounce {
+.demo-lock {
   padding: 4px 18px;
   border: var(--pp-outline);
   border-radius: 999px;

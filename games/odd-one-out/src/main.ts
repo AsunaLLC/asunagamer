@@ -1,11 +1,11 @@
 import "@purrhaps/play/style.css";
 import "./style.css";
-import { element, lives, start } from "@purrhaps/play";
+import { element, start } from "@purrhaps/play";
 import { pickLine } from "@purrhaps/theme";
 import { INTRO } from "./demo";
 import { parsePuzzle } from "./content";
 import { count, marks, restoreState, review, summarize, WIN_AT } from "./logic";
-import { choiceGrid, markRow, reviewList } from "./view";
+import { choiceGrid, reviewList, roundTracker } from "./view";
 
 start(count, parsePuzzle, (puzzle, saved, client, { introButton, seed }) => {
   const questions = puzzle.rounds;
@@ -23,13 +23,13 @@ start(count, parsePuzzle, (puzzle, saved, client, { introButton, seed }) => {
     else send();
   }
 
-  function pounce() {
+  function lockIn() {
     if (selected === undefined) return;
     picks.push(selected);
     selected = undefined;
     revealed = true;
     client.saveState({ picks, revealed });
-    client.reportGuess(picks.length);
+    // No reportGuess: the host's watch lines count down lives, and every round here is played.
     render();
     // Let the last reveal land before the host shows the result.
     if (picks.length === count) complete(900);
@@ -53,11 +53,12 @@ start(count, parsePuzzle, (puzzle, saved, client, { introButton, seed }) => {
     const i = picks.length - Number(revealed);
     const question = questions[i]!;
     const heading = element("div", "", "row");
-    heading.append(element("strong", `Round ${i + 1} of ${count}`), lives(count, picks.length));
+    heading.append(element("strong", `Round ${i + 1} of ${count}`), roundTracker(results, count));
     const title = element("h2", "Which one doesn’t belong?");
-    const feedback = element("p", `Score: ${points} · Catch ${WIN_AT} misfits to win.`);
+    const need = `You need ${WIN_AT} of ${count} right to win.`;
+    const feedback = element("p", picks.length ? `${points} of ${picks.length} right so far. ${need}` : `Tap an item, then press Lock in. ${need}`);
     feedback.setAttribute("role", "status");
-    const action = element("button", "Pounce!", "primary");
+    const action = element("button", "Lock in", "primary");
     if (!revealed) {
       const choices = choiceGrid(question.choices, {
         selected,
@@ -67,14 +68,14 @@ start(count, parsePuzzle, (puzzle, saved, client, { introButton, seed }) => {
         },
       });
       action.disabled = selected === undefined;
-      action.onclick = pounce;
+      action.onclick = lockIn;
       main.replaceChildren(bar(), heading, title, choices, feedback, action);
       return;
     }
-    title.textContent = results[i] ? "You caught it!" : `It was ${question.odd}.`;
-    feedback.textContent = `${question.why} Score: ${points}/${picks.length}.`;
+    title.textContent = results[i] ? "Correct!" : `Wrong: the odd one out was ${question.odd}.`;
+    feedback.textContent = `${question.why} ${points} of ${picks.length} right so far.`;
     const done = picks.length === count;
-    action.textContent = done ? "See every round" : "Next round";
+    action.textContent = done ? "Review all rounds" : "Next round";
     action.onclick = () => {
       if (done) reviewing = true;
       else {
@@ -87,13 +88,17 @@ start(count, parsePuzzle, (puzzle, saved, client, { introButton, seed }) => {
   }
 
   function renderReview() {
-    const { outcome, scoreLabel } = summarize(puzzle, picks);
+    const { outcome, points, scoreLabel } = summarize(puzzle, picks);
     const heading = element("div", "", "row");
-    heading.append(element("strong", "Every round"), markRow(marks(puzzle, picks), scoreLabel));
+    heading.append(element("strong", "All rounds"), roundTracker(marks(puzzle, picks), count));
+    const verdict = outcome === "won"
+      ? `You won: ${points} of ${count} right, and you needed ${WIN_AT}.`
+      : `Not enough: ${points} of ${count} right, and you needed ${WIN_AT}.`;
     main.replaceChildren(
       bar(),
       heading,
       element("h2", scoreLabel),
+      element("p", verdict, "verdict"),
       element("strong", pickLine(outcome, seed)),
       reviewList(review(puzzle, picks)),
     );
