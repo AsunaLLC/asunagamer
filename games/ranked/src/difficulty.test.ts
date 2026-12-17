@@ -46,6 +46,7 @@ const PROXIES: Record<string, string[]> = {
   "Surface area: largest first": ["India", "Japan", "Egypt", "United Kingdom", "Canada", "Australia", "Jamaica", "Iceland"],
   "Melting point: highest first": ["Gold", "Tungsten", "Lead", "Silver", "Copper", "Iron", "Tin", "Aluminum"],
   "Mean diameter: largest first": ["Ganymede", "Io", "Europa", "Titan", "Rhea", "Titania", "Triton", "The Moon"],
+  "Mean diameter: largest moon first": ["Io", "Europa", "Ganymede", "Callisto", "Titan", "Titania", "Triton", "Moon"],
 };
 
 interface Run { won: boolean; score: number; perfect: boolean; misplaced: number }
