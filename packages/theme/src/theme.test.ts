@@ -2,9 +2,8 @@ import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { describe, expect, it } from "vitest";
-import { type LineKind, MOODS, mascotSvg, pickLine, resultReaction, TIER_COLORS, TIER_ORDER, tierColor, watchReaction } from "./index";
-
-const KINDS: LineKind[] = ["dare", "resume", "won", "lost", "napping", "error", "watch", "lowLives", "lastLife"];
+import { MOODS, mascotSvg, pickLine, resultReaction, TIER_COLORS, TIER_ORDER, tierColor, watchReaction } from "./index";
+import { LINE_KINDS as KINDS, linesOf } from "./voice";
 
 function expandHex(hex: string): string {
   const clean = hex.trim().toLowerCase();
@@ -61,10 +60,35 @@ describe("pickLine", () => {
   });
 });
 
+describe("Mewtex's lines", () => {
+  const RESULT_KINDS = new Set(["won", "lost", "purrfect", "great", "good", "scraped"]);
+  const EMOJI = /(?:\p{Extended_Pictographic}|[0-9#*]\uFE0F?\u20E3|\p{Regional_Indicator}{2})/u;
+
+  it("has enough lines of every kind that repeats are rare", () => {
+    for (const kind of KINDS) {
+      expect(linesOf(kind).length, kind).toBeGreaterThanOrEqual(RESULT_KINDS.has(kind) ? 15 : 8);
+    }
+  });
+
+  it("fits the speech bubble at 320px, with no emoji and no repeats", () => {
+    const seen = new Set<string>();
+    for (const kind of KINDS) {
+      for (const line of linesOf(kind)) {
+        expect(line.length, line).toBeLessThanOrEqual(45);
+        expect(line.trim(), line).toBe(line);
+        expect(EMOJI.test(line), line).toBe(false);
+        expect(seen.has(line), line).toBe(false);
+        seen.add(line);
+      }
+    }
+  });
+});
+
 describe("resultReaction", () => {
-  it("matches the score tier: beaten on a Purrfect, smug on a scrape, gloating on a loss", () => {
+  it("matches the score tier: beaten on a Purrfect, sulking on a Great or Good, smug on a scrape, gloating on a loss", () => {
     expect(resultReaction("purrfect", 3)).toEqual({ mood: "won", line: pickLine("purrfect", 3) });
-    expect(resultReaction("great", 3)).toEqual({ mood: "won", line: pickLine("won", 3) });
+    expect(resultReaction("great", 3)).toEqual({ mood: "won", line: pickLine("great", 3) });
+    expect(resultReaction("good", 3)).toEqual({ mood: "won", line: pickLine("good", 3) });
     expect(resultReaction("cleared", 3)).toEqual({ mood: "smug", line: pickLine("scraped", 3) });
     expect(resultReaction("missed", 3)).toEqual({ mood: "lost", line: pickLine("lost", 3) });
   });

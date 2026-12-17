@@ -97,8 +97,11 @@ The game's own copy (hints, refusals, status lines) is Mewtex talking.
 - **Useful first, funny second.** A refusal must still say what to do:
   "Nice try. That's a mystery tile: you have to sort it yourself."
 - Line kinds that exist in `packages/theme/src/voice.ts`: `dare`, `resume`,
-  `won`, `lost`, `napping`, `error`, `watch`, `lowLives`, `lastLife`. Add new
-  shared kinds there (with tests) rather than scattering lines across games.
+  `won`, `lost`, `purrfect`, `great`, `good`, `scraped`, `napping`, `error`,
+  `watch`, `lowLives`, `lastLife`, `signIn`, `signedIn`. Add new shared kinds
+  there rather than scattering lines across games: every line is at most 45
+  characters (the 320px bubble), emoji-free and unique, and `theme.test.ts`
+  enforces a minimum per kind.
 
 ## The how-to-play intro
 

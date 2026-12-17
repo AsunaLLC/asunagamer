@@ -37,7 +37,7 @@ export interface WatchOptions {
 export function resultReaction(tier: Tier, seed: number): Reaction {
   if (tier === "missed") return { mood: "lost", line: pickLine("lost", seed) };
   if (tier === "cleared") return { mood: "smug", line: pickLine("scraped", seed) };
-  return { mood: "won", line: pickLine(tier === "purrfect" ? "purrfect" : "won", seed) };
+  return { mood: "won", line: pickLine(tier, seed) };
 }
 
 /**
