@@ -451,6 +451,7 @@ test("Catwalk draws by drag and by tap, keeps its clues across reloads and revie
   await expect(frame.getByRole("dialog", { name: "How to play Catwalk" })).toBeVisible({ timeout: 10_000 });
   await frame.getByRole("figure", { name: "Demo" }).waitFor();
   await frame.getByRole("button", { name: "Start" }).tap();
+  await settled(page);
 
   // Primary gesture: one drag from the flap along the walk.
   const centre = async (c: number) => {
