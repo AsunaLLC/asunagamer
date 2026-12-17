@@ -29,6 +29,36 @@
   gap: 8px;
 }
 
+.lives {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  min-width: 0;
+}
+
+.lives .kit-lives {
+  gap: 3px;
+}
+
+.lives .kit-paw {
+  width: 18px;
+  height: 18px;
+}
+
+/* Wraps before the How to play chip does, so the top row stays one row high. */
+.lives-text {
+  min-width: 0;
+  font-size: 12px;
+  font-weight: 800;
+  line-height: 1.15;
+  color: var(--pp-muted);
+}
+
+.top-row .kit-chip {
+  flex: none;
+  white-space: nowrap;
+}
+
 .kit-message {
   min-height: 2.7em;
   margin: 0;
@@ -103,6 +133,11 @@
 /* Sized from the frame's height too, so shelf, floor and buttons fit a small phone without scrolling. */
 .stage > .bookcase {
   width: min(100%, 340px, max(244px, calc((100dvh - 320px) * 1.333)));
+}
+
+/* The review isn't played, so it takes its full size and the page scrolls. */
+.stage.done > .bookcase {
+  width: min(100%, 340px);
 }
 
 .stage > .floor {

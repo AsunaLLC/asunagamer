@@ -31,7 +31,7 @@ async function open(page: Page, request: Parameters<typeof serveAsToday>[1]) {
 const thing = (game: FrameLocator, id: string) => game.locator(`[data-place-item="${id}"]`);
 const cubby = (game: FrameLocator, c: number) => game.locator(`[data-cubby="${c}"]`);
 const lives = (game: FrameLocator) => game.locator(".kit-lives");
-const checkButton = (game: FrameLocator) => game.getByRole("button", { name: /^Check the shelf/ });
+const checkButton = (game: FrameLocator) => game.getByRole("button", { name: /^Check \(/ });
 
 /** Wait for things to finish tumbling onto the floor. */
 const settled = (game: FrameLocator) =>
@@ -118,10 +118,12 @@ test("Shelf Esteem: one look, drag things back, check, resume, restore the shelf
   for (const id of rest.slice(1)) await tapPlace(game, id, board.home.get(id)!);
   await tapPlace(game, offByOne, emptyInRow);
   await tapPlace(game, twin, board.home.get(twinned)!);
-  await expect(checkButton(game)).toHaveAccessibleName(/8\/8/);
+  await expect(checkButton(game)).toHaveAccessibleName("Check (8 of 8 on the shelf)");
   await checkButton(game).tap();
-  await expect(game.locator(".kit-message")).toHaveText("6 right, 1 on the right shelf, 1 wrong.");
+  await expect(game.locator(".kit-message")).toHaveText("6 right, 1 right shelf but wrong spot, 1 wrong.");
   await expect(lives(game)).toHaveAttribute("aria-label", "3 lives left");
+  await expect(game.locator(".lives-text")).toHaveText("3 checks left");
+  await expect(game.locator("#app")).toHaveAttribute("data-phase", "arrange", { timeout: 5000 });
 
   // The cat knocks the wrong ones off; right ones lock in place.
   await expect(game.locator(".cubby.mark-right")).toHaveCount(6);
@@ -130,9 +132,9 @@ test("Shelf Esteem: one look, drag things back, check, resume, restore the shelf
   // Refusals cost nothing: a tried cubby, and a locked one.
   await thing(game, offByOne).tap();
   await cubby(game, emptyInRow).tap();
-  await expect(game.locator(".kit-message")).toContainText("Not there.");
+  await expect(game.locator(".kit-message")).toContainText("It can't go there.");
   await cubby(game, board.home.get(first)!).tap();
-  await expect(game.locator(".kit-message")).toContainText("locked in");
+  await expect(game.locator(".kit-message")).toContainText("already right");
   await thing(game, offByOne).tap(); // put it down again
   await expect(lives(game)).toHaveAttribute("aria-label", "3 lives left");
 
@@ -181,7 +183,7 @@ test("Shelf Esteem is lost after four checks that never restore the shelf", asyn
     for (let c = 0; c < CUBBIES; c++) if (layout[c] && !locked[c]) await tapPlace(game, layout[c]!, c);
     await checkButton(game).tap();
     checks.push(layout);
-    if (i < 3) await expect(checkButton(game)).toHaveAccessibleName(/0\/8/, { timeout: 5000 });
+    if (i < 3) await expect(game.locator("#app")).toHaveAttribute("data-phase", "arrange", { timeout: 5000 });
   }
   const expected = resultOf({ looked: true, checks, draft: emptyLayout() }, board, 4)!;
   expect(expected.outcome).toBe("lost");
@@ -216,5 +218,5 @@ test("Shelf Esteem never shows the shelf twice, and places by keyboard", async (
   await cubby(game, 0).locator(".slot").focus();
   await cubby(game, 0).locator(".slot").press("Enter");
   await expect(cubby(game, 0).locator(`[data-thing="${id}"]`)).toBeVisible();
-  await expect(checkButton(game)).toHaveAccessibleName(/1\/8/);
+  await expect(checkButton(game)).toHaveAccessibleName("Check (1 of 8 on the shelf)");
 });

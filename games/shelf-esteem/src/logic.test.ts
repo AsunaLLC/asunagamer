@@ -29,15 +29,15 @@ import {
   statusOf,
 } from "./logic";
 
-// Top: clock . teapot plant / Middle: . mug book . / Bottom: yarn . lamp fish
+// Top: clock . teapot catnip / Middle: . mug bowl . / Bottom: yarn . feather fish
 const P: Puzzle = {
   seconds: 15,
   shelf: [
-    ["clock-tangerine", null, "teapot-lilac", "plant-pink"],
-    [null, "mug-purple", "book-tangerine", null],
-    ["yarn-pink", null, "lamp-lilac", "fish-purple"],
+    ["clock-tangerine", null, "teapot-lilac", "catnip-pink"],
+    [null, "mug-purple", "bowl-tangerine", null],
+    ["yarn-pink", null, "feather-lilac", "fish-purple"],
   ],
-  decoys: ["mug-pink", "bell-tangerine", "yarn-purple", "candle-lilac"],
+  decoys: ["mug-pink", "bell-tangerine", "yarn-purple", "brush-lilac"],
 };
 const B = boardOf(P);
 const MAX = 4;
@@ -78,8 +78,8 @@ describe("puzzle validation", () => {
     ["too few things", { ...P, shelf: [["clock-tangerine", null, null, null], ["mug-purple", null, null, null], ["yarn-pink", null, null, null]] }],
     ["one decoy", { ...P, decoys: ["mug-pink"] }],
     ["too much on the floor", { ...P, decoys: [...P.decoys, "sock-pink"] }],
-    ["an empty shelf", { ...P, shelf: [["clock-tangerine", "vase-pink", "teapot-lilac", "plant-pink"], [null, null, null, null], ["yarn-pink", "mug-purple", "lamp-lilac", "fish-purple"]] }],
-    ["no colour twin", { ...P, decoys: ["bell-tangerine", "candle-lilac"] }],
+    ["an empty shelf", { ...P, shelf: [["clock-tangerine", "vase-pink", "teapot-lilac", "catnip-pink"], [null, null, null, null], ["yarn-pink", "mug-purple", "feather-lilac", "fish-purple"]] }],
+    ["no colour twin", { ...P, decoys: ["bell-tangerine", "brush-lilac"] }],
     ["decoys not a list", { ...P, decoys: "mug-pink" }],
   ];
   it.each(bad)("rejects %s", (_, p) => expect(isValidPuzzle(p)).toBe(false));
@@ -90,7 +90,7 @@ describe("things", () => {
     expect(parseThing("teapot-lilac")).toEqual({ kind: "teapot", color: "lilac" });
     expect(parseThing("toString-pink")).toBeNull();
     expect(parseThing("mug")).toBeNull();
-    expect(nameOf("mug-pink")).toBe("pink spotted mug");
+    expect(nameOf("mug-pink")).toBe("pink spotted cat mug");
     expect(nameOf("yarn-purple")).toBe("purple striped ball of yarn");
   });
 
@@ -107,21 +107,21 @@ describe("marks", () => {
     expect(markOf("clock-tangerine", 1, B)).toBe("shelf");
     expect(markOf("clock-tangerine", 4, B)).toBe("wrong");
     expect(markOf("mug-pink", 5, B)).toBe("wrong");
-    expect(marksOf(lay({ 0: "clock-tangerine", 1: "plant-pink", 9: "teapot-lilac" }), B)).toEqual([
+    expect(marksOf(lay({ 0: "clock-tangerine", 1: "catnip-pink", 9: "teapot-lilac" }), B)).toEqual([
       "right", "shelf", null, null, null, null, null, null, null, "wrong", null, null,
     ]);
   });
 
   it("rules out the whole shelf on a wrong mark, and everything but that shelf on a shelf mark", () => {
-    const checks = [lay({ 1: "plant-pink", 4: "mug-pink" })];
+    const checks = [lay({ 1: "catnip-pink", 4: "mug-pink" })];
     expect([...ruledOut("mug-pink", checks, B)].sort((a, b) => a - b)).toEqual([4, 5, 6, 7]);
-    expect([...ruledOut("plant-pink", checks, B)].sort((a, b) => a - b)).toEqual([1, 4, 5, 6, 7, 8, 9, 10, 11]);
-    expect(provenReal(checks, B)).toEqual(new Set(["plant-pink"]));
-    expect(cluesOf("plant-pink", checks, B)).toEqual({ row: 0, out: [1, 2] });
+    expect([...ruledOut("catnip-pink", checks, B)].sort((a, b) => a - b)).toEqual([1, 4, 5, 6, 7, 8, 9, 10, 11]);
+    expect(provenReal(checks, B)).toEqual(new Set(["catnip-pink"]));
+    expect(cluesOf("catnip-pink", checks, B)).toEqual({ row: 0, out: [1, 2] });
     expect(cluesOf("mug-pink", checks, B)).toEqual({ row: null, out: [1] });
     expect(cluesOf("bell-tangerine", checks, B)).toEqual({ row: null, out: [] });
-    const everyShelf = [lay({ 0: "candle-lilac" }), lay({ 4: "candle-lilac" }), lay({ 8: "candle-lilac" })];
-    expect(cluesOf("candle-lilac", everyShelf, B).out).toEqual([0, 1, 2]);
+    const everyShelf = [lay({ 0: "brush-lilac" }), lay({ 4: "brush-lilac" }), lay({ 8: "brush-lilac" })];
+    expect(cluesOf("brush-lilac", everyShelf, B).out).toEqual([0, 1, 2]);
   });
 
   it("locks things found in their cubby and records the check they were found on", () => {
@@ -134,23 +134,23 @@ describe("marks", () => {
 });
 
 describe("moving things", () => {
-  const checks = [truthWith({ 0: "plant-pink", 3: "clock-tangerine", 5: "mug-pink" })];
+  const checks = [truthWith({ 0: "catnip-pink", 3: "clock-tangerine", 5: "mug-pink" })];
 
   it("refuses locked things, locked cubbies and ruled-out cubbies", () => {
     expect(canPlace("teapot-lilac", 1, checks, B)).toBe(false); // locked thing
     expect(canPlace("bell-tangerine", 2, checks, B)).toBe(false); // teapot's cubby is locked
     expect(canPlace("mug-pink", 4, checks, B)).toBe(false); // wrong on the middle shelf
-    expect(canPlace("plant-pink", 0, checks, B)).toBe(false); // tried there already
-    expect(canPlace("plant-pink", 1, checks, B)).toBe(true);
-    expect(canPlace("plant-pink", 4, checks, B)).toBe(false); // it's a top-shelf thing
+    expect(canPlace("catnip-pink", 0, checks, B)).toBe(false); // tried there already
+    expect(canPlace("catnip-pink", 1, checks, B)).toBe(true);
+    expect(canPlace("catnip-pink", 4, checks, B)).toBe(false); // it's a top-shelf thing
   });
 
   it("moves from the floor, swaps between cubbies and drops back to the floor", () => {
-    const draft = lay({ 2: "teapot-lilac", 6: "book-tangerine", 8: "yarn-pink", 10: "lamp-lilac" });
+    const draft = lay({ 2: "teapot-lilac", 6: "bowl-tangerine", 8: "yarn-pink", 10: "feather-lilac" });
     const a = moveThing(draft, "mug-pink", 1, checks, B);
     expect(a[1]).toBe("mug-pink");
-    const b = moveThing(lay({ 1: "plant-pink", 0: "clock-tangerine" }), "plant-pink", 0, [], B);
-    expect(b.slice(0, 2)).toEqual(["plant-pink", "clock-tangerine"]);
+    const b = moveThing(lay({ 1: "catnip-pink", 0: "clock-tangerine" }), "catnip-pink", 0, [], B);
+    expect(b.slice(0, 2)).toEqual(["catnip-pink", "clock-tangerine"]);
     const c = moveThing(a, "mug-pink", null, checks, B);
     expect(c[1]).toBeNull();
     expect(draft[1]).toBeNull(); // inputs are never mutated
@@ -158,7 +158,7 @@ describe("moving things", () => {
 
   it("sends a swapped thing to the floor when it can't go to the mover's cubby", () => {
     // plant-pink can't go back to cubby 0, so moving clock-tangerine from 0 onto plant-pink's cubby 1 drops the plant.
-    const draft = lay({ 0: "clock-tangerine", 1: "plant-pink" });
+    const draft = lay({ 0: "clock-tangerine", 1: "catnip-pink" });
     const next = moveThing(draft, "clock-tangerine", 1, checks, B);
     expect(next[1]).toBe("clock-tangerine");
     expect(next[0]).toBeNull();
@@ -172,7 +172,7 @@ describe("moving things", () => {
 });
 
 describe("status and scoring", () => {
-  const wrongFirst = truthWith({ 0: "plant-pink", 3: "clock-tangerine" }); // 6 of 8 right, 2 on the right shelf
+  const wrongFirst = truthWith({ 0: "catnip-pink", 3: "clock-tangerine" }); // 6 of 8 right, 2 on the right shelf
   it("plays until the shelf is restored or the checks run out", () => {
     expect(statusOf(state([wrongFirst]), B, MAX)).toBe("playing");
     expect(statusOf(state([wrongFirst, TRUTH]), B, MAX)).toBe("won");
@@ -224,7 +224,7 @@ describe("status and scoring", () => {
 
   it("reports a loss with what got back and the partial score", () => {
     // Book on the top shelf, the wrong mug and a decoy: five of eight right.
-    const checks = [truthWith({ 0: "book-tangerine", 5: "mug-pink", 6: "bell-tangerine" })];
+    const checks = [truthWith({ 0: "bowl-tangerine", 5: "mug-pink", 6: "bell-tangerine" })];
     expect(statusOf(state(checks), B, 1)).toBe("lost");
     const r = resultOf(state(checks), B, 1)!;
     expect(r.outcome).toBe("lost");
@@ -272,7 +272,7 @@ describe("restoring saved state", () => {
 
   it("keeps legal checks and stops at the first impossible one", () => {
     // A second check that puts mug-pink back on the middle shelf, which the first check ruled out.
-    const impossible = truthWith({ 4: "mug-pink", 5: "mug-purple", 6: "book-tangerine" });
+    const impossible = truthWith({ 4: "mug-pink", 5: "mug-purple", 6: "bowl-tangerine" });
     const s = restoreState({ looked: true, checks: [first, impossible, TRUTH], draft: emptyLayout() }, B, MAX);
     expect(s.checks).toEqual([first]);
   });

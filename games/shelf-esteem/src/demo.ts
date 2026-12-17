@@ -17,11 +17,11 @@ const board = boardOf(DEMO_PUZZLE);
 // A first try: the purple mug instead of the pink one, and the book one cubby off.
 const FIRST: Layout = [...board.shelf];
 FIRST[2] = "mug-purple";
-FIRST[6] = "book-purple";
+FIRST[6] = "bowl-purple";
 FIRST[7] = null;
 const checks = [FIRST];
 const afterFirst = lockedLayout(checks, board);
-const HELD = "book-purple";
+const HELD = "bowl-purple";
 
 function wrap(stage: HTMLElement, ...nodes: HTMLElement[]) {
   const box = stage.appendChild(el("div", "demo-shelf"));
@@ -74,10 +74,10 @@ export const INTRO: IntroOptions = {
   title: "Shelf Esteem",
   tagline: "One look at Mewtex's shelf, then the cat knocks it all off. Put everything back from memory.",
   rules: [
-    "You get one look at the shelf. Remember what goes in which cubby.",
-    "The cat knocks it all off and drags in things that were never there. Drag the right things back.",
-    "Check the shelf: purple is the right cubby, orange the right shelf, lilac wrong (another shelf, or never on it).",
-    "Restore the shelf within four checks. All of it on the first check is Purrfect.",
+    "You get one timed look at the shelf. Remember where each thing goes.",
+    "Then the cat knocks it all onto the floor, mixed with things that were never on the shelf. Drag the right things back.",
+    "Press Check. Purple: right spot. Orange: right shelf, wrong spot. Lilac: wrong (another shelf, or never on the shelf).",
+    "Get the whole shelf right within 4 checks. Things right on the first check count most.",
   ],
   demo: [
     {
@@ -92,7 +92,7 @@ export const INTRO: IntroOptions = {
       },
     },
     {
-      caption: "Then the cat knocks it all off, and drags in things that were never on the shelf.",
+      caption: "Then the cat knocks it all off. Some things on the floor were never on the shelf.",
       duration: 3200,
       render(stage) {
         const falling = stillCubbies(board.shelf).map((cubby) => ({ ...cubby, falling: cubby.thing !== null }));
@@ -105,19 +105,19 @@ export const INTRO: IntroOptions = {
       },
     },
     {
-      caption: "Drag each thing back into the cubby it came from. This shelf held six.",
+      caption: "Drag each thing back to the spot it came from. This shelf held six.",
       duration: 4200,
       render: placing,
     },
     {
-      caption: "Check the shelf. Purple: right cubby. Orange: right shelf, wrong cubby. Lilac: wrong.",
+      caption: "Press Check. Purple: right spot. Orange: right shelf, wrong spot. Lilac: wrong.",
       duration: 4200,
       render(stage) {
         wrap(stage, bookcase(stillCubbies(FIRST, marksOf(FIRST, board)), "Demo shelf"), floorOf(FIRST));
       },
     },
     {
-      caption: "Lilac can mean another shelf, or never on it at all: was it the pink mug or the purple one?",
+      caption: "Lilac means another shelf, or never on the shelf. Was it the pink mug or the purple one?",
       duration: 4200,
       render(stage) {
         const ground = floorOf(afterFirst);
@@ -127,7 +127,7 @@ export const INTRO: IntroOptions = {
       },
     },
     {
-      caption: "Right ones stay. Pick a thing up and the cubbies it can't go in fade out.",
+      caption: "Right ones stay. Pick a thing up and the spots it can't go in fade out.",
       duration: 4000,
       render(stage) {
         const locked = foundAt(checks, board);
@@ -144,7 +144,7 @@ export const INTRO: IntroOptions = {
       },
     },
     {
-      caption: "Restore the shelf within four checks. All of it on the first check is Purrfect.",
+      caption: "Get the whole shelf right within 4 checks. All right on the first check scores 100.",
       render(stage) {
         const lives = createLives(4);
         lives.update(2);

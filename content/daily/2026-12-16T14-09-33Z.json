@@ -11,18 +11,18 @@
             "clock-tangerine",
             null,
             "teapot-lilac",
-            "plant-pink"
+            "catnip-pink"
           ],
           [
             null,
             "mug-purple",
-            "book-tangerine",
+            "bowl-tangerine",
             null
           ],
           [
             "yarn-pink",
             null,
-            "lamp-lilac",
+            "feather-lilac",
             "fish-purple"
           ]
         ],
@@ -30,7 +30,7 @@
           "mug-pink",
           "bell-tangerine",
           "yarn-purple",
-          "candle-lilac"
+          "brush-lilac"
         ]
       }
     },

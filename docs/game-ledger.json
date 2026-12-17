@@ -391,9 +391,12 @@
       "concept": "One 15-second look at a shelf; the cat knocks it all off and drags in decoys. Drag the right things back into the right cubbies within four checks.",
       "mechanic": "memory",
       "status": "testing",
-      "verdictDate": null,
-      "feedback": null,
-      "lessons": [],
+      "verdictDate": "2026-12-17",
+      "feedback": "Fix (local speedrun playtest, v0.2.0): \"make bettter icons and make them mildly cat themed\". Fixed in 0.3.0: all 16 things redrawn as detailed icons, each with its own silhouette, and the theme moved into the objects (cat mug with ears, catnip pot, food bowl with kibble, alarm clock with cat ears, collar bell, grooming brush, feather wand, scratching post, milk carton, cardboard box with ears poking out). Gameplay copy also went plain (Check, spots, \"3 checks left\") after the user's \"does the submit button really need to be called pounce\".",
+      "lessons": [
+        "In a memory game the item art is the content: every thing needs its own silhouette that reads at 40 px, so the only things that look alike are the deliberate colour twins.",
+        "Put the cat theme in what the objects are (cat toys, a cat mug, a box with ears), not in extra decoration or in the words that explain the rules."
+      ],
       "notes": "Built with the purrhaps-game-generation skill for the brief 'a game where the user has to do some memorization'. Closest existing games: Kim's Game (public-domain parlour game) and Lumosity's Memory Matrix (tiles flash on a grid); shares only 'a grid'. Marks: right cubby (locks), right shelf, or wrong (another shelf or never there, deliberately ambiguous); colour-twin decoys also differ in finish (spots, stripes). Bot simulation (60 shelves x 5 memories): random 0%, naive glance 21%, never looks but plays the marks perfectly 0.3%, typical 83%, strong memory 99.7% (median 2 of 4 checks, 27% Purrfect), perfect memory always Purrfect. A '6 of 8 back' pass bar let random play win 10% and the naive glance 80%, so the win is the whole shelf."
     },
     {

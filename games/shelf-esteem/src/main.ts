@@ -58,7 +58,9 @@ function start(puzzle: Puzzle, puzzleNumber: number, maxTries: number, state: St
   const top = el("div", "top");
   const bar = top.appendChild(el("div", "top-row"));
   // Paws on the left, where the host's watcher bubble can cover them; the button stays clear.
-  bar.appendChild(lives.node);
+  const livesBox = bar.appendChild(el("div", "lives"));
+  livesBox.appendChild(lives.node);
+  const livesText = livesBox.appendChild(el("span", "lives-text"));
   const help = bar.appendChild(introButton({ ...INTRO, puzzleNumber }));
   const message = top.appendChild(el("p", "kit-message"));
   message.setAttribute("aria-live", "polite");
@@ -119,8 +121,8 @@ function start(puzzle: Puzzle, puzzleNumber: number, maxTries: number, state: St
     if (phase !== "arrange" || !held || !cell) return;
     const c = Number(cell.dataset.cubby);
     const locked = board.shelf[c] != null && foundAt(state.checks, board).has(board.shelf[c]!);
-    if (locked) flash("That one's locked in. Pick an open cubby.");
-    else if (!accepts(held, `c${c}`) && state.draft[c] !== held) flash(`${cluesText(held, cluesOf(held, state.checks, board))} Not there.`);
+    if (locked) flash("That spot is already right. Pick another spot.");
+    else if (!accepts(held, `c${c}`) && state.draft[c] !== held) flash(`${cluesText(held, cluesOf(held, state.checks, board))} It can't go there.`);
   });
 
   function say(text: string) {
@@ -187,7 +189,7 @@ function start(puzzle: Puzzle, puzzleNumber: number, maxTries: number, state: St
     if (phase !== "arrange") return;
     const problem = checkProblem(state, board);
     if (problem === "count") return flash(`Put exactly ${n} things on the shelf first.`);
-    if (problem === "same") return flash("I already checked that shelf. Move something.");
+    if (problem === "same") return flash("You already checked this exact shelf. Move something first.");
     placer.release();
     state.checks.push(structuredClone(state.draft));
     const checked = state.checks.at(-1)!;
@@ -256,6 +258,7 @@ function start(puzzle: Puzzle, puzzleNumber: number, maxTries: number, state: St
   }
 
   function render() {
+    app.dataset.phase = phase;
     const placed = placedCount(state.draft);
     const found = foundAt(state.checks, board);
     const last = state.checks.at(-1);
@@ -268,9 +271,12 @@ function start(puzzle: Puzzle, puzzleNumber: number, maxTries: number, state: St
     const busy = phase !== "arrange";
     checkButton.disabled = busy || placed !== n;
     clearButton.disabled = busy || placed === found.size;
-    lives.node.hidden = phase === "ready" || phase === "look";
-    lives.update(maxTries - state.checks.length);
-    checkButton.replaceChildren("Check the shelf ", el("span", "count", `${placed}/${n}`));
+    livesBox.hidden = phase === "ready" || phase === "look";
+    const left = maxTries - state.checks.length;
+    lives.update(left);
+    livesText.textContent = `${left} ${left === 1 ? "check" : "checks"} left`;
+    checkButton.replaceChildren("Check ", el("span", "count", `${placed}/${n}`));
+    checkButton.setAttribute("aria-label", `Check (${placed} of ${n} on the shelf)`);
     checkButton.classList.toggle("full", placed === n);
 
     // The meter only says what the shelf is; while arranging, the count lives on the Check button.
@@ -296,7 +302,7 @@ function start(puzzle: Puzzle, puzzleNumber: number, maxTries: number, state: St
       ground = floor(floorThings().filter((t) => !last!.includes(t.id)));
     } else if (phase === "done") {
       shelf = bookcase(reviewCubbies(), "The real shelf");
-      extra = el("p", "review-key", "Plain ticks came from memory. 2nd, 3rd, 4th: the check that found the rest.");
+      extra = el("p", "review-key", "No label: right on the first check. 2nd, 3rd, 4th: the check that got it right. Missed: never put back.");
       ground = floor(
         board.floor.filter((id) => !board.home.has(id)).map((id) => ({ id, draggable: false, className: "decoy" })),
         { title: "Never on the shelf" },
@@ -321,23 +327,23 @@ function start(puzzle: Puzzle, puzzleNumber: number, maxTries: number, state: St
     if (flashing) return;
     message.classList.remove("warn");
     const status = statusOf(state, board, maxTries);
-    if (phase === "ready") message.textContent = `One look, ${board.seconds} seconds. Then my cat does what cats do.`;
-    else if (phase === "look") message.textContent = "Remember where everything goes. I'm timing you.";
-    else if (phase === "knock") message.textContent = state.checks.length ? "Off they go again." : "Oops. My cat knocked it all off.";
+    if (phase === "ready") message.textContent = `You get one ${board.seconds}-second look. Remember where each thing goes.`;
+    else if (phase === "look") message.textContent = "Remember where each thing goes.";
+    else if (phase === "knock") message.textContent = state.checks.length ? "The wrong ones go back on the floor." : "The cat knocked everything off the shelf!";
     else if (phase === "reveal") {
       const marks = marksOf(last!, board);
       const count = (m: Mark) => marks.filter((x) => x === m).length;
       message.textContent = status === "won"
-        ? "All of it. Fine. Who taught you to remember things?"
-        : `${count("right")} right, ${count("shelf")} on the right shelf, ${count("wrong")} wrong.`;
+        ? `All ${n} right. Fine. Who taught you to remember things?`
+        : `${count("right")} right, ${count("shelf")} right shelf but wrong spot, ${count("wrong")} wrong.`;
     } else if (phase === "done") message.textContent = pickLine(status === "won" ? "won" : "lost", puzzleNumber);
-    else if (placed > n) message.textContent = `My shelf held ${n} things, not ${placed}. Drag ${placed - n} back down.`;
-    else if (placed === n) message.textContent = `That's ${n}. Check the shelf when you're sure.`;
+    else if (placed > n) message.textContent = `The shelf held ${n} things. Take ${placed - n} off.`;
+    else if (placed === n) message.textContent = `${n} things on the shelf. Press Check when you're ready.`;
     else if (!state.checks.length && placed === 0) {
-      message.textContent = `It's all on the floor, plus things that were never mine. Put my ${n} back.`;
+      message.textContent = `Put the ${n} things back. Some on the floor were never on the shelf.`;
     } else if (state.checks.length && placed === found.size) {
-      message.textContent = `${found.size} stay put. Lilac means another shelf, or never mine at all.`;
-    } else message.textContent = "Drag things up. A thing in a cubby swaps places.";
+      message.textContent = `The ${found.size} right ones stay. Lilac: another shelf, or never on it.`;
+    } else message.textContent = "Drag things onto the shelf. Drop on a full spot to swap.";
   }
 
   render();
