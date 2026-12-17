@@ -1,5 +1,6 @@
 import { expect, type FrameLocator, type Page, test } from "@playwright/test";
 import { matches, type Puzzle, resultOf, type State } from "../../../games/rule-breaker/src/logic";
+import { settled } from "./layout";
 import { FROZEN_NOW, serveAsToday } from "./queue";
 import { collapseResults, results } from "./results";
 import { sharedBody } from "./share";
@@ -31,14 +32,38 @@ async function place(game: FrameLocator, i: number, follows: boolean) {
   await game.locator(follows ? ".bin-follows .bin-title" : ".bin-breaks .bin-title").tap();
 }
 
+/** Scrolling parts other than the host page: the game frame's own document, or any box inside it. */
+async function innerScrollers(page: Page): Promise<string[]> {
+  return page.frames()[1]!.evaluate(() => {
+    const out: string[] = [];
+    const doc = document.scrollingElement ?? document.documentElement;
+    if (doc.scrollHeight > doc.clientHeight + 1) out.push(`frame document ${doc.scrollHeight}/${doc.clientHeight}`);
+    for (const el of document.querySelectorAll<HTMLElement>("body *")) {
+      const style = getComputedStyle(el);
+      const y = /auto|scroll/.test(style.overflowY) && el.scrollHeight > el.clientHeight + 1;
+      const x = /auto|scroll/.test(style.overflowX) && el.scrollWidth > el.clientWidth + 1;
+      if (x || y) out.push(`${el.tagName.toLowerCase()}.${el.className}`);
+    }
+    return out;
+  });
+}
+
+const pageScrolls = (page: Page) => page.evaluate(() => document.scrollingElement!.scrollHeight > window.innerHeight);
+
+/** Drag a mystery tile onto a bin with the mouse; the host page scrolls, never the game. */
 async function drag(page: Page, game: FrameLocator, i: number, follows: boolean) {
-  // Tray and bins both on screen, so the drop lands on a visible bin.
-  await game.locator(".sort-area").evaluate((el) => el.scrollIntoView({ block: "center" }));
+  const bin = game.locator(follows ? ".bin-follows" : ".bin-breaks");
+  await bin.scrollIntoViewIfNeeded();
+  await settled(page);
   const from = (await tile(game, i).boundingBox())!;
-  const to = (await game.locator(follows ? ".bin-follows" : ".bin-breaks").boundingBox())!;
   await page.mouse.move(from.x + from.width / 2, from.y + from.height / 2);
   await page.mouse.down();
+  let to = (await bin.boundingBox())!;
   await page.mouse.move(to.x + to.width / 2, to.y + to.height / 2, { steps: 12 });
+  expect(await innerScrollers(page)).toEqual([]);
+  await page.waitForTimeout(250); // let any edge scrolling settle before letting go
+  to = (await bin.boundingBox())!;
+  await page.mouse.move(to.x + to.width / 2, to.y + to.height / 2, { steps: 2 });
   await page.mouse.up();
 }
 
@@ -64,6 +89,9 @@ test("Rule Breaker: test a tile, drag and tap to sort, a wrong sort costs three,
   const { game, puzzle } = await open(page, request);
   const truth = puzzle.mystery.map((t) => matches(puzzle.rule, t));
   await start(game);
+  await settled(page);
+  expect(await innerScrollers(page)).toEqual([]);
+  expect(await pageScrolls(page)).toBe(true);
 
   await game.getByRole("button", { name: "Test this tile" }).tap();
   await expect(triesLeft(game)).toHaveText("7 tries left");
@@ -100,6 +128,10 @@ test("Rule Breaker: test a tile, drag and tap to sort, a wrong sort costs three,
   await collapseResults(page);
   await expect(game.locator(".reveal")).toContainText(puzzle.explanation);
   await expect(game.locator(".answer.right")).toHaveCount(6);
+  // The whole review is in the frame and the page scrolls to its last tile.
+  await expect.poll(() => innerScrollers(page)).toEqual([]);
+  await game.locator(".answer").last().scrollIntoViewIfNeeded();
+  await expect(game.locator(".answer").last()).toBeInViewport();
   await expect(game.locator(".step")).toHaveCount(2);
   await expect(game.locator(".step").first()).toBeHidden();
   expect(errors).toEqual([]);

@@ -1,7 +1,7 @@
 import { createLives, el, introButton, onTap, placeable, showIntro } from "@purrhaps/game-kit";
 import "@purrhaps/game-kit/kit.css";
 import "@purrhaps/game-kit/place.css";
-import { connectToHost, type GameClient } from "@purrhaps/sdk/game";
+import { connectToHost, type GameClient, revealInPage } from "@purrhaps/sdk/game";
 import { PAW_SVG, pickLine } from "@purrhaps/theme";
 import "@purrhaps/theme/tokens.css";
 import { INTRO } from "./demo";
@@ -167,7 +167,8 @@ function start(puzzle: Puzzle, puzzleNumber: number, maxTries: number, state: St
     render();
     const status = statusOf(state, puzzle, maxTries);
     if (status !== "playing") {
-      reveal.scrollIntoView({ block: "nearest" });
+      const box = reveal.getBoundingClientRect();
+      revealInPage(box.top, box.bottom);
       setTimeout(() => client.complete(resultOf(state, puzzle, maxTries)), 1000);
     }
   }
