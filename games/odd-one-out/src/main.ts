@@ -29,7 +29,8 @@ start(count, parsePuzzle, (puzzle, saved, client, { introButton, seed }) => {
     selected = undefined;
     revealed = true;
     client.saveState({ picks, revealed });
-    // No reportGuess: the host's watch lines count down lives, and every round here is played.
+    // Every round is played, so there are no lives to count down.
+    client.reportGuess(picks.length, { livesLeft: null });
     render();
     // Let the last reveal land before the host shows the result.
     if (picks.length === count) complete(900);

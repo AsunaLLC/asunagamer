@@ -155,6 +155,11 @@ test("Odd One Out locks in one pick per round across reloads and reviews every r
     await item.tap();
     await expect(item).toHaveAttribute("aria-pressed", "true");
     await game.getByRole("button", { name: "Lock in" }).tap();
+    // Every round is played: Mewtex reacts, but never counts down lives.
+    if (i < 5) {
+      await expect(page.locator(".watcher-bubble")).toHaveClass(/\bvisible\b/);
+      await expect(page.locator(".watcher-bubble")).not.toContainText(/life|lives|running low/i);
+    }
     if (i === 0) await reloadAfterSave(page, day);
     if (i < 5) await game.getByText("Next round").tap();
   }
