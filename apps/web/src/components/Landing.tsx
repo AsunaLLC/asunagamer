@@ -273,6 +273,9 @@ function TodaySkeleton() {
         <span className="visually-hidden">Loading today&apos;s puzzles</span>
         <span className="skeleton-bar skeleton-title" aria-hidden="true" />
       </h2>
+      <div className="button-row today-cta" aria-hidden="true">
+        <span className="primary-button skeleton-button">Play</span>
+      </div>
       <ol className="day-list" aria-hidden="true">
         {Array.from({ length: PUZZLES_PER_DAY }, (_, i) => (
           <li key={i}>
@@ -287,9 +290,6 @@ function TodaySkeleton() {
           </li>
         ))}
       </ol>
-      <div className="button-row" aria-hidden="true">
-        <span className="primary-button skeleton-button">Play</span>
-      </div>
     </>
   );
 }
@@ -306,14 +306,15 @@ function TodayCard({ today }: { today: Extract<Today, { status: "ready" }> }) {
       <h2 id="today-title" className="today-title">
         {done ? `${won} of ${progress.length} beaten` : `Puzzle ${upNext} of ${progress.length}: ${next!.summary.title}`}
       </h2>
-      <DayList progress={progress} current={upNext ?? undefined} />
+      {/* The call to action sits above the list so it is on a phone's first screen. */}
       {next && (
-        <div className="button-row">
+        <div className="button-row today-cta">
           <a className="primary-button" href={playHref(next.summary.slot)}>
             {next.status === "in-progress" ? "Continue" : upNext === 1 ? "Play" : "Play next"}
           </a>
         </div>
       )}
+      <DayList progress={progress} current={upNext ?? undefined} />
     </>
   );
 }

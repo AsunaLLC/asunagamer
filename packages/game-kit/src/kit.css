@@ -240,6 +240,29 @@ button {
   padding: 12px 22px;
 }
 
+/* Narrow phones: a tighter intro so Start, right under the demo, is on the first screen. */
+@media (max-width: 360px) {
+  .kit-intro {
+    padding-top: 8px;
+  }
+
+  .kit-intro-card {
+    gap: 8px;
+  }
+
+  .kit-intro-cat {
+    width: 40px;
+  }
+
+  .kit-intro-title {
+    font-size: 20px;
+  }
+
+  .kit-intro-dare {
+    padding: 6px 10px;
+  }
+}
+
 /* The demo "video" */
 
 .kit-player {
