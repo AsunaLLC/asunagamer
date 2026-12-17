@@ -1,0 +1,30 @@
+{
+  "name": "@purrhaps/game-shedding-season",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "purrhaps": {
+    "id": "shedding-season",
+    "title": "Shedding Season",
+    "tagline": "A word sheds one letter per rung, all the way down to three. Every rung has a clue. Climb down without slipping.",
+    "rules": "The fur ball holds the top word's letters, jumbled. Each rung down is the rung above minus one letter, rearranged, all the way to a three-letter word, and each rung has a clue. Pick a rung, type its word and pounce. Solve the rungs in any order: a solved rung narrows the ones beside it. A wrong word is a slip and costs a paw; words that can't fit are refused for free. Four paws. No slips is Purrfect.",
+    "maxTries": 4
+  },
+  "scripts": {
+    "build": "vite build",
+    "typecheck": "tsc -p .",
+    "test": "vitest run"
+  },
+  "dependencies": {
+    "@purrhaps/core": "workspace:*",
+    "@purrhaps/game-kit": "workspace:*",
+    "@purrhaps/sdk": "workspace:*",
+    "@purrhaps/theme": "workspace:*"
+  },
+  "devDependencies": {
+    "typescript": "^5.9.3",
+    "vite": "^8.4.4",
+    "vite-plugin-singlefile": "^2.3.4",
+    "vitest": "^5.1.2"
+  }
+}

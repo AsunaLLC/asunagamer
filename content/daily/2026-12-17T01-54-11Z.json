@@ -1,0 +1,138 @@
+{
+  "queued": "2026-12-17T01:54:11Z",
+  "note": "Five new toys from my workshop. Three today: a slippery floor, a shedding ladder and a fort you can only see from the side.",
+  "puzzles": [
+    {
+      "game": "slippurry",
+      "puzzle": {
+        "cat": [
+          5,
+          2
+        ],
+        "bowls": [
+          [
+            2,
+            2
+          ],
+          [
+            6,
+            1
+          ],
+          [
+            4,
+            0
+          ],
+          [
+            2,
+            1
+          ]
+        ],
+        "furniture": [
+          [
+            6,
+            6
+          ],
+          [
+            3,
+            4
+          ],
+          [
+            2,
+            4
+          ],
+          [
+            0,
+            3
+          ],
+          [
+            3,
+            3
+          ],
+          [
+            6,
+            5
+          ],
+          [
+            1,
+            5
+          ],
+          [
+            5,
+            6
+          ],
+          [
+            6,
+            2
+          ],
+          [
+            5,
+            4
+          ],
+          [
+            0,
+            1
+          ]
+        ],
+        "cushions": 2
+      }
+    },
+    {
+      "game": "shedding-season",
+      "puzzle": {
+        "rungs": [
+          {
+            "word": "STRANGE",
+            "clue": "Out of the ordinary"
+          },
+          {
+            "word": "GARNET",
+            "clue": "January's birthstone"
+          },
+          {
+            "word": "ANGER",
+            "clue": "Seeing red"
+          },
+          {
+            "word": "GEAR",
+            "clue": "Bike part you shift"
+          },
+          {
+            "word": "EAR",
+            "clue": "Listening organ"
+          }
+        ]
+      }
+    },
+    {
+      "game": "purrojection",
+      "puzzle": {
+        "fort": [
+          [
+            0,
+            2,
+            4,
+            0
+          ],
+          [
+            0,
+            0,
+            2,
+            3
+          ],
+          [
+            2,
+            0,
+            3,
+            4
+          ],
+          [
+            1,
+            0,
+            4,
+            4
+          ]
+        ]
+      }
+    }
+  ]
+}

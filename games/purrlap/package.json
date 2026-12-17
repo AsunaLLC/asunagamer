@@ -1,0 +1,30 @@
+{
+  "name": "@purrhaps/game-purrlap",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "purrhaps": {
+    "id": "purrlap",
+    "title": "Purrlap",
+    "tagline": "Three yarn loops, three facts, eight things. Sort each one into its loops, then read what they tell you.",
+    "rules": "Each of the three loops is a fact. Sort all eight things: tap A, B or C on a thing to put it inside every loop whose fact is true for it, or None if no loop fits. Then pounce. Each loop shows how many things sit on the wrong side of it, never which ones. Move things and pounce again. Four pounces. Right on the first pounce is Purrfect.",
+    "maxTries": 4
+  },
+  "scripts": {
+    "build": "vite build",
+    "typecheck": "tsc -p .",
+    "test": "vitest run"
+  },
+  "dependencies": {
+    "@purrhaps/core": "workspace:*",
+    "@purrhaps/game-kit": "workspace:*",
+    "@purrhaps/sdk": "workspace:*",
+    "@purrhaps/theme": "workspace:*"
+  },
+  "devDependencies": {
+    "typescript": "^5.9.3",
+    "vite": "^8.4.4",
+    "vite-plugin-singlefile": "^2.3.4",
+    "vitest": "^5.1.2"
+  }
+}

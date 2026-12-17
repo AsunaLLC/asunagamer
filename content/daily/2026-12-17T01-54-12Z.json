@@ -1,0 +1,213 @@
+{
+  "queued": "2026-12-17T01:54:12Z",
+  "note": "Three loops, five fibbing cats and eight moons. I wrote every alibi myself, and I never lie. Probably.",
+  "puzzles": [
+    {
+      "game": "purrlap",
+      "puzzle": {
+        "rings": [
+          "Landlocked",
+          "Head of state is a monarch",
+          "Crossed by the Equator"
+        ],
+        "items": [
+          {
+            "label": "Uganda",
+            "in": [
+              true,
+              false,
+              true
+            ]
+          },
+          {
+            "label": "Lesotho",
+            "in": [
+              true,
+              true,
+              false
+            ]
+          },
+          {
+            "label": "Bhutan",
+            "in": [
+              true,
+              true,
+              false
+            ]
+          },
+          {
+            "label": "Bolivia",
+            "in": [
+              true,
+              false,
+              false
+            ]
+          },
+          {
+            "label": "Norway",
+            "in": [
+              false,
+              true,
+              false
+            ]
+          },
+          {
+            "label": "Ecuador",
+            "in": [
+              false,
+              false,
+              true
+            ]
+          },
+          {
+            "label": "Indonesia",
+            "in": [
+              false,
+              false,
+              true
+            ]
+          },
+          {
+            "label": "Chile",
+            "in": [
+              false,
+              false,
+              false
+            ]
+          }
+        ],
+        "source": "Wikipedia: List of landlocked countries; List of current monarchies; Equator (countries it passes through)."
+      }
+    },
+    {
+      "game": "purrjury",
+      "puzzle": {
+        "scene": "Someone knocked the mug off the counter.",
+        "cats": [
+          "Mochi",
+          "Biscuit",
+          "Pepper",
+          "Juniper",
+          "Waffles"
+        ],
+        "clues": [
+          {
+            "text": "paw prints on the counter",
+            "there": false
+          },
+          {
+            "text": "fur on the curtain",
+            "there": true
+          },
+          {
+            "text": "water on the floor",
+            "there": true
+          },
+          {
+            "text": "crumbs under the table",
+            "there": true
+          }
+        ],
+        "statements": [
+          {
+            "kind": "culprit",
+            "cat": 1,
+            "is": false
+          },
+          {
+            "kind": "culprit",
+            "cat": 4,
+            "is": true
+          },
+          {
+            "kind": "clue",
+            "clue": 2,
+            "is": true
+          },
+          {
+            "kind": "liars",
+            "count": 2
+          },
+          {
+            "kind": "clue",
+            "clue": 3,
+            "is": false
+          },
+          {
+            "kind": "clue",
+            "clue": 1,
+            "is": false
+          },
+          {
+            "kind": "clue",
+            "clue": 3,
+            "is": false
+          },
+          {
+            "kind": "honest",
+            "cat": 4,
+            "is": false
+          },
+          {
+            "kind": "clue",
+            "clue": 3,
+            "is": true
+          },
+          {
+            "kind": "culprit",
+            "cat": 1,
+            "is": false
+          }
+        ],
+        "culprit": 4,
+        "liars": [
+          2,
+          3
+        ]
+      }
+    },
+    {
+      "game": "ranked",
+      "tagline": "Rank eight moons by size before Mewtex bats them out of orbit.",
+      "puzzle": {
+        "title": "Mean diameter: largest moon first",
+        "unit": "km",
+        "source": "NASA JPL Solar System Dynamics, Planetary Satellite Physical Parameters (mean radius, doubled)",
+        "entries": [
+          {
+            "label": "Ganymede",
+            "value": 5268.2
+          },
+          {
+            "label": "Titan",
+            "value": 5149.5
+          },
+          {
+            "label": "Callisto",
+            "value": 4820.6
+          },
+          {
+            "label": "Io",
+            "value": 3643.2
+          },
+          {
+            "label": "Moon",
+            "value": 3474.8
+          },
+          {
+            "label": "Europa",
+            "value": 3121.6
+          },
+          {
+            "label": "Triton",
+            "value": 2706.8
+          },
+          {
+            "label": "Titania",
+            "value": 1576.8
+          }
+        ]
+      }
+    }
+  ]
+}

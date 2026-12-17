@@ -1,0 +1,30 @@
+{
+  "name": "@purrhaps/game-purrojection",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "purrhaps": {
+    "id": "purrojection",
+    "title": "Purrojection",
+    "tagline": "Mewtex built a box fort and only shows you its shadows. Rebuild it, box for box.",
+    "rules": "Mewtex stacked 0 to 4 boxes on each square of a 4 by 4 rug. You see its shadow from the front (the tallest stack in each column), from the side (the tallest in each row), its footprint from above and the number of boxes. Several forts fit. Set each stack's height and build: a build that doesn't fit the shadows is refused for free, and a wrong one costs a paw and tells you only how many stacks were right. Peeking at one stack also costs a paw. Five paws. Matching Mewtex's par is Purrfect.",
+    "maxTries": 5
+  },
+  "scripts": {
+    "build": "vite build",
+    "typecheck": "tsc -p .",
+    "test": "vitest run"
+  },
+  "dependencies": {
+    "@purrhaps/core": "workspace:*",
+    "@purrhaps/game-kit": "workspace:*",
+    "@purrhaps/sdk": "workspace:*",
+    "@purrhaps/theme": "workspace:*"
+  },
+  "devDependencies": {
+    "typescript": "^5.9.3",
+    "vite": "^8.4.4",
+    "vite-plugin-singlefile": "^2.3.4",
+    "vitest": "^5.1.2"
+  }
+}

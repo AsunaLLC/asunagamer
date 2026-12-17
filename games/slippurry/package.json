@@ -1,0 +1,30 @@
+{
+  "name": "@purrhaps/game-slippurry",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "purrhaps": {
+    "id": "slippurry",
+    "title": "Slippurry",
+    "tagline": "Mewtex's cat has the zoomies on a slippery floor. Place a few cushions, then steer it to every bowl.",
+    "rules": "The cat can only dash: it runs in a straight line until it hits furniture, a cushion or the wall. It eats a bowl only by stopping on it. Before a run, drag your cushions onto the floor to make new places to stop. Swipe (or use the arrows) to dash; the cushions stay put once the cat moves. Eat every bowl within the run's dashes. You have three runs, and calling the cat back ends a run. Matching Mewtex's par in your first run is Purrfect.",
+    "maxTries": 3
+  },
+  "scripts": {
+    "build": "vite build",
+    "typecheck": "tsc -p .",
+    "test": "vitest run"
+  },
+  "dependencies": {
+    "@purrhaps/core": "workspace:*",
+    "@purrhaps/game-kit": "workspace:*",
+    "@purrhaps/sdk": "workspace:*",
+    "@purrhaps/theme": "workspace:*"
+  },
+  "devDependencies": {
+    "typescript": "^5.9.3",
+    "vite": "^8.4.4",
+    "vite-plugin-singlefile": "^2.3.4",
+    "vitest": "^5.1.2"
+  }
+}
