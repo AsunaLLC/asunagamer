@@ -22,7 +22,6 @@ export function DayList({
   puzzleNumber,
   current,
   showTaglines = true,
-  inResults = false,
 }: {
   progress: readonly SlotProgress[];
   /** Omit for today, so links survive midnight. */
@@ -30,19 +29,12 @@ export function DayList({
   /** Highlight the slot being played. */
   current?: number;
   showTaglines?: boolean;
-  /**
-   * In the results sheet, whose bar already shows this puzzle's result and the
-   * Next button: the current row drops its result and the next one "Up next".
-   */
-  inResults?: boolean;
 }) {
   return (
     <ol className="day-list" aria-label="Today's puzzles">
       {progress.map((p) => {
         const { slot, title, tagline } = p.summary;
         const tier = p.result ? scoreTier(p.result) : undefined;
-        const quiet = inResults && (slot === current || (!p.result && !p.locked && p.status !== "in-progress"));
-        const label = quiet ? (slot === current ? "this puzzle" : "unlocked") : statusLabel(p);
         const body = (
           <>
             <span className="day-slot" aria-hidden="true">
@@ -51,11 +43,9 @@ export function DayList({
             <span className="day-info">
               <span className="day-title">{title}</span>
               {showTaglines && tagline && !p.result && <span className="day-tagline">{tagline}</span>}
-              {!quiet && (
-                <span className={`status-pill status-pill-${tone(p)}`} data-tier={tier}>
-                  {statusLabel(p)}
-                </span>
-              )}
+              <span className={`status-pill status-pill-${tone(p)}`} data-tier={tier}>
+                {statusLabel(p)}
+              </span>
             </span>
           </>
         );
@@ -72,7 +62,7 @@ export function DayList({
                 data-tier={tier}
                 href={playHref(slot, puzzleNumber)}
                 aria-current={slot === current ? "step" : undefined}
-                aria-label={`Puzzle ${slot}: ${title}, ${label}`}
+                aria-label={`Puzzle ${slot}: ${title}, ${statusLabel(p)}`}
               >
                 {body}
               </a>

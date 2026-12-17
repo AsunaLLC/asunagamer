@@ -1,6 +1,7 @@
 "use client";
 
 import {
+  computeStats,
   type DailyManifest,
   PUZZLES_PER_DAY,
   type PuzzleResult,
@@ -11,7 +12,7 @@ import {
 import type { CompleteResult, GuessMeta } from "@purrhaps/sdk";
 import { type Reaction, resultReaction, watchReaction } from "@purrhaps/theme";
 import Link from "next/link";
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { FeedbackPanel } from "@/feedback/FeedbackPanel";
 import { fetchManifest, gameUrl, PuzzleNotFoundError, recheckManifest } from "@/lib/cdn";
 import { SITE_NAME } from "@/lib/config";
@@ -209,7 +210,6 @@ export function DailyGame() {
 
   const progress = load.status === "ready" || load.status === "locked" ? load.progress : [];
   const complete = dayComplete(progress);
-  const doneCount = progress.filter((p) => p.result).length;
   const isToday = puzzleNumber === null || todayNumber === null || puzzleNumber === todayNumber;
 
   const entries = progress.flatMap((p) => (p.result ? [{ title: p.summary.title, result: p.result }] : []));
@@ -222,6 +222,12 @@ export function DailyGame() {
 
   const slot = load.status === "ready" ? load.slot : null;
   const stats = player?.allStats ?? null;
+  // The results sheet is about this game: its own record, not the whole site's.
+  const gameId = result?.gameId;
+  const gameStats = useMemo(
+    () => (player && gameId ? computeStats(player.history.filter((r) => r.gameId === gameId), player.today) : null),
+    [player, gameId],
+  );
   const todaysGames = load.status === "ready" && isToday
     ? load.manifest.puzzles.map((p) => ({ puzzleNumber: load.manifest.puzzleNumber, maxTries: p.maxTries, game: p.game, title: p.title }))
     : undefined;
@@ -368,39 +374,37 @@ export function DailyGame() {
               )
             }
           >
-            {/* The bar above is the result (tier, score) and the one next step; the body never repeats them. */}
+            {/*
+              The bar above is the result (tier, score) and the one next step, and the top bar names
+              the game and the day: the body never repeats them, nor lists the day's games.
+            */}
             <div className="result-summary">
               <MewtexSays {...resultReaction(scoreTier(result), lineSeed(result.puzzleNumber, slot.slot))} />
             </div>
-            {progress.length > 0 && (
-              <section className="results-day" aria-labelledby="results-day-title">
-                <h3 id="results-day-title" className="results-section-title">
-                  {isToday ? "Today" : `#${result.puzzleNumber}`} ·{" "}
-                  {complete ? `all ${PUZZLES_PER_DAY} done` : `${doneCount} of ${PUZZLES_PER_DAY} done`}
-                </h3>
-                <DayList progress={progress} puzzleNumber={linkNumber} current={slot.slot} showTaglines={false} inResults />
-              </section>
+            {/* Until the day is done, the bar's Next is the next step: no countdown competing with it. */}
+            {complete && (
+              <div className="day-done">
+                {note && <p className="share-note">{note}</p>}
+                <p className="next-puzzle day-done-line">
+                  {isToday && player && player.allStats.currentStreak > 0 && (
+                    <span className="streak-chip" data-testid="day-streak">
+                      {player.allStats.currentStreak}-day streak
+                    </span>
+                  )}
+                  <span>
+                    <Countdown />
+                  </span>
+                </p>
+              </div>
             )}
-            {note && <p className="share-note">{note}</p>}
             {isToday && player && sheetOpen && (
               <SocialPanel placement="result" profile={player.profile} today={player.today} results={player.personal.history} games={todaysGames} />
             )}
-            {stats && <StatsPanel stats={stats} highlightTier={scoreTier(result)} />}
+            {gameStats && <StatsPanel stats={gameStats} scope="game" highlightTier={scoreTier(result)} />}
             {load.status === "ready" && load.manifest.puzzleNumber === result.puzzleNumber && slotOf(result) === slot.slot && (
               <FeedbackPanel manifest={slot} result={result} />
             )}
-            {/* Until the day is done, the bar's Next is the next step: no countdown competing with it. */}
-            {complete && (
-              <p className="next-puzzle">
-                <Countdown />
-              </p>
-            )}
             <AccountButton />
-            <p className="dialog-footer-link">
-              <Link href="/games/" className="text-button">
-                Browse all days →
-              </Link>
-            </p>
           </ResultsSheet>
         )}
       </div>

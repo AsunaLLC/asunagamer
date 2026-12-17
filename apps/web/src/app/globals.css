@@ -1065,28 +1065,8 @@ a.day-row:focus-visible {
   line-height: 1.35;
 }
 
-.dialog .day-list,
-.results-body .day-list {
+.dialog .day-list {
   margin: 4px 0 16px;
-}
-
-/* The day's three puzzles in the results sheet: a small label, then compact rows. */
-.results-day {
-  margin-top: 14px;
-}
-
-.results-section-title {
-  margin: 0 0 8px;
-  font-size: 12px;
-  font-weight: 800;
-  text-transform: uppercase;
-  letter-spacing: 0.14em;
-  color: var(--muted);
-}
-
-.results-body .day-row {
-  min-height: 48px;
-  padding-block: 6px;
 }
 
 .notice .day-list {
@@ -1451,10 +1431,13 @@ body:has(.shell > .topbar) {
   border-bottom: 2px solid var(--pp-faint);
 }
 
-/* The whole tier-and-score block is the toggle: one big target. */
+/*
+ * The whole tier-and-score block is the toggle: one big target. It never
+ * shrinks below its tier and score, so a long tier like "Knocked off" can't
+ * run under the chevron: the action's title gives way instead.
+ */
 .results-toggle {
-  flex: 1;
-  min-width: 0;
+  flex: 1 0 auto;
   min-height: 48px;
   display: flex;
   align-items: center;
@@ -1486,20 +1469,21 @@ body:has(.shell > .topbar) {
   gap: 3px;
 }
 
+/* Spelled like every other tier label (Score tiers, history), and narrower than capitals. */
 .results-tier {
   padding: 1px 8px;
   border: 2px solid var(--pp-ink);
   border-radius: 999px;
-  font-size: 12px;
+  font-size: 13px;
   font-weight: 900;
-  line-height: 1.3;
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
+  line-height: 1.25;
+  letter-spacing: 0.01em;
   white-space: nowrap;
 }
 
+/* Scores are short ("Solved in 3/5"); a long custom one shortens rather than squeezing the action. */
 .results-bar-score {
-  max-width: 100%;
+  max-width: 9.5em;
   font-size: 15px;
   font-weight: 800;
   line-height: 1.25;
@@ -1533,7 +1517,7 @@ body:has(.shell > .topbar) {
 .results-action {
   flex: 0 1 auto;
   min-width: 0;
-  max-width: 200px;
+  max-width: 220px;
   height: 48px;
   gap: 8px;
   padding: 0 14px;
@@ -1591,15 +1575,36 @@ body:has(.shell > .topbar) {
 
 @media (max-width: 420px) {
   .results-action {
-    max-width: 136px;
     padding: 0 12px;
   }
 }
 
 @media (max-width: 380px) {
+  .results-bar {
+    gap: 6px;
+  }
+
+  .results-toggle {
+    gap: 6px;
+    padding-inline: 6px;
+  }
+
   .results-chevron {
     width: 26px;
     height: 26px;
+  }
+
+  /* "Next:" already says where it goes: the arrow's room goes to the title. */
+  .results-action {
+    padding: 0 10px;
+  }
+
+  .results-action svg {
+    display: none;
+  }
+
+  .results-action-label {
+    font-size: 14px;
   }
 
   .results-body {
@@ -1620,7 +1625,7 @@ body:has(.shell > .topbar) {
   }
 
   .results-dock {
-    flex: 0 0 360px;
+    flex: 0 0 380px;
     padding: 16px 0 24px;
   }
 
@@ -1728,9 +1733,14 @@ body:has(.shell > .topbar) {
   color: var(--muted);
 }
 
+.stats h3 + .stat-row {
+  margin-top: 0;
+}
+
 .stat-row {
   display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
+  grid-auto-flow: column;
+  grid-auto-columns: minmax(0, 1fr);
   gap: 6px;
   margin-top: 18px;
   text-align: center;
@@ -1793,15 +1803,13 @@ body:has(.shell > .topbar) {
   font-weight: 800;
 }
 
+/* This result's tier: its bar lifts like a button, the other labels step back. */
 .dist-bar.current {
   box-shadow: var(--pp-shadow-sm);
-  outline: 2px solid var(--pp-ink);
-  outline-offset: 1px;
 }
 
-.distribution li[data-current="true"] .dist-label {
-  font-weight: 900;
-  color: var(--text);
+.distribution:has(li[data-current="true"]) li:not([data-current="true"]) .dist-label {
+  color: var(--muted);
 }
 
 /* ---------- Unified score-tier colours (tokens from @purrhaps/theme) ---------- */
@@ -1867,6 +1875,38 @@ body:has(.shell > .topbar) {
   text-align: center;
   color: var(--muted);
   font-weight: 600;
+}
+
+/* The day is done: what Share sends, the streak and the next puzzles, in two quiet lines. */
+.day-done {
+  margin-top: 4px;
+}
+
+.day-done .next-puzzle {
+  margin-top: 4px;
+}
+
+/* Streak and countdown each stay whole: side by side, or one under the other on a narrow screen. */
+.day-done-line {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  align-items: center;
+  gap: 6px 10px;
+}
+
+.day-done-line > * {
+  white-space: nowrap;
+}
+
+.streak-chip {
+  padding: 1px 10px;
+  border: 2px solid var(--pp-ink);
+  border-radius: 999px;
+  background: var(--surface);
+  color: var(--text);
+  font-size: 13px;
+  font-weight: 800;
 }
 
 .dialog-footer-link {

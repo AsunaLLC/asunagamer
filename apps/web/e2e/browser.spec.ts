@@ -62,7 +62,7 @@ test("landing → browser lists every published day, plays one of its puzzles, a
   await game.getByText("Galaxy Quest").tap();
   await reloadAfterSave(page, found.slot.puzzleId);
 
-  await page.getByRole("link", { name: "All days" }).click();
+  await page.getByRole("link", { name: "All days", exact: true }).click();
   await expect(page).toHaveURL(/\/games\/$/);
   await expect(dayRow).toContainText("0/3 done");
   await expect(dayRow).toHaveAttribute("data-status", "in-progress");
@@ -76,7 +76,9 @@ test("landing → browser lists every published day, plays one of its puzzles, a
 
   const sheet = results(page);
   await expect(sheet).toContainText("4 picks · par 4");
-  await sheet.getByRole("link", { name: /Browse all days/ }).click();
+  // The sheet doesn't repeat the top bar's way back to all days.
+  await expect(sheet.getByRole("link", { name: /Browse all days/ })).toHaveCount(0);
+  await page.getByRole("link", { name: "All days", exact: true }).click();
 
   // The browser shows the day's progress, and the day opens on its next puzzle.
   await expect(page).toHaveURL(/\/games\/$/);
