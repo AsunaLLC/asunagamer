@@ -177,9 +177,11 @@
       "mechanic": "ordering",
       "status": "testing",
       "verdictDate": null,
-      "feedback": null,
-      "lessons": [],
-      "notes": "Being reworked from tap-to-swap to drag to reorder (standing rule 1). Renamed from Pecking Order on 2026-12-16 to avoid a title trademark risk (legal review). Winning Moves holds a \"Pecking Order\" mark for board games. Closest existing games: RUNDLE, Rough Draft.",
+      "feedback": "Fix (speedrun 2026-12-17, v0.4.0, \"Bugs or controls\"): \"why does this use different reordering UX than other games, standardize this\". Fixed in 0.5.0: the rows are now the shared drag-to-reorder list from @purrhaps/play (sortableList, the same rows, arrows, keys and lift as Ranked and Time Warp), with the game's own submissions, colour marks and review, and plain-language copy.",
+      "lessons": [
+        "Every ordering game uses the shared sortable list from @purrhaps/play. A game-specific drag control, however good, reads as a different UX next to the others; if the shared list lacks something, extend it instead of forking it."
+      ],
+      "notes": "Renamed from Pecking Order on 2026-12-16 to avoid a title trademark risk (legal review). Winning Moves holds a \"Pecking Order\" mark for board games. Closest existing games: RUNDLE, Rough Draft.",
       "aka": [
         "Pecking Order"
       ]

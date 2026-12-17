@@ -1,70 +1,78 @@
 /** The how-to-play walkthrough, drawn with the game's own pieces. */
 import { createLives, el, type IntroOptions } from "@purrhaps/game-kit";
 import type { Mark } from "./logic";
-import { drawCard, edgeLabel } from "./view";
+import { edgeLabel } from "./view";
 
 function reducedMotion(): boolean {
   return window.matchMedia?.("(prefers-reduced-motion: reduce)").matches ?? false;
 }
 
+/** Rows that look like the real list (the shared drag-to-reorder rows). */
 function drawList(stage: HTMLElement, labels: string[], marks: (Mark | undefined)[] = []): HTMLElement[] {
-  const wrap = stage.appendChild(el("div", "demo-list"));
+  const wrap = stage.appendChild(el("div", "ordering demo-order"));
   wrap.appendChild(edgeLabel("Shortest", "top"));
-  const cards = labels.map((label, i) => wrap.appendChild(drawCard(el("div"), { position: i + 1, label, mark: marks[i] })));
+  const list = wrap.appendChild(el("ol", "demo-list"));
+  const rows = labels.map((label, i) => {
+    const li = list.appendChild(el("li"));
+    const card = li.appendChild(el("div", `order-card${marks[i] ? ` ${marks[i]}` : ""}`));
+    card.append(el("span", "rank", String(i + 1)), el("span", "order-grip", "⠿"), el("span", "order-label", label));
+    const arrows = card.appendChild(el("span", "order-moves"));
+    arrows.append(el("span", "order-move", "↑"), el("span", "order-move", "↓"));
+    return li;
+  });
   wrap.appendChild(edgeLabel("Tallest", "bottom"));
-  return cards;
+  return rows;
 }
 
 function list(labels: string[], marks: (Mark | undefined)[] = []) {
   return (stage: HTMLElement) => {
-    drawList(stage, labels, marks).forEach((card, i) => {
+    drawList(stage, labels, marks).forEach((row, i) => {
       if (!marks[i]) return;
-      card.classList.add("kit-pop");
-      card.style.animationDelay = `${i * 110}ms`;
+      row.classList.add("kit-pop");
+      row.style.animationDelay = `${i * 110}ms`;
     });
   };
 }
 
-/** A finger picks up card `from`, drags it to slot `to`, and the cards in between slide out of its way. */
+/** A finger picks up row `from`, drags it to slot `to`, and the rows in between slide out of its way. */
 function drag(labels: string[], from: number, to: number, marks: (Mark | undefined)[] = []) {
   return (stage: HTMLElement) => {
     if (reducedMotion()) {
       const order = labels.map((_, i) => i);
       order.splice(to, 0, ...order.splice(from, 1));
-      const cards = drawList(
+      const rows = drawList(
         stage,
         order.map((i) => labels[i]!),
-        order.map((i) => marks[i]),
+        order.map((i) => (i === from ? undefined : marks[i])),
       );
-      cards[to]!.classList.add("selected");
+      rows[to]!.classList.add("demo-moving");
       return;
     }
-    const cards = drawList(stage, labels, marks);
-    const moving = cards[from]!;
-    moving.appendChild(el("span", "demo-finger"));
+    const rows = drawList(stage, labels, marks);
+    const moving = rows[from]!;
+    moving.querySelector(".order-card")?.appendChild(el("span", "demo-finger"));
     requestAnimationFrame(() => {
-      const pitch = (cards[1]?.offsetTop ?? 0) - (cards[0]?.offsetTop ?? 0);
+      const pitch = (rows[1]?.offsetTop ?? 0) - (rows[0]?.offsetTop ?? 0);
       const dist = (to - from) * pitch;
       const timing: KeyframeAnimationOptions = { duration: 1900, delay: 350, fill: "both", easing: "ease-in-out" };
-      const lifted = "translate(-3px, -3px) rotate(-1deg)";
       moving.classList.add("demo-moving");
       moving.animate(
         [
           { transform: "none", offset: 0 },
-          { transform: lifted, offset: 0.15 },
-          { transform: `translate(-3px, ${dist - 3}px) rotate(-1deg)`, offset: 0.8 },
+          { transform: "scale(1.02)", offset: 0.15 },
+          { transform: `translateY(${dist}px) scale(1.02)`, offset: 0.8 },
           { transform: `translateY(${dist}px)`, offset: 1 },
         ],
         timing,
       );
-      // Each card in the way slides one slot as the dragged card's centre passes its own.
+      // Each row in the way slides one slot as the dragged row's centre passes its own.
       const steps = Math.abs(to - from);
       const dir = to > from ? -1 : 1;
       for (let k = 1; k <= steps; k++) {
-        const card = cards[from + k * Math.sign(to - from)]!;
+        const row = rows[from + k * Math.sign(to - from)]!;
         const pass = 0.15 + (0.65 * (k - 0.5)) / steps;
         const shifted = `translateY(${dir * pitch}px)`;
-        card.animate(
+        row.animate(
           [
             { transform: "none", offset: 0 },
             { transform: "none", offset: pass },
@@ -87,9 +95,9 @@ export const INTRO: IntroOptions = {
   tagline: "Six things, one hidden order.",
   rules: [
     "Sort the items by the measure at the top, from the top of the list to the bottom.",
-    "Drag a card to where it belongs and the others make room. Or use its up and down arrows.",
-    "Purple is in the right place, orange is one place away, grey is further off.",
-    "Each submission costs a paw. Sort them all within five to win; fewer paws, better score.",
+    "Drag a row to where it belongs and the others make room. Or use its up and down arrows.",
+    "Submit to check. Purple is in the right place, orange is one place away, grey is further off.",
+    "Each submission costs a life, and you have five. Sort them all to win; the fewer lives you use, the higher your score.",
   ],
   demo: [
     {
@@ -97,7 +105,7 @@ export const INTRO: IntroOptions = {
       render: list(START),
     },
     {
-      caption: "Press and drag a card. The others slide out of its way.",
+      caption: "Press and drag a row. The others slide out of its way.",
       duration: 3200,
       render: drag(START, 0, 2),
     },
@@ -116,7 +124,7 @@ export const INTRO: IntroOptions = {
       render: list(["House cat", "Human", "Horse", "Giraffe"], ["hit", "hit", "hit", "hit"]),
     },
     {
-      caption: "Each submission costs a paw. Fewer paws used, better score.",
+      caption: "Each submission costs a life. The fewer you use, the higher your score.",
       render(stage) {
         const lives = createLives(5);
         lives.update(3);

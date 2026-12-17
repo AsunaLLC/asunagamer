@@ -1,5 +1,5 @@
 /** Pure rules for Purrecedence. No DOM here, so it is easy to test. */
-import { OUT_OF_PAWS, triesLabel } from "@purrhaps/play/labels";
+import { OUT_OF_TRIES, triesLabel } from "@purrhaps/play/labels";
 import type { CompleteResult } from "@purrhaps/sdk";
 import { PAW, SHARE_EMOJI } from "@purrhaps/theme";
 
@@ -82,43 +82,6 @@ export function statusOf(state: State, puzzle: Puzzle, maxTries: number): Status
   return state.guesses.length >= maxTries ? "lost" : "playing";
 }
 
-/** Lift the item at `from` and drop it at `to`; the others close up. Returns a new array. */
-export function move(order: number[], from: number, to: number): number[] {
-  const next = [...order];
-  const [item] = next.splice(from, 1);
-  if (item === undefined) return next;
-  next.splice(Math.max(0, Math.min(to, next.length)), 0, item);
-  return next;
-}
-
-/**
- * The slot a dragged item lands in. `mids` are the slots' resting centre
- * lines (top to bottom), `y` is the dragged item's centre line now. An item
- * takes a neighbour's slot once its centre passes the neighbour's centre.
- */
-export function dropSlot(mids: number[], from: number, y: number): number {
-  let to = from;
-  mids.forEach((mid, i) => {
-    if (i > from && y > mid) to = Math.max(to, i);
-    if (i < from && y < mid) to = Math.min(to, i);
-  });
-  return to;
-}
-
-/**
- * Where the dragged item's centre line is, `dy` px from rest, kept within the
- * list. Slots can differ in height (labels wrap), so it may overhang a little:
- * enough to pass the first and last slots' centres and reach either end.
- */
-export function dragCentre(tops: number[], heights: number[], from: number, dy: number): number {
-  const last = tops.length - 1;
-  const h = heights[from]!;
-  const mid = (i: number) => tops[i]! + heights[i]! / 2;
-  const lo = Math.min(tops[0]! + h / 2, mid(0) - 1);
-  const hi = Math.max(tops[last]! + heights[last]! - h / 2, mid(last) + 1);
-  return Math.max(lo, Math.min(hi, tops[from]! + h / 2 + dy));
-}
-
 export interface RevealRow {
   /** Item index, in the correct order. */
   item: number;
@@ -164,9 +127,9 @@ const LOSS_CEILING = 39;
 
 /**
  * Attempts model from the Purrhaps Game Standard. Any full sort within the
- * paws is a pass: every submission marks every slot, so five is plenty for a
+ * lives is a pass: every submission marks every slot, so five is plenty for a
  * careful player. A first-try sort is 100, stepping down to 40 on the last
- * paw; running out still earns a little for the cards left in place.
+ * life; running out still earns a little for the cards left in place.
  */
 export function scoreOf(state: State, puzzle: Puzzle, maxTries: number): Score {
   const n = puzzle.items.length;
@@ -174,7 +137,7 @@ export function scoreOf(state: State, puzzle: Puzzle, maxTries: number): Score {
   if (at === -1) {
     const last = state.guesses.at(-1);
     const hits = last ? markOrder(last, puzzle).filter((m) => m === "hit").length : 0;
-    return { score: Math.round((LOSS_CEILING * hits) / n), perfect: false, scoreLabel: OUT_OF_PAWS };
+    return { score: Math.round((LOSS_CEILING * hits) / n), perfect: false, scoreLabel: OUT_OF_TRIES };
   }
   const score = maxTries <= 1 ? 100 : Math.round(40 + (60 * (maxTries - 1 - at)) / (maxTries - 1));
   return { score, perfect: at === 0, scoreLabel: triesLabel(at + 1, maxTries) };

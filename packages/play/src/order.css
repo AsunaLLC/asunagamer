@@ -49,10 +49,13 @@
   transition: none;
   will-change: transform;
 }
+/* A neutral lift: the row keeps its own colour (orange means "close" in every
+   game), and only its outline and shadow say it is being carried. */
 .order-list > li.dragging .order-card {
   cursor: grabbing;
-  background: var(--pp-near);
   border-color: var(--pp-ink);
+  outline: 3px dashed var(--pp-ink);
+  outline-offset: 2px;
   box-shadow: 0 10px 22px rgb(42 27 61 / 0.3);
   transform: scale(1.02);
 }

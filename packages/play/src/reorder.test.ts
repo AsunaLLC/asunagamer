@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { clampOffset, dropIndex, edgeScroll, moveIndex, type Slot, shiftOf } from "./reorder";
+import { clampOffset, dropIndex, edgeScroll, keyTarget, moveIndex, type Slot, shiftOf } from "./reorder";
 
 /** Rows of the given heights stacked with a 4px gap from y = 100. */
 function stack(heights: number[], gap = 4): Slot[] {
@@ -91,5 +91,22 @@ describe("edgeScroll", () => {
     expect(edgeScroll(30, 100, 56, 14)).toBe(0);
     expect(edgeScroll(10, 100, 56, 14)).toBeLessThan(0);
     expect(edgeScroll(10, 0, 56, 14)).toBe(0);
+  });
+});
+
+describe("keyTarget", () => {
+  it("moves one place with the arrows and to either end with Home and End", () => {
+    expect(keyTarget("ArrowUp", 3, 6)).toBe(2);
+    expect(keyTarget("ArrowDown", 3, 6)).toBe(4);
+    expect(keyTarget("Home", 3, 6)).toBe(0);
+    expect(keyTarget("End", 3, 6)).toBe(5);
+  });
+  it("reports moves past the ends unclamped, so callers can swallow the key without moving", () => {
+    expect(keyTarget("ArrowUp", 0, 6)).toBe(-1);
+    expect(keyTarget("ArrowDown", 5, 6)).toBe(6);
+  });
+  it("ignores other keys", () => {
+    expect(keyTarget("Enter", 2, 6)).toBeNull();
+    expect(keyTarget("a", 2, 6)).toBeNull();
   });
 });

@@ -230,23 +230,27 @@ test("Purrecedence drags to reorder, falls back to keys and arrows, and reviews 
   const { frame, day } = await openGame(page, "Purrecedence");
   await expect(frame.getByRole("dialog", { name: "How to play Purrecedence" })).toBeVisible({ timeout: 10_000 });
   await frame.getByRole("button", { name: "Start" }).tap();
-  const slots = frame.locator(".slot");
-  const labels = frame.locator(".slot .card-label");
+  // The same shared drag-to-reorder rows as Ranked and Time Warp.
+  const slots = frame.locator(".order-list > li");
+  const labels = frame.locator(".order-list .order-label");
   await expect(labels).toHaveText(["Golden Gate Bridge", "Statue of Liberty", "Sydney Opera House", "Brooklyn Bridge", "Empire State Building", "Eiffel Tower"]);
 
-  // Drag Brooklyn Bridge to the top: the cards above slide down while it is held.
+  // Drag Brooklyn Bridge to the top: the rows above slide down while it is held.
   const from = (await slots.nth(3).boundingBox())!;
   const to = (await slots.nth(0).boundingBox())!;
   await page.mouse.move(from.x + from.width * 0.3, from.y + from.height / 2);
   await page.mouse.down();
   await page.mouse.move(from.x + from.width * 0.3, to.y + to.height * 0.3, { steps: 10 });
   await expect(slots.nth(0)).not.toHaveCSS("transform", "none");
+  // The lifted row keeps its paper colour: orange only ever means "one place off".
+  await expect(slots.nth(3).locator(".order-card")).toHaveCSS("background-color", "rgb(255, 250, 240)");
   await page.mouse.up();
   await expect(labels.first()).toHaveText("Brooklyn Bridge");
-  // Moving cards is free; only submitting spends a paw.
+  // Moving rows is free; only submitting costs a life.
   await expect(frame.getByRole("img", { name: "5 lives left" })).toBeVisible();
   await frame.getByRole("button", { name: "Submit order" }).tap();
-  await expect(frame.locator(".kit-message")).toHaveText("1 of 6 in the right place.");
+  await expect(frame.locator(".kit-message")).toHaveText("1 of 6 in the right place. 4 lives left.");
+  await expect(slots.first().locator(".order-card")).toHaveClass(/\bhit\b/);
   await reloadAfterSave(page, day);
   await expect(labels.first()).toHaveText("Brooklyn Bridge");
   await expect(frame.getByRole("dialog")).toHaveCount(0);
@@ -268,9 +272,10 @@ test("Purrecedence drags to reorder, falls back to keys and arrows, and reviews 
   await expect(results(page)).toContainText(label);
   await collapseResults(page);
   await expect(frame.getByRole("list", { name: "The real order" })).toBeVisible();
-  await expect(slots.first()).toContainText("Brooklyn Bridge");
-  await expect(slots.first()).toContainText("1883");
-  await expect(slots.last()).toContainText("1973");
+  const real = frame.locator(".cards > li");
+  await expect(real.first()).toContainText("Brooklyn Bridge");
+  await expect(real.first()).toContainText("1883");
+  await expect(real.last()).toContainText("1973");
   await expect(frame.locator(".card-yours")).toHaveCount(6);
   await expect(frame.getByRole("button", { name: "Submit order" })).toBeHidden();
   await page.reload();

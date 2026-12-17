@@ -76,3 +76,24 @@ export function edgeScroll(pointerY: number, viewport: number, edge: number, max
   const step = Math.max(1, Math.round(maxStep * strength));
   return depth > 0 ? -step : step;
 }
+
+/**
+ * Where a key moves the row at `pos` in a list of `size`: ArrowUp/ArrowDown one
+ * place, Home/End to either end. Null for other keys. The result can fall
+ * outside the list (ArrowUp on the top row); callers ignore that move but still
+ * swallow the key so the frame doesn't scroll.
+ */
+export function keyTarget(key: string, pos: number, size: number): number | null {
+  switch (key) {
+    case "ArrowUp":
+      return pos - 1;
+    case "ArrowDown":
+      return pos + 1;
+    case "Home":
+      return 0;
+    case "End":
+      return size - 1;
+    default:
+      return null;
+  }
+}

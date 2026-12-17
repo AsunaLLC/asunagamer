@@ -2,11 +2,8 @@ import { findRepeats } from "@purrhaps/core";
 import { describe, expect, it } from "vitest";
 import { contentKeys, parsePuzzle } from "./content";
 import {
-  dragCentre,
-  dropSlot,
   isValidPuzzle,
   markOrder,
-  move,
   type Puzzle,
   restoreState,
   resultOf,
@@ -47,46 +44,6 @@ describe("marking", () => {
     expect(markOrder([0, 1, 2, 3, 4, 5], puzzle)).toEqual(["miss", "hit", "miss", "miss", "near", "miss"]);
     expect(markOrder(solution(puzzle), puzzle).every((m) => m === "hit")).toBe(true);
   });
-  it("moves an item and closes the gap, without mutating", () => {
-    const order = [0, 1, 2, 3];
-    expect(move(order, 0, 2)).toEqual([1, 2, 0, 3]);
-    expect(move(order, 3, 0)).toEqual([3, 0, 1, 2]);
-    expect(move(order, 1, 1)).toEqual([0, 1, 2, 3]);
-    expect(order).toEqual([0, 1, 2, 3]);
-  });
-});
-
-describe("dragging", () => {
-  // Four 50px slots with 10px gaps: centres at 25, 85, 145, 205.
-  const mids = [25, 85, 145, 205];
-  it("stays put until the dragged centre passes a neighbour's centre", () => {
-    expect(dropSlot(mids, 1, 85)).toBe(1);
-    expect(dropSlot(mids, 1, 140)).toBe(1);
-    expect(dropSlot(mids, 1, 150)).toBe(2);
-    expect(dropSlot(mids, 1, 30)).toBe(1);
-    expect(dropSlot(mids, 1, 20)).toBe(0);
-  });
-  it("can travel several slots in one drag, and never past the ends", () => {
-    expect(dropSlot(mids, 0, 210)).toBe(3);
-    expect(dropSlot(mids, 3, -500)).toBe(0);
-    expect(dropSlot(mids, 3, 9999)).toBe(3);
-  });
-  it("keeps the dragged card in the list, but lets a tall card reach either end", () => {
-    // A two-line 80px card on top, then three 40px cards, 10px apart.
-    const tops = [0, 90, 140, 190];
-    const heights = [80, 40, 40, 40];
-    const mids2 = tops.map((t, i) => t + heights[i]! / 2);
-    const bottom = dragCentre(tops, heights, 0, 9999);
-    expect(bottom).toBeLessThanOrEqual(230);
-    expect(dropSlot(mids2, 0, bottom)).toBe(3);
-    // And the mirror image: the tall card at the bottom, dragged to the top.
-    const upTops = [0, 50, 100, 150];
-    const upHeights = [40, 40, 40, 80];
-    const top = dragCentre(upTops, upHeights, 3, -9999);
-    expect(top).toBeGreaterThanOrEqual(0);
-    expect(dropSlot(upTops.map((t, i) => t + upHeights[i]! / 2), 3, top)).toBe(0);
-    expect(dragCentre(tops, heights, 1, -9999)).toBe(20);
-  });
 });
 
 describe("reveal", () => {
@@ -124,7 +81,7 @@ describe("scoring", () => {
     expect(scoreOf(won(0), puzzle, 5)).toEqual({ score: 100, perfect: true, scoreLabel: "Solved in 1/5" });
     expect(scoreOf(won(1), puzzle, 5)).toEqual({ score: 85, perfect: false, scoreLabel: "Solved in 2/5" });
   });
-  it("passes any sort within the paws, stepping down to 40 on the last one", () => {
+  it("passes any sort within the lives, stepping down to 40 on the last one", () => {
     expect([2, 3, 4].map((m) => scoreOf(won(m), puzzle, 5).score)).toEqual([70, 55, 40]);
     expect(resultOf(won(4), puzzle, 5)).toMatchObject({ outcome: "won", tries: 5, perfect: false, scoreLabel: "Solved in 5/5" });
   });

@@ -5,11 +5,17 @@
   display: flex;
   flex-direction: column;
   align-items: center;
+  justify-content: flex-start;
   gap: 6px;
   padding: 8px 10px 12px;
   max-width: 460px;
   margin: 0 auto;
   user-select: none;
+}
+
+/* The shared play styles fade spent lives; the paw counter already fades its own. */
+#app .kit-paw.spent {
+  opacity: 1;
 }
 
 .top {
@@ -21,7 +27,7 @@
 }
 
 .top-row {
-  width: min(360px, 100%);
+  width: 100%;
   display: flex;
   align-items: center;
   justify-content: space-between;
@@ -30,7 +36,7 @@
 
 /* Under the list: the marks so far, then a wide submit button. */
 .bar {
-  width: min(360px, 100%);
+  width: 100%;
   display: flex;
   align-items: center;
   justify-content: center;
@@ -50,7 +56,7 @@
   line-height: 1.2;
 }
 
-.edge {
+#app .edge {
   margin: 0;
   display: flex;
   align-items: center;
@@ -80,77 +86,61 @@
   height: 12px;
 }
 
+/* Marks from the last submission, on rows still sitting where they were marked. */
+.order-card.hit {
+  background: var(--pp-hit);
+  color: var(--pp-hit-text);
+}
+
+.order-card.near {
+  background: var(--pp-near);
+  color: var(--pp-near-text);
+}
+
+.order-card.miss {
+  background: var(--pp-miss);
+  color: var(--pp-miss-text);
+}
+
+.ordering .order-card:is(.hit, .near, .miss) :is(.rank, .order-grip) {
+  color: inherit;
+}
+
+/* The arrow buttons stay paper and ink on any row colour. */
+#app .order-move {
+  color: var(--pp-ink);
+}
+
+.order-list {
+  width: 100%;
+}
+
+/* The finished puzzle: the real order, each value, and where you had it. */
 .cards {
-  position: relative;
   list-style: none;
   margin: 0;
   padding: 0;
-  width: min(360px, 100%);
+  width: 100%;
   display: grid;
   gap: 6px;
 }
 
-/* A slot never moves in the DOM; while sorting, slots slide out of the dragged card's way. */
-.slot {
-  position: relative;
-  transition: transform 0.18s ease;
-  touch-action: none;
-  -webkit-touch-callout: none;
-}
-
-.slot.dragging {
-  z-index: 2;
-  transition: none;
-}
-
-.cards.over .slot {
-  touch-action: auto;
-}
-
 .card {
   width: 100%;
-  min-height: 48px;
+  min-height: 44px;
   display: flex;
   align-items: center;
   gap: 8px;
-  /* Room on the right for the move buttons. */
-  padding: 4px 96px 4px 10px;
+  padding: 4px 8px 4px 10px;
   border: var(--pp-outline);
   border-radius: var(--pp-radius-sm);
   background: var(--pp-paper);
   box-shadow: var(--pp-shadow-sm);
   text-align: left;
   font-weight: 800;
-  font-size: 16px;
+  font-size: clamp(14px, 3.6vw, 17px);
   line-height: 1.2;
   overflow-wrap: anywhere;
-  cursor: grab;
-  transition:
-    transform 0.15s,
-    box-shadow 0.15s,
-    background 0.2s;
-}
-
-.card:focus-visible {
-  outline: 3px solid var(--pp-purple);
-  outline-offset: 2px;
-}
-
-.cards.sorting .card {
-  cursor: grabbing;
-}
-
-.cards.over .card {
-  padding-right: 8px;
-  cursor: default;
-}
-
-.card.selected,
-.slot.dragging .card {
-  transform: translate(-3px, -3px) rotate(-1deg);
-  box-shadow: var(--pp-shadow);
-  outline: 3px dashed var(--pp-pink);
-  outline-offset: 2px;
 }
 
 .card.hit {
@@ -171,13 +161,8 @@
 .card-pos {
   flex: none;
   width: 24px;
-  height: 24px;
-  border-radius: 50%;
-  display: grid;
-  place-items: center;
-  font-size: 13px;
-  background: var(--pp-ink);
-  color: #fff;
+  text-align: center;
+  font-weight: 900;
 }
 
 .card-label {
@@ -210,7 +195,7 @@
 
 .reveal-head {
   margin: 0;
-  width: min(360px, 100%);
+  width: 100%;
   display: flex;
   justify-content: space-between;
   padding: 0 4px;
@@ -219,61 +204,6 @@
   text-transform: uppercase;
   letter-spacing: 0.06em;
   color: var(--pp-muted);
-}
-
-/* The non-drag controls: 44px move buttons on each card. */
-.nudge {
-  position: absolute;
-  top: 50%;
-  right: 4px;
-  transform: translateY(-50%);
-  display: flex;
-  gap: 2px;
-}
-
-.cards.over .nudge {
-  display: none;
-}
-
-.nudge-btn {
-  width: 44px;
-  height: 44px;
-  padding: 0;
-  display: grid;
-  place-items: center;
-  border: 0;
-  border-radius: 8px;
-  background: transparent;
-  color: inherit;
-  cursor: pointer;
-  touch-action: manipulation;
-}
-
-.nudge-btn .icon {
-  width: 30px;
-  height: 30px;
-  padding: 7px;
-  border: 2px solid currentColor;
-  border-radius: 50%;
-  background: var(--pp-paper);
-  color: var(--pp-ink);
-}
-
-.nudge-btn:active:not(:disabled) .icon {
-  background: var(--pp-faint);
-}
-
-.nudge-btn:disabled {
-  cursor: default;
-}
-
-.nudge-btn:disabled .icon {
-  opacity: 0.3;
-}
-
-.nudge-btn:focus-visible {
-  outline: 3px solid var(--pp-purple);
-  outline-offset: -3px;
 }
 
 .history {
@@ -298,7 +228,7 @@
   outline: 1px solid var(--pp-ink);
 }
 
-.cards.over ~ .bar .history-dot {
+.cards ~ .bar .history-dot {
   width: 12px;
   height: 12px;
   border-radius: 3px;
@@ -334,7 +264,7 @@
     padding: 6px 10px 8px;
   }
 
-  .edge {
+  #app .edge {
     line-height: 1;
   }
 
@@ -347,49 +277,79 @@
     line-height: 1.15;
   }
 
-  .cards {
-    gap: 4px;
-  }
-
-  .card {
-    min-height: 44px;
-    font-size: 15px;
-  }
-
-  .kit-message {
+  #app .kit-message {
     font-size: 14px;
   }
 }
 
-/* Demo */
+/* Demo: rows drawn like the real list (see games/ranked for the same scene). */
 
-.demo-list {
-  width: min(260px, 100%);
+.demo-order {
+  width: 100%;
+  max-width: 280px;
   display: grid;
-  gap: 4px;
+  gap: 3px;
   justify-items: center;
 }
 
-.demo-list .card {
+.demo-list {
+  width: 100%;
+  display: grid;
+  gap: 3px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.demo-order .order-card {
   position: relative;
-  min-height: 30px;
-  padding: 3px 10px;
+  grid-template-columns: 16px 12px minmax(0, 1fr) auto;
+  gap: 5px;
+  min-height: 28px;
+  padding: 2px 3px 2px 6px;
   font-size: 13px;
-  box-shadow: none;
   border-width: 2px;
+  box-shadow: none;
+  pointer-events: none;
 }
 
-.demo-list .card.demo-moving {
+.demo-order .order-grip {
+  font-size: 13px;
+}
+
+.demo-order .order-moves {
+  gap: 3px;
+}
+
+.demo-order .order-move {
+  display: grid;
+  place-items: center;
+  width: 22px;
+  height: 22px;
+  border: 2px solid var(--pp-ink);
+  border-radius: 7px;
+  background: var(--pp-paper);
+  color: var(--pp-ink);
+  font-size: 12px;
+  font-weight: 900;
+}
+
+.demo-order li.demo-moving {
+  position: relative;
   z-index: 2;
-  box-shadow: var(--pp-shadow-sm);
-  outline: 3px dashed var(--pp-pink);
-  outline-offset: 1px;
 }
 
-/* The demo's finger, pressing on the card it drags. */
+/* Same neutral lift as the real list. */
+.demo-order li.demo-moving .order-card {
+  outline: 2px dashed var(--pp-ink);
+  outline-offset: 1px;
+  box-shadow: 0 6px 14px rgb(42 27 61 / 0.3);
+}
+
+/* The demo's finger, pressing on the row it drags. */
 .demo-finger {
   position: absolute;
-  right: 14px;
+  left: 40%;
   top: 50%;
   width: 22px;
   height: 22px;
@@ -398,12 +358,6 @@
   border: 3px solid var(--pp-pink);
   background: rgb(255 143 163 / 0.35);
   pointer-events: none;
-}
-
-.demo-list .card-pos {
-  width: 18px;
-  height: 18px;
-  font-size: 11px;
 }
 
 .demo-lives .kit-paw {

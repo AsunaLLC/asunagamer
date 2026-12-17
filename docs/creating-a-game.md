@@ -116,7 +116,9 @@ accessibility rules.
   input — never tap-to-swap. Sibling rows reflow live under the dragged card.
   Always pair dragging with an accessible non-drag fallback: 44×44px move up/down
   buttons and keyboard `ArrowUp`/`ArrowDown` (plus `Home`/`End`) reordering.
-  (`orderGame()` in `@purrhaps/play` implements this standard out of the box.)
+  (`orderGame()` in `@purrhaps/play` implements this standard out of the box;
+  games with their own rules, such as several submissions with marks, use its
+  `sortableList()` from `@purrhaps/play/order` so the rows look and behave the same.)
 - **Aim / physics:** Drag (or tap) on the playfield to aim directly, paired with
   fine-tune controls (step buttons + keyboard arrows) and a power control.
 - **Picks / choices:** Single tap selects an option with an unambiguous selected
