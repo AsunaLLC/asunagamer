@@ -69,13 +69,13 @@ export const INTRO: IntroOptions = {
       },
     },
     {
-      caption: "Each weighing uses a try, a wrong answer three. Finish in 6 tries or fewer for a Purrfect.",
+      caption: "Each weighing uses a try, a wrong answer three. You have 7 tries; finish in 6 or fewer for a Purrfect.",
       render(stage) {
-        const lives = createLives(10);
-        lives.update(4);
+        const lives = createLives(7);
+        lives.update(3);
         const col = stage.appendChild(el("div", "demo-col"));
         col.appendChild(lives.node).classList.add("demo-lives");
-        col.appendChild(el("p", "tries-left", "4 tries left"));
+        col.appendChild(el("p", "tries-left", "3 tries left"));
       },
     },
   ],

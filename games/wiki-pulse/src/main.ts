@@ -307,7 +307,7 @@ connectToHost<unknown, State>()
       return;
     }
     if (init.maxTries !== LIVES) {
-      client.reportError("Wiki Pulse expects three tries.");
+      client.reportError("Wiki Pulse expects two tries.");
       return;
     }
     const state = restoreState(init.savedState, init.puzzle);

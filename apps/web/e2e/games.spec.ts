@@ -245,10 +245,10 @@ test("Reel Prowl opens on its intro, recovers from a wrong turn with undo and re
   await expect(game.getByRole("status")).toContainText("Not closer: Barbie is 5 links away.");
   await reloadAfterSave(page, day);
   await expect(game.getByRole("dialog")).toHaveCount(0);
-  await expect(game.getByText("6 picks left")).toBeVisible();
+  await expect(game.getByText("4 picks left")).toBeVisible();
   await game.getByRole("button", { name: "Undo last pick" }).tap();
   await expect(game.getByRole("status")).toHaveText("Undone. Barbie is 4 links away.");
-  await expect(game.getByText("6 picks left")).toBeVisible();
+  await expect(game.getByText("4 picks left")).toBeVisible();
   await game.getByText("Galaxy Quest").tap();
   await expect(game.getByRole("status")).toHaveText("Closer! Barbie is 3 links away.");
   await game.getByText("Love Actually").tap();

@@ -180,9 +180,10 @@ export function gateProblems(p: Puzzle, runs = RUNS, sims = simulateAll(p, runs)
   const gap = strong!.winRate - skipper!.winRate >= 25 || skipper!.medianPicks - strong!.medianPicks >= 2;
   if (!gap) problems.push(`skipper wins ${skipper!.winRate}% vs strong ${strong!.winRate}% (gap < 25)`);
   if (strong!.winRate < 99 || strong!.purrfectRate < 99) problems.push("strong bot misses the shortest trail");
-  if (limit - strong!.medianPicks < 2) problems.push("fewer than two spare picks on the shortest trail");
-  // Recovery: a player with some film knowledge who reads the distance and undoes wrong turns always gets there.
-  if (fan!.winRate < 95) problems.push(`fan wins only ${fan!.winRate}% (wrong turns should be recoverable)`);
+  if (limit - strong!.medianPicks < 1) problems.push("no spare pick on the shortest trail");
+  // One spare pick (Dec 2026): a film fan who reads the distance gets there about half the time.
+  if (fan!.winRate < 30) problems.push(`fan wins only ${fan!.winRate}% (< 30%)`);
+  if (fan!.winRate > 85) problems.push(`fan wins ${fan!.winRate}% (> 85%): too easy`);
   const tiers = new Set(Object.values(sims).flatMap((s) => Object.keys(s.tiers)));
   if (tiers.size < 3) problems.push(`outcomes cover ${tiers.size} Score tiers (< 3)`);
   return problems;

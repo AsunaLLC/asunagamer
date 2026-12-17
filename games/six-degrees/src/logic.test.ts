@@ -81,7 +81,7 @@ describe("recovering from a wrong turn", () => {
     const dead = playOf(["Galaxy Quest", "Love Actually", "About Time", "Mean Girls"]);
     expect(options(P, dead.trail)).toEqual([]);
     expect(status(P, dead)).toBe("playing");
-    const out = playOf(["Galaxy Quest", "Love Actually", "About Time", "Mean Girls", null, "Ex Machina", null, "Mean Girls", null, "Ex Machina"]);
+    const out = playOf(["Galaxy Quest", "Love Actually", "About Time", "Mean Girls", null, "Ex Machina"]);
     expect(out.picks).toBe(limit);
     expect(status(P, out)).toBe("lost");
   });
@@ -113,7 +113,7 @@ describe("scoring", () => {
   it("scores running out of picks as a loss", () => {
     const lost = playOf([
       "Catch Me If You Can", null, "Ghostbusters", null, "The Green Mile", null,
-      "Galaxy Quest", "Die Hard", null, "Sense and Sensibility", "Love Actually",
+      "Galaxy Quest", "Die Hard",
     ]);
     expect(lost.picks).toBe(limit);
     expect(status(P, lost)).toBe("lost");

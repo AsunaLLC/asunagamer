@@ -22,7 +22,7 @@ function stepsRow(stage: HTMLElement, current: number, done: number) {
 
 function triesRow(stage: HTMLElement, left: number) {
   const row = stage.appendChild(el("div", "tries demo-tries"));
-  const lives = createLives(3);
+  const lives = createLives(2);
   lives.update(left);
   row.appendChild(lives.node);
   row.appendChild(el("p", "tries-left", `${left} ${left === 1 ? "try" : "tries"} left`));
@@ -81,7 +81,7 @@ export const INTRO: IntroOptions = {
     "Five graphs, one at a time. Each shows a few years of Wikipedia views for one of six names. One name is a decoy with no graph.",
     "Drag across a graph to read the dates. Spikes are when the world got curious.",
     "Pick a name and tap Submit. A right answer shows the story behind the spikes; tap Next for the next graph.",
-    "A wrong answer costs one of your three tries and crosses that name off for that graph.",
+    "A wrong answer costs one of your two tries and crosses that name off for that graph.",
   ],
   demo: [
     {
@@ -129,13 +129,13 @@ export const INTRO: IntroOptions = {
       },
     },
     {
-      caption: "A wrong answer costs one of three tries and crosses that name off for this graph.",
+      caption: "A wrong answer costs one of two tries and crosses that name off for this graph.",
       duration: 3600,
       render(stage) {
         const col = stage.appendChild(el("div", "demo-col"));
         stepsRow(col, 1, 1);
         subjectsScene(col, null, [HALLOWEEN], { [SUPER_BOWL]: "A" });
-        triesRow(col, 2);
+        triesRow(col, 1);
       },
     },
     {

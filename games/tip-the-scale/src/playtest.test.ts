@@ -47,10 +47,12 @@ describe("playtest level difficulty", () => {
     };
   });
 
-  it.each(levels.map((l) => [l.name, l] as const))("%s: careful weighers always win with tries to spare", (_, l) => {
-    for (const s of [l.strong, l.careful, l.pairwise]) {
+  it.each(levels.map((l) => [l.name, l] as const))("%s: careful weighers always win", (_, l) => {
+    // 7 tries (Dec 2026): the best weighings need up to 6. Weighing one shape
+    // against one shape is too slow on most puzzles (7% win across all 120).
+    for (const s of [l.strong, l.careful]) {
       expect(s.winRate).toBe(1);
-      expect(MAX_TRIES - s.worstWin).toBeGreaterThanOrEqual(2);
+      expect(MAX_TRIES - s.worstWin).toBeGreaterThanOrEqual(1);
     }
   });
 

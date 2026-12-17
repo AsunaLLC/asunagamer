@@ -45,9 +45,8 @@ describe("playtest levels", () => {
 
   it("make the hard level hardest for players who don't plan or read the distance", () => {
     const [easy, typical, hard] = sims.map((s) => s.sim);
-    for (const bot of ["random", "naive", "skipper"] as const) {
-      expect(hard![bot]!.winRate).toBeLessThan(Math.min(easy![bot]!.winRate, typical![bot]!.winRate));
-    }
+    // With one spare pick (Dec 2026) blind play rarely wins anywhere, so only the skipper still separates the levels.
+    expect(hard!.skipper!.winRate).toBeLessThan(Math.min(easy!.skipper!.winRate, typical!.skipper!.winRate));
   });
 });
 

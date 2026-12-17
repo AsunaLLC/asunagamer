@@ -5,7 +5,7 @@
 import type { CompleteResult } from "@purrhaps/sdk";
 import { type Action, allAssignments, isValidWeighing, outcomeOf, type Puzzle, resultOf, SHAPE_COUNT, type State } from "./logic";
 
-export const MAX_TRIES = 10; // keep in step with package.json purrhaps.maxTries
+export const MAX_TRIES = 7; // keep in step with package.json purrhaps.maxTries
 
 const ALL = allAssignments();
 
