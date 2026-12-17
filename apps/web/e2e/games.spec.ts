@@ -400,7 +400,10 @@ test("Deep Scratch matches typed names, charges only for real answers, resumes a
   await page.reload();
   await expect(results(page)).toContainText(label);
   await collapseResults(page);
-  await expect(game.locator(".review-score")).toContainText("5 of 5 found · 4 deep cuts · 6 tries used");
+  await expect(game.locator(".review-tally")).toHaveText("5 of 5 found · 4 deep cuts · 6 tries used");
+  // The results sheet carries the score and Mewtex's verdict; the review doesn't repeat them.
+  await expect(game.locator(".feedback")).toBeHidden();
+  await expect(game.locator("#app")).not.toContainText(label, { useInnerText: true });
   await expect(game.getByRole("list", { name: "Your answers" })).toContainText("736K reads");
   const missed = game.getByRole("region", { name: "Deep cuts you missed" });
   await expect(missed.locator(".answer-line").first()).toContainText("Malawi");
