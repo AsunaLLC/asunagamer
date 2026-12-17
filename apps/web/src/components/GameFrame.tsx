@@ -20,6 +20,8 @@ interface Props {
   puzzle: unknown;
   /** Read once when the game connects; the game owns its state afterwards. */
   savedState: unknown;
+  /** Focus the game once it connects (default). Off when the results sheet already holds focus. */
+  focusOnReady?: boolean;
   onState(state: unknown): void;
   onGuess?(tries: number): void;
   onComplete(result: CompleteResult): void;
@@ -68,7 +70,7 @@ export function GameFrame({ ref, src, loadingLabel, ...props }: Props) {
       fonts.then((f) => ({ puzzleNumber, maxTries, puzzle, savedState, fonts: f })),
       {
         onReady: () => {
-          frame.focus();
+          if (latest.current.focusOnReady !== false) frame.focus();
           setConnected(true);
         },
         onState: (s) => latest.current.onState(s),

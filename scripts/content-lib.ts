@@ -9,14 +9,19 @@ import { fileURLToPath, pathToFileURL } from "node:url";
 import {
   type ContentKeys,
   findRepeats,
+  type KeyedLevel,
   type KeyedPuzzle,
+  parsePlaytestFile,
   parseQueuedDay,
+  type PlaytestFile,
+  playtestRepeats,
   type ScheduledDay,
   scheduleDays,
 } from "../packages/core/src/index";
 
 export const root = join(dirname(fileURLToPath(import.meta.url)), "..");
 export const contentDir = join(root, "content/daily");
+export const playtestDir = join(root, "content/playtest");
 
 export interface GameMeta {
   dir: string;
@@ -124,4 +129,50 @@ export async function readCheckedSchedule(games: Map<string, GameMeta>): Promise
   problems.push(...findRepeats(keyed));
   if (problems.length) throw new Error(problems.join("\n"));
   return { schedule, keyed, files };
+}
+
+export interface CheckedPlaytest {
+  /** Valid playtest files by game id. */
+  files: Map<string, PlaytestFile>;
+  /** Not errors: levels that reuse an answer or content of the queue or an earlier level. */
+  warnings: string[];
+}
+
+/**
+ * Read and check every content/playtest/<game-id>.json: its shape, that the
+ * game exists, and every level's payload with the game's own `parsePuzzle`.
+ * Throws with every problem found.
+ */
+export async function readCheckedPlaytest(games: Map<string, GameMeta>, queued: readonly KeyedPuzzle[]): Promise<CheckedPlaytest> {
+  const files = new Map<string, PlaytestFile>();
+  if (!existsSync(playtestDir)) return { files, warnings: [] };
+  const problems: string[] = [];
+  const keyed: KeyedLevel[] = [];
+  for (const file of readdirSync(playtestDir).sort()) {
+    if (file.endsWith(".md")) continue;
+    const where = `content/playtest/${file}`;
+    try {
+      if (!file.endsWith(".json")) throw new Error("expected <game-id>.json");
+      const parsed = parsePlaytestFile(JSON.parse(readFileSync(join(playtestDir, file), "utf8")), file);
+      const game = games.get(parsed.game);
+      if (!game) throw new Error(`unknown game "${parsed.game}" (no games/*/package.json with that purrhaps.id)`);
+      const mod = await loadContentModule(game);
+      let ok = true;
+      for (const [i, level] of parsed.levels.entries()) {
+        const at = `${where} level ${i + 1} ("${level.name}")`;
+        try {
+          const puzzle = mod.parsePuzzle(level.puzzle) as never;
+          keyed.push({ game: game.id, where: at, keys: mod.contentKeys(puzzle) });
+        } catch (err) {
+          ok = false;
+          problems.push(`${at}: ${err instanceof Error ? err.message : String(err)}`);
+        }
+      }
+      if (ok) files.set(parsed.game, parsed);
+    } catch (err) {
+      problems.push(`${where}: ${err instanceof Error ? err.message : String(err)}`);
+    }
+  }
+  if (problems.length) throw new Error(problems.join("\n"));
+  return { files, warnings: playtestRepeats(queued, keyed) };
 }

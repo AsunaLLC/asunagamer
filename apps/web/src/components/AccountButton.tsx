@@ -6,7 +6,7 @@ import { AccountDialog } from "./AccountDialog";
 
 /**
  * A line of text that opens sign-in (guests) or the account menu. It sits in
- * the profile dialog and the results dialog. Hidden when accounts are off.
+ * the profile dialog, the results sheet and Statistics. Hidden when accounts are off.
  */
 export function AccountButton() {
   const account = useAccount();

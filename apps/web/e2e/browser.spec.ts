@@ -1,5 +1,6 @@
 import { expect, test } from "@playwright/test";
 import { catalog, findGame, FROZEN_NOW, reloadAfterSave } from "./queue";
+import { results } from "./results";
 
 test.use({ viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true });
 
@@ -72,9 +73,9 @@ test("landing → browser lists every published day, plays one of its puzzles, a
   await resumed.getByText("The Wolf of Wall Street").tap();
   await resumed.getByRole("button", { name: /Barbie/ }).tap();
 
-  const dialog = page.getByRole("dialog");
-  await expect(dialog).toContainText(`#${n} · Reel Prowl · 3 links · par 3`);
-  await dialog.getByRole("link", { name: /Browse all days/ }).click();
+  const sheet = results(page);
+  await expect(sheet).toContainText(`#${n} · Reel Prowl · 3 links · par 3`);
+  await sheet.getByRole("link", { name: /Browse all days/ }).click();
 
   // The browser shows the day's progress, and the day opens on its next puzzle.
   await expect(page).toHaveURL(/\/games\/$/);

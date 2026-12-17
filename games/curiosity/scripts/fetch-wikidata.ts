@@ -25,18 +25,18 @@ const GAME_ID = "curiosity";
 const SUBJECT = "Q15869";
 /** Spellings players commonly use that Wikidata doesn't list. */
 const EXTRA_ACCEPT: string[] = [];
-const USER_AGENT = "PurrhapsBuild/0.1 (https://github.com/AsunaLLC/asunagamer)";
+export const USER_AGENT = "PurrhapsBuild/0.1 (https://github.com/AsunaLLC/asunagamer)";
 const root = join(dirname(fileURLToPath(import.meta.url)), "..");
 
-interface Snak {
+export interface Snak {
   datavalue?: { value: unknown };
 }
-interface Claim {
+export interface Claim {
   rank: "preferred" | "normal" | "deprecated";
   mainsnak: Snak;
   qualifiers?: Record<string, Snak[]>;
 }
-interface Entity {
+export interface Entity {
   id: string;
   lastrevid: number;
   labels?: Record<string, { value: string }>;
@@ -58,7 +58,7 @@ async function getJson(url: string): Promise<unknown> {
 
 const entities = new Map<string, Entity>();
 
-async function entity(id: string): Promise<Entity> {
+export async function entity(id: string): Promise<Entity> {
   const cached = entities.get(id);
   if (cached) return cached;
   const url = `https://www.wikidata.org/wiki/Special:EntityData/${id}.json`;
@@ -69,13 +69,13 @@ async function entity(id: string): Promise<Entity> {
   return e;
 }
 
-function label(e: Entity): string {
+export function label(e: Entity): string {
   const l = e.labels?.en?.value ?? e.labels?.mul?.value;
   if (!l) throw new Error(`${e.id}: no en/mul label`);
   return l;
 }
 
-function claims(e: Entity, p: string): Claim[] {
+export function claims(e: Entity, p: string): Claim[] {
   return (e.claims?.[p] ?? []).filter((c) => c.rank !== "deprecated");
 }
 
@@ -87,13 +87,16 @@ interface Day {
   d: number;
 }
 
-/** A day-precision date claim (Gregorian), e.g. P569. */
+/** A day-precision date claim (Gregorian), e.g. P569. Several claims must agree (preferred rank wins). */
 function dayOf(e: Entity, p: string): Day {
   const all = claims(e, p);
-  if (all.length !== 1) throw new Error(`${e.id} ${p}: expected exactly one claim, got ${all.length}`);
-  const v = all[0]!.mainsnak.datavalue?.value as { time: string; precision: number; calendarmodel: string };
-  if (v.precision !== 11) throw new Error(`${e.id} ${p}: not day precision`);
-  if (!v.calendarmodel.endsWith("Q1985727")) throw new Error(`${e.id} ${p}: not Gregorian`);
+  const best = all.some((c) => c.rank === "preferred") ? all.filter((c) => c.rank === "preferred") : all;
+  const values = best.map((c) => c.mainsnak.datavalue?.value as { time: string; precision: number; calendarmodel: string });
+  if (values.length === 0 || new Set(values.map((v) => v.time)).size !== 1) {
+    throw new Error(`${e.id} ${p}: expected one date, got ${values.map((v) => v.time).join(", ") || "none"}`);
+  }
+  const v = values.find((x) => x.precision === 11 && x.calendarmodel.endsWith("Q1985727"));
+  if (!v) throw new Error(`${e.id} ${p}: not a day-precision Gregorian date`);
   const m = /^\+(\d{4})-(\d{2})-(\d{2})T/.exec(v.time);
   if (!m) throw new Error(`${e.id} ${p}: bad time ${v.time}`);
   return { y: Number(m[1]), m: Number(m[2]), d: Number(m[3]) };
@@ -102,7 +105,7 @@ function dayOf(e: Entity, p: string): Day {
 const showDay = (t: Day) => `${t.d} ${MONTHS[t.m - 1]} ${t.y}`;
 
 /** Collects the facts a row is built from, checking each against Wikidata. */
-class Row {
+export class Row {
   readonly sources: string[] = [];
   constructor(private readonly subject: Entity) {}
 

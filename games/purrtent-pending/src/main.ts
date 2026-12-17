@@ -1,223 +1,309 @@
-import { createLives, el, introButton, onTap, placeable, showIntro } from "@purrhaps/game-kit";
+import { createLives, el, introButton, onTap, showIntro } from "@purrhaps/game-kit";
 import "@purrhaps/game-kit/kit.css";
-import "@purrhaps/game-kit/place.css";
 import { connectToHost, type GameClient } from "@purrhaps/sdk/game";
 import { pickLine } from "@purrhaps/theme";
 import "@purrhaps/theme/tokens.css";
 import { INTRO } from "./demo";
-import { DRAWINGS } from "./drawings";
 import {
-  answersOf,
-  assign,
-  cardsOf,
-  countsOf,
-  DRAWING_COUNT,
-  type Draft,
-  isComplete,
-  isRepeat,
   isValidPuzzle,
-  letterOf,
+  isWasted,
+  knowledgeOf,
+  partOf,
+  pawsOf,
   type Puzzle,
+  reach,
   restoreState,
   resultOf,
   startingDraft,
   type State,
   statusOf,
-  unassign,
+  togglePart,
 } from "./logic";
 import "./style.css";
-import { card, caseNotes, createViewer, reviewList, setCard, setThumb, showZoom, thumb } from "./view";
+import { chainRow, createBoard, partChips, reviewList, runRow, showZoom } from "./view";
 
 const app = document.getElementById("app")!;
-const SWIPE_PX = 40;
-/** placeable() target id of the invention tray. Drawings are "d0".."d4". */
-const POOL = "pool";
-const drawingOf = (target: string) => Number(target.slice(1));
+/** How long each part takes to turn in the run animation. */
+const STEP_MS = 260;
 
-/** Mewtex's verdict on a filing: the count, and never which ones. */
-function filedLine(count: number): string {
-  if (count === 0) return "0 of 5 right. Impressive, in a way.";
-  if (count >= DRAWING_COUNT - 1) return `${count} of 5 right. So close. Not saying which.`;
-  return `${count} of 5 right. Which ones? Not telling.`;
+const ordinal = (n: number) => ["first", "second", "third", "fourth", "fifth"][n - 1] ?? `${n}th`;
+
+function reducedMotion(): boolean {
+  return window.matchMedia?.("(prefers-reduced-motion: reduce)").matches ?? false;
 }
 
 function start(puzzle: Puzzle, puzzleNumber: number, maxTries: number, state: State, client: GameClient<State>) {
-  const cards = cardsOf(puzzle);
-  const answers = answersOf(puzzle);
-  const srcs = puzzle.drawings.map((d) => DRAWINGS[d.image]);
-  let draft: Draft = state.draft ? [...state.draft] : startingDraft(state);
-  let current = nextEmpty(-1) ?? 0;
-  /** A one-off line (after a filing or a refusal) shown until the next change. */
+  const paws = pawsOf(puzzle, maxTries);
+  const count = puzzle.machines.length;
+  const drafts: string[][] = puzzle.machines.map((_, i) => [...(state.drafts?.[i] ?? startingDraft(state, puzzle, i))]);
+  const firstOpen = () => puzzle.machines.findIndex((_, i) => !knowledgeOf(state, puzzle, i).solved);
+  let current = Math.max(0, firstOpen());
+  /** A one-off line (after a run) shown until the next change. */
   let note: string | null = null;
+  /** The last run, while it animates. */
+  let animating: { machine: number; links: string[]; reached: number } | null = null;
 
   const top = el("div", "top");
   top.appendChild(introButton({ ...INTRO, puzzleNumber }));
   const message = top.appendChild(el("p", "kit-message"));
   message.setAttribute("aria-live", "polite");
 
-  let swiped = false;
-  const viewer = createViewer(() => {
-    if (!swiped) showZoom(srcs[current]!, `Drawing ${letterOf(current)}`);
-  });
-  let downX: number | null = null;
-  viewer.sheet.addEventListener("pointerdown", (e) => {
-    downX = e.clientX;
-    swiped = false;
-  });
-  viewer.sheet.addEventListener("pointerup", (e) => {
-    if (downX === null) return;
-    const dx = e.clientX - downX;
-    downX = null;
-    if (Math.abs(dx) < SWIPE_PX) return;
-    swiped = true;
-    go(current + (dx < 0 ? 1 : -1));
-  });
-
-  const strip = el("div", "strip");
-  strip.setAttribute("role", "group");
-  strip.setAttribute("aria-label", "Drawings");
-  const thumbs = srcs.map((src, i) => {
-    const b = strip.appendChild(thumb(i, src));
-    b.addEventListener("click", () => go(i));
+  const tabs = el("div", "tabs");
+  tabs.setAttribute("role", "tablist");
+  tabs.setAttribute("aria-label", "Machines");
+  const tabButtons = puzzle.machines.map((m, i) => {
+    const b = tabs.appendChild(onTap("", "tab", () => go(i)));
+    b.setAttribute("role", "tab");
+    b.appendChild(el("span", "tab-n", `${i + 1}`));
+    b.appendChild(el("span", "tab-name", m.title.replace(/\.$/, "")));
+    b.appendChild(el("span", "tab-mark"));
     return b;
   });
 
-  // The tray of inventions. Dropping a card back here takes it off its drawing.
-  const deck = el("div", "deck");
-  deck.dataset.placeTarget = POOL;
-  deck.setAttribute("data-place-pool", "");
-  deck.setAttribute("role", "group");
-  deck.setAttribute("aria-label", "Inventions");
-  const cardButtons = cards.map((label) => deck.appendChild(card(label)));
+  const panel = el("section", "panel");
+  panel.setAttribute("role", "tabpanel");
+  const brief = panel.appendChild(el("p", "brief"));
+  const board = createBoard({ onPart: (id) => tapPart(id), onZoom: () => zoom() });
+  panel.appendChild(board.node);
+  const chainSlot = panel.appendChild(el("div", "chain-slot"));
+  const chipsSlot = panel.appendChild(el("div", "chips-slot"));
 
   const footer = el("div", "footer");
-  const lives = createLives(maxTries);
+  const lives = createLives(paws);
   footer.appendChild(lives.node);
-  const fileButton = footer.appendChild(onTap("File claim", "kit-btn primary", file));
+  const runButton = footer.appendChild(onTap("Run it", "kit-btn primary", run));
 
-  const notesSlot = el("div", "notes-slot");
+  const log = el("ol", "log");
+  log.setAttribute("aria-label", "Runs of this machine");
   const reviewSlot = el("div", "review-slot");
 
-  app.replaceChildren(top, viewer.node, strip, deck, footer, notesSlot, reviewSlot);
+  app.replaceChildren(top, tabs, panel, footer, log, reviewSlot);
 
-  // Drag a card onto the big drawing or a drawing's tab; or tap a card, then tap where it goes.
-  let holding: string | null = null;
-  placeable({
-    root: app,
-    enabled: playing,
-    accepts: (label, target) => (target === POOL ? draft.includes(label) : draft[drawingOf(target)] !== label),
-    onPlace(label, target) {
-      if (target === POOL) {
-        change(unassign(draft, label));
-        render();
-      } else place(label, drawingOf(target));
-    },
-    onHold(label) {
-      holding = label;
-      render();
-    },
+  let chips = partChips(puzzle.machines[0]!, (id) => tapPart(id));
+  let shownMachine = -1;
+
+  // Trace: drag from the hand across the parts, in the order the motion goes.
+  let tracing: number | null = null;
+  let traced = false;
+  const partAt = (x: number, y: number) =>
+    document.elementFromPoint(x, y)?.closest<HTMLElement>(".badge")?.dataset.part ?? null;
+  board.frame.addEventListener("pointerdown", (e) => {
+    const m = puzzle.machines[current]!;
+    if (!playing() || animating || knowledgeOf(state, puzzle, current).solved) return;
+    if (partAt(e.clientX, e.clientY) !== m.start) return;
+    tracing = e.pointerId;
+    traced = false;
+    board.frame.setPointerCapture?.(e.pointerId);
+    drafts[current] = startingDraft(state, puzzle, current);
+    note = null;
+    board.node.classList.add("tracing");
+    render();
   });
-
-  document.addEventListener("keydown", (e) => {
-    if (statusOf(state, puzzle, maxTries) !== "playing") return;
-    if (e.key === "ArrowLeft") go(current - 1);
-    else if (e.key === "ArrowRight") go(current + 1);
-  });
-
-  /** The next drawing after `from` (wrapping) that still needs a match. */
-  function nextEmpty(from: number): number | null {
-    for (let step = 1; step <= DRAWING_COUNT; step++) {
-      const i = (((from + step) % DRAWING_COUNT) + DRAWING_COUNT) % DRAWING_COUNT;
-      if (draft[i] === null) return i;
+  board.frame.addEventListener("pointermove", (e) => {
+    if (tracing !== e.pointerId) return;
+    const m = puzzle.machines[current]!;
+    const id = partAt(e.clientX, e.clientY);
+    const draft = drafts[current]!;
+    if (!id) return;
+    // Back onto the part before the last one: undo the last step (never a confirmed link).
+    const previous = draft.length >= 2 ? draft[draft.length - 2] : m.start;
+    if (id === previous && draft.length > knowledgeOf(state, puzzle, current).known) {
+      drafts[current] = draft.slice(0, -1);
+      traced = true;
+      return render();
     }
-    return null;
-  }
+    if (id === m.start || draft.includes(id) || draft.length >= m.chain.length) return;
+    drafts[current] = [...draft, id];
+    traced = true;
+    render();
+  });
+  const endTrace = (e: PointerEvent) => {
+    if (tracing !== e.pointerId) return;
+    tracing = null;
+    board.node.classList.remove("tracing");
+    save();
+    render();
+  };
+  board.frame.addEventListener("pointerup", endTrace);
+  board.frame.addEventListener("pointercancel", endTrace);
+  // A finished trace ends with a click on a badge; it must not also toggle that part.
+  board.frame.addEventListener(
+    "click",
+    (e) => {
+      if (!traced) return;
+      traced = false;
+      e.stopPropagation();
+      e.preventDefault();
+    },
+    true,
+  );
 
-  function playing() {
-    return statusOf(state, puzzle, maxTries) === "playing";
-  }
+  const playing = () => statusOf(state, puzzle, maxTries) === "playing";
 
   function go(i: number) {
-    current = ((i % DRAWING_COUNT) + DRAWING_COUNT) % DRAWING_COUNT;
+    if (animating) return;
+    current = i;
+    note = null;
     render();
   }
 
   function save() {
-    const filings = state.filings.map((f) => [...f]);
-    state.draft = playing() ? [...draft] : undefined;
-    client.saveState(playing() ? { filings, draft: [...draft] } : { filings });
+    const runs = state.runs.map((r) => ({ machine: r.machine, links: [...r.links] }));
+    if (playing()) {
+      state.drafts = drafts.map((d) => [...d]);
+      client.saveState({ runs, drafts: state.drafts.map((d) => [...d]) });
+    } else {
+      state.drafts = undefined;
+      client.saveState({ runs });
+    }
   }
 
-  function change(next: Draft) {
-    draft = next;
+  function tapPart(id: string) {
+    if (!playing() || animating) return;
+    const m = puzzle.machines[current]!;
+    const k = knowledgeOf(state, puzzle, current);
+    if (k.solved || id === m.start) return;
+    drafts[current] = togglePart(drafts[current]!, id, m, k.known);
     note = null;
     save();
-  }
-
-  /** Put a card on a drawing. Matching the drawing on show moves on to the next empty one. */
-  function place(label: string, drawing: number) {
-    if (!playing() || draft[drawing] === label) return;
-    change(assign(draft, drawing, label));
-    if (drawing === current) current = nextEmpty(current) ?? current;
     render();
   }
 
-  function file() {
-    if (!playing() || !isComplete(draft) || isRepeat(draft, state)) return;
-    state.filings.push([...draft]);
-    draft = startingDraft(state);
+  function zoom() {
+    const m = puzzle.machines[current]!;
+    showZoom(m, `${m.title}: ${m.action}`, (b) => paintBadges(b, current));
+  }
+
+  function run() {
+    const m = puzzle.machines[current]!;
+    const links = [...drafts[current]!];
+    const attempt = { machine: current, links };
+    if (!playing() || animating || links.length !== m.chain.length || isWasted(attempt, state, puzzle)) return;
+    state.runs.push(attempt);
+    drafts[current] = startingDraft(state, puzzle, current);
     save();
-    client.reportGuess(state.filings.length);
-    note = filedLine(countsOf(state, puzzle).at(-1) ?? 0);
+    client.reportGuess(state.runs.length);
+    const reached = reach(m, links);
+    const works = reached === m.chain.length;
+    note = works
+      ? `It runs! ${m.action}, and it will ${m.job}.`
+      : reached === 0
+        ? `Jammed straight away: ${partOf(m, links[0]!)?.name ?? "that part"} doesn't move.`
+        : `Turned ${reached} ${reached === 1 ? "part" : "parts"}, then jammed at the ${ordinal(reached + 1)}.`;
+    const finish = () => {
+      animating = null;
+      const result = resultOf(state, puzzle, maxTries);
+      if (works && !result) {
+        const next = firstOpen();
+        if (next >= 0) current = next;
+      }
+      render();
+      if (result) setTimeout(() => client.complete(result), 600);
+    };
+    if (reducedMotion()) return finish();
+    animating = { machine: current, links, reached };
     render();
-    const result = resultOf(state, puzzle, maxTries);
-    if (result) setTimeout(() => client.complete(result), 900);
+    setTimeout(finish, STEP_MS * (reached + 2) + (works ? 500 : 300));
+  }
+
+  /** Badge states for a machine: the layout, confirmed links and, while a run animates, the motion. */
+  function paintBadges(b: { badge: ReturnType<typeof createBoard>["badge"] }, machine: number) {
+    const m = puzzle.machines[machine]!;
+    const k = knowledgeOf(state, puzzle, machine);
+    const over = !playing();
+    const draft = k.solved || over ? m.chain.slice(0, k.solved ? m.chain.length : k.known) : drafts[machine]!;
+    for (const p of m.parts) {
+      if (p.id === m.start) b.badge(p.id, "start");
+      else {
+        const at = draft.indexOf(p.id);
+        b.badge(p.id, at >= 0 ? (at < k.known || k.solved ? "confirmed" : "placed") : "idle", at >= 0 ? at + 1 : undefined);
+      }
+    }
+    if (animating?.machine === machine) {
+      const { links, reached } = animating;
+      b.badge(m.start, "turning");
+      links.forEach((id, i) => {
+        if (i < reached) b.badge(id, "turning", i + 1);
+        else if (i === reached) b.badge(id, "jammed", i + 1);
+      });
+    }
   }
 
   function render() {
     const status = statusOf(state, puzzle, maxTries);
     const over = status !== "playing";
+    const m = puzzle.machines[current]!;
+    const k = knowledgeOf(state, puzzle, current);
 
-    const earlier = [...new Set(state.filings.map((f) => f[current]!))].filter((l) => l !== draft[current]);
-    viewer.set(current, srcs[current]!, draft[current] ?? null, earlier);
-    thumbs.forEach((b, i) => setThumb(b, i, i === current, draft[i] ?? null));
-    cardButtons.forEach((b, n) => {
-      const at = draft.indexOf(cards[n]!);
-      setCard(b, cards[n]!, at >= 0 ? at : null, current);
+    tabButtons.forEach((b, i) => {
+      const ki = knowledgeOf(state, puzzle, i);
+      b.classList.toggle("active", i === current);
+      b.classList.toggle("solved", ki.solved);
+      b.setAttribute("aria-selected", String(i === current));
+      b.querySelector(".tab-mark")!.textContent = ki.solved ? "Runs" : ki.runs ? `${ki.runs} ${ki.runs === 1 ? "run" : "runs"}` : "";
+      b.setAttribute("aria-label", `Machine ${i + 1}, ${puzzle.machines[i]!.title}${ki.solved ? ", running" : ""}`);
     });
-    const complete = isComplete(draft);
-    const repeat = complete && isRepeat(draft, state);
-    fileButton.disabled = !complete || repeat;
-    lives.update(maxTries - state.filings.length);
+    tabs.hidden = count === 1;
 
-    notesSlot.replaceChildren();
-    if (state.filings.length) notesSlot.appendChild(caseNotes(state.filings, countsOf(state, puzzle), over ? answers : undefined));
+    brief.replaceChildren();
+    brief.appendChild(el("b", "", `${m.action}`));
+    brief.appendChild(document.createTextNode(` to ${m.job}. The motion passes through ${m.chain.length} parts.`));
 
-    for (const node of [viewer.node, strip, deck, fileButton]) node.hidden = over;
+    if (shownMachine !== current) {
+      board.set(m, `Patent drawing: ${m.title}`);
+      chips = partChips(m, (id) => tapPart(id));
+      chipsSlot.replaceChildren(chips.node);
+      shownMachine = current;
+    }
+    paintBadges(board, current);
+    board.node.classList.toggle("animating", animating?.machine === current);
+    board.node.style.setProperty("--step", `${STEP_MS}ms`);
+    if (animating?.machine === current) {
+      const order = [m.start, ...animating.links.slice(0, animating.reached + 1)];
+      order.forEach((id, i) => board.node.querySelector<HTMLElement>(`[data-part="${id}"]`)?.style.setProperty("--i", String(i)));
+    }
+
+    const draft = k.solved ? m.chain : drafts[current]!;
+    chainSlot.replaceChildren(chainRow(m, draft, k.solved ? m.chain.length : k.known, over || k.solved ? undefined : (id) => tapPart(id)));
+    const next = draft.length;
+    for (const id of m.parts.map((p) => p.id).filter((id) => id !== m.start)) {
+      const at = draft.indexOf(id);
+      const confirmed = at >= 0 && (at < k.known || k.solved);
+      chips.set(id, confirmed ? "confirmed" : at >= 0 ? "used" : !k.solved && k.jammed[next]?.includes(id) ? "jammed" : "free", at >= 0 ? at + 1 : undefined);
+    }
+    chipsSlot.hidden = k.solved || over;
+    chainSlot.classList.toggle("solved", k.solved);
+
+    const full = draft.length === m.chain.length;
+    const wasted = full && isWasted({ machine: current, links: [...draft] }, state, puzzle);
+    runButton.disabled = over || k.solved || !full || wasted || animating !== null;
+    runButton.textContent = k.solved ? "Running" : "Run it";
+    footer.hidden = over;
+    lives.update(paws - state.runs.length);
+
+    const mine = state.runs.filter((r) => r.machine === current);
+    log.replaceChildren(...mine.map((r, n) => runRow(m, r.links, n + 1)).reverse());
+    log.hidden = mine.length === 0;
+
     app.classList.toggle("over", over);
-
     if (over) {
       message.textContent = pickLine(status, puzzleNumber);
-      if (!reviewSlot.firstChild) reviewSlot.appendChild(review());
-    } else if (holding) message.textContent = `Now tap the drawing ${holding} goes on.`;
-    else if (note) message.textContent = note;
-    else if (!complete) message.textContent = `What did drawing ${letterOf(current)} become?`;
-    else if (repeat) message.textContent = "Already filed. Change a match first.";
-    else message.textContent = "All matched. File your claim?";
-  }
-
-  function review(): HTMLElement {
-    const entries = puzzle.drawings.map((d, i) => {
-      const first = state.filings.findIndex((f) => f[i] === answers[i]);
-      return {
-        ...d,
-        drawing: i,
-        src: srcs[i]!,
-        matchedOn: first >= 0 ? first + 1 : null,
-        lastPick: state.filings.at(-1)?.[i] ?? "",
-      };
-    });
-    return reviewList(entries, [...puzzle.decoys].sort((a, b) => a.localeCompare(b, "en")), puzzle.source);
+      panel.hidden = true;
+      tabs.hidden = true;
+      log.hidden = true;
+      if (!reviewSlot.firstChild) {
+        const entries = puzzle.machines.map((machine, i) => {
+          const ki = knowledgeOf(state, puzzle, i);
+          return { machine, runs: ki.runs, solved: ki.solved };
+        });
+        reviewSlot.appendChild(reviewList(entries, puzzle.source));
+      }
+    } else if (note) message.textContent = note;
+    else if (k.solved) message.textContent = "This one runs. Pick another machine.";
+    else if (wasted) message.textContent = "You ran exactly this before. Change a part first.";
+    else if (full) message.textContent = "Ready. Run it?";
+    else if (draft.length === 0) message.textContent = `Drag from the hand along the parts the ${partOf(m, m.start)?.name.toLowerCase() ?? "start"} moves, or tap them.`;
+    else message.textContent = `And what does the ${partOf(m, draft.at(-1)!)?.name.toLowerCase() ?? "last part"} move?`;
   }
 
   render();

@@ -13,6 +13,7 @@ import {
   rowOf,
 } from "../../../games/shelf-esteem/src/logic";
 import { FROZEN_NOW, serveAsToday } from "./queue";
+import { collapseResults, results } from "./results";
 import { sharedBody } from "./share";
 
 test.use({ viewport: { width: 320, height: 560 }, hasTouch: true, isMobile: true });
@@ -149,11 +150,11 @@ test("Shelf Esteem: one look, drag things back, check, resume, restore the shelf
   await tapPlace(game, twinned, board.home.get(twinned)!);
   await checkButton(game).tap();
   const label = "88% accuracy";
-  const dialog = page.getByRole("dialog");
-  await expect(dialog).toContainText(label);
-  await expect(dialog).not.toContainText(/\p{Extended_Pictographic}/u);
+  const sheet = results(page);
+  await expect(sheet).toContainText(label);
+  await expect(sheet).not.toContainText(/\p{Extended_Pictographic}/u);
   expect(await sharedBody(page)).toBe("🟪🟪🟪🟪🟪🟪🟧⬛\n🟪🟪🟪🟪🟪🟪🟪🟪\n🐾🐾🐾");
-  await dialog.getByLabel("Close").tap();
+  await collapseResults(page);
 
   // The review: the real shelf, which things took a second check, and the decoys.
   await expect(game.locator(".meter")).toContainText("The real shelf");
@@ -163,9 +164,9 @@ test("Shelf Esteem: one look, drag things back, check, resume, restore the shelf
   await expect(checkButton(game)).toBeHidden();
 
   await page.reload();
-  await expect(dialog).toContainText(label);
-  await expect(dialog.getByTestId("stat-played")).toHaveText("1");
-  await dialog.getByLabel("Close").tap();
+  await expect(sheet).toContainText(label);
+  await expect(sheet.getByTestId("stat-played")).toHaveText("1");
+  await collapseResults(page);
   await expect(game.locator(".note")).toHaveCount(2);
   expect(errors).toEqual([]);
 });
@@ -184,11 +185,11 @@ test("Shelf Esteem is lost after four checks that never restore the shelf", asyn
   }
   const expected = resultOf({ looked: true, checks, draft: emptyLayout() }, board, 4)!;
   expect(expected.outcome).toBe("lost");
-  const dialog = page.getByRole("dialog");
-  await expect(dialog).toContainText("Knocked off");
-  await expect(dialog).toContainText(expected.scoreLabel!);
+  const sheet = results(page);
+  await expect(sheet).toContainText("Knocked off");
+  await expect(sheet).toContainText(expected.scoreLabel!);
   expect(await sharedBody(page)).toBe(expected.shareBody);
-  await dialog.getByLabel("Close").tap();
+  await collapseResults(page);
   await expect(game.locator(".meter")).toContainText("The real shelf");
   await expect(game.locator(".note")).toHaveText(Array(board.things).fill("missed"));
   await expect(game.locator(".check")).toHaveCount(4);

@@ -1,5 +1,6 @@
 import { expect, test } from "@playwright/test";
 import { catalog, FROZEN_NOW } from "./queue";
+import { results } from "./results";
 
 const EMOJI = /\p{Extended_Pictographic}/u;
 
@@ -50,18 +51,18 @@ test("playtest feedback stays out of the way, then sends what's wrong as a prefi
   await page.reload();
 
   // By default there is no form: every game is a keep unless someone says otherwise.
-  const dialog = page.getByRole("dialog");
-  const toggle = dialog.getByRole("button", { name: "Something off? Tell us" });
+  const sheet = results(page);
+  const toggle = sheet.getByRole("button", { name: "Something off? Tell us" });
   await expect(toggle).toBeVisible();
   await expect(toggle).toHaveAttribute("aria-expanded", "false");
-  await expect(dialog.getByRole("region", { name: "Playtest feedback" })).toHaveCount(0);
-  await expect(dialog.getByRole("radio")).toHaveCount(0);
-  await expect(dialog).not.toContainText("How fun");
+  await expect(sheet.getByRole("region", { name: "Playtest feedback" })).toHaveCount(0);
+  await expect(sheet.getByRole("radio")).toHaveCount(0);
+  await expect(sheet).not.toContainText("How fun");
   expect((await toggle.boundingBox())!.height).toBeGreaterThanOrEqual(44);
 
   await toggle.click();
   await expect(toggle).toHaveAttribute("aria-expanded", "true");
-  const panel = dialog.getByRole("region", { name: "Playtest feedback" });
+  const panel = sheet.getByRole("region", { name: "Playtest feedback" });
   await expect(panel.getByRole("heading", { name: `What's off with ${manifest.title}?` })).toBeVisible();
   await expect(panel.getByRole("radio", { name: /keep/i })).toHaveCount(0);
   const verdict = panel.getByRole("radiogroup", { name: "What should happen?" });
@@ -74,7 +75,7 @@ test("playtest feedback stays out of the way, then sends what's wrong as a prefi
     expect(box!.width).toBeGreaterThanOrEqual(44);
     expect(box!.height).toBeGreaterThanOrEqual(44);
   }
-  expect(await dialog.evaluate((el) => el.scrollWidth > el.clientWidth)).toBe(false);
+  expect(await sheet.evaluate((el) => el.scrollWidth > el.clientWidth)).toBe(false);
   expect(await panel.innerText()).not.toMatch(EMOJI);
 
   const problems = panel.getByRole("group", { name: "What's wrong?" });
@@ -88,8 +89,8 @@ test("playtest feedback stays out of the way, then sends what's wrong as a prefi
 
   // Answers stay on the device; the control stays collapsed and notes the draft.
   await page.reload();
-  await expect(dialog.getByRole("region", { name: "Playtest feedback" })).toHaveCount(0);
-  await expect(dialog).toContainText("Draft saved on this device");
+  await expect(sheet.getByRole("region", { name: "Playtest feedback" })).toHaveCount(0);
+  await expect(sheet).toContainText("Draft saved on this device");
   await toggle.click();
   await expect(problems.getByRole("checkbox", { name: "Too long" })).toBeChecked();
   await expect(problems.getByRole("checkbox", { name: "Bugs or controls" })).not.toBeChecked();
@@ -129,6 +130,6 @@ test("playtest feedback stays out of the way, then sends what's wrong as a prefi
   expect(await panel.innerText()).not.toMatch(EMOJI);
 
   await toggle.click();
-  await expect(dialog.getByRole("region", { name: "Playtest feedback" })).toHaveCount(0);
-  await expect(dialog).toContainText("Opened on GitHub");
+  await expect(sheet.getByRole("region", { name: "Playtest feedback" })).toHaveCount(0);
+  await expect(sheet).toContainText("Opened on GitHub");
 });

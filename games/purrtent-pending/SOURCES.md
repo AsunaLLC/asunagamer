@@ -1,64 +1,68 @@
 # Purrtent Pending: sources and licensing
 
 Every drawing in this game is cropped from the drawing sheet of an expired US
-patent. The facts shown in the results review (answer, patent number, year,
-title, inventors, figure, note) live in
-its day in `content/daily/` and were checked against the patent
-documents below.
+patent. Each machine's facts (title, number, year, inventors, figure, the part
+you work, the chain of moving parts and the note shown in the review) are in
+[`tools/machines.json`](tools/machines.json) and were checked against the
+patent's own text. `tools/prepare-drawings.py` builds the payloads in
+`content/daily/` and `content/playtest/purrtent-pending.json` from that file.
 
 ## The patents
 
-| Image id | Answer | US patent | Title as filed | Inventors | Filed | Granted | Figures used | Source |
-| --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| `mousetrap` | Mousetrap | 528,671 | Animal-trap | William C. Hooker | | 1894-11-06 | Fig. 1 | https://patents.google.com/patent/US528671A/en |
-| `straw` | Bendy straw | 2,094,268 | Drinking tube | Joseph B. Friedman | 1936-11-07 | 1937-09-28 | Fig. 1 | https://patents.google.com/patent/US2094268A/en |
-| `spring` | Walking spring toy | 2,415,012 | Toy and process of use | Richard T. James | 1946-08-21 | 1947-01-28 | Fig. 7 (sheet 3) | https://patents.google.com/patent/US2415012A/en |
-| `barcode` | Barcode | 2,612,994 | Classifying apparatus and method | Norman J. Woodland, Bernard Silver | 1949-10-20 | 1952-10-07 | Fig. 10 | https://patents.google.com/patent/US2612994A/en |
-| `mouse` | Computer mouse | 3,541,541 | X-Y position indicator for a display system | Douglas C. Engelbart | 1967-06-21 | 1970-11-17 | Figs. 2 and 3 | https://patents.google.com/patent/US3541541A/en |
+| Used in | Title as filed | US patent | Granted | Inventors | Figures | Source |
+| --- | --- | --- | --- | --- | --- | --- |
+| Playtest: Junior clerk | Artificial freezer | 3,254 | 1843 | Nancy M. Johnson | Sheet 1 | [patent](https://patents.google.com/patent/US3254A/en) · [sheet](https://patentimages.storage.googleapis.com/eb/51/77/2d5ab22c335065/US3254-drawings-page-1.png) |
+| Playtest: Junior clerk | Endless conveyor or elevator | 470,918 | 1892 | Jesse W. Reno | Fig. 2 | [patent](https://patents.google.com/patent/US470918A/en) · [sheet](https://patentimages.storage.googleapis.com/7e/79/ce/78d4356175f9f3/US470918-drawings-page-2.png) |
+| Daily | Coffee-mill | 351,290 | 1886 | Ferdinand Stamm | Fig. 1 | [patent](https://patents.google.com/patent/US351290A/en) · [sheet](https://patentimages.storage.googleapis.com/20/90/ff/029a5556bc3fc7/US351290-drawings-page-1.png) |
+| Daily | Egg-beater | 955,672 | 1910 | Rasmus Nielsen and John Imirie | Figs. 1 and 2 | [patent](https://patents.google.com/patent/US955672A/en) · [sheet](https://patentimages.storage.googleapis.com/77/35/07/e32c967001489c/US955672-drawings-page-1.png) |
+| Daily | Churn | 502,628 | 1893 | Ross A. Ludlow | Fig. 1 | [patent](https://patents.google.com/patent/US502628A/en) · [sheet](https://patentimages.storage.googleapis.com/a6/48/b0/8a60f99b9bf76d/US502628-drawings-page-1.png) |
+| Playtest: Senior examiner | Pencil-sharpener | 594,114 | 1897 | John Lee Love | Figs. 1 and 2 | [patent](https://patents.google.com/patent/US594114A/en) · [sheet](https://patentimages.storage.googleapis.com/3e/e4/cc/95805d5497a2d9/US594114-drawings-page-1.png) |
+| Playtest: Senior examiner | Apple-parer | 633,243 | 1899 | David F. Hunt | Fig. 2 | [patent](https://patents.google.com/patent/US633243A/en) · [sheet](https://patentimages.storage.googleapis.com/71/7c/a5/fbafb27517c179/US633243-drawings-page-1.png) |
+| Playtest: Senior examiner | Ice-cream mold and disher | 576,395 | 1897 | Alfred L. Cralle | Figs. 1 and 2 | [patent](https://patents.google.com/patent/US576395A/en) · [sheet](https://patentimages.storage.googleapis.com/af/5b/05/308719c6aa1a09/US576395-drawings-page-1.png) |
+| Playtest: Chief of patents | Egg-beater | 892,856 | 1908 | Earnest W. Ladd | Figs. 1 and 2 | [patent](https://patents.google.com/patent/US892856A/en) · [sheet](https://patentimages.storage.googleapis.com/4b/ab/11/b6b71303de67a8/US892856-drawings-page-1.png) |
+| Playtest: Chief of patents | Phonograph or speaking-machine | 200,521 | 1878 | Thomas A. Edison | Fig. 2 | [patent](https://patents.google.com/patent/US200521A/en) · [sheet](https://image-ppubs.uspto.gov/dirsearch-public/print/downloadPdf/0200521) |
+| Playtest: Chief of patents | Window-cleaning device | 743,801 | 1903 | Mary Anderson | Figs. 2 and 6 | [patent](https://patents.google.com/patent/US743801A/en) · [sheet](https://patentimages.storage.googleapis.com/42/10/63/6c55c5b6922604/US743801-drawings-page-1.png) |
 
-The review notes paraphrase each patent's own description:
+Edison's patent text comes from the USPTO scan (OCR checked by hand), since
+the drawing sheet is taken from the USPTO PDF: "L is a tube, provided with a
+longitudinal slot, and it is rotated by the clock-work at M ... The shaft X
+passes into the tube L, and it is rotated by a pin ... the bearing P also
+having a thread cut in it."
 
-- **528,671**: "a spring-actuated jaw ... instantly sprung at the slightest
-  attempt of an animal to obtain the bait."
-- **2,094,268**: straws "bent and broken over the rim of the bottle or glass";
-  the invention adds a corrugated, flexible section.
-- **2,415,012**: a helical spring toy that "will walk on ... a set of steps ...
-  without application of external force beyond the starting force".
-- **2,612,994**: "The straight line pattern is modified into the circular
-  pattern of Fig. 10 in order that orientation of the pattern be made
-  unnecessary", read by photo-sensitive apparatus.
-- **3,541,541**: "X and Y position wheels mounted perpendicular to each other"
-  that track movement over a desk top to position a cursor.
+## How each chain was checked
+
+For every machine the chain is the path the patent describes from the part
+the operator works to the part that does the job, and every decoy is a part
+the patent describes as fixed or as doing something else. Two examples:
+
+- **351,290, coffee mill:** "The upper extremity of the shank or shaft n is
+  adapted to receive a crank, I, by which the mill is operated"; the shank is
+  the grinding nut H's; the "upper or stationary grinding-shell, C" never
+  turns.
+- **594,114, pencil sharpener:** "the said sharpener is carried around with
+  the pivoted arm 12 ... rapidly revolved by means of the pinion 19 and the
+  gear-teeth 9"; the teeth are on the fixed rim of the casing, so they are a
+  decoy even though the pinion meshes with them.
 
 ## Why these are public domain
 
 - US patent text and drawings are generally not subject to copyright. The
   USPTO's exceptions are a copyright or mask-work notice printed on the
-  drawing under 37 CFR 1.71(d)-(e) and 1.84(s). Each sheet used here was
-  checked by eye: none carries such a notice (the rule allowing them dates
-  from long after these patents).
-- All five patents expired decades ago (the latest was granted in 1970, with a
-  17-year term).
-- The page images are Google Patents scans of the USPTO documents. A faithful
-  scan of a public-domain drawing adds no new copyright.
+  drawing (37 CFR 1.71(d)-(e), 1.84(s)). Every sheet used here was checked:
+  none carries such a notice, and all predate the rule that allows one.
+- All of these patents expired long ago (the latest was granted in 1910).
+- The page images are Google Patents and USPTO scans of the USPTO documents.
+  A faithful scan of a public-domain drawing adds no new copyright.
 
-## Trademarks
+## Trademarks and brand names
 
-Answers and decoys are plain descriptions, not product names: "Walking spring
-toy", not a brand of spring toy, and "Bendy straw", not a brand of flexible
-straw. `logic.test.ts` guards against a list of brand names.
+The game shows each patent's own title and its inventors' names as facts.
+Brand names never appear: the Ladd egg beater's patent mentions the "Dover"
+beater it improves on, and the game doesn't.
 
-## How the images were made
+## Retired in 0.2.0
 
-`tools/prepare-drawings.py` (Python with Pillow, NumPy and SciPy; not part of
-the build) does the following for each image:
-
-1. Takes the full drawing sheet (2320 × 3408 px page image).
-2. Crops to the figures listed above, then whitens the header, title,
-   inventor names, signatures and fragments of neighbouring figures so
-   nothing names the invention.
-3. Removes scan specks and trims the margins.
-4. Scales to 640 px on the long side, keeps the ink as 1-bit alpha in the
-   Purrhaps ink colour, and saves it as lossless WebP.
-
-The crops keep the original figure labels and reference numerals.
+Version 0.1.0 matched five famous inventions (mousetrap 528,671; bendy straw
+2,094,268; walking spring toy 2,415,012; bullseye barcode 2,612,994; computer
+mouse 3,541,541) to their names. The user's feedback (issue #13) was that it
+was too easy and only relabelling. Those drawings are no longer bundled.

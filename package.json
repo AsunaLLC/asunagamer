@@ -19,6 +19,7 @@
     "test": "turbo run test",
     "e2e": "pnpm --filter @purrhaps/web e2e",
     "measure": "pnpm --filter @purrhaps/web measure",
+    "speedrun": "tsx scripts/speedrun.ts",
     "ledger": "tsx scripts/game-ledger.ts --write",
     "ledger:check": "tsx scripts/game-ledger.ts",
     "mewtex": "tsx scripts/mewtex.ts",

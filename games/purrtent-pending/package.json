@@ -1,14 +1,14 @@
 {
   "name": "@purrhaps/game-purrtent-pending",
-  "version": "0.2.0",
+  "version": "0.3.0",
   "private": true,
   "type": "module",
   "purrhaps": {
     "id": "purrtent-pending",
     "title": "Purrtent Pending",
-    "tagline": "Five drawings from old US patents. Work out the everyday thing each one became.",
-    "rules": "Mewtex dug five drawings out of expired US patents. Drag each invention onto the drawing you think it became (the big drawing or its tab), or tap an invention and then tap the drawing. Three inventions are decoys. When every drawing has a match, file your claim. Mewtex only tells you how many of the five are right, never which ones, so change a few and file again to work it out. Each filing costs a paw, and you have five. Match all five to win: the fewer filings, the better, and all five on the first filing is a Purrfect.",
-    "maxTries": 5
+    "tagline": "Three machines from old US patents. Read each drawing and trace the motion from handle to job.",
+    "rules": "Mewtex dug some machines out of expired US patents. For each one, you work the part marked with the hand. Drag from the hand through the lettered parts in the order the motion passes through them (or tap them in order), then run the machine. Some parts are decoys that never move, like frames, stands and fixed racks. A run shows how far the motion got: it turns every part up to the first wrong one, then jams there. Each run costs a paw, and you get three paws per machine to share across the puzzle. Get every machine running to win, and with one run each for a Purrfect.",
+    "maxTries": 9
   },
   "scripts": {
     "build": "vite build",

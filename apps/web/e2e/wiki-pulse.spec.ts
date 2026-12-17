@@ -1,5 +1,6 @@
 import { expect, type FrameLocator, type Page, test } from "@playwright/test";
 import { FROZEN_NOW, serveAsToday } from "./queue";
+import { collapseResults, results } from "./results";
 import { sharedBody } from "./share";
 
 test.use({ viewport: { width: 390, height: 830 }, hasTouch: true, isMobile: true });
@@ -65,10 +66,10 @@ test("Wiki Pulse: scrub, a missed pounce that survives reload, a win and the cas
 
   for (let g = 0; g < 5; g++) await pounce(game, g, answer(g));
 
-  const dialog = page.getByRole("dialog");
-  await expect(dialog).toContainText("Solved in 2/3");
+  const sheet = results(page);
+  await expect(sheet).toContainText("Solved in 2/3");
   expect(await sharedBody(page)).toContain("📈 A⬛🟪 B🟪 C🟪 D🟪 E🟪");
-  await dialog.getByLabel("Close").tap();
+  await collapseResults(page);
 
   const review = game.getByRole("region", { name: "Results review" });
   const cards = review.locator(".review-card");
@@ -81,9 +82,9 @@ test("Wiki Pulse: scrub, a missed pounce that survives reload, a win and the cas
   await expect(review).toContainText("Wikimedia pageviews API");
 
   await page.reload();
-  await expect(dialog).toContainText("Solved in 2/3");
-  await expect(dialog.getByTestId("stat-played")).toHaveText("1");
-  await dialog.getByLabel("Close").tap();
+  await expect(sheet).toContainText("Solved in 2/3");
+  await expect(sheet.getByTestId("stat-played")).toHaveText("1");
+  await collapseResults(page);
   await expect(cards).toHaveCount(6);
 });
 
@@ -91,11 +92,11 @@ test("Wiki Pulse: three missed pounces knock you off and the review shows the tr
   const { game, answer, decoy } = await open(page, request);
   for (let g = 0; g < 3; g++) await pounce(game, g, decoy);
 
-  const dialog = page.getByRole("dialog");
-  await expect(dialog).toContainText("Knocked off");
-  await expect(dialog).toContainText("Out of paws");
+  const sheet = results(page);
+  await expect(sheet).toContainText("Knocked off");
+  await expect(sheet).toContainText("Out of paws");
   expect(await sharedBody(page)).toContain("📈 A⬛ B⬛ C⬛ D⬜ E⬜");
-  await dialog.getByLabel("Close").tap();
+  await collapseResults(page);
 
   const cards = game.getByRole("region", { name: "Results review" }).locator(".review-card");
   await expect(cards).toHaveCount(6);

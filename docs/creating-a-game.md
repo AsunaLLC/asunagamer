@@ -51,10 +51,10 @@ If the game is restored in a finished state, call `complete()` again. The host
 keeps only the first result per puzzle, and this covers the player leaving
 before it was recorded.
 
-The host owns everything around the game: the header, rules dialog, stats
-(Score tiers), streaks, share text header and the countdown. The game draws
-only its own screen and must follow the **Purrhaps Game Standard** and
-**Purrhaps style** below.
+The host owns everything around the game: the header, rules dialog, the
+results sheet (score, the day's Next or Share, stats and Score tiers), streaks,
+share text header and the countdown. The game draws only its own screen and
+must follow the **Purrhaps Game Standard** and **Purrhaps style** below.
 
 ## Purrhaps Game Standard
 
@@ -76,13 +76,18 @@ accessibility rules.
   `orderGame()` renders the true order with each item's value and player pick
   automatically, or replaces it with a game-supplied `review(container, summary, result)`
   hook when provided; `course()` accepts an optional `review(container, state, used, result)` hook.
+  The host never covers the review with a modal: on phones its results sheet
+  collapses to a bar in its own row under the game frame (the frame is about
+  70px shorter once the puzzle is finished), and on wide screens it sits beside
+  the game. Let the review scroll inside the frame rather than assuming a fixed
+  height.
 
 ### 2. No emoji outside share text (strict rule)
 
 - **Emoji are banned everywhere except the copied/shared result text** (`shareBody`
   and the share text the host builds).
 - **Never use emoji** in host pages (landing, play, `/games/` browser, results
-  dialog chrome, stats/tiers), **`scoreLabel`** (validated and rejected by the
+  sheet chrome, stats/tiers), **`scoreLabel`** (validated and rejected by the
   SDK!), rules, taglines, intros, demos, results reviews, buttons, tabs, status
   messages, CSS, HTML, or `content/daily/*.json`.
 - **Use inline SVG or CSS** for all on-screen icons and marks — e.g. `PAW_SVG`
@@ -175,7 +180,8 @@ of `pnpm check`) fails on a `scoreLabel` that writes its own wording.
 All new and updated games must send all four result metadata fields (legacy v1
 bundles that omit the optional fields continue to work via host fallbacks):
 
-- **`scoreLabel`** (one of the four result-line formats above; single line, non-empty, ≤ 80 chars, no `\r`/`\n`, **no emoji**): shown in the results dialog (`#N · <scoreLabel>`), the share header (`Purrhaps #N · Title · <scoreLabel>`), the landing page, and the `/games/` browser pill. Keep it concise and do **not** repeat the site name, puzzle number, or game title.
+- **`scoreLabel`** (one of the four result-line formats above; single line, non-empty, ≤ 80 chars, no ``/`
+`, **no emoji**): shown in the results sheet (its bar, and `#N · <scoreLabel>`), the share header (`Purrhaps #N · Title · <scoreLabel>`), the landing page, and the `/games/` browser pill. Keep it concise and do **not** repeat the site name, puzzle number, or game title.
 - **`shareBody`** (nonblank, ≤ 600 UTF-16 code units): your game owns the cat-themed card. Write plain text, multiple paragraphs, a grid using `SHARE_EMOJI` (`🟪` hit, `🟧` close, `⬛` miss), or a mix. No host registration is needed. Do not repeat the host header, include links, or reveal answers, guesses or private data. Only the game knows what would spoil its puzzle.
 - **`score`** (integer `0..100`): normalized performance score. Even on a loss, partial-credit games may report their actual earned `0..100` score (the host still classifies `outcome: "lost"` as **Knocked off**).
 - **`perfect`** (boolean): `true` only when `outcome === "won"` and the player achieved the top mastery bar.
@@ -186,8 +192,9 @@ saved result, the host warns the player and shares the score and host link witho
 the card. The challenge fragment contains only public profile and score fields,
 never the card, score label, puzzle or answers. In a mobile Playwright test, use
 `expect(await sharedBody(page)).toBe(expectedCard)` from `apps/web/e2e/share.ts`
-to check the actual share sheet, not the dialog. The helper fails on a missing
-card. Test for spoilers on both wins and losses.
+to check the card that is shared, not what the results sheet shows. The helper
+fails on a missing card. Test for spoilers on both wins
+and losses.
 
 Games built on `@purrhaps/play` can supply `intro`, `result`, and `review` directly:
 - `start(maxTries, parsePuzzle, (puzzle, saved, client, { introButton, seed }) => { ... }, { intro })`
@@ -221,7 +228,7 @@ Every game is cat-themed. Depend on `@purrhaps/theme` and:
   `lost` = gloating, `napping` = compiling, `error`) if the game wants it on
   screen. The host already shows Mewtex on the landing page, watching from the
   game page's top bar (it reacts to `reportGuess`, so call it after every
-  guess), and in the results dialog.
+  guess), and in the results sheet.
 - Puzzles don't have to be about cats. Never use existing cat characters from
   other brands.
 

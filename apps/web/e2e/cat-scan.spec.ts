@@ -1,6 +1,7 @@
 import { expect, type FrameLocator, type Page, test } from "@playwright/test";
 import { Board, type Puzzle } from "../../../games/cat-scan/src/logic";
 import { FROZEN_NOW, serveAsToday } from "./queue";
+import { collapseResults, results } from "./results";
 import { sharedBody } from "./share";
 
 test.use({ viewport: { width: 390, height: 830 }, hasTouch: true, isMobile: true });
@@ -60,16 +61,16 @@ test("Cat Scan: preview, resume mid-game, corner it at par, share and review", a
 
   for (const q of route.slice(1)) await scan(frame, q.text);
   await expect(frame.locator('.card[data-state="found"]')).toHaveText(new RegExp(hidden));
-  const dialog = page.getByRole("dialog");
-  await expect(dialog).toContainText("4 scans · par 4");
+  const sheet = results(page);
+  await expect(sheet).toContainText("4 scans · par 4");
   const card = await sharedBody(page);
   expect(card).toBe("🟪🟪🟪🟪\n🐾 16 → 8 → 4 → 2 → 1 🐭");
   expect(card).not.toContain(hidden);
 
   // Reopening the finished puzzle shows the review and re-reports the result.
   await page.reload();
-  await expect(dialog).toContainText("4 scans · par 4");
-  await dialog.getByLabel("Close").tap();
+  await expect(sheet).toContainText("4 scans · par 4");
+  await collapseResults(page);
   const review = frame.getByRole("region", { name: "Your result" });
   await expect(review.getByRole("list", { name: "Your scans" }).getByRole("listitem")).toHaveCount(4);
   await expect(review.getByRole("list", { name: "Mewtex's route" }).getByRole("listitem")).toHaveCount(4);
@@ -85,11 +86,11 @@ test("Cat Scan: spending a kind of fact too early can strand you", async ({ page
   for (const text of ["Released before 1990?", "Won an Oscar?", "Animated?", "Longer than 2 hours?"]) await scan(frame, text);
   await expect(frame.locator(".readout")).toContainText("No scan left could split the last 2");
   await expect(frame.locator('.card[data-state="revealed"]')).toHaveText(new RegExp(hidden));
-  const dialog = page.getByRole("dialog");
-  await expect(dialog).toContainText("Out of paws");
+  const sheet = results(page);
+  await expect(sheet).toContainText("Out of paws");
   const card = await sharedBody(page);
   expect(card).toBe("⬛⬛⬛⬛\n🐾 16 → 10 → 6 → 4 → 2 💨");
   for (const text of [hidden, ...puzzle.questions.map((q) => q.text)]) expect(card).not.toContain(text);
-  await dialog.getByLabel("Close").tap();
+  await collapseResults(page);
   await expect(frame.getByRole("region", { name: "Your result" }).getByText("Costly").first()).toBeVisible();
 });

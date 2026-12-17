@@ -37,6 +37,11 @@ function optionSet(options: readonly string[]): string {
   return [...new Set(options.map(normalizeKey))].sort().join(" | ");
 }
 
+/** What two puzzles of `game` must not share: equal `answer` or `content` strings are a repeat. */
+export function repeatKeys(game: string, keys: ContentKeys): { answer: string; content: string } {
+  return { answer: `${game}\n${normalizeKey(keys.answer)}`, content: `${game}\n${optionSet(keys.options)}` };
+}
+
 /**
  * Every repeat across the schedule, as human-readable problems (empty when
  * the content is all new). Earlier days win; the later puzzle is reported.
@@ -48,14 +53,13 @@ export function findRepeats(puzzles: readonly KeyedPuzzle[]): string[] {
   const ordered = [...puzzles].sort((a, b) => a.puzzleNumber - b.puzzleNumber || a.slot - b.slot);
   for (const p of ordered) {
     const where = `#${p.puzzleNumber} puzzle ${p.slot} (${p.game})`;
-    const answer = `${p.game}\n${normalizeKey(p.keys.answer)}`;
+    const { answer, content: set } = repeatKeys(p.game, p.keys);
     const earlierAnswer = answers.get(answer);
     if (earlierAnswer) {
       problems.push(`${where} repeats the answer "${p.keys.answer}" from #${earlierAnswer.puzzleNumber}`);
     } else {
       answers.set(answer, p);
     }
-    const set = `${p.game}\n${optionSet(p.keys.options)}`;
     const earlierSet = sets.get(set);
     if (earlierSet) {
       problems.push(`${where} repeats the content of #${earlierSet.puzzleNumber}`);

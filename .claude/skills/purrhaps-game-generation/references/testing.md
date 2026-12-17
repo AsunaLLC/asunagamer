@@ -83,8 +83,10 @@ Cover:
 - **Win path:** find the game's day with `entryFor(request, "<id>")` from
   `apps/web/e2e/queue.ts`, read the answer from its manifest
   (`/cdn/daily/<n>/manifest.json`) and play to a win using the **primary
-  gesture** (drag where the mechanic is drag). Assert the results dialog shows
-  the expected `scoreLabel` and the share text.
+  gesture** (drag where the mechanic is drag). Assert the results sheet
+  (`results(page)` from `apps/web/e2e/results.ts`) shows the expected
+  `scoreLabel` and the share text. Call `collapseResults(page)` before tapping
+  the game's review on a phone: the expanded sheet rises over the game.
 - **Loss path:** spend every life; assert "Knocked off" and the review shows
   the truth.
 - **Resume:** make one move, reload: no intro, the move is still there, lives

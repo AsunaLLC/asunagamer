@@ -197,6 +197,19 @@ _None._
 
 ### Testing (Keep unless feedback is negative)
 
+#### Purrtent Pending (`purrtent-pending`)
+
+- **Also called:** Patent Sketch
+- **Concept:** Trace how old patent machines work: on each real patent drawing, lay out the parts the motion passes through from the handle to the job, past decoy parts that never move; a run turns every right part and jams at the first wrong one.
+- **Mechanic:** deduction
+- **Verdict:** testing on 2026-12-16
+- **Feedback:** Fix (issue #13, v0.1.0, 4/5 filings): "Not fun, Too easy" and "I don't really like the design of just relabelling all of them. also some of these are wayyy to easy like mousetrap/slinky/straw." Fixed in 0.2.0: the five-name matching was replaced by tracing the motion through lesser-known machines (coffee mill, geared egg beater, rocking churn), and the famous inventions were dropped.
+- **Lessons:**
+  - A recognition quiz on famous things is solved at a glance: an expert knows them all, so there is nothing to think about. Make the player read and reason about the content, not just name it.
+  - Matching N items to N labels feels like relabelling, even with decoys and lean feedback. Give each item its own puzzle (here, a chain of parts per machine).
+  - Patent drawings are better at showing how something works than what it is: lettered parts and the patent text give a checkable answer to a how question.
+- **Notes:** 0.2.0 carries its drawings in the payload (no built-in bank). Author machines in games/purrtent-pending/tools/machines.json.
+
 | Game | Id | Mechanic | Concept | Notes |
 | --- | --- | --- | --- | --- |
 | Biscuit Beat | `biscuit-beat` | rhythm | Rhythm: a cat-tail hand sweeps a ring of paw prints once per bar; knead each print with the matching paw on the beat, and swap paws on laps marked FLIP. | User asked for a rhythm game. Call-and-response from memory was dropped at the originality gate (Simon, PaRappa): the pattern stays visible, and the skill is timing plus the FLIP swap. Bot simulation (80 days): random 0%, every-beat 0%, masher 0%, ignores FLIP 2.5% (median 34), strong 100% (median 100); timing ladder sigma 20/30/45/60/80 ms scores 97/90/77/66/50. |
@@ -209,7 +222,6 @@ _None._
 | Price Check | `price-check` | estimation | Estimate the 2024 US average prices of five groceries; scored by percentage error. |  |
 | Purrecedence (Pecking Order) | `pecking-order` | ordering | Sort six items by a measure over several submissions, with right / one-off / far feedback per item. | Being reworked from tap-to-swap to drag to reorder (standing rule 1). Renamed from Pecking Order on 2026-12-16 to avoid a title trademark risk (legal review). Winning Moves holds a "Pecking Order" mark for board games. Closest existing games: RUNDLE, Rough Draft. |
 | Purrsona (Curiosity, Infobox Peek) | `curiosity` | reveal | A famous person's Wikipedia-style fact file (Wikidata facts) with every fact hidden; peek at as few rows as possible, then name them. | Renamed from Curiosity on 2026-12-16 to avoid a title trademark risk (legal review). "Curiosity" also collides with NASA's rover (22cans had to rename a game for that). The mechanic is close to Whokipedia; the user kept it. |
-| Purrtent Pending (Patent Sketch) | `purrtent-pending` | matching | Match five drawings from expired US patents to the everyday inventions they became, with three decoys; each filing only reveals how many of the five are right. |  |
 | Ranked | `ranked` | ordering | Rank eight items by a hidden measure (planets by diameter); one point per correctly ordered pair. |  |
 | Reel Prowl (Six Degrees) | `six-degrees` | connections | Link two movies through shared cast members in six links or fewer. | Renamed from Six Degrees on 2026-12-16 to avoid a title trademark risk (legal review). "SIX DEGREES" is a registered US mark and "Six Degrees of Kevin Bacon" a published board game. The mechanic is also close to Typecasted's "Make the Cut" and Hollywoodle. |
 | Ricochet | `ricochet` | physics | One launch: bank a ball off the walls through as many paw prints as possible. | Agent review (purrhaps-game-generation skill): one random shot wins about 30% of the time, which fails the depth bar. Not a user verdict. |
@@ -231,11 +243,11 @@ _None._
 | ordering | Purrecedence (testing), Ranked (testing), Time Warp (testing) |
 | estimation | Fat Cat (fix), Pinpoint (rejected), Price Check (testing) |
 | physics | One Under (testing), Ricochet (testing), Runout (cut) |
-| deduction | Cat Scan (testing), Catwalk (testing), Rule Breaker (testing), Tip the Scale (testing) |
+| deduction | Cat Scan (testing), Catwalk (testing), Purrtent Pending (testing), Rule Breaker (testing), Tip the Scale (testing) |
 | word | Common Thread (testing), Pounce (cut) |
 | trivia | Deep Scratch (fix), Littermates (testing) |
 | connections | Odd One Out (testing), Reel Prowl (testing) |
-| matching | Purrtent Pending (testing), Tabby of Contents (testing), Wiki Pulse (testing) |
+| matching | Tabby of Contents (testing), Wiki Pulse (testing) |
 | reveal | Cold Open (rejected), Purrsona (testing), Scratch Off (cut) |
 | rhythm | Biscuit Beat (testing) |
 | memory | Shelf Esteem (testing) |
