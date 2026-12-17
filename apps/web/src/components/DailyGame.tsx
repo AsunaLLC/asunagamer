@@ -249,7 +249,8 @@ export function DailyGame() {
           )}
         </div>
         <nav className="actions">
-          {load.status === "ready" && !result && <Watcher reaction={reaction} />}
+          {/* Mewtex watches from the first paint, so the icons beside him never move. */}
+          {(load.status === "loading" || (load.status === "ready" && !result)) && <Watcher reaction={reaction} />}
           <Link href="/games/" className="icon-button" aria-label="All days" title="All days">
             <svg width="16" height="16" viewBox="0 0 16 16" fill="currentColor" aria-hidden="true">
               <rect x="1" y="1" width="6" height="6" rx="1.5" />

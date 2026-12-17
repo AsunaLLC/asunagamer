@@ -49,7 +49,7 @@
 
 .room {
   position: relative;
-  width: min(100%, 372px, calc(100dvh - 250px));
+  width: min(100%, 372px, calc(var(--pp-viewport-height, 100dvh) - 250px));
   min-width: 260px;
   aspect-ratio: 1;
   border: var(--pp-outline);

@@ -9,7 +9,16 @@ import { AccountDialog } from "./AccountDialog";
 export function HeaderAccount() {
   const account = useAccount();
   const [open, setOpen] = useState(false);
-  if (!ACCOUNT_PROMPTS || (account.status !== "guest" && account.status !== "signed-in")) return null;
+  if (!ACCOUNT_PROMPTS) return null;
+  // Hold the button's place while the account loads, so the header doesn't move when it appears.
+  if (account.status === "loading") {
+    return (
+      <span className="header-account is-pending" aria-hidden="true">
+        Sign in
+      </span>
+    );
+  }
+  if (account.status !== "guest" && account.status !== "signed-in") return null;
 
   const signedIn = account.status === "signed-in";
   return (

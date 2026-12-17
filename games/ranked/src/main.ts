@@ -1,12 +1,16 @@
 import "@purrhaps/play/style.css";
 import { element } from "@purrhaps/play";
 import { orderGame } from "@purrhaps/play/order";
+import { whenShortScreen } from "@purrhaps/play/screen";
 import { parsePuzzle } from "./content";
 import { INTRO } from "./demo";
 import { PASS_OUT_OF_PLACE, PASS_SCORE, shelf } from "./logic";
 import { outcomeOf, reviewRows } from "./score";
 import "./style.css";
 import { reviewKey, reviewTable } from "./view";
+
+// style.css tightens the review on short screens.
+whenShortScreen("ranked-short-screen", 600);
 
 let source = "";
 

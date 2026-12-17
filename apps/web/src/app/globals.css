@@ -27,6 +27,15 @@ html:has(.results-bar[data-stuck="true"]) {
   box-sizing: border-box;
 }
 
+/*
+ * Nunito's own "normal" line height, as a number: text looks the same, but a
+ * line is just as tall in the fallback font, so the page doesn't move when
+ * Nunito finishes loading (font-display: swap).
+ */
+html {
+  line-height: 1.364;
+}
+
 html,
 body {
   margin: 0;
@@ -404,6 +413,65 @@ a {
   color: var(--muted);
   font-size: 14px;
   font-weight: 600;
+}
+
+/*
+ * Loading. Today's card shows its skeleton, and everything after it waits
+ * (hidden, still laid out) until the card has its real height: the card grows
+ * into the space below, so nothing on screen is pushed down as it loads.
+ */
+.page[data-loading] .landing > :not(.today),
+.page[data-loading] > .site-footer {
+  visibility: hidden;
+}
+
+.skeleton-bar {
+  display: block;
+  height: 0.8em;
+  border-radius: 999px;
+  background: var(--pp-faint);
+  animation: skeleton-pulse 1.4s ease-in-out infinite;
+}
+
+@keyframes skeleton-pulse {
+  50% {
+    opacity: 0.55;
+  }
+}
+
+.skeleton-title {
+  width: min(100%, 9em);
+  height: 0.72em;
+  margin: 0.18em auto;
+}
+
+.day-row-skeleton {
+  pointer-events: none;
+}
+
+.day-row-skeleton .day-info {
+  width: 100%;
+  gap: 8px;
+  padding: 4px 0;
+}
+
+.skeleton-day-title {
+  width: 45%;
+  height: 16px;
+}
+
+.skeleton-day-line {
+  width: 100%;
+  height: 11px;
+}
+
+.skeleton-day-line.short {
+  width: 70%;
+}
+
+.skeleton-button {
+  color: transparent;
+  pointer-events: none;
 }
 
 /* ---------- Player and results ---------- */
@@ -1949,6 +2017,8 @@ body:has(.shell > .topbar) {
   align-items: center;
   gap: 12px;
   min-width: 0;
+  /* As tall as the profile button from the first paint, so the header doesn't grow when it appears. */
+  min-height: 44px;
 }
 
 .header-account {
@@ -1968,6 +2038,10 @@ body:has(.shell > .topbar) {
   font-weight: 800;
   white-space: nowrap;
   cursor: pointer;
+}
+
+.header-account.is-pending {
+  visibility: hidden;
 }
 
 .header-account:hover {

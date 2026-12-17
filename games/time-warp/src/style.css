@@ -2,7 +2,7 @@
 
 .tw-review {
   display: grid;
-  gap: clamp(6px, 1.2vh, 10px);
+  gap: clamp(6px, calc(1.2 * var(--pp-vh, 1vh)), 10px);
 }
 
 .tw-summary {
@@ -43,7 +43,7 @@
 
 .tw-list {
   display: grid;
-  gap: clamp(3px, .8vh, 6px);
+  gap: clamp(3px, calc(0.8 * var(--pp-vh, 1vh)), 6px);
   padding: 0;
   list-style: none;
 }
@@ -53,7 +53,7 @@
   grid-template-columns: 26px 1fr auto;
   align-items: center;
   gap: 8px;
-  min-height: clamp(40px, 6.6vh, 56px);
+  min-height: clamp(40px, calc(6.6 * var(--pp-vh, 1vh)), 56px);
   padding: 3px 8px 3px 4px;
   border: 2px solid var(--pp-ink);
   border-radius: var(--pp-radius-sm);

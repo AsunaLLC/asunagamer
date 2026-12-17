@@ -13,7 +13,8 @@
     "./pairs": "./src/pairs.ts",
     "./labels": "./src/labels.ts",
     "./style.css": "./src/style.css",
-    "./vite": "./vite.config.ts"
+    "./vite": "./vite.config.ts",
+    "./screen": "./src/screen.ts"
   },
   "scripts": {
     "typecheck": "tsc -p .",

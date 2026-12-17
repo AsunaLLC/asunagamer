@@ -118,7 +118,6 @@ main .order-move {
   background: var(--pp-near);
   color: var(--pp-near-text);
 }
-@media (max-height: 580px) {
-  .ordering { gap: 5px; padding-block: 6px; }
-  .ordering p { font-size: 13px; }
-}
+/* Short screens (whenShortScreen in sortable.ts), not a height media query: the frame grows with the game. */
+:where(.order-short-screen) .ordering { gap: 5px; padding-block: 6px; }
+:where(.order-short-screen) .ordering p { font-size: 13px; }

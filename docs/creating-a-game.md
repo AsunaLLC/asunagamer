@@ -164,7 +164,14 @@ accessibility rules.
     measure the game itself and pin it at its tallest. To fill or fit one
     screen use `min-height: var(--pp-viewport-height)` (the screen height the
     host gives the game, under its bars) and `var(--pp-vh)` (1% of it) in place
-    of `vh`/`dvh` units.
+    of `vh`/`dvh` units. Raw `vh` changes every time the frame grows, so the
+    game reflows in a loop (layout shift). Height media queries have the same
+    problem (`@media (max-height: …)` sees the frame, not the screen): to
+    tighten a game on short phones, use `whenShortScreen(className, maxHeight)`
+    from `@purrhaps/play/screen` and style under that class. `pnpm lint:units`
+    (part of `pnpm check`) rejects `vh`/`dvh`/`svh`/`lvh` in game code except as
+    the fallback in `var(--pp-vh, 1vh)` or `var(--pp-viewport-height, 100dvh)`,
+    and height, aspect-ratio and orientation media queries.
   - No `position: fixed` or `sticky` bars: the frame doesn't scroll, so they
     pin to the frame, not the screen. Overlays (like the how-to-play intro) go
     in the page, over the game, as tall as their content.

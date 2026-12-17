@@ -7,7 +7,11 @@
 import { onPageChange, pageView, revealInPage, scrollPage } from "@purrhaps/sdk/game";
 import { element } from "./game";
 import { clampOffset, dropIndex, edgeScroll, keyTarget, moveIndex, type Slot, shiftOf } from "./reorder";
+import { whenShortScreen } from "./screen";
 import "./order.css";
+
+// order.css tightens the list on short screens.
+whenShortScreen("order-short-screen", 580);
 
 /** Pointer travel under this many pixels is a tap, not a drag. */
 const TAP_SLOP = 6;

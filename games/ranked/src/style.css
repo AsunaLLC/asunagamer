@@ -69,11 +69,10 @@
 .review-swatch.near { background: var(--pp-near); }
 .review-swatch.miss { background: var(--pp-miss); }
 
-@media (max-height: 600px) {
-  .review { gap: 4px; }
-  .review-table { border-spacing: 4px 2px; }
-  .review-key { font-size: 12px; }
-}
+/* Short screens (whenShortScreen in main.ts), not a height media query: the frame grows with the game. */
+:where(.ranked-short-screen) .review { gap: 4px; }
+:where(.ranked-short-screen) .review-table { border-spacing: 4px 2px; }
+:where(.ranked-short-screen) .review-key { font-size: 12px; }
 
 /* Demo scenes, sized to fit the intro's 16:10 screen from 320px wide. */
 
