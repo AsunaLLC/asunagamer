@@ -15,15 +15,15 @@ simulations below.
 
 ## Simulation
 
-The bots play the real rules with 4 pounces (`src/sim.ts`), 240 runs per row.
+The bots play the real rules with 4 tries (`src/sim.ts`), 240 runs per row.
 They spot which look-alike group each card belongs to, and then:
 
 - **skimmer**: guesses within each group and never reasons from the counts;
-- **reasoner**: guesses within each group, but only pounces on shelves that fit every earlier count;
+- **reasoner**: guesses within each group, but only checks arrangements that fit every earlier count;
 - **careful**: leans the right way within each group from the headings (signal 1.5), and reasons;
 - **strong**: reads the headings like the daily's strong bot (signal 3.5), and reasons.
 
-| Level | Bot | Win | Median pounces | Median score | Purrfect |
+| Level | Bot | Win | Median checks | Median score | Purrfect |
 | --- | --- | --- | --- | --- | --- |
 | Liquid lunch | skimmer | 100% | 1 | 100 | 51% |
 | Liquid lunch | reasoner | 100% | 2 | 80 | 46% |
@@ -38,14 +38,14 @@ They spot which look-alike group each card belongs to, and then:
 | Animal crew | careful | 98% | 2 | 80 | 49% |
 | Animal crew | strong | 100% | 1 | 100 | 97% |
 
-A loss counts as 5 pounces for the median. The rules-level bots in
+A loss counts as 5 checks for the median. The rules-level bots in
 `src/difficulty.test.ts` don't depend on the content and apply to every level:
 random play wins 1%, a skimmer that never reasons from the counts 37%, a bot
 that ignores the contents 15%, and a strong reader 100%.
 
 What the numbers say:
 
-- **Fair:** a strong reader clears every level, usually on the first pounce,
+- **Fair:** a strong reader clears every level, usually on the first check,
   and a careful one clears at least 98% of the time.
 - **Harder level by level:** for a player who only spots the groups, Purrfects
   fall from 46% to 12% to 2%, and the median score from 80 to 60 to 40.

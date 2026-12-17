@@ -74,16 +74,16 @@ async function finger(page: Page) {
   };
 }
 
-test("Tabby of Contents: drag titles onto contents, pounce for a count, resume and review", async ({ page }) => {
+test("Tabby of Contents: drag titles onto contents, check for a count, resume and review", async ({ page }) => {
   const game = await openToday(page);
   expect(await noOverflow(game)).toBe(0);
-  const lives = game.getByRole("img", { name: /lives? left/ });
+  const triesLeft = game.locator(".tries-left");
 
   await drag(page, game, "Emu War", 1);
   await expect(card(game, 1).locator(".card-head")).toContainText("Emu War");
-  await expect(lives).toHaveAttribute("aria-label", "4 lives left"); // moving titles is free
+  await expect(triesLeft).toHaveText("4 tries left"); // moving titles is free
 
-  // A real finger drags up from the shelf, even though the shelf itself scrolls sideways.
+  // A real finger drags a title up from the list of titles to place.
   await card(game, 0).evaluate((el) => el.scrollIntoView({ block: "start" }));
   const stubbs = tagFor(game, "Stubbs (cat)");
   await stubbs.scrollIntoViewIfNeeded();
@@ -96,39 +96,40 @@ test("Tabby of Contents: drag titles onto contents, pounce for a count, resume a
   await expect(card(game, 0).locator(".card-head")).toContainText("Stubbs (cat)");
 
   // Keyboard: Enter picks a title up, Enter on a slot puts it there.
-  await game.getByRole("button", { name: "Anglo-Zanzibar War, on the shelf" }).focus();
+  await game.getByRole("button", { name: "Anglo-Zanzibar War, not placed yet" }).focus();
   await page.keyboard.press("Enter");
-  await expect(game.getByRole("button", { name: "Anglo-Zanzibar War, on the shelf" })).toHaveAttribute("aria-pressed", "true");
+  await expect(game.getByRole("button", { name: "Anglo-Zanzibar War, not placed yet" })).toHaveAttribute("aria-pressed", "true");
   await game.getByRole("button", { name: "Card D: no title yet" }).focus();
   await page.keyboard.press("Enter");
   await expect(card(game, 3).locator(".card-head")).toContainText("Anglo-Zanzibar War");
 
-  // A reload mid-game skips the intro and keeps the shelf (once the host has stored it).
+  // A reload mid-game skips the intro and keeps the placed titles (once the host has stored them).
   const saved = () => page.evaluate(() => localStorage.getItem("dg:v3:state:tabby-of-contents") ?? "");
   await expect.poll(saved).toContain("[0,1,null,3,null,null]");
   await page.reload();
   await expect(card(game, 3).locator(".card-head")).toContainText("Anglo-Zanzibar War");
   await expect(game.getByRole("dialog")).toHaveCount(0);
 
-  const pounceButton = game.getByRole("button", { name: /^Pounce/ });
-  await expect(pounceButton).toBeDisabled();
+  const checkButton = game.getByRole("button", { name: /^Check how many cards are right/ });
+  await expect(checkButton).toBeDisabled();
   await tapPlace(game, "Larry (cat)", 4);
   await tapPlace(game, "Dancing plague of 1518", 2); // the two outbreaks, the wrong way round
   await tapPlace(game, "Tanganyika laughter epidemic", 5);
-  await pounceButton.tap();
+  await checkButton.tap();
   await expect(game.getByText("4 of 6 right.")).toBeVisible();
-  await expect(lives).toHaveAttribute("aria-label", "3 lives left");
-  await expect(pounceButton).toBeDisabled(); // same shelf again is refused, not charged
-  await expect(game.getByRole("listitem", { name: "Pounce 1: 4 of 6 right" })).toBeAttached();
+  await expect(triesLeft).toHaveText("3 tries left");
+  await expect(game.getByText("Already checked", { exact: true })).toBeVisible();
+  await expect(checkButton).toBeDisabled(); // the same titles again are refused, not charged
+  await expect(game.getByRole("listitem", { name: "Check 1: 4 of 6 right" })).toBeAttached();
 
-  // Dragging is free in every direction: back to the shelf, then onto a full card, which swaps the two.
+  // Dragging is free in every direction: back to the titles list, then onto a full card, which swaps the two.
   await drag(page, game, "Tanganyika laughter epidemic", "tray");
-  await expect(game.getByRole("button", { name: "Tanganyika laughter epidemic, on the shelf" })).toBeVisible();
+  await expect(game.getByRole("button", { name: "Tanganyika laughter epidemic, not placed yet" })).toBeVisible();
   await drag(page, game, "Tanganyika laughter epidemic", 2);
-  await expect(game.getByRole("button", { name: "Dancing plague of 1518, on the shelf" })).toBeVisible();
+  await expect(game.getByRole("button", { name: "Dancing plague of 1518, not placed yet" })).toBeVisible();
   await drag(page, game, "Dancing plague of 1518", 5);
   await expect(card(game, 2).locator(".card-head")).toContainText("Tanganyika laughter epidemic");
-  await pounceButton.tap();
+  await checkButton.tap();
 
   const label = "Solved in 2/4";
   const sheet = results(page);
@@ -143,7 +144,7 @@ test("Tabby of Contents: drag titles onto contents, pounce for a count, resume a
   await expect(game.getByRole("dialog")).toHaveCount(0);
   await expect(game.locator(".card.matched")).toHaveCount(6);
   await expect(game.locator(".dock")).toBeHidden();
-  await expect(card(game, 2)).toContainText("Right from pounce 2");
+  await expect(card(game, 2)).toContainText("Right from check 2");
   await expect(card(game, 2)).toContainText("1962 outbreak of mass hysteria");
   await expect(card(game, 5)).toContainText("Veracity of deaths");
   await expect(card(game, 1)).toContainText("revision 1386571001 of 19 Nov 2026");
@@ -151,18 +152,18 @@ test("Tabby of Contents: drag titles onto contents, pounce for a count, resume a
   expect(await noOverflow(game)).toBe(0);
 });
 
-test("Tabby of Contents is knocked off after four wrong pounces and reveals the shelf", async ({ page }) => {
+test("Tabby of Contents is knocked off after four wrong checks and reveals the answers", async ({ page }) => {
   const game = await openToday(page);
   // Alphabetical titles on A to F: none of them right.
   const titles = ["Anglo-Zanzibar War", "Dancing plague of 1518", "Emu War", "Larry (cat)", "Stubbs (cat)", "Tanganyika laughter epidemic"];
   for (const [i, t] of titles.entries()) await tapPlace(game, t, i);
-  const pounceButton = game.getByRole("button", { name: /^Pounce/ });
-  await pounceButton.tap();
-  await expect(game.getByText("None of them. Bold shelving.")).toBeVisible();
+  const checkButton = game.getByRole("button", { name: /^Check how many cards are right/ });
+  await checkButton.tap();
+  await expect(game.getByText("0 of 6 right. Bold choices.")).toBeVisible();
   // Three more wrong shelves, each a swap of two cards.
   for (const [a, b] of [["Anglo-Zanzibar War", 1], ["Emu War", 3], ["Stubbs (cat)", 5]] as const) {
     await tapPlace(game, a, b);
-    await pounceButton.tap();
+    await checkButton.tap();
   }
   const sheet = results(page);
   await expect(sheet).toContainText("Out of tries");
@@ -171,4 +172,33 @@ test("Tabby of Contents is knocked off after four wrong pounces and reveals the 
   await expect(game.locator(".card.missed")).not.toHaveCount(0);
   await expect(card(game, 0)).toContainText("Stubbs (cat)");
   await expect(card(game, 0)).toContainText("Your last pick was");
+});
+
+test.describe("on a 390×844 phone", () => {
+  test.use({ viewport: { width: 390, height: 844 } });
+
+  test("Tabby of Contents shows all six cards, all titles and Check at once", async ({ page }) => {
+    const game = await openToday(page);
+    const inView = async (box: { y: number; height: number } | null) => {
+      expect(box).not.toBeNull();
+      expect(box!.y).toBeGreaterThanOrEqual(0);
+      expect(box!.y + box!.height).toBeLessThanOrEqual(844);
+    };
+    for (let i = 0; i < 6; i++) await inView(await card(game, i).boundingBox());
+    const titles = game.locator(".rack [data-place-item]");
+    await expect(titles).toHaveCount(6);
+    for (let i = 0; i < 6; i++) await inView(await titles.nth(i).boundingBox());
+    await inView(await game.getByRole("button", { name: /^Check how many cards are right/ }).boundingBox());
+    // Cards never overlap the tray of titles, and nothing scrolls sideways or inside a box.
+    const dockTop = (await game.locator(".dock").boundingBox())!.y;
+    for (let i = 0; i < 6; i++) expect((await card(game, i).boundingBox())!.y + (await card(game, i).boundingBox())!.height).toBeLessThanOrEqual(dockTop + 1);
+    expect(await noOverflow(game)).toBe(0);
+    const innerScrollers = await game.locator("body").evaluate(() =>
+      [...document.querySelectorAll("body *")].filter((e) => {
+        const s = getComputedStyle(e);
+        return /(auto|scroll)/.test(s.overflowX + s.overflowY) && (e.scrollWidth > e.clientWidth || e.scrollHeight > e.clientHeight);
+      }).length,
+    );
+    expect(innerScrollers).toBe(0);
+  });
 });

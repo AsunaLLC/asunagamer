@@ -25,6 +25,28 @@ export function tocList(article: Article): HTMLOListElement {
   return list;
 }
 
+/**
+ * The same contents, compact enough for six cards on one phone screen: one line per heading, with its
+ * subheadings inline in brackets ("2 Career (Health, Public image)").
+ */
+export function tocFlow(article: Article): HTMLOListElement {
+  const list = el("ol", "toc-flow");
+  let current: HTMLElement | null = null;
+  let subs: HTMLElement | null = null;
+  for (const s of article.sections) {
+    if (!s.number.includes(".") || !current) {
+      current = list.appendChild(el("li", "toc-top"));
+      current.appendChild(el("span", "toc-num", s.number.split(".")[0]));
+      current.appendChild(el("span", "toc-text", s.text));
+      subs = null;
+    } else {
+      subs ??= current.appendChild(el("ol", "toc-subs"));
+      subs.appendChild(el("li", "", s.text));
+    }
+  }
+  return list;
+}
+
 /** A title tag: the thing players drag onto a card. */
 export function titleTag(title: string, article: number): HTMLButtonElement {
   const b = el("button", "tag", title);
@@ -57,27 +79,28 @@ export function revealedTitle(title: string, right: boolean): HTMLElement {
   return t;
 }
 
-/** Which title this card had on each pounce. With `truth`, each is marked right or wrong (the review). */
+/** Which title this card had at each check. With `truth`, each is marked right or wrong (the review). */
 export function triedList(titles: string[], truth?: string): HTMLElement {
   const list = el("ol", "tried");
-  list.setAttribute("aria-label", "Your pounces");
+  list.setAttribute("aria-label", "Your checks");
+  list.appendChild(el("li", "tried-label", "Checked:")).setAttribute("aria-hidden", "true");
   titles.forEach((t, i) => {
     const right = truth !== undefined && t === truth;
     const li = list.appendChild(el("li", truth === undefined ? "" : right ? "hit" : "miss"));
     if (truth !== undefined) li.appendChild(icon(right ? "check" : "cross"));
     li.appendChild(el("b", "", String(i + 1)));
     li.appendChild(el("span", "", t));
-    li.setAttribute("aria-label", `Pounce ${i + 1}: ${t}${truth === undefined ? "" : right ? ", right" : ", wrong"}`);
+    li.setAttribute("aria-label", `Check ${i + 1}: ${t}${truth === undefined ? "" : right ? ", right" : ", wrong"}`);
   });
   return list;
 }
 
-/** One pounce in the log: its number and how many cards were right. */
+/** One check in the log: its number and how many cards were right. */
 export function pounceChip(n: number, hits: number, total: number): HTMLElement {
   const chip = el("li", hits === total ? "pounce-chip hit" : "pounce-chip");
   chip.appendChild(el("b", "", String(n)));
   chip.appendChild(el("span", "", `${hits}/${total} right`));
-  chip.setAttribute("aria-label", `Pounce ${n}: ${hits} of ${total} right`);
+  chip.setAttribute("aria-label", `Check ${n}: ${hits} of ${total} right`);
   return chip;
 }
 

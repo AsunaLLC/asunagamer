@@ -298,12 +298,16 @@
       "aka": [
         "Contents"
       ],
-      "concept": "Drag six article titles onto six real Wikipedia tables of contents; each pounce only says how many cards are right.",
+      "concept": "Drag six article titles onto six real Wikipedia tables of contents; each check only says how many cards are right.",
       "mechanic": "matching",
       "status": "testing",
-      "verdictDate": null,
-      "feedback": null,
-      "lessons": []
+      "verdictDate": "2026-12-17",
+      "feedback": "Fix (speedrun, Bugs or controls): \"UX needs improvement to be more user friendly especially on mobile. need to be able to see all options at once to reduce scrolling around a lot\". Fixed in 0.3.0: while playing, the six contents cards sit in a compact two-column grid with every heading on one line (subheadings inline), and the titles wrap in a short sticky tray with Check, so a 390x844 phone shows all six cards, all titles and Check with no scrolling. Plain-language pass in the same version: the button is Check, tries are counted as tries.",
+      "lessons": [
+        "A matching game must show every option and every target at once on a phone. If players have to scroll between a card and the titles, they lose track of what they have ruled out.",
+        "Size long reading content for the smallest phone first: one line per heading, subheadings inline, and the full layout only in the review.",
+        "A horizontally scrolling tray hides options; wrap them in a grid instead."
+      ]
     },
     {
       "id": "littermates",

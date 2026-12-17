@@ -26,13 +26,13 @@ import {
   unplace,
 } from "./logic";
 import "./style.css";
-import { cardHead, creditLine, emptySlot, pounceChip, revealedTitle, titleTag, tocList, triedList } from "./view";
+import { cardHead, creditLine, emptySlot, pounceChip, revealedTitle, titleTag, tocFlow, tocList, triedList } from "./view";
 
 const app = document.getElementById("app")!;
 
-/** Mewtex on a pounce: how many are right, never which. */
-function pounceLine(right: number): string {
-  if (right === 0) return "None of them. Bold shelving.";
+/** Mewtex after a check: how many are right, never which. */
+function checkLine(right: number): string {
+  if (right === 0) return `0 of ${ARTICLE_COUNT} right. Bold choices.`;
   if (right === ARTICLE_COUNT - 2) return `${right} of ${ARTICLE_COUNT} right. So close it hurts. You, not me.`;
   return `${right} of ${ARTICLE_COUNT} right. Which ones? Not telling.`;
 }
@@ -48,8 +48,11 @@ function start(puzzle: Puzzle, puzzleNumber: number, maxTries: number, initial: 
 
   const top = el("div", "top");
   top.appendChild(introButton({ ...INTRO, puzzleNumber }));
+  // Mewtex's notes sit up top, so the tray below stays short enough to keep every card in view.
+  const message = top.appendChild(el("p", "kit-message top-message"));
+  message.setAttribute("aria-live", "polite");
   const log = top.appendChild(el("ol", "pounce-log"));
-  log.setAttribute("aria-label", "Your pounces");
+  log.setAttribute("aria-label", "Your checks");
   const summary = top.appendChild(el("p", "summary"));
   const ending = top.appendChild(el("p", "kit-message"));
 
@@ -61,20 +64,22 @@ function start(puzzle: Puzzle, puzzleNumber: number, maxTries: number, initial: 
     return node;
   });
 
-  // The shelf of titles not yet on a card, Mewtex's notes, the paws and the one button that costs a paw.
+  // The titles not yet on a card, Mewtex's notes, the tries left and the one button that uses a try.
   const dock = el("section", "dock");
   dock.dataset.placeTarget = "tray";
   dock.dataset.placePool = "";
-  dock.setAttribute("aria-label", "Shelf");
-  const message = dock.appendChild(el("p", "kit-message dock-message"));
-  message.setAttribute("aria-live", "polite");
+  dock.setAttribute("aria-label", "Titles to place");
   const rack = dock.appendChild(el("div", "rack"));
   rack.setAttribute("aria-label", "Titles not on a card yet");
   const bar = dock.appendChild(el("div", "dock-bar"));
+  // Paws show the tries; the text beside them says it plainly.
   const lives = createLives(maxTries);
+  lives.node.setAttribute("aria-hidden", "true");
   bar.appendChild(lives.node);
-  const statusText = bar.appendChild(el("p", "dock-status"));
-  const pounceButton = bar.appendChild(onTap("Pounce", "kit-btn primary pounce", doPounce));
+  const status = bar.appendChild(el("p", "dock-status"));
+  const triesLeft = status.appendChild(el("b", "tries-left"));
+  const statusText = status.appendChild(el("span"));
+  const checkButton = bar.appendChild(onTap("Check", "kit-btn primary check", doCheck));
 
   const credits = el("p", "credits");
   credits.textContent = `Headings from English Wikipedia articles, available under ${LICENSE}. Each card names the revision it was read from. Reference sections such as "References" and "External links" are left out.`;
@@ -97,7 +102,7 @@ function start(puzzle: Puzzle, puzzleNumber: number, maxTries: number, initial: 
       if (next === state) return;
       state = next;
       client.saveState(state);
-      note = card === -1 ? `${titleOf(article)} is back on the shelf.` : `${titleOf(article)} is on card ${letter(card)}.`;
+      note = card === -1 ? `${titleOf(article)} is back with the other titles.` : `${titleOf(article)} is on card ${letter(card)}.`;
       focusTag = article;
       render();
     },
@@ -106,28 +111,28 @@ function start(puzzle: Puzzle, puzzleNumber: number, maxTries: number, initial: 
   // Tapping an empty slot with nothing held: say how to fill it.
   cards.addEventListener("click", (e) => {
     if ((e.target as Element).closest(".slot") && placer.held === null && !over()) {
-      note = "Drag a title here from the shelf below, or tap a title and then this card.";
+      note = "Drag a title here from the list below, or tap a title and then this card.";
       renderMessage();
     }
   });
 
-  function doPounce() {
+  function doCheck() {
     const blocked = pounceBlocker(state, maxTries);
-    if (blocked === "incomplete") note = "Every card needs a title before you pounce.";
-    if (blocked === "repeat") note = "You already pounced on this exact shelf. Move something first.";
+    if (blocked === "incomplete") note = "Every card needs a title before you can check.";
+    if (blocked === "repeat") note = "You already checked these exact titles. Move one first.";
     if (blocked !== null) return renderMessage();
     placer.release();
     state = pounce(state, maxTries);
     client.saveState(state);
     client.reportGuess(state.pounces.length);
-    note = pounceLine(hits(state.shelf));
+    note = checkLine(hits(state.shelf));
     render();
     if (over()) setTimeout(() => client.complete(resultOf(state, maxTries)), 900);
   }
 
   function renderMessage() {
     message.textContent =
-      !over() ? (note ?? (state.pounces.length ? pounceLine(hits(state.pounces.at(-1)!)) : "Drag each title onto the contents it belongs to.")) : "";
+      !over() ? (note ?? (state.pounces.length ? checkLine(hits(state.pounces.at(-1)!)) : "Drag each title onto its contents.")) : "";
   }
 
   function renderCard(list: number, done: boolean) {
@@ -144,7 +149,7 @@ function start(puzzle: Puzzle, puzzleNumber: number, maxTries: number, initial: 
       if (article.description) review.appendChild(el("p", "review-desc", article.description));
       const since = rightSince(state, list);
       const verdict =
-        since === null ? `Your last pick was ${titleOf(state.shelf[list]!)}` : since === 0 ? "Right from your first pounce" : `Right from pounce ${since + 1}`;
+        since === null ? `Your last pick was ${titleOf(state.shelf[list]!)}` : since === 0 ? "Right from your first check" : `Right from check ${since + 1}`;
       review.appendChild(el("p", `verdict ${right ? "hit" : "miss"}`, verdict));
       review.appendChild(triedList(history, article.title));
       review.appendChild(el("p", "credit", creditLine(article)));
@@ -155,7 +160,7 @@ function start(puzzle: Puzzle, puzzleNumber: number, maxTries: number, initial: 
       const on = state.shelf[list];
       const slot = on === null || on === undefined ? emptySlot(list) : titleTag(titleOf(on), on);
       if (on !== null && on !== undefined) slot.setAttribute("aria-label", `${titleOf(on)}, on card ${letter(list)}`);
-      parts.push(cardHead(list, slot), tocList(article));
+      parts.push(cardHead(list, slot), tocFlow(article));
       if (history.length) parts.push(triedList(history));
     }
     node.replaceChildren(...parts);
@@ -167,33 +172,38 @@ function start(puzzle: Puzzle, puzzleNumber: number, maxTries: number, initial: 
     lives.update(maxTries - state.pounces.length);
     log.replaceChildren(...state.pounces.map((p, i) => pounceChip(i + 1, hits(p), ARTICLE_COUNT)));
     log.hidden = state.pounces.length === 0;
+    // While playing, six compact cards side by side so they fit one phone screen; the review gets room.
+    cards.classList.toggle("compact", !done);
     for (let i = 0; i < ARTICLE_COUNT; i++) renderCard(i, done);
 
     const waiting = tray(state, puzzle);
     rack.replaceChildren(
-      ...(waiting.length
-        ? waiting.map((a) => {
-            const tag = titleTag(titleOf(a), a);
-            tag.setAttribute("aria-label", `${titleOf(a)}, on the shelf`);
-            return tag;
-          })
-        : [el("p", "rack-empty", "All six titles are on cards.")]),
+      ...waiting.map((a) => {
+        const tag = titleTag(titleOf(a), a);
+        tag.setAttribute("aria-label", `${titleOf(a)}, not placed yet`);
+        return tag;
+      }),
     );
+    // With every title on a card the dock shrinks; dropping a title on it still takes it off its card.
+    rack.hidden = waiting.length === 0;
     const placed = state.shelf.filter((x) => x !== null).length;
     const blocked = pounceBlocker(state, maxTries);
     const last = state.pounces.at(-1);
+    const left = maxTries - state.pounces.length;
+    triesLeft.textContent = `${left} ${left === 1 ? "try" : "tries"} left`;
     statusText.textContent = !isFull(state.shelf)
-      ? `${placed}/${ARTICLE_COUNT} placed`
+      ? `${placed}/${ARTICLE_COUNT} titles placed`
       : blocked === "repeat"
-        ? "Shelf already tried"
+        ? "Already checked"
         : last
-          ? `Last pounce: ${hits(last)}/${ARTICLE_COUNT} right`
-          : "Ready to pounce";
-    pounceButton.disabled = blocked !== null;
-    pounceButton.setAttribute("aria-label", `Pounce: check the shelf (costs a paw, ${maxTries - state.pounces.length} left)`);
+          ? `Last check: ${hits(last)}/${ARTICLE_COUNT} right`
+          : "Ready to check";
+    checkButton.disabled = blocked !== null;
+    checkButton.setAttribute("aria-label", `Check how many cards are right (uses 1 of ${left} ${left === 1 ? "try" : "tries"} left)`);
     renderMessage();
 
     dock.hidden = done;
+    message.hidden = done;
     credits.hidden = !done;
     summary.hidden = !done;
     ending.hidden = !done;

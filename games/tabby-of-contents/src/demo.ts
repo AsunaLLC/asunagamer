@@ -1,7 +1,7 @@
 /** The how-to-play walkthrough, drawn with the game's own pieces. */
 import { createLives, el, type IntroOptions } from "@purrhaps/game-kit";
 import type { Article } from "./logic";
-import { cardHead, emptySlot, pounceChip, titleTag, tocList, triedList } from "./view";
+import { cardHead, emptySlot, pounceChip, titleTag, tocFlow, triedList } from "./view";
 
 // Demo article (not today's puzzle). Real headings, credited in SOURCES.md.
 const MEAT: Article = {
@@ -28,7 +28,7 @@ function tag(title: string, className = ""): HTMLElement {
 function card(slot: HTMLElement, opts: { drop?: boolean; tried?: string[]; short?: boolean } = {}): HTMLElement {
   const node = el("div", `card demo-card${opts.drop ? " demo-drop" : ""}`);
   node.appendChild(cardHead(0, slot));
-  node.appendChild(tocList(opts.short ? { ...MEAT, sections: MEAT.sections.slice(0, 2) } : MEAT));
+  node.appendChild(tocFlow(opts.short ? { ...MEAT, sections: MEAT.sections.slice(0, 2) } : MEAT));
   if (opts.tried) node.appendChild(triedList(opts.tried));
   return node;
 }
@@ -52,8 +52,8 @@ export const INTRO: IntroOptions = {
   rules: [
     "Each card is the real table of contents of a Wikipedia article.",
     "Drag each title onto the card it belongs to, or tap a title and then a card. Moving titles is free.",
-    "When every card has a title, pounce. Mewtex only tells you how many are right, not which.",
-    "Each pounce costs a paw, and you have four. All six on the first pounce is Purrfect.",
+    "When every card has a title, press Check. You learn how many cards are right, but not which ones.",
+    "Each check uses one of your 4 tries. All six right on the first check is Purrfect.",
   ],
   demo: [
     {
@@ -73,13 +73,13 @@ export const INTRO: IntroOptions = {
       },
     },
     {
-      caption: "Titles move freely until you pounce. Drop one on a full card and they swap.",
+      caption: "Moving titles is free. Drop one on a card that already has a title and they swap.",
       render(stage) {
         stage.appendChild(card(tag("Kentucky meat shower"))).classList.add("kit-pop");
       },
     },
     {
-      caption: "Every card filled? Pounce. Mewtex only says how many are right, never which.",
+      caption: "Every card has a title? Press Check. You only learn how many are right, not which.",
       duration: 3800,
       render(stage) {
         const col = stage.appendChild(el("div", "demo-col"));
@@ -87,12 +87,12 @@ export const INTRO: IntroOptions = {
         log.appendChild(pounceChip(1, 2, 6)).classList.add("kit-pop");
         const row = col.appendChild(el("div", "demo-row"));
         row.appendChild(lives(3));
-        const b = row.appendChild(el("span", "kit-btn primary pounce kit-tap", "Pounce"));
+        const b = row.appendChild(el("span", "kit-btn primary check kit-tap", "Check"));
         b.setAttribute("aria-hidden", "true");
       },
     },
     {
-      caption: "Each card remembers what it had on every pounce. Swap, reason, pounce again.",
+      caption: "Each card lists the titles it had at every check. Swap titles, think, check again.",
       duration: 3600,
       render(stage) {
         const col = stage.appendChild(el("div", "demo-col"));
@@ -103,7 +103,7 @@ export const INTRO: IntroOptions = {
       },
     },
     {
-      caption: "Shelve all six before your four paws run out. First pounce is Purrfect.",
+      caption: "Get all six right within 4 tries. All six on the first check is Purrfect.",
       render(stage) {
         const col = stage.appendChild(el("div", "demo-col"));
         const shelf = col.appendChild(el("div", "demo-shelf"));

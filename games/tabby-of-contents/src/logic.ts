@@ -1,5 +1,5 @@
 /** Pure rules for Tabby of Contents. No DOM here, so it is easy to test. */
-import { OUT_OF_PAWS, triesLabel } from "@purrhaps/play/labels";
+import { OUT_OF_TRIES, triesLabel } from "@purrhaps/play/labels";
 import type { CompleteResult } from "@purrhaps/sdk";
 import { PAW, SHARE_EMOJI } from "@purrhaps/theme";
 
@@ -212,7 +212,7 @@ export function scoreOf(state: State, maxTries: number): Score {
     return {
       score: Math.round((best / ARTICLE_COUNT) * 30),
       perfect: false,
-      scoreLabel: OUT_OF_PAWS,
+      scoreLabel: OUT_OF_TRIES,
     };
   }
   const score = maxTries <= 1 ? 100 : Math.round(40 + (60 * (maxTries - used)) / (maxTries - 1));

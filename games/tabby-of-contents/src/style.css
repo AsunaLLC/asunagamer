@@ -4,8 +4,8 @@
   min-height: 100%;
   display: flex;
   flex-direction: column;
-  gap: 10px;
-  padding: 10px 10px 0;
+  gap: 8px;
+  padding: 8px 10px 0;
   max-width: 520px;
   margin: 0 auto;
   font-family: var(--pp-font);
@@ -15,7 +15,15 @@
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 8px;
+  gap: 6px 8px;
+}
+
+.top-message {
+  flex: 1;
+  min-width: 140px;
+  font-size: 13px;
+  line-height: 1.25;
+  text-align: left;
 }
 
 .summary {
@@ -26,7 +34,7 @@
   font-size: 17px;
 }
 
-.top .kit-message {
+.top .kit-message:not(.top-message) {
   width: 100%;
 }
 
@@ -237,7 +245,106 @@
   overflow-wrap: anywhere;
 }
 
-/* What each card had on each pounce */
+/* Compact cards while playing: two columns, every heading visible, all six on one phone screen. */
+
+.cards.compact {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 6px;
+  align-items: start;
+}
+
+.cards.compact .card {
+  box-shadow: var(--pp-shadow-sm);
+  border-width: 2px;
+  border-radius: var(--pp-radius-sm);
+}
+
+.cards.compact .card-head {
+  min-height: 0;
+  gap: 5px;
+  padding: 3px 4px;
+}
+
+.cards.compact .card-letter {
+  width: 22px;
+  height: 22px;
+  font-size: 12px;
+}
+
+.cards.compact .tag,
+.cards.compact .slot {
+  flex: 1;
+  justify-content: center;
+  padding: 3px 6px;
+  border-radius: 8px;
+  box-shadow: none;
+  font-size: 12px;
+  line-height: 1.15;
+  text-align: center;
+}
+
+.toc-flow {
+  list-style: none;
+  margin: 0;
+  padding: 4px 6px 5px;
+  display: grid;
+  gap: 1px;
+  font-size: 12px;
+  font-weight: 700;
+  line-height: 1.22;
+  overflow-wrap: anywhere;
+}
+
+.toc-flow .toc-num {
+  display: inline-block;
+  min-width: 1.1em;
+  margin-right: 3px;
+  color: var(--pp-muted);
+  font-variant-numeric: tabular-nums;
+}
+
+.toc-subs {
+  display: inline;
+  margin: 0 0 0 3px;
+  padding: 0;
+  list-style: none;
+  color: var(--pp-muted);
+  font-weight: 600;
+}
+
+.toc-subs li {
+  display: inline;
+}
+
+.toc-subs::before {
+  content: "(";
+}
+
+.toc-subs::after {
+  content: ")";
+}
+
+.toc-subs li + li::before {
+  content: ", ";
+}
+
+.cards.compact .tried {
+  padding: 0 7px 6px;
+  gap: 3px;
+}
+
+.cards.compact .tried li {
+  font-size: 11px;
+  padding: 1px 6px 1px 2px;
+}
+
+.cards.compact .tried b {
+  width: 15px;
+  height: 15px;
+  font-size: 9px;
+}
+
+/* What each card had at each check */
 
 .tried {
   list-style: none;
@@ -258,6 +365,11 @@
   color: var(--pp-muted);
   font-size: 12px;
   font-weight: 700;
+}
+
+.tried .tried-label {
+  padding: 2px 2px 2px 0;
+  background: none;
 }
 
 .tried b {
@@ -294,7 +406,7 @@
   bottom: 0;
   z-index: 2;
   margin: 0 -10px;
-  padding: 6px 0 8px;
+  padding: 6px 0;
   background: var(--pp-cream);
   border-top: var(--pp-outline);
   display: flex;
@@ -302,36 +414,31 @@
   gap: 6px;
 }
 
-.dock-message {
-  min-height: 1.3em;
-  padding: 0 10px;
-  font-size: 14px;
-  line-height: 1.3;
-}
-
+/* Titles not yet placed, in a grid that grows with them: no scrolling inside the dock. */
 .rack {
-  display: flex;
-  gap: 8px;
-  padding: 2px 10px 6px;
-  overflow-x: auto;
-  scrollbar-width: thin;
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(94px, 1fr));
+  gap: 5px;
+  padding: 0 10px 2px;
 }
 
-/* Swiping sideways scrolls the shelf; dragging up lifts a title. */
 .rack .tag {
-  flex: none;
-  max-width: 220px;
-  touch-action: pan-x;
+  justify-content: center;
+  padding: 3px 6px;
+  border-radius: var(--pp-radius-sm);
+  font-size: 12px;
+  line-height: 1.15;
+  text-align: center;
 }
 
-.rack-empty {
-  margin: 0;
-  min-height: 44px;
-  display: flex;
-  align-items: center;
-  color: var(--pp-muted);
-  font-size: 13px;
-  font-weight: 700;
+@media (min-width: 380px) {
+  .rack {
+    grid-template-columns: repeat(auto-fill, minmax(112px, 1fr));
+  }
+
+  .rack .tag {
+    font-size: 13px;
+  }
 }
 
 .dock-bar {
@@ -354,13 +461,21 @@
   flex: 1;
   min-width: 0;
   margin: 0;
+  display: flex;
+  flex-direction: column;
   color: var(--pp-muted);
-  font-size: 13px;
+  font-size: 12px;
   font-weight: 800;
-  line-height: 1.2;
+  line-height: 1.25;
 }
 
-.pounce {
+.tries-left {
+  color: var(--pp-ink);
+  font-size: 14px;
+  font-weight: 900;
+}
+
+.check {
   min-height: 44px;
 }
 
