@@ -158,7 +158,7 @@ test.describe("at 390x830", () => {
     await tapAlong(frame(), pressesFor(puzzle, 5, true), barMs);
 
     const sheet = results(page);
-    await expect(sheet).toContainText(/\d+% on the beat · \d+\/108 purrfect/, { timeout: 10_000 });
+    await expect(sheet).toContainText(/\d+% on the beat/, { timeout: 10_000 });
     // One row per pattern, one square per lap: five perfect patterns, then FLIP laps lost.
     const rows = (await sharedBody(page))!.split("\n");
     expect(rows.slice(0, 5)).toEqual(Array(5).fill("🐾 🟪🟪🟪🟪"));
@@ -183,7 +183,7 @@ test.describe("at 390x830", () => {
   test("Biscuit Beat: a take with no taps is knocked off and still reviews every pattern", async ({ page, request }) => {
     const { game } = await open(page, request, (p) => ({ v: 1, offsetMs: 0, sections: p.sections.map(() => []) }));
     await expect(results(page)).toContainText("Knocked off", { timeout: 10_000 });
-    await expect(results(page)).toContainText("0% on the beat · 0/108 purrfect");
+    await expect(results(page)).toContainText("0% on the beat");
     await collapseResults(page);
     await expect(game.getByRole("heading", { name: "0%: knocked off the cushion" })).toBeVisible();
     await expect(game.locator(".sec-row")).toHaveCount(6);

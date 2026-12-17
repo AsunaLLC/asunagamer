@@ -8,6 +8,7 @@
  * the chain and runs it; the machine either works or jams at the first wrong
  * part, so a run says how far the motion got and nothing more.
  */
+import { OUT_OF_PAWS, parLabel } from "@purrhaps/play/labels";
 import { PAW } from "@purrhaps/theme";
 
 export const MIN_MACHINES = 2;
@@ -290,9 +291,8 @@ export function resultOf(state: State, puzzle: Puzzle, maxTries: number): Result
     tries,
     score: scoreOf(status, tries, paws, solved, count),
     perfect: won && tries === count,
-    scoreLabel: won
-      ? `${tries}/${paws} runs · ${tries === count ? "Purrfect patent" : "Patent granted"}`
-      : `Patent denied · ${solved}/${count} machines running`,
+    // One run per machine is par; the score comes from runs over par.
+    scoreLabel: won ? parLabel(tries, ["run", "runs"], count) : OUT_OF_PAWS,
     shareBody: shareBody(state, puzzle, maxTries),
   };
 }

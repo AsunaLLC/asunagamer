@@ -17,6 +17,7 @@ import {
   isTestable,
   matches,
   MYSTERY_COUNT,
+  pawsSpent,
   PERFECT_TESTS,
   type Puzzle,
   resultOf,
@@ -233,7 +234,7 @@ const thinker = (puzzle: Puzzle, r: Rand, maxTries: number, maxSize: 1 | 2 | 3) 
   const b = belief(puzzle, state, maxSize);
   const top = topClass(b, r) ?? 0;
   const sure = (b.mass.get(top) ?? 0) / b.total;
-  const lives = maxTries - state.actions.length;
+  const lives = maxTries - pawsSpent(state, puzzle);
   const tests = state.actions.filter((a) => a.kind === "test").length;
   const tiles = testable(puzzle, state);
   if (sure >= 1 - 1e-9 || lives <= 2 || !tiles.length) return sort(top);

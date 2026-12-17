@@ -1,3 +1,4 @@
+import { OUT_OF_PAWS, parLabel } from "@purrhaps/play/labels";
 import { LIMIT, type Puzzle } from "./content";
 
 export type { Puzzle };
@@ -80,19 +81,17 @@ export const DETOUR_COST = 15;
 export function scoreOf(p: Puzzle, path: string[]): Score {
   const links = path.length;
   if (status(p, path) !== "won") {
-    return { links, detours: 0, score: 0, perfect: false, scoreLabel: "Lost the scent" };
+    return { links, detours: 0, score: 0, perfect: false, scoreLabel: OUT_OF_PAWS };
   }
   const detours = Math.max(0, links - shortest(p).length);
   const perfect = detours === 0;
-  const linkText = `${links} ${links === 1 ? "link" : "links"}`;
   return {
     links,
     detours,
     score: Math.max(1, 100 - DETOUR_COST * detours),
     perfect,
-    scoreLabel: perfect
-      ? `${linkText} · shortest trail!`
-      : `${linkText} · ${detours} ${detours === 1 ? "detour" : "detours"}`,
+    // Par is the shortest trail, so links over par are the detours the score charges for.
+    scoreLabel: parLabel(links, ["link", "links"], shortest(p).length),
   };
 }
 

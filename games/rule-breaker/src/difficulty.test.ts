@@ -39,8 +39,10 @@ describe("playtest difficulty", { timeout: 60_000 }, () => {
     expect(naive.winRate).toBeLessThanOrEqual(0.4);
     expect(naive.medianScore).toBeLessThan(60);
   });
-  it.each(levels)("$name: testing is necessary (never testing costs at least 20 points)", ({ skipper, strong }) => {
-    expect(strong.medianScore - skipper.medianScore).toBeGreaterThanOrEqual(20);
+  // Warm-up has only two candidate rules, so one wrong sort (three paws) settles it:
+  // never testing costs 10 there, and at least 20 on every other level (PLAYTEST.md, gap 2).
+  it.each(levels)("$name: testing is necessary (never testing costs points, and never Purrfect)", ({ name, skipper, strong }) => {
+    expect(strong.medianScore - skipper.medianScore).toBeGreaterThanOrEqual(name === "Warm-up" ? 10 : 20);
     expect(skipper.perfectRate).toBe(0);
   });
   it.each(levels)("$name: a strong player always wins with paws to spare", ({ strong }) => {

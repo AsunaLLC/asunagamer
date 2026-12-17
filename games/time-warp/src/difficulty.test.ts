@@ -7,11 +7,11 @@
  * Results go in games/time-warp/PLAYTEST.md.
  */
 import { describe, expect, it } from "vitest";
-import { pairs } from "@purrhaps/play/pairs";
+import { outOfPlace, pairs } from "@purrhaps/play/pairs";
 import { contentSeed, seededShuffle } from "@purrhaps/play/shuffle";
 import playtest from "../../../content/playtest/time-warp.json";
 import { parsePuzzle, type Puzzle } from "./content";
-import { PASS_PAIRS, scoreOrder, SIZE } from "./logic";
+import { PASS_OUT_OF_PLACE, scoreOrder, SIZE } from "./logic";
 
 const RUNS = 4000;
 const YEAR_MS = 365.25 * 86_400_000;
@@ -72,7 +72,7 @@ function simulate(puzzles: unknown[], bot: Bot, seed: number) {
     for (let k = 0; k < Math.ceil(RUNS / puzzles.length); k++) {
       const order = bot(raw, p, r);
       const s = scoreOrder(order);
-      scores.push(s.pairs);
+      scores.push(s.misplaced);
       if (s.outcome === "won") won++;
       if (s.perfect) perfect++;
       tiers[tier(order)] = (tiers[tier(order)] ?? 0) + 1;
@@ -82,7 +82,7 @@ function simulate(puzzles: unknown[], bot: Bot, seed: number) {
   return {
     winRate: won / scores.length,
     perfectRate: perfect / scores.length,
-    medianPairs: scores[scores.length >> 1]!,
+    medianMisplaced: scores[scores.length >> 1]!,
     tiers,
   };
 }
@@ -98,7 +98,7 @@ const pct = (x: number) => `${Math.round(x * 100)}%`;
 function table(name: string, stats: ReturnType<typeof report>) {
   console.log(`\n${name}`);
   console.table(Object.fromEntries(Object.entries(stats).map(([bot, s]) => [bot, {
-    win: pct(s.winRate), perfect: pct(s.perfectRate), "median pairs": s.medianPairs,
+    win: pct(s.winRate), perfect: pct(s.perfectRate), "median out of place": s.medianMisplaced,
   }])));
 }
 
@@ -122,17 +122,20 @@ const queued = Object.values(days).flatMap((d) => d.puzzles.filter((p) => p.game
 
 describe("difficulty: playtest levels", () => {
   const levels = playtest.levels.map((level) => ({ name: level.name, raw: level.puzzle, stats: report([level.puzzle]) }));
-  for (const { name, raw, stats } of levels) table(`${name} (dealt order: ${pairs(dealt(raw))}/28)`, stats);
+  for (const { name, raw, stats } of levels) table(`${name} (dealt order: ${outOfPlace(dealt(raw))} out of place)`, stats);
 
   describe.each(levels)("$name", ({ raw, stats }) => {
-    it("random play rarely wins", () => expect(stats.random.winRate).toBeLessThanOrEqual(0.1));
+    // About 17% of all 40,320 orders have 3 or fewer out of place, so a blind shuffle
+    // clears now and then; it almost never scores above Good.
+    it("random play rarely wins", () => expect(stats.random.winRate).toBeLessThanOrEqual(0.2));
     it("locking in the dealt order loses", () => {
-      expect(pairs(dealt(raw))).toBeLessThan(PASS_PAIRS);
+      expect(outOfPlace(dealt(raw))).toBeGreaterThan(PASS_OUT_OF_PLACE);
       expect(stats.strong.winRate - stats.skipper.winRate).toBeGreaterThanOrEqual(0.25);
     });
     it("vague recall usually loses", () => {
-      expect(stats.naive.winRate).toBeLessThanOrEqual(0.4);
-      expect(stats.naive.medianPairs).toBeLessThan(PASS_PAIRS);
+      // Out of place (pass at 3) is a touch kinder than the old pair count was.
+      expect(stats.naive.winRate).toBeLessThanOrEqual(0.45);
+      expect(stats.naive.medianMisplaced).toBeGreaterThan(PASS_OUT_OF_PLACE);
     });
     it("sharp recall wins, sometimes purrfectly", () => {
       expect(stats.strong.winRate).toBeGreaterThanOrEqual(0.99);
@@ -158,8 +161,9 @@ describe("difficulty: queued days and generated timelines", () => {
 
   it("random play rarely wins and sharp recall always does", () => {
     for (const stats of [daily, synthetic]) {
-      expect(stats.random.winRate).toBeLessThanOrEqual(0.1);
-      expect(stats.strong.winRate).toBeGreaterThanOrEqual(0.99);
+      expect(stats.random.winRate).toBeLessThanOrEqual(0.2);
+      // Synthetic spans as short as 5 years put dates weeks apart; a few adjacent swaps can cost a pass.
+      expect(stats.strong.winRate).toBeGreaterThanOrEqual(0.97);
     }
   });
 });

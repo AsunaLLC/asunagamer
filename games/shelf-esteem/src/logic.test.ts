@@ -183,13 +183,13 @@ describe("status and scoring", () => {
 
   it("is Purrfect for the whole shelf on the first check", () => {
     const r = resultOf(state([TRUTH]), B, MAX)!;
-    expect(r).toMatchObject({ outcome: "won", tries: 1, score: 100, perfect: true, scoreLabel: "8/8 from memory · Purrfect!" });
+    expect(r).toMatchObject({ outcome: "won", tries: 1, score: 100, perfect: true, scoreLabel: "100% accuracy" });
   });
 
   it("scores each thing by the check it landed on", () => {
     const r = resultOf(state([wrongFirst, TRUTH]), B, MAX)!;
     expect(fromMemory(state([wrongFirst, TRUTH]).checks, B)).toBe(6);
-    expect(r).toMatchObject({ outcome: "won", tries: 2, score: 88, perfect: false, scoreLabel: "6/8 from memory · restored in 2 checks" });
+    expect(r).toMatchObject({ outcome: "won", tries: 2, score: 88, perfect: false, scoreLabel: "88% accuracy" });
   });
 
   it("tiers: Great, Good and Cleared wins", () => {
@@ -219,7 +219,7 @@ describe("status and scoring", () => {
     expect(run(real.slice(0, 7)).score).toBe(94); // (7 + 0.5) / 8
     expect(run(real.slice(0, 4), real.slice(4, 7)).score).toBe(72); // (4 + 1.5 + 0.25) / 8
     const cleared = run(real.slice(0, 2), real.slice(2, 4), real.slice(4, 6)); // (2 + 1 + 0.5 + 0.2) / 8
-    expect(cleared).toMatchObject({ outcome: "won", tries: 4, score: 46, scoreLabel: "2/8 from memory · restored in 4 checks" });
+    expect(cleared).toMatchObject({ outcome: "won", tries: 4, score: 46, scoreLabel: "46% accuracy" });
   });
 
   it("reports a loss with what got back and the partial score", () => {
@@ -230,7 +230,7 @@ describe("status and scoring", () => {
     expect(r.outcome).toBe("lost");
     expect(r.perfect).toBe(false);
     expect(r.score).toBe(scoreOf(checks, B));
-    expect(r.scoreLabel).toBe("X/1 · 5/8 back on the shelf");
+    expect(r.scoreLabel).toBe(`${r.score}% accuracy`);
     expect(r.shareBody).toBe("🟪🟪🟪🟪🟪⬛⬛⬛\n😿");
   });
 

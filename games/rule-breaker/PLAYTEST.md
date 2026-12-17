@@ -68,6 +68,9 @@ the next version:
    one of seven things, while a test says one of two, so a perfect reasoner who
    only sorts wins in a median 2–3 tries, against the strong player's 3–4. The
    skill wants the skipper to be 2 or more tries slower, or to win 25 points
-   less often. Only scoring separates them now (a wrong sort costs 20 points,
-   extra tests 10). Levers: a sort costs 2 paws, or a sort only says right or
-   wrong.
+   less often. Since 0.3.0 a wrong sort costs three paws (a test one), and the
+   result is "N paws · par 3", so a skipper is both slower and scores worse:
+   60 against the strong player's 90 on Second look and Sore loser. Warm-up
+   has only two candidate rules, so one wrong sort settles it and the skipper
+   still scores 90 there, 10 under the strong player. Lever left: a sort only
+   says right or wrong.

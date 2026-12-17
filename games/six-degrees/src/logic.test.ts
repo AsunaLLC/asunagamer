@@ -71,16 +71,16 @@ describe("scoring", () => {
   const deadEnd = ["Catch Me If You Can", "Titanic", "Avatar: The Way of Water", "Avatar", "Galaxy Quest"];
 
   it("is Purrfect only on the shortest trail and drops 15 per detour", () => {
-    expect(scoreOf(SHORTEST)).toMatchObject({ score: 100, perfect: true, scoreLabel: "3 links · shortest trail!" });
-    expect(scoreOf(restore(detour1))).toMatchObject({ score: 85, perfect: false, scoreLabel: "4 links · 1 detour" });
-    expect(scoreOf(restore(detour2))).toMatchObject({ score: 70, scoreLabel: "5 links · 2 detours" });
-    expect(scoreOf(restore(detour3))).toMatchObject({ links: limit, score: 55, scoreLabel: "6 links · 3 detours" });
+    expect(scoreOf(SHORTEST)).toMatchObject({ score: 100, perfect: true, scoreLabel: "3 links · par 3" });
+    expect(scoreOf(restore(detour1))).toMatchObject({ score: 85, perfect: false, scoreLabel: "4 links · par 3" });
+    expect(scoreOf(restore(detour2))).toMatchObject({ score: 70, scoreLabel: "5 links · par 3" });
+    expect(scoreOf(restore(detour3))).toMatchObject({ links: limit, score: 55, scoreLabel: "6 links · par 3" });
   });
 
   it("scores a dead end as a loss", () => {
     const path = restore(deadEnd);
     expect(status(path)).toBe("lost");
-    expect(scoreOf(path)).toMatchObject({ score: 0, perfect: false, scoreLabel: "Lost the scent" });
+    expect(scoreOf(path)).toMatchObject({ score: 0, perfect: false, scoreLabel: "Out of paws" });
     expect(status(restore(["Cast Away"]))).toBe("playing");
   });
 

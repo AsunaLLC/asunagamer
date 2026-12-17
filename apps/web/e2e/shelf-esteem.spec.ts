@@ -149,7 +149,7 @@ test("Shelf Esteem: one look, drag things back, check, resume, restore the shelf
   await tapPlace(game, offByOne, board.home.get(offByOne)!);
   await tapPlace(game, twinned, board.home.get(twinned)!);
   await checkButton(game).tap();
-  const label = "6/8 from memory · restored in 2 checks";
+  const label = "88% accuracy";
   const sheet = results(page);
   await expect(sheet).toContainText(label);
   await expect(sheet).not.toContainText(/\p{Extended_Pictographic}/u);

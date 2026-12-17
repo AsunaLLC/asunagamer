@@ -143,7 +143,7 @@ describe("summarize", () => {
     [0, "lost", 0, false],
   ] as const)("%i caught: %s with score %i", (hits, outcome, score, perfect) => {
     const s = summarize(PUZZLE, play(hits));
-    expect(s).toMatchObject({ points: hits, outcome, score, perfect, scoreLabel: `${hits}/${count} misfits caught` });
+    expect(s).toMatchObject({ points: hits, outcome, score, perfect, scoreLabel: `${hits}/${count} misfits` });
   });
 
   it("shares one spoiler-free mark per round", () => {

@@ -105,7 +105,7 @@ describe("scoring", () => {
       outcome: "won",
       tries: 4,
       shareBody: "⚖️⚖️\n🟧🟪🟪🟪🟪\n🟪🟪🟪🟪🟪🐾",
-      scoreLabel: "4/10 paws · 2 weighings · Purrfect!",
+      scoreLabel: "4 paws · par 4",
       score: 100,
       perfect: true,
     });
@@ -115,7 +115,7 @@ describe("scoring", () => {
     expect(resultOf(solve(1, 4), puzzle, 10)).toMatchObject({
       outcome: "won",
       tries: 6,
-      scoreLabel: "6/10 paws · 1 weighing",
+      scoreLabel: "6 paws · par 4",
       score: 80,
       perfect: false,
     });
@@ -127,11 +127,11 @@ describe("scoring", () => {
     expect(resultOf(lost, puzzle, 10)).toMatchObject({
       outcome: "lost",
       tries: 10,
-      scoreLabel: "X/10 paws · best guess 4/5",
+      scoreLabel: "Out of paws",
       score: 0,
       perfect: false,
     });
-    expect(resultOf({ actions: solve(10).actions.slice(0, 10) }, puzzle, 10)?.scoreLabel).toBe("X/10 paws");
+    expect(resultOf({ actions: solve(10).actions.slice(0, 10) }, puzzle, 10)?.scoreLabel).toBe("Out of paws");
     expect(resultOf(solve(2), puzzle, 10)?.outcome).toBe("won");
     expect(resultOf({ actions: solve(2).actions.slice(0, 2) }, puzzle, 10)).toBeNull();
   });

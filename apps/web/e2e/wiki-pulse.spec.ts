@@ -67,7 +67,7 @@ test("Wiki Pulse: scrub, a missed pounce that survives reload, a win and the cas
   for (let g = 0; g < 5; g++) await pounce(game, g, answer(g));
 
   const sheet = results(page);
-  await expect(sheet).toContainText("5/5 matched · 1 missed pounce");
+  await expect(sheet).toContainText("Solved in 2/3");
   expect(await sharedBody(page)).toContain("📈 A⬛🟪 B🟪 C🟪 D🟪 E🟪");
   await collapseResults(page);
 
@@ -82,7 +82,7 @@ test("Wiki Pulse: scrub, a missed pounce that survives reload, a win and the cas
   await expect(review).toContainText("Wikimedia pageviews API");
 
   await page.reload();
-  await expect(sheet).toContainText("5/5 matched · 1 missed pounce");
+  await expect(sheet).toContainText("Solved in 2/3");
   await expect(sheet.getByTestId("stat-played")).toHaveText("1");
   await collapseResults(page);
   await expect(cards).toHaveCount(6);
@@ -94,7 +94,7 @@ test("Wiki Pulse: three missed pounces knock you off and the review shows the tr
 
   const sheet = results(page);
   await expect(sheet).toContainText("Knocked off");
-  await expect(sheet).toContainText("0/5 matched · out of paws");
+  await expect(sheet).toContainText("Out of paws");
   expect(await sharedBody(page)).toContain("📈 A⬛ B⬛ C⬛ D⬜ E⬜");
   await collapseResults(page);
 

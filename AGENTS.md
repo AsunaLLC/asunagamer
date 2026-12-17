@@ -157,6 +157,10 @@ Workspace packages are consumed **as TypeScript source** (`exports` points at
   cat-themed spoiler-free `shareBody` (≤ 600 chars), integer `score` (`0..100`),
   and `perfect` (`boolean`) for cross-game **Score tiers** (`Purrfect` 100 /
   `Great` 80–99 / `Good` 60–79 / `Cleared` <60 / `Knocked off` missed).
+  **Result lines are one number** in one of four formats (tries, par, count,
+  percent) built with `@purrhaps/play/labels`, and the score comes only from
+  that number: no suffixes, "Out of paws" on a tries/par loss
+  (`pnpm lint:labels`).
   Partial-credit games must use fair pass thresholds — never exact-penny or
   all-or-nothing traps. See `docs/creating-a-game.md` for the full standard and
   QA checklist.

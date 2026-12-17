@@ -10,6 +10,7 @@
  * Times are milliseconds. Tap times are stored relative to the start of the
  * section's first judged lap, already corrected by the player's calibration.
  */
+import { percentLabel } from "@purrhaps/play/labels";
 import type { CompleteResult } from "@purrhaps/sdk";
 import { PAW, SHARE_EMOJI } from "@purrhaps/theme";
 
@@ -327,7 +328,7 @@ export function markOf(credit: number, beats: number): "hit" | "near" | "miss" {
 }
 
 export function scoreLabel(s: Summary): string {
-  return `${s.score}% on the beat · ${s.counts.purrfect}/${s.beats} purrfect`;
+  return percentLabel(s.score, "on the beat");
 }
 
 /**

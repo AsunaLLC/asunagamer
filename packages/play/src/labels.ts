@@ -1,0 +1,33 @@
+/**
+ * The four result-line formats every Purrhaps game uses (docs/creating-a-game.md,
+ * "Result lines"). One number, and the score comes only from it; the host's tier
+ * pill says how good it was, so labels carry no "Purrfect!" or other suffixes.
+ */
+
+/** Games you can win on the first try: "Solved in 3/6". */
+export function triesLabel(used: number, max: number): string {
+  return `Solved in ${used}/${max}`;
+}
+
+/** Games that need a minimum number of moves: "5 scans · par 4". */
+export function parLabel(used: number, unit: readonly [one: string, many: string], par: number): string {
+  return `${used} ${used === 1 ? unit[0] : unit[1]} · par ${par}`;
+}
+
+/** One-shot games scored by items: "9/12 paw prints". */
+export function countLabel(got: number, total: number, unit: string): string {
+  return `${got}/${total} ${unit}`;
+}
+
+/** Games scored by closeness: "87.3% accuracy". Whole percent unless `decimals` says otherwise. */
+export function percentLabel(percent: number, unit: string, decimals = 0): string {
+  return `${percent.toFixed(decimals)}% ${unit}`;
+}
+
+/** Ordering games: how many items you'd have to move to fix the order. */
+export function outOfPlaceLabel(misplaced: number): string {
+  return misplaced === 0 ? "In perfect order" : `${misplaced} out of place`;
+}
+
+/** A tries or par game that ran out of lives. */
+export const OUT_OF_PAWS = "Out of paws";

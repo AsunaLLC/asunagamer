@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { contentKeys, layoutOf, parsePuzzle, qualityProblems } from "./content";
 import {
-  type Ball, MAX_STROKES, PAR, perfect, putt as puttOn, result, type Round, score, scoreLabel, scorecard as scorecardOn,
+  type Ball, MAX_STROKES, PAR, perfect, putt as puttOn, result, type Round, score, scoreLabel, scorecard as scorecardOn, scorecardLabel,
   shareBody, tee as teeOn, toPar,
 } from "./logic";
 import type { Shot } from "@purrhaps/play/motion";
@@ -82,11 +82,15 @@ describe("the course", () => {
 
 describe("scoring", () => {
   it("names every finish relative to par", () => {
-    expect(scoreLabel(round(1))).toBe("1 stroke · hole in one");
-    expect(scoreLabel(round(2))).toBe("2 strokes · one under par");
-    expect(scoreLabel(round(3))).toBe("3 strokes · on par");
-    expect(scoreLabel(round(6))).toBe("6 strokes · three over par");
-    expect(scoreLabel(round(MAX_STROKES, false))).toBe("6 strokes · still batting it around");
+    expect(scorecardLabel(round(1))).toBe("1 stroke · hole in one");
+    expect(scorecardLabel(round(2))).toBe("2 strokes · one under par");
+    expect(scorecardLabel(round(3))).toBe("3 strokes · on par");
+    expect(scorecardLabel(round(6))).toBe("6 strokes · three over par");
+    expect(scorecardLabel(round(MAX_STROKES, false))).toBe("6 strokes · still batting it around");
+    // The result line is the plain par format.
+    expect(scoreLabel(round(1))).toBe("1 stroke · par 3");
+    expect(scoreLabel(round(4))).toBe("4 strokes · par 3");
+    expect(scoreLabel(round(MAX_STROKES, false))).toBe("Out of paws");
   });
 
   it("maps strokes to the shared 0–100 tiers", () => {
@@ -107,7 +111,7 @@ describe("scoring", () => {
 
   it("builds the full result payload for a win and a loss", () => {
     expect(result(round(2))).toEqual({
-      outcome: "won", scoreLabel: "2 strokes · one under par", score: 100, perfect: true, shareBody: "🐾🐾⛳",
+      outcome: "won", scoreLabel: "2 strokes · par 3", score: 100, perfect: true, shareBody: "🐾🐾⛳",
     });
     expect(result(round(3))).toMatchObject({ outcome: "won", score: 80, perfect: false });
     expect(result(round(6, false))).toMatchObject({ outcome: "lost", score: 0, perfect: false });

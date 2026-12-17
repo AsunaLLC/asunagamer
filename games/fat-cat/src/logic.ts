@@ -1,4 +1,5 @@
 /** Pure rules for Fat Cat. No DOM here, so it is easy to test. */
+import { OUT_OF_PAWS, triesLabel } from "@purrhaps/play/labels";
 import type { CompleteResult } from "@purrhaps/sdk";
 import { PAW, SHARE_EMOJI } from "@purrhaps/theme";
 
@@ -151,13 +152,13 @@ export function resultOf(state: State, puzzle: Puzzle, maxTries: number): Requir
   if (status === "won") {
     const perfect = tries === 1;
     const score = perfect ? 100 : Math.round(LAST_TRY_SCORE + ((100 - LAST_TRY_SCORE) * (maxTries - tries)) / (maxTries - 1));
-    const scoreLabel = perfect ? `Purrfect pounce · 1/${maxTries}` : `Got the cream · ${tries}/${maxTries}`;
+    const scoreLabel = triesLabel(tries, maxTries);
     return { outcome: "won", tries, shareBody: share, scoreLabel, score, perfect };
   }
   const best = state.guesses[closestIndex(state, answer)]!;
   const off = Math.abs(best - answer) / answer;
   const score = Math.round(LOSS_SCORE_MAX * Math.max(0, 1 - off));
-  return { outcome: "lost", tries, shareBody: share, scoreLabel: `No cream · ${offBy(best, answer)}`, score, perfect: false };
+  return { outcome: "lost", tries, shareBody: share, scoreLabel: OUT_OF_PAWS, score, perfect: false };
 }
 
 export function restoreState(saved: unknown, maxTries: number): State {

@@ -1,7 +1,7 @@
 /** The how-to-play walkthrough, drawn with the game's own pieces. */
 import { el, type IntroOptions } from "@purrhaps/game-kit";
 import { PAW_SVG } from "@purrhaps/theme";
-import { formatDate, PASS_PAIRS, TOTAL_PAIRS, trueOrder, yourOrder } from "./logic";
+import { formatDate, PASS_OUT_OF_PLACE, SIZE, trueOrder, yourOrder } from "./logic";
 import { reviewList } from "./review";
 
 // Demo milestones (never in a real puzzle), in true order.
@@ -53,8 +53,8 @@ export const INTRO: IntroOptions = {
   rules: [
     "Sort eight milestones from earliest at the top to latest at the bottom.",
     "Drag a card to move it, or use its arrow buttons.",
-    `Lock in once. Every pair in the right order scores a point, ${TOTAL_PAIRS} in all.`,
-    `Score ${PASS_PAIRS} or more to beat Mewtex. All ${TOTAL_PAIRS} is purrfect.`,
+    "Lock in once. Your score is how many milestones are out of place: the fewest you'd have to move to fix the order.",
+    `${PASS_OUT_OF_PLACE} or fewer out of place beats Mewtex. None is purrfect.`,
     "Then see the real dates and where each one belonged.",
   ],
   demo: [
@@ -104,18 +104,17 @@ export const INTRO: IntroOptions = {
       },
     },
     {
-      caption: `Each pair in order is a point. ${PASS_PAIRS} of ${TOTAL_PAIRS} beats Mewtex. All ${TOTAL_PAIRS} is purrfect.`,
+      caption: `Count the milestones you'd have to move. ${PASS_OUT_OF_PLACE} or fewer beats Mewtex. None is purrfect.`,
       duration: 3800,
       render(stage) {
         const col = stage.appendChild(el("div", "tw-demo-col"));
-        col.appendChild(el("p", "tw-summary")).append(el("strong", "", `23/${TOTAL_PAIRS}`), " pairs in purrfect order");
+        col.appendChild(el("p", "tw-summary")).append(el("strong", "", "2 out of place"));
         const pips = col.appendChild(el("div", "tw-pips"));
-        for (let i = 0; i < TOTAL_PAIRS; i++) {
-          const pip = pips.appendChild(el("i", i < 23 ? "on" : ""));
-          pip.style.animationDelay = `${i * 40}ms`;
-          if (i === PASS_PAIRS - 1) pip.classList.add("pass");
+        for (let i = 0; i < SIZE; i++) {
+          const pip = pips.appendChild(el("i", i === 2 || i === 5 ? "" : "on"));
+          pip.style.animationDelay = `${i * 90}ms`;
         }
-        col.appendChild(el("span", "tw-pass", `${PASS_PAIRS}+ beats Mewtex`));
+        col.appendChild(el("span", "tw-pass", `${PASS_OUT_OF_PLACE} or fewer beats Mewtex`));
       },
     },
   ],

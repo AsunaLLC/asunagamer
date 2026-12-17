@@ -24,8 +24,8 @@ export const INTRO: IntroOptions = {
     "A secret rule decides which tiles follow it, based on shape, colour, count and fill.",
     "Study the examples, then build your own tiles to test your theory. Each test costs a paw.",
     "When you're sure, sort the six mystery tiles and submit. You only learn how many you got right.",
-    "Every test and every submission costs a paw. You have eight.",
-    "Crack it on your first sort after two tests or fewer for a Purrfect.",
+    "A test costs a paw, a wrong sort costs three. You have eight.",
+    "Crack it within three paws, say two tests and a sort, for a Purrfect.",
   ],
   demo: [
     { caption: "A secret rule sorts tiles. These tiles follow it…", render: board(FOLLOWS, []) },
@@ -56,7 +56,7 @@ export const INTRO: IntroOptions = {
       },
     },
     {
-      caption: "Every test and every sort costs a paw. Crack it with paws to spare.",
+      caption: "A test costs a paw, a wrong sort three. Crack it with paws to spare.",
       render(stage) {
         const lives = createLives(8);
         lives.update(5);

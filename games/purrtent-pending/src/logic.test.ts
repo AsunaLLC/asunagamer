@@ -223,7 +223,7 @@ describe("results", () => {
       tries: 2,
       score: 100,
       perfect: true,
-      scoreLabel: `2/${PAWS} runs · Purrfect patent`,
+      scoreLabel: "2 runs · par 2",
       shareBody: `⚙️🟪\n⚙️🟪\n${"🐾".repeat(PAWS - 2)}`,
     });
   });
@@ -231,7 +231,7 @@ describe("results", () => {
   it("steps the score down to 40 on the last paw", () => {
     expect(resultOf(play(RIGHT0, MISSES[0]!, RIGHT1), puzzle, MAX)).toMatchObject({ score: 85, tries: 3, perfect: false });
     const last = resultOf(play(RIGHT0, ...MISSES.slice(0, PAWS - 2), RIGHT1), puzzle, MAX)!;
-    expect(last).toMatchObject({ outcome: "won", score: 40, tries: PAWS, scoreLabel: `${PAWS}/${PAWS} runs · Patent granted` });
+    expect(last).toMatchObject({ outcome: "won", score: 40, tries: PAWS, scoreLabel: `${PAWS} runs · par 2` });
     expect(last.shareBody.split("\n").at(-1)).toBe("🙀");
   });
 
@@ -240,7 +240,7 @@ describe("results", () => {
     const state = play(RIGHT0, ...MISSES.slice(0, PAWS - 1));
     expect(statusOf(state, puzzle, MAX)).toBe("lost");
     const result = resultOf(state, puzzle, MAX)!;
-    expect(result).toMatchObject({ outcome: "lost", tries: PAWS, score: 15, perfect: false, scoreLabel: "Patent denied · 1/2 machines running" });
+    expect(result).toMatchObject({ outcome: "lost", tries: PAWS, score: 15, perfect: false, scoreLabel: "Out of paws" });
     expect(result.shareBody).toBe(`⚙️🟪\n⚙️${"⬛".repeat(PAWS - 1)}\n😼`);
   });
 

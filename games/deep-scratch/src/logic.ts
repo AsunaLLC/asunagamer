@@ -1,4 +1,5 @@
 /** Pure rules for Deep Scratch. No DOM here, so it is easy to test. */
+import { percentLabel } from "@purrhaps/play/labels";
 import { SHARE_EMOJI } from "@purrhaps/theme";
 import { keyOf, lookup, type Lookup } from "./match";
 
@@ -176,9 +177,8 @@ export function summarize(state: State, puzzle: Puzzle, maxTries: number): Summa
   };
 }
 
-export function scoreLabel(summary: Summary, picks: number): string {
-  const depth = `${summary.score}/100 deep`;
-  return summary.status === "won" ? depth : `${summary.found}/${picks} found · ${depth}`;
+export function scoreLabel(summary: Summary): string {
+  return percentLabel(summary.score, "deep");
 }
 
 /** Share-card square for one pounce. */

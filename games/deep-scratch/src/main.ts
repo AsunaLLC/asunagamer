@@ -133,7 +133,7 @@ function start(puzzle: Puzzle, puzzleNumber: number, maxTries: number, state: St
       outcome: summary.status,
       tries: state.pounces.length,
       shareBody: shareBody(state, puzzle, maxTries),
-      scoreLabel: scoreLabel(summary, puzzle.picks),
+      scoreLabel: scoreLabel(summary),
       score: summary.score,
       perfect: summary.perfect,
     });

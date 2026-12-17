@@ -1,3 +1,4 @@
+import { percentLabel } from "@purrhaps/play/labels";
 import { PAW, SHARE_EMOJI } from "@purrhaps/theme";
 
 export type { Item } from "./content";
@@ -45,7 +46,7 @@ export function summarize(guesses: number[], prices: number[]) {
     score,
     // A mean of 99.5% or more is effectively exact (a cent or two off in total).
     perfect: score === 100,
-    scoreLabel: `${mean.toFixed(1)}% accuracy`,
+    scoreLabel: percentLabel(mean, "accuracy", 1),
     shareBody: `${PAW} ${guesses.map((g, i) => BAND_MARK[band(accuracy(g, prices[i]!))]).join("")}`,
   };
 }

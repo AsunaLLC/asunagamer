@@ -1,5 +1,6 @@
 /** Scoring, review rows and share text for a ranked list. DOM-free. */
-import { type Entry, pairs } from "@purrhaps/play/pairs";
+import { outOfPlaceLabel } from "@purrhaps/play/labels";
+import { type Entry, outOfPlace, outOfPlaceScore, pairs } from "@purrhaps/play/pairs";
 import { SHARE_EMOJI } from "@purrhaps/theme";
 
 export type Mark = keyof typeof SHARE_EMOJI;
@@ -42,7 +43,9 @@ export interface Outcome {
   total: number;
   /** Entries in exactly the right spot. */
   exact: number;
-  /** 0..100, the share of pairs in order. */
+  /** Entries out of place: the fewest you'd have to move to fix the order. */
+  misplaced: number;
+  /** 0..100, from `misplaced`. */
   score: number;
   perfect: boolean;
   scoreLabel: string;
@@ -50,26 +53,27 @@ export interface Outcome {
 }
 
 /**
- * Score a locked-in order: one point per pair in the right order. Beating
- * Mewtex takes `pass` points; every pair is purrfect.
+ * Score a locked-in order by how many entries are out of place: the fewest
+ * you'd have to move to fix it. Beating Mewtex takes `pass` or fewer.
  */
 export function outcomeOf(order: readonly number[], pass: number): Outcome {
   const total = totalPairs(order.length);
   const got = pairs([...order]);
+  const misplaced = outOfPlace(order);
   const spots = marks(order);
   const exact = spots.filter((m) => m === "hit").length;
-  const perfect = got === total;
-  const outcome = got >= pass ? "won" : "lost";
+  const perfect = misplaced === 0;
+  const outcome = misplaced <= pass ? "won" : "lost";
   const face = perfect ? "😻" : outcome === "won" ? "😼" : "🙀";
-  const scoreLabel = `${got}/${total} pairs in order`;
   return {
     outcome,
     pairs: got,
     total,
     exact,
-    score: Math.round(got / total * 100),
+    misplaced,
+    score: outOfPlaceScore(misplaced),
     perfect,
-    scoreLabel,
+    scoreLabel: outOfPlaceLabel(misplaced),
     // Squares per spot, never names, so the share text gives nothing away.
     // The host header already carries scoreLabel, so the card adds the spot count.
     shareBody: `${spots.map((m) => SHARE_EMOJI[m]).join("")}\n${face} ${exact}/${order.length} in the right spot`,

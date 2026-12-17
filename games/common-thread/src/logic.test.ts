@@ -49,13 +49,13 @@ describe("scoring", () => {
   const found = (n: number) => ({ guesses: [...["a", "b", "c", "d"].slice(0, n - 1), "cheese"] });
   it("steps from Purrfect on the first guess down to a pass on the last", () => {
     expect([1, 2, 3, 4, 5].map((n) => scoreOf(found(n), puzzle, 5).score)).toEqual([100, 85, 70, 55, 40]);
-    expect(scoreOf(found(1), puzzle, 5)).toEqual({ score: 100, perfect: true, scoreLabel: "Pounced in 1/5 · first try!" });
-    expect(scoreOf(found(2), puzzle, 5)).toEqual({ score: 85, perfect: false, scoreLabel: "Pounced in 2/5" });
+    expect(scoreOf(found(1), puzzle, 5)).toEqual({ score: 100, perfect: true, scoreLabel: "Solved in 1/5" });
+    expect(scoreOf(found(2), puzzle, 5)).toEqual({ score: 85, perfect: false, scoreLabel: "Solved in 2/5" });
     expect(scoreOf(found(1), puzzle, 1).score).toBe(100);
   });
   it("scores a loss as zero and reports a complete, spoiler-free result", () => {
     const lost = { guesses: ["a", "b", "c", "d", "e"] };
-    expect(resultOf(lost, puzzle, 5)).toEqual({ outcome: "lost", tries: 5, shareBody: "⬛⬛⬛⬛⬛ 😿", score: 0, perfect: false, scoreLabel: "Out of paws · X/5" });
+    expect(resultOf(lost, puzzle, 5)).toEqual({ outcome: "lost", tries: 5, shareBody: "⬛⬛⬛⬛⬛ 😿", score: 0, perfect: false, scoreLabel: "Out of paws" });
     const won = resultOf(found(3), puzzle, 5);
     expect(won).toMatchObject({ outcome: "won", tries: 3, score: 70, perfect: false });
     expect(`${won.scoreLabel} ${won.shareBody}`.toLowerCase()).not.toContain("cheese");

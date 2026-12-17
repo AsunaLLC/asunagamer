@@ -1,4 +1,5 @@
 /** Pure rules for Purrecedence. No DOM here, so it is easy to test. */
+import { OUT_OF_PAWS, triesLabel } from "@purrhaps/play/labels";
 import type { CompleteResult } from "@purrhaps/sdk";
 import { PAW, SHARE_EMOJI } from "@purrhaps/theme";
 
@@ -173,10 +174,10 @@ export function scoreOf(state: State, puzzle: Puzzle, maxTries: number): Score {
   if (at === -1) {
     const last = state.guesses.at(-1);
     const hits = last ? markOrder(last, puzzle).filter((m) => m === "hit").length : 0;
-    return { score: Math.round((LOSS_CEILING * hits) / n), perfect: false, scoreLabel: `Out of paws · ${hits}/${n} in place` };
+    return { score: Math.round((LOSS_CEILING * hits) / n), perfect: false, scoreLabel: OUT_OF_PAWS };
   }
   const score = maxTries <= 1 ? 100 : Math.round(40 + (60 * (maxTries - 1 - at)) / (maxTries - 1));
-  return { score, perfect: at === 0, scoreLabel: `Sorted in ${at + 1}/${maxTries}${at === 0 ? " · top cat!" : ""}` };
+  return { score, perfect: at === 0, scoreLabel: triesLabel(at + 1, maxTries) };
 }
 
 /** Everything the host needs once the game is over. */

@@ -62,14 +62,14 @@ test("Cat Scan: preview, resume mid-game, corner it at par, share and review", a
   for (const q of route.slice(1)) await scan(frame, q.text);
   await expect(frame.locator('.card[data-state="found"]')).toHaveText(new RegExp(hidden));
   const sheet = results(page);
-  await expect(sheet).toContainText("Cornered in 4 scans · Purrfect!");
+  await expect(sheet).toContainText("4 scans · par 4");
   const card = await sharedBody(page);
   expect(card).toBe("🟪🟪🟪🟪\n🐾 16 → 8 → 4 → 2 → 1 🐭");
   expect(card).not.toContain(hidden);
 
   // Reopening the finished puzzle shows the review and re-reports the result.
   await page.reload();
-  await expect(sheet).toContainText("Cornered in 4 scans · Purrfect!");
+  await expect(sheet).toContainText("4 scans · par 4");
   await collapseResults(page);
   const review = frame.getByRole("region", { name: "Your result" });
   await expect(review.getByRole("list", { name: "Your scans" }).getByRole("listitem")).toHaveCount(4);
@@ -87,7 +87,7 @@ test("Cat Scan: spending a kind of fact too early can strand you", async ({ page
   await expect(frame.locator(".readout")).toContainText("No scan left could split the last 2");
   await expect(frame.locator('.card[data-state="revealed"]')).toHaveText(new RegExp(hidden));
   const sheet = results(page);
-  await expect(sheet).toContainText("It slipped away · par 4");
+  await expect(sheet).toContainText("Out of paws");
   const card = await sharedBody(page);
   expect(card).toBe("⬛⬛⬛⬛\n🐾 16 → 10 → 6 → 4 → 2 💨");
   for (const text of [hidden, ...puzzle.questions.map((q) => q.text)]) expect(card).not.toContain(text);

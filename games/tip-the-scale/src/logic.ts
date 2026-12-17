@@ -1,4 +1,5 @@
 /** Pure rules for Tip the Scale. No DOM here, so it is easy to test. */
+import { OUT_OF_PAWS, parLabel } from "@purrhaps/play/labels";
 import type { CompleteResult } from "@purrhaps/sdk";
 import { SHARE_EMOJI } from "@purrhaps/theme";
 
@@ -164,14 +165,12 @@ export function resultOf(state: State, puzzle: Puzzle, maxTries: number): Comple
   const tries = state.actions.length;
   const share = shareBody(state, puzzle);
   if (outcome === "lost") {
-    const answered = state.actions.some((a) => a.kind === "answer");
-    const scoreLabel = `X/${maxTries} paws${answered ? ` · best guess ${bestHits(state, puzzle)}/${SHAPE_COUNT}` : ""}`;
-    return { outcome, tries, shareBody: share, scoreLabel, score: 0, perfect: false };
+    return { outcome, tries, shareBody: share, scoreLabel: OUT_OF_PAWS, score: 0, perfect: false };
   }
-  const { weighings } = moveCounts(state);
   const score = scoreFor(tries, maxTries);
   const perfect = score === 100;
-  const scoreLabel = `${tries}/${maxTries} paws · ${weighings} ${weighings === 1 ? "weighing" : "weighings"}${perfect ? " · Purrfect!" : ""}`;
+  // Weighings and answers both spend a paw; four is par.
+  const scoreLabel = parLabel(tries, ["paw", "paws"], PAR);
   return { outcome, tries, shareBody: share, scoreLabel, score, perfect };
 }
 

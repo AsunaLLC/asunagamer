@@ -72,6 +72,9 @@ importers:
       '@purrhaps/game-kit':
         specifier: workspace:*
         version: link:../../packages/game-kit
+      '@purrhaps/play':
+        specifier: workspace:*
+        version: link:../../packages/play
       '@purrhaps/sdk':
         specifier: workspace:*
         version: link:../../packages/sdk
@@ -100,6 +103,9 @@ importers:
       '@purrhaps/game-kit':
         specifier: workspace:*
         version: link:../../packages/game-kit
+      '@purrhaps/play':
+        specifier: workspace:*
+        version: link:../../packages/play
       '@purrhaps/sdk':
         specifier: workspace:*
         version: link:../../packages/sdk
@@ -128,6 +134,9 @@ importers:
       '@purrhaps/game-kit':
         specifier: workspace:*
         version: link:../../packages/game-kit
+      '@purrhaps/play':
+        specifier: workspace:*
+        version: link:../../packages/play
       '@purrhaps/sdk':
         specifier: workspace:*
         version: link:../../packages/sdk
@@ -156,6 +165,9 @@ importers:
       '@purrhaps/game-kit':
         specifier: workspace:*
         version: link:../../packages/game-kit
+      '@purrhaps/play':
+        specifier: workspace:*
+        version: link:../../packages/play
       '@purrhaps/sdk':
         specifier: workspace:*
         version: link:../../packages/sdk
@@ -184,6 +196,9 @@ importers:
       '@purrhaps/game-kit':
         specifier: workspace:*
         version: link:../../packages/game-kit
+      '@purrhaps/play':
+        specifier: workspace:*
+        version: link:../../packages/play
       '@purrhaps/sdk':
         specifier: workspace:*
         version: link:../../packages/sdk
@@ -212,6 +227,9 @@ importers:
       '@purrhaps/game-kit':
         specifier: workspace:*
         version: link:../../packages/game-kit
+      '@purrhaps/play':
+        specifier: workspace:*
+        version: link:../../packages/play
       '@purrhaps/sdk':
         specifier: workspace:*
         version: link:../../packages/sdk
@@ -246,6 +264,9 @@ importers:
       '@purrhaps/game-kit':
         specifier: workspace:*
         version: link:../../packages/game-kit
+      '@purrhaps/play':
+        specifier: workspace:*
+        version: link:../../packages/play
       '@purrhaps/sdk':
         specifier: workspace:*
         version: link:../../packages/sdk
@@ -274,6 +295,9 @@ importers:
       '@purrhaps/game-kit':
         specifier: workspace:*
         version: link:../../packages/game-kit
+      '@purrhaps/play':
+        specifier: workspace:*
+        version: link:../../packages/play
       '@purrhaps/sdk':
         specifier: workspace:*
         version: link:../../packages/sdk
@@ -349,6 +373,9 @@ importers:
       '@purrhaps/game-kit':
         specifier: workspace:*
         version: link:../../packages/game-kit
+      '@purrhaps/play':
+        specifier: workspace:*
+        version: link:../../packages/play
       '@purrhaps/sdk':
         specifier: workspace:*
         version: link:../../packages/sdk
@@ -483,6 +510,9 @@ importers:
       '@purrhaps/game-kit':
         specifier: workspace:*
         version: link:../../packages/game-kit
+      '@purrhaps/play':
+        specifier: workspace:*
+        version: link:../../packages/play
       '@purrhaps/sdk':
         specifier: workspace:*
         version: link:../../packages/sdk
@@ -561,6 +591,9 @@ importers:
       '@purrhaps/game-kit':
         specifier: workspace:*
         version: link:../../packages/game-kit
+      '@purrhaps/play':
+        specifier: workspace:*
+        version: link:../../packages/play
       '@purrhaps/sdk':
         specifier: workspace:*
         version: link:../../packages/sdk
@@ -617,6 +650,9 @@ importers:
       '@purrhaps/game-kit':
         specifier: workspace:*
         version: link:../../packages/game-kit
+      '@purrhaps/play':
+        specifier: workspace:*
+        version: link:../../packages/play
       '@purrhaps/sdk':
         specifier: workspace:*
         version: link:../../packages/sdk
@@ -695,6 +731,9 @@ importers:
       '@purrhaps/game-kit':
         specifier: workspace:*
         version: link:../../packages/game-kit
+      '@purrhaps/play':
+        specifier: workspace:*
+        version: link:../../packages/play
       '@purrhaps/sdk':
         specifier: workspace:*
         version: link:../../packages/sdk
@@ -754,6 +793,9 @@ importers:
       '@purrhaps/game-kit':
         specifier: workspace:*
         version: link:../../packages/game-kit
+      '@purrhaps/play':
+        specifier: workspace:*
+        version: link:../../packages/play
       '@purrhaps/sdk':
         specifier: workspace:*
         version: link:../../packages/sdk
@@ -782,6 +824,9 @@ importers:
       '@purrhaps/game-kit':
         specifier: workspace:*
         version: link:../../packages/game-kit
+      '@purrhaps/play':
+        specifier: workspace:*
+        version: link:../../packages/play
       '@purrhaps/sdk':
         specifier: workspace:*
         version: link:../../packages/sdk

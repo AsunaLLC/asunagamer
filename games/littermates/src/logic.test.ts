@@ -165,7 +165,7 @@ describe("scoring", () => {
       tries: 6,
       score: 100,
       perfect: true,
-      scoreLabel: "6 pairs in 6 pounces · Purrfect pedigree",
+      scoreLabel: "6 pounces · par 6",
     });
   });
 
@@ -178,7 +178,7 @@ describe("scoring", () => {
     [[0, 0, 0, 2, 2, 2], 12, 40],
     [[0, 0, 1, 2, 2, 2], 13, 40],
   ])("steps down 10 per extra pounce: %j", (misses, tries, score) => {
-    expect(result(misses)).toMatchObject({ outcome: "won", tries, score, perfect: false, scoreLabel: `6 pairs in ${tries} pounces` });
+    expect(result(misses)).toMatchObject({ outcome: "won", tries, score, perfect: false, scoreLabel: `${tries} pounces · par 6` });
   });
 
   it("reports partial progress on a loss", () => {
@@ -188,7 +188,7 @@ describe("scoring", () => {
       tries: 13,
       score: 10,
       perfect: false,
-      scoreLabel: "2/6 pairs · out of paws",
+      scoreLabel: "Out of paws",
     });
   });
 

@@ -14,6 +14,7 @@ import {
   isValidPuzzle,
   matches,
   MYSTERY_COUNT,
+  pawsSpent,
   type Puzzle,
   restoreState,
   resultOf,
@@ -137,7 +138,7 @@ function start(puzzle: Puzzle, puzzleNumber: number, maxTries: number, state: St
   function act(action: State["actions"][number]) {
     state.actions.push(action);
     client.saveState(state);
-    client.reportGuess(state.actions.length);
+    client.reportGuess(Math.min(maxTries, pawsSpent(state, puzzle)));
     render();
     const status = statusOf(state, puzzle, maxTries);
     if (status !== "playing") {
@@ -216,7 +217,7 @@ function start(puzzle: Puzzle, puzzleNumber: number, maxTries: number, state: St
     sortPanel.hidden = !over && mode !== "sort";
     sortButton.hidden = over;
 
-    lives.update(maxTries - state.actions.length);
+    lives.update(Math.max(0, maxTries - pawsSpent(state, puzzle)));
 
     const last = state.actions.at(-1);
     if (status === "won") message.textContent = pickLine("won", puzzleNumber);
@@ -224,7 +225,7 @@ function start(puzzle: Puzzle, puzzleNumber: number, maxTries: number, state: St
     else if (last?.kind === "test") {
       message.textContent = `${tileName(last.tile)}: ${matches(puzzle.rule, last.tile) ? "follows the rule" : "breaks the rule"}`;
     } else if (last?.kind === "sort") {
-      message.textContent = `${correctCount(puzzle, last.verdicts)} of ${MYSTERY_COUNT} right. Not quite.`;
+      message.textContent = `${correctCount(puzzle, last.verdicts)} of ${MYSTERY_COUNT} right. Not quite: a wrong sort costs three paws.`;
     } else message.textContent = "What's the rule? Test a tile to find out.";
     reveal.hidden = !over;
     revealRule.textContent = over ? puzzle.explanation : "";

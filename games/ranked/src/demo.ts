@@ -1,7 +1,7 @@
 /** The how-to-play walkthrough, drawn with the game's own pieces. */
 import { el, type IntroOptions } from "@purrhaps/game-kit";
 import { mascotSvg, PAW_SVG } from "@purrhaps/theme";
-import { PASS_PAIRS } from "./logic";
+import { PASS_OUT_OF_PLACE } from "./logic";
 import { type Ranked, reviewRows } from "./score";
 import { reviewTable } from "./view";
 
@@ -51,8 +51,8 @@ export const INTRO: IntroOptions = {
   rules: [
     "Rank eight things by today's measure, shown above the shelf.",
     "Drag a row up or down, or use its arrow buttons.",
-    "Lock in once. Every pair in the right order scores a point, 28 in all.",
-    `Score ${PASS_PAIRS} to beat Mewtex. All 28 is purrfect.`,
+    "Lock in once. Your score is how many are out of place: the fewest you'd have to move to fix the order.",
+    `${PASS_OUT_OF_PLACE} or fewer out of place beats Mewtex. None is purrfect.`,
   ],
   demo: [
     {
@@ -97,28 +97,29 @@ export const INTRO: IntroOptions = {
       caption: "Then check your ranking beside the answer. 5 of these 6 pairs are in order.",
       duration: 4200,
       render(stage) {
-        const table = reviewTable(reviewRows([0, 2, 1, 3], SHELF), "5/6 pairs in order");
+        const table = reviewTable(reviewRows([0, 2, 1, 3], SHELF), "1 out of place");
         table.classList.add("demo-review", "kit-pop");
         stage.appendChild(table);
       },
     },
     {
-      caption: `Eight planets make 28 pairs. Get ${PASS_PAIRS} to beat Mewtex, all 28 for purrfect.`,
+      caption: `Count the ones you'd have to move. ${PASS_OUT_OF_PLACE} or fewer beats Mewtex. None is purrfect.`,
       duration: 4200,
       render(stage) {
         const meter = stage.appendChild(el("div", "demo-meter"));
         const pass = meter.appendChild(el("span", "demo-pass"));
-        pass.append(icon(mascotSvg("won"), "demo-icon"), `${PASS_PAIRS} beats Mewtex`);
-        pass.style.setProperty("--at", String(PASS_PAIRS / 28));
+        pass.append(icon(mascotSvg("won"), "demo-icon"), `${PASS_OUT_OF_PLACE} or fewer beats Mewtex`);
+        pass.style.setProperty("--at", String((8 - PASS_OUT_OF_PLACE) / 8));
         const pips = meter.appendChild(el("div", "demo-pips"));
-        for (let i = 1; i <= 28; i++) {
-          const pip = pips.appendChild(el("i", i > PASS_PAIRS ? "bonus" : i === PASS_PAIRS ? "pass" : ""));
-          pip.style.animationDelay = `${i * 70}ms`;
+        // Eight on the shelf: five in order is the pass line, all eight is purrfect.
+        for (let i = 1; i <= 8; i++) {
+          const pip = pips.appendChild(el("i", i > 8 - PASS_OUT_OF_PLACE ? "bonus" : i === 8 - PASS_OUT_OF_PLACE ? "pass" : ""));
+          pip.style.animationDelay = `${i * 140}ms`;
         }
         const ends = meter.appendChild(el("div", "demo-ends"));
         const top = el("span", "demo-top");
-        top.append("28 purrfect", icon(PAW_SVG, "demo-icon paw"));
-        ends.append(el("span", "", "0 pairs"), top);
+        top.append("0 out of place", icon(PAW_SVG, "demo-icon paw"));
+        ends.append(el("span", "", "8 out of place"), top);
       },
     },
   ],

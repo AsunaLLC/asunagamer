@@ -14,6 +14,7 @@
  *   nothing a strong player used, so it was cut. A bare count of lit tiles
  *   (no positions) made it too hard: a strong bot won only 38%.
  */
+import { OUT_OF_PAWS, triesLabel } from "@purrhaps/play/labels";
 import { PAW, SHARE_EMOJI } from "@purrhaps/theme";
 import type { CompleteResult } from "@purrhaps/sdk";
 
@@ -184,11 +185,11 @@ export function resultOf(state: State, board: Board, maxTries: number): Complete
   const share = shareBody(state, board);
   if (outcome === "lost") {
     const best = Math.max(0, ...state.guesses.map((g) => hitsOf(g, board)));
-    return { outcome, tries, shareBody: share, scoreLabel: `X/${maxTries} · best ${best}/${board.length} tiles`, score: 0, perfect: false };
+    return { outcome, tries, shareBody: share, scoreLabel: OUT_OF_PAWS, score: 0, perfect: false };
   }
   const score = scoreFor(tries);
   const perfect = score === 100;
-  const scoreLabel = `${tries}/${maxTries} tries${perfect ? " · Purrfect!" : ""}`;
+  const scoreLabel = triesLabel(tries, maxTries);
   return { outcome, tries, shareBody: share, scoreLabel, score, perfect };
 }
 

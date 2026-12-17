@@ -119,14 +119,14 @@ describe("pouncing", () => {
 describe("scoring", () => {
   it("scores a first-pounce shelf as perfect", () => {
     const s = play(SOLVED);
-    expect(scoreOf(s, MAX)).toEqual({ score: 100, perfect: true, scoreLabel: "Shelved on the first pounce" });
+    expect(scoreOf(s, MAX)).toEqual({ score: 100, perfect: true, scoreLabel: "Solved in 1/4" });
     expect(resultOf(s, MAX)).toMatchObject({ outcome: "won", tries: 1, shareBody: "🟪🟪🟪🟪🟪🟪 🐾🐾🐾" });
   });
 
   it("steps down 20 per extra pounce, and a clear on the last paw still passes", () => {
-    expect(scoreOf(play([1, 0, 2, 3, 4, 5], SOLVED), MAX)).toEqual({ score: 80, perfect: false, scoreLabel: "Shelved in 2/4 pounces" });
+    expect(scoreOf(play([1, 0, 2, 3, 4, 5], SOLVED), MAX)).toEqual({ score: 80, perfect: false, scoreLabel: "Solved in 2/4" });
     const last = play([1, 0, 2, 3, 4, 5], [0, 2, 1, 3, 4, 5], [0, 1, 3, 2, 4, 5], SOLVED);
-    expect(resultOf(last, MAX)).toMatchObject({ outcome: "won", tries: 4, score: 40, perfect: false, scoreLabel: "Shelved in 4/4 pounces" });
+    expect(resultOf(last, MAX)).toMatchObject({ outcome: "won", tries: 4, score: 40, perfect: false, scoreLabel: "Solved in 4/4" });
   });
 
   it("keeps a little credit for the best pounce on a loss", () => {
@@ -136,7 +136,7 @@ describe("scoring", () => {
       tries: MAX,
       score: 10,
       perfect: false,
-      scoreLabel: "Best 2/6 right · out of paws",
+      scoreLabel: "Out of paws",
       shareBody: "⬛⬛⬛⬛⬛⬛\n🟪🟪⬛⬛⬛⬛\n🟪🟪⬛⬛⬛⬛\n⬛⬛⬛⬛⬛⬛ 😿",
     });
   });

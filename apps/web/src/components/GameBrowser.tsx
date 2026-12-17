@@ -8,7 +8,7 @@ import { fetchCatalog, prefetchPuzzle, recheckCatalog } from "@/lib/cdn";
 import { SITE_NAME } from "@/lib/config";
 import { currentPuzzleNumber } from "@/lib/day";
 import { formatPuzzleDate } from "@/lib/format";
-import { dayComplete, nextSlot, playHref, readDayProgress, type SlotProgress } from "@/lib/progress";
+import { dayComplete, nextSlot, playPath, readDayProgress, type SlotProgress } from "@/lib/progress";
 import { RESULTS_CHANGED } from "@/lib/sync";
 import { HeaderAccount } from "./HeaderAccount";
 import { PawIcon } from "./Mascot";
@@ -285,7 +285,7 @@ export function GameBrowser() {
                     <li key={day.puzzleNumber}>
                       {/* Client-side navigation: the play page mounts fresh and reuses what was prefetched here. */}
                       <Link
-                        href={playHref(slot, day.puzzleNumber)}
+                        href={playPath(slot, day.puzzleNumber)}
                         onPointerDown={warm}
                         onFocus={warm}
                         onMouseEnter={warm}

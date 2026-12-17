@@ -1,6 +1,6 @@
 {
   "name": "@purrhaps/game-pecking-order",
-  "version": "0.3.0",
+  "version": "0.4.0",
   "private": true,
   "type": "module",
   "purrhaps": {
@@ -18,6 +18,7 @@
   "dependencies": {
     "@purrhaps/core": "workspace:*",
     "@purrhaps/game-kit": "workspace:*",
+    "@purrhaps/play": "workspace:*",
     "@purrhaps/sdk": "workspace:*",
     "@purrhaps/theme": "workspace:*"
   },

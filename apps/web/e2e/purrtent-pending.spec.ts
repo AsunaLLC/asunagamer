@@ -99,7 +99,7 @@ test("Purrtent Pending: trace the motion, jam, resume, then run every machine an
   }
 
   const tries = puzzle.machines.length + 1;
-  const label = `${tries}/${paws} runs · Patent granted`;
+  const label = `${tries} runs · par ${puzzle.machines.length}`;
   const sheet = results(page);
   await expect(sheet).toContainText(label);
   await expect(sheet).not.toContainText(/\p{Extended_Pictographic}/u);
@@ -136,7 +136,7 @@ test("Purrtent Pending: running out of paws is knocked off and the review shows 
 
   const sheet = results(page);
   await expect(sheet).toContainText("Knocked off");
-  await expect(sheet).toContainText(`Patent denied · 0/${puzzle.machines.length} machines running`);
+  await expect(sheet).toContainText("Out of paws");
   await collapseResults(page);
   const review = frame.getByRole("region", { name: "Results review" });
   const start = m.parts.find((p) => p.id === m.start)!.name;

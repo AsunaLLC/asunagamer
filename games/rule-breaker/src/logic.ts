@@ -1,4 +1,5 @@
 /** Pure rules for Rule Breaker. No DOM here, so it is easy to test. */
+import { OUT_OF_PAWS, parLabel } from "@purrhaps/play/labels";
 import type { CompleteResult } from "@purrhaps/sdk";
 import { PAW, SHARE_EMOJI } from "@purrhaps/theme";
 
@@ -141,9 +142,20 @@ export function correctCount(puzzle: Puzzle, verdicts: boolean[]): number {
   return puzzle.mystery.filter((t, i) => matches(puzzle.rule, t) === verdicts[i]).length;
 }
 
+/** A test or a right sort costs one paw; a wrong sort costs three, so guessing by sorting doesn't beat testing. */
+export const WRONG_SORT_PAWS = 3;
+
+export function pawCost(puzzle: Puzzle, action: Action): number {
+  return action.kind === "sort" && correctCount(puzzle, action.verdicts) < MYSTERY_COUNT ? WRONG_SORT_PAWS : 1;
+}
+
+export function pawsSpent(state: State, puzzle: Puzzle): number {
+  return state.actions.reduce((n, a) => n + pawCost(puzzle, a), 0);
+}
+
 export function statusOf(state: State, puzzle: Puzzle, maxTries: number): Status {
   if (state.actions.some((a) => a.kind === "sort" && correctCount(puzzle, a.verdicts) === MYSTERY_COUNT)) return "won";
-  return state.actions.length >= maxTries ? "lost" : "playing";
+  return pawsSpent(state, puzzle) >= maxTries ? "lost" : "playing";
 }
 
 /** What the results screen shows: how many tests, each sort's score, and the last sort tile by tile. */
@@ -165,7 +177,7 @@ export function review(state: State, puzzle: Puzzle): Review {
 
 export function shareBody(state: State, puzzle: Puzzle, maxTries: number): string {
   const tests = state.actions.filter((a) => a.kind === "test").length;
-  const left = Math.max(0, maxTries - state.actions.length);
+  const left = Math.max(0, maxTries - pawsSpent(state, puzzle));
   const lines = [`🔬 ${plural(tests, "test")} · ${PAW} ${left} left`];
   for (const a of state.actions) {
     if (a.kind !== "sort") continue;
@@ -184,27 +196,26 @@ export const PERFECT_TESTS = 2;
 /** The lowest score a win can earn, so every clear beats every miss. */
 export const MIN_WIN_SCORE = 40;
 
+/** Paws for a Purrfect crack: two tests and the sort. */
+export const PAR = PERFECT_TESTS + 1;
+
 /**
- * Attempts scoring. A win is 100 for a first-sort crack after at most two tests,
- * minus 10 per extra test and 20 per wrong sort, never below 40. A loss earns
- * 5 per tile right in the best sort, so at most 25.
+ * Par scoring. A test or the winning sort spends a paw, a wrong sort three; a
+ * win within par is 100, minus 10 per paw over par, never below 40 (so 10 per
+ * extra test, 30 per wrong sort). A loss earns 5 per tile right in the best
+ * sort, so at most 25.
  */
 export function scoreOf(state: State, puzzle: Puzzle, maxTries: number): { score: number; perfect: boolean } {
-  const { tests, sorts } = review(state, puzzle);
+  const { sorts } = review(state, puzzle);
   if (statusOf(state, puzzle, maxTries) !== "won") return { score: 5 * Math.max(0, ...sorts), perfect: false };
-  const wrongSorts = sorts.filter((n) => n < MYSTERY_COUNT).length;
-  const score = 100 - 10 * Math.max(0, tests - PERFECT_TESTS) - 20 * wrongSorts;
-  return { score: Math.max(MIN_WIN_SCORE, score), perfect: score === 100 };
+  const over = Math.max(0, pawsSpent(state, puzzle) - PAR);
+  return { score: Math.max(MIN_WIN_SCORE, 100 - 10 * over), perfect: over === 0 };
 }
 
-/** The headline the host shows, e.g. "2 tests · first sort · Purrfect!" or "Best sort 4/6". */
+/** The headline the host shows: "5 paws · par 3", or "Out of paws". */
 export function scoreLabel(state: State, puzzle: Puzzle, maxTries: number): string {
-  const { tests, sorts } = review(state, puzzle);
-  if (statusOf(state, puzzle, maxTries) !== "won") {
-    return sorts.length ? `Best sort ${Math.max(...sorts)}/${MYSTERY_COUNT}` : "No sort submitted";
-  }
-  const sortPart = sorts.length === 1 ? "first sort" : plural(sorts.length, "sort");
-  return `${plural(tests, "test")} · ${sortPart}${scoreOf(state, puzzle, maxTries).perfect ? " · Purrfect!" : ""}`;
+  if (statusOf(state, puzzle, maxTries) !== "won") return OUT_OF_PAWS;
+  return parLabel(pawsSpent(state, puzzle), ["paw", "paws"], PAR);
 }
 
 /** Everything the host needs once the puzzle is over. */
@@ -212,7 +223,7 @@ export function resultOf(state: State, puzzle: Puzzle, maxTries: number): Comple
   const status = statusOf(state, puzzle, maxTries);
   return {
     outcome: status === "won" ? "won" : "lost",
-    tries: state.actions.length,
+    tries: Math.max(1, Math.min(maxTries, pawsSpent(state, puzzle))),
     shareBody: shareBody(state, puzzle, maxTries),
     scoreLabel: scoreLabel(state, puzzle, maxTries),
     ...scoreOf(state, puzzle, maxTries),
