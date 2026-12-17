@@ -1,11 +1,12 @@
 /** Pure rules for Common Thread. No DOM here, so it is easy to test. */
-import { OUT_OF_PAWS, triesLabel } from "@purrhaps/play/labels";
+import { OUT_OF_TRIES, triesLabel } from "@purrhaps/play/labels";
 import type { CompleteResult } from "@purrhaps/sdk";
 import { PAW, SHARE_EMOJI } from "@purrhaps/theme";
 
 export type Status = "playing" | "won" | "lost";
 
-export interface Puzzle {
+/** One hidden word and the four clues it links. */
+export interface Round {
   /** Four clue words. The first three show at the start; the fourth is the first hint. */
   clues: string[];
   /** The hidden word. */
@@ -16,10 +17,17 @@ export interface Puzzle {
   links: string[];
 }
 
+/** A day's puzzle: three rounds in a row, sharing one set of tries. */
+export interface Puzzle {
+  rounds: Round[];
+}
+
+/** Every guess in order. A correct guess ends its round, so the rounds can be read back from this list. */
 export interface State {
   guesses: string[];
 }
 
+export const ROUNDS = 3;
 export const CLUE_COUNT = 4;
 export const START_CLUES = 3;
 
@@ -32,7 +40,15 @@ const WORD = /^[A-Za-z][A-Za-z '-]{0,23}$/;
 
 export function isValidPuzzle(p: unknown): p is Puzzle {
   if (typeof p !== "object" || p === null) return false;
-  const q = p as Puzzle;
+  const rounds = (p as Puzzle).rounds;
+  if (!Array.isArray(rounds) || rounds.length !== ROUNDS || !rounds.every(isValidRound)) return false;
+  // Each round's answer must be new, or a word could solve two rounds at once.
+  return rounds.every((r, i) => rounds.every((o, j) => i === j || ![o.answer, ...(o.accept ?? [])].some((a) => isCorrect(a, r))));
+}
+
+export function isValidRound(p: unknown): p is Round {
+  if (typeof p !== "object" || p === null) return false;
+  const q = p as Round;
   const words = (xs: unknown, n: number) => Array.isArray(xs) && xs.length === n && xs.every((x) => typeof x === "string" && WORD.test(x));
   if (!words(q.clues, CLUE_COUNT) || !words(q.links, CLUE_COUNT)) return false;
   if (typeof q.answer !== "string" || !/^[a-z]{2,15}$/.test(normalize(q.answer)) || !WORD.test(q.answer)) return false;
@@ -46,13 +62,48 @@ export function isValidPuzzle(p: unknown): p is Puzzle {
   });
 }
 
-export function isCorrect(guess: string, puzzle: Puzzle): boolean {
+export function isCorrect(guess: string, round: Round): boolean {
   const g = normalize(guess);
-  return [puzzle.answer, ...(puzzle.accept ?? [])].some((a) => normalize(a) === g);
+  return [round.answer, ...(round.accept ?? [])].some((a) => normalize(a) === g);
 }
 
-export function misses(state: State, puzzle: Puzzle): number {
-  return state.guesses.filter((g) => !isCorrect(g, puzzle)).length;
+export interface RoundPlay {
+  round: Round;
+  /** Guesses made in this round, in order; the last one is correct when `solved`. */
+  guesses: string[];
+  solved: boolean;
+}
+
+/** The rounds reached so far, with each one's guesses. The last entry is the current round unless all are solved. */
+export function roundsPlayed(state: State, puzzle: Puzzle): RoundPlay[] {
+  const out: RoundPlay[] = [];
+  let i = 0;
+  let current: RoundPlay | undefined;
+  for (const g of state.guesses) {
+    if (i >= puzzle.rounds.length) break;
+    if (!current) {
+      current = { round: puzzle.rounds[i]!, guesses: [], solved: false };
+      out.push(current);
+    }
+    current.guesses.push(g);
+    if (isCorrect(g, current.round)) {
+      current.solved = true;
+      current = undefined;
+      i++;
+    }
+  }
+  if (!current && i < puzzle.rounds.length) out.push({ round: puzzle.rounds[i]!, guesses: [], solved: false });
+  return out;
+}
+
+/** The round being played (or the last one, once it's over). */
+export function currentRound(state: State, puzzle: Puzzle): RoundPlay {
+  return roundsPlayed(state, puzzle).at(-1)!;
+}
+
+/** Wrong guesses in a round. */
+export function misses(play: RoundPlay): number {
+  return play.guesses.filter((g) => !isCorrect(g, play.round)).length;
 }
 
 export interface Hints {
@@ -63,11 +114,11 @@ export interface Hints {
   first: string | null;
 }
 
-/** What the player can see after `missCount` wrong guesses. */
-export function hints(puzzle: Puzzle, missCount: number): Hints {
-  const answer = normalize(puzzle.answer);
+/** What the player can see of a round after `missCount` wrong guesses in it. */
+export function hints(round: Round, missCount: number): Hints {
+  const answer = normalize(round.answer);
   return {
-    clues: puzzle.clues.slice(0, missCount >= 1 ? CLUE_COUNT : START_CLUES),
+    clues: round.clues.slice(0, missCount >= 1 ? CLUE_COUNT : START_CLUES),
     length: missCount >= 2 ? answer.length : null,
     first: missCount >= 3 ? answer[0]!.toUpperCase() : null,
   };
@@ -98,36 +149,40 @@ export function splitLink(link: string, clue: string, answer: string): [string, 
 }
 
 export function statusOf(state: State, puzzle: Puzzle, maxTries: number): Status {
-  if (state.guesses.some((g) => isCorrect(g, puzzle))) return "won";
+  const played = roundsPlayed(state, puzzle);
+  if (played.length === puzzle.rounds.length && played.every((r) => r.solved)) return "won";
   return state.guesses.length >= maxTries ? "lost" : "playing";
 }
 
 /**
- * Cat-themed and spoiler-free: one square per guess, then the paws left over, or a sad cat if the thread got away.
- * "⬛⬛🟪 🐾🐾" is found on the third guess with two paws to spare.
+ * Cat-themed and spoiler-free: one row of squares per round reached, then the tries left as paws, or a sad cat if a
+ * word got away. "🟪 / ⬛⬛🟪 / ⬛🟪" (three rows) found all three words in six guesses.
  */
 export function shareBody(state: State, puzzle: Puzzle, maxTries: number): string {
-  const grid = state.guesses.map((g) => (isCorrect(g, puzzle) ? SHARE_EMOJI.hit : SHARE_EMOJI.miss)).join("");
-  if (statusOf(state, puzzle, maxTries) !== "won") return `${grid} 😿`;
+  const rows = roundsPlayed(state, puzzle)
+    .filter((r) => r.guesses.length > 0)
+    .map((r) => r.guesses.map((g) => (isCorrect(g, r.round) ? SHARE_EMOJI.hit : SHARE_EMOJI.miss)).join(""));
+  if (statusOf(state, puzzle, maxTries) !== "won") return [...rows, "😿"].join("\n");
   const left = maxTries - state.guesses.length;
-  return left > 0 ? `${grid} ${PAW.repeat(left)}` : grid;
+  return [...rows, ...(left > 0 ? [PAW.repeat(left)] : [])].join("\n");
 }
 
 export interface Score {
-  /** 0..100: found on the first guess is 100, stepping down to 40 on the last guess; not found is 0. */
+  /** 0..100: all three words on their first guess is 100, stepping down to 40 when the last try finds the last word. */
   score: number;
-  /** Found on the first guess, before any hint. */
+  /** Every word found on its first guess, before any hint. */
   perfect: boolean;
-  /** Single line, cat-themed and spoiler-free, e.g. "Solved in 3/5". */
+  /** The standard tries line, e.g. "Solved in 5/8". */
   scoreLabel: string;
 }
 
-/** Attempts model from the Purrhaps Game Standard. Any find within the paws is a pass. */
+/** Attempts model from the Purrhaps Game Standard: fewer guesses for all three words is better. Finding all three is a pass. */
 export function scoreOf(state: State, puzzle: Puzzle, maxTries: number): Score {
-  const at = state.guesses.findIndex((g) => isCorrect(g, puzzle));
-  if (at === -1) return { score: 0, perfect: false, scoreLabel: OUT_OF_PAWS };
-  const score = maxTries <= 1 ? 100 : Math.round(40 + (60 * (maxTries - 1 - at)) / (maxTries - 1));
-  return { score, perfect: at === 0, scoreLabel: triesLabel(at + 1, maxTries) };
+  if (statusOf(state, puzzle, maxTries) !== "won") return { score: 0, perfect: false, scoreLabel: OUT_OF_TRIES };
+  const used = state.guesses.length;
+  const least = puzzle.rounds.length;
+  const score = maxTries <= least ? 100 : Math.round(40 + (60 * (maxTries - used)) / (maxTries - least));
+  return { score, perfect: used === least, scoreLabel: triesLabel(used, maxTries) };
 }
 
 /** Everything the host needs once the game is over. */
@@ -140,12 +195,15 @@ export function resultOf(state: State, puzzle: Puzzle, maxTries: number): Comple
   };
 }
 
-/** The one-line recap under a finished board. It names the answer, so it never goes in the share text. */
+/** The one-line recap under a finished puzzle. It can name answers, so it never goes in the share text. */
 export function reviewLine(state: State, puzzle: Puzzle, maxTries: number): string {
-  const at = state.guesses.findIndex((g) => isCorrect(g, puzzle));
-  if (at === 0) return "Found the thread on the first guess.";
-  if (at > 0) return `Found the thread on guess ${at + 1} of ${maxTries}.`;
-  return `Out of paws. The thread was ${puzzle.answer.toUpperCase()}.`;
+  const played = roundsPlayed(state, puzzle);
+  const found = played.filter((r) => r.solved).length;
+  const used = state.guesses.length;
+  if (statusOf(state, puzzle, maxTries) === "won") {
+    return used === puzzle.rounds.length ? "All three words on the first guess." : `All three words in ${used} of ${maxTries} tries.`;
+  }
+  return `Out of tries on word ${played.length} of ${puzzle.rounds.length}. You found ${found}.`;
 }
 
 export function restoreState(saved: unknown, maxTries: number): State {

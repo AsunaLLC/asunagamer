@@ -8,7 +8,15 @@ test.beforeEach(async ({ page }) => {
 
 async function guess(game: FrameLocator, word: string) {
   await game.getByRole("textbox", { name: "Your guess" }).fill(word);
-  await game.getByRole("button", { name: "Pounce", exact: true }).click();
+  await game.getByRole("button", { name: "Guess", exact: true }).click();
+}
+
+/** Common Thread: find each of the day's hidden words, moving on with Next word in between. */
+async function solveThreads(game: FrameLocator, answers: string[]) {
+  for (const [i, answer] of answers.entries()) {
+    await guess(game, answer.toLowerCase());
+    if (i < answers.length - 1) await game.getByRole("button", { name: "Next word", exact: true }).click();
+  }
 }
 
 test("landing shows today's three puzzles from the first day in the queue, in order", async ({ page, request }) => {
@@ -38,7 +46,7 @@ test("landing shows today's three puzzles from the first day in the queue, in or
 test("landing → play → solve → the next puzzle unlocks", async ({ page, request }) => {
   // Drive one known game through the daily flow, wherever the queue put it.
   const slot = await serveAsToday(page, request, "common-thread");
-  const answer = (slot.puzzle as { answer: string }).answer;
+  const answers = (slot.puzzle as { rounds: { answer: string }[] }).rounds.map((r) => r.answer);
   const max = slot.maxTries;
 
   await page.goto("/");
@@ -64,8 +72,8 @@ test("landing → play → solve → the next puzzle unlocks", async ({ page, re
   await expect(resumed.getByRole("list", { name: "Wrong guesses" })).toContainText("WHISKERS");
   await expect(resumed.getByRole("dialog")).toHaveCount(0);
 
-  await guess(resumed, answer.toLowerCase());
-  const sheet = results(page).filter({ hasText: `#${TODAY} · Common Thread · Solved in 2/${max}` });
+  await solveThreads(resumed, answers);
+  const sheet = results(page).filter({ hasText: `#${TODAY} · Common Thread · Solved in 4/${max}` });
   await expect(sheet).toBeVisible();
   await expect(sheet.getByRole("heading", { name: "You landed it!" })).toBeVisible();
   await expect(sheet.getByTestId("stat-played")).toHaveText("1");
@@ -76,17 +84,17 @@ test("landing → play → solve → the next puzzle unlocks", async ({ page, re
   await expect(next).toBeVisible();
 
   await page.goto("/");
-  await expect(today.locator(".day-list li").first()).toContainText(`Won · Solved in 2/${max}`);
+  await expect(today.locator(".day-list li").first()).toContainText(`Won · Solved in 4/${max}`);
   await expect(today.getByRole("heading", { name: /^Puzzle 2 of 3: / })).toBeVisible();
   await expect(today.getByRole("link", { name: "Play next" })).toBeVisible();
 
   // The result survives a reload, and the list reopens the finished board.
   await page.reload();
   await today.getByRole("link", { name: /^Puzzle 1: Common Thread/ }).click();
-  await expect(results(page).filter({ hasText: `2/${max}` })).toBeVisible();
+  await expect(results(page).filter({ hasText: `4/${max}` })).toBeVisible();
   const board = page.frameLocator('iframe[title="Daily puzzle"]').locator("body");
   await expect(board).toContainText("WHISKERS");
-  await expect(board).toContainText(answer.toUpperCase());
+  for (const answer of answers) await expect(board).toContainText(answer.toUpperCase());
 
   // And Next opens puzzle 2.
   await results(page).getByRole("link", { name: /^Next: / }).click();
@@ -301,7 +309,7 @@ test("each game opens on its how-to-play intro", async ({ page, request }) => {
     ["pecking-order", "Purrecedence", "Submit order"],
     ["fat-cat", "Fat Cat", "Guess"],
     ["rule-breaker", "Rule Breaker", "Test this tile"],
-    ["common-thread", "Common Thread", "Pounce"],
+    ["common-thread", "Common Thread", "Guess"],
     ["catwalk", "Catwalk", "Submit walk"],
   ];
   for (const [id, title, action] of games) {

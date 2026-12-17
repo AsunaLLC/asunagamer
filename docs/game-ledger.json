@@ -212,12 +212,16 @@
     {
       "id": "common-thread",
       "name": "Common Thread",
-      "concept": "Find the one hidden word that forms a compound word or phrase with every clue.",
+      "concept": "Three hidden words in a row; each forms a compound word or phrase with all four of its clues, and the three share one set of tries.",
       "mechanic": "word",
       "status": "testing",
-      "verdictDate": null,
-      "feedback": null,
-      "lessons": []
+      "verdictDate": "2026-12-17",
+      "feedback": "Speedrun playtest, 2026-12-17: verdict Fix. Note: \"3 rounds instead of 1\". Fixed in 0.4.0 (back to testing): a puzzle is three words in a row sharing 7 tries, scored together (Solved in N/7, 100 at three first-guess finds). Plain-language pass in the same version, after \"i'm fine with cat themed games but I don't want the cat theme to make the gameplay more difficult to understand you know like does the submit button really need to be called pounce.\": the button is Guess, a \"5 tries left\" counter sits beside the paw icons, and rules and intro count tries, not paws.",
+      "lessons": [
+        "One association puzzle is over in a minute: a found word feels good, but a day needs a short run of them. Three words that share one budget of tries give pacing, a comeback after a slow word and a spread of scores.",
+        "When rounds share tries, give each round its own hint ladder and let the solved board sit until the player taps Next, so every find gets its moment."
+      ],
+      "notes": "0.4.0 payload: { rounds: [3 x { clues, answer, accept?, links }] }. contentKeys answer is the three words sorted; logic.test.ts also rejects any single word or clue set that comes back. maxTries 7 from the sim sweep (strong 3 + 4; typical wins 97-100% on every level). Numbers in games/common-thread/PLAYTEST.md."
     },
     {
       "id": "deep-scratch",

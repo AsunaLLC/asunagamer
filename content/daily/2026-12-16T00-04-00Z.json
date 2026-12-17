@@ -1,6 +1,6 @@
 {
   "queued": "2026-12-16T00:04:00Z",
-  "note": "Landmarks, a hidden word and a secret rule. Bet you crack two at most.",
+  "note": "Landmarks, three hidden words and a secret rule. Bet you crack two at most.",
   "puzzles": [
     {
       "game": "pecking-order",
@@ -45,18 +45,52 @@
     {
       "game": "common-thread",
       "puzzle": {
-        "clues": [
-          "CEASE",
-          "BRAND",
-          "FLY",
-          "CAMP"
-        ],
-        "answer": "FIRE",
-        "links": [
-          "ceasefire",
-          "firebrand",
-          "firefly",
-          "campfire"
+        "rounds": [
+          {
+            "clues": [
+              "CEASE",
+              "BRAND",
+              "FLY",
+              "CAMP"
+            ],
+            "answer": "FIRE",
+            "links": [
+              "ceasefire",
+              "firebrand",
+              "firefly",
+              "campfire"
+            ]
+          },
+          {
+            "clues": [
+              "RAIN",
+              "SUGAR",
+              "WAIST",
+              "TRENCH"
+            ],
+            "answer": "COAT",
+            "links": [
+              "raincoat",
+              "sugarcoat",
+              "waistcoat",
+              "trench coat"
+            ]
+          },
+          {
+            "clues": [
+              "LEG",
+              "BALL",
+              "BACK",
+              "ELBOW"
+            ],
+            "answer": "ROOM",
+            "links": [
+              "legroom",
+              "ballroom",
+              "back room",
+              "elbow room"
+            ]
+          }
         ]
       }
     },

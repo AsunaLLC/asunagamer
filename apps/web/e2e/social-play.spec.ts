@@ -47,15 +47,18 @@ async function finishRest(page: Page, rest: readonly SlotManifest[]) {
   await page.goto("/");
 }
 
-async function solve(page: Page, guesses: string[]) {
+/** Common Thread: any wrong guesses first, then each of the day's words, with Next word in between. */
+async function solve(page: Page, answers: string[], misses: string[] = []) {
   await page.getByRole("link", { name: "Play", exact: true }).tap();
   const game = page.frameLocator("iframe");
   await game.getByRole("button", { name: "Start", exact: true }).tap();
-  for (const word of guesses) {
+  for (const [i, word] of [...misses, ...answers].entries()) {
     await game.getByRole("textbox", { name: "Your guess" }).fill(word);
-    await game.getByRole("button", { name: "Pounce", exact: true }).tap();
+    await game.getByRole("button", { name: "Guess", exact: true }).tap();
+    const solvedWord = i - misses.length;
+    if (solvedWord >= 0 && solvedWord < answers.length - 1) await game.getByRole("button", { name: "Next word", exact: true }).tap();
   }
-  await expect(results(page)).toContainText(`#1 · Common Thread · Solved in ${guesses.length}/`);
+  await expect(results(page)).toContainText(`#1 · Common Thread · Solved in ${misses.length + answers.length}/`);
 }
 
 test("custom cards reach the share sheet; rejected cards visibly fall back to the score and challenge", async ({ page, request }) => {
@@ -93,10 +96,10 @@ test("mobile friends exchange challenges and invites without revealing today's s
   await serveAsToday(other, request, "common-thread");
   // serveAsToday keeps today's other two puzzles after Common Thread.
   const rest = (await manifest(request, TODAY)).puzzles.filter((p) => p.game.id !== "common-thread").slice(0, 2);
-  const { answer } = puzzle as { answer: string };
+  const answers = (puzzle as { rounds: { answer: string }[] }).rounds.map((r) => r.answer);
   await setup(page, "River");
   await setup(other, "Sky");
-  await solve(page, [answer]);
+  await solve(page, answers);
   await finishRest(page, rest);
   const challenge = await share(page);
   await other.goto(challenge);
@@ -106,11 +109,11 @@ test("mobile friends exchange challenges and invites without revealing today's s
   await other.reload();
   await expect(board).toContainText("Finish Common Thread to compare scores.");
   await expect(board).toContainText("Finish one of today’s puzzles to reveal scores and ranks.");
-  await expect(board).not.toContainText(`1/${maxTries}`);
+  await expect(board).not.toContainText(`3/${maxTries}`);
   await expect(board.locator("ol b")).toHaveCount(0);
 
-  await solve(other, [answer === "slate" ? "crane" : "slate", answer]);
-  await expect(other.getByRole("region", { name: "Challenge results" })).toContainText(`Common Thread: They won · You 2/${maxTries} vs. them 1/${maxTries}`);
+  await solve(other, answers, ["whiskers"]);
+  await expect(other.getByRole("region", { name: "Challenge results" })).toContainText(`Common Thread: They won · You 4/${maxTries} vs. them 3/${maxTries}`);
   await other.goto("/");
   await expect(board.getByRole("listitem").first()).toContainText("River");
   await finishRest(other, rest);
@@ -130,8 +133,8 @@ test("mobile friends exchange challenges and invites without revealing today's s
   await page.goto(await share(other, true));
   await page.getByRole("button", { name: "Add to group" }).tap();
   const standings = page.getByRole("region", { name: "Social play" }).getByRole("list").first().getByRole("listitem");
-  await expect(standings.first()).toContainText(new RegExp(`1\\s*You\\s*1/${maxTries}`));
-  await expect(standings.last()).toContainText(new RegExp(`2\\s*Sky\\s*2/${maxTries}`));
+  await expect(standings.first()).toContainText(new RegExp(`1\\s*You\\s*3/${maxTries}`));
+  await expect(standings.last()).toContainText(new RegExp(`2\\s*Sky\\s*4/${maxTries}`));
   await expect(page.locator("body")).not.toContainText(/\p{Extended_Pictographic}/u);
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(360);
 

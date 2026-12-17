@@ -243,6 +243,17 @@ _None._
   - After a try is scored, reset the input so the board clearly asks for a new attempt. Keep the old attempt in the try history, not on the board where it looks unfinished.
 - **Notes:** First game made end to end with the purrhaps-game-generation skill. Bot simulation (60 routes): random 0%, ignores dark tiles 25%, uses only the latest try 73%, uses every clue 100% (median 3 of 5 tries). Deduction is getting crowded (Tip the Scale, Rule Breaker, Cat Scan); Catwalk is the only spatial one.
 
+#### Common Thread (`common-thread`)
+
+- **Concept:** Three hidden words in a row; each forms a compound word or phrase with all four of its clues, and the three share one set of tries.
+- **Mechanic:** word
+- **Verdict:** testing on 2026-12-17
+- **Feedback:** Speedrun playtest, 2026-12-17: verdict Fix. Note: "3 rounds instead of 1". Fixed in 0.4.0 (back to testing): a puzzle is three words in a row sharing 7 tries, scored together (Solved in N/7, 100 at three first-guess finds). Plain-language pass in the same version, after "i'm fine with cat themed games but I don't want the cat theme to make the gameplay more difficult to understand you know like does the submit button really need to be called pounce.": the button is Guess, a "5 tries left" counter sits beside the paw icons, and rules and intro count tries, not paws.
+- **Lessons:**
+  - One association puzzle is over in a minute: a found word feels good, but a day needs a short run of them. Three words that share one budget of tries give pacing, a comeback after a slow word and a spread of scores.
+  - When rounds share tries, give each round its own hint ladder and let the solved board sit until the player taps Next, so every find gets its moment.
+- **Notes:** 0.4.0 payload: { rounds: [3 x { clues, answer, accept?, links }] }. contentKeys answer is the three words sorted; logic.test.ts also rejects any single word or clue set that comes back. maxTries 7 from the sim sweep (strong 3 + 4; typical wins 97-100% on every level). Numbers in games/common-thread/PLAYTEST.md.
+
 #### Purrecedence (`pecking-order`)
 
 - **Also called:** Pecking Order
@@ -292,7 +303,6 @@ _None._
 
 | Game | Id | Mechanic | Concept | Notes |
 | --- | --- | --- | --- | --- |
-| Common Thread | `common-thread` | word | Find the one hidden word that forms a compound word or phrase with every clue. |  |
 | Littermates (Closest Kin) | `littermates` | trivia | Six rounds of four species: pounce on the two closest living relatives. A miss only rules out that pair; 13 paws for all six rounds. | Trees verified against Open Tree of Life (games/littermates/SOURCES.md). Count hints removed (issue #11) and paws 12 -> 13, the most the random-bot gate allows. Bot sims: random 2.6%, naive 0%, typical 49%, one-littermate hunches 49%, keen 100%, strong 100% Purrfect. |
 | Odd One Out | `odd-one-out` | connections | Six rounds of four items: three share a hidden connection, pick the misfit. |  |
 | One Under | `one-under` | physics | Tiny mini-golf hole with rails and yarn-ball bumpers; sink the putt in as few strokes as possible. | Agent review (purrhaps-game-generation skill): a "point roughly at the cup" bot clears it about 65% of the time, which fails the depth bar. Not a user verdict. |
