@@ -1,5 +1,6 @@
 import { expect, type FrameLocator, type Page, test } from "@playwright/test";
 import { choicesOf, pawsOf, type Puzzle } from "../../../games/purrtent-pending/src/logic";
+import { settled } from "./layout";
 import { FROZEN_NOW, serveAsToday } from "./queue";
 import { collapseResults, results } from "./results";
 import { sharedBody } from "./share";
@@ -30,6 +31,7 @@ const idle = (frame: FrameLocator) => expect(frame.locator(".board.animating")).
 /** Drag from the start badge across the parts with the mouse (pointer events, as a finger would). */
 async function trace(page: Page, frame: FrameLocator, ids: string[]) {
   await idle(frame);
+  await settled(page);
   const centre = async (id: string) => {
     const b = (await frame.locator(`.board-frame .badge[data-part="${id}"]`).boundingBox())!;
     return [b.x + b.width / 2, b.y + b.height / 2] as const;
@@ -143,4 +145,52 @@ test("Purrtent Pending: running out of tries is knocked off and the review shows
   const start = m.parts.find((p) => p.id === m.start)!.name;
   await expect(review).toContainText(`${start} → `);
   await expect(review).toContainText("Not solved after");
+});
+
+/** Elements in the game that scroll on their own, and whether the game's own document scrolls. */
+async function innerScrollers(page: Page): Promise<string[]> {
+  const game = page.frames().find((f) => f !== page.mainFrame())!;
+  return game.evaluate(() => {
+    const out: string[] = [];
+    const doc = document.scrollingElement ?? document.documentElement;
+    if (doc.scrollHeight > doc.clientHeight + 1) out.push(`document ${doc.scrollHeight}/${doc.clientHeight}`);
+    for (const node of document.querySelectorAll<HTMLElement>("body *")) {
+      const style = getComputedStyle(node);
+      if (/auto|scroll/.test(style.overflowY + style.overflowX) && node.scrollHeight > node.clientHeight + 1) out.push(node.className);
+    }
+    return out;
+  });
+}
+
+test.describe("on a 320×560 phone", () => {
+  test.use({ viewport: { width: 320, height: 560 } });
+
+  test("Purrtent Pending: only the page scrolls, while playing, in the zoom and in the review", async ({ page, request }) => {
+    const { frame, puzzle } = await open(page, request);
+    await frame.getByRole("button", { name: "Start" }).tap({ timeout: 10_000 });
+    await settled(page);
+    await expect(runButton(frame)).toBeInViewport();
+    await expect.poll(() => innerScrollers(page)).toEqual([]);
+
+    for (const [i, m] of puzzle.machines.entries()) {
+      if (i > 0) await expect(frame.getByRole("tab", { selected: true })).toContainText(m.title.replace(/\.$/, ""));
+      await runMachine(frame, m.chain);
+    }
+    await collapseResults(page);
+    const review = frame.getByRole("region", { name: "Results review" });
+    await expect(review.locator(".review-item")).toHaveCount(puzzle.machines.length);
+    await expect.poll(() => innerScrollers(page)).toEqual([]);
+
+    // The last drawing's zoom opens on screen, one screen high, and the page (not the overlay) holds it.
+    await page.evaluate(() => window.scrollTo(0, document.scrollingElement!.scrollHeight));
+    const peek = review.locator(".review-peek").last();
+    await peek.tap();
+    const zoom = frame.getByRole("dialog");
+    await expect(zoom.getByRole("button", { name: "Close" })).toBeInViewport();
+    await expect(zoom.locator(".board-frame img")).toBeInViewport();
+    await expect.poll(() => innerScrollers(page)).toEqual([]);
+    await zoom.getByRole("button", { name: "Close" }).tap();
+    await expect(zoom).toHaveCount(0);
+    await expect(peek).toBeInViewport();
+  });
 });

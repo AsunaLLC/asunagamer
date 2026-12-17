@@ -1,7 +1,6 @@
 /* Purrtent Pending. Colours, font and the sticker look come from @purrhaps/theme/tokens.css. */
 
 #app {
-  min-height: 100%;
   display: flex;
   flex-direction: column;
   align-items: center;
@@ -120,7 +119,8 @@
   position: relative;
   display: grid;
   place-items: center;
-  height: clamp(132px, calc(100vh - 356px), 380px);
+  /* Sized to the screen, not the frame: the frame is as tall as the game. */
+  height: clamp(132px, calc(var(--pp-viewport-height, 100vh) - 356px), 380px);
   padding: 8px;
   border: var(--pp-outline);
   border-radius: var(--pp-radius);
@@ -609,9 +609,12 @@ button.badge::before {
 
 /* Zoom */
 
+/* In the page over the game, where the player is looking (top and height set in view.ts). */
 .zoom {
-  position: fixed;
-  inset: 0;
+  position: absolute;
+  left: 0;
+  right: 0;
+  height: var(--pp-viewport-height, 100vh);
   z-index: 20;
   display: flex;
   flex-direction: column;
@@ -921,32 +924,30 @@ button.badge::before {
   }
 }
 
-/* Small phones: keep the drawing big enough to read and Run it on screen. */
-@media (max-height: 600px) {
-  #app {
-    gap: 4px;
-    padding-top: 4px;
-  }
+/* Short screens (class set in main.ts from the host's screen height): keep the drawing readable and Run on screen. */
+#app.short {
+  gap: 4px;
+  padding-top: 4px;
+}
 
-  .tab-mark {
-    display: none;
-  }
+.short .tab-mark {
+  display: none;
+}
 
-  .tab {
-    grid-template-rows: auto;
-  }
+.short .tab {
+  grid-template-rows: auto;
+}
 
-  .tab-n {
-    grid-row: auto;
-  }
+.short .tab-n {
+  grid-row: auto;
+}
 
-  .slot-name {
-    max-width: 6em;
-  }
+.short .slot-name {
+  max-width: 6em;
+}
 
-  .chip {
-    padding: 2px 5px;
-  }
+.short .chip {
+  padding: 2px 5px;
 }
 
 @media (max-width: 360px) {

@@ -1,5 +1,6 @@
 /** Drawing helpers shared by the game and its how-to-play demo. */
 import { el, onTap } from "@purrhaps/game-kit";
+import { pageView, refitPage, revealInPage } from "@purrhaps/sdk/game";
 import { choicesOf, decoysOf, type Machine, partOf, reach } from "./logic";
 
 /** A small hand: marks the part the player works. */
@@ -88,7 +89,7 @@ export function createBoard(opts: { onPart?: (id: string) => void; onZoom?: () =
   };
 }
 
-/** Show a drawing as large as the frame allows, badges and all. Tap, Escape or Close shuts it. */
+/** Show a drawing as large as the screen allows, badges and all. Tap, Escape or Close shuts it. */
 export function showZoom(machine: Machine, caption: string, paint?: (board: Board) => void): void {
   const previous = document.activeElement as HTMLElement | null;
   const overlay = el("section", "zoom");
@@ -110,13 +111,25 @@ export function showZoom(machine: Machine, caption: string, paint?: (board: Boar
     e.stopPropagation();
   };
   document.addEventListener("keydown", onKey, true);
+  // Over the part of the game on screen (above any host bar pinned to the bottom); the page scrolls, not the overlay.
+  const view = pageView();
+  overlay.style.top = `${Math.max(0, view.top + window.scrollY)}px`;
+  overlay.style.height = `${Math.max(view.height, Math.min(view.screen, 360))}px`;
   document.body.appendChild(overlay);
-  close.focus();
+  close.focus({ preventScroll: true });
+  const box = overlay.getBoundingClientRect();
+  revealInPage(box.top, box.bottom, window, 0);
 
   function done() {
     document.removeEventListener("keydown", onKey, true);
     overlay.remove();
-    previous?.focus();
+    // The overlay may have made the page taller: fit the game again.
+    refitPage();
+    if (previous) {
+      previous.focus({ preventScroll: true });
+      const at = previous.getBoundingClientRect();
+      revealInPage(at.top, at.bottom);
+    }
   }
 }
 
