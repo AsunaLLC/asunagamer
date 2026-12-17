@@ -38,11 +38,20 @@ export function dayComplete(progress: readonly SlotProgress[]): boolean {
 }
 
 /**
- * Link to one of a day's puzzles. `today` omits the number so the link keeps
- * working across midnight. A plain <a> (full load) is used because the play
- * page reads its query only on mount.
+ * Path to one of a day's puzzles, without the base path: for next/link, which
+ * adds `basePath` itself. Omitting the number keeps the link working across
+ * midnight.
+ */
+export function playPath(slot: number, puzzleNumber?: number): string {
+  const n = puzzleNumber === undefined ? "" : `n=${puzzleNumber}&`;
+  return `/play/?${n}p=${slot}`;
+}
+
+/**
+ * Full URL path to one of a day's puzzles, for a plain <a> (full load), used
+ * because the play page reads its query only on mount. Never pass this to
+ * next/link: it would get the base path twice.
  */
 export function playHref(slot: number, puzzleNumber?: number): string {
-  const n = puzzleNumber === undefined ? "" : `n=${puzzleNumber}&`;
-  return `${BASE_PATH}/play/?${n}p=${slot}`;
+  return `${BASE_PATH}${playPath(slot, puzzleNumber)}`;
 }
