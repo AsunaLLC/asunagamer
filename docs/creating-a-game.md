@@ -35,7 +35,7 @@ const { init, client } = await connectToHost<MyPuzzle, MyState>();
 // init.puzzleNumber
 
 client.saveState(state);           // after every change worth keeping
-client.reportGuess(triesUsed);     // after each guess
+client.reportGuess(triesUsed);     // after each guess (or pass { livesLeft: null } / { livesLeft })
 client.complete({                  // once, when the game ends
   outcome: "won" | "lost",
   tries,                           // 1..maxTries
@@ -253,7 +253,16 @@ Every game is cat-themed. Depend on `@purrhaps/theme` and:
   `lost` = gloating, `napping` = compiling, `error`) if the game wants it on
   screen. The host already shows Mewtex on the landing page, watching from the
   game page's top bar (it reacts to `reportGuess`, so call it after every
-  guess), and in the results sheet.
+  guess or round), and in the results sheet. By default the watcher infers
+  lives left as `maxTries - tries` and switches to lives-remaining lines at 2
+  and 1 left. **Lives lines must only appear when they are true:**
+  - **Games without lives** (e.g. fixed-round games like Odd One Out or Price
+    Check where every round is played): set `"lives": false` in the `purrhaps`
+    block of `package.json` and/or call `client.reportGuess(round, { livesLeft: null })`.
+    The host then uses only neutral watch lines and never mentions lives.
+  - **Games whose remaining lives differ from `maxTries - tries`** (e.g.
+    variable life costs or separate move/miss counters): pass the exact count
+    with `client.reportGuess(tries, { livesLeft })`.
 - Puzzles don't have to be about cats. Never use existing cat characters from
   other brands.
 
@@ -326,7 +335,8 @@ Rules:
 ## Registering it
 
 1. `package.json` needs a `purrhaps` block (`id`, `title`, `tagline`,
-   `rules`, `maxTries`) and a `build` script that writes `dist/index.html`.
+   `rules`, `maxTries`, and optional `"lives": false` when every round is
+   played with no lives pool) and a `build` script that writes `dist/index.html`.
    The `tagline` (one line, ≤ 140 chars) appears on the landing page; `rules`
    appear in the game page's help dialog.
 2. The bundle is published at `games/{id}/{version}/`, where version comes from

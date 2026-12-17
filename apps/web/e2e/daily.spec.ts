@@ -341,6 +341,35 @@ test("a day without its own puzzles shows 'not ready' (via the Next day simulato
   await expect(page.getByRole("heading", { name: `Puzzle 1 of 3: ${first.puzzles[0]!.title}` })).toBeVisible();
 });
 
+test("Mewtex watcher uses neutral reactions (never lives-left lines) when a game declares lives: false", async ({ page, request }) => {
+  const slot = await serveAsToday(page, request, "price-check");
+  // Override today's manifest so slot 1 declares lives: false (5 items, every round played).
+  const orig = await (await request.get(`/cdn/daily/${TODAY}/manifest.json`)).json();
+  await page.route(`**/cdn/daily/${TODAY}/manifest.json`, (route) =>
+    route.fulfill({
+      json: {
+        ...orig,
+        puzzles: [{ ...slot, slot: 1, lives: false }, orig.puzzles[1], orig.puzzles[2]],
+      },
+    }),
+  );
+
+  await page.goto("/play/?p=1");
+  const game = page.frameLocator('iframe[title="Daily puzzle"]');
+  await game.getByRole("button", { name: "Start" }).click();
+
+  const bubble = page.locator(".watcher-bubble");
+  const cat = page.locator(".watcher .mascot");
+  // Play 4 of 5 items: items 3 and 4 would normally trigger lowLives ("Two lives left") and lastLife ("One life left").
+  for (const amount of ["1.00", "2.00", "3.00", "4.00"]) {
+    await game.getByRole("textbox").fill(amount);
+    await game.getByRole("button", { name: "Check price" }).click();
+    await expect(bubble).toHaveClass(/\bvisible\b/);
+    await expect(bubble).not.toContainText(/life|lives|running low/i);
+    await expect(cat).toHaveAttribute("data-mood", "smug");
+  }
+});
+
 test("game runs in an opaque-origin sandbox", async ({ page }) => {
   await page.goto("/play/");
   await expect(page.locator('iframe[title="Daily puzzle"]')).toHaveAttribute("sandbox", "allow-scripts");

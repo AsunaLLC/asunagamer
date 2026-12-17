@@ -122,6 +122,7 @@ async function main() {
         title: game.title,
         ...(tagline ? { tagline } : {}),
         maxTries: game.maxTries,
+        ...(game.lives === false ? { lives: false } : {}),
         rules: game.rules,
         puzzle: slot.puzzle,
       };
@@ -180,6 +181,7 @@ function writePlaytest(
       title: game.title,
       ...(game.tagline ? { tagline: game.tagline } : {}),
       maxTries: game.maxTries,
+      ...(game.lives === false ? { lives: false } : {}),
       rules: game.rules,
       fresh: files.get(id)?.levels ?? [],
       daily: published.flatMap((d) =>

@@ -13,13 +13,48 @@ export interface Reaction {
   line: string;
 }
 
+/** Options for `watchReaction` when a game has no lives or reports exact lives left. */
+export interface WatchOptions {
+  /**
+   * Whether the game has lives that run out (default `true` for backward
+   * compatibility). When `false`, Mewtex only uses neutral `watch` lines and
+   * never mentions lives remaining.
+   */
+  lives?: boolean;
+  /**
+   * Explicit lives left reported by the game, or `null` when the game has no
+   * lives. Overrides `maxTries - tries` when provided.
+   */
+  livesLeft?: number | null;
+}
+
 /**
- * Mewtex's reaction after a guess, from how many lives are left.
- * `tries` comes from the game and is untrusted: out-of-range values get null.
+ * Mewtex's reaction after a guess: lives-remaining lines only when the game
+ * has lives and is down to 1 or 2 left, and neutral `watch` lines otherwise.
+ * `tries` and `options.livesLeft` come from the game and are untrusted:
+ * out-of-range values get null.
  */
-export function watchReaction(tries: number, maxTries: number, puzzleNumber: number): Reaction | null {
+export function watchReaction(
+  tries: number,
+  maxTries: number,
+  puzzleNumber: number,
+  options?: WatchOptions,
+): Reaction | null {
   if (!Number.isInteger(tries) || tries < 1 || tries >= maxTries) return null;
-  const left = maxTries - tries;
+
+  let left: number | null;
+  if (options?.lives === false || options?.livesLeft === null) {
+    left = null;
+  } else if (options?.livesLeft !== undefined) {
+    if (!Number.isInteger(options.livesLeft) || options.livesLeft < 0 || options.livesLeft > maxTries) {
+      return null;
+    }
+    if (options.livesLeft === 0) return null;
+    left = options.livesLeft;
+  } else {
+    left = maxTries - tries;
+  }
+
   const kind: LineKind = left === 1 ? "lastLife" : left === 2 ? "lowLives" : "watch";
   return { mood: kind === "watch" ? "smug" : "lost", line: pickLine(kind, puzzleNumber + tries) };
 }

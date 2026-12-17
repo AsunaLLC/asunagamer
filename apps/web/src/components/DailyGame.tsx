@@ -8,7 +8,7 @@ import {
   type SlotManifest,
   slotOf,
 } from "@purrhaps/core";
-import type { CompleteResult } from "@purrhaps/sdk";
+import type { CompleteResult, GuessMeta } from "@purrhaps/sdk";
 import { pickLine, type Reaction, watchReaction } from "@purrhaps/theme";
 import Link from "next/link";
 import { useCallback, useEffect, useRef, useState } from "react";
@@ -142,9 +142,12 @@ export function DailyGame() {
 
   // Mewtex reacts to each guess for a few seconds.
   const onGuess = useCallback(
-    (tries: number) => {
+    (tries: number, meta?: GuessMeta) => {
       if (load.status !== "ready") return;
-      const next = watchReaction(tries, load.slot.maxTries, lineSeed(load.manifest.puzzleNumber, load.slot.slot));
+      const next = watchReaction(tries, load.slot.maxTries, lineSeed(load.manifest.puzzleNumber, load.slot.slot), {
+        ...(load.slot.lives !== undefined ? { lives: load.slot.lives } : {}),
+        ...(meta?.livesLeft !== undefined ? { livesLeft: meta.livesLeft } : {}),
+      });
       if (!next) return;
       setReaction(next);
       clearTimeout(reactionTimer.current);

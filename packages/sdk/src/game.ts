@@ -9,6 +9,7 @@
 import {
   type CompleteResult,
   type GameToHost,
+  type GuessMeta,
   type HostFont,
   type InitMessage,
   MAX_HOST_FONT_BYTES,
@@ -60,8 +61,12 @@ async function installFonts(win: Window, fonts: unknown): Promise<void> {
 export interface GameClient<S> {
   /** Persist state for this puzzle; it is passed back as `savedState` on reload. */
   saveState(state: S): void;
-  /** Report progress after each guess (used for analytics and UI). */
-  reportGuess(tries: number): void;
+  /**
+   * Report progress after each guess or round (used for analytics and Mewtex
+   * reactions). Pass `{ livesLeft: null }` for games without lives, or
+   * `{ livesLeft }` when remaining lives differ from `maxTries - tries`.
+   */
+  reportGuess(tries: number, meta?: GuessMeta): void;
   /** Report the final result. Call once. */
   complete(result: CompleteResult): void;
   /** Report a fatal error; the host shows a fallback. */
@@ -94,7 +99,8 @@ export function connectToHost<P = unknown, S = unknown>(
       const { fonts, ...init } = msg as unknown as InitMessage<P, S>;
       const client: GameClient<S> = {
         saveState: (state) => send({ type: "state", state }),
-        reportGuess: (tries) => send({ type: "guess", tries }),
+        reportGuess: (tries, meta) =>
+          send(meta?.livesLeft !== undefined ? { type: "guess", tries, livesLeft: meta.livesLeft } : { type: "guess", tries }),
         complete: (result) => send({ type: "complete", ...result }),
         reportError: (message) => send({ type: "error", message }),
       };

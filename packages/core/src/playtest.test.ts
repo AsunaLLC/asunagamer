@@ -92,6 +92,14 @@ describe("buildPlaytest", () => {
   it("rejects a payload the host would reject", () => {
     expect(() => buildPlaytest([{ ...game("common-thread", file.levels), maxTries: 0 }])).toThrow(/maxTries/);
   });
+
+  it("forwards optional lives: false into playtest catalog and manifests", () => {
+    const built = buildPlaytest([{ ...game("common-thread", file.levels), lives: false }]);
+    expect(built.catalog.games[0]?.lives).toBe(false);
+    expect(built.manifests[0]?.puzzle.lives).toBe(false);
+    expect(parsePlaytestCatalog(JSON.parse(JSON.stringify(built.catalog)))).toEqual(built.catalog);
+    expect(parsePlaytestManifest(JSON.parse(JSON.stringify(built.manifests[0])))).toEqual(built.manifests[0]);
+  });
 });
 
 describe("parsePlaytestManifest and parsePlaytestCatalog", () => {

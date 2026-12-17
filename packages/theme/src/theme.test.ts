@@ -71,8 +71,28 @@ describe("watchReaction", () => {
     expect(watchReaction(5, 6, 1)).toEqual({ mood: "lost", line: pickLine("lastLife", 6) });
   });
 
-  it("stays quiet when the game is over or tries are bogus", () => {
+  it("uses only neutral watch reactions when the game declares lives: false", () => {
+    for (const tries of [1, 2, 3, 4, 5]) {
+      const reaction = watchReaction(tries, 6, 1, { lives: false });
+      expect(reaction).toEqual({ mood: "smug", line: pickLine("watch", 1 + tries) });
+    }
+    expect(watchReaction(6, 6, 1, { lives: false })).toBeNull();
+  });
+
+  it("uses neutral reactions when livesLeft is null and respects explicit livesLeft counts", () => {
+    expect(watchReaction(4, 6, 1, { livesLeft: null })).toEqual({ mood: "smug", line: pickLine("watch", 5) });
+    expect(watchReaction(5, 6, 1, { livesLeft: null })).toEqual({ mood: "smug", line: pickLine("watch", 6) });
+    expect(watchReaction(5, 6, 1, { livesLeft: 4 })).toEqual({ mood: "smug", line: pickLine("watch", 6) });
+    expect(watchReaction(2, 8, 1, { livesLeft: 2 })).toEqual({ mood: "lost", line: pickLine("lowLives", 3) });
+    expect(watchReaction(2, 8, 1, { livesLeft: 1 })).toEqual({ mood: "lost", line: pickLine("lastLife", 3) });
+    expect(watchReaction(2, 8, 1, { livesLeft: 0 })).toBeNull();
+    // Manifest lives: false suppresses lives lines even if livesLeft is sent.
+    expect(watchReaction(2, 8, 1, { lives: false, livesLeft: 1 })).toEqual({ mood: "smug", line: pickLine("watch", 3) });
+  });
+
+  it("stays quiet when the game is over or tries/livesLeft are bogus", () => {
     for (const tries of [6, 7, 0, -1, 1.5, Number.NaN]) expect(watchReaction(tries, 6, 1)).toBeNull();
+    for (const livesLeft of [-1, 7, 1.5, Number.NaN]) expect(watchReaction(2, 6, 1, { livesLeft })).toBeNull();
   });
 });
 

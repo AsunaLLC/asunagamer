@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from "vitest";
 import { connectToHost } from "./game";
-import { attachGame, parseCompleteResult } from "./host";
+import { attachGame, parseCompleteResult, parseGuess } from "./host";
 import { MAX_HOST_FONT_BYTES, MAX_SCORE_LABEL_LENGTH, PROTOCOL, unwrap, wrap } from "./protocol";
 
 /** Minimal fake of a window pair, enough for postMessage round-trips. */
@@ -62,6 +62,23 @@ describe("host <-> game handshake", () => {
     expect(onGuess).toHaveBeenCalledWith(1);
     expect(onComplete).toHaveBeenCalledTimes(1);
     expect(onComplete).toHaveBeenCalledWith({ outcome: "won", tries: 2, shareBody: "🟦" });
+  });
+
+  it("forwards optional livesLeft metadata on reportGuess and ignores malformed guess messages", async () => {
+    const { host, game } = fakeWindows();
+    const onGuess = vi.fn();
+    attachGame({ contentWindow: game as unknown as Window }, init, { onComplete: vi.fn(), onGuess }, host);
+
+    const { client } = await connectToHost(game as unknown as Window);
+    client.reportGuess(4, { livesLeft: null });
+    client.reportGuess(5, { livesLeft: 2 });
+    client.reportGuess(2, { livesLeft: -1 }); // invalid, ignored
+    client.reportGuess(2, { livesLeft: 99 }); // > maxTries, ignored
+    await new Promise((r) => setTimeout(r, 0));
+
+    expect(onGuess).toHaveBeenCalledTimes(2);
+    expect(onGuess).toHaveBeenNthCalledWith(1, 4, { livesLeft: null });
+    expect(onGuess).toHaveBeenNthCalledWith(2, 5, { livesLeft: 2 });
   });
 
   it("ignores messages from other windows", async () => {
@@ -243,5 +260,24 @@ describe("parseCompleteResult", () => {
     expect(parseCompleteResult({ ...base, perfect: "yes" }, 6)).toBeNull();
     expect(parseCompleteResult({ ...base, perfect: 1 }, 6)).toBeNull();
     expect(parseCompleteResult({ ...base, perfect: null }, 6)).toBeNull();
+  });
+});
+
+describe("parseGuess", () => {
+  it("accepts legacy tries-only payloads and optional livesLeft metadata", () => {
+    expect(parseGuess({ tries: 2 }, 6)).toEqual({ tries: 2 });
+    expect(parseGuess({ tries: 4, livesLeft: null }, 6)).toEqual({ tries: 4, meta: { livesLeft: null } });
+    expect(parseGuess({ tries: 3, livesLeft: 0 }, 6)).toEqual({ tries: 3, meta: { livesLeft: 0 } });
+    expect(parseGuess({ tries: 3, livesLeft: 6 }, 6)).toEqual({ tries: 3, meta: { livesLeft: 6 } });
+  });
+
+  it("rejects non-integer tries or invalid livesLeft values", () => {
+    expect(parseGuess({ tries: 1.5 }, 6)).toBeNull();
+    expect(parseGuess({ tries: "1" }, 6)).toBeNull();
+    expect(parseGuess({ tries: 2, livesLeft: -1 }, 6)).toBeNull();
+    expect(parseGuess({ tries: 2, livesLeft: 7 }, 6)).toBeNull();
+    expect(parseGuess({ tries: 2, livesLeft: 1.5 }, 6)).toBeNull();
+    expect(parseGuess({ tries: 2, livesLeft: "none" }, 6)).toBeNull();
+    expect(parseGuess({ tries: 2, livesLeft: false }, 6)).toBeNull();
   });
 });

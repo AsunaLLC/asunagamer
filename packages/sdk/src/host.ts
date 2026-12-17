@@ -6,6 +6,7 @@
 import {
   type CompleteResult,
   EMOJI_PATTERN,
+  type GuessMeta,
   type InitMessage,
   MAX_SCORE_LABEL_LENGTH,
   MAX_SHARE_BODY_LENGTH,
@@ -17,7 +18,7 @@ import {
 export interface HostHandlers {
   onReady?(): void;
   onState?(state: unknown): void;
-  onGuess?(tries: number): void;
+  onGuess?(tries: number, meta?: GuessMeta): void;
   onComplete(result: CompleteResult): void;
   onError?(message: string): void;
 }
@@ -25,6 +26,26 @@ export interface HostHandlers {
 export interface MessageSource {
   addEventListener(type: "message", listener: (event: MessageEvent) => void): void;
   removeEventListener(type: "message", listener: (event: MessageEvent) => void): void;
+}
+
+/** Validate an untrusted `guess` message. Returns null if malformed. */
+export function parseGuess(
+  msg: Record<string, unknown>,
+  maxTries?: number,
+): { tries: number; meta?: GuessMeta } | null {
+  const { tries, livesLeft } = msg;
+  if (typeof tries !== "number" || !Number.isInteger(tries)) return null;
+  if (livesLeft === undefined) return { tries };
+  if (livesLeft === null) return { tries, meta: { livesLeft: null } };
+  if (
+    typeof livesLeft !== "number" ||
+    !Number.isInteger(livesLeft) ||
+    livesLeft < 0 ||
+    (maxTries !== undefined && livesLeft > maxTries)
+  ) {
+    return null;
+  }
+  return { tries, meta: { livesLeft: livesLeft === 0 ? 0 : livesLeft } };
 }
 
 /** Validate an untrusted `complete` message against the puzzle's rules. */
@@ -119,9 +140,13 @@ export function attachGame(
         if (size <= MAX_STATE_LENGTH) handlers.onState?.(msg.state);
         break;
       }
-      case "guess":
-        if (Number.isInteger(msg.tries)) handlers.onGuess?.(msg.tries as number);
+      case "guess": {
+        const parsed = parseGuess(msg, maxTries ?? undefined);
+        if (!parsed) return;
+        if (parsed.meta) handlers.onGuess?.(parsed.tries, parsed.meta);
+        else handlers.onGuess?.(parsed.tries);
         break;
+      }
       case "complete": {
         if (completed || maxTries === null) return;
         const result = parseCompleteResult(msg, maxTries);

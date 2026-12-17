@@ -1,6 +1,6 @@
 "use client";
 
-import type { CompleteResult, HostFont } from "@purrhaps/sdk";
+import type { CompleteResult, GuessMeta, HostFont } from "@purrhaps/sdk";
 import { attachGame } from "@purrhaps/sdk/host";
 import { type Ref, useEffect, useImperativeHandle, useRef, useState } from "react";
 import { hostFonts } from "@/lib/fonts";
@@ -23,7 +23,7 @@ interface Props {
   /** Focus the game once it connects (default). Off when the results sheet already holds focus. */
   focusOnReady?: boolean;
   onState(state: unknown): void;
-  onGuess?(tries: number): void;
+  onGuess?(tries: number, meta?: GuessMeta): void;
   onComplete(result: CompleteResult): void;
   onError(message: string): void;
 }
@@ -74,7 +74,7 @@ export function GameFrame({ ref, src, loadingLabel, ...props }: Props) {
           setConnected(true);
         },
         onState: (s) => latest.current.onState(s),
-        onGuess: (t) => latest.current.onGuess?.(t),
+        onGuess: (t, meta) => latest.current.onGuess?.(t, meta),
         onComplete: (r) => latest.current.onComplete(r),
         onError: (m) => latest.current.onError(m),
       },

@@ -71,10 +71,20 @@ export interface CompleteResult {
   perfect?: boolean;
 }
 
+/** Optional metadata sent with `reportGuess`. Additive in protocol v1. */
+export interface GuessMeta {
+  /**
+   * Lives left after this move (non-negative integer), or `null` when this game
+   * has no lives (e.g. every round is played). Omit when the game uses
+   * `maxTries - tries` as lives left (or declares `lives: false` in its manifest).
+   */
+  livesLeft?: number | null;
+}
+
 export type GameToHost =
   | { type: "ready" }
   | { type: "state"; state: unknown }
-  | { type: "guess"; tries: number }
+  | ({ type: "guess"; tries: number } & GuessMeta)
   | ({ type: "complete" } & CompleteResult)
   | { type: "error"; message: string };
 

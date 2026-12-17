@@ -28,6 +28,12 @@ export interface SlotSummary {
   /** Optional one-line pitch shown on the landing page and game browser. Plain text. */
   tagline?: string;
   maxTries: number;
+  /**
+   * Whether `maxTries` represents lives that can run out. Defaults to `true`
+   * when omitted; set `false` for round-based games where every round is played
+   * so Mewtex uses neutral watch reactions instead of counting down lives.
+   */
+  lives?: boolean;
 }
 
 export interface SlotManifest<P = unknown> extends SlotSummary {
@@ -69,7 +75,7 @@ function isRecord(v: unknown): v is Record<string, unknown> {
 
 function parseSlotSummary(json: unknown, expectedSlot: number): SlotSummary {
   if (!isRecord(json)) throw new ManifestError("puzzle must be an object");
-  const { slot, game, puzzleId, title, tagline, maxTries } = json;
+  const { slot, game, puzzleId, title, tagline, maxTries, lives } = json;
   if (slot !== expectedSlot) throw new ManifestError(`puzzles must be listed in slot order (expected slot ${expectedSlot})`);
   if (!isRecord(game) || typeof game.id !== "string" || !SLUG.test(game.id)) {
     throw new ManifestError("game.id must be a lowercase slug");
@@ -87,6 +93,9 @@ function parseSlotSummary(json: unknown, expectedSlot: number): SlotSummary {
   if (!Number.isInteger(maxTries) || (maxTries as number) < 1 || (maxTries as number) > 100) {
     throw new ManifestError("maxTries must be an integer between 1 and 100");
   }
+  if (lives !== undefined && typeof lives !== "boolean") {
+    throw new ManifestError("lives must be a boolean");
+  }
   return {
     slot: expectedSlot,
     game: { id: game.id, version: game.version },
@@ -94,6 +103,7 @@ function parseSlotSummary(json: unknown, expectedSlot: number): SlotSummary {
     title,
     ...(tagline !== undefined ? { tagline } : {}),
     maxTries: maxTries as number,
+    ...(lives !== undefined ? { lives } : {}),
   };
 }
 

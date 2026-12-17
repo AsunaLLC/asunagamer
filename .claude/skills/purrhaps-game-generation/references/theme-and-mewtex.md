@@ -64,13 +64,17 @@ win. Its face is a screen; moods are `smug`, `won` (grumpy), `lost`
 | Place | Owner | What it does |
 | --- | --- | --- |
 | Landing page | host | Dare / resume / reaction bubble |
-| Game page top bar | host (`Watcher`) | Reacts after every `client.reportGuess()` using `watchReaction()`: watch → lowLives → lastLife |
+| Game page top bar | host (`Watcher`) | Reacts after every `client.reportGuess()` using `watchReaction()`: neutral `watch` lines, plus `lowLives` → `lastLife` only when the game actually has lives |
 | Results sheet | host | Won/lost line and mood |
 | How-to-play intro | game-kit (`showIntro`) | Mewtex's head and the day's `dare` line (pass `puzzleNumber`) |
 
 So inside the game:
-- **Call `client.reportGuess(triesUsed)` after every life-spending move.**
+- **Call `client.reportGuess(triesUsed)` after every move or round.**
   That's what makes Mewtex react; skipping it makes the watcher go quiet.
+  For games without lives (every round is played), set `"lives": false` in
+  `package.json` and/or pass `{ livesLeft: null }` (`client.reportGuess(round, { livesLeft: null })`)
+  so Mewtex only uses neutral watch lines; for variable life costs, pass
+  `{ livesLeft }`.
 - Don't draw another Mewtex reacting to moves in the game; one Mewtex on
   screen is enough. `mascotSvg()` is fine for a deliberate moment (e.g. a demo
   step, or an empty state), not as a second watcher.

@@ -63,6 +63,7 @@ export interface PlaytestGame {
   title: string;
   tagline?: string;
   maxTries: number;
+  lives?: boolean;
   /** Level 1 is the default; the rest are for the level switcher. */
   levels: PlaytestLevel[];
 }
@@ -165,7 +166,7 @@ function parseLevel(json: unknown): PlaytestLevel {
 
 function parseGame(json: unknown): PlaytestGame {
   if (!isRecord(json)) throw new ManifestError("playtest game must be an object");
-  const { game, title, tagline, maxTries, levels } = json;
+  const { game, title, tagline, maxTries, lives, levels } = json;
   if (!isRecord(game) || typeof game.id !== "string" || !SLUG.test(game.id)) {
     throw new ManifestError("game.id must be a lowercase slug");
   }
@@ -179,6 +180,9 @@ function parseGame(json: unknown): PlaytestGame {
   if (!Number.isInteger(maxTries) || (maxTries as number) < 1 || (maxTries as number) > 100) {
     throw new ManifestError("maxTries must be an integer between 1 and 100");
   }
+  if (lives !== undefined && typeof lives !== "boolean") {
+    throw new ManifestError("lives must be a boolean");
+  }
   if (!Array.isArray(levels) || levels.length === 0) throw new ManifestError("a playtest game needs at least one level");
   const parsed = levels.map(parseLevel);
   const gameId = game.id;
@@ -188,6 +192,7 @@ function parseGame(json: unknown): PlaytestGame {
     title,
     ...(tagline !== undefined ? { tagline } : {}),
     maxTries: maxTries as number,
+    ...(lives !== undefined ? { lives } : {}),
     levels: parsed,
   };
 }
@@ -230,6 +235,7 @@ export interface PlaytestGameInput {
   title: string;
   tagline?: string;
   maxTries: number;
+  lives?: boolean;
   rules: string;
   /** Levels from content/playtest/<id>.json, payloads already checked by the game. Empty when it has none. */
   fresh: readonly PlaytestFileLevel[];
@@ -270,6 +276,7 @@ export function buildPlaytest(games: readonly PlaytestGameInput[]): { catalog: P
           title: g.title,
           ...(s.tagline ? { tagline: s.tagline } : {}),
           maxTries: g.maxTries,
+          ...(g.lives === false ? { lives: false } : {}),
           rules: g.rules,
           puzzle: s.puzzle,
         },
@@ -277,7 +284,14 @@ export function buildPlaytest(games: readonly PlaytestGameInput[]): { catalog: P
       manifests.push(manifest);
       levels.push(level);
     }
-    catalogGames.push({ game: g.game, title: g.title, ...(g.tagline ? { tagline: g.tagline } : {}), maxTries: g.maxTries, levels });
+    catalogGames.push({
+      game: g.game,
+      title: g.title,
+      ...(g.tagline ? { tagline: g.tagline } : {}),
+      maxTries: g.maxTries,
+      ...(g.lives === false ? { lives: false } : {}),
+      levels,
+    });
   }
   const catalog = parsePlaytestCatalog({ schemaVersion: PLAYTEST_SCHEMA_VERSION, games: catalogGames });
   return { catalog, manifests };

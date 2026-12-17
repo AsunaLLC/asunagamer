@@ -36,6 +36,7 @@ describe("parseManifest", () => {
     ["puzzle id of another game", { ...valid, puzzles: [a, { ...b, puzzleId: "time-warp@2026-12-16T10:05:00Z" }, c] }],
     ["malformed puzzle id", { ...valid, puzzles: [a, { ...b, puzzleId: "fat-cat@yesterday" }, c] }],
     ["too many tries", { ...valid, puzzles: [a, b, { ...c, maxTries: 1000 }] }],
+    ["non-boolean lives flag", { ...valid, puzzles: [a, b, { ...c, lives: "no" }] }],
     ["missing puzzle", { ...valid, puzzles: [a, b, { ...c, puzzle: undefined }] }],
     ["missing rules", { ...valid, puzzles: [a, b, { ...c, rules: undefined }] }],
     ["overlong tagline", { ...valid, puzzles: [{ ...a, tagline: "x".repeat(141) }, b, c] }],
@@ -45,10 +46,12 @@ describe("parseManifest", () => {
     expect(() => parseManifest(input)).toThrow(ManifestError);
   });
 
-  it("keeps optional taglines and notes", () => {
-    const parsed = parseManifest({ ...valid, puzzles: [{ ...a, tagline: "Find the word." }, b, c] });
+  it("keeps optional taglines, notes and lives flags", () => {
+    const parsed = parseManifest({ ...valid, puzzles: [{ ...a, tagline: "Find the word.", lives: false }, b, c] });
     expect(parsed.puzzles[0]?.tagline).toBe("Find the word.");
+    expect(parsed.puzzles[0]?.lives).toBe(false);
     expect("tagline" in parsed.puzzles[1]!).toBe(false);
+    expect("lives" in parsed.puzzles[1]!).toBe(false);
     const { note: _, ...noNote } = valid;
     expect("note" in parseManifest(noNote)).toBe(false);
   });

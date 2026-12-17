@@ -31,6 +31,7 @@ export interface GameMeta {
   tagline?: string;
   rules: string;
   maxTries: number;
+  lives?: boolean;
 }
 
 /** What every game exports from `games/<id>/src/content.ts`. */
@@ -50,6 +51,9 @@ export function readGames(): Map<string, GameMeta> {
     const pkg = JSON.parse(readFileSync(pkgPath, "utf8"));
     const meta = pkg.purrhaps;
     if (!meta) continue;
+    if (meta.lives !== undefined && typeof meta.lives !== "boolean") {
+      throw new Error(`${pkgPath}: purrhaps.lives must be a boolean`);
+    }
     games.set(meta.id, {
       dir,
       id: meta.id,
@@ -58,6 +62,7 @@ export function readGames(): Map<string, GameMeta> {
       tagline: meta.tagline,
       rules: meta.rules,
       maxTries: meta.maxTries,
+      ...(meta.lives !== undefined ? { lives: meta.lives } : {}),
     });
   }
   return games;
