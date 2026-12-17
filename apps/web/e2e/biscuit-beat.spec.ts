@@ -128,6 +128,23 @@ test.describe("at 320x560", () => {
     await game.getByRole("button", { name: "Pink pad, left (F key)" }).tap();
     await tapAlong(frame(), pressesFor(puzzle, 0), barMs);
     await expect(game.getByText(/^Pattern 2\/6/)).toBeVisible({ timeout: 10_000 });
+    // Mid-take on a 320x560 phone: only the page scrolls, and the ring and both pads are on screen together.
+    const fit = await game.locator("body").evaluate(() => {
+      const doc = document.documentElement;
+      return {
+        frameScrolls: doc.scrollHeight > innerHeight + 1,
+        innerScrollers: [...document.querySelectorAll("body *")].filter(
+          (e) => /auto|scroll/.test(getComputedStyle(e).overflowY) && e.scrollHeight > e.clientHeight + 1,
+        ).length,
+      };
+    });
+    expect(fit).toEqual({ frameScrolls: false, innerScrollers: 0 });
+    const viewport = page.viewportSize()!;
+    for (const part of [game.locator("svg.ring"), game.locator(".pad-L"), game.locator(".pad-R")]) {
+      const box = (await part.boundingBox())!;
+      expect(box.y).toBeGreaterThanOrEqual(0);
+      expect(box.y + box.height).toBeLessThanOrEqual(viewport.height + 1);
+    }
     // The middle of the ring says what to do in plain words: pattern 2 opens on a watch lap.
     await expect(game.locator(".hub-word")).toHaveText("WATCH");
     await expect(game.locator(".hub-sub")).toHaveText("not scored");
