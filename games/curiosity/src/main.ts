@@ -1,7 +1,6 @@
 import { createLives, el, introButton, onTap, showIntro } from "@purrhaps/game-kit";
 import "@purrhaps/game-kit/kit.css";
 import { connectToHost, type GameClient, revealInPage } from "@purrhaps/sdk/game";
-import { pickLine } from "@purrhaps/theme";
 import "@purrhaps/theme/tokens.css";
 import CANDIDATES from "./candidates.json";
 import { INTRO } from "./demo";
@@ -63,13 +62,13 @@ function start(puzzle: Puzzle, puzzleNumber: number, maxTries: number, initial: 
   // Keep the input focused (and the phone keyboard up) while tapping a name.
   list.addEventListener("pointerdown", (e) => e.preventDefault());
 
-  const status = bar.appendChild(el("div", "status"));
-  const livesBox = status.appendChild(el("div", "lives"));
+  const statusBar = bar.appendChild(el("div", "status"));
+  const livesBox = statusBar.appendChild(el("div", "lives"));
   const lives = createLives(maxTries);
   livesBox.appendChild(lives.node);
   const livesText = livesBox.appendChild(el("span", "lives-count"));
   livesText.setAttribute("aria-hidden", "true"); // the paws carry the same count for screen readers
-  const missed = status.appendChild(el("ul", "misses"));
+  const missed = statusBar.appendChild(el("ul", "misses"));
   missed.setAttribute("aria-label", "Wrong guesses");
 
   const fileSlot = el("div", "file-slot");
@@ -208,26 +207,25 @@ function start(puzzle: Puzzle, puzzleNumber: number, maxTries: number, initial: 
     missed.replaceChildren(...wrong.map((name) => el("li", "miss", name)));
     missed.hidden = wrong.length === 0;
 
+    // Finished: the host's results sheet has the score, lives and Mewtex's reaction; the page keeps the review.
     guess.hidden = over;
+    statusBar.hidden = over;
+    message.hidden = over;
     input.disabled = over;
     guessButton.disabled = over;
     if (over) showOptions([]);
 
-    if (status === "won") message.textContent = pickLine("won", puzzleNumber);
-    else if (status === "lost") message.textContent = `${pickLine("lost", puzzleNumber)} It was ${puzzle.answer}.`;
-    else message.textContent = note || nextStep();
+    if (!over) message.textContent = note || nextStep();
 
     review.hidden = !over;
     if (over) drawReview();
   }
 
   function drawReview() {
-    const result = resultOf(state, puzzle, maxTries);
     const seen = peeked(state).length;
-    const parts: HTMLElement[] = [el("p", "review-score", result.scoreLabel)];
-    parts.push(
+    const parts: HTMLElement[] = [
       el("p", "review-line", `You revealed ${seen} of ${puzzle.fields.length} rows. Faded rows were never revealed.`),
-    );
+    ];
     const wrong = misses(state, puzzle);
     if (wrong.length > 0) parts.push(el("p", "review-line", `Wrong guesses: ${wrong.join(", ")}.`));
     const { item, retrieved } = puzzle.source;

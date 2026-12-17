@@ -96,7 +96,10 @@ test("Purrsona reveals rows, resumes, forgives names, refuses free guesses and r
   await expect(frame.locator(".file-name")).toHaveText(puzzle.answer);
   await expect(frame.locator(".file-row.unseen")).toHaveCount(puzzle.fields.length - 1);
   for (const f of puzzle.fields) await expect(frame.locator(".file")).toContainText(f.value);
-  await expect(frame.locator(".review-score")).toHaveText(label);
+  // The results sheet owns the score, lives and Mewtex's reaction; the game shows only the review.
+  await expect(frame.locator("main")).not.toContainText(label);
+  await expect(frame.locator(".kit-message")).toBeHidden();
+  await expect(frame.locator(".status")).toBeHidden();
   await expect(frame.locator(".review")).toContainText("You revealed 1 of");
   await expect(frame.locator(".review")).toContainText("Wrong guesses: David Bowie.");
   await expect(frame.locator(".review-source")).toContainText("Wikidata");
@@ -121,10 +124,12 @@ test("Purrsona saves the last life for a guess and knocks you off on a miss", as
   await expect(sheet).toContainText("Knocked off");
   await expect(sheet).toContainText("Out of tries");
   await collapseResults(page);
-  await expect(frame.locator(".kit-message")).toContainText(`It was ${puzzle.answer}.`);
+  await expect(frame.locator(".kit-message")).toBeHidden();
+  await expect(frame.locator("main")).not.toContainText("Out of tries");
   await expect(frame.locator(".file-name")).toHaveText(puzzle.answer);
   await expect(frame.locator(".file-row.unseen")).toHaveCount(puzzle.fields.length - 5);
-  await expect(frame.locator(".review-score")).toHaveText("Out of tries");
+  await expect(frame.locator(".review")).toContainText("You revealed 5 of");
+  await expect(frame.locator(".review")).toContainText("Wrong guesses: Elvis Presley.");
 });
 
 test.describe("on a 320×560 phone", () => {
