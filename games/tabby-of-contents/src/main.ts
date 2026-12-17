@@ -90,7 +90,6 @@ function start(puzzle: Puzzle, puzzleNumber: number, maxTries: number, initial: 
     root: app,
     enabled: () => !over(),
     label: (item) => titleOf(Number(item)),
-    edges: () => ({ top: 0, bottom: dock.hidden ? 0 : dock.getBoundingClientRect().height }),
     onHold(item) {
       note = item === null ? null : `Where does ${titleOf(Number(item))} go? Tap its card.`;
       renderMessage();

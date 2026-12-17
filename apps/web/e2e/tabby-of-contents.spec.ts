@@ -1,4 +1,5 @@
 import { expect, type FrameLocator, type Page, test } from "@playwright/test";
+import { settled } from "./layout";
 import { FROZEN_NOW, serveAsToday } from "./queue";
 import { collapseResults, results } from "./results";
 import { sharedBody } from "./share";
@@ -15,6 +16,8 @@ async function openToday(page: Page) {
   await expect(game.getByRole("dialog", { name: "How to play Tabby of Contents" })).toBeVisible({ timeout: 10_000 });
   await expect(game.getByRole("figure", { name: "Demo" })).toBeVisible();
   await game.getByRole("button", { name: "Start" }).tap();
+  // The host scrolls and refits the frame as the intro closes: measure only once it holds still.
+  await settled(page);
   return game;
 }
 
@@ -22,32 +25,34 @@ const card = (game: FrameLocator, n: number) => game.locator(`[data-place-target
 const tagFor = (game: FrameLocator, title: string) => game.locator("[data-place-item]").filter({ hasText: title }).first();
 
 /**
- * The primary gesture: drag a title tag onto a card (or "tray") with the pointer. If the target is
- * off-screen, hold the pointer at the screen edge so the page scrolls while dragging, as a player would.
+ * The primary gesture: drag a title tag onto a card (or "tray") with the pointer. The host page scrolls,
+ * so a target off-screen is reached as a player would: hold the pointer near the top or bottom of the
+ * game's visible area (under the host's sticky bar) and let the drag edge-scroll the page.
  */
 async function drag(page: Page, game: FrameLocator, title: string, to: number | "tray") {
   const tag = tagFor(game, title);
   await tag.scrollIntoViewIfNeeded();
+  await settled(page);
   const from = (await tag.boundingBox())!;
   const target = to === "tray" ? game.locator(".dock") : card(game, to);
-  const dockTop = (await game.locator(".dock").boundingBox())!.y;
-  const frameTop = (await page.locator('iframe[title="Daily puzzle"]').boundingBox())!.y;
+  const screen = page.viewportSize()!.height;
+  const visibleTop = await page.locator(".topbar").evaluate((el) => el.getBoundingClientRect().bottom);
   await page.mouse.move(from.x + from.width / 2, from.y + from.height / 2);
   await page.mouse.down();
   await page.mouse.move(from.x + from.width / 2, from.y - 12, { steps: 3 });
-  for (let i = 0; i < 120; i++) {
+  for (let i = 0; i < 150; i++) {
     const box = (await target.boundingBox())!;
-    const y = to === "tray" ? box.y + 12 : box.y + 28; // a card's header, or the dock's top strip
+    const y = to === "tray" ? box.y + 12 : box.y + 28; // a card's header, or the tray's top strip
     // Drop only once the target sits clear of the edge-scroll zones, so the page has stopped moving.
-    if (to === "tray" || (y > frameTop + 80 && y < dockTop - 70)) {
+    if (y > visibleTop + 70 && y < screen - 70) {
       await page.mouse.move(box.x + box.width / 2, y, { steps: 8 });
-      // Edge scrolling may still have been moving the page: let it settle, then aim again.
-      await page.waitForTimeout(120);
-      const settled = (await target.boundingBox())!;
-      await page.mouse.move(settled.x + settled.width / 2, to === "tray" ? settled.y + 12 : settled.y + 28, { steps: 2 });
+      // Out of the edge zones the page stops; once it holds still, aim at where the target ended up.
+      await settled(page);
+      const still = (await target.boundingBox())!;
+      await page.mouse.move(still.x + still.width / 2, to === "tray" ? still.y + 12 : still.y + 28, { steps: 2 });
       break;
     }
-    await page.mouse.move(160, y <= frameTop + 80 ? frameTop + 10 : dockTop - 20, { steps: 2 });
+    await page.mouse.move(160, y <= visibleTop + 70 ? visibleTop + 10 : screen - 10, { steps: 2 });
     await page.waitForTimeout(40);
   }
   await page.mouse.up();
@@ -61,6 +66,24 @@ async function tapPlace(game: FrameLocator, title: string, to: number) {
 }
 
 const noOverflow = (game: FrameLocator) => game.locator("html").evaluate((el) => el.scrollWidth - el.clientWidth);
+
+/** What scrolls inside the game: its own document, or any box. Empty when only the host page scrolls. */
+const innerScrollers = (game: FrameLocator) =>
+  game.locator("html").evaluate(() => {
+    const out: string[] = [];
+    const doc = document.scrollingElement ?? document.documentElement;
+    if (doc.scrollHeight > doc.clientHeight + 1) out.push(`document ${doc.scrollHeight}/${doc.clientHeight}`);
+    for (const el of document.querySelectorAll<HTMLElement>("body *")) {
+      const style = getComputedStyle(el);
+      const y = /auto|scroll/.test(style.overflowY) && el.scrollHeight > el.clientHeight + 1;
+      const x = /auto|scroll/.test(style.overflowX) && el.scrollWidth > el.clientWidth + 1;
+      if (x || y) out.push(`${el.tagName.toLowerCase()}.${el.className}`);
+    }
+    return out;
+  });
+
+/** The host page is what scrolls: it is taller than the screen. */
+const pageScrolls = (page: Page) => page.evaluate(() => document.scrollingElement!.scrollHeight > window.innerHeight);
 
 /** A real one-finger touchscreen (Playwright only taps), so touch-action applies. */
 async function finger(page: Page) {
@@ -77,23 +100,30 @@ async function finger(page: Page) {
 test("Tabby of Contents: drag titles onto contents, check for a count, resume and review", async ({ page }) => {
   const game = await openToday(page);
   expect(await noOverflow(game)).toBe(0);
+  // One scrolling page: the frame is as tall as the game, so only the host page scrolls.
+  await expect.poll(() => innerScrollers(game)).toEqual([]);
+  expect(await pageScrolls(page)).toBe(true);
   const triesLeft = game.locator(".tries-left");
 
   await drag(page, game, "Emu War", 1);
   await expect(card(game, 1).locator(".card-head")).toContainText("Emu War");
   await expect(triesLeft).toHaveText("4 tries left"); // moving titles is free
 
-  // A real finger drags a title up from the list of titles to place.
-  await card(game, 0).evaluate((el) => el.scrollIntoView({ block: "start" }));
-  const stubbs = tagFor(game, "Stubbs (cat)");
-  await stubbs.scrollIntoViewIfNeeded();
-  const s0 = (await stubbs.boundingBox())!;
-  const a = (await card(game, 0).boundingBox())!;
+  // A real finger drags a title up from the tray to card E, just above it: scroll the page so both show.
+  const visibleTop = await page.locator(".topbar").evaluate((el) => el.getBoundingClientRect().bottom);
+  const e0 = (await card(game, 4).boundingBox())!;
+  await page.evaluate((by) => window.scrollBy(0, by), e0.y - visibleTop - 8);
+  await settled(page);
+  const larry = tagFor(game, "Larry (cat)");
+  const l0 = (await larry.boundingBox())!;
+  const e = (await card(game, 4).boundingBox())!;
+  expect(e.y).toBeGreaterThanOrEqual(visibleTop);
+  expect(l0.y + l0.height).toBeLessThanOrEqual(page.viewportSize()!.height);
   const touch = await finger(page);
-  await touch.down(s0.x + s0.width / 2, s0.y + s0.height / 2);
-  for (let i = 1; i <= 8; i++) await touch.move(s0.x + s0.width / 2 + ((a.x + 120 - s0.x - s0.width / 2) * i) / 8, s0.y + ((a.y + 28 - s0.y) * i) / 8);
+  await touch.down(l0.x + l0.width / 2, l0.y + l0.height / 2);
+  for (let i = 1; i <= 8; i++) await touch.move(l0.x + l0.width / 2 + ((e.x + e.width / 2 - l0.x - l0.width / 2) * i) / 8, l0.y + l0.height / 2 + ((e.y + 20 - l0.y - l0.height / 2) * i) / 8);
   await touch.up();
-  await expect(card(game, 0).locator(".card-head")).toContainText("Stubbs (cat)");
+  await expect(card(game, 4).locator(".card-head")).toContainText("Larry (cat)");
 
   // Keyboard: Enter picks a title up, Enter on a slot puts it there.
   await game.getByRole("button", { name: "Anglo-Zanzibar War, not placed yet" }).focus();
@@ -105,14 +135,15 @@ test("Tabby of Contents: drag titles onto contents, check for a count, resume an
 
   // A reload mid-game skips the intro and keeps the placed titles (once the host has stored them).
   const saved = () => page.evaluate(() => localStorage.getItem("dg:v3:state:tabby-of-contents") ?? "");
-  await expect.poll(saved).toContain("[0,1,null,3,null,null]");
+  await expect.poll(saved).toContain("[null,1,null,3,4,null]");
   await page.reload();
   await expect(card(game, 3).locator(".card-head")).toContainText("Anglo-Zanzibar War");
+  await settled(page);
   await expect(game.getByRole("dialog")).toHaveCount(0);
 
   const checkButton = game.getByRole("button", { name: /^Check how many cards are right/ });
   await expect(checkButton).toBeDisabled();
-  await tapPlace(game, "Larry (cat)", 4);
+  await tapPlace(game, "Stubbs (cat)", 0);
   await tapPlace(game, "Dancing plague of 1518", 2); // the two outbreaks, the wrong way round
   await tapPlace(game, "Tanganyika laughter epidemic", 5);
   await checkButton.tap();
@@ -140,6 +171,9 @@ test("Tabby of Contents: drag titles onto contents, check for a count, resume an
   // Reopening the finished puzzle shows every contents list with its true article and its source.
   await page.reload();
   await expect(sheet).toContainText(label);
+  // The restored game re-sends its result as its review renders, which reopens the sheet: collapse it after.
+  await expect(game.locator(".card.matched")).toHaveCount(6);
+  await settled(page);
   await collapseResults(page);
   await expect(game.getByRole("dialog")).toHaveCount(0);
   await expect(game.locator(".card.matched")).toHaveCount(6);
@@ -150,6 +184,14 @@ test("Tabby of Contents: drag titles onto contents, check for a count, resume an
   await expect(card(game, 1)).toContainText("revision 1386571001 of 19 Nov 2026");
   await expect(game.getByText(/available under CC BY-SA 4\.0/)).toBeVisible();
   expect(await noOverflow(game)).toBe(0);
+  // The long review grows the frame too: still only the page scrolls, and it reaches the credits.
+  await expect.poll(() => innerScrollers(game)).toEqual([]);
+  expect(await pageScrolls(page)).toBe(true);
+  const credits = game.getByText(/available under CC BY-SA 4\.0/);
+  await settled(page);
+  await page.evaluate(() => window.scrollTo(0, document.scrollingElement!.scrollHeight));
+  await settled(page);
+  await expect(credits).toBeInViewport();
 });
 
 test("Tabby of Contents is knocked off after four wrong checks and reveals the answers", async ({ page }) => {
@@ -179,9 +221,10 @@ test.describe("on a 390×844 phone", () => {
 
   test("Tabby of Contents shows all six cards, all titles and Check at once", async ({ page }) => {
     const game = await openToday(page);
+    const visibleTop = await page.locator(".topbar").evaluate((el) => el.getBoundingClientRect().bottom);
     const inView = async (box: { y: number; height: number } | null) => {
       expect(box).not.toBeNull();
-      expect(box!.y).toBeGreaterThanOrEqual(0);
+      expect(box!.y).toBeGreaterThanOrEqual(visibleTop);
       expect(box!.y + box!.height).toBeLessThanOrEqual(844);
     };
     for (let i = 0; i < 6; i++) await inView(await card(game, i).boundingBox());
@@ -193,12 +236,6 @@ test.describe("on a 390×844 phone", () => {
     const dockTop = (await game.locator(".dock").boundingBox())!.y;
     for (let i = 0; i < 6; i++) expect((await card(game, i).boundingBox())!.y + (await card(game, i).boundingBox())!.height).toBeLessThanOrEqual(dockTop + 1);
     expect(await noOverflow(game)).toBe(0);
-    const innerScrollers = await game.locator("body").evaluate(() =>
-      [...document.querySelectorAll("body *")].filter((e) => {
-        const s = getComputedStyle(e);
-        return /(auto|scroll)/.test(s.overflowX + s.overflowY) && (e.scrollWidth > e.clientWidth || e.scrollHeight > e.clientHeight);
-      }).length,
-    );
-    expect(innerScrollers).toBe(0);
+    await expect.poll(() => innerScrollers(game)).toEqual([]);
   });
 });
