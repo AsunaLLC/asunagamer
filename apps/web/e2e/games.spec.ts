@@ -124,7 +124,9 @@ test("Price Check opens on its intro, restores a partial receipt and wins withou
     await expect(frame.locator(".receipt").nth(i + 1)).toContainText(i === 4 ? "0.0%" : "100.0%");
   }
   await expect(frame.getByRole("columnheader", { name: "Guess" })).toBeAttached();
-  await expect(frame.getByText("You win: 60% average needed to win.")).toBeAttached();
+  // The results sheet carries the score and Mewtex's reaction; the game shows only the receipt.
+  await expect(frame.getByRole("heading", { name: "Your guesses vs. the real prices" })).toBeAttached();
+  await expect(frame.locator("main")).not.toContainText("80.0% accuracy");
   await verifyResult(page, "80.0% accuracy");
   await viewBoard(page);
   await expect(page.frameLocator("iframe").locator(".receipt")).toHaveCount(6);

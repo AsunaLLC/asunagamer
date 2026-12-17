@@ -1,7 +1,6 @@
 /** The game's pieces, shared by the live game and the how-to-play demo. */
 import { element, lives } from "@purrhaps/play";
-import { pickLine } from "@purrhaps/theme";
-import { accuracy, band, PASS_ACCURACY, rounds, summarize } from "./logic";
+import { accuracy, band, rounds } from "./logic";
 
 export const dollars = (cents: number) => `$${(cents / 100).toFixed(2)}`;
 
@@ -49,17 +48,7 @@ export function receipt(lines: Line[]) {
   return table;
 }
 
-/** Big score line plus whether it reached the pass mark. */
-export function scoreLine(guesses: number[], prices: number[]) {
-  const { outcome, scoreLabel } = summarize(guesses, prices);
-  return [
-    element("p", scoreLabel, "score"),
-    element("p", `${outcome === "won" ? "You win" : "You lose"}: ${PASS_ACCURACY}% average needed to win.`, "verdict"),
-  ];
-}
-
-/** The finished receipt header: Mewtex's reaction and your score. */
-export function finalCard(guesses: number[], prices: number[], seed: number) {
-  const { outcome } = summarize(guesses, prices);
-  return [element("h2", pickLine(outcome, seed), "line"), ...scoreLine(guesses, prices)];
+/** The finished screen's heading: the review is the receipt below it. */
+export function reviewHeading() {
+  return element("h2", "Your guesses vs. the real prices", "review-title");
 }
