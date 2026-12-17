@@ -222,6 +222,16 @@ _None._
   - Say the instruction where the eye already is (the middle of the ring), warn a lap ahead when the rule changes, and make the intro demo visibly press the right pad.
 - **Notes:** User asked for a rhythm game. Call-and-response from memory was dropped at the originality gate (Simon, PaRappa): the pattern stays visible, and the skill is timing plus the SWAP rule. Bot simulation (80 days): random 0%, every-beat 0%, masher 0%, ignores SWAP 2.5% (median 34), strong 100% (median 100); timing ladder sigma 20/30/45/60/80 ms scores 97/90/77/66/50. 0.3.0: plain-language pass and the speedrun fix: COPY/FLIP/READ cards became a plain hub instruction (TAP same colour / SWAP other pad / WATCH not scored), knead became tap, print letters removed, timing grades Perfect/Good/OK/Miss, tuning renamed calibration.
 
+#### Catwalk (`catwalk`)
+
+- **Concept:** Retrace the cat's hidden walk across a 6x6 garden: draw a walk of the stated length, see which tiles it really stepped on, and find it within five tries.
+- **Mechanic:** deduction
+- **Verdict:** testing on 2026-12-17
+- **Feedback:** Fix (speedrun, v0.2.0): "Bugs or controls" and "after the user submits a path and sees the tiles that are in/out, then it should clear the previous path so the user knows it is time to draw a new path". Fixed in 0.3.0: each scored try clears the drawn walk while its lit and dark tiles stay, the cat flap pulses where the next walk starts, the status line says which try to draw next, and earlier walks stay in the try list. Plain words too: Submit walk, not Send the cat, and a "4 tries left" counter beside the paw icons.
+- **Lessons:**
+  - After a try is scored, reset the input so the board clearly asks for a new attempt. Keep the old attempt in the try history, not on the board where it looks unfinished.
+- **Notes:** First game made end to end with the purrhaps-game-generation skill. Bot simulation (60 routes): random 0%, ignores dark tiles 25%, uses only the latest try 73%, uses every clue 100% (median 3 of 5 tries). Deduction is getting crowded (Tip the Scale, Rule Breaker, Cat Scan); Catwalk is the only spatial one.
+
 #### Purrtent Pending (`purrtent-pending`)
 
 - **Also called:** Patent Sketch
@@ -237,7 +247,6 @@ _None._
 
 | Game | Id | Mechanic | Concept | Notes |
 | --- | --- | --- | --- | --- |
-| Catwalk | `catwalk` | deduction | Retrace the cat's hidden walk across a 6x6 garden: draw a walk of the stated length, see which tiles it really stepped on, and find it within five tries. | First game made end to end with the purrhaps-game-generation skill. Bot simulation (60 routes): random 0%, ignores dark tiles 25%, uses only the latest try 73%, uses every clue 100% (median 3 of 5 tries). Deduction is getting crowded (Tip the Scale, Rule Breaker, Cat Scan); Catwalk is the only spatial one. |
 | Common Thread | `common-thread` | word | Find the one hidden word that forms a compound word or phrase with every clue. |  |
 | Littermates (Closest Kin) | `littermates` | trivia | Six rounds of four species: pounce on the two closest living relatives. A miss only rules out that pair; 13 paws for all six rounds. | Trees verified against Open Tree of Life (games/littermates/SOURCES.md). Count hints removed (issue #11) and paws 12 -> 13, the most the random-bot gate allows. Bot sims: random 2.6%, naive 0%, typical 49%, one-littermate hunches 49%, keen 100%, strong 100% Purrfect. |
 | Odd One Out | `odd-one-out` | connections | Six rounds of four items: three share a hidden connection, pick the misfit. |  |

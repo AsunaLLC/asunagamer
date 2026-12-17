@@ -32,24 +32,26 @@ const app = document.getElementById("app")!;
 function refusal(problem: ExtendProblem, board: Board): string {
   switch (problem) {
     case "visited":
-      return "The cat never steps on a tile twice.";
+      return "A walk can't use the same tile twice.";
     case "too-long":
-      return `That's all ${board.length} tiles. Send the cat, or drag back.`;
+      return `That's all ${board.length} tiles. Tap Submit walk, or drag back.`;
     case "bowl-early":
-      return `The bowl is the last tile. Walk ${board.length} tiles to reach it.`;
+      return `The bowl has to be the last tile, tile ${board.length}.`;
     case "bowl-last":
       return `Tile ${board.length} has to be the bowl.`;
     case "not-next":
-      return "Step to a tile next to the paw.";
+      return "Step to a tile next to the end of your walk.";
     default:
       return "";
   }
 }
 
+const triesText = (left: number) => `${left} ${left === 1 ? "try" : "tries"} left`;
+
 function start(puzzle: Puzzle, puzzleNumber: number, maxTries: number, state: State, client: GameClient<State>) {
   const board = boardOf(puzzle);
-  // The walk being drawn. After a try it stays, so the player can redraw part of it.
-  let path: number[] = state.guesses.length ? [...state.guesses.at(-1)!] : [board.start];
+  // The walk being drawn. Each scored try clears it (its lit and dark tiles stay), so the next walk starts at the flap.
+  let path: number[] = [board.start];
   let dragging = false;
   let lastProblemTile = -1;
 
@@ -67,13 +69,18 @@ function start(puzzle: Puzzle, puzzleNumber: number, maxTries: number, state: St
   const buttons = el("div", "buttons");
   const undoButton = buttons.appendChild(onTap("Undo", "kit-btn", undo));
   const clearButton = buttons.appendChild(onTap("Clear", "kit-btn", () => setPath([board.start])));
-  const sendButton = buttons.appendChild(onTap("Send the cat", "kit-btn primary", send));
+  const sendButton = buttons.appendChild(onTap("Submit walk", "kit-btn primary", send));
 
+  // Paw icons show the tries; the text says it plainly (and is what screen readers hear).
+  const counter = el("div", "counter");
   const lives = createLives(maxTries);
+  lives.node.setAttribute("aria-hidden", "true");
+  const triesLeft = el("p", "tries-left");
+  counter.append(lives.node, triesLeft);
   const log = el("ol", "log");
   log.setAttribute("aria-label", "Your tries");
 
-  app.replaceChildren(top, meter, garden.node, buttons, lives.node, log);
+  app.replaceChildren(top, meter, garden.node, buttons, counter, log);
 
   const over = () => statusOf(state, board, maxTries) !== "playing";
 
@@ -171,19 +178,23 @@ function start(puzzle: Puzzle, puzzleNumber: number, maxTries: number, state: St
   function send() {
     if (over()) return;
     if (!isCompleteGuess(path, board)) {
-      return flash(`Draw all ${board.length} tiles, flap to bowl, first.`);
+      return flash(`Draw all ${board.length} tiles, from the cat flap to the bowl, then submit.`);
     }
     if (state.guesses.some((g) => sameWalk(g, path))) {
-      return flash("The cat already walked that way. Change something first.");
+      return flash("You already tried that walk. Change at least one tile.");
     }
     state.guesses.push(structuredClone(path));
     client.saveState(state);
     client.reportGuess(state.guesses.length);
+    path = [board.start];
+    fresh = true;
     render();
     const result = resultOf(state, board, maxTries);
     if (result) setTimeout(() => client.complete(result), 900);
   }
 
+  /** A walk was just scored: highlight its row in the tries once. */
+  let fresh = false;
   let flashTimer = 0;
   function flash(text: string) {
     message.textContent = text;
@@ -206,6 +217,8 @@ function start(puzzle: Puzzle, puzzleNumber: number, maxTries: number, state: St
       truth: done ? board.route : undefined,
     });
     garden.node.classList.toggle("done", done);
+    // Nothing drawn yet: the flap pulses to say where the next walk starts.
+    garden.node.classList.toggle("start-here", !done && path.length === 1);
 
     const complete = isCompleteGuess(path, board);
     undoButton.disabled = done || path.length <= 1;
@@ -222,15 +235,21 @@ function start(puzzle: Puzzle, puzzleNumber: number, maxTries: number, state: St
     }
 
     lives.update(maxTries - state.guesses.length);
-    log.replaceChildren(...state.guesses.map((g, i) => tryRow(i + 1, g, board.onRoute, board.start, board.end)).reverse());
+    triesLeft.textContent = triesText(maxTries - state.guesses.length);
+    triesLeft.hidden = done;
+    const rows = state.guesses.map((g, i) => tryRow(i + 1, g, board.onRoute, board.start, board.end));
+    if (fresh) rows.at(-1)?.classList.add("new");
+    log.replaceChildren(...rows.reverse());
+    fresh = false;
 
     message.classList.remove("warn");
+    const n = state.guesses.length;
     if (status === "won") message.textContent = pickLine("won", puzzleNumber);
     else if (status === "lost") message.textContent = pickLine("lost", puzzleNumber);
-    else if (complete && (!last || !sameWalk(last, path))) message.textContent = "That's the whole walk. Send the cat!";
-    else if (last && sameWalk(last, path)) {
-      message.textContent = `${hitsOf(last, board)} of ${board.length} lit. Grab your walk anywhere to redraw it.`;
-    } else if (path.length === 1) message.textContent = `Drag from the cat flap: ${board.length} tiles to the bowl.`;
+    else if (complete) message.textContent = `All ${board.length} tiles drawn. Tap Submit walk.`;
+    else if (path.length === 1 && last) {
+      message.textContent = `Try ${n}: ${hitsOf(last, board)} of ${board.length} tiles lit. Draw try ${n + 1} from the cat flap.`;
+    } else if (path.length === 1) message.textContent = `Drag from the cat flap to draw a ${board.length}-tile walk to the bowl.`;
     else message.textContent = "Keep going. Drag back to undo.";
   }
 

@@ -126,6 +126,18 @@
   box-shadow: inset 0 0 0 4px var(--pp-tangerine);
 }
 
+/* Nothing drawn yet: the flap pulses to say where the walk starts. */
+.garden.start-here .tile.flap .face {
+  box-shadow: inset 0 0 0 3px var(--pp-tangerine);
+  animation: start-here 1.2s ease-in-out infinite;
+}
+
+@keyframes start-here {
+  50% {
+    transform: scale(1.1);
+  }
+}
+
 /* The walk: tangerine with an ink edge, on top of the tiles. */
 
 .garden-lines {
@@ -174,6 +186,23 @@
   white-space: nowrap;
 }
 
+/* Tries left: paw icons with the plain count beside them. */
+
+.counter {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 4px 10px;
+}
+
+.tries-left {
+  margin: 0;
+  font-size: 14px;
+  font-weight: 800;
+  color: var(--pp-muted);
+}
+
 /* Tries */
 
 .log {
@@ -195,6 +224,18 @@
   background: var(--pp-paper);
 }
 
+/* The try just scored: its walk now lives here, not on the garden. */
+.try.new {
+  animation: try-new 0.5s ease-out;
+}
+
+@keyframes try-new {
+  from {
+    transform: translateY(-6px);
+    background: var(--pp-hit);
+  }
+}
+
 .try-text {
   display: flex;
   flex-direction: column;
@@ -209,8 +250,8 @@
 }
 
 .thumb {
-  width: 44px;
-  height: 44px;
+  width: 52px;
+  height: 52px;
   flex: none;
 }
 
@@ -272,6 +313,11 @@
 @media (prefers-reduced-motion: reduce) {
   .face {
     transition: none;
+  }
+
+  .garden.start-here .tile.flap .face,
+  .try.new {
+    animation: none;
   }
 }
 

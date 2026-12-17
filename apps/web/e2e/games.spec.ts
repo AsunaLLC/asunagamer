@@ -438,32 +438,39 @@ test("Catwalk draws by drag and by tap, keeps its clues across reloads and revie
   await expect(frame.locator(".meter")).toHaveText(`${board.length} of ${board.length} tiles`);
 
   // Grabbing the walk at a tile cuts it back to there.
-  const send = frame.getByRole("button", { name: "Send the cat" });
+  const send = frame.getByRole("button", { name: "Submit walk" });
   await expect(send).toBeEnabled();
   await tileOf(frame, wrong.at(-3)!).tap();
   await expect(frame.locator(".meter")).toHaveText(`${board.length - 2} of ${board.length} tiles`);
   await expect(send).toBeDisabled();
   await tapWalk(frame, wrong.slice(-2));
   await send.tap();
-  await expect(frame.locator(".kit-message")).toContainText(`${lit} of ${board.length} lit`);
+  // The scored walk clears: its tiles stay lit and dark, it moves to the try list and the next walk starts at the flap.
+  await expect(frame.locator(".kit-message")).toContainText(`Try 1: ${lit} of ${board.length} tiles lit. Draw try 2 from the cat flap.`);
+  await expect(frame.locator(".meter")).toHaveText(`1 of ${board.length} tiles`);
+  await expect(frame.locator(".tile.on-path")).toHaveCount(1);
+  await expect(frame.locator(".garden")).toHaveClass(/start-here/);
+  await expect(frame.locator(".tries-left")).toHaveText("4 tries left");
+  await expect(frame.locator(".try")).toHaveCount(1);
   await expect(frame.locator(".tile.lit")).toHaveCount(lit - 2); // flap and bowl keep their own look
   await expect(frame.locator(".tile.dark")).toHaveCount(board.length - lit);
 
-  // Sending the same walk again is refused and costs nothing.
+  // Drawing the same walk again is refused and costs nothing.
+  await tapWalk(frame, wrong);
   await send.tap();
-  await expect(frame.locator(".kit-message")).toContainText("already walked that way");
+  await expect(frame.locator(".kit-message")).toContainText("already tried that walk");
   await expect(frame.locator(".try")).toHaveCount(1);
 
-  // Reload: no intro, clues and the last walk are still there.
+  // Reload: no intro, the clues are still there and the walk starts fresh.
   await reloadAfterSave(page, day);
   await expect(frame.locator(".try")).toHaveCount(1);
   await expect(frame.getByRole("dialog")).toHaveCount(0);
   await expect(frame.locator(".tile.dark")).toHaveCount(board.length - lit);
-  await expect(frame.locator(".meter")).toHaveText(`${board.length} of ${board.length} tiles`);
+  await expect(frame.locator(".meter")).toHaveText(`1 of ${board.length} tiles`);
 
-  // Fallback: tap the flap to start over, then tap out the real walk.
+  // Fallback: tap out the real walk, tile by tile.
   await tapWalk(frame, board.route);
-  await frame.getByRole("button", { name: "Send the cat" }).tap();
+  await frame.getByRole("button", { name: "Submit walk" }).tap();
   const label = "Solved in 2/5";
   await expect(results(page)).toContainText(label);
   expect(await savedShareBody(page)).toContain(`${board.length}/${board.length}`);
@@ -473,7 +480,7 @@ test("Catwalk draws by drag and by tap, keeps its clues across reloads and revie
   await collapseResults(page);
   await expect(frame.locator(".meter")).toContainText("The cat's real walk");
   await expect(frame.locator(".tile.truth")).toHaveCount(board.length);
-  await expect(frame.getByRole("button", { name: "Send the cat" })).toBeHidden();
+  await expect(frame.getByRole("button", { name: "Submit walk" })).toBeHidden();
   await page.reload();
   await verifyResult(page, label);
 });
@@ -489,7 +496,7 @@ test("Catwalk is lost after five wrong walks and shows the real one", async ({ p
   await frame.getByRole("button", { name: "Start" }).tap();
   for (const walk of wrongs) {
     await tapWalk(frame, walk);
-    await frame.getByRole("button", { name: "Send the cat" }).tap();
+    await frame.getByRole("button", { name: "Submit walk" }).tap();
   }
   const sheet = results(page);
   await expect(sheet).toContainText("Knocked off");

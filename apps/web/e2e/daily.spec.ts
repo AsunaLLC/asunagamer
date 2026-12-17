@@ -302,7 +302,7 @@ test("each game opens on its how-to-play intro", async ({ page, request }) => {
     ["fat-cat", "Fat Cat", "Guess"],
     ["rule-breaker", "Rule Breaker", "Test this tile"],
     ["common-thread", "Common Thread", "Pounce"],
-    ["catwalk", "Catwalk", "Send the cat"],
+    ["catwalk", "Catwalk", "Submit walk"],
   ];
   for (const [id, title, action] of games) {
     await page.unrouteAll();

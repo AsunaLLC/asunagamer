@@ -1,13 +1,13 @@
 {
   "name": "@purrhaps/game-catwalk",
-  "version": "0.2.0",
+  "version": "0.3.0",
   "private": true,
   "type": "module",
   "purrhaps": {
     "id": "catwalk",
     "title": "Catwalk",
     "tagline": "Mewtex's cat took a secret stroll across the garden. Retrace every step.",
-    "rules": "The cat walked from the cat flap to its bowl without stepping on any tile twice, and Mewtex tells you how many tiles it stepped on. Drag from the flap to draw a walk exactly that long. Tiles the cat stepped on light up; tiles it didn't go dark. Lit and dark tiles stay marked, so use every clue. Find the walk within five tries; two tries is Purrfect.",
+    "rules": "The cat walked from the cat flap to its bowl without using any tile twice, and you are told how many tiles it walked. Drag from the flap to draw a walk exactly that long, then tap Submit walk. Tiles the cat used light up; tiles it did not use go dark. Your walk then clears, but lit and dark tiles stay marked, so draw your next walk to fit every clue. Find the walk within five tries; two tries is Purrfect.",
     "maxTries": 5
   },
   "scripts": {

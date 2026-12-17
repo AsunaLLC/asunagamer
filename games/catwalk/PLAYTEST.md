@@ -5,8 +5,8 @@ Three fresh walks for the local speedrun, in
 spread approachable, typical and hard. None of them is the queued daily or the
 how-to-play demo. All three pass `parsePuzzle` and the queue's `findRepeats`
 rule, so any of them could later become a real day. `src/playtest.test.ts`
-checks all of this and reruns the numbers below. The game bundle is unchanged
-(still 0.1.0).
+checks all of this and reruns the numbers below. The levels needed no rule
+change; 0.3.0 only changed the controls and wording (the rules are the same).
 
 The walks were drawn the way `difficulty.test.ts` generates routes (a random
 flap, bowl and length, then a random walk with at least four turns among every

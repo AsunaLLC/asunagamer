@@ -344,9 +344,11 @@
       "concept": "Retrace the cat's hidden walk across a 6x6 garden: draw a walk of the stated length, see which tiles it really stepped on, and find it within five tries.",
       "mechanic": "deduction",
       "status": "testing",
-      "verdictDate": null,
-      "feedback": null,
-      "lessons": [],
+      "verdictDate": "2026-12-17",
+      "feedback": "Fix (speedrun, v0.2.0): \"Bugs or controls\" and \"after the user submits a path and sees the tiles that are in/out, then it should clear the previous path so the user knows it is time to draw a new path\". Fixed in 0.3.0: each scored try clears the drawn walk while its lit and dark tiles stay, the cat flap pulses where the next walk starts, the status line says which try to draw next, and earlier walks stay in the try list. Plain words too: Submit walk, not Send the cat, and a \"4 tries left\" counter beside the paw icons.",
+      "lessons": [
+        "After a try is scored, reset the input so the board clearly asks for a new attempt. Keep the old attempt in the try history, not on the board where it looks unfinished."
+      ],
       "notes": "First game made end to end with the purrhaps-game-generation skill. Bot simulation (60 routes): random 0%, ignores dark tiles 25%, uses only the latest try 73%, uses every clue 100% (median 3 of 5 tries). Deduction is getting crowded (Tip the Scale, Rule Breaker, Cat Scan); Catwalk is the only spatial one."
     },
     {

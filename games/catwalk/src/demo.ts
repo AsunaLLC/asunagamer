@@ -39,10 +39,11 @@ export const INTRO: IntroOptions = {
   title: "Catwalk",
   tagline: "Mewtex's cat took a secret stroll across the garden. Retrace every step.",
   rules: [
-    "The cat walked from the cat flap to its bowl, never on the same tile twice.",
-    "Mewtex tells you how many tiles it walked. Drag from the flap to draw a walk exactly that long.",
-    "Send the cat: tiles it really stepped on light up, the rest go dark. Clues stay on the board.",
-    "Five tries. Find the walk in two for a Purrfect.",
+    "The cat walked from the cat flap to its bowl, never using the same tile twice.",
+    "You're told how many tiles it walked. Drag from the flap to draw a walk exactly that long.",
+    "Submit your walk: tiles the cat used light up, the others go dark.",
+    "Your walk then clears, but the lit and dark tiles stay. Draw a new walk that fits them.",
+    "You have five tries. Find the walk in two for a Purrfect.",
   ],
   demo: [
     {
@@ -55,25 +56,27 @@ export const INTRO: IntroOptions = {
       render: drawing(first, none),
     },
     {
-      caption: "Send the cat. Lit tiles are on its walk; dark ones are not. 8 of 15 lit.",
+      caption: "Submit it. Lit tiles are on the cat's walk; dark ones are not. 8 of 15 lit.",
       duration: 3600,
       render: still(afterFirst, first),
     },
     {
-      caption: "Grab your walk anywhere and drag a new way: keep the lit tiles, dodge the dark.",
+      caption: "Your walk clears and the clues stay. Draw a new one: use the lit tiles, avoid the dark.",
       duration: 4200,
-      render: drawing(board.route, afterFirst, 2, 220),
+      render: drawing(board.route, afterFirst, 1, 220),
     },
     {
       caption: "Every tile lit: you retraced the walk in 2 tries. Purrfect!",
       render: still(solved, board.route),
     },
     {
-      caption: "Each walk you send costs a paw. You have five.",
+      caption: "Each walk you submit uses one try. You have five.",
       render(stage) {
         const lives = createLives(5);
         lives.update(3);
-        stage.appendChild(el("div", "demo-lives")).appendChild(lives.node);
+        lives.node.setAttribute("aria-hidden", "true");
+        const counter = stage.appendChild(el("div", "demo-lives counter"));
+        counter.append(lives.node, el("p", "tries-left", "3 tries left"));
       },
     },
   ],
