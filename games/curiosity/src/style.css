@@ -188,7 +188,7 @@
 }
 
 .file-kicker {
-  font-size: 11px;
+  font-size: 12px;
   font-weight: 900;
   letter-spacing: 0.14em;
   text-transform: uppercase;
@@ -357,11 +357,11 @@
 
 .unseen-tag {
   flex: none;
-  padding: 1px 6px;
+  padding: 1px 7px;
   border: 2px dashed var(--pp-lilac);
   border-radius: 999px;
   color: var(--pp-muted);
-  font-size: 10px;
+  font-size: 12px;
   font-weight: 900;
   text-transform: uppercase;
   white-space: nowrap;
@@ -423,21 +423,23 @@
 }
 
 .file.mini .redacted {
-  font-size: 10px;
+  padding: 1px 20px;
+  font-size: 12px;
 }
 
+/* The demo's file is small: the redacted bar alone says what it is. */
 .file.mini .file-kicker {
-  font-size: 9px;
+  display: none;
 }
 
 .file.mini .file-label {
-  padding: 2px 6px 2px 8px;
-  font-size: 11px;
+  padding: 1px 6px 1px 8px;
+  font-size: 12px;
 }
 
 .file.mini .file-cell {
-  min-height: 24px;
-  padding: 2px 6px;
+  min-height: 22px;
+  padding: 1px 6px;
 }
 
 .file.mini .file-value {
@@ -446,13 +448,13 @@
 
 .file.mini .peek {
   min-height: 20px;
-  font-size: 11px;
+  font-size: 12px;
 }
 
 .file.mini .order {
-  width: 16px;
-  height: 16px;
-  font-size: 10px;
+  width: 18px;
+  height: 18px;
+  font-size: 12px;
 }
 
 .file.mini .unseen-tag {
