@@ -1,6 +1,5 @@
 import type { IntroOptions } from "@purrhaps/game-kit";
 import type { CompleteResult } from "@purrhaps/sdk";
-import { pickLine } from "@purrhaps/theme";
 import { element, lives, type ParsePuzzle, record, start } from "./game";
 import { type Entry, pairs, permutation } from "./pairs";
 import { seededShuffle } from "./shuffle";
@@ -141,7 +140,8 @@ export function orderGame(
           list.append(li);
         });
       }
-      heading.replaceChildren(pickLine(finalResult.outcome, seed), lives(1, 1));
+      // The host's results sheet shows Mewtex's reaction; the game keeps its own question in view.
+      heading.replaceChildren(title, lives(1, 1));
       client.complete({ ...finalResult, tries: 1 });
     }
 

@@ -98,6 +98,12 @@ accessibility rules.
   follows the game in the page (its bar rides along at the bottom of the screen
   until the page reaches it), and on wide screens it sits beside the game. A
   long review just makes the game, and so the page, taller.
+- **Don't repeat the results sheet.** It is always on screen next to the
+  review and already shows the tier, the `scoreLabel`, Mewtex's reaction to
+  the tier, the day's progress and the one next step. A finished game shows
+  none of those: no end-of-game Mewtex line, no `scoreLabel` or tier as a
+  headline, no "Next" or "Share" of its own. Its review is about the puzzle:
+  the answers, the player's picks and what each one earned.
 
 ### 2. No emoji outside share text (strict rule)
 
@@ -280,10 +286,11 @@ Every game is cat-themed. Depend on `@purrhaps/theme` and:
   `Next`, `Undo`; `"3 tries left"` / `"3 lives left"`), never cat jargon like
   `"Pounce"` on a submit button or `"paws"` as the only word for lives in text.
   Keep cat flavour in titles, Mewtex's lines, intro character lines, results
-  flavour text and `shareBody`. For the end-of-game message use
-  `pickLine("won" | "lost", puzzleNumber)`, never a random pick. Other line
-  kinds (`dare`, `watch`, `lowLives`, `lastLife`, …) are in
-  `packages/theme/src/voice.ts`.
+  flavour text and `shareBody`. Mewtex's end-of-game reaction belongs to the
+  host's results sheet (`resultReaction(tier, seed)`, one mood and line per
+  score tier), so a game doesn't print one. Other line kinds (`dare`, `watch`,
+  `lowLives`, `lastLife`, …) are in `packages/theme/src/voice.ts`; always pick
+  with `pickLine(kind, seed)`, never at random.
 - **Mascot.** `mascotSvg(mood)` draws Mewtex (`smug`, `won` = grumpy,
   `lost` = gloating, `napping` = compiling, `error`) if the game wants it on
   screen. The host already shows Mewtex on the landing page, watching from the

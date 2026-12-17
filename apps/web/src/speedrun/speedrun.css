@@ -106,15 +106,6 @@
 /* ---------- Feedback step after each game ---------- */
 
 /* Finished: the results sheet (components/ResultsSheet.tsx) carries it. */
-.speedrun-level-line {
-  margin: 0;
-  color: var(--muted);
-  font-size: 14px;
-  font-weight: 700;
-  text-align: center;
-  overflow-wrap: anywhere;
-}
-
 .results-body .speedrun-status {
   margin-top: 10px;
 }

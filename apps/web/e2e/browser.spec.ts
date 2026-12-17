@@ -75,7 +75,7 @@ test("landing → browser lists every published day, plays one of its puzzles, a
   await resumed.getByRole("button", { name: /Barbie/ }).tap();
 
   const sheet = results(page);
-  await expect(sheet).toContainText(`#${n} · Reel Prowl · 4 picks · par 4`);
+  await expect(sheet).toContainText("4 picks · par 4");
   await sheet.getByRole("link", { name: /Browse all days/ }).click();
 
   // The browser shows the day's progress, and the day opens on its next puzzle.

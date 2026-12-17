@@ -73,9 +73,12 @@ test("landing → play → solve → the next puzzle unlocks", async ({ page, re
   await expect(resumed.getByRole("dialog")).toHaveCount(0);
 
   await solveThreads(resumed, answers);
-  const sheet = results(page).filter({ hasText: `#${TODAY} · Common Thread · Solved in 4/${max}` });
-  await expect(sheet).toBeVisible();
-  await expect(sheet.getByRole("heading", { name: "You landed it!" })).toBeVisible();
+  // The bar is the result: tier and score once, with the next puzzle as the one action.
+  const sheet = results(page);
+  await expect(sheet.getByRole("button", { name: `Hide results: Great Solved in 4/${max}` })).toBeVisible();
+  await expect(sheet.getByRole("heading", { name: "Today · 1 of 3 done" })).toBeVisible();
+  await expect(sheet.getByText(`Solved in 4/${max}`)).toHaveCount(1);
+  await expect(sheet.getByText(/next/i)).toHaveCount(1);
   await expect(sheet.getByTestId("stat-played")).toHaveText("1");
   await expect(sheet.getByTestId("tier-great")).toHaveClass(/\bcurrent\b/);
   // No share until all three are done: the next puzzle is offered instead.
@@ -163,8 +166,9 @@ test("finishing all three keeps the streak and shares one card for the day", asy
   // The results sheet of the last puzzle offers the same combined share, and the streak counts the day.
   await page.goto("/play/?p=3");
   const sheet = results(page);
-  await expect(sheet.getByRole("heading", { name: "All three done!" })).toBeVisible();
+  await expect(sheet.getByRole("heading", { name: "Today · all 3 done" })).toBeVisible();
   await expect(sheet.getByRole("button", { name: "Share all 3" })).toBeVisible();
+  await expect(sheet).toContainText("Next puzzles in");
   await expect(sheet.getByTestId("stat-streak")).toHaveText("1");
   await expect(sheet.getByTestId("stat-played")).toHaveText("3");
 });
@@ -194,8 +198,7 @@ test("Score tiers and custom scoreLabel render across the results sheet, landing
 
   await page.goto(`/play/?n=${TODAY}&p=1`);
   const purrfect = results(page);
-  await expect(purrfect.getByRole("heading", { name: "Purrfect!" })).toBeVisible();
-  await expect(purrfect).toContainText(longLabel);
+  await expect(purrfect.getByRole("button", { name: `Hide results: Purrfect ${longLabel}` })).toBeVisible();
   await expect(purrfect.getByTestId("stat-played")).toHaveText("2");
   await expect(purrfect.getByTestId("stat-purrfects")).toHaveText("1");
   await expect(purrfect.getByTestId("tier-purrfect")).toHaveText("1");
@@ -205,23 +208,20 @@ test("Score tiers and custom scoreLabel render across the results sheet, landing
   const purrfectBg = "rgb(101, 68, 240)";
   const missedBg = "rgb(207, 195, 221)";
   await expect(purrfect.locator('.results-tier[data-tier="purrfect"]')).toHaveCSS("background-color", purrfectBg);
-  await expect(purrfect.locator('.result-summary .tier-pill[data-tier="purrfect"]')).toHaveCSS("background-color", purrfectBg);
   await expect(purrfect.getByTestId("tier-purrfect")).toHaveCSS("background-color", purrfectBg);
   await expect(purrfect.getByTestId("tier-missed")).toHaveCSS("background-color", missedBg);
-  await expect(purrfect.locator('.day-list .status-pill[data-tier="purrfect"]').first()).toHaveCSS("background-color", purrfectBg);
+  await expect(purrfect.locator('.day-row[data-tier="purrfect"] .day-slot').first()).toHaveCSS("background-color", purrfectBg);
   const sheetOverflow = await purrfect.evaluate((el) => el.scrollWidth > el.clientWidth);
   expect(sheetOverflow).toBe(false);
 
   await page.goto(`/play/?n=${otherN}&p=1`);
   const missed = results(page);
-  await expect(missed.getByRole("heading", { name: "Knocked off the table" })).toBeVisible();
-  await expect(missed).toContainText(`#${otherN} · `);
-  await expect(missed).toContainText("11/28 pairs");
+  await expect(missed.getByRole("button", { name: "Hide results: Knocked off 11/28 pairs" })).toBeVisible();
+  await expect(missed.getByRole("heading", { name: new RegExp(`^#${otherN} · `) })).toBeVisible();
   await expect(missed.getByTestId("tier-missed")).toHaveClass(/\bcurrent\b/);
   await expect(missed.locator('.results-tier[data-tier="missed"]')).toHaveCSS("background-color", missedBg);
-  await expect(missed.locator('.result-summary .tier-pill[data-tier="missed"]')).toHaveCSS("background-color", missedBg);
   await expect(missed.getByTestId("tier-missed")).toHaveCSS("background-color", missedBg);
-  await expect(missed.locator('.day-list .status-pill[data-tier="missed"]').first()).toHaveCSS("background-color", missedBg);
+  await expect(missed.locator('.day-row[data-tier="missed"] .day-slot').first()).toHaveCSS("background-color", missedBg);
 
   await page.goto("/");
   await page.getByText("Stats & history").click();

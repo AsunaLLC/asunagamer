@@ -9,7 +9,7 @@ import {
   slotOf,
 } from "@purrhaps/core";
 import type { CompleteResult, GuessMeta } from "@purrhaps/sdk";
-import { pickLine, type Reaction, watchReaction } from "@purrhaps/theme";
+import { type Reaction, resultReaction, watchReaction } from "@purrhaps/theme";
 import Link from "next/link";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { FeedbackPanel } from "@/feedback/FeedbackPanel";
@@ -206,6 +206,7 @@ export function DailyGame() {
 
   const progress = load.status === "ready" || load.status === "locked" ? load.progress : [];
   const complete = dayComplete(progress);
+  const doneCount = progress.filter((p) => p.result).length;
   const isToday = puzzleNumber === null || todayNumber === null || puzzleNumber === todayNumber;
 
   const entries = progress.flatMap((p) => (p.result ? [{ title: p.summary.title, result: p.result }] : []));
@@ -363,28 +364,33 @@ export function DailyGame() {
               )
             }
           >
-            <h2 className="results-headline">{resultHeadline(result, complete)}</h2>
+            {/* The bar above is the result (tier, score) and the one next step; the body never repeats them. */}
             <div className="result-summary">
-              <MewtexSays mood={result.outcome} line={pickLine(result.outcome, lineSeed(result.puzzleNumber, slot.slot))} />
-              <span className="tier-pill" data-tier={scoreTier(result)}>
-                {TIER_META[scoreTier(result)].label}
-              </span>
-              <p className="result-score">
-                #{result.puzzleNumber} · {slot.title} · {displayScore(result)}
-              </p>
-              {note && <p className="share-note">{note}</p>}
+              <MewtexSays {...resultReaction(scoreTier(result), lineSeed(result.puzzleNumber, slot.slot))} />
             </div>
+            {progress.length > 0 && (
+              <section className="results-day" aria-labelledby="results-day-title">
+                <h3 id="results-day-title" className="results-section-title">
+                  {isToday ? "Today" : `#${result.puzzleNumber}`} ·{" "}
+                  {complete ? `all ${PUZZLES_PER_DAY} done` : `${doneCount} of ${PUZZLES_PER_DAY} done`}
+                </h3>
+                <DayList progress={progress} puzzleNumber={linkNumber} current={slot.slot} showTaglines={false} inResults />
+              </section>
+            )}
+            {note && <p className="share-note">{note}</p>}
             {isToday && player && sheetOpen && (
               <SocialPanel placement="result" profile={player.profile} today={player.today} results={player.personal.history} games={todaysGames} />
             )}
-            {progress.length > 0 && <DayList progress={progress} puzzleNumber={linkNumber} current={slot.slot} showTaglines={false} />}
+            {stats && <StatsPanel stats={stats} highlightTier={scoreTier(result)} />}
             {load.status === "ready" && load.manifest.puzzleNumber === result.puzzleNumber && slotOf(result) === slot.slot && (
               <FeedbackPanel manifest={slot} result={result} />
             )}
-            {stats && <StatsPanel stats={stats} highlightTier={scoreTier(result)} />}
-            <p className="next-puzzle">
-              <Countdown />
-            </p>
+            {/* Until the day is done, the bar's Next is the next step: no countdown competing with it. */}
+            {complete && (
+              <p className="next-puzzle">
+                <Countdown />
+              </p>
+            )}
             <AccountButton />
             <p className="dialog-footer-link">
               <Link href="/games/" className="text-button">
@@ -421,10 +427,3 @@ export function DailyGame() {
   );
 }
 
-function resultHeadline(result: PuzzleResult, complete: boolean): string {
-  if (complete) return "All three done!";
-  const tier = scoreTier(result);
-  if (tier === "purrfect") return "Purrfect!";
-  if (tier === "missed") return "Knocked off the table";
-  return "You landed it!";
-}

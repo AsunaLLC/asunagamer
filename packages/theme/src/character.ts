@@ -1,4 +1,5 @@
 import type { Mood } from "./mascot";
+import type { Tier } from "./tiers";
 import { type LineKind, pickLine } from "./voice";
 
 /** The Purrhaps mascot, who writes each day's game. */
@@ -26,6 +27,17 @@ export interface WatchOptions {
    * lives. Overrides `maxTries - tries` when provided.
    */
   livesLeft?: number | null;
+}
+
+/**
+ * Mewtex's reaction to a finished puzzle, by score tier: beaten and grumpy on
+ * a Purrfect, sulking on a Great or Good, smug on a scrape (Cleared), and
+ * gloating when you're knocked off.
+ */
+export function resultReaction(tier: Tier, seed: number): Reaction {
+  if (tier === "missed") return { mood: "lost", line: pickLine("lost", seed) };
+  if (tier === "cleared") return { mood: "smug", line: pickLine("scraped", seed) };
+  return { mood: "won", line: pickLine(tier === "purrfect" ? "purrfect" : "won", seed) };
 }
 
 /**

@@ -14,7 +14,7 @@ import {
   speedrunTally,
 } from "@purrhaps/core";
 import type { CompleteResult } from "@purrhaps/sdk";
-import { pickLine } from "@purrhaps/theme";
+import { resultReaction } from "@purrhaps/theme";
 import Link from "next/link";
 import { useEffect, useState } from "react";
 import { Dialog } from "@/components/Dialog";
@@ -55,11 +55,6 @@ const withEntry = (run: SpeedrunRun, entry: SpeedrunEntry): SpeedrunRun => ({ ..
 /** ".speedrun/feedback.json": the server's file, short enough for a phone. */
 const shortPath = (file: string) => file.split(/[\\/]/).slice(-2).join("/");
 
-function headline(play: SpeedrunPlay): string {
-  if (play.tier === "purrfect") return "Purrfect!";
-  if (play.tier === "missed") return "Knocked off the table";
-  return "You landed it!";
-}
 
 const playLabel = (play: SpeedrunPlay) => play.scoreLabel || `${play.outcome === "won" ? play.tries : "X"}/${play.maxTries}`;
 
@@ -466,15 +461,9 @@ export function Speedrun() {
               </button>
             }
           >
-            <h2 className="results-headline">{headline(play)}</h2>
+            {/* The bar is the result and the top bar names the game and level: only Mewtex reacts here. */}
             <div className="result-summary">
-              <MewtexSays mood={play.outcome} line={pickLine(play.outcome, currentLevel.puzzleNumber)} />
-              <span className="tier-pill" data-tier={play.tier}>
-                {TIER_META[play.tier].label} · {play.score}/100
-              </span>
-              <p className="speedrun-level-line">
-                {game.title} · Level {levelNumber}: {currentLevel.name} · {sourceLabel(currentLevel.source)}
-              </p>
+              <MewtexSays {...resultReaction(play.tier, currentLevel.puzzleNumber)} />
             </div>
             <FeedbackForm title={game.title} draft={draft} onDraft={setDraft} open={offOpen} onToggle={() => setOffOpen((o) => !o)} />
             <p className="speedrun-status" role="status">

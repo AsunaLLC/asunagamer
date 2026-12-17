@@ -32,8 +32,13 @@ test("results dock under the game: collapse to see the review beside the score b
 
   // Finishing opens the sheet expanded under the game and scrolls the page to it, with focus in it.
   const sheet = results(page);
-  await expect(sheet.getByRole("heading", { name: "Knocked off the table" })).toBeVisible();
+  await expect(sheet.getByRole("button", { name: /^Hide results: Knocked off / })).toBeVisible();
   await expect(sheet).toBeFocused();
+  // Each fact once: the bar holds the tier, the score and the next step; Mewtex gloats on a loss.
+  // (The Score tiers chart below is a legend, not a repeat.)
+  await expect(sheet.locator(".results-bar, .result-summary, .results-day").getByText("Knocked off", { exact: true })).toHaveCount(1);
+  await expect(sheet.getByText(/next/i)).toHaveCount(1);
+  await expect(sheet.locator(".mewtex-says .mascot")).toHaveAttribute("data-mood", "lost");
   await expect(sheet.getByRole("region", { name: "Statistics" })).toBeVisible();
   await expect(sheet).not.toContainText(/\p{Extended_Pictographic}/u);
   await expect(sheet.getByRole("button", { name: /^Hide results/ })).toHaveAttribute("aria-expanded", "true");
@@ -73,7 +78,8 @@ test("results dock under the game: collapse to see the review beside the score b
   await expandResults(page);
   await expect(sheet.getByTestId("stat-played")).toHaveText("1");
   await expect(sheet.getByRole("button", { name: "Something off? Tell us" })).toBeVisible();
-  await expect(sheet).toContainText("Next puzzles in");
+  // Mid-day the countdown to tomorrow would compete with Next: it waits until all three are done.
+  await expect(sheet).not.toContainText("Next puzzles in");
 
   // The Statistics button reopens a collapsed sheet too.
   await collapseResults(page);
@@ -101,7 +107,8 @@ test("results dock under the game: collapse to see the review beside the score b
   await page.goto("/games/");
   await page.locator(`.game-row[data-puzzle-number="${TODAY}"]`).tap();
   await expect(page).toHaveURL(new RegExp(`/play/\\?n=${TODAY}&p=1$`));
-  await expect(sheet.getByRole("heading", { name: "All three done!" })).toBeVisible();
+  await expect(sheet.getByRole("heading", { name: "Today · all 3 done" })).toBeVisible();
+  await expect(sheet).toContainText("Next puzzles in");
   await expect(sheet).toBeFocused();
   await expect(review).toContainText(LABEL);
   await collapseResults(page);

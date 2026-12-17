@@ -968,6 +968,25 @@ a.day-row:focus-visible {
   margin: 4px 0 16px;
 }
 
+/* The day's three puzzles in the results sheet: a small label, then compact rows. */
+.results-day {
+  margin-top: 14px;
+}
+
+.results-section-title {
+  margin: 0 0 8px;
+  font-size: 12px;
+  font-weight: 800;
+  text-transform: uppercase;
+  letter-spacing: 0.14em;
+  color: var(--muted);
+}
+
+.results-body .day-row {
+  min-height: 48px;
+  padding-block: 6px;
+}
+
 .notice .day-list {
   width: min(100%, 420px);
 }
@@ -1434,12 +1453,6 @@ a.day-row:focus-visible {
   }
 }
 
-.results-headline {
-  margin: 14px 0 0;
-  font-size: 24px;
-  font-weight: 900;
-  text-align: center;
-}
 
 .results-body p {
   line-height: 1.5;
@@ -1578,13 +1591,6 @@ a.day-row:focus-visible {
   margin: 8px 0 4px;
 }
 
-.result-score {
-  margin: 0;
-  font-size: 20px;
-  font-weight: 800;
-  text-align: center;
-  overflow-wrap: anywhere;
-}
 
 .stats h3 {
   margin: 18px 0 8px;
@@ -1672,6 +1678,7 @@ a.day-row:focus-visible {
 }
 
 /* ---------- Unified score-tier colours (tokens from @purrhaps/theme) ---------- */
+
 
 .tier-pill {
   display: inline-block;

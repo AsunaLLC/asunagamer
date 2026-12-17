@@ -58,7 +58,7 @@ async function solve(page: Page, answers: string[], misses: string[] = []) {
     const solvedWord = i - misses.length;
     if (solvedWord >= 0 && solvedWord < answers.length - 1) await game.getByRole("button", { name: "Next word", exact: true }).tap();
   }
-  await expect(results(page)).toContainText(`#1 · Common Thread · Solved in ${misses.length + answers.length}/`);
+  await expect(results(page)).toContainText(`Solved in ${misses.length + answers.length}/`);
 }
 
 test("custom cards reach the share sheet; rejected cards visibly fall back to the score and challenge", async ({ page, request }) => {
