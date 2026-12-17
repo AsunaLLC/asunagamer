@@ -127,25 +127,6 @@ test("Price Check opens on its intro, restores a partial receipt and wins withou
   await expect(page.frameLocator("iframe").locator(".receipt")).toHaveCount(6);
 });
 
-test("One Under banks around the bumpers, saves a hole in one and keeps its scorecard", async ({ page }) => {
-  const { frame: game } = await openGame(page, "One Under");
-  await game.getByRole("dialog", { name: "How to play One Under" }).getByRole("button", { name: "Start" }).tap();
-  const canvas = game.locator("canvas");
-  const box = (await canvas.boundingBox())!;
-  await canvas.tap({ position: { x: 296 * box.width / 332, y: 40 * box.height / 512 } });
-  await game.getByRole("slider").fill("66");
-  await game.getByRole("button", { name: "Putt" }).tap();
-  const card = game.getByRole("region", { name: "Scorecard: 1 stroke · hole in one" });
-  await expect(card).toContainText("Par 3");
-  await expect(results(page)).toContainText("1 stroke · par 3");
-  await page.reload();
-  await expect(card).toBeVisible();
-  await expect(game.getByRole("dialog", { name: "How to play One Under" })).toHaveCount(0);
-  await verifyResult(page, "1 stroke · par 3");
-  await viewBoard(page);
-  expect(await savedShareBody(page)).toBe("🐾⛳");
-});
-
 test("Odd One Out locks in one pick per round across reloads and reviews every round", async ({ page }) => {
   const { frame: game, day } = await openGame(page, "Odd One Out");
   await game.getByRole("button", { name: "Start" }).tap();

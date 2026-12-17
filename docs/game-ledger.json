@@ -105,11 +105,15 @@
       "name": "One Under",
       "concept": "Tiny mini-golf hole with rails and yarn-ball bumpers; sink the putt in as few strokes as possible.",
       "mechanic": "physics",
-      "status": "testing",
-      "verdictDate": null,
-      "feedback": null,
-      "lessons": [],
-      "notes": "Agent review (purrhaps-game-generation skill): a \"point roughly at the cup\" bot clears it about 65% of the time, which fails the depth bar. Not a user verdict."
+      "status": "cut",
+      "verdictDate": "2026-12-17",
+      "feedback": "Speedrun playtest verdict Cut: \"Not fun\". Note: \"some clipping on the yarn over the top of the flag also this one is kinda boring\".",
+      "lessons": [
+        "Passing the bot depth gate doesn't make a game fun: the fresh playtest holes forced a planned bank shot (naive bot 5.6-27.5% wins) and still played as boring.",
+        "Once a hole is read, one planned bank shot settles it; a physics game needs more than a single decision per hole.",
+        "Draw order is part of the art: yarn bumpers painted over the flag looked like a clipping bug. Keep goals on top and clear of obstacles."
+      ],
+      "notes": "Agent review (purrhaps-game-generation skill): a \"point roughly at the cup\" bot clears it about 65% of the time, which fails the depth bar. Not a user verdict. Before the cut, the payload carried the hole (0.3.0) and three fort holes for the speedrun passed the depth gate: random 1.0-4.9%, naive 5.6-27.5%, strong 99-100%. Its queued days #1, #6 and #9 now play Shelf Esteem, Odd One Out and Time Warp."
     },
     {
       "id": "odd-one-out",

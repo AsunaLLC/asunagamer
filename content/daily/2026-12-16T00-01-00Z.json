@@ -78,32 +78,34 @@
       }
     },
     {
-      "game": "one-under",
+      "game": "shelf-esteem",
       "puzzle": {
-        "tee": {
-          "x": 150,
-          "y": 424
-        },
-        "cup": {
-          "x": 150,
-          "y": 56
-        },
-        "yarn": [
-          {
-            "x": 150,
-            "y": 240,
-            "radius": 48
-          },
-          {
-            "x": 70,
-            "y": 139,
-            "radius": 30
-          },
-          {
-            "x": 230,
-            "y": 341,
-            "radius": 30
-          }
+        "seconds": 15,
+        "shelf": [
+          [
+            "bell-pink",
+            null,
+            "post-lilac",
+            "vase-tangerine"
+          ],
+          [
+            null,
+            "box-tangerine",
+            null,
+            "teapot-purple"
+          ],
+          [
+            "feather-pink",
+            "sock-tangerine",
+            null,
+            "milk-lilac"
+          ]
+        ],
+        "decoys": [
+          "box-purple",
+          "feather-tangerine",
+          "brush-lilac",
+          "mouse-pink"
         ]
       }
     }

@@ -127,6 +127,18 @@ _Generated from [`game-ledger.json`](game-ledger.json) by `pnpm ledger`. Edit th
   - A preview that prints the exact yes/no split hands the player the bisection heuristic. Make the good move visibly different from the even split, or don't show the split.
 - **Notes:** Closest existing game: Guess Who? / Twenty Questions (yes/no elimination is the genre). Ours: 16 real films with Wikidata facts (CC0), fixed factual scans with a live split preview, one scan per kind of fact so planning matters, par from a minimax solver. Exact bot sims on the first board (6 scans): random wins 4.4%, blind bisection 25%, tapping down/up the list 0%, careful-but-unplanned 21% Purrfect / 52% Great / 28% Cleared, solver 100% at par 4.
 
+#### One Under (`one-under`)
+
+- **Concept:** Tiny mini-golf hole with rails and yarn-ball bumpers; sink the putt in as few strokes as possible.
+- **Mechanic:** physics
+- **Verdict:** cut on 2026-12-17
+- **Feedback:** Speedrun playtest verdict Cut: "Not fun". Note: "some clipping on the yarn over the top of the flag also this one is kinda boring".
+- **Lessons:**
+  - Passing the bot depth gate doesn't make a game fun: the fresh playtest holes forced a planned bank shot (naive bot 5.6-27.5% wins) and still played as boring.
+  - Once a hole is read, one planned bank shot settles it; a physics game needs more than a single decision per hole.
+  - Draw order is part of the art: yarn bumpers painted over the flag looked like a clipping bug. Keep goals on top and clear of obstacles.
+- **Notes:** Agent review (purrhaps-game-generation skill): a "point roughly at the cup" bot clears it about 65% of the time, which fails the depth bar. Not a user verdict. Before the cut, the payload carried the hole (0.3.0) and three fort holes for the speedrun passed the depth gate: random 1.0-4.9%, naive 5.6-27.5%, strong 99-100%. Its queued days #1, #6 and #9 now play Shelf Esteem, Odd One Out and Time Warp.
+
 #### Pounce (`word-hunt`)
 
 - **Concept:** Guess a hidden five-letter word in six tries with per-letter right-spot / wrong-spot / absent colour feedback.
@@ -352,7 +364,6 @@ _None._
 | --- | --- | --- | --- | --- |
 | Littermates (Closest Kin) | `littermates` | trivia | Six rounds of four species: pounce on the two closest living relatives. A miss only rules out that pair; 13 paws for all six rounds. | Trees verified against Open Tree of Life (games/littermates/SOURCES.md). Count hints removed (issue #11) and paws 12 -> 13, the most the random-bot gate allows. Bot sims: random 2.6%, naive 0%, typical 49%, one-littermate hunches 49%, keen 100%, strong 100% Purrfect. |
 | Odd One Out | `odd-one-out` | connections | Six rounds of four items: three share a hidden connection, pick the misfit. |  |
-| One Under | `one-under` | physics | Tiny mini-golf hole with rails and yarn-ball bumpers; sink the putt in as few strokes as possible. | Agent review (purrhaps-game-generation skill): a "point roughly at the cup" bot clears it about 65% of the time, which fails the depth bar. Not a user verdict. |
 | Price Check | `price-check` | estimation | Estimate the 2024 US average prices of five groceries; scored by percentage error. |  |
 | Purrjury (Alibi) | `purrjury` | deduction | One cat knocked something off the counter. Five cats each make two statements; truthful cats say only true things, liars only false ones. Sniff scene clues for paws, then accuse once: the culprit and every liar. | Built from a five-idea pitch. Prior art: Whodunnit Daily (the culprit lies), Clues by Sam, LogicPuzzleDaily, Murdle, a Devpost 'Alibi' daily; knights-and-knaves logic is public domain (Smullyan). Borderline on the genre: flagged in the hand-off. Title: 'Alibi' is taken, Purrjury has no hits. USPTO TESS was not queried directly (only trademark aggregators): get attorney clearance before a real launch. Every case: the statements alone leave at least 4 answers, all clues sniffed leave one, and par leaves at least two clues unsniffed. Bot simulation: random 0.6%, never sniffs 28%, sniffs everything 100% but 0% Purrfect, sniffs at random until sure 100% (Purrfect 36 / Great 38 / Good 27), strong 100% Purrfect. |
 | Purrlap (Three Rings) | `purrlap` | trivia | Three loops are three facts. Sort eight things into the Venn diagram; each pounce tells you only how many things sit on the wrong side of each loop. | Built from a five-idea pitch. Prior art: Venndetta (daily Venn where you guess the labels from the items: the inverse), GeoVenn, Mindset GO, Sporcle Venn sorting quizzes. The per-loop wrong-side count is the twist. Title: 'Three Rings' is a studio name, so it is Purrlap (no hits). USPTO TESS was not queried directly (only trademark aggregators): get attorney clearance before a real launch. Bot simulation (4 pounces): random 0%, counts-only reasoner 1.6%, knows 75% but ignores counts 17%, typical (75% + counts) 90% spread over Great 39 / Good 31 / Cleared 18, expert 100%. |
@@ -373,7 +384,7 @@ _None._
 | --- | --- |
 | ordering | Purrecedence (testing), Ranked (testing), Time Warp (testing) |
 | estimation | Fat Cat (fix), Pinpoint (rejected), Price Check (testing) |
-| physics | One Under (testing), Ricochet (testing), Runout (cut), Slippurry (testing) |
+| physics | One Under (cut), Ricochet (testing), Runout (cut), Slippurry (testing) |
 | deduction | Cat Scan (cut), Catwalk (testing), Purrjury (testing), Purrojection (testing), Purrtent Pending (testing), Rule Breaker (testing), Tip the Scale (fix) |
 | word | Common Thread (testing), Pounce (cut), Shedding Season (testing) |
 | trivia | Deep Scratch (fix), Littermates (testing), Purrlap (testing) |

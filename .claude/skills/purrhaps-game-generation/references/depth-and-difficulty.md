@@ -53,6 +53,10 @@ decisions, inference, rankable, fresh.
 
 ### One Under: physics without reasoning (too easy)
 
+Cut on 2026-12-17 after the speedrun playtest ("Not fun", "kinda boring"),
+even on fresh holes that passed every bot gate below. Gates are necessary,
+not sufficient.
+
 Putting course with six strokes and par 3. A bot that **aims roughly at the
 cup with random power wins 65.5%** and makes par or better 25.5% of the time.
 The course is hard-coded too. Fails: naive-bot target, inference, fresh. A

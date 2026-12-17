@@ -1,6 +1,6 @@
 {
   "queued": "2026-12-16T14:09:34Z",
-  "note": "A long bridge, three old machines and a course full of yarn. Bring a tape measure.",
+  "note": "A long bridge, three old machines and a timeline of travel firsts. Bring a tape measure.",
   "puzzles": [
     {
       "game": "fat-cat",
@@ -165,7 +165,7 @@
               {
                 "id": "A",
                 "name": "Handle",
-                "x": 74.0,
+                "x": 74,
                 "y": 29.2
               },
               {
@@ -224,36 +224,41 @@
       }
     },
     {
-      "game": "one-under",
+      "game": "time-warp",
+      "tagline": "Put eight transport milestones in chronological order.",
       "puzzle": {
-        "tee": {
-          "x": 222,
-          "y": 416
-        },
-        "cup": {
-          "x": 171,
-          "y": 69
-        },
-        "yarn": [
+        "entries": [
           {
-            "x": 121,
-            "y": 234,
-            "radius": 50
+            "label": "The first US transcontinental railroad is completed",
+            "date": "1869-05-10"
           },
           {
-            "x": 60,
-            "y": 273,
-            "radius": 35
+            "label": "The Suez Canal opens",
+            "date": "1869-11-17"
           },
           {
-            "x": 255,
-            "y": 182,
-            "radius": 39
+            "label": "The Wright brothers fly a powered airplane at Kitty Hawk",
+            "date": "1903-12-17"
           },
           {
-            "x": 155,
-            "y": 187,
-            "radius": 31
+            "label": "Louis Blériot flies across the English Channel",
+            "date": "1909-07-25"
+          },
+          {
+            "label": "The Panama Canal opens",
+            "date": "1914-08-15"
+          },
+          {
+            "label": "Charles Lindbergh lands in Paris from New York",
+            "date": "1927-05-21"
+          },
+          {
+            "label": "Chuck Yeager breaks the sound barrier",
+            "date": "1947-10-14"
+          },
+          {
+            "label": "Concorde begins passenger service",
+            "date": "1976-01-21"
           }
         ]
       }

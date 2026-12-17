@@ -67,7 +67,6 @@ game, then write fresh content:
 | `time-warp` | `entries` ×8 (`label`, `date`), earliest first | Exact, verifiable dates. Keep at least one close pair. Labels say what happened, not when. |
 | `tip-the-scale` | `weights` (one per shape) | A weight order not used before (see the status list). |
 | `six-degrees` | `start`, `goal`, `cast` (8–16 movies → 1–4 featured actors) | **Every credit must be real**, and any two listed movies that share a notable actor must list that actor in both. The shortest trail must be exactly 4 links. About four choices per step, with dead ends off the trail; `qualityProblems` runs the bot gates. |
-| `one-under` | `tee`, `cup`, `yarn` 1–5 bumpers on a 300×480 green | Must pass the quality gate: no straight-putt hole, holes in one ≤ 2% of random putts, two-stroke route exists. |
 | `ricochet` | `start`, `prints` ×12 on a 300×480 table (numbered by array order: they light only in that order), `route` 1–4 shots `{ angle: degrees, power: 1–100 }`, optional `friction` (whole number 132–400, default 132) | Four shots, the ball stays where it stops, win at 6. Design the board around your own route (`route` must light all twelve: the quality gate replays it), with at least one wall bounce between prints in a shot. Must pass `src/difficulty.test.ts`: random ≤ 5%, naive ≤ 40%, no bank-free win, a planner bot wins ≥ 50% and clears all twelve ≤ 10%. 200–260 felt keeps shots short. See `games/ricochet/PLAYTEST.md`. |
 
 Rules for all content:
