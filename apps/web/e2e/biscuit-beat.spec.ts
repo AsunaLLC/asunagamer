@@ -110,23 +110,27 @@ test.describe("at 320x560", () => {
     await game.getByRole("button", { name: "Start", exact: true }).tap();
 
     // Tuning: tap along with twelve pulses, exactly on the drawn beat.
-    await expect(game.getByRole("heading", { name: "Tune your paws" })).toBeVisible();
-    await game.getByRole("button", { name: "Start tuning" }).tap();
+    await expect(game.getByRole("heading", { name: "Calibrate your taps" })).toBeVisible();
+    await game.getByRole("button", { name: "Calibrate", exact: true }).tap();
     await page.waitForTimeout(700);
     const beats = Array.from({ length: 12 }, (_, k) => k).filter((k) => k >= 2);
     await tapAlong(frame(), beats.map((k) => ({ at: k * CALIBRATION_BEAT_MS, key: k % 2 ? "j" : "f" })), CALIBRATION_BEAT_MS * 4);
-    await expect(game.getByRole("heading", { name: "Paws tuned" })).toBeVisible({ timeout: 10_000 });
+    await expect(game.getByRole("heading", { name: "Calibrated" })).toBeVisible({ timeout: 10_000 });
     await expect(game.getByText(/^Spot on\./)).toBeVisible();
-    await game.getByRole("button", { name: "Use this" }).tap();
+    await game.getByRole("button", { name: "Continue" }).tap();
 
-    await expect(game.getByRole("heading", { name: "Ready to make biscuits?" })).toBeVisible();
+    await expect(game.getByRole("heading", { name: "Ready to play" })).toBeVisible();
     expect(await game.locator("body").evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
     await game.getByRole("button", { name: "Start", exact: true }).tap();
-    await expect(game.getByText("Pattern 1/6 · free lap")).toBeVisible();
-    // Taps on the free reading lap are free.
-    await game.getByRole("button", { name: "Left paw (F key)" }).tap();
+    await expect(game.getByText("Pattern 1/6 · watch lap")).toBeVisible();
+    await expect(game.getByText("New pattern: just watch this lap.")).toBeVisible();
+    // Taps on the watch lap aren't scored.
+    await game.getByRole("button", { name: "Pink pad, left (F key)" }).tap();
     await tapAlong(frame(), pressesFor(puzzle, 0), barMs);
     await expect(game.getByText(/^Pattern 2\/6/)).toBeVisible({ timeout: 10_000 });
+    // The middle of the ring says what to do in plain words: pattern 2 opens on a watch lap.
+    await expect(game.locator(".hub-word")).toHaveText("WATCH");
+    await expect(game.locator(".hub-sub")).toHaveText("not scored");
 
     const saved = restoreState(await savedState(page), puzzle);
     expect(saved.offsetMs).not.toBeNull();
@@ -135,40 +139,59 @@ test.describe("at 320x560", () => {
     expect(first.extra).toBe(0);
     expect(first.hits.every((h) => h.grade === "purrfect")).toBe(true);
 
-    // Reloading on the next pattern's free lap: no intro, nothing lost, pattern 2 waits.
+    // Reloading on the next pattern's watch lap: no intro, nothing lost, pattern 2 waits.
     await page.reload();
     await expect(game.getByRole("heading", { name: "Pattern 2 of 6 is next" })).toBeVisible({ timeout: 10_000 });
     await expect(game.getByRole("dialog")).toHaveCount(0);
     expect(restoreState(await savedState(page), puzzle).sections).toHaveLength(1);
     expect(errors).toEqual([]);
   });
+
+  test("Biscuit Beat: a take with no taps is knocked off and still reviews every pattern", async ({ page, request }) => {
+    const { game } = await open(page, request, (p) => ({ v: 1, offsetMs: 0, sections: p.sections.map(() => []) }));
+    await expect(results(page)).toContainText("Knocked off", { timeout: 10_000 });
+    await expect(results(page)).toContainText("0% on the beat");
+    await collapseResults(page);
+    await expect(game.getByRole("heading", { name: "0%: knocked off the cushion" })).toBeVisible();
+    await expect(game.locator(".sec-row")).toHaveCount(6);
+    // The review is taller than the screen: the page grows instead of scrolling inside a box.
+    const layout = await game.locator("body").evaluate(() => ({
+      grows: document.documentElement.scrollHeight > innerHeight,
+      innerScrollers: [...document.querySelectorAll("*")].filter(
+        (e) => ["auto", "scroll"].includes(getComputedStyle(e).overflowY) && e.scrollHeight > e.clientHeight,
+      ).length,
+      wide: document.documentElement.scrollWidth > innerWidth,
+    }));
+    expect(layout).toEqual({ grows: true, innerScrollers: 0, wide: false });
+  });
 });
 
 test.describe("at 390x830", () => {
   test.use({ viewport: { width: 390, height: 830 }, hasTouch: true, isMobile: true });
 
-  test("Biscuit Beat: the last pattern played live, FLIP ignored, scored, shared and reviewed", async ({ page, request }) => {
+  test("Biscuit Beat: the last pattern played live, SWAP ignored, scored, shared and reviewed", async ({ page, request }) => {
     test.setTimeout(60_000);
     const { game, frame, puzzle, errors, barMs } = await open(page, request, (p) => perfectState(p, 5));
 
     await expect(game.getByRole("heading", { name: "Pattern 6 of 6 is next" })).toBeVisible({ timeout: 10_000 });
     await expect(game.getByRole("dialog")).toHaveCount(0);
-    await game.getByRole("button", { name: "Keep kneading" }).tap();
-    // Knead every print with its printed paw, even on FLIP laps: those laps score nothing.
+    await game.getByRole("button", { name: "Continue" }).tap();
+    // Tap every print on its own side, even on SWAP laps: those laps score nothing.
     await tapAlong(frame(), pressesFor(puzzle, 5, true), barMs);
 
     const sheet = results(page);
     await expect(sheet).toContainText(/\d+% on the beat/, { timeout: 10_000 });
-    // One row per pattern, one square per lap: five perfect patterns, then FLIP laps lost.
+    // One row per pattern, one square per lap: five perfect patterns, then SWAP laps lost.
     const rows = (await sharedBody(page))!.split("\n");
     expect(rows.slice(0, 5)).toEqual(Array(5).fill("🐾 🟪🟪🟪🟪"));
     expect(rows[5]).toMatch(/^🐾 ⬛[🟪🟧]⬛[🟪🟧]$/u);
     await collapseResults(page);
 
     const review = game.getByRole("region", { name: "Your result" });
-    await expect(review).toContainText("Flips swapped: 42/54.");
+    await expect(review).toContainText("Swap laps: 42/54 taps on the correct side.");
     const last = review.locator(".sec-row").nth(5);
-    await expect(last.locator(".lap.flip")).toHaveText(["FLIP 0%", "FLIP 0%"]);
+    await expect(last.locator(".lap.flip")).toHaveText(["Swap 0%", "Swap 0%"]);
+    await expect(review.locator(".tally")).toContainText("Perfect");
     await expect(review.getByRole("img", { name: /^Timing of all 108 beats/ })).toBeVisible();
     expect(totalBeats(puzzle)).toBe(108);
 
@@ -180,12 +203,4 @@ test.describe("at 390x830", () => {
     expect(errors).toEqual([]);
   });
 
-  test("Biscuit Beat: a take with no taps is knocked off and still reviews every pattern", async ({ page, request }) => {
-    const { game } = await open(page, request, (p) => ({ v: 1, offsetMs: 0, sections: p.sections.map(() => []) }));
-    await expect(results(page)).toContainText("Knocked off", { timeout: 10_000 });
-    await expect(results(page)).toContainText("0% on the beat");
-    await collapseResults(page);
-    await expect(game.getByRole("heading", { name: "0%: knocked off the cushion" })).toBeVisible();
-    await expect(game.locator(".sec-row")).toHaveCount(6);
-  });
 });

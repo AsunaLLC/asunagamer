@@ -1,7 +1,6 @@
 /* Biscuit Beat. Colours, font and the sticker look come from @purrhaps/theme/tokens.css. */
 
 #app {
-  height: 100%;
   min-height: 100%;
   display: flex;
   flex-direction: column;
@@ -15,12 +14,18 @@
   -webkit-touch-callout: none;
 }
 
-html,
-body {
+/*
+ * While playing, the screen is exactly one viewport tall so the ring and both
+ * pads are always in view together. Everywhere else (the review) the page
+ * grows with its content: no inner scroll boxes.
+ */
+html.fit,
+html.fit body,
+html.fit #app {
   height: 100%;
 }
 
-/* Only the biscuit shrinks to fit; text, panels and pads keep their size. */
+/* Only the ring shrinks to fit; text, panels and pads keep their size. */
 #app > :not(.stage) {
   flex-shrink: 0;
 }
@@ -161,21 +166,6 @@ body {
 
 .slot.paw-R .print {
   fill: var(--pp-ink);
-}
-
-.print-letter {
-  font-size: 8px;
-  font-weight: 1000;
-  text-anchor: middle;
-  stroke: none;
-}
-
-.slot.paw-L .print-letter {
-  fill: var(--pp-ink);
-}
-
-.slot.paw-R .print-letter {
-  fill: var(--pp-paper);
 }
 
 .print.squish {
@@ -794,8 +784,9 @@ body {
   display: none;
 }
 
-.demo-tune .pad {
-  outline: 3px dashed var(--pp-purple);
+/* In the demo a press is held a moment and ringed, so you can see which pad was tapped. */
+.demo-pads .pad.down {
+  outline: 4px solid var(--pp-purple);
   outline-offset: 2px;
 }
 

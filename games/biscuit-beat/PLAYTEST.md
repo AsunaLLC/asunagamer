@@ -1,5 +1,7 @@
 # Biscuit Beat playtest levels
 
+Since 0.3.0 the game shows payload card C as a normal lap (tap the pad of the same colour) and F as a SWAP lap (tap the other pad).
+
 These are three fresh levels for the local speedrun, in
 [`content/playtest/biscuit-beat.json`](../../content/playtest/biscuit-beat.json).
 None of them is the queued daily, and none reuses a daily's ring or tempo. All
@@ -10,7 +12,7 @@ reruns the numbers below.
 | Level | Spread | Tempo, key | Patterns × laps | Beats | What makes it that hard |
 | --- | --- | --- | --- | --- | --- |
 | Slow Stretch | approachable | 84 BPM, G major | 4 × 4 | 48 | Prints mostly fall on the beat, 2-4 per ring. Flips mostly come late (CCFF, CCCF). |
-| Afternoon Knead | typical | 96 BPM, A minor | 6 × 4 | 104 | Off-beat prints and one same-paw pair. The card alternates (CFCF, FCFC), and some patterns open on FLIP. |
+| Afternoon Knead | typical | 96 BPM, A minor | 6 × 4 | 104 | Off-beat prints and one same-paw pair. The card alternates (CFCF, FCFC), and some patterns open on SWAP. |
 | Midnight Zoomies | hard | 110 BPM, E minor | 7 × 4-5 | 192 | 5-7 prints per ring with runs of eighths and same-paw doubles. The card changes almost every lap. |
 
 The songs last about 1:00, 1:18 and 1:27 respectively. Add about 45 s for the
@@ -29,7 +31,7 @@ Most rows use the human **load model**, defined as `player({ load: true })` in
   print that follows a rest.
 - Swaps slip twice as often on the first lap after the card changes, and more
   often on busier rings.
-- A COPY lap right after a FLIP lap sometimes forgets to swap back.
+- A normal lap right after a SWAP lap sometimes forgets to switch back.
 
 Without this model, tempo and density would make no difference to the bots.
 The strong bot doesn't use it (machine timing, σ 12 ms).
@@ -39,7 +41,7 @@ The strong bot doesn't use it (machine timing, σ 12 ms).
 | Random taps | 0% · 0 | 0% · 0 | 0% · 0 | |
 | Every beat, alternating paws | 0% · 14 | 0% · 7 | 0% · 5 | |
 | Masher (both paws every eighth) | 0% · 0 | 0% · 3 | 0% · 16 | |
-| Ignores FLIP (σ 20) | 0% · 46 | 0% · 29 | 0% · 20 | |
+| Ignores SWAP (σ 20) | 0% · 46 | 0% · 29 | 0% · 20 | |
 | Strong (σ 12, no slips) | 100% · 100 · 95% purrfect | 100% · 100 · 90.5% | 100% · 100 · 82.5% | |
 | σ 20 ms, 2% slips | 100% · 98 · 7% purrfect | 100% · 92 | 100% · 88 | 100% · 92 |
 | σ 30 ms, 4% slips | 100% · 89 | 100% · 81 | 100% · 74 | 100% · 80 |
@@ -63,7 +65,7 @@ Every level must meet all of these:
 
 - Random taps win at most 10% of runs. Tapping every beat wins at most 40%,
   with a median under 60. Mashing wins at most 5%.
-- FLIP is necessary: ignoring it is at least 25 points worse than the strong
+- SWAP is necessary: ignoring it is at least 25 points worse than the strong
   bot in both win rate and median score.
 - It is fair: the strong bot wins at least 99% of runs, with a median of 95 or
   more and some Purrfects.

@@ -210,6 +210,18 @@ _None._
 
 ### Testing (Keep unless feedback is negative)
 
+#### Biscuit Beat (`biscuit-beat`)
+
+- **Concept:** Rhythm: a cat-tail hand sweeps a ring of paw prints once per bar; tap the pad of the same colour as each print on the beat, and the other pad on laps marked SWAP.
+- **Mechanic:** rhythm
+- **Verdict:** testing on 2026-12-17
+- **Feedback:** Speedrun playtest, 2026-12-17: verdict Fix, "Confusing rules". Note: "idk what copy means". Fixed in 0.3.0 (back to testing).
+- **Lessons:**
+  - Name the action, not a metaphor for it. A lap card called COPY meant nothing to a first-time player; the normal case needs no named card at all, only the exception (SWAP: tap the other pad).
+  - Don't label pieces with something the rules can contradict: L/R letters on prints read as 'tap Left' even on laps where the rule says tap the other pad. Colour-matching (pink print, pink pad) needs no letters.
+  - Say the instruction where the eye already is (the middle of the ring), warn a lap ahead when the rule changes, and make the intro demo visibly press the right pad.
+- **Notes:** User asked for a rhythm game. Call-and-response from memory was dropped at the originality gate (Simon, PaRappa): the pattern stays visible, and the skill is timing plus the SWAP rule. Bot simulation (80 days): random 0%, every-beat 0%, masher 0%, ignores SWAP 2.5% (median 34), strong 100% (median 100); timing ladder sigma 20/30/45/60/80 ms scores 97/90/77/66/50. 0.3.0: plain-language pass and the speedrun fix: COPY/FLIP/READ cards became a plain hub instruction (TAP same colour / SWAP other pad / WATCH not scored), knead became tap, print letters removed, timing grades Perfect/Good/OK/Miss, tuning renamed calibration.
+
 #### Purrtent Pending (`purrtent-pending`)
 
 - **Also called:** Patent Sketch
@@ -225,7 +237,6 @@ _None._
 
 | Game | Id | Mechanic | Concept | Notes |
 | --- | --- | --- | --- | --- |
-| Biscuit Beat | `biscuit-beat` | rhythm | Rhythm: a cat-tail hand sweeps a ring of paw prints once per bar; knead each print with the matching paw on the beat, and swap paws on laps marked FLIP. | User asked for a rhythm game. Call-and-response from memory was dropped at the originality gate (Simon, PaRappa): the pattern stays visible, and the skill is timing plus the FLIP swap. Bot simulation (80 days): random 0%, every-beat 0%, masher 0%, ignores FLIP 2.5% (median 34), strong 100% (median 100); timing ladder sigma 20/30/45/60/80 ms scores 97/90/77/66/50. |
 | Catwalk | `catwalk` | deduction | Retrace the cat's hidden walk across a 6x6 garden: draw a walk of the stated length, see which tiles it really stepped on, and find it within five tries. | First game made end to end with the purrhaps-game-generation skill. Bot simulation (60 routes): random 0%, ignores dark tiles 25%, uses only the latest try 73%, uses every clue 100% (median 3 of 5 tries). Deduction is getting crowded (Tip the Scale, Rule Breaker, Cat Scan); Catwalk is the only spatial one. |
 | Common Thread | `common-thread` | word | Find the one hidden word that forms a compound word or phrase with every clue. |  |
 | Littermates (Closest Kin) | `littermates` | trivia | Six rounds of four species: pounce on the two closest living relatives. A miss only rules out that pair; 13 paws for all six rounds. | Trees verified against Open Tree of Life (games/littermates/SOURCES.md). Count hints removed (issue #11) and paws 12 -> 13, the most the random-bot gate allows. Bot sims: random 2.6%, naive 0%, typical 49%, one-littermate hunches 49%, keen 100%, strong 100% Purrfect. |

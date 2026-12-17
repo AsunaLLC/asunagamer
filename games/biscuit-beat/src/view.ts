@@ -39,11 +39,14 @@ function pawShape(scale: number): SVGGElement {
   return g;
 }
 
-/** "C" copy lap, "F" flip lap, "R" free reading lap. */
+/**
+ * "C" a normal lap (tap the pad of the print's colour), "F" a swap lap (tap
+ * the other pad), "R" the unscored watch lap. The letters are the payload's.
+ */
 export type RingCard = "C" | "F" | "R";
 
-export const CARD_WORD: Record<RingCard, string> = { C: "COPY", F: "FLIP", R: "READ" };
-const CARD_SUB: Record<RingCard, string> = { C: "same paws", F: "swap paws", R: "free lap" };
+export const CARD_WORD: Record<RingCard, string> = { C: "TAP", F: "SWAP", R: "WATCH" };
+const CARD_SUB: Record<RingCard, string> = { C: "same colour", F: "other pad", R: "not scored" };
 
 export interface RingView {
   node: SVGSVGElement;
@@ -58,11 +61,11 @@ export interface RingView {
   setMarks(marks: readonly (Grade | null)[]): void;
   /** Light beat 0..3 (or none) and give the cushion a thump. */
   setBeat(beat: number | null): void;
-  /** Squish the print at a slot (a successful knead). */
+  /** Squish the print at a slot (a successful tap). */
   squish(slot: number): void;
 }
 
-export function createRing(label = "Biscuit"): RingView {
+export function createRing(label = "Pattern ring"): RingView {
   const root = svg("svg", { viewBox: "-100 -100 200 200", class: "ring", role: "img" });
   root.setAttribute("aria-label", label);
   const cushion = root.appendChild(svg("g", { class: "cushion" }));
@@ -81,8 +84,7 @@ export function createRing(label = "Biscuit"): RingView {
     mark.append(svg("circle", { r: 17 }), svg("path", { d: "M-6 -6 L6 6 M6 -6 L-6 6", class: "mark-x" }));
     const print = g.appendChild(svg("g", { class: "print" }));
     print.appendChild(pawShape(1.15));
-    const letter = print.appendChild(svg("text", { y: 7.6, class: "print-letter" }));
-    return { g, mark, print, letter };
+    return { g, mark, print };
   });
   const tail = root.appendChild(svg("g", { class: "tail" }));
   tail.append(
@@ -108,7 +110,6 @@ export function createRing(label = "Biscuit"): RingView {
         s.g.classList.toggle("has-print", c === "L" || c === "R");
         s.g.classList.toggle("paw-L", c === "L");
         s.g.classList.toggle("paw-R", c === "R");
-        s.letter.textContent = c === "L" || c === "R" ? c : "";
       });
     },
     setCard(card, upcoming) {
@@ -118,9 +119,11 @@ export function createRing(label = "Biscuit"): RingView {
       root.classList.toggle("card-F", card === "F");
       root.classList.toggle("card-R", card === "R");
       word.textContent = CARD_WORD[card];
-      // While playing, the line under the card previews the next lap so you can plan the swap.
-      sub.textContent = upcoming ? `next: ${CARD_WORD[upcoming]}` : CARD_SUB[card];
-      sub.classList.toggle("next-change", upcoming !== null && upcoming !== card && upcoming !== "R");
+      // The line under the word says what to do, or warns one lap ahead when the next lap changes.
+      // Only a change of pad rule gets a warning: into SWAP, or back out of it.
+      const next = upcoming === "F" && card !== "F" ? "SWAP" : upcoming === "C" && card === "F" ? "normal" : null;
+      sub.textContent = next ? `next: ${next}` : CARD_SUB[card];
+      sub.classList.toggle("next-change", next !== null);
     },
     setHub(w, s) {
       cardNow = "";
@@ -175,8 +178,8 @@ export function padArt(paw: Paw): SVGSVGElement {
 export interface PadsView {
   node: HTMLElement;
   pads: Record<Paw, HTMLButtonElement>;
-  /** Show a pad press (for keys, and for the demo). */
-  press(paw: Paw): void;
+  /** Show a pad press for `holdMs` (for keys, and held longer in the demo so it reads). */
+  press(paw: Paw, holdMs?: number): void;
 }
 
 export function createPads(): PadsView {
@@ -184,7 +187,7 @@ export function createPads(): PadsView {
   const make = (paw: Paw) => {
     const b = node.appendChild(el("button", `pad pad-${paw}`));
     b.type = "button";
-    b.setAttribute("aria-label", paw === "L" ? "Left paw (F key)" : "Right paw (J key)");
+    b.setAttribute("aria-label", paw === "L" ? "Pink pad, left (F key)" : "Dark pad, right (J key)");
     b.appendChild(padArt(paw));
     const label = b.appendChild(el("span", "pad-label", paw === "L" ? "Left" : "Right"));
     label.appendChild(el("kbd", "", paw === "L" ? "F" : "J"));
@@ -195,18 +198,19 @@ export function createPads(): PadsView {
   return {
     node,
     pads,
-    press(paw) {
+    press(paw, holdMs = 110) {
       const b = pads[paw];
       b.classList.add("down");
       clearTimeout(timers[paw]);
-      timers[paw] = setTimeout(() => b.classList.remove("down"), 110);
+      timers[paw] = setTimeout(() => b.classList.remove("down"), holdMs);
     },
   };
 }
 
-export const GRADE_WORD: Record<Grade, string> = { purrfect: "Purrfect", good: "Good", sloppy: "Sloppy", miss: "Missed" };
+/** Plain timing grades. (The internal keys predate the rename and are kept so saved code paths don't churn.) */
+export const GRADE_WORD: Record<Grade, string> = { purrfect: "Perfect", good: "Good", sloppy: "OK", miss: "Miss" };
 
-/** Early/late timing of every beat, flip laps drawn as diamonds. */
+/** Early/late timing of every beat, swap laps drawn as diamonds. */
 export function timingChart(summary: Summary): SVGSVGElement {
   const W = 320;
   const H = 150;
@@ -269,19 +273,16 @@ export function sectionRow(puzzle: Puzzle, s: number, summary: Summary): HTMLEle
   const head = row.appendChild(el("div", "sec-head"));
   head.appendChild(el("b", "sec-num", String(s + 1)));
   const strip = head.appendChild(el("span", "strip"));
-  strip.setAttribute("aria-label", `Pattern ${[...section.ring].map((c) => (c === "." ? "rest" : c === "L" ? "left" : "right")).join(", ")}`);
-  for (const c of section.ring) {
-    const cell = strip.appendChild(el("span", `cell${c === "." ? "" : ` paw-${c}`}`));
-    cell.textContent = c === "." ? "" : c;
-  }
+  strip.setAttribute("aria-label", `Pattern ${[...section.ring].map((c) => (c === "." ? "rest" : c === "L" ? "pink" : "dark")).join(", ")}`);
+  for (const c of section.ring) strip.appendChild(el("span", `cell${c === "." ? "" : ` paw-${c}`}`));
   const pct = r.beats ? Math.round((100 * r.credit) / r.beats) : 0;
   head.appendChild(el("span", "sec-pct", `${pct}%`));
   const laps = row.appendChild(el("div", "laps"));
   r.laps.forEach((lap, j) => {
     const lp = lap.beats ? Math.round((100 * lap.credit) / lap.beats) : 0;
     const chip = laps.appendChild(el("span", `lap ${lap.flip ? "flip" : "copy"} ${markOf(lap.credit, lap.beats)}`));
-    chip.textContent = `${lap.flip ? "FLIP" : "COPY"} ${lp}%`;
-    chip.setAttribute("aria-label", `Lap ${j + 1}, ${lap.flip ? "flip" : "copy"}: ${lp}%`);
+    chip.textContent = `${lap.flip ? "Swap" : "Normal"} ${lp}%`;
+    chip.setAttribute("aria-label", `Lap ${j + 1}, ${lap.flip ? "swap" : "normal"}: ${lp}%`);
   });
   return row;
 }
@@ -301,16 +302,16 @@ export function reviewView(puzzle: Puzzle, summary: Summary, headline: string, l
   const facts = box.appendChild(el("p", "facts"));
   const mean = summary.meanError;
   const lean = mean === null ? "No hits to time." : Math.abs(mean) < 5 ? "Dead on the beat on average." : `On average ${Math.round(Math.abs(mean))} ms ${mean < 0 ? "early" : "late"}.`;
-  facts.textContent = `${lean} Flips swapped: ${summary.flips.hit}/${summary.flips.total}.`;
+  facts.textContent = `${lean} Swap laps: ${summary.flips.hit}/${summary.flips.total} taps on the correct side.`;
   const fig = box.appendChild(el("figure", "chart-box"));
   fig.appendChild(timingChart(summary));
   const cap = fig.appendChild(el("figcaption", "chart-cap"));
   cap.append(
-    el("span", "key purrfect", "purrfect"),
-    el("span", "key good", "good"),
-    el("span", "key sloppy", "sloppy"),
-    el("span", "key miss", "missed"),
-    el("span", "key flip", "flip lap"),
+    el("span", "key purrfect", "Perfect"),
+    el("span", "key good", "Good"),
+    el("span", "key sloppy", "OK"),
+    el("span", "key miss", "Miss"),
+    el("span", "key flip", "Swap lap"),
   );
   const list = box.appendChild(el("ol", "sections"));
   puzzle.sections.forEach((_, s) => list.appendChild(sectionRow(puzzle, s, summary)));

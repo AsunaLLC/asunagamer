@@ -9,14 +9,25 @@ const DEMO_BAR_MS = 2400;
 
 const reducedMotion = () => window.matchMedia?.("(prefers-reduced-motion: reduce)").matches ?? false;
 
-/** Sweep the tail and knead each print as it passes (with swapped paws on a flip lap). */
-function animate(ring: RingView, pads: PadsView | null, opts: { card: RingCard; pattern?: string; knead?: boolean }) {
+/** Sweep the tail and tap each print as it passes (on the other side on a swap lap). */
+function animate(
+  ring: RingView,
+  pads: PadsView | null,
+  opts: { card: RingCard; pattern?: string; knead?: boolean; calibrate?: boolean },
+) {
   const pattern = opts.pattern ?? DEMO_RING;
-  ring.setRing(pattern);
+  // Calibration shows an empty ring: any pad, on each number.
+  ring.setRing(opts.calibrate ? "........" : pattern);
   ring.setCard(opts.card, null);
+  const target = (c: "L" | "R") => (opts.card === "F" ? swapPaw(c) : c);
   if (reducedMotion()) {
+    // A still frame: the tail on the fourth slot's print, its pad pressed.
     ring.setAngle(135);
-    if (opts.knead) ring.setMarks([...pattern].map((c, k) => (c !== "." && k <= 3 ? "purrfect" : null)));
+    if (opts.knead) {
+      ring.setMarks([...pattern].map((c, k) => (c !== "." && k <= 3 ? "purrfect" : null)));
+      const c = pattern[3];
+      if (c === "L" || c === "R") pads?.press(target(c), 60_000);
+    }
     return;
   }
   const t0 = performance.now();
@@ -38,9 +49,11 @@ function animate(ring: RingView, pads: PadsView | null, opts: { card: RingCard; 
       lastSlot = slot;
       const c = pattern[slot];
       if (opts.knead && (c === "L" || c === "R")) {
-        pads?.press(opts.card === "F" ? swapPaw(c) : c);
-        marks[slot] = "purrfect";
-        ring.squish(slot);
+        pads?.press(target(c), 320);
+        if (!opts.calibrate) {
+          marks[slot] = "purrfect";
+          ring.squish(slot);
+        }
       }
       ring.setMarks(marks);
     }
@@ -51,7 +64,7 @@ function animate(ring: RingView, pads: PadsView | null, opts: { card: RingCard; 
 
 function scene(stage: HTMLElement, withPads: boolean) {
   const wrap = stage.appendChild(el("div", "demo"));
-  const ring = createRing("Demo biscuit");
+  const ring = createRing("Demo pattern ring");
   wrap.appendChild(el("div", "demo-ring")).appendChild(ring.node);
   const pads = withPads ? createPads() : null;
   if (pads) {
@@ -89,16 +102,16 @@ function demoSummary() {
 
 export const INTRO: IntroOptions = {
   title: "Biscuit Beat",
-  tagline: "Knead each paw print on the beat. Swap paws when it says FLIP.",
+  tagline: "Tap when the tail reaches each paw print. On SWAP laps, tap the other pad.",
   rules: [
-    "The tail sweeps one lap per bar. As it reaches a print, tap that paw: pink is left, dark is right.",
-    "On FLIP laps, swap paws. The middle of the biscuit shows this lap's card and the next one.",
-    "Each tap is purrfect, good, sloppy or missed. Wrong-paw and extra taps cost points.",
-    "Score 60% to clear. Every beat purrfect is a Purrfect. One take, no pauses.",
+    "When the tail reaches a paw print, tap the pad of the same colour: pink or dark.",
+    "On SWAP laps, tap the other pad instead. The middle of the ring warns you a lap ahead.",
+    "Each new pattern starts with a lap you just watch. One take, no pausing.",
+    "Taps are graded Perfect, Good, OK or Miss. Wrong or extra taps lose points. Score 60% to pass.",
   ],
   demo: [
     {
-      caption: "Mewtex's tail sweeps around the biscuit: one lap per bar, four beats.",
+      caption: "Mewtex's tail sweeps around the ring like a clock hand, one lap per bar.",
       duration: 3600,
       render(stage) {
         const { ring } = scene(stage, false);
@@ -106,7 +119,7 @@ export const INTRO: IntroOptions = {
       },
     },
     {
-      caption: "When the tail reaches a print, tap that paw's pad: pink is left, dark is right.",
+      caption: "When the tail reaches a print, tap the pad of the same colour.",
       duration: 4800,
       render(stage) {
         const { ring, pads } = scene(stage, true);
@@ -114,7 +127,7 @@ export const INTRO: IntroOptions = {
       },
     },
     {
-      caption: "Purple is purrfect, orange is a little early or late, grey is a miss.",
+      caption: "How close you were: purple is Perfect, orange Good, dashed OK, a grey cross a Miss.",
       duration: 3600,
       render(stage) {
         const { wrap, ring } = scene(stage, false);
@@ -123,11 +136,11 @@ export const INTRO: IntroOptions = {
         ring.setAngle(300);
         ring.setMarks(["purrfect", null, null, "good", "sloppy", null, "miss", null]);
         const legend = wrap.appendChild(el("p", "demo-legend"));
-        legend.append(el("span", "key purrfect", "purrfect"), el("span", "key good", "good"), el("span", "key sloppy", "sloppy"), el("span", "key miss", "missed"));
+        legend.append(el("span", "key purrfect", "Perfect"), el("span", "key good", "Good"), el("span", "key sloppy", "OK"), el("span", "key miss", "Miss"));
       },
     },
     {
-      caption: "FLIP lap: swap paws. Pink prints take your right paw, dark prints your left.",
+      caption: "On a SWAP lap, tap the other pad: pink prints take the dark pad, dark prints the pink one.",
       duration: 4800,
       render(stage) {
         const { ring, pads } = scene(stage, true);
@@ -135,7 +148,7 @@ export const INTRO: IntroOptions = {
       },
     },
     {
-      caption: "Each new pattern opens with a free READ lap. The middle shows the card coming next.",
+      caption: "Each new pattern starts with a WATCH lap: just watch. The middle warns you when SWAP is next.",
       duration: 3600,
       render(stage) {
         const { ring } = scene(stage, false);
@@ -144,16 +157,16 @@ export const INTRO: IntroOptions = {
       },
     },
     {
-      caption: "First, tap along on each beat so Mewtex can tune to your screen and speakers.",
+      caption: "First, calibrate: tap either pad as the tail passes each number, so timing fits your device.",
       duration: 3600,
       render(stage) {
         const { ring, pads } = scene(stage, true);
-        animate(ring, pads, { card: "R", pattern: "L.R.L.R.", knead: true });
-        pads?.node.classList.add("demo-tune");
+        animate(ring, pads, { card: "R", pattern: "L.R.L.R.", knead: true, calibrate: true });
+        ring.setHub("TAP", "on each number");
       },
     },
     {
-      caption: "Score 60% to clear. Your review charts every beat, early or late.",
+      caption: "Score 60% to pass. Afterwards, a chart shows every tap: early, late or missed.",
       duration: 4000,
       render(stage) {
         const wrap = stage.appendChild(el("div", "demo demo-score"));

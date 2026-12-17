@@ -84,6 +84,7 @@ function start(puzzle: Puzzle, puzzleNumber: number, state: State, client: GameC
   const review = el("div", "review-slot");
 
   app.replaceChildren(top, message, stage, panel, pads.node, review);
+  document.documentElement.classList.add("fit");
 
   const save = () => client.saveState(state);
   const songMs = (ctxTime: number) => (ctxTime - origin) * 1000 + fromMs;
@@ -174,14 +175,14 @@ function start(puzzle: Puzzle, puzzleNumber: number, state: State, client: GameC
     panel.hidden = false;
   }
 
-  function showCalibrate(text = "Tap either pad each time the tail hits a beat. The first four beats count you in.") {
+  function showCalibrate(text = "Tap either pad each time the tail passes a number. The first 4 count you in.") {
     phase = "calibrate";
     resetBoard(EMPTY_RING, "R");
-    ring.setHub("TUNE", "tap each beat");
-    progress.textContent = "Tune up";
-    message.textContent = "First, tune Mewtex to your device.";
-    showPanel("Tune your paws", text, [
-      onTap("Start tuning", "kit-btn primary", () => void runCalibration()),
+    ring.setHub("TAP", "on each number");
+    progress.textContent = "Calibration";
+    message.textContent = "First, calibrate the timing for your device.";
+    showPanel("Calibrate your taps", text, [
+      onTap("Calibrate", "kit-btn primary", () => void runCalibration()),
       onTap("Skip", "kit-btn", () => useOffset(0)),
     ]);
   }
@@ -195,11 +196,11 @@ function start(puzzle: Puzzle, puzzleNumber: number, state: State, client: GameC
     message.textContent = note ?? "";
     const fresh = s === 0;
     showPanel(
-      fresh ? "Ready to make biscuits?" : `Pattern ${s + 1} of ${n} is next`,
+      fresh ? "Ready to play" : `Pattern ${s + 1} of ${n} is next`,
       fresh
-        ? `${n} patterns, one take, no pauses. Each pattern starts with a free lap to read it.`
-        : "Mewtex doesn't pause: a pattern you leave after its free lap counts as played.",
-      [onTap(fresh ? "Start" : "Keep kneading", "kit-btn primary", () => void play()), onTap("Retune", "kit-btn", () => showCalibrate())],
+        ? `${n} patterns in one take, with no pausing. Each pattern starts with a lap you just watch.`
+        : "The game doesn't pause. A pattern counts as played once its scored laps start.",
+      [onTap(fresh ? "Start" : "Continue", "kit-btn primary", () => void play()), onTap("Recalibrate", "kit-btn", () => showCalibrate())],
       "No sound? Check your silent switch. Every beat is shown, so you can play muted too.",
     );
   }
@@ -226,7 +227,7 @@ function start(puzzle: Puzzle, puzzleNumber: number, state: State, client: GameC
     origin = e.ctx.currentTime + 0.4;
     stopAudio?.();
     stopAudio = e.pulse(CALIBRATION_BEATS, CALIBRATION_BEAT_MS, origin);
-    message.textContent = "Tap on every beat.";
+    message.textContent = "Tap either pad as the tail passes each number.";
     lastBeat = -1;
     requestAnimationFrame(calFrame);
   }
@@ -243,7 +244,7 @@ function start(puzzle: Puzzle, puzzleNumber: number, state: State, client: GameC
       lastBeat = k;
       ring.setBeat(k % 4);
       const counting = k < CALIBRATION_COUNT_IN;
-      ring.setHub(counting ? String(CALIBRATION_COUNT_IN - k) : "TAP", counting ? "count in" : "on the beat");
+      ring.setHub(counting ? String(CALIBRATION_COUNT_IN - k) : "TAP", counting ? "get ready" : "on each number");
       progress.textContent = counting ? "Count in" : `Beat ${k - CALIBRATION_COUNT_IN + 1}/${CALIBRATION_BEATS - CALIBRATION_COUNT_IN}`;
     }
     if (t > CALIBRATION_BEATS * CALIBRATION_BEAT_MS + 300) return finishCalibration();
@@ -260,24 +261,24 @@ function start(puzzle: Puzzle, puzzleNumber: number, state: State, client: GameC
     phase = "calibrate";
     ring.setBeat(null);
     ring.setAngle(0);
-    ring.setHub("TUNE", "tap each beat");
+    ring.setHub("TAP", "on each number");
     howTo.hidden = false;
-    progress.textContent = "Tune up";
+    progress.textContent = "Calibration";
     if (pendingOffset === null) {
-      message.textContent = "Can't parse that rhythm.";
-      showPanel("Mewtex didn't catch enough taps", "Tap either pad on each beat after the count-in.", [
-        onTap("Tune again", "kit-btn primary", () => void runCalibration()),
+      message.textContent = "Calibration needs more taps.";
+      showPanel("Not enough taps", "Tap either pad each time the tail passes a number, after the count-in.", [
+        onTap("Try again", "kit-btn primary", () => void runCalibration()),
         onTap("Skip", "kit-btn", () => useOffset(0)),
       ]);
       return;
     }
     const off = pendingOffset;
     const text =
-      Math.abs(off) < 10 ? "Spot on. Your taps land right on the beat." : `Your taps land ${Math.abs(off)} ms ${off > 0 ? "late" : "early"}. Mewtex will allow for it.`;
-    message.textContent = "Tuned.";
-    showPanel("Paws tuned", text, [
-      onTap("Use this", "kit-btn primary", () => useOffset(off)),
-      onTap("Tune again", "kit-btn", () => void runCalibration()),
+      Math.abs(off) < 10 ? "Spot on. Your taps land right on the beat." : `Your taps land ${Math.abs(off)} ms ${off > 0 ? "late" : "early"}. Scoring will allow for that.`;
+    message.textContent = "Calibrated.";
+    showPanel("Calibrated", text, [
+      onTap("Continue", "kit-btn primary", () => useOffset(off)),
+      onTap("Redo", "kit-btn", () => void runCalibration()),
     ]);
   }
 
@@ -317,7 +318,7 @@ function start(puzzle: Puzzle, puzzleNumber: number, state: State, client: GameC
     requestAnimationFrame(frame);
   }
 
-  /** Show a new pattern for its free reading lap. It isn't recorded (or spent) until its first judged lap. */
+  /** Show a new pattern for its watch lap. It isn't recorded (or spent) until its first judged lap. */
   function openSection(s: number) {
     live = s;
     lastLap = -2;
@@ -336,7 +337,7 @@ function start(puzzle: Puzzle, puzzleNumber: number, state: State, client: GameC
     return state.sections[s]!;
   }
 
-  /** Stop mid-song: a pattern already past its free lap counts as played. */
+  /** Stop mid-song: a pattern already past its watch lap counts as played. */
   function interrupt() {
     stopAudio?.();
     stopAudio = null;
@@ -345,8 +346,8 @@ function start(puzzle: Puzzle, puzzleNumber: number, state: State, client: GameC
     if (state.sections.length >= n) return finish(false);
     showReady(
       state.sections.length > live
-        ? `Paused? Mewtex doesn't pause. Pattern ${live + 1} counts as played.`
-        : "Stopped on the free lap. Nothing lost.",
+        ? `Stopped mid-pattern. Pattern ${live + 1} counts as played.`
+        : "Stopped on the watch lap. Nothing lost.",
     );
   }
 
@@ -383,9 +384,9 @@ function start(puzzle: Puzzle, puzzleNumber: number, state: State, client: GameC
       lastLap = lap;
       if (lap >= 0) takesFor(s);
       save();
-      progress.textContent = lap < 0 ? `Pattern ${s + 1}/${n} · free lap` : `Pattern ${s + 1}/${n} · lap ${lap + 1}/${laps}`;
+      progress.textContent = lap < 0 ? `Pattern ${s + 1}/${n} · watch lap` : `Pattern ${s + 1}/${n} · lap ${lap + 1}/${laps}`;
       message.textContent =
-        lap < 0 ? "New pattern: read it on this free lap." : card === "F" ? "FLIP: swap paws!" : "COPY: knead each print with its own paw.";
+        lap < 0 ? "New pattern: just watch this lap." : card === "F" ? "SWAP: tap the other pad!" : "Tap the pad that matches each print's colour.";
     }
 
     const rel = now - (state.offsetMs ?? 0) - judgedStartMs(puzzle, s);
@@ -409,7 +410,7 @@ function start(puzzle: Puzzle, puzzleNumber: number, state: State, client: GameC
   }
 
   function showJudgement(grade: Grade, error: number | null, wrongPaw: boolean) {
-    if (grade === "miss") return showWord(wrongPaw ? "Wrong paw" : GRADE_WORD.miss, "miss");
+    if (grade === "miss") return showWord(wrongPaw ? "Wrong pad" : GRADE_WORD.miss, "miss");
     const lean = grade === "purrfect" || error === null ? "" : error < 0 ? " · early" : " · late";
     showWord(`${GRADE_WORD[grade]}${lean}`, grade);
   }
@@ -435,6 +436,7 @@ function start(puzzle: Puzzle, puzzleNumber: number, state: State, client: GameC
       : summary.won
         ? `${summary.score}% on the beat`
         : `${summary.score}%: knocked off the cushion`;
+    document.documentElement.classList.remove("fit");
     stage.hidden = true;
     panel.hidden = true;
     pads.node.hidden = true;

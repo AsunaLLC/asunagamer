@@ -1,13 +1,13 @@
 {
   "name": "@purrhaps/game-biscuit-beat",
-  "version": "0.2.0",
+  "version": "0.3.0",
   "private": true,
   "type": "module",
   "purrhaps": {
     "id": "biscuit-beat",
     "title": "Biscuit Beat",
-    "tagline": "Mewtex's tail sweeps a biscuit of paw prints. Knead each one on the beat, and swap paws when it says FLIP.",
-    "rules": "A tail sweeps around the biscuit once per bar. When it reaches a paw print, tap the matching pad: pink prints with your left paw, dark prints with your right. On laps marked FLIP, swap paws. Each new pattern gets one free lap to read it. Every hit is judged against the beat (purrfect, good, sloppy or missed), and wrong-paw or extra taps cost points. Tune your taps first so the timing fits your screen and speakers. Score 60% to clear; every beat purrfect with no extra taps is a Purrfect. One take, no pauses. Sound helps, but every beat is shown, so you can play muted.",
+    "tagline": "Tap when the tail reaches each paw print. On SWAP laps, tap the other pad.",
+    "rules": "A tail sweeps around the ring once per bar. When it reaches a paw print, tap the pad of the same colour: the pink pad (left, or F) for pink prints, the dark pad (right, or J) for dark prints. On laps marked SWAP, tap the other pad instead; the middle of the ring warns you a lap ahead. Each new pattern starts with a lap you just watch, which isn't scored. Every tap is graded Perfect, Good, OK or Miss by how close it is to the beat, and wrong or extra taps lose points. Calibrate first (tap either pad as the tail passes each number) so the timing fits your screen and speakers. Score 60% to pass; all Perfect with no extra taps scores 100. One take, no pausing. Sound helps, but every beat is shown, so you can play muted.",
     "maxTries": 1
   },
   "scripts": {
