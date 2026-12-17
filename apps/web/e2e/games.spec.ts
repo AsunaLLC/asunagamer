@@ -110,15 +110,17 @@ test("Price Check opens on its intro, restores a partial receipt and wins withou
   // The basket comes from the day's payload.
   const { items } = slot.puzzle as { items: { cents: number }[] };
   await frame.getByRole("button", { name: "Start" }).tap();
+  await expect(frame.getByRole("img", { name: "5 items left to price" })).toBeVisible();
   // Four exact prices and one at double the price (0%) still clear the 60% bar.
   const guesses = items.map((item, i) => ((i === 4 ? item.cents * 2 : item.cents) / 100).toFixed(2));
   for (const [i, guess] of guesses.entries()) {
     await frame.getByRole("textbox").fill(guess);
-    await frame.getByText("Check price").tap();
+    await frame.getByRole("button", { name: "Check price" }).tap();
     if (i === 0) await reloadAfterSave(page, day);
     await expect(frame.locator(".receipt").nth(i + 1)).toContainText(i === 4 ? "0.0%" : "100.0%");
   }
-  await expect(frame.getByText("Beat Mewtex's 60% bar.")).toBeAttached();
+  await expect(frame.getByRole("columnheader", { name: "Guess" })).toBeAttached();
+  await expect(frame.getByText("You win: 60% average needed to win.")).toBeAttached();
   await verifyResult(page, "80.0% accuracy");
   await viewBoard(page);
   await expect(page.frameLocator("iframe").locator(".receipt")).toHaveCount(6);

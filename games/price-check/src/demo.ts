@@ -1,5 +1,5 @@
 /** The how-to-play walkthrough, drawn with the game's own pieces. */
-import { element, type IntroOptions, lives } from "@purrhaps/play";
+import { element, type IntroOptions } from "@purrhaps/play";
 import { accuracy, band, PASS_ACCURACY, summarize } from "./logic";
 import { itemCard, priceField, receipt } from "./view";
 
@@ -20,14 +20,14 @@ export const INTRO: IntroOptions = {
   title: "Price Check",
   tagline: "Five groceries. Guess what they cost.",
   rules: [
-    "Estimate the US average price of five groceries in December 2024.",
+    "Guess the price of five items, one at a time. The place and month the prices are from are shown at the top.",
     "Each item scores 100% minus how far off you were, as a share of the real price. Too high and too low count the same.",
-    `Your score is the average of all five. ${PASS_ACCURACY}% or better beats Mewtex.`,
-    "Prices are U.S. city averages from the Bureau of Labor Statistics.",
+    `Your score is the average of all five. ${PASS_ACCURACY}% or better wins.`,
+    "After each guess you see the real price. The source is shown at the bottom.",
   ],
   demo: [
     {
-      caption: "Mewtex puts five groceries on the shelf, one at a time.",
+      caption: "Five items, one at a time. Guess what each one costs.",
       render(stage) {
         scene(stage, ...itemCard(DEMO.name, DEMO.unit, 0));
         stage.querySelector("h2")?.classList.add("kit-pop");
@@ -44,7 +44,7 @@ export const INTRO: IntroOptions = {
       },
     },
     {
-      caption: "The receipt shows the real price. 10% off scores 90%.",
+      caption: "Then you see the real price. 10% off scores 90%.",
       duration: 3400,
       render(stage) {
         scene(stage, receipt([line(270)]));
@@ -63,13 +63,13 @@ export const INTRO: IntroOptions = {
       },
     },
     {
-      caption: `One paw per item. Average ${PASS_ACCURACY}% or better to beat Mewtex.`,
+      caption: `Your score is the average of all five. ${PASS_ACCURACY}% or better wins.`,
       duration: 3600,
       render(stage) {
         const { scoreLabel } = summarize(RUN.guesses, RUN.prices);
         const marks = element("div", "", "marks");
         marks.append(...RUN.guesses.map((g, i) => element("span", "", `mark ${band(accuracy(g, RUN.prices[i]!))}`)));
-        scene(stage, lives(5, 5), element("p", scoreLabel, "score kit-pop"), marks);
+        scene(stage, element("p", scoreLabel, "score kit-pop"), marks);
       },
     },
   ],

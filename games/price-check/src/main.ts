@@ -51,7 +51,7 @@ start(rounds, parsePuzzle, (puzzle, saved, client, { introButton, seed }) => {
     }
     bill.replaceChildren();
     if (!guesses.length) {
-      bill.append(element("p", `Closer estimates earn more. Average ${PASS_ACCURACY}% accuracy or better to beat Mewtex.`));
+      bill.append(element("p", `Each item scores 100% minus how far off you are. Average ${PASS_ACCURACY}% or better to win.`));
       return;
     }
     bill.append(receipt(guesses.map((guess, i) => ({ name: items[i]!.name, guess, price: prices[i]! }))));
