@@ -1,7 +1,6 @@
 /* Wiki Pulse. Colours, font and the sticker look come from @purrhaps/theme/tokens.css. */
 
 #app {
-  min-height: 100%;
   display: flex;
   flex-direction: column;
   align-items: stretch;

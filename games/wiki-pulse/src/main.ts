@@ -1,6 +1,6 @@
 import { createLives, el, introButton, onTap, showIntro } from "@purrhaps/game-kit";
 import "@purrhaps/game-kit/kit.css";
-import { connectToHost, type GameClient } from "@purrhaps/sdk/game";
+import { connectToHost, type GameClient, revealInPage } from "@purrhaps/sdk/game";
 import { pickLine } from "@purrhaps/theme";
 import "@purrhaps/theme/tokens.css";
 import { formatViews } from "./chart";
@@ -143,7 +143,8 @@ function start(puzzle: Puzzle, puzzleNumber: number, initial: State, client: Gam
     zoom = false;
     note = "";
     render();
-    card.scrollIntoView({ behavior: reducedMotion() ? "auto" : "smooth", block: "start" });
+    // Bring the new graph (its progress row through the chart) on screen; the host scrolls the page.
+    revealInPage(steps.node.getBoundingClientRect().top, card.getBoundingClientRect().bottom);
   }
 
   /** Send the result once. Reopening a finished game calls `finish` again, which re-reports it. */
@@ -155,9 +156,9 @@ function start(puzzle: Puzzle, puzzleNumber: number, initial: State, client: Gam
   }
 
   function finish() {
+    // The host scrolls its results sheet into view once the result arrives; the review sits just above it.
     renderReview(progress);
     report();
-    window.scrollTo({ top: 0 });
   }
 
   function renderSubjects(p: Progress) {
