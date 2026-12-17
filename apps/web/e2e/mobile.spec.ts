@@ -22,7 +22,6 @@ const PAGE_CHECKS: MobileCheck[] = ["overflow", "smallTargets", "smallInputs", "
 
 /** Per-game issues found by the audit, waiting on each game's own fix. */
 const KNOWN: Record<string, Partial<Record<MobileCheck, string>>> = {
-  "wiki-pulse": { tinyText: "11px subject kinds, source line and verdicts" },
   "shedding-season": { smallTargets: "letter tiles under 44px" },
 };
 

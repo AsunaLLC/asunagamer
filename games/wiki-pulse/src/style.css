@@ -403,7 +403,7 @@
 }
 
 .subject-kind {
-  font-size: 11px;
+  font-size: 12px;
   font-weight: 700;
   color: var(--pp-muted);
   line-height: 1.2;
@@ -555,7 +555,7 @@
 .verdict {
   align-self: flex-start;
   margin-top: 3px;
-  font-size: 11px;
+  font-size: 12px;
   font-weight: 900;
   padding: 3px 8px;
   border: 2px solid var(--pp-ink);
@@ -598,7 +598,7 @@
 
 .source {
   margin: 0;
-  font-size: 11px;
+  font-size: 12px;
   line-height: 1.35;
   color: var(--pp-muted);
   text-align: center;
@@ -653,7 +653,7 @@
   border: 2px solid var(--pp-ink);
   border-radius: 999px;
   padding: 1px 8px;
-  font-size: 11px;
+  font-size: 12px;
   font-weight: 800;
   background: var(--pp-paper);
 }
@@ -681,12 +681,8 @@
   padding: 6px 10px;
 }
 
-.demo-col .notes {
-  font-size: 11px;
-}
-
 .demo-col .readout {
-  font-size: 11px;
+  font-size: 12px;
 }
 
 .demo-lives {
