@@ -415,6 +415,11 @@ a {
   font-weight: 600;
 }
 
+/* A finished day: the countdown sits right under "All done for today". */
+.today-done-meta {
+  margin: 0 0 16px;
+}
+
 /*
  * Loading. Today's card shows its skeleton, and everything after it waits
  * (hidden, still laid out) until the card has its real height: the card grows
@@ -472,6 +477,39 @@ a {
 .skeleton-button {
   color: transparent;
   pointer-events: none;
+}
+
+.today-cta {
+  margin: 4px 0 18px;
+}
+
+/* Phones: a smaller hero so the title and Play fit on the first screen, above Safari's bottom bar. */
+@media (max-width: 480px) {
+  .today {
+    margin-top: 8px;
+    padding: 20px 16px 24px;
+  }
+
+  .today .mascot-hero {
+    width: 96px;
+    margin-bottom: 4px;
+  }
+
+  .today .mewtex-says-lg {
+    margin-bottom: 4px;
+  }
+
+  .today .mewtex-says-lg .mewtex-says-cat {
+    width: 80px;
+  }
+
+  .today .bubble {
+    font-size: 14px;
+  }
+
+  .today-title {
+    font-size: clamp(28px, 8.5vw, 40px);
+  }
 }
 
 /* ---------- Player and results ---------- */
@@ -1877,9 +1915,17 @@ body:has(.shell > .topbar) {
   font-weight: 600;
 }
 
-/* The day is done: what Share sends, the streak and the next puzzles, in two quiet lines. */
+/* The day is done: said plainly, then the streak and the next puzzles, then what Share sends. */
 .day-done {
   margin-top: 4px;
+  text-align: center;
+}
+
+.day-done-title {
+  margin: 4px 0 0;
+  font-size: 18px;
+  font-weight: 900;
+  color: var(--text);
 }
 
 .day-done .next-puzzle {
@@ -2396,6 +2442,13 @@ body:has(.shell > .topbar) {
   color: inherit;
   text-decoration: underline;
   text-underline-offset: 2px;
+}
+
+/* Inline links: vertical padding on an inline box grows the tap area to 44px without moving the text. */
+.legal p a,
+.legal li a,
+.account-legal a {
+  padding-block: 13px;
 }
 
 a.wordmark {

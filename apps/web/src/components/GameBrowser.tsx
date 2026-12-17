@@ -42,7 +42,8 @@ function badgeFor(progress: SlotProgress[] | undefined): { label: string; tone: 
   if (status === "complete") {
     const won = progress!.filter((p) => p.result?.outcome === "won").length;
     const tier = dayTier(progress!) ?? undefined;
-    return { label: `Done · ${won}/${PUZZLES_PER_DAY} beaten`, tone: won > 0 ? "won" : "lost", tier };
+    // Finished is finished: wins and losses show in the day's results, not as "2/3" that reads as unplayed.
+    return { label: `All ${PUZZLES_PER_DAY} done`, tone: won > 0 ? "won" : "lost", tier };
   }
   if (status === "in-progress") return { label: `${finished}/${PUZZLES_PER_DAY} done`, tone: "in-progress" };
   return { label: "Not played", tone: "unplayed" };

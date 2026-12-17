@@ -385,7 +385,7 @@ export function DailyGame() {
             {/* Until the day is done, the bar's Next is the next step: no countdown competing with it. */}
             {complete && (
               <div className="day-done">
-                {note && <p className="share-note">{note}</p>}
+                <p className="day-done-title">{isToday ? "All done for today" : `All ${PUZZLES_PER_DAY} done`}</p>
                 <p className="next-puzzle day-done-line">
                   {isToday && player && player.allStats.currentStreak > 0 && (
                     <span className="streak-chip" data-testid="day-streak">
@@ -396,6 +396,7 @@ export function DailyGame() {
                     <Countdown />
                   </span>
                 </p>
+                {note && <p className="share-note">{note}</p>}
               </div>
             )}
             {isToday && player && sheetOpen && (
