@@ -193,19 +193,6 @@
   box-shadow: var(--pp-shadow-sm);
 }
 
-/* Six 44px picks plus the shape still fit a 320px frame. */
-@media (max-width: 359px) {
-  .answer-line {
-    gap: 2px;
-  }
-
-  .answer-line .shape {
-    width: 22px;
-    height: 22px;
-    margin-right: 0;
-  }
-}
-
 /* Log */
 
 .log {
@@ -252,32 +239,65 @@
   color: var(--pp-purple);
 }
 
-.log-row.answer {
-  justify-content: space-between;
+.log-weights {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 3px;
+  flex: 1;
+}
+
+.log-verdict {
+  padding: 2px 6px;
+  border-radius: 999px;
+  border: 2px solid var(--pp-ink);
+  font-size: 12px;
+  font-weight: 900;
+}
+
+.log-verdict.hit {
+  background: var(--pp-hit);
+  color: var(--pp-hit-text);
+}
+
+.log-verdict.miss {
+  background: var(--pp-miss);
+  color: var(--pp-miss-text);
 }
 
 .log-answer {
   display: flex;
   align-items: center;
-  gap: 3px;
-  padding: 2px 6px;
+  gap: 2px;
+  padding: 2px 3px;
   border-radius: 8px;
   border: 2px solid var(--pp-ink);
+  background: var(--pp-cream);
 }
 
-.log-answer.hit {
-  background: var(--pp-hit);
-  color: var(--pp-hit-text);
+.log-answer .shape.xs {
+  width: 13px;
+  height: 13px;
 }
 
-.log-answer.near {
-  background: var(--pp-near);
-  color: var(--pp-near-text);
+.log-row.answer {
+  gap: 6px;
 }
 
-.log-answer.miss {
-  background: var(--pp-miss);
-  color: var(--pp-miss-text);
+/* Tries counter */
+
+.counter {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 4px 10px;
+}
+
+.tries-left {
+  margin: 0;
+  font-size: 14px;
+  font-weight: 800;
+  color: var(--pp-muted);
 }
 
 /* End-of-game review */
@@ -338,11 +358,6 @@
 .reveal-cell.hit {
   background: var(--pp-hit);
   color: var(--pp-hit-text);
-}
-
-.reveal-cell.near {
-  background: var(--pp-near);
-  color: var(--pp-near-text);
 }
 
 .reveal-cell.miss {

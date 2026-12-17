@@ -148,21 +148,22 @@ export function weighingRow(left: number[], right: number[], tilt: Tilt, n: numb
   return row;
 }
 
-/** One line of the log for an answer: each guessed weight, marked. */
-export function answerRow(weights: number[], marks: Mark[], n: number): HTMLElement {
+/** One line of the log for an answer: the weights you gave, and whether they were right. */
+export function answerRow(weights: number[], right: boolean, n: number): HTMLElement {
   const row = el("li", "log-row answer");
   row.appendChild(el("span", "log-n", `${n}`));
+  const cells = row.appendChild(el("span", "log-weights"));
   weights.forEach((w, i) => {
-    const cell = row.appendChild(el("span", `log-answer ${marks[i] ?? "miss"}`));
+    const cell = cells.appendChild(el("span", "log-answer"));
     cell.appendChild(shapeIcon(i, "shape xs"));
     cell.appendChild(el("b", "", String(w)));
   });
-  const hits = marks.filter((m) => m === "hit").length;
-  row.setAttribute("aria-label", `Answer ${n}: ${weights.map((w, i) => `${shapeName(i)} ${w}`).join(", ")}. ${hits} of 5 right.`);
+  row.appendChild(el("span", `log-verdict ${right ? "hit" : "miss"}`, right ? "Right" : "Wrong"));
+  row.setAttribute("aria-label", `Answer ${n}: ${weights.map((w, i) => `${shapeName(i)} ${w}`).join(", ")}. ${right ? "Right" : "Wrong"}.`);
   return row;
 }
 
-const MARK_WORDS: Record<Mark, string> = { hit: "right", near: "off by one", miss: "further off" };
+const MARK_WORDS: Record<Mark, string> = { hit: "right", miss: "wrong" };
 
 export interface RevealOptions {
   title: string;

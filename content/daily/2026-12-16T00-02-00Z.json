@@ -138,11 +138,11 @@
       "game": "tip-the-scale",
       "puzzle": {
         "weights": [
-          4,
+          5,
           1,
-          6,
           2,
-          5
+          4,
+          3
         ]
       }
     }

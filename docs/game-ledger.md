@@ -204,6 +204,17 @@ _Generated from [`game-ledger.json`](game-ledger.json) by `pnpm ledger`. Edit th
   - Matching a specific existing game's exact rules (Costcodle and HowMany) is a clone even when the subject differs. Rework the core loop, not the numbers.
 - **Notes:** Rework in design: keep the id, change the core loop, bump the version.
 
+#### Tip the Scale (`tip-the-scale`)
+
+- **Concept:** Deduce five shapes' secret weights with as few balance-scale weighings as possible.
+- **Mechanic:** deduction
+- **Verdict:** fix on 2026-12-16
+- **Feedback:** Speedrun playtest, verdict Fix: "why do we have 6 weights and only 5 shapes?"
+- **Lessons:**
+  - What the player sees must match the puzzle: as many weight values (and answer buttons) as shapes, with nothing left over to explain.
+  - If answer feedback tells you more than the core move, players skip the core move. Per-shape answer marks let a bot win Purrfect without weighing; a plain right or wrong answer that costs 3 tries fixed it.
+- **Notes:** Fixed in 0.4.0: weights 1 to 5 for five shapes, answers say only right or wrong, a wrong answer costs 3 tries, par 6, plain-language copy. Bot sims in games/tip-the-scale/PLAYTEST.md. Still open from the agent review: tap-to-cycle placement could be drag onto the pan.
+
 ### Live (keep)
 
 _None._
@@ -277,7 +288,6 @@ _None._
 | Shelf Esteem | `shelf-esteem` | memory | One 15-second look at a shelf; the cat knocks it all off and drags in decoys. Drag the right things back into the right cubbies within four checks. | Built with the purrhaps-game-generation skill for the brief 'a game where the user has to do some memorization'. Closest existing games: Kim's Game (public-domain parlour game) and Lumosity's Memory Matrix (tiles flash on a grid); shares only 'a grid'. Marks: right cubby (locks), right shelf, or wrong (another shelf or never there, deliberately ambiguous); colour-twin decoys also differ in finish (spots, stripes). Bot simulation (60 shelves x 5 memories): random 0%, naive glance 21%, never looks but plays the marks perfectly 0.3%, typical 83%, strong memory 99.7% (median 2 of 4 checks, 27% Purrfect), perfect memory always Purrfect. A '6 of 8 back' pass bar let random play win 10% and the naive glance 80%, so the win is the whole shelf. |
 | Slippurry (Zoomies) | `slippurry` | physics | A cat with the zoomies slides on a slippery floor until it hits something. Place a few cushions as stoppers first, then steer it through every food bowl within a dash budget. | Built from a five-idea pitch with the purrhaps-game-generation skill. Prior art: Sliiide, Flurdle, Puzzle Retreat, Slip 'n Slime and the classic ice-sliding puzzle (genre); none has the place-stoppers-then-slide-to-collect daily loop. Title: 'Zoomies' collided with several cat games and apps, so it was renamed; no game named Slippurry found; only dead SLIPPURRS/SLIPURRS clothing marks (class 25). USPTO TESS was not queried directly (only trademark aggregators): get attorney clearance before a real launch. Every room must be impossible without cushions; par 5-12 dashes, budget par+3, 3 runs; every dash in every run counts toward the par result line. Bot simulation (51 rooms): random 0%, naive 0%, cushion-skipper 7.8%, hunch 23.5%, careful 52.9% (Purrfect 11 / Great 5 / Cleared 11 of 51), strong 100% all Purrfect. |
 | Time Warp | `time-warp` | ordering | Put eight pop culture milestones in chronological order; one point per correctly ordered pair. |  |
-| Tip the Scale | `tip-the-scale` | deduction | Deduce five shapes' secret weights with as few balance-scale weighings as possible. | Agent review (purrhaps-game-generation skill): tap-to-cycle shape placement should be drag onto the pan. Not a user verdict. |
 | Wiki Pulse | `wiki-pulse` | matching | Match five mystery Wikipedia page-view graphs to six famous names (one a decoy) by reading their spikes and dates. | Built as Curiosity, renamed to free that id for Infobox Peek. Agent review (purrhaps-game-generation skill): five subjects with four paws let random play win about 16%, so the rules became six subjects (one decoy) and three paws; random now wins about 2%, a shape reader 87%. Not a user verdict. |
 
 ### In development
@@ -291,7 +301,7 @@ _None._
 | ordering | Purrecedence (testing), Ranked (testing), Time Warp (testing) |
 | estimation | Fat Cat (fix), Pinpoint (rejected), Price Check (testing) |
 | physics | One Under (testing), Ricochet (testing), Runout (cut), Slippurry (testing) |
-| deduction | Cat Scan (cut), Catwalk (testing), Purrjury (testing), Purrojection (testing), Purrtent Pending (testing), Rule Breaker (testing), Tip the Scale (testing) |
+| deduction | Cat Scan (cut), Catwalk (testing), Purrjury (testing), Purrojection (testing), Purrtent Pending (testing), Rule Breaker (testing), Tip the Scale (fix) |
 | word | Common Thread (testing), Pounce (cut), Shedding Season (testing) |
 | trivia | Deep Scratch (fix), Littermates (testing), Purrlap (testing) |
 | connections | Odd One Out (testing), Reel Prowl (testing) |

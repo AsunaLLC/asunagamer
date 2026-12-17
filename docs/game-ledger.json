@@ -161,11 +161,14 @@
       "name": "Tip the Scale",
       "concept": "Deduce five shapes' secret weights with as few balance-scale weighings as possible.",
       "mechanic": "deduction",
-      "status": "testing",
-      "verdictDate": null,
-      "feedback": null,
-      "lessons": [],
-      "notes": "Agent review (purrhaps-game-generation skill): tap-to-cycle shape placement should be drag onto the pan. Not a user verdict."
+      "status": "fix",
+      "verdictDate": "2026-12-16",
+      "feedback": "Speedrun playtest, verdict Fix: \"why do we have 6 weights and only 5 shapes?\"",
+      "lessons": [
+        "What the player sees must match the puzzle: as many weight values (and answer buttons) as shapes, with nothing left over to explain.",
+        "If answer feedback tells you more than the core move, players skip the core move. Per-shape answer marks let a bot win Purrfect without weighing; a plain right or wrong answer that costs 3 tries fixed it."
+      ],
+      "notes": "Fixed in 0.4.0: weights 1 to 5 for five shapes, answers say only right or wrong, a wrong answer costs 3 tries, par 6, plain-language copy. Bot sims in games/tip-the-scale/PLAYTEST.md. Still open from the agent review: tap-to-cycle placement could be drag onto the pan."
     },
     {
       "id": "pecking-order",

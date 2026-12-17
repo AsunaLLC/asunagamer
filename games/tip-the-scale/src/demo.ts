@@ -1,10 +1,9 @@
 /** The how-to-play walkthrough, drawn with the game's own pieces. */
 import { createLives, el, type IntroOptions } from "@purrhaps/game-kit";
-import { markAnswer } from "./logic";
 import { answerRow, createScale, shapeIcon } from "./view";
 
-// Demo weights (not today's puzzle): circle 3, triangle 1, square 4, diamond 6, star 2.
-const DEMO_WEIGHTS = [3, 1, 4, 6, 2];
+// Demo weights (never a real puzzle): circle 3, triangle 1, square 4, diamond 5, star 2.
+export const DEMO_WEIGHTS = [3, 1, 4, 5, 2];
 
 function scaleScene(left: number[], right: number[], tilt: "left" | "right" | "level", from = "level" as typeof tilt) {
   return (stage: HTMLElement) => {
@@ -20,14 +19,14 @@ export const INTRO: IntroOptions = {
   title: "Tip the Scale",
   tagline: "Five shapes, five secret weights, one balance scale.",
   rules: [
-    "Each shape weighs a different whole number from 1 to 6. One number is left over.",
+    "The five shapes weigh 1, 2, 3, 4 and 5: one weight each.",
     "Put shapes on the pans and weigh them: the heavier side drops.",
-    "When you know every weight, submit your answer. Purple is right, orange is off by one.",
-    "Each weighing and each answer costs a paw. Crack it within 4 for a Purrfect.",
+    "When you know every weight, submit your answer. You only hear right or wrong.",
+    "A weighing uses 1 try and a wrong answer uses 3. You have 10. Finish in 6 for a Purrfect.",
   ],
   demo: [
     {
-      caption: "Five shapes, each with a secret weight from 1 to 6.",
+      caption: "Five shapes. Each weighs 1, 2, 3, 4 or 5, and no two weigh the same.",
       render(stage) {
         const row = stage.appendChild(el("div", "demo-tray"));
         for (let i = 0; i < 5; i++) {
@@ -62,20 +61,21 @@ export const INTRO: IntroOptions = {
       render: scaleScene([0, 1], [2], "level", "right"),
     },
     {
-      caption: "Then give every shape a weight and submit. Orange means off by one.",
-      duration: 3600,
+      caption: "Then give every shape a weight and submit. A wrong answer only says Wrong, so weigh until you're sure.",
+      duration: 4200,
       render(stage) {
-        const guess = [3, 2, 4, 5, 1];
         const list = stage.appendChild(el("ol", "log demo-log"));
-        list.appendChild(answerRow(guess, markAnswer(guess, DEMO_WEIGHTS), 5)).classList.add("kit-pop");
+        list.appendChild(answerRow([3, 2, 4, 5, 1], false, 3)).classList.add("kit-pop");
       },
     },
     {
-      caption: "Every weighing and answer costs a paw. Solve it with paws to spare.",
+      caption: "Each weighing uses a try, a wrong answer three. Finish in 6 tries or fewer for a Purrfect.",
       render(stage) {
         const lives = createLives(10);
         lives.update(4);
-        stage.appendChild(el("div", "demo-col")).appendChild(lives.node).classList.add("demo-lives");
+        const col = stage.appendChild(el("div", "demo-col"));
+        col.appendChild(lives.node).classList.add("demo-lives");
+        col.appendChild(el("p", "tries-left", "4 tries left"));
       },
     },
   ],

@@ -5,23 +5,22 @@ import { pickLine } from "@purrhaps/theme";
 import "@purrhaps/theme/tokens.css";
 import { INTRO } from "./demo";
 import {
+  isCorrect,
   isValidAnswer,
   isValidPuzzle,
   isValidWeighing,
   lastAnswer,
-  markAnswer,
   MAX_WEIGHT,
-  moveCounts,
+  progress,
   type Puzzle,
   restoreState,
   resultOf,
   scoreFor,
   SHAPE_COUNT,
-  spareWeight,
   type State,
-  statusOf,
   type Tilt,
   weigh,
+  WRONG_ANSWER_COST,
 } from "./logic";
 import "./style.css";
 import { answerRow, createScale, revealCard, shapeIcon, shapeName, tabIcon, tiltText, weighingRow } from "./view";
@@ -87,10 +86,15 @@ function start(puzzle: Puzzle, puzzleNumber: number, maxTries: number, state: St
   );
 
   const lives = createLives(maxTries);
+  // The text is the counter; the paws are decoration.
+  lives.node.setAttribute("aria-hidden", "true");
+  const left = el("p", "tries-left");
+  const counter = el("div", "counter");
+  counter.append(lives.node, left);
   const log = el("ol", "log");
   log.setAttribute("aria-label", "Your weighings and answers");
 
-  app.replaceChildren(top, scale.node, reveal, tabs, weighPanel, answerPanel, lives.node, log);
+  app.replaceChildren(top, scale.node, reveal, tabs, weighPanel, answerPanel, counter, log);
 
   function cycle(i: number) {
     const next: Record<Place, Place> = { off: "left", left: "right", right: "off" };
@@ -113,7 +117,7 @@ function start(puzzle: Puzzle, puzzleNumber: number, maxTries: number, state: St
   function act(action: State["actions"][number]) {
     state.actions.push(action);
     client.saveState(state);
-    client.reportGuess(state.actions.length);
+    client.reportGuess(progress(state, puzzle, maxTries).used);
     render();
     const result = resultOf(state, puzzle, maxTries);
     if (result) setTimeout(() => client.complete(result), 900);
@@ -149,15 +153,15 @@ function start(puzzle: Puzzle, puzzleNumber: number, maxTries: number, state: St
   }
 
   function render() {
-    const status = statusOf(state, puzzle, maxTries);
+    const { status, used } = progress(state, puzzle, maxTries);
     const over = status !== "playing";
-    const left = onPan("left");
-    const right = onPan("right");
-    const building = left.length + right.length > 0;
+    const onLeft = onPan("left");
+    const onRight = onPan("right");
+    const building = onLeft.length + onRight.length > 0;
     const last = state.actions[state.actions.length - 1];
 
     // The scale shows what you're setting up, or else the last result.
-    if (building && !over) scale.set(left, right, "level");
+    if (building && !over) scale.set(onLeft, onRight, "level");
     else {
       const lw = lastWeighing();
       scale.set(lw?.left ?? [], lw?.right ?? [], lw?.tilt ?? "level");
@@ -170,7 +174,7 @@ function start(puzzle: Puzzle, puzzleNumber: number, maxTries: number, state: St
       b.setAttribute("aria-label", `${shapeName(i)}: ${p === "off" ? "off the scale" : `on the ${p} pan`}`);
       b.disabled = over;
     });
-    weighButton.disabled = over || left.length === 0 || right.length === 0;
+    weighButton.disabled = over || onLeft.length === 0 || onRight.length === 0;
 
     pickButtons.forEach((row, i) =>
       row.forEach((b, k) => {
@@ -190,14 +194,17 @@ function start(puzzle: Puzzle, puzzleNumber: number, maxTries: number, state: St
     answerPanel.hidden = mode !== "answer" || over;
     tabs.hidden = over;
 
-    lives.update(maxTries - state.actions.length);
+    lives.update(maxTries - used);
+    const remaining = maxTries - used;
+    left.textContent = `${remaining} ${remaining === 1 ? "try" : "tries"} left`;
+    left.hidden = over;
 
     log.replaceChildren(
       ...state.actions
         .map((a, n) =>
           a.kind === "weigh"
             ? weighingRow(a.left, a.right, weigh(weights, a.left, a.right), n + 1)
-            : answerRow(a.weights, markAnswer(a.weights, weights), n + 1),
+            : answerRow(a.weights, isCorrect(a.weights, weights), n + 1),
         )
         .reverse(),
     );
@@ -205,24 +212,26 @@ function start(puzzle: Puzzle, puzzleNumber: number, maxTries: number, state: St
     if (status === "won") message.textContent = pickLine("won", puzzleNumber);
     else if (status === "lost") message.textContent = pickLine("lost", puzzleNumber);
     else if (building) message.textContent = "Tap shapes to move them between pans.";
-    else if (last?.kind === "weigh") message.textContent = `Weighed: ${tiltText(weigh(weights, last.left, last.right))}.`;
+    else if (mode === "answer" && maxTries - used <= WRONG_ANSWER_COST) {
+      message.textContent = "Careful: a wrong answer now uses up your last tries.";
+    } else if (last?.kind === "weigh") message.textContent = `Weighed: ${tiltText(weigh(weights, last.left, last.right))}.`;
     else if (last?.kind === "answer") {
-      const hits = markAnswer(last.weights, weights).filter((m) => m === "hit").length;
-      message.textContent = `${hits} of 5 right. Keep weighing?`;
+      message.textContent = `Wrong: at least one weight is off. That cost ${WRONG_ANSWER_COST} tries.`;
     } else message.textContent = "Tap a shape to put it on a pan.";
 
     reveal.hidden = !over;
     if (over) {
-      const perfect = status === "won" && scoreFor(state.actions.length, maxTries) === 100;
-      const title = perfect ? "Purrfect balance!" : status === "won" ? "You cracked the weights" : "Mewtex's secret weights";
+      const perfect = status === "won" && scoreFor(used, maxTries) === 100;
+      const title = perfect ? "Purrfect balance!" : status === "won" ? "You found every weight" : "Mewtex's secret weights";
       reveal.replaceChildren(revealCard({ title, weights, guess: lastAnswer(state), note: revealNote() }));
     }
   }
 
   function revealNote(): string {
-    const { weighings, answers } = moveCounts(state);
-    const plural = (n: number, word: string) => `${n} ${word}${n === 1 ? "" : "s"}`;
-    return `${plural(weighings, "weighing")}, ${plural(answers, "answer")}. No shape weighs ${spareWeight(weights)}.`;
+    const { weighings, wrongAnswers, used } = progress(state, puzzle, maxTries);
+    const plural = (n: number, one: string, many: string) => `${n} ${n === 1 ? one : many}`;
+    const parts = [plural(weighings, "weighing", "weighings"), plural(wrongAnswers, "wrong answer", "wrong answers")];
+    return `${parts.join(", ")}: ${plural(used, "try", "tries")} used.`;
   }
 
   render();
@@ -238,6 +247,8 @@ connectToHost<unknown, State>()
       return;
     }
     const state = restoreState(init.savedState, init.maxTries);
+    // Anything saved after the game ended doesn't count.
+    state.actions = state.actions.slice(0, progress(state, init.puzzle, init.maxTries).played);
     if (state.actions.length === 0) await showIntro({ ...INTRO, puzzleNumber: init.puzzleNumber });
     start(init.puzzle, init.puzzleNumber, init.maxTries, state, client);
   })

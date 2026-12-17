@@ -7,25 +7,28 @@ import {
   isValidWeighing,
   lastAnswer,
   markAnswer,
-  moveCounts,
   PAR,
+  progress,
   restoreState,
   resultOf,
   scoreFor,
   shareBody,
-  spareWeight,
   type State,
   statusOf,
   weigh,
 } from "./logic";
 
-const puzzle = { weights: [4, 1, 6, 2, 5] };
+const puzzle = { weights: [4, 1, 5, 2, 3] };
+const RIGHT: Action = { kind: "answer", weights: [4, 1, 5, 2, 3] };
+const WRONG_WEIGHTS = [3, 1, 5, 2, 4];
+const WRONG: Action = { kind: "answer", weights: WRONG_WEIGHTS };
+const WEIGH: Action = { kind: "weigh", left: [0], right: [1] };
 
 describe("puzzle validation", () => {
-  it("accepts five distinct weights from 1 to 6", () => {
+  it("accepts the weights 1 to 5, one per shape", () => {
     expect(isValidPuzzle(puzzle)).toBe(true);
   });
-  it.each([[[1, 2, 3, 4]], [[1, 1, 2, 3, 4]], [[0, 1, 2, 3, 4]], [[1, 2, 3, 4, 7]], [[1, 2, 3, 4, 2.5]], ["nope"]])(
+  it.each([[[1, 2, 3, 4]], [[1, 1, 2, 3, 4]], [[0, 1, 2, 3, 4]], [[1, 2, 3, 4, 6]], [[1, 2, 3, 4, 2.5]], ["nope"]])(
     "rejects %j",
     (weights) => {
       expect(isValidPuzzle({ weights })).toBe(false);
@@ -37,7 +40,7 @@ describe("weighing", () => {
   it("drops the heavier pan", () => {
     expect(weigh(puzzle.weights, [0], [1])).toBe("left");
     expect(weigh(puzzle.weights, [1], [2])).toBe("right");
-    expect(weigh(puzzle.weights, [0, 3], [2])).toBe("level");
+    expect(weigh(puzzle.weights, [1, 3], [4])).toBe("level");
   });
   it("needs a shape on each pan and none on both", () => {
     expect(isValidWeighing([0], [1])).toBe(true);
@@ -49,130 +52,98 @@ describe("weighing", () => {
 });
 
 describe("answers", () => {
-  it("marks exact, off-by-one and further-off weights", () => {
-    expect(markAnswer([4, 2, 3, 2, 6], puzzle.weights)).toEqual(["hit", "near", "miss", "hit", "near"]);
+  it("marks each shape right or wrong for the review", () => {
+    expect(markAnswer(WRONG_WEIGHTS, puzzle.weights)).toEqual(["miss", "hit", "hit", "hit", "miss"]);
   });
-  it("requires distinct weights", () => {
+  it("use every weight once", () => {
     expect(isValidAnswer([1, 2, 3, 4, 5])).toBe(true);
     expect(isValidAnswer([1, 2, 3, 4, 4])).toBe(false);
+    expect(isValidAnswer([2, 3, 4, 5, 6])).toBe(false);
+  });
+  it("only tell the player right or wrong, so they can't stand in for weighing", () => {
+    // Two wrong answers with different numbers of right shapes leave the same possibilities.
+    const oneRight = candidates({ actions: [{ kind: "answer", weights: [4, 2, 1, 3, 5] }] }, puzzle);
+    const noneRight = candidates({ actions: [{ kind: "answer", weights: [5, 2, 1, 3, 4] }] }, puzzle);
+    expect(oneRight).toHaveLength(119);
+    expect(noneRight).toHaveLength(119);
   });
 });
 
-describe("status and share", () => {
-  it("wins on a correct answer, loses when lives run out", () => {
-    const state: State = {
-      actions: [
-        { kind: "weigh", left: [0], right: [1] },
-        { kind: "answer", weights: [4, 1, 6, 2, 5] },
-      ],
-    };
-    expect(statusOf(state, puzzle, 10)).toBe("won");
-    expect(statusOf({ actions: state.actions.slice(0, 1) }, puzzle, 1)).toBe("lost");
-    expect(statusOf({ actions: state.actions.slice(0, 1) }, puzzle, 10)).toBe("playing");
-    expect(shareBody(state, puzzle)).toBe("⚖️\n🟪🟪🟪🟪🟪🐾");
+describe("tries", () => {
+  it("costs one per weighing and right answer, three per wrong answer", () => {
+    expect(progress({ actions: [WEIGH, WEIGH, RIGHT] }, puzzle, 10)).toMatchObject({ status: "won", used: 3, weighings: 2, wrongAnswers: 0 });
+    expect(progress({ actions: [WEIGH, WRONG, WEIGH] }, puzzle, 10)).toMatchObject({ status: "playing", used: 5, wrongAnswers: 1 });
   });
-  it("shares runs of weighings and marked answers in order, without the weights", () => {
-    const state: State = {
-      actions: [
-        { kind: "weigh", left: [0], right: [1] },
-        { kind: "weigh", left: [2], right: [3] },
-        { kind: "answer", weights: [3, 1, 6, 2, 5] },
-        { kind: "weigh", left: [0], right: [4] },
-      ],
-    };
+  it("loses when the tries run out, even part-way through a wrong answer", () => {
+    expect(statusOf({ actions: Array(10).fill(WEIGH) }, puzzle, 10)).toBe("lost");
+    expect(progress({ actions: [...Array(8).fill(WEIGH), WRONG] }, puzzle, 10)).toMatchObject({ status: "lost", used: 10 });
+    expect(statusOf({ actions: [...Array(9).fill(WEIGH), RIGHT] }, puzzle, 10)).toBe("won");
+  });
+  it("ignores anything after the game ended", () => {
+    expect(progress({ actions: [RIGHT, WRONG, WEIGH] }, puzzle, 10)).toMatchObject({ status: "won", used: 1, played: 1 });
+  });
+});
+
+describe("share", () => {
+  it("shows one symbol per try used and never the weights", () => {
+    const state: State = { actions: [WEIGH, WEIGH, WRONG, WEIGH, RIGHT] };
     const body = shareBody(state, puzzle);
-    expect(body).toBe("⚖️⚖️\n🟧🟪🟪🟪🟪\n⚖️😿");
+    expect(body).toBe("⚖️⚖️\n⬛⬛⬛\n⚖️\n🟪🐾");
     expect(body).not.toMatch(/[0-9]/);
+    expect(shareBody({ actions: [WEIGH, WRONG] }, puzzle)).toBe("⚖️\n⬛⬛⬛😿");
   });
 });
 
 describe("scoring", () => {
   const solve = (weighings: number, wrongAnswers = 0): State => ({
-    actions: [
-      ...Array.from({ length: weighings }, (): Action => ({ kind: "weigh", left: [0], right: [1] })),
-      ...Array.from({ length: wrongAnswers }, (): Action => ({ kind: "answer", weights: [3, 1, 6, 2, 5] })),
-      { kind: "answer", weights: [4, 1, 6, 2, 5] },
-    ],
+    actions: [...Array<Action>(weighings).fill(WEIGH), ...Array<Action>(wrongAnswers).fill(WRONG), RIGHT],
   });
 
-  it("is Purrfect within par, then steps down evenly to 40 on the last life", () => {
-    expect([1, 2, 3, 4, 5, 6, 7, 8, 9, 10].map((t) => scoreFor(t, 10))).toEqual([100, 100, 100, 100, 90, 80, 70, 60, 50, 40]);
+  it("is Purrfect within par, then steps down evenly to 40 on the last try", () => {
+    expect([1, 2, 3, 4, 5, 6, 7, 8, 9, 10].map((t) => scoreFor(t, 10))).toEqual([100, 100, 100, 100, 100, 100, 85, 70, 55, 40]);
     expect(scoreFor(PAR + 1, PAR)).toBe(100);
   });
 
   it("reports a Purrfect win at par", () => {
-    expect(resultOf(solve(2, 1), puzzle, 10)).toEqual({
+    expect(resultOf(solve(5), puzzle, 10)).toEqual({
       outcome: "won",
-      tries: 4,
-      shareBody: "⚖️⚖️\n🟧🟪🟪🟪🟪\n🟪🟪🟪🟪🟪🐾",
-      scoreLabel: "4 paws · par 4",
+      tries: 6,
+      shareBody: "⚖️⚖️⚖️⚖️⚖️\n🟪🐾",
+      scoreLabel: "6 tries · par 6",
       score: 100,
       perfect: true,
     });
   });
 
-  it("reports a slower win without the Purrfect badge", () => {
-    expect(resultOf(solve(1, 4), puzzle, 10)).toMatchObject({
-      outcome: "won",
-      tries: 6,
-      scoreLabel: "6 paws · par 4",
-      score: 80,
-      perfect: false,
-    });
+  it("counts a wrong answer as three tries", () => {
+    expect(resultOf(solve(4, 1), puzzle, 10)).toMatchObject({ outcome: "won", tries: 8, scoreLabel: "8 tries · par 6", score: 70, perfect: false });
     expect(resultOf(solve(9), puzzle, 10)).toMatchObject({ tries: 10, score: 40, perfect: false });
   });
 
-  it("reports a loss with the best guess, and nothing while playing", () => {
-    const lost: State = { actions: [...solve(8, 2).actions.slice(0, 9), { kind: "answer", weights: [5, 1, 6, 2, 4] }] };
-    expect(resultOf(lost, puzzle, 10)).toMatchObject({
+  it("reports a loss as out of tries, and nothing while playing", () => {
+    expect(resultOf({ actions: [...Array<Action>(7).fill(WEIGH), WRONG] }, puzzle, 10)).toMatchObject({
       outcome: "lost",
       tries: 10,
       scoreLabel: "Out of tries",
       score: 0,
       perfect: false,
     });
-    expect(resultOf({ actions: solve(10).actions.slice(0, 10) }, puzzle, 10)?.scoreLabel).toBe("Out of tries");
-    expect(resultOf(solve(2), puzzle, 10)?.outcome).toBe("won");
-    expect(resultOf({ actions: solve(2).actions.slice(0, 2) }, puzzle, 10)).toBeNull();
-  });
-
-  it("keeps every label short and single-line", () => {
-    for (const s of [solve(0), solve(9), solve(3, 6)]) {
-      const label = resultOf(s, puzzle, 10)?.scoreLabel ?? "";
-      expect(label.length).toBeLessThanOrEqual(80);
-      expect(label).not.toMatch(/[\r\n]/);
-    }
+    expect(resultOf({ actions: [WEIGH, WRONG] }, puzzle, 10)).toBeNull();
   });
 });
 
 describe("results review", () => {
-  const state: State = {
-    actions: [
-      { kind: "answer", weights: [3, 1, 6, 2, 5] },
-      { kind: "weigh", left: [0], right: [1] },
-      { kind: "answer", weights: [4, 2, 6, 1, 5] },
-      { kind: "weigh", left: [2], right: [3, 4] },
-    ],
-  };
-  it("finds the spare weight", () => {
-    expect(spareWeight(puzzle.weights)).toBe(3);
-    expect(spareWeight([1, 2, 3, 4, 5])).toBe(6);
-  });
-  it("counts weighings and answers", () => {
-    expect(moveCounts(state)).toEqual({ weighings: 2, answers: 2 });
-    expect(moveCounts({ actions: [] })).toEqual({ weighings: 0, answers: 0 });
-  });
   it("picks the most recent answer, even after later weighings", () => {
-    expect(lastAnswer(state)).toEqual([4, 2, 6, 1, 5]);
-    expect(lastAnswer({ actions: state.actions.filter((a) => a.kind === "weigh") })).toBeNull();
+    expect(lastAnswer({ actions: [RIGHT, WEIGH, WRONG, WEIGH] })).toEqual(WRONG_WEIGHTS);
+    expect(lastAnswer({ actions: [WEIGH] })).toBeNull();
   });
 });
 
 describe("candidates", () => {
   it("starts with every assignment and narrows with each weighing", () => {
-    expect(candidates({ actions: [] }, puzzle)).toHaveLength(720);
-    const after = candidates({ actions: [{ kind: "weigh", left: [0], right: [1] }] }, puzzle);
-    expect(after).toHaveLength(360);
+    expect(candidates({ actions: [] }, puzzle)).toHaveLength(120);
+    const after = candidates({ actions: [WEIGH] }, puzzle);
+    expect(after).toHaveLength(60);
     expect(after).toContainEqual(puzzle.weights);
   });
 });
@@ -184,6 +155,7 @@ describe("restoreState", () => {
         { kind: "weigh", left: [0], right: [0] },
         { kind: "weigh", left: [0], right: [1] },
         { kind: "answer", weights: [1, 2] },
+        { kind: "answer", weights: [1, 2, 3, 4, 6] },
         { kind: "answer", weights: [1, 2, 3, 4, 5] },
         null,
       ],
