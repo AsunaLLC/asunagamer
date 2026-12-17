@@ -1,27 +1,24 @@
 /** Pure rules for Fat Cat. No DOM here, so it is easy to test. */
-import { OUT_OF_TRIES, triesLabel } from "@purrhaps/play/labels";
+import { countLabel, OUT_OF_TRIES } from "@purrhaps/play/labels";
 import type { CompleteResult } from "@purrhaps/sdk";
 import { PAW, SHARE_EMOJI } from "@purrhaps/theme";
 
-export type Mark = "hit" | "near" | "miss";
 export type Status = "playing" | "won" | "lost";
-/** Where the answer is relative to a guess. */
-export type Direction = "higher" | "lower" | "exact";
 
-/** Within this fraction of the answer solves a question. */
-export const HIT_RATIO = 0.05;
-/** Within this fraction is "close". */
-export const NEAR_RATIO = 0.25;
 /** Every puzzle is this many questions, played in order and scored together. */
 export const QUESTIONS = 3;
+/** The top of a range can be at most this many times its bottom. */
+export const MAX_RATIO = 10;
+export const MAX_POINTS = 100;
+export const MIN_POINTS = 10;
 
 export interface Question {
   question: string;
   /** A positive number. */
   answer: number;
-  /** Shown after the input and the numbers, e.g. "km". May be empty. */
+  /** Shown after the inputs and the numbers, e.g. "km". May be empty. */
   unit: string;
-  /** Where the answer comes from, shown once the question is solved or the game ends. */
+  /** Where the answer comes from, shown once the question is caught or the game ends. */
   source: string;
 }
 
@@ -29,12 +26,15 @@ export interface Puzzle {
   questions: Question[];
 }
 
+/** A range the player typed: from `low` to `high`, both included. */
+export type Range = [low: number, high: number];
+
 /**
- * One list of guesses per question reached, in order. The last list is the question on screen;
- * every earlier one ends with the guess that solved it. All guesses share one pool of tries.
+ * One list of ranges per question reached, in order. The last list is the question on screen;
+ * every earlier one ends with the range that caught its answer. All ranges share one pool of tries.
  */
 export interface State {
-  guesses: number[][];
+  guesses: Range[][];
 }
 
 function isText(s: unknown, max: number, allowEmpty = false): s is string {
@@ -78,31 +78,56 @@ export function parseGuess(input: string): number | null {
   return Number.isFinite(n) && n > 0 && n < 1e18 ? n : null;
 }
 
-export function judge(guess: number, answer: number): { mark: Mark; direction: Direction } {
-  const off = Math.abs(guess - answer) / answer;
-  const mark: Mark = off <= HIT_RATIO ? "hit" : off <= NEAR_RATIO ? "near" : "miss";
-  const direction: Direction = guess === answer ? "exact" : answer > guess ? "higher" : "lower";
-  return { mark, direction };
+/** Why a typed range can't be checked yet, or null when it can. */
+export function rangeProblem(low: number, high: number): "order" | "wide" | null {
+  if (!(high >= low)) return "order";
+  if (high > low * MAX_RATIO) return "wide";
+  return null;
 }
 
-/** True once a guess on this question landed within 5%. */
-export function solved(guesses: readonly number[], answer: number): boolean {
-  return guesses.some((g) => judge(g, answer).mark === "hit");
+/** The answer is inside the range (ends included). */
+export function catches([low, high]: Range, answer: number): boolean {
+  return low <= answer && answer <= high;
+}
+
+/**
+ * What a range is worth if it catches the answer: 100 minus 100 for every power of ten between its bottom
+ * and top (about 70 when the top is twice the bottom), never below MIN_POINTS. A range within about
+ * 1% of exact is worth the full 100.
+ */
+export function pointsFor([low, high]: Range): number {
+  const points = Math.round(MAX_POINTS * (1 - Math.log10(high / low) / Math.log10(MAX_RATIO)));
+  return Math.max(MIN_POINTS, Math.min(MAX_POINTS, points));
+}
+
+/** True once a range on this question caught the answer. */
+export function solved(guesses: readonly Range[], answer: number): boolean {
+  return guesses.some((g) => catches(g, answer));
+}
+
+/** Points earned on one question: the range that caught it, or 0. */
+export function questionPoints(guesses: readonly Range[], answer: number): number {
+  const hit = guesses.find((g) => catches(g, answer));
+  return hit ? pointsFor(hit) : 0;
 }
 
 export function triesUsed(state: State): number {
   return state.guesses.reduce((n, g) => n + g.length, 0);
 }
 
-/** The question on screen: its index, payload and guesses so far. */
-export function current(state: State, puzzle: Puzzle): { index: number; question: Question; guesses: number[] } {
+/** The question on screen: its index, payload and ranges so far. */
+export function current(state: State, puzzle: Puzzle): { index: number; question: Question; guesses: Range[] } {
   const index = state.guesses.length - 1;
   return { index, question: puzzle.questions[index]!, guesses: state.guesses[index]! };
 }
 
-/** How many questions are solved. */
+/** How many questions are caught. */
 export function solvedCount(state: State, puzzle: Puzzle): number {
   return state.guesses.filter((g, i) => solved(g, puzzle.questions[i]!.answer)).length;
+}
+
+export function totalPoints(state: State, puzzle: Puzzle): number {
+  return state.guesses.reduce((n, g, i) => n + questionPoints(g, puzzle.questions[i]!.answer), 0);
 }
 
 export function statusOf(state: State, puzzle: Puzzle, maxTries: number): Status {
@@ -110,37 +135,33 @@ export function statusOf(state: State, puzzle: Puzzle, maxTries: number): Status
   return triesUsed(state) >= maxTries ? "lost" : "playing";
 }
 
-/** The question on screen is solved and another is waiting: show its answer and a Next button. */
+/** The question on screen is caught and another is waiting: show its answer and a Next button. */
 export function betweenQuestions(state: State, puzzle: Puzzle, maxTries: number): boolean {
   if (statusOf(state, puzzle, maxTries) !== "playing") return false;
   const { question, guesses } = current(state, puzzle);
   return solved(guesses, question.answer);
 }
 
-/** Add a guess to the question on screen. Returns the same state when no guess is allowed. */
-export function addGuess(state: State, puzzle: Puzzle, maxTries: number, guess: number): State {
+/** A range that sits entirely inside one already crossed out can't catch anything: refuse it for free. */
+export function alreadyCrossedOut(guesses: readonly Range[], [low, high]: Range): boolean {
+  return guesses.some(([l, h]) => l <= low && high <= h);
+}
+
+/** Add a range to the question on screen. Returns the same state when it isn't allowed. */
+export function addGuess(state: State, puzzle: Puzzle, maxTries: number, range: Range): State {
   if (statusOf(state, puzzle, maxTries) !== "playing" || betweenQuestions(state, puzzle, maxTries)) return state;
-  const guesses = state.guesses.map((g) => [...g]);
-  guesses[guesses.length - 1]!.push(guess);
+  if (rangeProblem(range[0], range[1]) || !(range[0] > 0)) return state;
+  const { guesses: mine } = current(state, puzzle);
+  if (alreadyCrossedOut(mine, range)) return state;
+  const guesses = state.guesses.map((g) => g.map((r) => [...r] as Range));
+  guesses[guesses.length - 1]!.push([range[0], range[1]]);
   return { guesses };
 }
 
-/** Move on to the next question once the one on screen is solved. */
+/** Move on to the next question once the one on screen is caught. */
 export function nextQuestion(state: State, puzzle: Puzzle, maxTries: number): State {
   if (!betweenQuestions(state, puzzle, maxTries)) return state;
-  return { guesses: [...state.guesses.map((g) => [...g]), []] };
-}
-
-/** The range still possible for one question, given the arrows so far. */
-export function bounds(guesses: readonly number[], answer: number): { above: number | null; below: number | null } {
-  let above: number | null = null; // the answer is above this
-  let below: number | null = null; // the answer is below this
-  for (const g of guesses) {
-    const { direction } = judge(g, answer);
-    if (direction === "higher") above = above === null ? g : Math.max(above, g);
-    if (direction === "lower") below = below === null ? g : Math.min(below, g);
-  }
-  return { above, below };
+  return { guesses: [...state.guesses.map((g) => g.map((r) => [...r] as Range)), []] };
 }
 
 /** Guesses round for easy reading; `precise` keeps up to three decimals, for answers like 42.195 km. */
@@ -148,110 +169,68 @@ export function formatNumber(n: number, precise = false): string {
   return n.toLocaleString("en-US", { maximumFractionDigits: precise ? 3 : n < 10 ? 2 : n < 1000 ? 1 : 0 });
 }
 
-/** Rounds up, so a guess never looks closer than its colour band says (5.04% shows as 5.1%, not 5.0%). */
-function roundUp(n: number, decimals: number): number {
-  const f = 10 ** decimals;
-  return Math.ceil(Number((n * f).toFixed(6))) / f;
-}
-
-/** How far a guess was from the answer, for the review once the game is over: "3.2% low", "2.6× high". */
-export function offBy(guess: number, answer: number): string {
-  if (guess === answer) return "Spot on";
-  if (guess >= answer * 2) {
-    const ratio = guess / answer;
-    return `${ratio >= 100 ? "100×+" : ratio >= 10 ? `${Math.round(ratio)}×` : `${Math.round(ratio * 10) / 10}×`} high`;
-  }
-  const pct = (Math.abs(guess - answer) * 100) / answer;
-  const low = guess < answer;
-  // A positive guess is never 100% low, so cap the rounding there.
-  const shown = pct < 10 ? roundUp(pct, 1).toFixed(1) : String(low ? Math.min(99, roundUp(pct, 0)) : roundUp(pct, 0));
-  return `${shown}% ${low ? "low" : "high"}`;
-}
-
-/** Index of the guess closest to the answer (relative error), earliest on ties, or -1 with no guesses. */
-export function closestIndex(guesses: readonly number[], answer: number): number {
-  let best = -1;
-  let bestOff = Infinity;
-  guesses.forEach((g, i) => {
-    const off = Math.abs(g - answer) / answer;
-    if (off < bestOff) [best, bestOff] = [i, off];
-  });
-  return best;
-}
-
-const ARROWS: Record<Direction, string> = { higher: "⬆️", lower: "⬇️", exact: "🎯" };
+/** Share card marks: a caught range worth at least this many points is a tight catch. */
+export const TIGHT_POINTS = 70;
 
 /**
- * One line per question: a paw, then each guess's colour band and arrow, and the cream on the guess
- * that solved it. A question never reached naps. No numbers, so nothing is spoiled.
+ * One line per question: a paw, a dark square per crossed-out range, then the catch (purple when
+ * tight, orange when loose) with the cream. A question never reached naps. No numbers, no spoilers.
  */
 export function shareBody(state: State, puzzle: Puzzle): string {
   return puzzle.questions
     .map((q, i) => {
       const guesses = state.guesses[i];
       if (!guesses?.length) return `${PAW}💤`;
-      const marks = guesses.map((g) => {
-        const { mark, direction } = judge(g, q.answer);
-        return mark === "hit" ? `${SHARE_EMOJI.hit}🥛` : `${SHARE_EMOJI[mark]}${ARROWS[direction]}`;
-      });
+      const marks = guesses.map((g) =>
+        !catches(g, q.answer) ? SHARE_EMOJI.miss : `${pointsFor(g) >= TIGHT_POINTS ? SHARE_EMOJI.hit : SHARE_EMOJI.near}🥛`,
+      );
       return `${PAW}${marks.join("")}`;
     })
     .join("\n");
 }
 
-/** The slowest win scores this; a loss always scores below it. */
-export const LAST_TRY_SCORE = 40;
-/** A loss earns up to this much partial credit for the questions solved and how close the last one got. */
-export const LOSS_SCORE_MAX = 35;
-
 /**
- * Purrhaps "attempts" scoring over one shared pool of tries. Solving all three questions on the
- * first guess (three tries) is Purrfect (100). Each extra try steps the score down evenly to
- * LAST_TRY_SCORE when the pool is spent exactly. Running out first is Knocked off, with partial
- * credit: LOSS_SCORE_MAX split over the three questions, a solved one counting in full and the
- * unsolved one by how close its best guess got. Returns null while the game is still being played.
+ * Purrhaps "points" scoring: each caught question is worth 10 to 100 points by how tight the catching
+ * range was, out of 300. Catching all three before the shared tries run out wins; running out is
+ * Knocked off, scored on the points caught so far. Returns null while the game is still being played.
  */
 export function resultOf(state: State, puzzle: Puzzle, maxTries: number): Required<CompleteResult> | null {
   const status = statusOf(state, puzzle, maxTries);
   if (status === "playing") return null;
   const tries = triesUsed(state);
-  const share = shareBody(state, puzzle);
+  const points = totalPoints(state, puzzle);
+  const best = MAX_POINTS * QUESTIONS;
+  const score = Math.round((points * 100) / best);
+  const shareBodyText = shareBody(state, puzzle);
   if (status === "won") {
-    const perfect = tries === QUESTIONS;
-    const spare = Math.max(1, maxTries - QUESTIONS);
-    const score = perfect ? 100 : Math.round(LAST_TRY_SCORE + ((100 - LAST_TRY_SCORE) * (maxTries - tries)) / spare);
-    return { outcome: "won", tries, shareBody: share, scoreLabel: triesLabel(tries, maxTries), score, perfect };
+    return { outcome: "won", tries, shareBody: shareBodyText, scoreLabel: countLabel(points, best, "points"), score, perfect: points === best };
   }
-  const { question, guesses } = current(state, puzzle);
-  let closeness = 0;
-  if (!solved(guesses, question.answer) && guesses.length) {
-    const best = guesses[closestIndex(guesses, question.answer)]!;
-    closeness = Math.max(0, 1 - Math.abs(best - question.answer) / question.answer);
-  }
-  const score = Math.round((LOSS_SCORE_MAX * (solvedCount(state, puzzle) + closeness)) / QUESTIONS);
-  return { outcome: "lost", tries, shareBody: share, scoreLabel: OUT_OF_TRIES, score, perfect: false };
+  return { outcome: "lost", tries, shareBody: shareBodyText, scoreLabel: OUT_OF_TRIES, score, perfect: false };
 }
 
+const isRange = (r: unknown): r is Range =>
+  Array.isArray(r) && r.length === 2 && r.every((n) => typeof n === "number" && Number.isFinite(n) && n > 0) && !rangeProblem(r[0] as number, r[1] as number);
+
 /**
- * Rebuild a saved state against the rules: whole numbers above zero, no guesses after a question
- * is solved, no question reached before the one before it is solved, and never more than maxTries.
- * Anything else (including the old one-question shape) starts the puzzle over.
+ * Rebuild a saved state against the rules: valid ranges only, none after a question is caught, no
+ * question reached before the one before it is caught, and never more than maxTries.
+ * Anything else (including older one-number shapes) starts the puzzle over.
  */
 export function restoreState(saved: unknown, puzzle: Puzzle, maxTries: number): State {
   const raw = (saved as { guesses?: unknown } | null)?.guesses;
-  const out: number[][] = [];
+  const out: Range[][] = [];
   let used = 0;
   if (Array.isArray(raw)) {
     for (const round of raw.slice(0, QUESTIONS)) {
       if (!Array.isArray(round)) break;
       const { answer } = puzzle.questions[out.length]!;
-      const kept: number[] = [];
-      for (const g of round) {
+      const kept: Range[] = [];
+      for (const r of round) {
         if (used >= maxTries) break;
-        if (typeof g !== "number" || !Number.isFinite(g) || g <= 0) continue;
-        kept.push(g);
+        if (!isRange(r)) continue;
+        kept.push([r[0], r[1]]);
         used++;
-        if (judge(g, answer).mark === "hit") break;
+        if (catches(r, answer)) break;
       }
       out.push(kept);
       if (!solved(kept, answer)) break;

@@ -1,62 +1,109 @@
 /** Drawing helpers shared by the game and its how-to-play demo. */
 import { el } from "@purrhaps/game-kit";
-import { closestIndex, formatNumber, judge, type Mark, offBy, type Question, solved } from "./logic";
+import { catches, formatNumber, pointsFor, type Question, type Range } from "./logic";
 
-const BAND: Record<Mark, string> = { hit: "Within 5%", near: "Within 25%", miss: "More than 25% off" };
-
-// Static SVG icons (no emoji or symbol glyphs on screen); stroked in the row's ink colour.
+// Static SVG icons (no emoji or symbol glyphs on screen); stroked in the current text colour.
 const icon = (d: string) =>
   `<svg viewBox="0 0 16 16" aria-hidden="true"><path d="${d}" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg>`;
-const ICONS = {
-  hit: icon("M3 8.5l3.2 3.2L13 4.8"),
-  higher: icon("M8 13V3M3.5 7.5L8 3l4.5 4.5"),
-  lower: icon("M8 3v10M3.5 8.5L8 13l4.5-4.5"),
-};
+const ICONS = { caught: icon("M3 8.5l3.2 3.2L13 4.8"), crossed: icon("M4 4l8 8M12 4l-8 8") };
 
 export function withUnit(n: number, unit: string, precise = false): string {
   return `${formatNumber(n, precise)}${unit ? ` ${unit}` : ""}`;
 }
 
-/** Pass `tryNumber` once the question is over: the row then shows its try and exactly how far off it was. */
-export function guessRow(guess: number, answer: number, unit: string, tryNumber?: number): HTMLElement {
-  const { mark, direction } = judge(guess, answer);
-  const review = tryNumber !== undefined;
-  const row = el("li", `guess ${mark}`);
-  if (review) row.appendChild(el("span", "guess-try", String(tryNumber)));
-  row.appendChild(el("span", "guess-value", withUnit(guess, unit)));
-  const band = review ? offBy(guess, answer) : BAND[mark];
-  row.appendChild(el("span", "guess-band", band));
-  const arrow = row.appendChild(el("span", "guess-arrow"));
-  arrow.innerHTML = mark === "hit" ? ICONS.hit : direction === "higher" ? ICONS.higher : ICONS.lower;
-  const hint = review || mark === "hit" ? "" : direction === "higher" ? ", the answer is higher" : ", the answer is lower";
-  row.setAttribute("aria-label", `${review ? `Try ${tryNumber}, ` : ""}${formatNumber(guess)}: ${band}${hint}`);
+/** "300 to 900 m" */
+export function rangeText([low, high]: Range, unit: string): string {
+  return low === high ? withUnit(low, unit, true) : `${formatNumber(low, true)} to ${withUnit(high, unit, true)}`;
+}
+
+export interface LineMarks {
+  crossed?: readonly Range[];
+  /** The range being typed, not yet checked. */
+  pending?: Range | null;
+  caught?: Range | null;
+  answer?: number;
+}
+
+/**
+ * A number line on a log scale, fitted around every range on it: crossed-out ranges are hatched, the
+ * range being typed is outlined, a caught one is filled, and the answer is a pin. Decorative: the same
+ * information is always in text beside it.
+ */
+export function numberLine({ crossed = [], pending = null, caught = null, answer }: LineMarks): HTMLElement {
+  const wrap = el("div", "line");
+  wrap.setAttribute("aria-hidden", "true");
+  const all = [...crossed, ...(pending ? [pending] : []), ...(caught ? [caught] : [])];
+  const ends = all.flat().concat(answer === undefined ? [] : [answer]).map(Math.log10);
+  if (ends.length === 0) {
+    wrap.classList.add("empty");
+    wrap.appendChild(el("div", "line-track"));
+    wrap.appendChild(el("p", "line-hint", "Your range will show here."));
+    return wrap;
+  }
+  let lo = Math.min(...ends);
+  let hi = Math.max(...ends);
+  const span = Math.max(hi - lo, 0.3);
+  const mid = (lo + hi) / 2;
+  [lo, hi] = [mid - span * 0.65, mid + span * 0.65];
+  const at = (n: number) => `${((Math.log10(n) - lo) / (hi - lo)) * 100}%`;
+  const width = ([a, b]: Range) => `max(6px, ${((Math.log10(b) - Math.log10(a)) / (hi - lo)) * 100}%)`;
+
+  const track = wrap.appendChild(el("div", "line-track"));
+  const segment = (r: Range, kind: string) => {
+    const seg = track.appendChild(el("span", `line-seg ${kind}`));
+    seg.style.left = at(r[0]);
+    seg.style.width = width(r);
+  };
+  crossed.forEach((r) => segment(r, "crossed"));
+  if (caught) segment(caught, "caught");
+  if (pending) segment(pending, "pending");
+  if (answer !== undefined) {
+    const pin = track.appendChild(el("span", "line-pin"));
+    pin.style.left = at(answer);
+  }
+  const scale = wrap.appendChild(el("div", "line-scale"));
+  const round = (x: number) => formatNumber(Number(x.toPrecision(2)));
+  scale.append(el("span", "", round(10 ** lo)), el("span", "", round(10 ** hi)));
+  return wrap;
+}
+
+/** One checked range in a list: crossed out, or the catch with its points. */
+export function rangeRow(range: Range, answer: number, unit: string, tryNumber?: number): HTMLElement {
+  const hit = catches(range, answer);
+  const row = el("li", `range-row ${hit ? "caught" : "crossed"}`);
+  if (tryNumber !== undefined) row.appendChild(el("span", "range-try", String(tryNumber)));
+  const verdict = hit ? `Caught: ${pointsFor(range)} points` : "Not in here";
+  const text = row.appendChild(el("span", "range-text"));
+  text.append(el("span", "range-value", rangeText(range, unit)), el("span", "range-verdict", verdict));
+  const mark = row.appendChild(el("span", "range-mark"));
+  mark.innerHTML = hit ? ICONS.caught : ICONS.crossed;
+  row.setAttribute("aria-label", `${tryNumber !== undefined ? `Try ${tryNumber}, ` : ""}${rangeText(range, unit)}: ${verdict}`);
   return row;
 }
 
 /**
- * One question's answer card: the answer, how your guesses did and the source. With `full` (the
- * finished review) it also repeats the question and lists every guess in order.
+ * One question's answer card: the answer, how your ranges did and the source, over a number line of
+ * every range you tried. With `full` (the finished review) it also repeats the question and lists the ranges.
  */
-export function summary(q: Question, guesses: readonly number[], label: string, full = false): HTMLElement {
+export function summary(q: Question, guesses: readonly Range[], label: string, full = false): HTMLElement {
   const card = el("section", "reveal");
   card.appendChild(el("p", "answer-label", label));
   if (full) card.appendChild(el("p", "review-question", q.question));
   card.appendChild(el("p", "answer", withUnit(q.answer, q.unit, true)));
-  let verdict = "Not reached.";
-  if (solved(guesses, q.answer)) {
-    const hit = guesses[guesses.length - 1]!;
-    const n = guesses.length;
-    verdict = `Solved in ${n} ${n === 1 ? "try" : "tries"}: ${withUnit(hit, q.unit)}, ${offBy(hit, q.answer).toLowerCase()}.`;
-  } else if (guesses.length) {
-    const best = guesses[closestIndex(guesses, q.answer)]!;
-    verdict = `Not solved. Closest: ${withUnit(best, q.unit)}, ${offBy(best, q.answer).toLowerCase()}.`;
-  }
+  const hit = guesses.find((g) => catches(g, q.answer));
+  const n = guesses.length;
+  const verdict = hit
+    ? `Caught with ${rangeText(hit, q.unit)} on try ${n}: ${pointsFor(hit)} points.`
+    : n
+      ? `Not caught in ${n} ${n === 1 ? "try" : "tries"}.`
+      : "Not reached.";
   card.appendChild(el("p", "verdict", verdict));
+  if (n) card.appendChild(numberLine({ crossed: guesses.filter((g) => g !== hit), caught: hit ?? null, answer: q.answer }));
   if (q.source) card.appendChild(el("p", "source", `Source: ${q.source}`));
-  if (full && guesses.length) {
-    const list = card.appendChild(el("ol", "guesses"));
-    list.setAttribute("aria-label", "Your guesses");
-    list.append(...guesses.map((g, i) => guessRow(g, q.answer, q.unit, i + 1)));
+  if (full && n) {
+    const list = card.appendChild(el("ol", "ranges"));
+    list.setAttribute("aria-label", "Your ranges");
+    list.append(...guesses.map((g, i) => rangeRow(g, q.answer, q.unit, i + 1)));
   }
   return card;
 }

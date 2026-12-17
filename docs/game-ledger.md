@@ -206,17 +206,6 @@ _Generated from [`game-ledger.json`](game-ledger.json) by `pnpm ledger`. Edit th
   - Matching a specific existing game's exact rules (Krillion and BBC Pointless) is a clone even when the subject differs. Rework the core loop, not the numbers.
 - **Notes:** Rework in design: keep the id, change the core loop, bump the version.
 
-#### Fat Cat (`fat-cat`)
-
-- **Concept:** Three numeric questions in a row on one shared pool of tries; each guess gets higher / lower and closeness feedback until it lands within 5%.
-- **Mechanic:** estimation
-- **Verdict:** fix on 2026-12-17
-- **Feedback:** Legal-risk review of clones: the user chose "Rework it" because "I am mostly worried about being sued". It copies Costcodle's exact rules (six tries, higher or lower, "close" within 25%, win within 5%) on HowMany's trivia numbers, and halving the range always wins. Speedrun 2026-12-17, Fix, "Too easy": "i think we should have 3 rounds of this instead of just 1 round".
-- **Lessons:**
-  - Matching a specific existing game's exact rules (Costcodle and HowMany) is a clone even when the subject differs. Rework the core loop, not the numbers.
-  - One estimate with generous lives is won by halving the range, whatever the question. Chain several questions on one shared pool of tries so every wasted guess costs you later, and size the pool from the strong bot.
-- **Notes:** 0.5.0 (speedrun fix): three questions per puzzle, 14 shared tries, scored together; payload is { questions: [3] }. The legal rework is still open: the 5% / 25% bands and higher / lower arrows are Costcodle's.
-
 #### Tip the Scale (`tip-the-scale`)
 
 - **Concept:** Deduce five shapes' secret weights with as few balance-scale weighings as possible.
@@ -266,6 +255,20 @@ _None._
   - One association puzzle is over in a minute: a found word feels good, but a day needs a short run of them. Three words that share one budget of tries give pacing, a comeback after a slow word and a spread of scores.
   - When rounds share tries, give each round its own hint ladder and let the solved board sit until the player taps Next, so every find gets its moment.
 - **Notes:** 0.4.0 payload: { rounds: [3 x { clues, answer, accept?, links }] }. contentKeys answer is the three words sorted; logic.test.ts also rejects any single word or clue set that comes back. maxTries 7 from the sim sweep (strong 3 + 4; typical wins 97-100% on every level). Numbers in games/common-thread/PLAYTEST.md.
+
+#### Fat Cat (`fat-cat`)
+
+- **Concept:** Three numeric questions in a row on one shared pool of tries; type a range (From and To) to catch each answer, narrower ranges score more, and a miss crosses that range out.
+- **Mechanic:** estimation
+- **Verdict:** testing on 2026-12-17
+- **Feedback:** Legal-risk review of clones: the user chose "Rework it" because "I am mostly worried about being sued". It copies Costcodle's exact rules (six tries, higher or lower, "close" within 25%, win within 5%) on HowMany's trivia numbers, and halving the range always wins. Speedrun 2026-12-17, Fix, "Too easy": "i think we should have 3 rounds of this instead of just 1 round". Legal rework 2026-12-17: the user chose "Rework the feedback into something original (e.g. a number-line bracket or range guesses, no arrows or 5%/25% bands)". The prior-art search then found the bracket loop in RangeGuess, Range Squeeze, Best Guess, Interval, Gatherilla's The Range and Jane Street's Estimathon; shown that, the user chose "Ranges with our twists (accept prior-art risk)".
+- **Lessons:**
+  - Matching a specific existing game's exact rules (Costcodle and HowMany) is a clone even when the subject differs. Rework the core loop, not the numbers.
+  - One estimate with generous lives is won by halving the range, whatever the question. Chain several questions on one shared pool of tries so every wasted guess costs you later, and size the pool from the strong bot.
+  - Search before proposing a fix, not only before building: the first fix suggested for a clone (number-line brackets) was itself a published daily-game loop five times over.
+  - Estimation games have few loops (directional feedback, one-shot closeness, ranges scored by tightness, closest without going over, betting). A new estimation game needs a twist on top of one of them, and the user decides whether the overlap is acceptable.
+  - Feedback that only says 'not here' (no direction) makes knowledge matter, but demanding a precise answer from it turns into a lottery: let the player choose the precision (a range) instead of fixing it (a digit or band).
+- **Notes:** 0.6.0: typed From/To ranges (no sliders), up to 10 times wide, worth 100 x (1 - log10(To/From)) points (min 10); a miss is crossed out and costs a try from 9 shared by the three questions; result line is points out of 300. Accepted prior-art risk: RangeGuess, Range Squeeze, Best Guess, Interval, The Range, Estimathon.
 
 #### Purrecedence (`pecking-order`)
 
@@ -383,7 +386,7 @@ _None._
 | Mechanic | Games |
 | --- | --- |
 | ordering | Purrecedence (testing), Ranked (testing), Time Warp (testing) |
-| estimation | Fat Cat (fix), Pinpoint (rejected), Price Check (testing) |
+| estimation | Fat Cat (testing), Pinpoint (rejected), Price Check (testing) |
 | physics | One Under (cut), Ricochet (testing), Runout (cut), Slippurry (testing) |
 | deduction | Cat Scan (cut), Catwalk (testing), Purrjury (testing), Purrojection (testing), Purrtent Pending (testing), Rule Breaker (testing), Tip the Scale (fix) |
 | word | Common Thread (testing), Pounce (cut), Shedding Season (testing) |
