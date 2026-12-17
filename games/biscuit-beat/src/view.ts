@@ -287,11 +287,10 @@ export function sectionRow(puzzle: Puzzle, s: number, summary: Summary): HTMLEle
   return row;
 }
 
-export function reviewView(puzzle: Puzzle, summary: Summary, headline: string, line: string): HTMLElement {
+export function reviewView(puzzle: Puzzle, summary: Summary): HTMLElement {
   const box = el("section", "review");
   box.setAttribute("aria-label", "Your result");
-  box.appendChild(el("h2", "review-title", headline));
-  box.appendChild(el("p", "review-line", line));
+  box.appendChild(el("h2", "review-title", "Your timing"));
   const tally = box.appendChild(el("ul", "tally"));
   for (const g of ["purrfect", "good", "sloppy", "miss"] as const) {
     const li = tally.appendChild(el("li", `t-${g}`));

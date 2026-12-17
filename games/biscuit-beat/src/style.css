@@ -473,12 +473,6 @@ html.fit #app {
   font-weight: 1000;
 }
 
-.review-line {
-  margin: 0;
-  color: var(--pp-muted);
-  font-weight: 800;
-}
-
 .tally {
   list-style: none;
   margin: 0;

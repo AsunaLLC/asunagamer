@@ -169,7 +169,11 @@ test.describe("at 320x560", () => {
     await expect(results(page)).toContainText("Knocked off", { timeout: 10_000 });
     await expect(results(page)).toContainText("0% on the beat");
     await collapseResults(page);
-    await expect(game.getByRole("heading", { name: "0%: knocked off the cushion" })).toBeVisible();
+    // The review is about the take; the results sheet alone shows the score, tier and Mewtex's line.
+    const review = game.getByRole("region", { name: "Your result" });
+    await expect(review.getByRole("heading", { name: "Your timing" })).toBeVisible();
+    await expect(review).not.toContainText("0% on the beat");
+    await expect(review).not.toContainText(/knocked off/i);
     await expect(game.locator(".sec-row")).toHaveCount(6);
     // The review is taller than the screen: the frame grows to fit it and the host page scrolls,
     // with nothing scrolling inside the game.

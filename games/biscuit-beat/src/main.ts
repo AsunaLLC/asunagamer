@@ -1,7 +1,6 @@
 import { el, introButton, onTap, showIntro } from "@purrhaps/game-kit";
 import "@purrhaps/game-kit/kit.css";
 import { connectToHost, type GameClient, onPageChange, pageView, refitPage, revealInPage } from "@purrhaps/sdk/game";
-import { pickLine } from "@purrhaps/theme";
 import "@purrhaps/theme/tokens.css";
 import { createEngine, type Cue, type Engine } from "./audio";
 import { INTRO } from "./demo";
@@ -442,11 +441,6 @@ function start(puzzle: Puzzle, puzzleNumber: number, state: State, client: GameC
     const result = resultOf(puzzle, state);
     if (!result) return showReady();
     const summary = summarize(puzzle, state);
-    const headline = summary.perfect
-      ? "Purrfect biscuits!"
-      : summary.won
-        ? `${summary.score}% on the beat`
-        : `${summary.score}%: knocked off the cushion`;
     root.classList.remove("fit");
     stage.hidden = true;
     panel.hidden = true;
@@ -455,7 +449,8 @@ function start(puzzle: Puzzle, puzzleNumber: number, state: State, client: GameC
     howTo.hidden = false;
     progress.textContent = "";
     message.textContent = "";
-    review.replaceChildren(reviewView(puzzle, summary, headline, pickLine(summary.won ? "won" : "lost", puzzleNumber)));
+    // The host's results sheet shows the score, tier and Mewtex's reaction; this is just the review.
+    review.replaceChildren(reviewView(puzzle, summary));
     if (fresh) setTimeout(() => client.complete(result), 900);
     else client.complete(result);
   }
