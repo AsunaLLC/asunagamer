@@ -492,20 +492,11 @@
 
 /* Review */
 
-.review-head {
-  text-align: center;
-}
-
-.review-head h2 {
+.review-title {
   margin: 0;
   font-size: 20px;
   font-weight: 900;
-}
-
-.review-score {
-  margin: 2px 0 0;
-  font-weight: 800;
-  color: var(--pp-muted);
+  text-align: center;
 }
 
 .review-card {

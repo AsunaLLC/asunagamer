@@ -100,6 +100,9 @@ test("Wiki Pulse: five graphs in order, a wrong answer that survives reload, Nex
   await expect(cards.last()).toContainText(decoy);
   await expect(cards.last()).toContainText("You picked it for graph A.");
   await expect(review).toContainText("Wikimedia pageviews API");
+  // The host's results sheet owns the score, tier and Mewtex's reaction; the game doesn't repeat them.
+  await expect(game.getByText("Solved in 2/3", { exact: true })).toHaveCount(0);
+  await expect(game.getByText(/tries? left/)).toBeHidden();
 
   await page.reload();
   await expect(sheet).toContainText("Solved in 2/3");
@@ -128,4 +131,5 @@ test("Wiki Pulse: three wrong answers end the game and the review shows the trut
   await expect(cards.nth(1)).toContainText("Not reached");
   await expect(cards.last()).toContainText("You picked it for graph A.");
   await expect(game.getByRole("button", { name: /^Submit/ })).toBeHidden();
+  await expect(game.getByText("Out of tries", { exact: true })).toHaveCount(0);
 });

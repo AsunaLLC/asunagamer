@@ -1,7 +1,6 @@
 import { createLives, el, introButton, onTap, showIntro } from "@purrhaps/game-kit";
 import "@purrhaps/game-kit/kit.css";
 import { connectToHost, type GameClient, revealInPage } from "@purrhaps/sdk/game";
-import { pickLine } from "@purrhaps/theme";
 import "@purrhaps/theme/tokens.css";
 import { formatViews } from "./chart";
 import { formatDate } from "./dates";
@@ -234,17 +233,14 @@ function start(puzzle: Puzzle, puzzleNumber: number, initial: State, client: Gam
     else message.textContent = "Read the graph, pick a name, then tap Submit.";
   }
 
+  /** The puzzle's answers and the player's picks. The host's results sheet owns the score, tier and Mewtex's reaction. */
   function renderReview(p: Progress) {
-    const result = resultOf(p);
     play.hidden = true;
     review.hidden = false;
-    lives.update(LIVES - p.misses);
-    triesLeft.textContent = triesText(LIVES - p.misses);
-    message.textContent = pickLine(p.status === "won" ? "won" : "lost", puzzleNumber);
+    tries.hidden = true;
+    message.hidden = true;
     review.replaceChildren();
-    const head = review.appendChild(el("div", "review-head"));
-    head.appendChild(el("h2", "", "Answers and stories"));
-    if (result) head.appendChild(el("p", "review-score", result.scoreLabel));
+    review.appendChild(el("h2", "review-title", "Answers and stories"));
 
     graphs.forEach((g, i) => {
       const item = review.appendChild(el("article", "review-card"));
