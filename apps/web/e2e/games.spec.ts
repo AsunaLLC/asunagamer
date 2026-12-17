@@ -276,12 +276,13 @@ test("Ranked scores the eight planets by equatorial diameter", async ({ page }) 
   }
   await game.getByText("Lock in order").tap();
   // The review sets your ranking beside the answer, with every diameter.
-  const review = game.getByRole("table", { name: "Score 100" });
+  const review = game.getByRole("table", { name: "Your order beside the real order" });
   await expect(review.locator(".review-pick.hit")).toHaveCount(8);
   await expect(review.locator(".review-truth").first()).toContainText("Jupiter");
   await expect(review.locator(".review-truth").first()).toContainText("142,984 km");
   await expect(results(page)).toContainText("Score 100");
-  await expect(game.locator(".review-summary")).toHaveText("Perfect order. You beat Mewtex.");
+  // The results sheet owns the score and verdict; the review only shows the shelf.
+  await expect(game.locator(".play-review")).not.toContainText(/Score \d+|beat Mewtex/);
   await expect(game.locator(".play-review")).not.toContainText(/out of place|pairs?\b/);
   // Reopening a finished puzzle skips the intro and keeps the review.
   await page.reload();

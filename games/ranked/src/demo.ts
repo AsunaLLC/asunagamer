@@ -102,7 +102,7 @@ export const INTRO: IntroOptions = {
       caption: "Then see your order beside the real one, with every value. Purple is the right spot, orange is one spot off. This one scores 90.",
       duration: 4200,
       render(stage) {
-        const table = reviewTable(reviewRows([0, 2, 1, 3], SHELF), "Score 90");
+        const table = reviewTable(reviewRows([0, 2, 1, 3], SHELF));
         table.classList.add("demo-review", "kit-pop");
         stage.appendChild(table);
       },

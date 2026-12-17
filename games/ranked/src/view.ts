@@ -19,9 +19,9 @@ function cell(label: string, value: string, className: string, badge?: HTMLEleme
   return td;
 }
 
-export function reviewTable(rows: ReviewRow[], caption: string): HTMLTableElement {
+export function reviewTable(rows: ReviewRow[]): HTMLTableElement {
   const table = el("table", "review-table");
-  table.appendChild(el("caption", "review-caption", caption));
+  table.appendChild(el("caption", "review-sr", "Your order beside the real order"));
   const head = table.appendChild(el("thead")).appendChild(el("tr"));
   for (const [text, label] of [["#", "Rank"], ["Your order", "Your order"], ["Real order", "Real order"]] as const) {
     const th = head.appendChild(el("th", "", text));
