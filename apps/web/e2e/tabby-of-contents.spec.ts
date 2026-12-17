@@ -98,6 +98,8 @@ async function finger(page: Page) {
 }
 
 test("Tabby of Contents: drag titles onto contents, check for a count, resume and review", async ({ page }) => {
+  // Long on purpose: edge-scrolled drags, a mid-game reload and a finished reload. Room for a busy machine.
+  test.setTimeout(60_000);
   const game = await openToday(page);
   expect(await noOverflow(game)).toBe(0);
   // One scrolling page: the frame is as tall as the game, so only the host page scrolls.

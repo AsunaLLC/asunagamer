@@ -26,18 +26,6 @@
   text-align: left;
 }
 
-.summary {
-  width: 100%;
-  margin: 0;
-  text-align: center;
-  font-weight: 900;
-  font-size: 17px;
-}
-
-.top .kit-message:not(.top-message) {
-  width: 100%;
-}
-
 .icon {
   display: inline-block;
   flex: none;
