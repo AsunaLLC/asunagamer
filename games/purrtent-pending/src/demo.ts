@@ -2,7 +2,7 @@
 import { createLives, el, type IntroOptions } from "@purrhaps/game-kit";
 import { PALETTE } from "@purrhaps/theme";
 import { type Machine, reach } from "./logic";
-import { type BadgeState, chainRow, createBoard, partChips, runRow } from "./view";
+import { type BadgeState, chainRow, createBoard, partChips, runRow, triesLeft } from "./view";
 
 // A demo machine (not a real puzzle): a crank turns a gear, which turns a pinion on a fan.
 const ink = PALETTE.ink;
@@ -90,8 +90,8 @@ export const INTRO: IntroOptions = {
   rules: [
     "Each machine is a real patent drawing. You work the part with the hand.",
     "Drag from the hand through the parts in the order the motion goes, or tap them in order. Some parts never move.",
-    "Run it: the motion turns every right part, then jams at the first wrong one.",
-    "Three paws per machine, for the whole puzzle. One run each is a Purrfect.",
+    "Tap Run: the motion turns every right part, then jams at the first wrong one.",
+    "Each run uses a try. You get three tries per machine, shared across the puzzle. Solve each machine on its first run for a perfect score.",
   ],
   demo: [
     {
@@ -104,12 +104,12 @@ export const INTRO: IntroOptions = {
       render: scene({ draft: ["B"], tap: "B" }),
     },
     {
-      caption: "Fill every spot, then run it. The post looks close, but does it move?",
+      caption: "Fill every spot, then tap Run. The post looks close, but does it move?",
       duration: 3400,
       render: scene({ draft: FIRST, tap: "E" }),
     },
     {
-      caption: `Run it: the big gear turns, then it jams at part ${jammedAt + 1}. The post never moves.`,
+      caption: `Run: the big gear turns, then it jams at part ${jammedAt + 1}. The post never moves.`,
       duration: 3800,
       render: scene({ draft: FIRST, badges: { A: "turning", B: "turning", C: "jammed" }, runs: [FIRST] }),
     },
@@ -119,11 +119,13 @@ export const INTRO: IntroOptions = {
       render: scene({ draft: SECOND, locked: 1, badges: { A: "turning", B: "turning", D: "turning", E: "turning" }, runs: [FIRST, SECOND] }),
     },
     {
-      caption: "Each run costs a paw: three per machine. One run each is a Purrfect.",
+      caption: "Each run uses a try: three per machine. Solve each machine on its first run for a perfect score.",
       render(stage) {
         const lives = createLives(9);
         lives.update(7);
-        stage.appendChild(el("div", "demo-lives")).appendChild(lives.node);
+        lives.node.setAttribute("aria-hidden", "true");
+        const box = stage.appendChild(el("div", "demo-lives"));
+        box.append(lives.node, el("p", "tries-left", triesLeft(7)));
       },
     },
   ],

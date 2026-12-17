@@ -180,6 +180,11 @@ export function partChips(machine: Machine, onPart?: (id: string) => void): { no
   };
 }
 
+/** "3 tries left": the plain counter beside the paw icons. */
+export function triesLeft(left: number): string {
+  return `${left} ${left === 1 ? "try" : "tries"} left`;
+}
+
 /** One line of a machine's run log: the layout, marked up to where it jammed. */
 export function runRow(machine: Machine, links: readonly string[], n: number): HTMLElement {
   const r = reach(machine, links);
@@ -192,11 +197,11 @@ export function runRow(machine: Machine, links: readonly string[], n: number): H
     const state = i < r ? "hit" : i === r ? "miss" : "unknown";
     seq.appendChild(el("span", `run-part ${state}`, id));
   });
-  row.appendChild(el("span", "run-verdict", ok ? "Runs" : `Jams at ${r + 1}`));
+  row.appendChild(el("span", "run-verdict", ok ? "Works" : `Jammed at ${r + 1}`));
   const names = links.map((id) => partOf(machine, id)?.name ?? id);
   row.setAttribute(
     "aria-label",
-    `Run ${n}: ${names.join(", ")}. ${ok ? "It works." : `Turned ${r} ${r === 1 ? "part" : "parts"}, then jammed at ${names[r]}.`}`,
+    `Run ${n}: ${names.join(", ")}. ${ok ? "It works." : `${r} ${r === 1 ? "part" : "parts"} turned, then it jammed at ${names[r]}.`}`,
   );
   return row;
 }
@@ -211,7 +216,7 @@ export interface ReviewEntry {
 export function reviewList(entries: ReviewEntry[], source: string): HTMLElement {
   const root = el("section", "review");
   root.setAttribute("aria-label", "Results review");
-  root.appendChild(el("h2", "review-title", "The patent files"));
+  root.appendChild(el("h2", "review-title", "How each machine works"));
   const list = root.appendChild(el("ol", "review-list"));
   for (const { machine: m, runs, solved } of entries) {
     const item = list.appendChild(el("li", "review-item"));
@@ -235,7 +240,7 @@ export function reviewList(entries: ReviewEntry[], source: string): HTMLElement 
     text.appendChild(el("p", "review-decoys", `Never moves: ${decoysOf(m).map((id) => partOf(m, id)?.name ?? id).join(", ")}`));
     text.appendChild(el("p", "review-note", m.note));
     text.appendChild(
-      el("p", `review-you ${solved ? "hit" : "miss"}`, solved ? `Running in ${runs} ${runs === 1 ? "run" : "runs"}` : `Still jammed after ${runs} ${runs === 1 ? "run" : "runs"}`),
+      el("p", `review-you ${solved ? "hit" : "miss"}`, solved ? `Solved in ${runs} ${runs === 1 ? "run" : "runs"}` : `Not solved after ${runs} ${runs === 1 ? "run" : "runs"}`),
     );
   }
   root.appendChild(el("p", "review-credit", source));

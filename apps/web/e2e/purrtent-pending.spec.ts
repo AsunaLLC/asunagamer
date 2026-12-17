@@ -21,7 +21,7 @@ async function open(page: Page, request: Parameters<typeof serveAsToday>[1]) {
 
 const chip = (frame: FrameLocator, id: string) => frame.locator(".chip").filter({ has: frame.locator(".chip-id", { hasText: new RegExp(`^${id}$`) }) });
 const badge = (frame: FrameLocator, id: string) => frame.locator(`.board-frame button.badge[data-part="${id}"]`);
-const runButton = (frame: FrameLocator) => frame.getByRole("button", { name: "Run it" });
+const runButton = (frame: FrameLocator) => frame.getByRole("button", { name: "Run", exact: true });
 const spentPaws = (frame: FrameLocator) => frame.locator(".footer .kit-paw.spent");
 
 /** Taps are ignored while a run animates. */
@@ -67,19 +67,20 @@ test("Purrtent Pending: trace the motion, jam, resume, then run every machine an
   await expect(frame.getByRole("tab")).toHaveCount(puzzle.machines.length);
   await expect(runButton(frame)).toBeDisabled();
 
-  // A decoy in the first spot jams straight away; a run costs a paw and the log shows it.
+  // A decoy in the first spot jams at part 1; a run uses a try and the log shows it.
   const decoy = choicesOf(m).find((id) => !m.chain.includes(id))!;
   const jam = [decoy, ...m.chain.slice(1)];
   await runMachine(frame, jam, "badges");
-  await expect(frame.locator(".kit-message")).toContainText("Jammed straight away");
+  await expect(frame.locator(".kit-message")).toContainText("Jammed at part 1");
   await expect(spentPaws(frame)).toHaveCount(1);
+  await expect(frame.locator(".tries-left")).toHaveText(`${paws - 1} tries left`);
   await expect(frame.locator(".run")).toHaveCount(1);
-  await expect(frame.locator(".run .run-verdict")).toHaveText("Jams at 1");
+  await expect(frame.locator(".run .run-verdict")).toHaveText("Jammed at 1");
   // That exact layout can't be run twice.
   await idle(frame);
   for (const id of jam) await chip(frame, id).tap();
   await expect(runButton(frame)).toBeDisabled();
-  await expect(frame.locator(".kit-message")).toContainText("ran exactly this before");
+  await expect(frame.locator(".kit-message")).toContainText("already ran this order");
 
   // Mid-game reload resumes without the intro and keeps the run.
   await expect.poll(() => page.evaluate((k) => localStorage.getItem(k), STATE_KEY)).toContain(decoy);
@@ -92,7 +93,7 @@ test("Purrtent Pending: trace the motion, jam, resume, then run every machine an
   await trace(page, frame, [m.start, ...m.chain]);
   for (const [i, id] of m.chain.entries()) await expect(chip(frame, id).locator(".chip-order")).toHaveText(String(i + 1));
   await runButton(frame).tap();
-  await expect(frame.getByRole("tab").first()).toContainText("Runs");
+  await expect(frame.getByRole("tab").first()).toContainText("Solved");
   for (const other of rest) {
     await expect(frame.getByRole("tab", { selected: true })).toContainText(other.title.replace(/\.$/, ""));
     await runMachine(frame, other.chain);
@@ -112,11 +113,11 @@ test("Purrtent Pending: trace the motion, jam, resume, then run every machine an
 
   const review = frame.getByRole("region", { name: "Results review" });
   for (const x of puzzle.machines) await expect(review).toContainText(`US ${x.patent} · ${x.year}`);
-  await expect(review).toContainText("Running in 2 runs");
+  await expect(review).toContainText("Solved in 2 runs");
   await expect(runButton(frame)).toBeHidden();
 });
 
-test("Purrtent Pending: running out of paws is knocked off and the review shows how it works", async ({ page, request }) => {
+test("Purrtent Pending: running out of tries is knocked off and the review shows how it works", async ({ page, request }) => {
   const { frame, puzzle, paws } = await open(page, request);
   await frame.getByRole("button", { name: "Start" }).tap({ timeout: 10_000 });
 
@@ -141,5 +142,5 @@ test("Purrtent Pending: running out of paws is knocked off and the review shows 
   const review = frame.getByRole("region", { name: "Results review" });
   const start = m.parts.find((p) => p.id === m.start)!.name;
   await expect(review).toContainText(`${start} → `);
-  await expect(review).toContainText("Still jammed after");
+  await expect(review).toContainText("Not solved after");
 });

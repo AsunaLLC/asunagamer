@@ -20,13 +20,11 @@ import {
   togglePart,
 } from "./logic";
 import "./style.css";
-import { chainRow, createBoard, partChips, reviewList, runRow, showZoom } from "./view";
+import { chainRow, createBoard, partChips, reviewList, runRow, showZoom, triesLeft } from "./view";
 
 const app = document.getElementById("app")!;
 /** How long each part takes to turn in the run animation. */
 const STEP_MS = 260;
-
-const ordinal = (n: number) => ["first", "second", "third", "fourth", "fifth"][n - 1] ?? `${n}th`;
 
 function reducedMotion(): boolean {
   return window.matchMedia?.("(prefers-reduced-motion: reduce)").matches ?? false;
@@ -70,8 +68,12 @@ function start(puzzle: Puzzle, puzzleNumber: number, maxTries: number, state: St
 
   const footer = el("div", "footer");
   const lives = createLives(paws);
-  footer.appendChild(lives.node);
-  const runButton = footer.appendChild(onTap("Run it", "kit-btn primary", run));
+  // The text is the counter; the paws are decoration.
+  lives.node.setAttribute("aria-hidden", "true");
+  const left = el("p", "tries-left");
+  const counter = footer.appendChild(el("div", "counter"));
+  counter.append(lives.node, left);
+  const runButton = footer.appendChild(onTap("Run", "kit-btn primary", run));
 
   const log = el("ol", "log");
   log.setAttribute("aria-label", "Runs of this machine");
@@ -186,10 +188,10 @@ function start(puzzle: Puzzle, puzzleNumber: number, maxTries: number, state: St
     const reached = reach(m, links);
     const works = reached === m.chain.length;
     note = works
-      ? `It runs! ${m.action}, and it will ${m.job}.`
+      ? `It works! ${m.action}, and it will ${m.job}.`
       : reached === 0
-        ? `Jammed straight away: ${partOf(m, links[0]!)?.name ?? "that part"} doesn't move.`
-        : `Turned ${reached} ${reached === 1 ? "part" : "parts"}, then jammed at the ${ordinal(reached + 1)}.`;
+        ? `Jammed at part 1: the ${partOf(m, m.start)?.name.toLowerCase() ?? "start"} doesn't move the ${partOf(m, links[0]!)?.name.toLowerCase() ?? "next part"}.`
+        : `${reached} ${reached === 1 ? "part" : "parts"} turned, then it jammed at part ${reached + 1}.`;
     const finish = () => {
       animating = null;
       const result = resultOf(state, puzzle, maxTries);
@@ -240,8 +242,8 @@ function start(puzzle: Puzzle, puzzleNumber: number, maxTries: number, state: St
       b.classList.toggle("active", i === current);
       b.classList.toggle("solved", ki.solved);
       b.setAttribute("aria-selected", String(i === current));
-      b.querySelector(".tab-mark")!.textContent = ki.solved ? "Runs" : ki.runs ? `${ki.runs} ${ki.runs === 1 ? "run" : "runs"}` : "";
-      b.setAttribute("aria-label", `Machine ${i + 1}, ${puzzle.machines[i]!.title}${ki.solved ? ", running" : ""}`);
+      b.querySelector(".tab-mark")!.textContent = ki.solved ? "Solved" : ki.runs ? `${ki.runs} ${ki.runs === 1 ? "run" : "runs"}` : "";
+      b.setAttribute("aria-label", `Machine ${i + 1}, ${puzzle.machines[i]!.title}${ki.solved ? ", solved" : ""}`);
     });
     tabs.hidden = count === 1;
 
@@ -277,9 +279,9 @@ function start(puzzle: Puzzle, puzzleNumber: number, maxTries: number, state: St
     const full = draft.length === m.chain.length;
     const wasted = full && isWasted({ machine: current, links: [...draft] }, state, puzzle);
     runButton.disabled = over || k.solved || !full || wasted || animating !== null;
-    runButton.textContent = k.solved ? "Running" : "Run it";
     footer.hidden = over;
     lives.update(paws - state.runs.length);
+    left.textContent = triesLeft(paws - state.runs.length);
 
     const mine = state.runs.filter((r) => r.machine === current);
     log.replaceChildren(...mine.map((r, n) => runRow(m, r.links, n + 1)).reverse());
@@ -299,11 +301,11 @@ function start(puzzle: Puzzle, puzzleNumber: number, maxTries: number, state: St
         reviewSlot.appendChild(reviewList(entries, puzzle.source));
       }
     } else if (note) message.textContent = note;
-    else if (k.solved) message.textContent = "This one runs. Pick another machine.";
-    else if (wasted) message.textContent = "You ran exactly this before. Change a part first.";
-    else if (full) message.textContent = "Ready. Run it?";
-    else if (draft.length === 0) message.textContent = `Drag from the hand along the parts the ${partOf(m, m.start)?.name.toLowerCase() ?? "start"} moves, or tap them.`;
-    else message.textContent = `And what does the ${partOf(m, draft.at(-1)!)?.name.toLowerCase() ?? "last part"} move?`;
+    else if (k.solved) message.textContent = "This machine works. Pick another one.";
+    else if (wasted) message.textContent = "You already ran this order. Change a part first.";
+    else if (full) message.textContent = "All parts placed. Tap Run to test it.";
+    else if (draft.length === 0) message.textContent = "Drag from the hand through the parts in order, or tap them in order.";
+    else message.textContent = `Which part does the ${partOf(m, draft.at(-1)!)?.name.toLowerCase() ?? "last part"} move?`;
   }
 
   render();
