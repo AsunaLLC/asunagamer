@@ -494,7 +494,7 @@ html.fit #app {
   background: var(--pp-paper);
   padding: 4px 2px;
   display: grid;
-  font-size: 11px;
+  font-size: 12px;
   font-weight: 800;
   overflow-wrap: anywhere;
 }

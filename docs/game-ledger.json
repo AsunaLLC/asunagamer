@@ -256,7 +256,7 @@
       "lessons": [
         "Matching a specific existing game's exact rules (Krillion and BBC Pointless) is a clone even when the subject differs. Rework the core loop, not the numbers."
       ],
-      "notes": "Rework in design: keep the id, change the core loop, bump the version."
+      "notes": "Rework in design: keep the id, change the core loop, bump the version. 0.3.1: the PTS label is at least 12px (mobile audit)."
     },
     {
       "id": "wiki-pulse",
@@ -400,7 +400,7 @@
         "Don't label pieces with something the rules can contradict: L/R letters on prints read as 'tap Left' even on laps where the rule says tap the other pad. Colour-matching (pink print, pink pad) needs no letters.",
         "Say the instruction where the eye already is (the middle of the ring), warn a lap ahead when the rule changes, and make the intro demo visibly press the right pad."
       ],
-      "notes": "User asked for a rhythm game. Call-and-response from memory was dropped at the originality gate (Simon, PaRappa): the pattern stays visible, and the skill is timing plus the SWAP rule. Bot simulation (80 days): random 0%, every-beat 0%, masher 0%, ignores SWAP 2.5% (median 34), strong 100% (median 100); timing ladder sigma 20/30/45/60/80 ms scores 97/90/77/66/50. 0.3.0: plain-language pass and the speedrun fix: COPY/FLIP/READ cards became a plain hub instruction (TAP same colour / SWAP other pad / WATCH not scored), knead became tap, print letters removed, timing grades Perfect/Good/OK/Miss, tuning renamed calibration."
+      "notes": "User asked for a rhythm game. Call-and-response from memory was dropped at the originality gate (Simon, PaRappa): the pattern stays visible, and the skill is timing plus the SWAP rule. Bot simulation (80 days): random 0%, every-beat 0%, masher 0%, ignores SWAP 2.5% (median 34), strong 100% (median 100); timing ladder sigma 20/30/45/60/80 ms scores 97/90/77/66/50. 0.3.0: plain-language pass and the speedrun fix: COPY/FLIP/READ cards became a plain hub instruction (TAP same colour / SWAP other pad / WATCH not scored), knead became tap, print letters removed, timing grades Perfect/Good/OK/Miss, tuning renamed calibration. 0.3.2: the review tally is at least 12px (mobile audit)."
     },
     {
       "id": "shelf-esteem",
@@ -415,7 +415,7 @@
         "In a memory game the item art is the content: every thing needs its own silhouette that reads at 40 px, so the only things that look alike are the deliberate colour twins.",
         "Put the cat theme in what the objects are (cat toys, a cat mug, a box with ears), not in extra decoration or in the words that explain the rules."
       ],
-      "notes": "Built with the purrhaps-game-generation skill for the brief 'a game where the user has to do some memorization'. Closest existing games: Kim's Game (public-domain parlour game) and Lumosity's Memory Matrix (tiles flash on a grid); shares only 'a grid'. Marks: right cubby (locks), right shelf, or wrong (another shelf or never there, deliberately ambiguous); colour-twin decoys also differ in finish (spots, stripes). Bot simulation (60 shelves x 5 memories): random 0%, naive glance 21%, never looks but plays the marks perfectly 0.3%, typical 83%, strong memory 99.7% (median 2 of 4 checks, 27% Purrfect), perfect memory always Purrfect. A '6 of 8 back' pass bar let random play win 10% and the naive glance 80%, so the win is the whole shelf."
+      "notes": "Built with the purrhaps-game-generation skill for the brief 'a game where the user has to do some memorization'. Closest existing games: Kim's Game (public-domain parlour game) and Lumosity's Memory Matrix (tiles flash on a grid); shares only 'a grid'. Marks: right cubby (locks), right shelf, or wrong (another shelf or never there, deliberately ambiguous); colour-twin decoys also differ in finish (spots, stripes). Bot simulation (60 shelves x 5 memories): random 0%, naive glance 21%, never looks but plays the marks perfectly 0.3%, typical 83%, strong memory 99.7% (median 2 of 4 checks, 27% Purrfect), perfect memory always Purrfect. A '6 of 8 back' pass bar let random play win 10% and the naive glance 80%, so the win is the whole shelf. 0.3.2: review marks are at least 12px (mobile audit)."
     },
     {
       "id": "slippurry",
@@ -440,8 +440,10 @@
       "status": "testing",
       "verdictDate": null,
       "feedback": null,
-      "lessons": [],
-      "notes": "Built from a five-idea pitch. Prior art: FunTrivia 'drop a letter' ladder quizzes (a user-made generic format: clue, drop a letter, anagram) are the closest, then Anagramish, Raddle, LinkedIn Crossclimb, Weaver. Judged a generic puzzle format, flagged as borderline in the hand-off. Title clear. Words that break the ladder (wrong length, letters not from the rung above or below) are refused for free; only clue misses cost a paw. Bot simulation: random 0%, clueless 0.9%, typical (60% clue understanding) 46.3%, strong 100% Purrfect. USPTO TESS was not queried directly (only trademark aggregators): get attorney clearance before a real launch."
+      "lessons": [
+        "Buttons say what they do in plain gameplay words (Submit, Check), never cat jargon: the user's rule after \"does the submit button really need to be called pounce\". Keep cat flavour in titles, Mewtex lines and share text."
+      ],
+      "notes": "Built from a five-idea pitch. Prior art: FunTrivia 'drop a letter' ladder quizzes (a user-made generic format: clue, drop a letter, anagram) are the closest, then Anagramish, Raddle, LinkedIn Crossclimb, Weaver. Judged a generic puzzle format, flagged as borderline in the hand-off. Title clear. Words that break the ladder (wrong length, letters not from the rung above or below) are refused for free; only clue misses cost a paw. Bot simulation: random 0%, clueless 0.9%, typical (60% clue understanding) 46.3%, strong 100% Purrfect. USPTO TESS was not queried directly (only trademark aggregators): get attorney clearance before a real launch. 0.1.1: the button is Submit, not Pounce, and letters to tap are 44px wide (the mobile audit)."
     },
     {
       "id": "purrojection",
@@ -468,8 +470,10 @@
       "status": "testing",
       "verdictDate": null,
       "feedback": null,
-      "lessons": [],
-      "notes": "Built from a five-idea pitch. Prior art: Venndetta (daily Venn where you guess the labels from the items: the inverse), GeoVenn, Mindset GO, Sporcle Venn sorting quizzes. The per-loop wrong-side count is the twist. Title: 'Three Rings' is a studio name, so it is Purrlap (no hits). USPTO TESS was not queried directly (only trademark aggregators): get attorney clearance before a real launch. Bot simulation (4 pounces): random 0%, counts-only reasoner 1.6%, knows 75% but ignores counts 17%, typical (75% + counts) 90% spread over Great 39 / Good 31 / Cleared 18, expert 100%."
+      "lessons": [
+        "Buttons say what they do in plain gameplay words (Submit, Check), never cat jargon: the user's rule after \"does the submit button really need to be called pounce\". Keep cat flavour in titles, Mewtex lines and share text."
+      ],
+      "notes": "Built from a five-idea pitch. Prior art: Venndetta (daily Venn where you guess the labels from the items: the inverse), GeoVenn, Mindset GO, Sporcle Venn sorting quizzes. The per-loop wrong-side count is the twist. Title: 'Three Rings' is a studio name, so it is Purrlap (no hits). USPTO TESS was not queried directly (only trademark aggregators): get attorney clearance before a real launch. Bot simulation (4 pounces): random 0%, counts-only reasoner 1.6%, knows 75% but ignores counts 17%, typical (75% + counts) 90% spread over Great 39 / Good 31 / Cleared 18, expert 100%. 0.1.1: the button is Check, not Pounce, in the game, intro and messages."
     },
     {
       "id": "purrjury",

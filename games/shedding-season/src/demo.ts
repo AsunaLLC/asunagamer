@@ -30,7 +30,7 @@ export const INTRO: IntroOptions = {
   rules: [
     "The fur ball holds the top word's letters, jumbled.",
     "Each rung down sheds one letter and rearranges the rest. Every rung has a clue.",
-    "Pick a rung, type its word and pounce. Go in any order: solved rungs narrow their neighbours.",
+    "Pick a rung, type its word and submit. Go in any order: solved rungs narrow their neighbours.",
     "A wrong word is a slip and costs a paw. Four paws; no slips is Purrfect.",
   ],
   demo: [

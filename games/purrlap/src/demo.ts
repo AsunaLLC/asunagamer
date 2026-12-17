@@ -45,17 +45,17 @@ export const INTRO: IntroOptions = {
   rules: [
     "Each loop is a fact. Put every thing inside the loops whose facts are true for it.",
     "Tap A, B or C on a thing's row to put it in or take it out of that loop; None leaves it outside all three.",
-    "Pounce: each loop says how many things are on its wrong side, never which.",
-    "Four pounces. Right on the first is Purrfect.",
+    "Check: each loop says how many things are on its wrong side, never which.",
+    "Four checks. Right on the first is Purrfect.",
   ],
   demo: [
     { caption: "Three facts, eight animals. Where does each one go?", render: scene(unsorted, false) },
     { caption: "Tap the loops each thing belongs in. The diagram shows where it lands.", duration: 4200, render: sorting },
-    { caption: "Pounce! Loop A, 'Has stripes', has two things on the wrong side. B and C are right.", render: scene(first, true) },
+    { caption: "Check! Loop A, 'Has stripes', has two things on the wrong side. B and C are right.", render: scene(first, true) },
     { caption: "Which two? The clownfish and the skunk are striped after all. Move them in.", render: scene(truth, false) },
-    { caption: "Every loop right: sorted in two pounces.", render: scene(truth, true) },
+    { caption: "Every loop right: sorted in two checks.", render: scene(truth, true) },
     {
-      caption: "You get four pounces.",
+      caption: "You get four checks.",
       render(stage) {
         const lives = createLives(4);
         lives.update(2);

@@ -353,9 +353,9 @@
   border-radius: 6px;
   background: var(--pp-ink);
   color: var(--pp-paper);
-  font-size: 10px;
+  font-size: 12px;
   font-weight: 800;
-  line-height: 15px;
+  line-height: 16px;
   white-space: nowrap;
 }
 

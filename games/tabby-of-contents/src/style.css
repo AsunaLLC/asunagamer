@@ -82,7 +82,7 @@
   border-radius: 50%;
   background: var(--pp-ink);
   color: #fff;
-  font-size: 11px;
+  font-size: 12px;
 }
 
 .pounce-chip.hit {
@@ -335,14 +335,14 @@
 }
 
 .cards.compact .tried li {
-  font-size: 11px;
+  font-size: 12px;
   padding: 1px 6px 1px 2px;
 }
 
 .cards.compact .tried b {
-  width: 15px;
-  height: 15px;
-  font-size: 9px;
+  width: 16px;
+  height: 16px;
+  font-size: 12px;
 }
 
 /* What each card had at each check */
@@ -376,12 +376,12 @@
 .tried b {
   display: inline-grid;
   place-items: center;
-  width: 17px;
-  height: 17px;
+  width: 18px;
+  height: 18px;
   border-radius: 50%;
   background: var(--pp-muted);
   color: #fff;
-  font-size: 10px;
+  font-size: 12px;
 }
 
 .tried li.hit {
@@ -524,7 +524,7 @@
 .credits {
   margin: 0;
   color: var(--pp-muted);
-  font-size: 11px;
+  font-size: 12px;
   font-weight: 600;
   line-height: 1.35;
   overflow-wrap: anywhere;

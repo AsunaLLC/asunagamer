@@ -19,7 +19,7 @@ async function open(page: Page, request: Parameters<typeof serveAsToday>[1]) {
 
 const lives = (game: FrameLocator) => game.locator(".kit-lives");
 const livesLeft = (n: number) => `${n} ${n === 1 ? "life" : "lives"} left`;
-const pounceButton = (game: FrameLocator) => game.getByRole("button", { name: "Pounce" });
+const pounceButton = (game: FrameLocator) => game.getByRole("button", { name: "Check", exact: true });
 
 async function start(game: FrameLocator) {
   await expect(game.getByRole("dialog", { name: "How to play Purrlap" })).toBeVisible({ timeout: 10_000 });

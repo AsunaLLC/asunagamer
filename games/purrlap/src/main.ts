@@ -21,10 +21,10 @@ function start(p: Puzzle, puzzleNumber: number, maxTries: number, initial: State
 
   const diagram = createDiagram();
   const rows = createRows(p, toggle);
-  const pounceButton = onTap("Pounce", "kit-btn primary pounce", submit);
+  const pounceButton = onTap("Check", "kit-btn primary pounce", submit);
   const lives = createLives(maxTries);
   const log = el("ol", "log");
-  log.setAttribute("aria-label", "Your pounces");
+  log.setAttribute("aria-label", "Your checks");
   const source = el("p", "source");
   app.replaceChildren(top, diagram.node, rows.node, pounceButton, lives.node, log, source);
 
@@ -42,7 +42,7 @@ function start(p: Puzzle, puzzleNumber: number, maxTries: number, initial: State
   function submit() {
     const problem = pounceProblem(state, p, maxTries, draft);
     if (problem === "unplaced") return flash("Sort every thing first: tap its loops, or None.");
-    if (problem === "again") return flash("You pounced with exactly this before. Move something.");
+    if (problem === "again") return flash("You checked exactly this before. Move something.");
     if (problem) return;
     state = pounce(state, p, maxTries, draft);
     client.saveState(state);
@@ -93,7 +93,7 @@ function start(p: Puzzle, puzzleNumber: number, maxTries: number, initial: State
       const e = errors(last!, p);
       message.textContent = `${e.map((n, r) => `${p.rings[r]}: ${n === 0 ? "all right" : `${n} wrong side`}`).join(". ")}.`;
     } else if (draft.some((m) => m < 0)) message.textContent = `Sort all eight: ${draft.filter((m) => m < 0).length} to go.`;
-    else message.textContent = "All sorted. Pounce when you're ready.";
+    else message.textContent = "All sorted. Check when you're ready.";
   }
 
   render();

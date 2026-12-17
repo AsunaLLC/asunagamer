@@ -3,6 +3,7 @@ import { fileURLToPath } from "node:url";
 import { expect, type Page, test } from "@playwright/test";
 import { PROTOCOL, PROTOCOL_VERSION } from "@purrhaps/sdk";
 import { encodeLink } from "../src/social/links";
+import { FINISHED_BOARDS } from "./mobile-finish";
 import { finishBlindly, gameFrame, type MobileCheck, type MobileIssues, measureDocument, PHONES, report } from "./mobile";
 import { FROZEN_NOW, manifest, queuedDayFiles, serveAsToday, TODAY } from "./queue";
 import { collapseResults, results } from "./results";
@@ -20,23 +21,8 @@ import { collapseResults, results } from "./results";
 
 const PAGE_CHECKS: MobileCheck[] = ["overflow", "smallTargets", "smallInputs", "tinyText", "covered", "nestedScroll"];
 
-/** Per-game issues found by the audit, waiting on each game's own fix. */
-const KNOWN: Record<string, Partial<Record<MobileCheck, string>>> = {
-  "shedding-season": { smallTargets: "letter tiles under 44px" },
-};
-
-/** Games the blind player can't finish (they need a real drag, timing or an exact answer); their reviews need a recipe. */
-const NO_BLIND_FINISH: Record<string, string> = {
-  catwalk: "a walk is drawn by dragging across tiles",
-  "biscuit-beat": "taps must land on the beat",
-  "deep-scratch": "answers must be real list entries",
-  "price-check": "five priced items take longer than the budget",
-  "tip-the-scale": "the answer needs a full weight assignment",
-  "shelf-esteem": "the check needs every slot filled",
-  "tabby-of-contents": "titles must be placed on cards",
-  "shedding-season": "rungs need real words",
-  purrojection: "stacks are set by dragging",
-};
+/** Per-game issues found by the audit, waiting on each game's own fix, e.g. `"game-id": { tinyText: "11px labels" }`. */
+const KNOWN: Record<string, Partial<Record<MobileCheck, string>>> = {};
 
 /** Scheduled games, from the queue. */
 function scheduledGames(): string[] {
@@ -155,8 +141,16 @@ test.describe("games", () => {
     const checks = PAGE_CHECKS.filter((c) => !known[c]);
     for (const [check, why] of Object.entries(known)) test.fixme(`${id}: ${check}: ${why}`, () => {});
 
-    const open = async (page: Page) => {
-      await serveAsToday(page, page.request, id);
+    const open = async (page: Page, finished = false) => {
+      const slot = await serveAsToday(page, page.request, id);
+      const board = finished ? FINISHED_BOARDS[id]?.(slot.puzzle, slot.maxTries) : undefined;
+      if (board !== undefined) {
+        await page.addInitScript(([key, json]) => {
+          if (window === window.top) localStorage.setItem(key, json);
+        }, [`dg:v3:state:${slot.puzzleId}`, JSON.stringify(board)] as const);
+        await page.goto("/play/?p=1");
+        return null;
+      }
       await page.goto("/play/?p=1");
       const start = page.frameLocator('iframe[title="Daily puzzle"]').getByRole("button", { name: "Start", exact: true });
       await expect(start).toBeVisible({ timeout: 15_000 });
@@ -170,24 +164,27 @@ test.describe("games", () => {
     };
 
     test(`${id}: intro and first screen`, async ({ page }) => {
-      const start = await open(page);
+      const start = (await open(page))!;
       await atBothSizes(page, `${id} intro`);
       await start.tap();
       await expect(start).toBeHidden();
       await atBothSizes(page, `${id} play`);
     });
 
-    if (NO_BLIND_FINISH[id]) {
-      test.fixme(`${id}: finished review (${NO_BLIND_FINISH[id]})`, () => {});
-      continue;
-    }
     test(`${id}: finished review`, async ({ page }) => {
       test.setTimeout(150_000);
-      const start = await open(page);
-      await start.tap();
-      const finished = () => results(page).isVisible();
-      expect(await finishBlindly(page, gameFrame(page), finished, 200), `${id} never finished`).toBe(true);
-      await collapseResults(page);
+      const start = await open(page, true);
+      if (start) {
+        // No known finished board: play it out blindly.
+        await start.tap();
+        const finished = () => results(page).isVisible();
+        expect(await finishBlindly(page, gameFrame(page), finished, 200), `${id} never finished`).toBe(true);
+      }
+      await expect(results(page)).toBeVisible({ timeout: 15_000 });
+      // A last blind tap can land after the sheet opened; collapse it only if it is still open.
+      const hide = results(page).getByRole("button", { name: /^Hide results/ });
+      if (await hide.isVisible()) await collapseResults(page);
+      await expect(results(page).getByRole("button", { name: /^Show results/ })).toBeVisible();
       await atBothSizes(page, `${id} review`);
     });
   }
