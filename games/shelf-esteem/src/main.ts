@@ -2,7 +2,6 @@ import { createLives, el, introButton, onTap, placeable, showIntro } from "@purr
 import "@purrhaps/game-kit/kit.css";
 import "@purrhaps/game-kit/place.css";
 import { connectToHost, type GameClient } from "@purrhaps/sdk/game";
-import { pickLine } from "@purrhaps/theme";
 import "@purrhaps/theme/tokens.css";
 import { INTRO } from "./demo";
 import {
@@ -12,7 +11,6 @@ import {
   checkProblem,
   cluesOf,
   foundAt,
-  fromMemory,
   isValidPuzzle,
   lockedLayout,
   type Mark,
@@ -271,7 +269,9 @@ function start(puzzle: Puzzle, puzzleNumber: number, maxTries: number, state: St
     const busy = phase !== "arrange";
     checkButton.disabled = busy || placed !== n;
     clearButton.disabled = busy || placed === found.size;
-    livesBox.hidden = phase === "ready" || phase === "look";
+    livesBox.hidden = phase === "ready" || phase === "look" || phase === "done";
+    // The host's results sheet carries the score and Mewtex's reaction; the finished screen is just the review.
+    message.hidden = phase === "done";
     const left = maxTries - state.checks.length;
     lives.update(left);
     livesText.textContent = `${left} ${left === 1 ? "check" : "checks"} left`;
@@ -283,7 +283,7 @@ function start(puzzle: Puzzle, puzzleNumber: number, maxTries: number, state: St
     meter.replaceChildren();
     meter.hidden = !(phase === "ready" || phase === "done");
     if (phase === "ready") meter.append(el("b", "", `${n} things`), `, ${board.seconds} seconds`);
-    else if (phase === "done") meter.append(el("b", "", "The real shelf"), ` · ${fromMemory(state.checks, board)} of ${n} from memory`);
+    else if (phase === "done") meter.append(el("b", "", "The real shelf"));
 
     let shelf: HTMLElement;
     let ground: HTMLElement | null = null;
@@ -334,9 +334,9 @@ function start(puzzle: Puzzle, puzzleNumber: number, maxTries: number, state: St
       const marks = marksOf(last!, board);
       const count = (m: Mark) => marks.filter((x) => x === m).length;
       message.textContent = status === "won"
-        ? `All ${n} right. Fine. Who taught you to remember things?`
+        ? `All ${n} right.`
         : `${count("right")} right, ${count("shelf")} right shelf but wrong spot, ${count("wrong")} wrong.`;
-    } else if (phase === "done") message.textContent = pickLine(status === "won" ? "won" : "lost", puzzleNumber);
+    } else if (phase === "done") message.textContent = "";
     else if (placed > n) message.textContent = `The shelf held ${n} things. Take ${placed - n} off.`;
     else if (placed === n) message.textContent = `${n} things on the shelf. Press Check when you're ready.`;
     else if (!state.checks.length && placed === 0) {

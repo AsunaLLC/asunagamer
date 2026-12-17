@@ -180,7 +180,11 @@ test("Shelf Esteem: one look, drag things back, check, resume, restore the shelf
   await collapseResults(page);
 
   // The review: the real shelf, which things took a second check, and the decoys.
-  await expect(game.locator(".meter")).toContainText("The real shelf");
+  await expect(game.locator(".meter")).toHaveText("The real shelf");
+  // Nothing the results sheet already shows: no Mewtex line, no score, no paws.
+  await expect(game.locator(".kit-message")).toBeHidden();
+  await expect(game.locator(".lives")).toBeHidden();
+  await expect(game.locator("#app")).not.toContainText(/accuracy|from memory|Purrfect/);
   await expect(game.locator(".note")).toHaveText(["2nd", "2nd"]);
   await expect(game.locator(".floor-title")).toHaveText("Never on the shelf");
   await expect(game.locator(".floor .thing")).toHaveCount(puzzle.decoys.length);
