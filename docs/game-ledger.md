@@ -217,17 +217,6 @@ _Generated from [`game-ledger.json`](game-ledger.json) by `pnpm ledger`. Edit th
   - Check what random play wins on the actual scheduled puzzle, not only on new ones: the live Toy Story to Barbie day let random picks win 56%.
 - **Notes:** Renamed from Six Degrees on 2026-12-16 to avoid a title trademark risk (legal review). "SIX DEGREES" is a registered US mark and "Six Degrees of Kevin Bacon" a published board game. The mechanic is also close to Typecasted's "Make the Cut" and Hollywoodle. Fixed in 0.6.0 (2026-12-17): undo (the pick still counts), the distance to the goal after every pick, seven picks, an always-four-link shortest trail and a qualityProblems gate on every day.
 
-#### Ricochet (`ricochet`)
-
-- **Concept:** Four shots: bank a ball off the walls to light twelve numbered paw prints in order; the ball stays where it stops.
-- **Mechanic:** physics
-- **Verdict:** fix on 2026-12-17
-- **Feedback:** Speedrun verdict "Fix", reason "Too easy": "this one was way too easy" (Purrfect 12/12 on the Corner pocket playtest board).
-- **Lessons:**
-  - One shot is one decision: no board layout makes a single launch deep. Give the player several shots that depend on each other.
-  - Gate Purrfect with a bot that plans like a player and aims with human error, not only random and naive bots: a full clear should need a route the player has to work out.
-- **Notes:** Reworked in 0.7.0: twelve numbered prints light only in order, four shots, and the ball stays where it stops, so each shot sets up the next. Payloads carry Mewtex's full-clear route (the quality gate replays it). Sims in games/ricochet/PLAYTEST.md. Awaiting the user's replay.
-
 #### Tip the Scale (`tip-the-scale`)
 
 - **Concept:** Deduce five shapes' secret weights with as few balance-scale weighings as possible.
@@ -302,6 +291,17 @@ _None._
   - Patent drawings are better at showing how something works than what it is: lettered parts and the patent text give a checkable answer to a how question.
 - **Notes:** 0.2.0 carries its drawings in the payload (no built-in bank). Author machines in games/purrtent-pending/tools/machines.json. 0.4.0 plain-language pass after the speedrun note that the cat theme should not hide the gameplay: a Run button, a visible tries counter, and tries, not paws, in rules, intro and status; no inner scroll containers.
 
+#### Ricochet (`ricochet`)
+
+- **Concept:** Four shots: bank a ball off the walls to light twelve numbered paw prints in order; the ball stays where it stops.
+- **Mechanic:** physics
+- **Verdict:** testing on 2026-12-17
+- **Feedback:** Speedrun verdict "Fix", reason "Too easy": "this one was way too easy" (Purrfect 12/12 on the Corner pocket playtest board).
+- **Lessons:**
+  - One shot is one decision: no board layout makes a single launch deep. Give the player several shots that depend on each other.
+  - Gate Purrfect with a bot that plans like a player and aims with human error, not only random and naive bots: a full clear should need a route the player has to work out.
+- **Notes:** Reworked in 0.7.0: twelve numbered prints light only in order, four shots, and the ball stays where it stops, so each shot sets up the next. Payloads carry Mewtex's full-clear route (the quality gate replays it). Sims in games/ricochet/PLAYTEST.md. Back in testing with 0.7.0; awaiting the user's replay.
+
 #### Shelf Esteem (`shelf-esteem`)
 
 - **Concept:** One 15-second look at a shelf; the cat knocks it all off and drags in decoys. Drag the right things back into the right cubbies within four checks.
@@ -362,7 +362,7 @@ _None._
 | --- | --- |
 | ordering | Purrecedence (testing), Ranked (testing), Time Warp (testing) |
 | estimation | Fat Cat (fix), Pinpoint (rejected), Price Check (testing) |
-| physics | One Under (testing), Ricochet (fix), Runout (cut), Slippurry (testing) |
+| physics | One Under (testing), Ricochet (testing), Runout (cut), Slippurry (testing) |
 | deduction | Cat Scan (cut), Catwalk (testing), Purrjury (testing), Purrojection (testing), Purrtent Pending (testing), Rule Breaker (testing), Tip the Scale (fix) |
 | word | Common Thread (testing), Pounce (cut), Shedding Season (testing) |
 | trivia | Deep Scratch (fix), Littermates (testing), Purrlap (testing) |
