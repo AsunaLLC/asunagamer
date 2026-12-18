@@ -146,6 +146,7 @@ export function Landing() {
       </>
     ) : null;
 
+  const allDone = today.status === "ready" && dayComplete(today.progress);
   const loading = today.status === "loading";
   // Labels the day's heading, so it lives in each state's heading group.
   const eyebrow = (
@@ -233,9 +234,11 @@ export function Landing() {
               <p className="share-note">{shareNote(entriesOf(today.progress), true)}</p>
             </div>
           )}
+          {/* All done: a random game is the next thing to do, right after sharing. */}
+          {allDone && <SpinBanner variant="next" />}
         </section>
 
-        <SpinBanner />
+        {!allDone && <SpinBanner />}
 
         <StreakNudge streak={streak} />
 
