@@ -1,11 +1,12 @@
 import "@purrhaps/play/style.css";
+import "@purrhaps/game-kit/verdict.css";
 import "./style.css";
 import { element, start } from "@purrhaps/play";
 import { revealInPage } from "@purrhaps/sdk/game";
 import { INTRO } from "./demo";
 import { parsePuzzle } from "./content";
 import { count, marks, restoreState, review, summarize, WIN_AT } from "./logic";
-import { choiceGrid, reviewList, roundTracker } from "./view";
+import { choiceGrid, revealTitle, reviewList, roundTracker } from "./view";
 
 start(count, parsePuzzle, (puzzle, saved, client, { introButton }) => {
   const questions = puzzle.rounds;
@@ -77,7 +78,6 @@ start(count, parsePuzzle, (puzzle, saved, client, { introButton }) => {
       main.replaceChildren(bar(), heading, title, choices, feedback, action);
       return;
     }
-    title.textContent = results[i] ? "Correct!" : `Wrong: the odd one out was ${question.odd}.`;
     feedback.textContent = `${question.why} ${points} of ${picks.length} right so far.`;
     const done = picks.length === count;
     action.textContent = done ? "Review all rounds" : "Next round";
@@ -89,7 +89,7 @@ start(count, parsePuzzle, (puzzle, saved, client, { introButton }) => {
       }
       render();
     };
-    main.replaceChildren(bar(), heading, title, choiceGrid(question.choices, { pick: picks[i], odd: question.odd }), feedback, action);
+    main.replaceChildren(bar(), heading, revealTitle(results[i]!, question.odd), choiceGrid(question.choices, { pick: picks[i], odd: question.odd }), feedback, action);
   }
 
   function renderReview() {

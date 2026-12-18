@@ -156,9 +156,9 @@ test("Odd One Out locks in one pick per round across reloads and reviews every r
   expect(await savedShareBody(page)).toBe("🐾⬛🐾🐾🐾🐾");
   await collapseResults(page);
   await expect(game.getByRole("img", { name: "5 right, 1 wrong" })).toBeVisible();
-  const rounds = game.getByRole("list", { name: "All rounds" }).locator(".review-round");
+  const rounds = game.getByRole("list", { name: "All rounds" }).locator(".kit-verdict");
   await expect(rounds).toHaveCount(6);
-  await expect(rounds.nth(1)).toContainText("You picked June. The odd one out was August.");
+  await expect(rounds.nth(1)).toContainText("Your pick: June · Answer: August");
   await expect(rounds.nth(1)).toContainText("Months with 30 days");
 });
 
@@ -193,7 +193,7 @@ test.describe("Odd One Out on a 320×560 phone", () => {
     }
     await collapseResults(page);
     await game.getByText("Review all rounds").tap();
-    const rounds = game.getByRole("list", { name: "All rounds" }).locator(".review-round");
+    const rounds = game.getByRole("list", { name: "All rounds" }).locator(".kit-verdict");
     await expect(rounds).toHaveCount(6);
     await expect.poll(() => frameScrollers(page)).toEqual([]);
     expect(await page.evaluate(() => document.scrollingElement!.scrollHeight > innerHeight)).toBe(true);

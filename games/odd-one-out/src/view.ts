@@ -1,27 +1,17 @@
+import { markAnswer, verdictList, verdictMark, verdictOf, verdictRow, verdictTracker } from "@purrhaps/game-kit";
 import { element } from "@purrhaps/play";
-import { PAW_SVG } from "@purrhaps/theme";
 import type { ReviewRow } from "./logic";
 
-function paw(className: string) {
-  const icon = element("span", "", className);
-  icon.innerHTML = PAW_SVG; // static SVG from the theme
-  return icon;
-}
-
-function mark(caught: boolean | undefined) {
-  if (caught === undefined) return element("span", "", "mark pending");
-  return caught ? paw("mark caught") : element("span", "", "mark missed");
-}
-
-/** One mark per round: a paw if you got it right, a dark square if not, an empty ring if it's still to come. */
+/** One mark per round: a check if you got it right, an X if not, an empty ring if it's still to come. */
 export function roundTracker(results: readonly boolean[], total: number) {
-  const row = element("span", "", "marks");
-  const right = results.filter(Boolean).length;
-  const left = total - results.length;
-  row.setAttribute("role", "img");
-  row.setAttribute("aria-label", `${right} right, ${results.length - right} wrong${left ? `, ${left} to go` : ""}`);
-  row.append(...Array.from({ length: total }, (_, i) => mark(results[i])));
-  return row;
+  return verdictTracker(results.map(verdictOf), total);
+}
+
+/** The reveal heading: a check and "Right!", or an X and what the odd one out was. */
+export function revealTitle(right: boolean, odd: string) {
+  const title = element("h2", "", "reveal-title");
+  title.append(verdictMark(verdictOf(right)), right ? "Right!" : `Wrong: the odd one out was ${odd}.`);
+  return title;
 }
 
 interface GridOptions {
@@ -41,8 +31,8 @@ export function choiceGrid(choices: readonly string[], opts: GridOptions = {}) {
     const button = element("button", choice);
     button.type = "button";
     button.disabled = !opts.onSelect;
-    if (opts.odd !== undefined && choice === opts.odd) button.className = "correct";
-    else if (opts.odd !== undefined && choice === opts.pick) button.className = "wrong";
+    if (opts.odd !== undefined && choice === opts.odd) markAnswer(button, "right");
+    else if (opts.odd !== undefined && choice === opts.pick) markAnswer(button, "wrong");
     grid.append(button);
     return button;
   });
@@ -67,23 +57,22 @@ export function choiceGrid(choices: readonly string[], opts: GridOptions = {}) {
 
 /** Every round: its four items, the player's pick, the odd one out and the connection. */
 export function reviewList(rows: readonly ReviewRow[]) {
-  const list = element("ol", "", "review");
-  list.setAttribute("aria-label", "All rounds");
+  const list = verdictList("All rounds");
   rows.forEach((row, i) => {
-    const item = element("li", "", `review-round ${row.caught ? "caught" : "missed"}`);
-    const head = element("p", "", "review-head");
-    head.append(mark(row.caught), element("strong", `Round ${i + 1} · Connection: ${row.connection}`));
     const items = element("ul", "", "review-items");
     for (const choice of row.choices) {
-      const picked = choice === row.pick;
-      const chip = element("li", "", choice === row.odd ? "correct" : picked ? "wrong" : "");
-      if (picked) chip.append(paw("chip-paw"));
-      chip.append(choice);
-      items.append(chip);
+      const chip = items.appendChild(element("li", choice));
+      if (choice === row.odd) markAnswer(chip, "right");
+      else if (choice === row.pick) markAnswer(chip, "wrong");
     }
-    const verdict = row.caught ? `You picked ${row.pick}. Correct!` : `You picked ${row.pick}. The odd one out was ${row.odd}.`;
-    item.append(head, items, element("p", verdict, "review-verdict"), element("p", row.why, "review-why"));
-    list.append(item);
+    list.append(verdictRow({
+      verdict: verdictOf(row.caught),
+      title: `Round ${i + 1} · ${row.connection}`,
+      pick: row.pick,
+      answer: row.odd,
+      extra: items,
+      note: row.why,
+    }));
   });
   return list;
 }
