@@ -129,6 +129,9 @@ test.describe("at 320x560", () => {
     await game.getByRole("button", { name: "Pink pad, left (F key)" }).tap();
     await tapAlong(frame(), pressesFor(puzzle, 0), barMs);
     await expect(game.getByText(/^Pattern 2\/6/)).toBeVisible({ timeout: 10_000 });
+    // Live feedback: the last on-beat tap reads "Perfect" with the shared purple paw.
+    await expect(game.locator(".judge")).toHaveText("Perfect");
+    await expect(game.locator(".judge .kit-mark.right")).toBeVisible();
     // Mid-take on a 320x560 phone: only the page scrolls, and the ring and both pads are on screen together.
     const fit = await game.locator("body").evaluate(() => {
       const doc = document.documentElement;
@@ -216,6 +219,11 @@ test.describe("at 390x830", () => {
     const last = review.locator(".sec-row").nth(5);
     await expect(last.locator(".lap.flip")).toHaveText(["Swap 0%", "Swap 0%"]);
     await expect(review.locator(".tally")).toContainText("Perfect");
+    // Shared marks beside each grade: paw for Perfect, ~ for Good and OK, X for Miss and extra taps.
+    await expect(review.locator(".tally li .kit-mark")).toHaveCount(5);
+    for (const [cls, verdict] of [["t-purrfect", "right"], ["t-good", "close"], ["t-sloppy", "close"], ["t-miss", "wrong"], ["t-extra", "wrong"]]) {
+      await expect(review.locator(`.tally .${cls} .kit-mark.${verdict}`)).toHaveCount(1);
+    }
     await expect(review.getByRole("img", { name: /^Timing of all 108 beats/ })).toBeVisible();
     expect(totalBeats(puzzle)).toBe(108);
 

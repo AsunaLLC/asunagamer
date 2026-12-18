@@ -286,37 +286,10 @@ html.fit #app {
   color: var(--pp-ink);
 }
 
-.judge.good::before,
-.judge.sloppy::before,
-.judge.purrfect::before,
-.judge.miss::before,
-.judge.extra::before {
-  content: "";
-  display: inline-block;
-  width: 10px;
-  height: 10px;
+/* The shared verdict mark (paw, ~ or X) before the grade word. */
+.judge .kit-mark {
   margin-right: 6px;
-  border-radius: 50%;
-  vertical-align: 1px;
-  border: 2px solid var(--pp-ink);
-}
-
-.judge.purrfect::before {
-  background: var(--pp-hit);
-}
-
-.judge.good::before {
-  background: var(--pp-near);
-}
-
-.judge.sloppy::before {
-  background: repeating-linear-gradient(45deg, var(--pp-near) 0 2px, var(--pp-paper) 2px 4px);
-}
-
-.judge.miss::before,
-.judge.extra::before {
-  background: var(--pp-miss);
-  border-radius: 2px;
+  vertical-align: -3px;
 }
 
 .judge.pop {
@@ -495,6 +468,20 @@ html.fit #app {
 
 .tally b {
   font-size: 18px;
+}
+
+.tally .kit-mark {
+  width: 13px;
+  height: 13px;
+  margin-right: 3px;
+  vertical-align: 0;
+}
+
+/* On a filled box the mark takes the text colour so it stays visible. */
+.tally .t-purrfect .kit-mark,
+.tally .t-good .kit-mark,
+.tally .t-miss .kit-mark {
+  color: inherit;
 }
 
 .tally .t-purrfect {

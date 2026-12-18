@@ -1,5 +1,5 @@
 /** Drawing for Biscuit Beat, shared by the game and the how-to-play demo. */
-import { el } from "@purrhaps/game-kit";
+import { el, type Verdict, verdictMark } from "@purrhaps/game-kit";
 import {
   type Grade,
   markOf,
@@ -210,6 +210,9 @@ export function createPads(): PadsView {
 /** Plain timing grades. (The internal keys predate the rename and are kept so saved code paths don't churn.) */
 export const GRADE_WORD: Record<Grade, string> = { purrfect: "Perfect", good: "Good", sloppy: "OK", miss: "Miss" };
 
+/** The shared right/close/wrong marks for timing grades: on the beat is a paw, early or late a ~, a miss an X. */
+export const GRADE_VERDICT: Record<Grade, Verdict> = { purrfect: "right", good: "close", sloppy: "close", miss: "wrong" };
+
 /** Early/late timing of every beat, swap laps drawn as diamonds. */
 export function timingChart(summary: Summary): SVGSVGElement {
   const W = 320;
@@ -294,10 +297,14 @@ export function reviewView(puzzle: Puzzle, summary: Summary): HTMLElement {
   const tally = box.appendChild(el("ul", "tally"));
   for (const g of ["purrfect", "good", "sloppy", "miss"] as const) {
     const li = tally.appendChild(el("li", `t-${g}`));
-    li.append(el("b", "", String(summary.counts[g])), el("span", "", GRADE_WORD[g]));
+    const count = li.appendChild(el("b"));
+    count.append(verdictMark(GRADE_VERDICT[g]), String(summary.counts[g]));
+    li.append(el("span", "", GRADE_WORD[g]));
   }
   const extra = tally.appendChild(el("li", "t-extra"));
-  extra.append(el("b", "", String(summary.extra)), el("span", "", "Extra taps"));
+  const extraCount = extra.appendChild(el("b"));
+  extraCount.append(verdictMark("wrong"), String(summary.extra));
+  extra.append(el("span", "", "Extra taps"));
   const facts = box.appendChild(el("p", "facts"));
   const mean = summary.meanError;
   const lean = mean === null ? "No hits to time." : Math.abs(mean) < 5 ? "Dead on the beat on average." : `On average ${Math.round(Math.abs(mean))} ms ${mean < 0 ? "early" : "late"}.`;

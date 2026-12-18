@@ -1,5 +1,6 @@
-import { el, introButton, onTap, showIntro } from "@purrhaps/game-kit";
+import { el, introButton, onTap, showIntro, type Verdict, verdictMark } from "@purrhaps/game-kit";
 import "@purrhaps/game-kit/kit.css";
+import "@purrhaps/game-kit/verdict.css";
 import { connectToHost, type GameClient, onPageChange, pageView, refitPage, revealInPage } from "@purrhaps/sdk/game";
 import "@purrhaps/theme/tokens.css";
 import { createEngine, type Cue, type Engine } from "./audio";
@@ -30,7 +31,7 @@ import {
   totalBars,
 } from "./logic";
 import "./style.css";
-import { createPads, createRing, GRADE_WORD, type RingCard, reviewView } from "./view";
+import { createPads, createRing, GRADE_VERDICT, GRADE_WORD, type RingCard, reviewView } from "./view";
 
 const app = document.getElementById("app")!;
 const KEYS: Record<string, Paw> = { f: "L", F: "L", ArrowLeft: "L", j: "R", J: "R", ArrowRight: "R" };
@@ -414,19 +415,19 @@ function start(puzzle: Puzzle, puzzleNumber: number, state: State, client: GameC
     }
     if (result.extra > seenExtra) {
       seenExtra = result.extra;
-      if (!result.hits.some((h) => h.wrongPaw && h.grade === null)) showWord("Extra tap", "extra");
+      if (!result.hits.some((h) => h.wrongPaw && h.grade === null)) showWord("Extra tap", "extra", "wrong");
     }
     requestAnimationFrame(frame);
   }
 
   function showJudgement(grade: Grade, error: number | null, wrongPaw: boolean) {
-    if (grade === "miss") return showWord(wrongPaw ? "Wrong pad" : GRADE_WORD.miss, "miss");
+    if (grade === "miss") return showWord(wrongPaw ? "Wrong pad" : GRADE_WORD.miss, "miss", "wrong");
     const lean = grade === "purrfect" || error === null ? "" : error < 0 ? " · early" : " · late";
-    showWord(`${GRADE_WORD[grade]}${lean}`, grade);
+    showWord(`${GRADE_WORD[grade]}${lean}`, grade, GRADE_VERDICT[grade]);
   }
 
-  function showWord(text: string, cls: string) {
-    judge.textContent = text;
+  function showWord(text: string, cls: string, verdict: Verdict) {
+    judge.replaceChildren(verdictMark(verdict), text);
     judge.className = `judge ${cls}`;
     void judge.offsetWidth;
     judge.classList.add("pop");
