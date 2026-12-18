@@ -1,7 +1,8 @@
 import { PUZZLES_PER_DAY, type PuzzleResult } from "@purrhaps/core";
 import { type AvatarId, isAvatar } from "../lib/avatars";
 
-export type Player = { id: string; displayName: string; color: string; avatar?: AvatarId };
+/** Older profiles used a color before there were selectable portraits. */
+export type Player = { id: string; displayName: string; color?: string; avatar?: AvatarId };
 export type Group = { id: string; name: string };
 export type Score = Pick<PuzzleResult, "puzzleNumber" | "gameId" | "outcome" | "tries" | "maxTries">;
 /** A challenge carries the sender's finished puzzles of one day (1..PUZZLES_PER_DAY, one per game). */
@@ -36,8 +37,8 @@ export function isPlayer(value: unknown): value is Player {
     typeof value.id === "string" &&
     UUID.test(value.id) &&
     isName(value.displayName, 24) &&
-    typeof value.color === "string" &&
-    /^#[0-9a-f]{6}$/i.test(value.color) &&
+    (value.color !== undefined || value.avatar !== undefined) &&
+    (value.color === undefined || (typeof value.color === "string" && /^#[0-9a-f]{6}$/i.test(value.color))) &&
     (value.avatar === undefined || isAvatar(value.avatar))
   );
 }
@@ -95,7 +96,7 @@ function publicLink(kind: unknown, data: unknown): SocialLink | null {
   if (!isRecord(data) || !isPlayer(data.player)) return null;
   const { id, displayName, color, avatar } = data.player;
   if (containsLink(displayName)) return null;
-  // Absent on older links: JSON must re-encode those byte for byte.
+  // Omit absent fields so legacy links re-encode byte for byte.
   const player = { id, displayName, color, avatar };
   if (kind === "challenge") {
     const scores = "scores" in data ? data.scores : isScore(data.score) ? [data.score] : null;

@@ -64,22 +64,17 @@ including days already played. Lock published days before a real launch (see
 
 ## Your local profile
 
-A guest name, avatar and color are created in this browser on first visit.
-Select your avatar or name to pick a cat, background color and display name.
-Existing Seattle-day scores and
-unfinished boards stay in the same `ResultStore`; no sign-in or server is involved.
+A guest name and cat avatar are created in this browser on first visit.
+Select your avatar or name to change either one. Existing Seattle-day scores
+and unfinished boards stay in the same `ResultStore`; no sign-in is required.
 **Stats & history** includes every finished puzzle, with totals, tiers, and each
 puzzle's score. The browser of days shows each day's progress. Each puzzle can be
 finished once, so its first result is also its best. Daily streaks (a day counts
 once all three puzzles are finished) and yesterday's read-only comparison use
 only the current queue through today.
 
-**Profile → Save or restore progress** downloads a JSON file with your saved
-profile and all completed results. Treat it as private.
-Restoring adds only missing scores, skips puzzles in progress and keeps the current
-profile unless you explicitly replace it. Boards are not transferred: a restored
-score is viewable but does not let you play again. Clearing browser data removes
-local progress; if storage is blocked, changes only last until reload.
+Clearing browser data removes local progress; if storage is blocked, changes
+only last until reload. With an account, finished results sync across devices.
 
 **Storage schema and swap point:** `apps/web/src/lib/storage.ts` supplies the
 `KeyValueStore` used by `ResultStore` in `packages/core/src/results.ts`.
@@ -93,7 +88,9 @@ results never collide and survive queue changes. The store reads old
 New writes use v3 without deleting v2. Unidentified boards stay untouched.
 Profile and social keys remain `dg:v2:profile` and `dg:v2:social:<profileId>`.
 The profile's `avatar` is a cat ID from `apps/web/src/lib/avatars.ts`. Older
-profiles, backups and links without one use a stable cat derived from the player ID.
+profiles and links without one use a stable cat derived from the player ID.
+Older profiles and links with the original `Guest XXXX` name for that ID show
+the same generated cat name. Custom names are preserved.
 For a database, replace the storage adapter with a synchronized local cache
 behind the same interface; games still exchange state only through the SDK.
 
@@ -112,10 +109,9 @@ Joining adds the inviter to your local group, not a live roster. Send an invite
 back to be added on their device. Swap challenge links each day to update scores.
 Wins rank by fewest tries, losses tie and missing scores have no rank.
 
-Links contain your display name, cat avatar, color and random profile ID plus either the
+Links contain your display name, cat avatar and random profile ID plus either the
 group ID and name or the day's puzzles and scores. Anyone with the link can read it;
-scores are not verified. No service syncs results or contacts. Friends and
-groups are specific to a profile in this browser and not included in backups.
+scores are not verified. Friends and groups are specific to a profile in this browser.
 
 ## Checks
 
@@ -202,7 +198,7 @@ How it works: finished results sync to a `results` table, one row per puzzle
 go through the `merge_results` database function: per puzzle the **earliest
 finish wins**,
 so replaying a puzzle on a second device never overwrites the first result.
-Half-played boards, the local profile, friends and backups stay on their
+Half-played boards, the local profile, friends and groups stay on their
 device. Signing out clears this device's results (they are in the account).
 The schema is in `supabase/migrations/`; the merge rules are `planSync` in
 `packages/core/src/sync.ts`.

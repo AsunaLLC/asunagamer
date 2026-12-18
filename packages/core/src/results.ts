@@ -233,20 +233,6 @@ export class ResultStore {
     return result;
   }
 
-  /** Merge a validated backup in one write. Never displace a result or a live board. */
-  importMissing(results: PuzzleResult[]): number {
-    const map = this.resultsById();
-    let added = 0;
-    for (const result of results) {
-      const id = puzzleIdOf(result);
-      if (map.has(id) || this.loadGameState(id) !== null) continue;
-      map.set(id, result);
-      added++;
-    }
-    if (added) this.writeResults(map);
-    return added;
-  }
-
   status(puzzleId: string): PuzzleStatus {
     const result = this.get(puzzleId);
     if (result) return result.outcome;
@@ -281,8 +267,8 @@ export class ResultStore {
   /**
    * Bring in results from the player's account. Per puzzle the earliest
    * finish wins, so a later replay on another device never replaces a result.
-   * Unlike `importMissing` (backups), an account result also lands when this
-   * device holds an unfinished board for that puzzle: it was finished
+   * An account result also lands when this device holds an unfinished
+   * board for that puzzle: it was finished
    * elsewhere. Merges into what is stored, so a result recorded mid-sync stays.
    */
   mergeEarliest(results: readonly PuzzleResult[]): number {

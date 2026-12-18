@@ -56,7 +56,7 @@ type Load =
       slot: SlotManifest;
       progress: SlotProgress[];
       savedState: unknown;
-      /** Finished, but only the result is here (restored from a backup): no board to show. */
+      /** Finished elsewhere: synced results don't include a board to show. */
       boardless: boolean;
       /** Counts manifest replacements (a recheck found a newer one), to restart the game frame. */
       rev: number;

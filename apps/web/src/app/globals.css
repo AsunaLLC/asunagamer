@@ -565,14 +565,11 @@ a {
   vertical-align: middle;
   width: 40px;
   height: 40px;
-  border: 2px solid var(--pp-ink);
-  border-radius: 50%;
 }
 
 .avatar-small {
   width: 28px;
   height: 28px;
-  border-width: 1.5px;
 }
 
 .personal h2 {
@@ -590,12 +587,12 @@ a {
   margin: 0;
 }
 
-.profile-editor, .backup, .record-totals, .history, .yesterday {
+.profile-editor, .record-totals, .history, .yesterday {
   font-size: 14px;
   overflow-wrap: anywhere;
 }
 
-.profile-editor label, .profile-editor legend, .backup > label {
+.profile-editor label, .profile-editor legend {
   font-weight: 600;
 }
 
@@ -662,20 +659,6 @@ a {
   }
 }
 
-.profile-editor input[type="radio"] {
-  appearance: none;
-  border: 2px solid var(--pp-ink);
-  margin: 0;
-  width: 28px;
-  height: 28px;
-  border-radius: 50%;
-  cursor: pointer;
-}
-
-.profile-editor input:checked {
-  box-shadow: 0 0 0 3px var(--surface), 0 0 0 5px var(--text);
-}
-
 .avatar-picker label {
   position: relative;
 }
@@ -683,22 +666,28 @@ a {
 .avatar-picker input[type="radio"] {
   position: absolute;
   inset: 0;
+  margin: 0;
   width: 100%;
   height: 100%;
   opacity: 0;
+  cursor: pointer;
+}
+
+.avatar-picker .avatar {
+  border-radius: 50%;
+}
+
+.avatar-picker label:hover .avatar {
+  box-shadow: 0 0 0 2px var(--pp-lilac);
 }
 
 .avatar-picker input:checked + .avatar {
-  box-shadow: 0 0 0 2px var(--surface), 0 0 0 5px var(--pp-purple-dark);
+  box-shadow: 0 0 0 3px var(--pp-purple-dark);
 }
 
 .avatar-picker input:focus-visible + .avatar {
   outline: 2px dashed var(--text);
   outline-offset: 5px;
-}
-
-.avatar-picker label:hover .avatar {
-  border-color: var(--pp-purple-dark);
 }
 
 button:disabled {
@@ -710,30 +699,6 @@ button:disabled {
   font-size: 14px;
   color: var(--danger);
   text-align: center;
-}
-
-/*
- * Save or restore progress: a rule and a group of inset mark where it starts,
- * like Units above it; its heading, note and controls are one task, a group apart.
- */
-.backup {
-  border-top: 2px solid var(--pp-faint);
-  padding-top: var(--pp-space-group);
-  display: grid;
-  grid-template-columns: minmax(0, 1fr);
-  justify-items: center;
-  gap: var(--pp-space-group);
-  text-align: center;
-}
-
-.backup > * {
-  max-width: 100%;
-  margin: 0;
-}
-
-.backup h3 {
-  font-size: 14px;
-  font-weight: 600;
 }
 
 /*
@@ -771,12 +736,11 @@ button:disabled {
   font-weight: 600;
 }
 
-
-/* A rule marks where Units starts; its heading labels the choice, and the choice and its explanation are one idea. */
 .units-setting {
   border-top: 2px solid var(--pp-faint);
   padding-top: var(--pp-space-group);
   display: grid;
+  justify-items: center;
   gap: var(--pp-space-related);
   font-size: 14px;
 }
@@ -816,16 +780,6 @@ button:disabled {
   align-items: center;
   justify-content: space-between;
   gap: var(--pp-space-group);
-}
-
-.backup label, .backup input[type="file"] {
-  display: block;
-  max-width: 100%;
-}
-
-/* The file picker sits under its label: one control. */
-.backup label input[type="file"] {
-  margin: var(--pp-space-related) auto 0;
 }
 
 .yesterday h2, .personal h2 {
@@ -3042,6 +2996,31 @@ body:has(.dialog[open]) .game-slot iframe {
   min-width: 0;
   /* As tall as the profile button from the first paint, so the header doesn't grow when it appears. */
   min-height: 44px;
+}
+
+/* Reserve the second row before the profile loads, so the cat name fits beside the date. */
+@media (max-width: 510px) {
+  .landing-header .header-end {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    grid-template-rows: 44px 44px;
+    justify-items: end;
+    row-gap: var(--pp-space-inline);
+  }
+
+  .landing-header .sound-button {
+    grid-area: 1 / 2;
+  }
+
+  .landing-header .profile-button {
+    grid-area: 2 / 1 / 3 / -1;
+    max-width: 100%;
+  }
+
+  .landing-header .profile-button .avatar {
+    width: 32px;
+    height: 32px;
+  }
 }
 
 /* Keep the avatar and even a truncated name stationary as auth resolves. */

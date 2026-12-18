@@ -61,6 +61,7 @@ test("email sign-in uses the newest link, not a passcode, and updates the origin
   expect(await profile.boundingBox()).toEqual(before);
   await profile.tap();
   await expect(account).toHaveText("Account");
+  await expect(dialog).not.toContainText("Your name and avatar stay in this browser.");
 });
 
 test("switching addresses clears the previous email without opening another dialog", async ({ page }) => {
