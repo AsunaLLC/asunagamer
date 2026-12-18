@@ -9,7 +9,7 @@ reviewer) can use.
 
 ## Sending feedback (testers)
 
-1. Finish any game, either today's puzzle or one from `/games/`.
+1. Finish any game: today's puzzle, one from `/games/`, or a random spin.
 2. If anything about it was off, press **Something off? Tell us** on the results
    screen (it stays collapsed otherwise). Pick what's wrong (Not fun, Confusing
    rules, Too easy, Too hard, Bugs or controls, Feels like a clone, Too long;
@@ -27,10 +27,12 @@ Send needs at least one problem or a note. Changing an answer after sending show
 ## What an issue carries
 
 - The answers above: "What's off?" (comma-separated), "Fix or cut?" and the note.
-- Context filled in by the site: game id, title and version, puzzle number, outcome,
+- Context filled in by the site: game id, title and version, puzzle number (or,
+  for a random spin, the level as `<game-id>/<level-id>` under "Random spin level"), outcome,
   the game's own spoiler-free result line (`scoreLabel`), the 0–100 score, and the
   site commit (`GITHUB_SHA` at build time, via `NEXT_PUBLIC_SITE_COMMIT`).
-- Title convention: `[feedback] <game-id> #<puzzle>: <Fix|Cut>: <problems>`.
+- Title convention: `[feedback] <game-id> #<puzzle>: <Fix|Cut>: <problems>`, or
+  `[feedback] <game-id> spin <level-id>: ...` from a random spin.
 - Labels: the form applies `feedback`; `.github/workflows/feedback-labels.yml` adds
   `game:<id>` from the "Game id" field when that id is a real game (`games/<id>/`
   exists, so nobody can mint arbitrary labels), replacing any older `game:` label.

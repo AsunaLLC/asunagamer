@@ -73,6 +73,33 @@ describe("feedbackIssueUrl", () => {
   });
 });
 
+describe("random spin feedback", () => {
+  const spin: FeedbackContext = { ...context, puzzleNumber: undefined, level: "time-warp/l2" };
+
+  it("names the level and the spin instead of a day, and parses back to the same game", () => {
+    const url = feedbackIssueUrl("o/r", answers, spin);
+    const params = new URL(url).searchParams;
+    expect(params.get("title")).toBe("[feedback] time-warp spin l2: Cut: Not fun, Too long");
+    expect(params.get("level")).toBe("time-warp/l2");
+    expect(params.has("puzzle")).toBe(false);
+    expect(parseFeedbackIssueBody(bodyFromUrl(url))).toMatchObject({ gameId: "time-warp", level: "time-warp/l2" });
+    expect(parseFeedbackIssueBody(bodyFromUrl(url))?.puzzleNumber).toBeUndefined();
+  });
+
+  it("keeps level feedback apart from daily feedback, and only for the level's own game", () => {
+    const store = new FeedbackStore(new MemoryStore());
+    const daily = { puzzleNumber: 2, gameId: "time-warp", gameVersion: "1", updatedAt: "t", note: "daily" };
+    const level = { level: "time-warp/l2", gameId: "time-warp", gameVersion: "1", updatedAt: "t", note: "spin" };
+    store.save(daily);
+    store.save(level);
+    expect(store.get(2)?.note).toBe("daily");
+    expect(store.getLevel("time-warp/l2")?.note).toBe("spin");
+    expect(store.getLevel("time-warp/l1")).toBeNull();
+    expect(() => store.save({ ...level, gameId: "fat-cat" })).toThrow();
+    expect(() => store.save({ ...level, puzzleNumber: 2 })).toThrow();
+  });
+});
+
 describe("fitFeedbackNote", () => {
   it("keeps long non-ASCII notes inside GitHub's URL limit without splitting characters", () => {
     const cjk = "猫".repeat(FEEDBACK_NOTE_MAX);

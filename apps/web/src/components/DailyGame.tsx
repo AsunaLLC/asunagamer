@@ -424,7 +424,7 @@ export function DailyGame() {
             )}
             {gameStats && <StatsPanel stats={gameStats} scope="game" highlightTier={scoreTier(result)} />}
             {load.status === "ready" && load.manifest.puzzleNumber === result.puzzleNumber && slotOf(result) === slot.slot && (
-              <FeedbackPanel manifest={slot} result={result} />
+              <FeedbackPanel manifest={slot} result={result} target={{ puzzleNumber: result.puzzleNumber, slot: slotOf(result) }} />
             )}
             <AccountButton />
           </ResultsSheet>

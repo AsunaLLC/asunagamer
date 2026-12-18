@@ -87,3 +87,35 @@ test("with reduced motion the spinner lands at once; a bad level link offers ano
   await page.getByRole("button", { name: "Random game" }).tap();
   await page.waitForURL(/\/spin\/\?game=time-warp&level=l[1-3]$/);
 });
+
+test("a finished spin offers the same feedback control, filed against the game and its level, not a day", async ({ page, request, context }) => {
+  await spinOnly(page, request, "time-warp");
+  await context.route("https://github.com/**", (route) => route.fulfill({ status: 200, contentType: "text/html", body: "<title>GitHub stub</title>" }));
+  await page.goto("/spin/?game=time-warp&level=l2");
+  const game = page.frameLocator('iframe[title="Random game"]');
+  await game.getByRole("button", { name: "Start" }).tap();
+  await game.getByText("Lock in order").tap();
+
+  const sheet = results(page);
+  const toggle = sheet.getByRole("button", { name: "Something off? Tell us" });
+  await expect(toggle).toHaveAttribute("aria-expanded", "false");
+  await expect(sheet.getByRole("region", { name: "Playtest feedback" })).toHaveCount(0);
+  await toggle.tap();
+  const panel = sheet.getByRole("region", { name: "Playtest feedback" });
+  await expect(panel.getByRole("heading", { name: "What's off with Time Warp?" })).toBeVisible();
+  await panel.getByRole("checkbox", { name: "Too hard" }).check();
+  await expect(page.locator("dialog[open]")).toHaveCount(0);
+
+  const href = await panel.getByRole("link", { name: "Send on GitHub" }).getAttribute("href");
+  const params = new URL(href!).searchParams;
+  expect(params.get("title")).toBe("[feedback] time-warp spin l2: Fix: Too hard");
+  expect(params.get("game")).toBe("time-warp");
+  expect(params.get("level")).toBe("time-warp/l2");
+  expect(params.has("puzzle")).toBe(false);
+
+  // Saved apart from daily feedback, and back after a reload.
+  expect(Object.keys(await page.evaluate(() => JSON.parse(localStorage.getItem("dg:v2:playtest") ?? "{}")))).toEqual(["spin:time-warp/l2"]);
+  await page.reload();
+  await results(page).getByRole("button", { name: "Something off? Tell us" }).tap();
+  await expect(results(page).getByRole("checkbox", { name: "Too hard" })).toBeChecked();
+});

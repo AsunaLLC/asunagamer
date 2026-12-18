@@ -5,6 +5,7 @@ import type { CompleteResult, GuessMeta } from "@purrhaps/sdk";
 import { type Celebration as CelebrationKind, celebrationLine, type Reaction, resultReaction, watchReaction } from "@purrhaps/theme";
 import Link from "next/link";
 import { useCallback, useEffect, useRef, useState } from "react";
+import { FeedbackPanel } from "@/feedback/FeedbackPanel";
 import { FINISH_DELAY_MS, useCelebration } from "@/lib/celebration";
 import { fetchLevelCatalog, fetchLevelManifest, gameUrl, PuzzleNotFoundError } from "@/lib/cdn";
 import { SITE_NAME } from "@/lib/config";
@@ -281,6 +282,9 @@ export function SpinGame() {
                 </Link>
               </div>
             </div>
+            {load.status === "ready" && params && (
+              <FeedbackPanel manifest={load.manifest.puzzle} result={result} target={{ level: levelKey(params.game, params.level) }} />
+            )}
           </ResultsSheet>
         )}
         {finish && <Celebration kind={finish.kind} run={celebration.run} delayMs={FINISH_DELAY_MS} />}

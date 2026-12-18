@@ -164,7 +164,7 @@ function formatText(flagged: GameFeedbackSummary[], kept: GameFeedbackSummary[])
       `  ${plural(s.reports, "report")} · ${verdictTally(s)} · leaning ${leaningLabel(s)}`,
       `  What's off: ${problemList(s)}`,
     );
-    for (const n of s.notes) lines.push(`    - "${oneLine(n.text)}" (${n.author}, #${n.issue})`);
+    for (const n of s.notes) lines.push(`    - "${oneLine(n.text)}" (${n.author}, #${n.issue}${n.level ? `, spin ${n.level}` : ""})`);
   }
   if (kept.length) {
     lines.push("", `Implicitly kept (no complaints): ${kept.map((s) => `${name(s)}${s.puzzleNumber ? ` #${s.puzzleNumber}` : ""}`).join(", ")}`);
