@@ -1,8 +1,8 @@
 /**
  * Showing right and wrong: marks, round trackers, revealed answers and review
- * rows. Import `@purrhaps/game-kit/verdict.css` too. Every verdict shows its
- * icon (check, X, wave, dash) and colour, plus its word where there is room;
- * never colour alone. See docs/creating-a-game.md, "Showing right and wrong".
+ * rows. Import `@purrhaps/game-kit/verdict.css` too. Right is the purple paw,
+ * wrong a red X, close an amber ~ and skipped a dash, plus the word where there
+ * is room; never colour alone. See docs/creating-a-game.md, "Showing right and wrong".
  */
 import { type Verdict, VERDICT_SVG, VERDICT_WORDS, verdictTally } from "@purrhaps/theme";
 import { el } from "./dom";
@@ -13,8 +13,8 @@ export type { Verdict };
 export const verdictOf = (right: boolean): Verdict => (right ? "right" : "wrong");
 
 /**
- * One round's mark: a filled check or X (wave for close, dash for skipped),
- * or an empty ring while the round is still to come. Decorative unless given
+ * One round's mark: a purple paw or a red X (an amber ~ for close, a dash for
+ * skipped), or a faint ring while the round is still to come. Decorative unless given
  * a label; trackers and rows label themselves.
  */
 export function verdictMark(verdict: Verdict | undefined, label?: string): HTMLElement {
@@ -27,7 +27,7 @@ export function verdictMark(verdict: Verdict | undefined, label?: string): HTMLE
   return mark;
 }
 
-/** A row of marks, one per round, read aloud as "4 right, 1 wrong, 1 to go". */
+/** A row of marks, one per round, read aloud as "3 right, 2 close, 1 wrong, 1 to go". */
 export function verdictTracker(results: readonly (Verdict | undefined)[], total = results.length): HTMLElement {
   const row = el("span", "kit-tracker");
   row.setAttribute("role", "img");
@@ -36,7 +36,7 @@ export function verdictTracker(results: readonly (Verdict | undefined)[], total 
   return row;
 }
 
-/** Icon plus word, e.g. a check and "Right". `text` replaces the word ("2 loops wrong"). */
+/** Mark plus word, e.g. a paw and "Right". `text` replaces the word ("2 loops wrong"). */
 export function verdictTag(verdict: Verdict, text: string = VERDICT_WORDS[verdict]): HTMLElement {
   const tag = el("span", `kit-verdict-tag ${verdict}`);
   tag.append(verdictMark(verdict), el("span", "", text));
@@ -44,8 +44,9 @@ export function verdictTag(verdict: Verdict, text: string = VERDICT_WORDS[verdic
 }
 
 /**
- * Paint a revealed answer (a choice button, chip or tile) as right or wrong:
- * solid verdict colour with its icon in front of the text.
+ * Paint a revealed answer (a choice button, chip or tile) in its verdict
+ * colour with its mark in front of the text. Opt-in: a game that already
+ * styles its revealed answers keeps that look and just adds verdictMark.
  */
 export function markAnswer(node: HTMLElement, verdict: Verdict): HTMLElement {
   node.classList.add("kit-answer", verdict);

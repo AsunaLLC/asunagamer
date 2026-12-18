@@ -4,16 +4,12 @@
  */
 @import "@purrhaps/theme/verdict.css";
 
-/* One mark: a filled circle with a check, X, wave or dash, or an empty ring still to come. */
+/* One mark: a purple paw, a red X, an amber ~ or a dash; a faint ring while still to come. Bare glyphs, no box. */
 .kit-mark {
   flex: none;
-  display: inline-grid;
-  place-items: center;
-  width: 20px;
-  height: 20px;
-  padding: 2px;
-  border: 2px solid var(--pp-ink);
-  border-radius: 50%;
+  display: inline-block;
+  width: 18px;
+  height: 18px;
   vertical-align: middle;
 }
 
@@ -23,20 +19,20 @@
   height: 100%;
 }
 
-.kit-mark.right { background: var(--pp-right); color: var(--pp-right-text); }
-.kit-mark.wrong { background: var(--pp-wrong); color: var(--pp-wrong-text); }
-.kit-mark.close { background: var(--pp-close); color: var(--pp-close-text); }
-.kit-mark.skipped { background: var(--pp-skipped); color: var(--pp-skipped-text); border-style: dashed; }
-.kit-mark.pending { border-color: var(--pp-lilac-ink); border-style: dashed; opacity: .5; }
+.kit-mark.right { color: var(--pp-right); }
+.kit-mark.wrong { color: var(--pp-wrong); }
+.kit-mark.close { color: var(--pp-close); }
+.kit-mark.skipped { color: var(--pp-skipped-text); }
+.kit-mark.pending { border: 2px solid var(--pp-ink); border-radius: 50%; opacity: .35; transform: scale(.7); }
 
 .kit-tracker {
   display: inline-flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 4px;
+  gap: 3px;
 }
 
-/* Icon plus word, e.g. a check and "Right". */
+/* Mark plus word, e.g. a paw and "Right". */
 .kit-verdict-tag {
   display: inline-flex;
   align-items: center;
@@ -44,12 +40,12 @@
   font-weight: 900;
 }
 
-.kit-verdict-tag .kit-mark { width: 18px; height: 18px; }
 .kit-verdict-tag.right { color: var(--pp-right); }
 .kit-verdict-tag.wrong { color: var(--pp-wrong); }
-.kit-verdict-tag:is(.close, .skipped) { color: var(--pp-ink); }
+.kit-verdict-tag.close { color: var(--pp-close); }
+.kit-verdict-tag.skipped { color: var(--pp-ink); }
 
-/* A revealed answer: solid verdict colour, icon before the text. Beats the game's own fill. */
+/* A revealed answer painted in its verdict colour (opt-in: markAnswer), the mark before the text. */
 .kit-answer.kit-answer {
   display: inline-flex;
   align-items: center;
@@ -61,8 +57,8 @@
 .kit-answer.right { background: var(--pp-right); color: var(--pp-right-text); }
 .kit-answer.wrong { background: var(--pp-wrong); color: var(--pp-wrong-text); }
 .kit-answer.close { background: var(--pp-close); color: var(--pp-close-text); }
-/* On a solid fill the mark keeps its icon but drops its own disc. */
-.kit-answer .kit-mark { background: transparent; color: inherit; border-color: currentColor; }
+/* On a solid fill the mark takes the text colour. */
+.kit-answer .kit-mark { color: inherit; }
 
 /* Review rows: mark, title and word, then "Your pick: X · Answer: Y". */
 .kit-verdicts {
@@ -87,7 +83,8 @@
 
 .kit-verdict.wrong { background: var(--pp-wrong-soft); }
 .kit-verdict.close { background: var(--pp-close-soft); }
-.kit-verdict > .kit-mark { width: 26px; height: 26px; padding: 3px; }
+.kit-verdict > .kit-mark { width: 24px; height: 24px; }
+.kit-verdict.close .kit-verdict-word { color: var(--pp-close); }
 
 .kit-verdict-text {
   flex: 1;

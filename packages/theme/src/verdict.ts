@@ -3,11 +3,13 @@
  * every game. Keep hex values in sync with `verdict.css` (theme.test.ts).
  * These are not score tiers; see docs/creating-a-game.md, "Showing right and wrong".
  */
+import { PAW_SVG } from "./mascot";
 import { PALETTE } from "./palette";
 
 export type Verdict = "right" | "wrong" | "close" | "skipped";
 
-export const VERDICTS: readonly Verdict[] = ["right", "wrong", "close", "skipped"] as const;
+/** In the order a tally reads them: "3 right, 2 close, 1 wrong". */
+export const VERDICTS: readonly Verdict[] = ["right", "close", "wrong", "skipped"] as const;
 
 /** The plain word for each verdict, for labels and screen readers. */
 export const VERDICT_WORDS: Readonly<Record<Verdict, string>> = {
@@ -18,33 +20,33 @@ export const VERDICT_WORDS: Readonly<Record<Verdict, string>> = {
 };
 
 export interface VerdictSwatch {
-  /** Solid fill for marks and revealed answers. */
+  /** The mark's colour on the page, and the fill for revealed answers (markAnswer). */
   readonly bg: string;
-  /** Text and icon colour on `bg` (WCAG AA >= 4.5:1). */
+  /** Text and mark colour on `bg` (WCAG AA >= 4.5:1). */
   readonly text: string;
   /** Pale tint for whole review rows; ink text. */
   readonly soft: string;
 }
 
 export const VERDICT_COLORS: Readonly<Record<Verdict, VerdictSwatch>> = {
-  right: { bg: "#127a52", text: "#ffffff", soft: "#dcefe4" },
+  right: { bg: PALETTE.purpleDark, text: "#ffffff", soft: "#ebe6ff" },
   wrong: { bg: "#c8243a", text: "#ffffff", soft: "#fbe1e3" },
-  close: { bg: "#f5c542", text: PALETTE.ink, soft: "#fdf1cc" },
+  close: { bg: "#be7c00", text: PALETTE.ink, soft: "#fcefd2" },
   skipped: { bg: PALETTE.paper, text: PALETTE.muted, soft: PALETTE.paper },
 };
 
 const icon = (path: string) =>
-  `<svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="${path}" fill="none" stroke="currentColor" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"/></svg>`;
+  `<svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="${path}" fill="none" stroke="currentColor" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/></svg>`;
 
-/** Check, X, wave and dash. Static markup, safe for innerHTML. */
+/** Paw, X, ~ and dash. Static markup, safe for innerHTML. */
 export const VERDICT_SVG: Readonly<Record<Verdict, string>> = {
-  right: icon("M5 12.5l4.5 4.5L19 7.5"),
-  wrong: icon("M7 7l10 10M17 7L7 17"),
-  close: icon("M5 13c2.3-3 4.7-3 7 0s4.7 3 7 0"),
+  right: PAW_SVG,
+  wrong: icon("M6 6l12 12M18 6L6 18"),
+  close: icon("M4 13.5c2.7-4 5.3-4 8 0s5.3 4 8 0"),
   skipped: icon("M7 12h10"),
 };
 
-/** "4 right, 1 wrong, 1 to go": the spoken version of a row of marks. */
+/** "3 right, 2 close, 1 wrong, 1 to go": the spoken version of a row of marks. */
 export function verdictTally(results: readonly (Verdict | undefined)[], total = results.length): string {
   const parts = VERDICTS.flatMap((v) => {
     const n = results.filter((r) => r === v).length;

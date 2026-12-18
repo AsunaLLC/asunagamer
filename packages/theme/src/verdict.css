@@ -3,22 +3,22 @@
  * Import through @purrhaps/game-kit/verdict.css. Keep in step with VERDICT_COLORS
  * in verdict.ts (theme.test.ts checks).
  *
- * Deliberately not tier colours: a right answer is a forest green, never the
- * mint of Great or the purple of Purrfect. Green and red differ in hue and
- * lightness, and they never travel alone: every verdict carries its check, X,
- * wave or dash, and a word where there is room.
+ * Right is the brand purple paw the games already use. Wrong is an obvious red
+ * X, never a dark or blacked-out box. Close (partial credit) is an amber ~,
+ * darker than the tangerine of the Good tier. Every verdict carries its mark
+ * (paw, X, ~ or dash), and a word where there is room: never colour alone.
  */
 
 :root {
-  --pp-right: #127a52;
+  --pp-right: var(--pp-purple-dark);
   --pp-right-text: #fff;
-  --pp-right-soft: #dcefe4;
+  --pp-right-soft: #ebe6ff;
   --pp-wrong: #c8243a;
   --pp-wrong-text: #fff;
   --pp-wrong-soft: #fbe1e3;
-  --pp-close: #f5c542;
+  --pp-close: #be7c00;
   --pp-close-text: var(--pp-ink);
-  --pp-close-soft: #fdf1cc;
+  --pp-close-soft: #fcefd2;
   --pp-skipped: var(--pp-paper);
   --pp-skipped-text: var(--pp-muted);
   --pp-skipped-soft: var(--pp-paper);

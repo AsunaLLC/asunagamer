@@ -2,7 +2,7 @@ import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { describe, expect, it } from "vitest";
-import { MOODS, mascotSvg, pickLine, resultReaction, TIER_COLORS, TIER_ORDER, tierColor, VERDICT_COLORS, VERDICT_SVG, VERDICTS, verdictTally, watchReaction } from "./index";
+import { MOODS, mascotSvg, pickLine, resultReaction, TIER_COLORS, TIER_ORDER, tierColor, PAW_SVG, VERDICT_COLORS, VERDICT_SVG, VERDICTS, verdictTally, watchReaction } from "./index";
 import { LINE_KINDS as KINDS, linesOf } from "./voice";
 
 function expandHex(hex: string): string {
@@ -180,7 +180,7 @@ describe("verdict colours (right and wrong)", () => {
     }
   });
 
-  it("meets WCAG AA for the icon on its fill and ink on its tint", () => {
+  it("meets WCAG AA for text on a fill and ink on a tint", () => {
     for (const v of VERDICTS) {
       const swatch = VERDICT_COLORS[v];
       expect(contrastRatio(swatch.bg, swatch.text)).toBeGreaterThanOrEqual(4.5);
@@ -188,18 +188,32 @@ describe("verdict colours (right and wrong)", () => {
     }
   });
 
-  it("never reuses a score-tier colour", () => {
-    const tiers = new Set(TIER_ORDER.map((t) => expandHex(TIER_COLORS[t].bg)));
-    for (const v of VERDICTS) expect(tiers.has(expandHex(VERDICT_COLORS[v].bg))).toBe(false);
+  it("draws every mark at 3:1 or better on the page", () => {
+    for (const v of ["right", "wrong", "close"] as const) {
+      for (const page of ["#fff3dc", "#fffaf0"]) expect(contrastRatio(VERDICT_COLORS[v].bg, page)).toBeGreaterThanOrEqual(3);
+    }
   });
 
-  it("gives every verdict its own icon", () => {
+  // Right is the brand purple paw by choice; wrong and close must never read as a tier.
+  it("keeps wrong and close clear of every score-tier colour", () => {
+    const rgb = (hex: string) => [1, 3, 5].map((i) => parseInt(expandHex(hex).slice(i, i + 2), 16));
+    for (const v of ["wrong", "close"] as const) {
+      for (const t of TIER_ORDER) {
+        const [a, b] = [rgb(VERDICT_COLORS[v].bg), rgb(TIER_COLORS[t].bg)];
+        expect(Math.hypot(a[0]! - b[0]!, a[1]! - b[1]!, a[2]! - b[2]!)).toBeGreaterThan(80);
+      }
+    }
+  });
+
+  it("marks right with the paw and gives every verdict its own icon", () => {
+    expect(VERDICT_SVG.right).toBe(PAW_SVG);
     expect(new Set(VERDICTS.map((v) => VERDICT_SVG[v])).size).toBe(VERDICTS.length);
   });
 
   it("reads a row of marks aloud", () => {
     expect(verdictTally(["right", "right", "wrong"], 6)).toBe("2 right, 1 wrong, 3 to go");
-    expect(verdictTally(["right", "close", "skipped"])).toBe("1 right, 0 wrong, 1 close, 1 skipped");
+    expect(verdictTally(["right", "close", "right", "close", "wrong", "right"])).toBe("3 right, 2 close, 1 wrong");
+    expect(verdictTally(["right", "skipped"])).toBe("1 right, 0 wrong, 1 skipped");
     expect(verdictTally([], 3)).toBe("0 right, 0 wrong, 3 to go");
   });
 });
