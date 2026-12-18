@@ -1,5 +1,5 @@
 /** Drawing helpers shared by the game and its how-to-play demo. */
-import { el, verdictMark, verdictTag } from "@purrhaps/game-kit";
+import { el, verdictMark } from "@purrhaps/game-kit";
 import { PALETTE } from "@purrhaps/theme";
 import { markAnswer, type Mark, SHAPES, type Shape, type Tilt } from "./logic";
 
@@ -178,18 +178,19 @@ export function answerRow(weights: number[], right: boolean, n: number): HTMLEle
     cell.appendChild(shapeIcon(i, "shape xs"));
     cell.appendChild(el("b", "", String(w)));
   });
-  row.appendChild(verdictTag(right ? "right" : "wrong")).classList.add("log-verdict");
+  row.appendChild(el("span", `log-verdict ${right ? "hit" : "miss"}`)).append(verdictMark(right ? "right" : "wrong"), right ? "Right" : "Wrong");
   row.setAttribute("aria-label", `Answer ${n}: ${weights.map((w, i) => `${shapeName(i)} ${w}`).join(", ")}. ${right ? "Right" : "Wrong"}.`);
   return row;
 }
 
 const MARK_WORDS: Record<Mark, string> = { hit: "right", miss: "wrong" };
 
-/** One weight in the reveal; a marked one shows a check or X beside the number. */
+/** One weight in the reveal; a marked one carries a paw (right) or a red X (wrong) by the number. */
 function revealCell(weight: number, mark?: Mark): HTMLElement {
   const cell = el("b", `reveal-cell${mark ? ` ${mark}` : ""}`);
-  if (mark) cell.appendChild(verdictMark(mark === "hit" ? "right" : "wrong"));
-  cell.append(String(weight));
+  const value = cell.appendChild(el("span"));
+  if (mark) value.appendChild(verdictMark(mark === "hit" ? "right" : "wrong"));
+  value.append(String(weight));
   return cell;
 }
 
