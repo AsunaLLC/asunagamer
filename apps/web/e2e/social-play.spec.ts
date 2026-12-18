@@ -80,12 +80,12 @@ test("custom cards reach the share sheet; rejected cards visibly fall back to th
   }
   await loadCard(result.shareBody);
   // Multi-paragraph cards survive whole inside the day card.
-  expect(await sharedText(page)).toContain(`1. Common Thread · 2/${slot.maxTries}\n${result.shareBody}\n\n2. `);
+  expect(await sharedText(page)).toContain(`1. Common Thread · Solved in 2/${slot.maxTries}\n${result.shareBody}\n\n2. `);
 
   await loadCard("Do not forward https://example.org/");
   await expect(page.getByText(/full card is unavailable/)).toBeVisible();
   const text = await sharedText(page);
-  expect(text).toContain(`1. Common Thread · 2/${slot.maxTries}\n\n2. `);
+  expect(text).toContain(`1. Common Thread · Solved in 2/${slot.maxTries}\n\n2. `);
   expect(text).toMatch(/\/#challenge=[\w-]+$/);
   expect(text).not.toContain("example.org");
 });

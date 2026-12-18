@@ -1,6 +1,6 @@
 "use client";
 
-import { type DayMeter } from "@purrhaps/core";
+import { type DayMeter, TIER_LABELS } from "@purrhaps/core";
 import { CHARACTER } from "@purrhaps/theme";
 import { type CSSProperties, useEffect, useState } from "react";
 import { Mascot, PawIcon } from "./Mascot";
@@ -122,6 +122,7 @@ export function PurrMeter({ meter, fill, delayMs = 0, compact = false }: { meter
               className="purr-meter-seg"
               data-tier={s.tier}
               data-fresh={s.slot === freshSlot || undefined}
+              title={`Puzzle ${s.slot}: ${TIER_LABELS[s.tier]}, ${s.points} points`}
               style={{ width: pct(s.points) }}
             />
           ))}

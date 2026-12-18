@@ -1,6 +1,6 @@
 "use client";
 
-import { type CatalogDay, PUZZLES_PER_DAY, scoreTier, type ScoreTier } from "@purrhaps/core";
+import { type CatalogDay, PUZZLES_PER_DAY, scoreTier, type ScoreTier, TIER_LABELS } from "@purrhaps/core";
 import { CHARACTER, type Mood } from "@purrhaps/theme";
 import Link from "next/link";
 import { useCallback, useEffect, useRef, useState } from "react";
@@ -43,7 +43,8 @@ function badgeFor(progress: SlotProgress[] | undefined): { label: string; tone: 
     const won = progress!.filter((p) => p.result?.outcome === "won").length;
     const tier = dayTier(progress!) ?? undefined;
     // Finished is finished: wins and losses show in the day's results, not as "2/3" that reads as unplayed.
-    return { label: `All ${PUZZLES_PER_DAY} done`, tone: won > 0 ? "won" : "lost", tier };
+    // The pill's colour is the day's tier, so it says which one.
+    return { label: tier ? `All ${PUZZLES_PER_DAY} done · ${TIER_LABELS[tier]}` : `All ${PUZZLES_PER_DAY} done`, tone: won > 0 ? "won" : "lost", tier };
   }
   if (status === "in-progress") return { label: `${finished}/${PUZZLES_PER_DAY} done`, tone: "in-progress" };
   return { label: "Not played", tone: "unplayed" };
@@ -316,6 +317,7 @@ export function GameBrowser() {
                                     key={p.summary.slot}
                                     className="day-tier-dot"
                                     data-tier={p.result ? scoreTier(p.result) : undefined}
+                                    title={`Puzzle ${p.summary.slot}: ${p.result ? TIER_LABELS[scoreTier(p.result)] : "not played"}`}
                                   />
                                 ))}
                               </span>

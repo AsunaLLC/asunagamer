@@ -1,14 +1,15 @@
-import { normalizedScore, type PersonalStats, type PuzzleResult, puzzleIdOf, SCORE_TIERS, scoreTier, type ScoreTier, type Stats } from "@purrhaps/core";
+import { normalizedScore, type PersonalStats, type PuzzleResult, puzzleIdOf, SCORE_TIERS, scoreTier, type ScoreTier, type Stats, TIER_LABELS } from "@purrhaps/core";
 import { useState } from "react";
-import { displayScore, withoutEmoji } from "@/lib/format";
+import { displayScore, tierLine, withoutEmoji } from "@/lib/format";
 
 function gameName(gameId: string) {
   return gameId.split("-").map((part) => part.charAt(0).toUpperCase() + part.slice(1)).join(" ");
 }
 
-function resultLabel(r: PuzzleResult) {
-  if (r.scoreLabel) return displayScore(r);
-  return r.outcome === "won" ? `Solved in ${r.tries}/${r.maxTries}` : `Lost · X/${r.maxTries}`;
+/** The game's own line, unless it is only the score the tier pill already shows. */
+function resultLabel(r: PuzzleResult): string | null {
+  const line = displayScore(r);
+  return /^Score \d+$/.test(line) ? null : line;
 }
 
 export function Yesterday({ personal }: { personal: PersonalStats }) {
@@ -27,8 +28,8 @@ export function Yesterday({ personal }: { personal: PersonalStats }) {
             <li key={puzzleIdOf(result)}>
               <div className="record-row">
                 <strong>{withoutEmoji(result.gameTitle ?? "").trim() || gameName(result.gameId)}</strong>
-                <span className="tier-pill" data-tier={tier} title={TIER_META[tier].label}>
-                  {resultLabel(result)}
+                <span className="tier-pill" data-tier={tier}>
+                  {tierLine(result)}
                 </span>
               </div>
               {previousWinAverage !== null && (
@@ -48,11 +49,11 @@ export function Yesterday({ personal }: { personal: PersonalStats }) {
 }
 
 export const TIER_META: Record<ScoreTier, { label: string; range: string }> = {
-  purrfect: { label: "Purrfect", range: "100" },
-  great: { label: "Great", range: "80–99" },
-  good: { label: "Good", range: "60–79" },
-  cleared: { label: "Cleared", range: "<60" },
-  missed: { label: "Knocked off", range: "missed" },
+  purrfect: { label: TIER_LABELS.purrfect, range: "100" },
+  great: { label: TIER_LABELS.great, range: "80–99" },
+  good: { label: TIER_LABELS.good, range: "60–79" },
+  cleared: { label: TIER_LABELS.cleared, range: "<60" },
+  missed: { label: TIER_LABELS.missed, range: "missed" },
 };
 
 /**
@@ -144,7 +145,8 @@ export function PersonalHistory({ history, stats }: { history: PuzzleResult[]; s
                 </span>
               </div>
               <small>
-                {new Date(r.completedAt).toLocaleDateString(undefined, { dateStyle: "medium" })} · {resultLabel(r)}
+                {new Date(r.completedAt).toLocaleDateString(undefined, { dateStyle: "medium" })}
+                {resultLabel(r) && ` · ${resultLabel(r)}`}
               </small>
             </li>
           );

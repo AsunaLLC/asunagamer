@@ -1,4 +1,4 @@
-import { dateForPuzzleNumber, formatResultScore, puzzleStartsAt, type PuzzleResult } from "@purrhaps/core";
+import { dateForPuzzleNumber, formatResultScore, puzzleStartsAt, type PuzzleResult, scoreTier, TIER_LABELS } from "@purrhaps/core";
 
 /** Keep digits and multilingual names intact, including in older profiles and links. */
 export function withoutEmoji(text: string): string {
@@ -13,8 +13,14 @@ export function groupName(group: { name: string; id: string }): string {
   return withoutEmoji(group.name).trim() || `Group ${group.id.slice(0, 4).toUpperCase()}`;
 }
 
+/** A result's line in today's words (see `formatResultScore`), without emoji. */
 export function displayScore(result: PuzzleResult): string {
   return formatResultScore({ ...result, scoreLabel: withoutEmoji(result.scoreLabel ?? "") });
+}
+
+/** A result pill's text: the tier its colour stands for, then the line ("Great · Score 96"). */
+export function tierLine(result: PuzzleResult): string {
+  return `${TIER_LABELS[scoreTier(result)]} · ${displayScore(result)}`;
 }
 
 /** "Wed, Dec 16": the (Pacific) calendar date a puzzle belongs to. */

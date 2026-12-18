@@ -1050,20 +1050,10 @@ button:disabled {
   line-height: 1;
 }
 
-.game-row.is-today .game-stamp,
-.game-row-in-progress .game-stamp {
-  background: var(--pp-tangerine);
-}
-
-.game-row-won .game-stamp {
-  background: var(--pp-tier-purrfect);
-  color: var(--pp-tier-purrfect-text);
-}
-
-.game-row-lost .game-stamp {
-  background: var(--pp-tier-missed);
-  color: var(--pp-tier-missed-text);
-}
+/*
+ * Day numbers and puzzle numbers stay neutral: only a result's own pill (or
+ * dot, or meter segment) wears a tier colour, so a colour always means a tier.
+ */
 
 .game-info {
   display: grid;
@@ -1103,8 +1093,9 @@ button:disabled {
   color: var(--pp-lilac-ink);
 }
 
+/* Pink, not tangerine: tangerine is the Good tier. */
 .status-pill-in-progress {
-  background: var(--pp-tangerine);
+  background: var(--pp-pink);
   color: var(--pp-ink);
 }
 
@@ -1180,20 +1171,6 @@ a.day-row:focus-visible {
   font-weight: 900;
 }
 
-.day-row-won .day-slot {
-  background: var(--pp-tier-purrfect);
-  color: var(--pp-tier-purrfect-text);
-}
-
-.day-row-lost .day-slot {
-  background: var(--pp-tier-missed);
-  color: var(--pp-tier-missed-text);
-}
-
-.day-row-in-progress .day-slot,
-.day-row-unplayed.is-current .day-slot {
-  background: var(--pp-tangerine);
-}
 
 .day-info {
   display: grid;
@@ -1246,7 +1223,7 @@ a.day-row:focus-visible {
   display: inline-flex;
   align-items: center;
   padding: 1px 8px;
-  background: var(--pp-tangerine);
+  background: var(--pp-pink);
   color: var(--pp-ink);
   border: 2px solid var(--pp-ink);
   border-radius: 999px;
@@ -2010,32 +1987,27 @@ body:has(.dialog[open]) .game-slot iframe {
   overflow-wrap: anywhere;
 }
 
-:is(.tier-pill, .results-tier, .status-pill, .dist-bar, .day-tier-dot)[data-tier="purrfect"],
-:is(.game-row, .day-row)[data-tier="purrfect"] :is(.game-stamp, .day-slot) {
+:is(.tier-pill, .results-tier, .status-pill, .dist-bar, .day-tier-dot)[data-tier="purrfect"] {
   background: var(--pp-tier-purrfect);
   color: var(--pp-tier-purrfect-text);
 }
 
-:is(.tier-pill, .results-tier, .status-pill, .dist-bar, .day-tier-dot)[data-tier="great"],
-:is(.game-row, .day-row)[data-tier="great"] :is(.game-stamp, .day-slot) {
+:is(.tier-pill, .results-tier, .status-pill, .dist-bar, .day-tier-dot)[data-tier="great"] {
   background: var(--pp-tier-great);
   color: var(--pp-tier-great-text);
 }
 
-:is(.tier-pill, .results-tier, .status-pill, .dist-bar, .day-tier-dot)[data-tier="good"],
-:is(.game-row, .day-row)[data-tier="good"] :is(.game-stamp, .day-slot) {
+:is(.tier-pill, .results-tier, .status-pill, .dist-bar, .day-tier-dot)[data-tier="good"] {
   background: var(--pp-tier-good);
   color: var(--pp-tier-good-text);
 }
 
-:is(.tier-pill, .results-tier, .status-pill, .dist-bar, .day-tier-dot)[data-tier="cleared"],
-:is(.game-row, .day-row)[data-tier="cleared"] :is(.game-stamp, .day-slot) {
+:is(.tier-pill, .results-tier, .status-pill, .dist-bar, .day-tier-dot)[data-tier="cleared"] {
   background: var(--pp-tier-cleared);
   color: var(--pp-tier-cleared-text);
 }
 
-:is(.tier-pill, .results-tier, .status-pill, .dist-bar, .day-tier-dot)[data-tier="missed"],
-:is(.game-row, .day-row)[data-tier="missed"] :is(.game-stamp, .day-slot) {
+:is(.tier-pill, .results-tier, .status-pill, .dist-bar, .day-tier-dot)[data-tier="missed"] {
   background: var(--pp-tier-missed);
   color: var(--pp-tier-missed-text);
 }

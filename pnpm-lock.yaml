@@ -858,6 +858,9 @@ importers:
         specifier: workspace:*
         version: link:../theme
     devDependencies:
+      '@purrhaps/core':
+        specifier: workspace:*
+        version: link:../core
       typescript:
         specifier: ^5.9.3
         version: 5.9.3

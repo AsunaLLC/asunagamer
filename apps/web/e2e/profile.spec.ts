@@ -68,7 +68,7 @@ test("a new profile keeps existing results across edits and the Seattle rollover
   await page.getByRole("button", { name: "Save profile" }).click();
   await page.reload();
   await expect(profile).toContainText("River");
-  await expect(page.locator("section.today .day-list li").first()).toContainText("Won · 3/5");
+  await expect(page.locator("section.today .day-list li").first()).toContainText("Good · Solved in 3/5");
   expect(await page.evaluate(() => JSON.parse(localStorage.getItem("dg:v2:profile")!))).toMatchObject({
     id, displayName: "River", color: "#7b5cff",
   });
@@ -76,7 +76,7 @@ test("a new profile keeps existing results across edits and the Seattle rollover
   await page.evaluate(() => document.dispatchEvent(new Event("visibilitychange")));
   await expect(page.locator("main")).toHaveAttribute("data-puzzle-number", "2");
   const yesterday = page.getByRole("region", { name: "Yesterday" });
-  await expect(yesterday).toContainText("Solved in 3/5");
+  await expect(yesterday.locator(".tier-pill")).toHaveText("Good · Solved in 3/5");
   await expect(yesterday.getByRole("link")).toHaveCount(0);
   await page.getByText("Stats & history").click();
   // One of the day's three puzzles doesn't make a streak day.
@@ -127,7 +127,7 @@ test("a backup needs confirmation and cannot reopen a completed game", async ({ 
   expect(await other.evaluate(() => localStorage.getItem("dg:v2:profile"))).toBe(original);
   await other.getByRole("button", { name: "Close", exact: true }).click();
   await other.locator("section.today").getByRole("link", { name: /^Puzzle 1: Common Thread/ }).click();
-  await expect(results(other).getByRole("button", { name: /results: \w+ 3\/5$/ })).toBeVisible();
+  await expect(results(other).getByRole("button", { name: /results: \w+ Solved in 3\/5$/ })).toBeVisible();
   await expect(other.getByText(/restored without a board/)).toBeVisible();
   await expect(other.locator("iframe")).toHaveCount(0);
   await other.close();

@@ -1,8 +1,10 @@
-import { formatResultScore, scoreTier } from "@purrhaps/core";
+import { scoreTier } from "@purrhaps/core";
+import { tierLine } from "@/lib/format";
 import { playHref, type SlotProgress } from "@/lib/progress";
 
+/** A finished puzzle leads with its tier, so the pill's colour always has its name beside it. */
 function statusLabel(p: SlotProgress): string {
-  if (p.result) return `${p.result.outcome === "won" ? "Won" : "Knocked off"} · ${formatResultScore(p.result)}`;
+  if (p.result) return tierLine(p.result);
   if (p.locked) return "Locked";
   return p.status === "in-progress" ? "In progress" : "Up next";
 }
