@@ -1,12 +1,13 @@
 /* Common Thread. Colours, font and the sticker look come from @purrhaps/theme/tokens.css. */
 
+/* The game's parts are a group apart; the frame insets them like the kit intro (a group above, a section below). */
 #app {
   min-height: 100%;
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: 12px;
-  padding: 10px 10px 16px;
+  gap: var(--pp-space-group);
+  padding: var(--pp-space-group) 10px var(--pp-space-section);
   max-width: 460px;
   margin: 0 auto;
 }
@@ -16,7 +17,7 @@
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: 6px;
+  gap: var(--pp-space-related);
 }
 
 .board-slot {
@@ -27,7 +28,7 @@
 .progress {
   display: flex;
   align-items: center;
-  gap: 10px;
+  gap: var(--pp-space-related);
 }
 
 .round-label {
@@ -40,7 +41,7 @@
   margin: 0;
   padding: 0;
   display: flex;
-  gap: 6px;
+  gap: var(--pp-space-2);
 }
 
 .step {
@@ -80,7 +81,7 @@
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: 4px;
+  gap: var(--pp-space-inline);
 }
 
 .tries-left {
@@ -90,19 +91,20 @@
   color: var(--pp-muted);
 }
 
-/* Finished: every round, one after another. The page scrolls; nothing scrolls inside it. */
+/* Finished: every round, one after another, a section apart. The page scrolls; nothing scrolls inside it. */
 .review {
   width: 100%;
   display: flex;
   flex-direction: column;
-  gap: 18px;
+  gap: var(--pp-space-section);
 }
 
+/* A word's heading, its board and its guesses: one idea in parts. */
 .review-round {
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: 8px;
+  gap: var(--pp-space-related);
 }
 
 .review-round .thread {
@@ -113,7 +115,7 @@
   margin: 0;
   display: flex;
   align-items: center;
-  gap: 8px;
+  gap: var(--pp-space-related);
   font-size: 16px;
   font-weight: 900;
 }
@@ -134,11 +136,12 @@
   color: var(--pp-hit-text);
 }
 
+/* The clues and the knot they tie to are a group apart: the 12px yarn spans the gap. */
 .thread {
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: 14px;
+  gap: var(--pp-space-group);
 }
 
 .clues {
@@ -147,13 +150,13 @@
   padding: 0;
   display: grid;
   grid-template-columns: 1fr 1fr;
-  gap: 10px;
+  gap: var(--pp-space-group);
   width: min(340px, 100%);
 }
 
 .clue {
   position: relative;
-  padding: 12px 8px;
+  padding: var(--pp-space-3) 8px;
   border: var(--pp-outline);
   border-radius: var(--pp-radius-sm);
   box-shadow: var(--pp-shadow-sm);
@@ -168,13 +171,13 @@
   animation: clue-in 0.35s backwards;
 }
 
-/* Finished board: the clue over the phrase it makes with the answer. */
+/* Finished board: the clue over the phrase it makes with the answer, a label and its value. */
 .clue.linked {
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: 2px;
-  padding: 7px 6px;
+  gap: var(--pp-space-inline);
+  padding: var(--pp-space-2) 6px;
 }
 
 .clue-link {
@@ -203,7 +206,7 @@
 .knot {
   min-width: 120px;
   min-height: 56px;
-  padding: 8px 16px;
+  padding: var(--pp-space-2) 16px;
   display: grid;
   place-items: center;
   border: var(--pp-outline);
@@ -233,7 +236,7 @@
 
 .blanks {
   display: flex;
-  gap: 5px;
+  gap: var(--pp-space-1);
 }
 
 .blank {
@@ -246,9 +249,10 @@
   font-weight: 900;
 }
 
+/* A field and its button. */
 .entry {
   display: flex;
-  gap: 8px;
+  gap: var(--pp-space-related);
   width: min(360px, 100%);
 }
 
@@ -283,12 +287,12 @@
   display: flex;
   flex-wrap: wrap;
   justify-content: center;
-  gap: 6px;
+  gap: var(--pp-space-2);
 }
 
 .miss,
 .hit {
-  padding: 4px 10px;
+  padding: var(--pp-space-1) 10px;
   border: 2px solid var(--pp-lilac-ink);
   border-radius: 999px;
   background: var(--pp-miss);
@@ -329,25 +333,26 @@
 
 /* Demo */
 
+/* The demo is the board at a smaller size, so its spaces are a step smaller too (the 8px yarn spans its gap). */
 .demo {
   width: min(320px, 100%);
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: 8px;
+  gap: var(--pp-space-2);
 }
 
 .demo .thread {
-  gap: 8px;
+  gap: var(--pp-space-2);
 }
 
 .demo .clues {
-  gap: 6px;
+  gap: var(--pp-space-2);
   grid-template-columns: repeat(4, 1fr);
 }
 
 .demo .clue {
-  padding: 5px 2px;
+  padding: var(--pp-space-1) 2px;
   font-size: 11px;
   border-width: 2px;
 }
@@ -359,7 +364,7 @@
 .demo .knot {
   min-height: 36px;
   min-width: 90px;
-  padding: 4px 10px;
+  padding: var(--pp-space-1) 10px;
   box-shadow: var(--pp-shadow-sm);
 }
 
