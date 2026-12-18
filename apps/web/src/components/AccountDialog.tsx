@@ -14,6 +14,7 @@ import {
 } from "@/lib/account";
 import { BASE_PATH } from "@/lib/config";
 import { currentPuzzleNumber } from "@/lib/day";
+import { type PremiumState, usePremium } from "@/lib/premium";
 import { Dialog } from "./Dialog";
 import { MewtexSays } from "./MewtexSays";
 
@@ -40,6 +41,7 @@ export function AccountDialog({ open, onClose }: { open: boolean; onClose(): voi
 export function AccountPanel({ onClose }: { onClose(): void }) {
   const account = useAccount();
   const enabled = useEnabledProviders();
+  const premium = usePremium();
   const [step, setStep] = useState<Step>({ kind: "choose" });
   const [email, setEmail] = useState("");
   const [code, setCode] = useState("");
@@ -92,6 +94,7 @@ export function AccountPanel({ onClose }: { onClose(): void }) {
             {account.email && <b>{account.email}</b>}
           </p>
           <p className="muted">Your results and streak sync to every device you sign in on.</p>
+          <PremiumLine premium={premium} />
           <button
             type="button"
             className="ghost-button account-wide"
@@ -211,5 +214,23 @@ export function AccountPanel({ onClose }: { onClose(): void }) {
         </p>
       )}
     </div>
+  );
+}
+
+function paidThrough(iso: string): string {
+  return new Date(iso).toLocaleDateString(undefined, { year: "numeric", month: "short", day: "numeric" });
+}
+
+/** The player's Premium status. Always one line, so the dialog keeps its height while it loads. */
+function PremiumLine({ premium }: { premium: PremiumState }) {
+  let text: string;
+  if (premium.status === "unknown") text = "Premium: checking...";
+  else if (!premium.value.premium) text = "Premium: off. Premium unlocks every past day.";
+  else if (premium.value.source === "staff") text = "Premium: on (staff account).";
+  else text = `Premium: on, paid through ${paidThrough(premium.value.periodEnd)}.`;
+  return (
+    <p className="muted account-premium" data-premium={premium.status === "ready" ? String(premium.value.premium) : "unknown"}>
+      {text}
+    </p>
   );
 }
