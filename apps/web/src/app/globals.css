@@ -527,9 +527,7 @@ a {
   font-weight: 600;
 }
 
-.profile-button span {
-  font-size: 13px;
-  color: var(--muted);
+.profile-button:hover bdi {
   text-decoration: underline;
   text-underline-offset: 3px;
 }
@@ -778,6 +776,95 @@ button:disabled {
   font-weight: 900;
   font-variant-numeric: tabular-nums;
   white-space: nowrap;
+}
+
+/* ---------- Random spin ---------- */
+
+.spin-banner {
+  width: 100%;
+  font: inherit;
+  color: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.spin-banner-cta {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  background: var(--pp-pink);
+}
+
+.spin {
+  display: grid;
+  gap: 12px;
+  text-align: center;
+}
+
+.spin-reel {
+  height: 76px;
+  display: grid;
+  place-items: center;
+  overflow: hidden;
+  padding: 0 14px;
+  background: var(--pp-cream);
+  border: var(--pp-outline);
+  border-radius: var(--pp-radius);
+  box-shadow: inset 0 -6px 0 var(--pp-faint);
+}
+
+.spin-reel-item {
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 26px;
+  font-weight: 900;
+  line-height: 1.2;
+  animation: spin-tick 0.11s ease-out;
+}
+
+.spin-reel-item[data-landed] {
+  color: var(--pp-purple-dark);
+  animation: spin-land 0.45s cubic-bezier(0.3, 1.6, 0.5, 1);
+}
+
+@keyframes spin-tick {
+  from {
+    transform: translateY(-70%);
+    opacity: 0.3;
+  }
+}
+
+@keyframes spin-land {
+  from {
+    transform: scale(0.8);
+  }
+}
+
+.spin-line {
+  margin: 0;
+  /* Two lines held from the start, so the landing message moves nothing. */
+  min-height: 2.8em;
+  font-weight: 700;
+  color: var(--muted);
+}
+
+.spin-actions {
+  margin: 0;
+}
+
+.spin-done {
+  display: grid;
+  gap: 10px;
+  justify-items: center;
+  text-align: center;
+}
+
+.spin-done-note {
+  margin: 0;
+  font-size: 14px;
+  color: var(--muted);
 }
 
 /* ---------- Game browser ---------- */
@@ -2252,6 +2339,11 @@ body:has(.dialog[open]) .game-slot iframe {
   color: var(--pp-ink);
 }
 
+/* Holds the final total's unused digit places while it counts up (see Odometer in PurrMeter.tsx). */
+.purr-meter-pad {
+  visibility: hidden;
+}
+
 .purr-meter-track {
   position: relative;
   display: block;
@@ -2573,6 +2665,7 @@ body:has(.dialog[open]) .game-slot iframe {
 .account > p {
   margin: 0;
   text-align: center;
+  text-wrap: balance;
 }
 
 .account-wide {
@@ -2608,15 +2701,13 @@ body:has(.dialog[open]) .game-slot iframe {
   outline-offset: 2px;
 }
 
-.account-code {
-  font-size: 24px;
-  font-weight: 800;
-  letter-spacing: 0.3em;
-  text-align: center;
-}
-
 .account-email {
   overflow-wrap: anywhere;
+}
+
+.account-email bdi {
+  display: block;
+  font-weight: 900;
 }
 
 .account-danger,
@@ -2634,6 +2725,10 @@ body:has(.dialog[open]) .game-slot iframe {
 
 .account button:disabled {
   opacity: 0.6;
+  cursor: not-allowed;
+}
+
+.account[aria-busy="true"] button:disabled {
   cursor: progress;
 }
 
@@ -2661,13 +2756,19 @@ body:has(.dialog[open]) .game-slot iframe {
   min-height: 44px;
 }
 
+/* Keep the avatar and even a truncated name stationary as auth resolves. */
+.header-account-space,
 .header-account {
   flex: none;
-  min-height: 36px;
-  padding: 0 14px;
+  width: 5.5em;
+  min-height: 44px;
+}
+
+.header-account {
+  padding: 0;
   display: inline-flex;
   align-items: center;
-  gap: 6px;
+  justify-content: center;
   border: var(--pp-outline);
   border-radius: 999px;
   background: var(--pp-purple);
@@ -2680,10 +2781,6 @@ body:has(.dialog[open]) .game-slot iframe {
   cursor: pointer;
 }
 
-.header-account.is-pending {
-  visibility: hidden;
-}
-
 .header-account:hover {
   background: var(--pp-purple-dark);
 }
@@ -2693,16 +2790,7 @@ body:has(.dialog[open]) .game-slot iframe {
   box-shadow: none;
 }
 
-.header-account.synced {
-  background: var(--surface);
-  color: var(--text);
-  box-shadow: none;
-}
-
-.header-account.synced:hover {
-  background: #fff;
-}
-
+.profile-button:focus-visible,
 .header-account:focus-visible {
   outline: 3px solid var(--pp-pink);
   outline-offset: 3px;

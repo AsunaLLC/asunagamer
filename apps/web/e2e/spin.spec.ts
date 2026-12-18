@@ -1,0 +1,86 @@
+import { expect, test } from "@playwright/test";
+import { FROZEN_NOW, TODAY } from "./queue";
+import { results } from "./results";
+import { sharedText } from "./share";
+import { spinOnly } from "./spin";
+
+test.use({ viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true });
+
+test.beforeEach(async ({ page }) => {
+  await page.clock.setFixedTime(FROZEN_NOW);
+});
+
+test("Random game spins to a level, plays it apart from the daily, and offers Spin again and a home link", async ({ page, request }) => {
+  const catalog = await spinOnly(page, request, "time-warp");
+  const levels = catalog.games[0]!.levels.map((l) => l.id);
+  await page.emulateMedia({ reducedMotion: "no-preference" });
+  await page.goto("/");
+
+  // The spinner cycles game names in one dialog, then lands and opens the level.
+  await page.getByRole("button", { name: /^Random game/ }).tap();
+  const dialog = page.getByRole("dialog", { name: "Random game" });
+  await expect(dialog).toBeVisible();
+  await expect(dialog.getByRole("status")).toHaveText("Picking a game and a level…");
+  await expect(dialog.getByTestId("spin-reel")).toHaveAttribute("data-landed", "true", { timeout: 5000 });
+  await expect(dialog.getByRole("status")).toHaveText(/^Level [1-3]\. Opening it now\.$/);
+  await expect(page.locator("dialog[open]")).toHaveCount(1);
+  await page.waitForURL(/\/spin\/\?game=time-warp&level=l[1-3]$/);
+  const first = new URL(page.url()).searchParams.get("level")!;
+  expect(levels).toContain(first);
+
+  const main = page.locator("main[data-mode=spin]");
+  await expect(main).toHaveAttribute("data-spin-level", first);
+  await expect(page.locator(".puzzle-meta")).toHaveText(`Time Warp · Level ${levels.indexOf(first) + 1}`);
+
+  // Play it to the end: the bar shows tier and score, with Spin again as its one action.
+  const game = page.frameLocator('iframe[title="Random game"]');
+  await game.getByRole("button", { name: "Start" }).tap();
+  await game.getByText("Lock in order").tap();
+  const sheet = results(page);
+  await expect(sheet.locator(".results-tier")).toHaveText(/Knocked off|Cleared|Good|Great|Purrfect/);
+  await expect(sheet.locator(".results-bar").getByRole("button", { name: "Spin again" })).toBeVisible();
+  await expect(sheet.getByText(/^Next/)).toHaveCount(0);
+  await expect(sheet).not.toContainText(/\p{Extended_Pictographic}/u);
+
+  // Kept apart from daily results: no streak, stats or day progress.
+  const stored = await page.evaluate(() => ({
+    daily: localStorage.getItem("dg:v3:results"),
+    spin: Object.keys(JSON.parse(localStorage.getItem("dg:spin:v1:results") ?? "{}")),
+    count: JSON.parse(localStorage.getItem("dg:spin:v1:count") ?? "null"),
+  }));
+  expect(stored.daily === null || !stored.daily.includes("time-warp")).toBe(true);
+  expect(stored.spin).toEqual([`time-warp/${first}`]);
+  expect(stored.count).toEqual({ day: TODAY, count: 1 });
+
+  // The share is score-only and links home, never to the level.
+  const text = (await sharedText(page, "Share score"))!;
+  expect(text).toContain("Purrhaps random spin");
+  expect(text).toContain("Time Warp · ");
+  expect(text.trim().split("\n").at(-1)).toBe(new URL("/", page.url()).href);
+  expect(text).not.toMatch(/spin\/|level|\?/);
+
+  // Spin again prefers a level not played yet.
+  await sheet.locator(".results-bar").getByRole("button", { name: "Spin again" }).tap();
+  await expect(page.locator("dialog[open]")).toHaveCount(1);
+  await page.waitForURL((url) => url.pathname.endsWith("/spin/") && url.searchParams.get("level") !== first);
+  await expect(page.locator("main[data-mode=spin]")).toHaveAttribute("data-spin-game", "time-warp");
+
+  // The landing page still shows today's first puzzle unplayed.
+  await page.goto("/");
+  await expect(page.locator(".today a.primary-button")).toHaveText("Play");
+});
+
+test("with reduced motion the spinner lands at once; a bad level link offers another spin", async ({ page, request }) => {
+  await spinOnly(page, request, "time-warp");
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await page.goto("/");
+  await page.getByRole("button", { name: /^Random game/ }).tap();
+  await expect(page.getByTestId("spin-reel")).toHaveAttribute("data-landed", "true", { timeout: 1500 });
+  await expect(page.getByTestId("spin-reel")).toHaveText("Time Warp");
+  await page.waitForURL(/\/spin\/\?game=time-warp&level=l[1-3]$/);
+
+  await page.goto("/spin/?game=time-warp&level=l999");
+  await expect(page.getByText("That level doesn't exist. Spin for another one.")).toBeVisible();
+  await page.getByRole("button", { name: "Random game" }).tap();
+  await page.waitForURL(/\/spin\/\?game=time-warp&level=l[1-3]$/);
+});

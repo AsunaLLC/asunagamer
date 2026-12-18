@@ -328,7 +328,7 @@ _None._
 - **Lessons:**
   - One shot is one decision: no board layout makes a single launch deep. Give the player several shots that depend on each other.
   - Gate Purrfect with a bot that plans like a player and aims with human error, not only random and naive bots: a full clear should need a route the player has to work out.
-- **Notes:** Reworked in 0.7.0: twelve numbered prints light only in order, four shots, and the ball stays where it stops, so each shot sets up the next. Payloads carry Mewtex's full-clear route (the quality gate replays it). Sims in games/ricochet/PLAYTEST.md. Back in testing with 0.7.0; awaiting the user's replay. Made harder (v0.8.0, 2026-12-17): win at 7 of 12 prints (was 6). Sim: planner with aim error 35-72% by board; random 0%.
+- **Notes:** Reworked in 0.7.0: twelve numbered prints light only in order, four shots, and the ball stays where it stops, so each shot sets up the next. Payloads carry Mewtex's full-clear route (the quality gate replays it). Sims in games/ricochet/LEVELS.md. Back in testing with 0.7.0; awaiting the user's replay. Made harder (v0.8.0, 2026-12-17): win at 7 of 12 prints (was 6). Sim: planner with aim error 35-72% by board; random 0%.
 
 #### Rule Breaker (`rule-breaker`)
 
@@ -340,7 +340,7 @@ _None._
   - If a final answer reports a partial score ("4 of 6 right"), players use it as a cheap test and skip the core mechanic. Answer feedback must be right or wrong, and a wrong answer must cost more than a test.
   - In rule-finding games the examples must not give the answer away: check that the obvious rule sorts the mystery tiles wrong, and gate it in content (qualityProblems), not by eye.
   - Two tabs hid half the game. Show the whole loop on one page as numbered steps, each saying what it does and what it costs.
-- **Notes:** Bot sims and level stats in games/rule-breaker/PLAYTEST.md. Par 3 (two tests and a right sort), 8 tries; strong bot wins every puzzle in 5-6 tries and never Purrfect.
+- **Notes:** Bot sims and level stats in games/rule-breaker/LEVELS.md. Par 3 (two tests and a right sort), 8 tries; strong bot wins every puzzle in 5-6 tries and never Purrfect.
 
 #### Shedding Season (`shedding-season`)
 

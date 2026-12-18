@@ -26,6 +26,9 @@ const scheduled = Object.values(
   .flatMap((d) => d.puzzles)
   .filter((p) => p.game === "shedding-season")
   .map((p) => p.puzzle as Puzzle);
+const levels = Object.values(
+  import.meta.glob<{ levels: { name: string; puzzle: Puzzle }[] }>("../../../content/levels/shedding-season.json", { eager: true, import: "default" }),
+).flatMap((f) => f.levels);
 
 function rng(seed: number) {
   let a = seed >>> 0;
@@ -89,23 +92,20 @@ function play(p: Puzzle, name: string, seed: number) {
   return resultOf(state, p, MAX_TRIES)!;
 }
 
+function stats(puzzles: Puzzle[], name: string, seed = 0) {
+  const results = puzzles.flatMap((p, k) => Array.from({ length: RUNS }, (_, i) => play(p, name, seed + k * 10_000 + i)));
+  const pct = (n: number) => Math.round((n / results.length) * 1000) / 10;
+  return {
+    win: pct(results.filter((x) => x.outcome === "won").length),
+    purrfect: pct(results.filter((x) => x.perfect).length),
+    great: pct(results.filter((x) => x.outcome === "won" && x.score! >= 80 && !x.perfect).length),
+    good: pct(results.filter((x) => x.outcome === "won" && x.score! >= 60 && x.score! < 80).length),
+  };
+}
+
 describe("difficulty", () => {
-  const puzzles = [SAMPLE, DEMO, ...scheduled];
-  const table = Object.fromEntries(
-    Object.keys(BOTS).map((name) => {
-      const results = puzzles.flatMap((p, k) => Array.from({ length: RUNS }, (_, i) => play(p, name, k * 10_000 + i)));
-      const pct = (n: number) => Math.round((n / results.length) * 1000) / 10;
-      return [
-        name,
-        {
-          win: pct(results.filter((x) => x.outcome === "won").length),
-          purrfect: pct(results.filter((x) => x.perfect).length),
-          great: pct(results.filter((x) => x.outcome === "won" && x.score! >= 80 && !x.perfect).length),
-          good: pct(results.filter((x) => x.outcome === "won" && x.score! >= 60 && x.score! < 80).length),
-        },
-      ];
-    }),
-  );
+  const puzzles = [SAMPLE, DEMO, ...scheduled, ...levels.map((l) => l.puzzle)];
+  const table = Object.fromEntries(Object.keys(BOTS).map((name) => [name, stats(puzzles, name)]));
   console.table(table);
 
   it("random letters never win", () => expect(table.random!.win).toBeLessThanOrEqual(5));
@@ -116,4 +116,15 @@ describe("difficulty", () => {
     expect(t.win).toBeLessThan(90);
   });
   it("understanding every clue always wins without a slip", () => expect(table.strong!.purrfect).toBe(100));
+
+  describe("levels", () => {
+    const perLevel = levels.map((l, k) => ({ name: l.name, clueless: stats([l.puzzle], "clueless", 900_000 + k * 10_000).win, ...stats([l.puzzle], "typical", 500_000 + k * 10_000) }));
+    console.table(perLevel);
+
+    it("there are at least three", () => expect(levels.length).toBeGreaterThanOrEqual(3));
+    it("get harder for a typical solver, easiest first", () => {
+      for (let i = 1; i < perLevel.length; i++) expect(perLevel[i]!.win).toBeLessThanOrEqual(perLevel[i - 1]!.win);
+    });
+    it("each still needs the clues", () => perLevel.forEach((l) => expect(l.clueless).toBeLessThanOrEqual(50)));
+  });
 });

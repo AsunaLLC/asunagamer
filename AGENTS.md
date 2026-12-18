@@ -49,7 +49,7 @@ Node 22+, pnpm 9. Package manager is **pnpm only**: never add npm or yarn lockfi
 
 | Path | Purpose |
 | --- | --- |
-| `apps/web` | Next.js 16 App Router, `output: "export"` (static only). `/` landing, `/play/` game. |
+| `apps/web` | Next.js 16 App Router, `output: "export"` (static only). `/` landing, `/play/` game, `/spin/` random game. |
 | `packages/core` | Puzzle numbering, manifest schema, results/stats. Pure TS, no DOM or React. |
 | `packages/sdk` | postMessage protocol. `@purrhaps/sdk/game` (in games), `@purrhaps/sdk/host` (in web). |
 | `packages/theme` | Brand kit shared by host and games: `tokens.css`, `font.css` (host only; games get the font in `init`), mascot SVGs, voice lines, share emoji. DOM-free. |

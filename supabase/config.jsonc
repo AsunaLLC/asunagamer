@@ -286,18 +286,16 @@
       //   "sender_name": "Admin"
       // },
 
-      // Purrhaps signs in with a typed 6-digit code ({{ .Token }}), so both
-      // emails a new or returning player can get must show it. Supabase only
-      // allows custom templates on the free plan with a custom SMTP sender:
-      // uncomment this once "smtp" below is set up, then `supabase config push`.
+      // The default templates send a link. If customizing either email,
+      // keep {{ .ConfirmationURL }} for new and returning players alike.
       // "template": {
       //   "magic_link": {
-      //     "subject": "Your Purrhaps sign-in code",
-      //     "content_path": "./supabase/templates/sign-in-code.html"
+      //     "subject": "Your Purrhaps sign-in link",
+      //     "content_path": "./supabase/templates/sign-in-link.html"
       //   },
       //   "confirmation": {
-      //     "subject": "Your Purrhaps sign-in code",
-      //     "content_path": "./supabase/templates/sign-in-code.html"
+      //     "subject": "Your Purrhaps sign-in link",
+      //     "content_path": "./supabase/templates/sign-in-link.html"
       //   }
       // },
 

@@ -1,0 +1,41 @@
+{
+  "game": "purrojection",
+  "levels": [
+    {
+      "id": "l1",
+      "name": "Corner Nap Fort",
+      "puzzle": {
+        "fort": [
+          [1, 3, 3, 4],
+          [0, 0, 0, 0],
+          [2, 4, 0, 0],
+          [4, 3, 0, 0]
+        ]
+      }
+    },
+    {
+      "id": "l2",
+      "name": "Laundry Day Castle",
+      "puzzle": {
+        "fort": [
+          [1, 1, 2, 4],
+          [1, 2, 3, 1],
+          [1, 0, 4, 0],
+          [3, 0, 2, 0]
+        ]
+      }
+    },
+    {
+      "id": "l3",
+      "name": "Midnight Box Maze",
+      "puzzle": {
+        "fort": [
+          [0, 4, 4, 2],
+          [2, 0, 4, 3],
+          [0, 2, 0, 3],
+          [4, 0, 2, 0]
+        ]
+      }
+    }
+  ]
+}

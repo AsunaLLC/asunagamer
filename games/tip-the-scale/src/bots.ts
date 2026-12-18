@@ -3,7 +3,7 @@
  * They play the real rules in logic.ts. Not imported by the game, so not bundled.
  */
 import type { CompleteResult } from "@purrhaps/sdk";
-import { type Action, allAssignments, isValidWeighing, outcomeOf, type Puzzle, resultOf, SHAPE_COUNT, type State } from "./logic";
+import { type Action, allAssignments, candidates, isValidWeighing, outcomeOf, type Puzzle, resultOf, SHAPE_COUNT, type State } from "./logic";
 
 export const MAX_TRIES = 7; // keep in step with package.json purrhaps.maxTries
 
@@ -101,7 +101,8 @@ export const BOTS = {
 export function play(puzzle: Puzzle, bot: Bot, seed: number): CompleteResult {
   const r = rng(seed);
   const state: State = { actions: [] };
-  let cands = ALL;
+  // Free clues are already on screen.
+  let cands = candidates(state, puzzle);
   for (;;) {
     const action = bot(cands, r, state);
     state.actions.push(action);

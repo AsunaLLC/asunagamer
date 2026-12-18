@@ -15,16 +15,26 @@ export function AuthCallback() {
   const [failure, setFailure] = useState<string | null>(null);
 
   useEffect(() => {
-    const params = new URLSearchParams(window.location.search);
-    const hash = new URLSearchParams(window.location.hash.slice(1));
-    const reported = params.get("error_description") ?? hash.get("error_description");
-    if (reported) {
-      setFailure(reported);
+    if (account.status === "loading") return;
+    if (account.status === "disabled") {
+      setFailure("Accounts aren't available right now.");
       return;
     }
-    if (account.status === "signed-in") window.location.replace(takeReturnPath());
-    else if (account.status === "guest") setFailure("That sign-in link didn't work. It may have expired or been used already.");
-    else if (account.status === "disabled") setFailure("Accounts aren't available right now.");
+    const params = new URLSearchParams(window.location.search);
+    const hash = new URLSearchParams(window.location.hash.slice(1));
+    const errorCode = params.get("error_code") ?? hash.get("error_code");
+    const reported = [params, hash].some((p) => p.has("error") || p.has("error_description"));
+    // Supabase removes ?code only after a successful PKCE exchange. A different
+    // browser may still have a signed-in session, but not this link's verifier.
+    if (errorCode === "otp_expired") {
+      setFailure("That link expired or was already used. Request a new link and open the newest email.");
+    } else if (reported || errorCode) {
+      setFailure("We couldn't finish signing you in. Go back to today and try signing in again.");
+    } else if (params.has("code") || account.status === "guest") {
+      setFailure("Sign-in links only work on the same device and in the same browser that requested them. Go back to today to get a new link.");
+    } else {
+      window.location.replace(takeReturnPath());
+    }
   }, [account.status]);
 
   return (

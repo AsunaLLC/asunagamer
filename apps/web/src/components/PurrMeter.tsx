@@ -24,6 +24,30 @@ function statusOf(meter: DayMeter): string {
 }
 
 /**
+ * A number counting up without moving anything: one place per digit of the
+ * final value, kept as the same element for the whole count, with unused
+ * leading places held by hidden zeros (Nunito's digits share one width). Each
+ * digit changes in place, so no text moves, neither the number nor the "/300"
+ * after it (layout shift counts text whose start moves).
+ */
+function Odometer({ value, digits }: { value: number; digits: number }) {
+  const places = String(value).padStart(digits, " ").split("");
+  return (
+    <strong>
+      {places.map((d, i) =>
+        d === " " ? (
+          <span key={i} className="purr-meter-pad" aria-hidden="true">
+            0
+          </span>
+        ) : (
+          <span key={i}>{d}</span>
+        ),
+      )}
+    </strong>
+  );
+}
+
+/**
  * The day's Purr Meter: one segment per finished puzzle in its tier colour,
  * a tick halfway and Mewtex's line to beat. With `fill` it animates the newest
  * segment, ticks the total up and, if that puzzle crossed the line, knocks
@@ -119,7 +143,7 @@ export function PurrMeter({ meter, fill, delayMs = 0, compact = false }: { meter
       </div>
       <p className="purr-meter-status">
         <span className="purr-meter-total" data-testid="purr-meter-total">
-          <strong>{shown}</strong>/{meter.max}
+          <Odometer value={shown} digits={String(meter.total).length} />/{meter.max}
         </span>
         <span data-testid="purr-meter-status">{statusOf(meter)}</span>
       </p>

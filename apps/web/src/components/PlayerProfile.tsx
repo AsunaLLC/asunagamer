@@ -24,12 +24,18 @@ interface Props {
 
 export function PlayerProfile(props: Props) {
   const [open, setOpen] = useState(false);
+  const name = playerName(props.profile);
   return (
     <>
-      <button type="button" className="profile-button" onClick={() => setOpen(true)} aria-haspopup="dialog">
+      <button
+        type="button"
+        className="profile-button"
+        onClick={() => setOpen(true)}
+        aria-haspopup="dialog"
+        aria-label={`${name}: Open Profile`}
+      >
         <Avatar {...props.profile} />
-        <bdi>{playerName(props.profile)}</bdi>
-        <span>Profile</span>
+        <bdi>{name}</bdi>
       </button>
       {open && (
         <DialogWithAccount title="Your profile" centered onClose={() => setOpen(false)}>

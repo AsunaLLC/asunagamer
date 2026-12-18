@@ -19,6 +19,7 @@ import { PurrMeter } from "./PurrMeter";
 import { MewtexSays } from "./MewtexSays";
 import { HeaderAccount } from "./HeaderAccount";
 import { PlayerProfile } from "./PlayerProfile";
+import { SpinBanner } from "./SpinBanner";
 import { StreakNudge } from "./StreakNudge";
 import { PersonalHistory, StatsPanel, Yesterday } from "./StatsPanel";
 import { LegalFooter } from "./LegalPage";
@@ -217,6 +218,8 @@ export function Landing() {
             </>
           )}
         </section>
+
+        <SpinBanner />
 
         <StreakNudge streak={streak} />
 

@@ -3,16 +3,16 @@
   "levels": [
     {
       "id": "l1",
-      "name": "Approachable: Founders",
+      "name": "Founders",
       "puzzle": {
         "prompt": "Sort these companies by the year they were founded.",
         "top": "Oldest",
         "bottom": "Newest",
         "items": [
           {
-            "label": "Google",
-            "value": 1998,
-            "display": "1998"
+            "label": "Sony",
+            "value": 1946,
+            "display": "1946"
           },
           {
             "label": "LEGO",
@@ -20,9 +20,14 @@
             "display": "1932"
           },
           {
-            "label": "Apple",
-            "value": 1976,
-            "display": "1976"
+            "label": "Google",
+            "value": 1998,
+            "display": "1998"
+          },
+          {
+            "label": "Ford Motor Company",
+            "value": 1903,
+            "display": "1903"
           },
           {
             "label": "Nintendo",
@@ -33,26 +38,29 @@
             "label": "IKEA",
             "value": 1943,
             "display": "1943"
-          },
-          {
-            "label": "Ford Motor Company",
-            "value": 1903,
-            "display": "1903"
           }
         ]
       }
     },
     {
       "id": "l2",
-      "name": "Typical: Peaks",
+      "name": "Peaks",
       "puzzle": {
         "prompt": "Sort these mountains by height, lowest first.",
         "top": "Lowest",
         "bottom": "Highest",
         "items": [
           {
-            "label": "Kilimanjaro",
-            "value": 5895
+            "label": "Matterhorn",
+            "value": 4478
+          },
+          {
+            "label": "Aconcagua",
+            "value": 6961
+          },
+          {
+            "label": "Mount Olympus",
+            "value": 2918
           },
           {
             "label": "Mount Everest",
@@ -63,16 +71,12 @@
             "value": 1345
           },
           {
-            "label": "Aconcagua",
-            "value": 6961
+            "label": "Mount Fuji",
+            "value": 3776
           },
           {
-            "label": "Matterhorn",
-            "value": 4478
-          },
-          {
-            "label": "Mont Blanc",
-            "value": 4806
+            "label": "Kilimanjaro",
+            "value": 5895
           }
         ],
         "unit": "m"
@@ -80,26 +84,21 @@
     },
     {
       "id": "l3",
-      "name": "Hard: Due north",
+      "name": "Due north",
       "puzzle": {
         "prompt": "Sort these cities from south to north by latitude.",
         "top": "Furthest south",
         "bottom": "Furthest north",
         "items": [
           {
+            "label": "Toronto",
+            "value": 43.65,
+            "display": "43.6° N"
+          },
+          {
             "label": "Paris",
             "value": 48.86,
             "display": "48.9° N"
-          },
-          {
-            "label": "Toronto",
-            "value": 43.65,
-            "display": "43.7° N"
-          },
-          {
-            "label": "Tokyo",
-            "value": 35.68,
-            "display": "35.7° N"
           },
           {
             "label": "Seattle",
@@ -107,19 +106,24 @@
             "display": "47.6° N"
           },
           {
-            "label": "New York City",
-            "value": 40.71,
-            "display": "40.7° N"
-          },
-          {
             "label": "Rome",
             "value": 41.9,
             "display": "41.9° N"
           },
           {
+            "label": "Tokyo",
+            "value": 35.68,
+            "display": "35.7° N"
+          },
+          {
             "label": "Montreal",
             "value": 45.5,
             "display": "45.5° N"
+          },
+          {
+            "label": "New York City",
+            "value": 40.71,
+            "display": "40.7° N"
           }
         ]
       }

@@ -1,13 +1,13 @@
 {
   "name": "@purrhaps/game-tip-the-scale",
-  "version": "0.5.0",
+  "version": "0.6.1",
   "private": true,
   "type": "module",
   "purrhaps": {
     "id": "tip-the-scale",
     "title": "Tip the Scale",
     "tagline": "Five shapes, five secret weights, one balance scale. Weigh smart, then name every weight.",
-    "rules": "The five shapes weigh 1, 2, 3, 4 and 5, one weight each. Put shapes on the two pans and weigh them: the heavier side drops. When you know every weight, submit your answer. An answer only tells you right or wrong. Each weighing uses 1 try, a right answer 1 and a wrong answer 3. You have 7 tries. Finish in 6 or fewer for a Purrfect.",
+    "rules": "The five shapes weigh 1, 2, 3, 4 and 5, one weight each. Put shapes on the two pans and weigh them: the heavier side drops. When you know every weight, submit your answer. An answer only tells you right or wrong. Each weighing uses 1 try, a right answer 1 and a wrong answer 3. The game shows how many tries you have. Finish in 6 or fewer for a Purrfect.",
     "maxTries": 7
   },
   "scripts": {
