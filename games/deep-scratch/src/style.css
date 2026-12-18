@@ -198,6 +198,18 @@
   line-height: 1.2;
 }
 
+/* Marks (verdict kit): a paw on a found answer, an X on a wrong one, leading the name or line. */
+.slot-name .kit-mark,
+.answer-line-name .kit-mark,
+.feedback .kit-mark {
+  margin: -2px 5px 0 0;
+}
+
+li.wrong .kit-mark {
+  align-self: center;
+  margin-right: -2px;
+}
+
 .slot-meta {
   display: flex;
   align-items: center;
@@ -291,7 +303,8 @@
 
 /* Wrong answers */
 
-.wrong {
+/* li.wrong, not .wrong: the verdict mark's X also carries the class "wrong". */
+li.wrong {
   display: flex;
   align-items: baseline;
   flex-wrap: wrap;

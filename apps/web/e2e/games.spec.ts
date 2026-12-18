@@ -387,6 +387,9 @@ test("Deep Scratch matches typed names, charges only for real answers, resumes a
   await expect(game.getByRole("list", { name: "Your answers" })).toContainText("United Kingdom");
   await expect(game.getByRole("list", { name: "Wrong answers" })).toContainText("Canada");
   await expect(triesLeft).toContainText("6 tries left");
+  // Verdict marks: a paw on each found answer, a red X on each wrong one.
+  await expect(game.getByRole("list", { name: "Your answers" }).locator(".kit-mark.right")).toHaveCount(1);
+  await expect(game.getByRole("list", { name: "Wrong answers" }).locator(".kit-mark.wrong")).toHaveCount(1);
 
   await pounce("Tuvalu");
   await expect(feedback).toContainText("Deep cut!");
