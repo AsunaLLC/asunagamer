@@ -69,6 +69,8 @@ describe("difficulty", { timeout: 120_000 }, () => {
     const [easy, typical, hard] = levels.map((l) => l.intuitive);
     expect(easy!.medianScore).toBeGreaterThan(typical!.medianScore);
     expect(typical!.winRate).toBeGreaterThan(hard!.winRate);
+    // l2 is a real step up from l1: a typical player usually, but not always, cracks it.
+    expect(easy!.winRate - typical!.winRate).toBeGreaterThanOrEqual(0.1);
     expect(easy!.perfectRate).toBeGreaterThan(0);
   });
 });

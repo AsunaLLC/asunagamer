@@ -340,7 +340,7 @@ _None._
   - If a final answer reports a partial score ("4 of 6 right"), players use it as a cheap test and skip the core mechanic. Answer feedback must be right or wrong, and a wrong answer must cost more than a test.
   - In rule-finding games the examples must not give the answer away: check that the obvious rule sorts the mystery tiles wrong, and gate it in content (qualityProblems), not by eye.
   - Two tabs hid half the game. Show the whole loop on one page as numbered steps, each saying what it does and what it costs.
-- **Notes:** Bot sims and level stats in games/rule-breaker/PLAYTEST.md. Par 3 (two tests and a right sort), 8 tries; strong bot wins every puzzle in 5-6 tries and never Purrfect.
+- **Notes:** Bot sims and level stats in games/rule-breaker/LEVELS.md. Par 3 (two tests and a right sort), 8 tries; strong bot wins every puzzle in 5-6 tries and never Purrfect.
 
 #### Shedding Season (`shedding-season`)
 
