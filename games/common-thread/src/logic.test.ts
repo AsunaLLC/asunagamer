@@ -176,8 +176,8 @@ describe("scheduled content", () => {
   });
 });
 
-describe("playtest levels", () => {
-  const files = import.meta.glob<{ game: string; levels: { name: string; puzzle: unknown }[] }>("../../../content/levels/common-thread.json", {
+describe("level library", () => {
+  const files = import.meta.glob<{ game: string; levels: { id: string; name: string; puzzle: unknown }[] }>("../../../content/levels/common-thread.json", {
     eager: true,
     import: "default",
   });
@@ -186,14 +186,15 @@ describe("playtest levels", () => {
   const queued = Object.values(days).flatMap((d) => d.puzzles.filter((p) => p.game === "common-thread").map((p) => p.puzzle));
   const clueSet = (r: Round) => r.clues.map(normalize).sort().join("|");
 
-  it("are three named levels for this game", () => {
+  it("has three named levels for this game, l1 to l3", () => {
     expect(Object.values(files).map((f) => f.game)).toEqual(["common-thread"]);
+    expect(levels.map((l) => l.id)).toEqual(["l1", "l2", "l3"]);
     expect(levels.map((l) => l.name.trim().length > 0)).toEqual([true, true, true]);
   });
   it.each(levels)("$name passes parsePuzzle", ({ puzzle }) => {
     expect(() => parsePuzzle(puzzle)).not.toThrow();
   });
-  it("could be promoted: no word or clue set already in the queue, and none repeated", () => {
+  it("shares no word or clue set with the queue or with each other", () => {
     const rounds = [...queued, ...levels.map((l) => parsePuzzle(l.puzzle))].flatMap((p) => p.rounds);
     expect(new Set(rounds.map((r) => normalize(r.answer))).size).toBe(rounds.length);
     expect(new Set(rounds.map(clueSet)).size).toBe(rounds.length);

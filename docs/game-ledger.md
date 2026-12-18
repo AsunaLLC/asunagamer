@@ -255,7 +255,7 @@ _None._
   - One association puzzle is over in a minute: a found word feels good, but a day needs a short run of them. Three words that share one budget of tries give pacing, a comeback after a slow word and a spread of scores.
   - When rounds share tries, give each round its own hint ladder and let the solved board sit until the player taps Next, so every find gets its moment.
   - Multi-question puzzles give each question its own tries and score: a slow first question must never lock the player out of the last one. Score the average of the per-question scores, and let the review show what each question earned.
-- **Notes:** 0.5.0 payload: { rounds: [3 x { clues, answer, accept?, links }] }. contentKeys answer is the three words sorted; logic.test.ts also rejects any single word or clue set that comes back. maxTries 12 = 3 words x 4 tries (the hint ladder needs 3 misses, then a last guess). Result line countLabel (N/300 points), score = their average, pass at 40. Numbers in games/common-thread/PLAYTEST.md.
+- **Notes:** 0.5.0 payload: { rounds: [3 x { clues, answer, accept?, links }] }. contentKeys answer is the three words sorted; logic.test.ts also rejects any single word or clue set that comes back. maxTries 12 = 3 words x 4 tries (the hint ladder needs 3 misses, then a last guess). Result line countLabel (N/300 points), score = their average, pass at 40. Levels l1-l3 (Loose knot, Double knot, Tangled yarn) and sim numbers in games/common-thread/LEVELS.md.
 
 #### Fat Cat (`fat-cat`)
 
