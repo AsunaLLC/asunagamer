@@ -1,4 +1,4 @@
-import { createLives, el, introButton, land, landInTurn, onTap, showIntro, verdictOf } from "@purrhaps/game-kit";
+import { createLives, el, introButton, land, landInTurn, onTap, showIntro, verdictMark, verdictOf } from "@purrhaps/game-kit";
 import "@purrhaps/game-kit/kit.css";
 import "@purrhaps/game-kit/verdict.css";
 import { connectToHost, type GameClient } from "@purrhaps/sdk/game";
@@ -29,7 +29,7 @@ import {
   views,
 } from "./logic";
 import "./style.css";
-import { createFort, lineName, mark, totalNote } from "./view";
+import { createFort, lineName, totalNote } from "./view";
 
 const app = document.getElementById("app")!;
 
@@ -250,7 +250,7 @@ function start(board: Board, puzzleNumber: number, maxTries: number, initial: St
           if ("peek" in m) li.append(` Lamp along ${lineName(m.peek)}`);
           else {
             const right = m.build.every((h, k) => h === board.heights[k]);
-            li.append(" ", mark(verdictOf(right)), " ", right ? "Built it: that's the fort!" : "Built a fort: wrong");
+            li.append(" ", verdictMark(verdictOf(right)), " ", right ? "Built it: that's the fort!" : "Built a fort: wrong");
             li.classList.add(right ? "right" : "wrong");
           }
           return li;

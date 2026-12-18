@@ -187,12 +187,6 @@
   border-style: dashed;
 }
 
-/* Right is Purrojection's purple paw; wrong keeps the kit's red X. */
-.kit-mark.right {
-  background: var(--pp-purple);
-  color: var(--pp-paper);
-}
-
 .total > .kit-mark {
   margin-right: 6px;
 }
@@ -202,12 +196,15 @@
   position: relative;
 }
 
+/* A paper disc keeps the paw readable on a purple bar. */
 .shadow > .kit-mark {
   position: absolute;
-  width: 16px;
-  height: 16px;
-  padding: 1px;
-  border-width: 1.5px;
+  width: 18px;
+  height: 18px;
+  padding: 2px;
+  border: 1.5px solid var(--pp-ink);
+  border-radius: 50%;
+  background: var(--pp-paper);
 }
 
 .shadow.side > .kit-mark {
@@ -287,6 +284,11 @@
   color: var(--pp-hit-text);
 }
 
+/* On the solid purple row the paw takes the text colour (as on kit answers). */
+.move.right .kit-mark {
+  color: inherit;
+}
+
 .move.wrong {
   background: var(--pp-miss);
   color: var(--pp-miss-text);
@@ -326,9 +328,9 @@
 }
 
 .demo-fort .shadow > .kit-mark {
-  width: 11px;
-  height: 11px;
-  padding: 0;
+  width: 12px;
+  height: 12px;
+  padding: 1px;
   border-width: 1px;
 }
 
