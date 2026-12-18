@@ -55,6 +55,20 @@ export function shareDay(puzzleNumber: number, entries: readonly DayShareEntry[]
   }));
 }
 
+/**
+ * A spin result's share text: the game, score and tier only (no board, no
+ * level), with a link to the home page rather than to the level.
+ */
+export function spinShareText(title: string, score: string, tierLabel: string, url: string): string {
+  const safeTitle = publicShareBody(title)?.replaceAll("\n", " ") ?? "Random game";
+  const safeScore = publicShareBody(score)?.replaceAll("\n", " ");
+  return [`${SITE_NAME} random spin`, [safeTitle, safeScore, tierLabel].filter(Boolean).join(" · "), "Spin one yourself:", url].join("\n");
+}
+
+export function shareSpin(title: string, score: string, tierLabel: string): Promise<ShareOutcome> {
+  return share(() => spinShareText(title, score, tierLabel, landingUrl()));
+}
+
 export function shareInvite(player: Player, group: Group): Promise<ShareOutcome> {
   return share(() => `Join my ${SITE_NAME} group:\n${landingUrl({ kind: "invite", player, group })}`);
 }

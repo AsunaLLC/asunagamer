@@ -16,6 +16,8 @@ interface Props {
   src: string;
   /** Shown over the frame until the game is up, e.g. "Loading today's puzzle…". */
   loadingLabel: string;
+  /** The frame's accessible name. */
+  frameTitle?: string;
   puzzleNumber: number;
   maxTries: number;
   puzzle: unknown;
@@ -99,7 +101,7 @@ export function GameLoader({ label }: { label: string }) {
  * page scrolls, not the frame. A game that never says keeps a screen-high
  * frame and scrolls inside it.
  */
-export function GameFrame({ ref, src, loadingLabel, ...props }: Props) {
+export function GameFrame({ ref, src, loadingLabel, frameTitle = "Daily puzzle", ...props }: Props) {
   const frameRef = useRef<HTMLIFrameElement>(null);
   const latest = useRef(props);
   latest.current = props;
@@ -183,7 +185,7 @@ export function GameFrame({ ref, src, loadingLabel, ...props }: Props) {
       <iframe
         ref={frameRef}
         className="game-frame"
-        title="Daily puzzle"
+        title={frameTitle}
         src={src}
         sandbox="allow-scripts"
         referrerPolicy="no-referrer"

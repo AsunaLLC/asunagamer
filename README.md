@@ -41,7 +41,10 @@ node scripts/serve-static.mjs apps/web/out --port 3000 --base /asunagamer
 `/` is the landing page with today's three puzzles and your streak; `/games/`
 lists all published days; a puzzle is played at `/play/?p=<1|2|3>` (plus
 `n=<puzzleNumber>` when launched from the browser of days). Without `p`, the
-play page opens the next unfinished puzzle.
+play page opens the next unfinished puzzle. The landing page's **Random game**
+spins for a random game and one of its levels (`content/levels/`), played at
+`/spin/?game=<id>&level=<level>`. Spin results stay apart from daily results,
+streaks and stats.
 
 **Temporary testing aid:** the landing page's **Next day →** button makes the whole
 site act as if it were the next day (a yellow banner shows while it's active,
@@ -120,7 +123,7 @@ pnpm e2e        # Playwright against the built site (run `pnpm build` first;
 ## How it fits together
 
 ```
-apps/web            Next.js host shell (static export). `/` landing page, `/play/` game page:
+apps/web            Next.js host shell (static export). `/` landing page, `/play/` game page, `/spin/` random game:
                     picks the puzzle number, loads the manifest, runs the game iframe,
                     owns stats/streaks/share.
 packages/core       Puzzle numbering, manifest contract, results & stats (no DOM, no React).

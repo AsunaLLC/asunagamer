@@ -2,6 +2,7 @@ import { catalogPath, manifestPath } from "@purrhaps/core";
 import { expect, type Page, test } from "@playwright/test";
 import { FROZEN_NOW, serveAsToday, TODAY } from "./queue";
 import { results } from "./results";
+import { spinOnly } from "./spin";
 
 /**
  * Cumulative Layout Shift stays under 0.1 (Chrome's "good") on every page, in
@@ -143,6 +144,27 @@ for (const viewport of [{ width: 320, height: 560 }, { width: 390, height: 844 }
       await expect(page.locator(".game-row").first()).toBeVisible();
       await settle(page, shifts);
       expectStable(shifts, "/games/");
+    });
+
+    test("the spinner lands and its level plays to its results without jumping", async ({ page, request }) => {
+      const shifts = await record(page);
+      await spinOnly(page, request, "time-warp");
+      await page.goto("/");
+      await expect(page.locator(".today a.primary-button")).toBeVisible();
+      await settle(page, shifts);
+      shifts.length = 0;
+      await page.getByRole("button", { name: /^Random game/ }).tap();
+      await expect(page.getByTestId("spin-reel")).toHaveAttribute("data-landed", "true", { timeout: 5000 });
+      expectStable(shifts, "spinner");
+
+      await page.waitForURL(/\/spin\//);
+      shifts.length = 0;
+      const game = page.frameLocator('iframe[title="Random game"]');
+      await game.getByRole("button", { name: "Start" }).tap();
+      await game.getByText("Lock in order").tap();
+      await expect(results(page)).toBeVisible();
+      await settle(page, shifts);
+      expectStable(shifts, "spin level and results");
     });
 
     test("a game opens, plays to its results and reopens without jumping", async ({ page, request }) => {
