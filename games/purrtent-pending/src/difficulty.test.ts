@@ -1,20 +1,19 @@
 /**
  * Difficulty simulation (purrhaps-game-generation skill,
- * references/depth-and-difficulty.md), on the scheduled daily and every
- * playtest level. Bots play the real rules; see sim.ts for what each one
- * models. Keep this committed so a rules change can't quietly make the game
- * trivial or impossible. Numbers go in PLAYTEST.md.
+ * references/depth-and-difficulty.md), on every scheduled daily and every
+ * level in content/levels/. Bots play the real rules; see sim.ts for what
+ * each one models and the depth bar they must clear (the same bar
+ * `qualityProblems` applies in `pnpm mewtex check`). Numbers go in LEVELS.md.
  */
 import { findRepeats } from "@purrhaps/core";
 import { describe, expect, it } from "vitest";
-import playtest from "../../../content/levels/purrtent-pending.json";
+import library from "../../../content/levels/purrtent-pending.json";
 import pkg from "../package.json";
-import { contentKeys, parsePuzzle } from "./content";
-import { pawsOf, type Puzzle, puzzleProblem } from "./logic";
-import { type BotMaker, naiveBot, randomBot, sharpBot, simulate, skipperBot, solverBot, type Stats, typicalBot } from "./sim";
+import { contentKeys, parsePuzzle, qualityProblems } from "./content";
+import { MAX_MACHINES, PAWS_PER_MACHINE, type Puzzle, puzzleProblem } from "./logic";
+import { type BotName, depthProblems, measure, type Stats } from "./sim";
 
 const MAX_TRIES = pkg.purrhaps.maxTries;
-const RUNS = 400;
 
 const days = import.meta.glob<{ puzzles: { game: string; puzzle: unknown }[] }>("../../../content/daily/*.json", {
   eager: true,
@@ -24,31 +23,15 @@ const dailies = Object.values(days)
   .flatMap((d) => d.puzzles)
   .filter((p) => p.game === pkg.purrhaps.id)
   .map((p) => p.puzzle as Puzzle);
-const levels = playtest.levels.map((l) => ({ name: l.name, puzzle: l.puzzle as Puzzle }));
-
-type BotName = "random" | "naive" | "skipper" | "typical" | "sharp" | "solver";
-const BOTS: Record<BotName, BotMaker> = {
-  random: randomBot,
-  naive: naiveBot,
-  skipper: skipperBot,
-  typical: typicalBot,
-  sharp: sharpBot,
-  solver: solverBot,
-};
-
-function measure(puzzle: Puzzle): Record<BotName, Stats> {
-  const runs = Array<Puzzle>(RUNS).fill(puzzle);
-  const names = Object.keys(BOTS) as BotName[];
-  return Object.fromEntries(names.map((name, i) => [name, simulate(runs, BOTS[name], 11 + i, MAX_TRIES)])) as Record<BotName, Stats>;
-}
+const levels = library.levels.map((l) => ({ id: l.id, name: `${l.id} ${l.name}`, puzzle: l.puzzle as Puzzle }));
 
 const pct = (x: number) => `${Math.round(x * 1000) / 10}%`;
 
-describe("playtest levels", () => {
-  it("are three named levels for this game", () => {
-    expect(playtest.game).toBe(pkg.purrhaps.id);
-    expect(levels).toHaveLength(3);
-    expect(new Set(levels.map((l) => l.name)).size).toBe(3);
+describe("levels", () => {
+  it("are three, easiest first, with unique ids and names", () => {
+    expect(library.game).toBe(pkg.purrhaps.id);
+    expect(levels.map((l) => l.id)).toEqual(["l1", "l2", "l3"]);
+    expect(new Set(library.levels.map((l) => l.name)).size).toBe(levels.length);
   });
 
   it.each(levels.map((l) => [l.name, l.puzzle] as const))("%s passes puzzle validation", (_, puzzle) => {
@@ -71,11 +54,11 @@ describe("playtest levels", () => {
 
 describe("difficulty", { timeout: 120_000 }, () => {
   const puzzles = [...dailies.map((p, i) => ({ name: `Daily ${i + 1}`, puzzle: p })), ...levels];
-  const results = puzzles.map(({ name, puzzle }) => ({ name, paws: pawsOf(puzzle, MAX_TRIES), ...measure(puzzle) }));
-  for (const { name, paws: _paws, ...bots } of results) {
+  const results = puzzles.map(({ name, puzzle }) => ({ name, puzzle, stats: measure(puzzle, MAX_TRIES, 400) }));
+  for (const { name, stats } of results) {
     console.table(
       Object.fromEntries(
-        (Object.entries(bots) as [BotName, Stats][]).map(([bot, s]) => [
+        (Object.entries(stats) as [BotName, Stats][]).map(([bot, s]) => [
           `${name}: ${bot}`,
           { win: pct(s.winRate), medianRuns: s.medianTries, medianScore: s.medianScore, purrfect: pct(s.perfectRate), tiers: JSON.stringify(s.tiers) },
         ]),
@@ -83,25 +66,41 @@ describe("difficulty", { timeout: 120_000 }, () => {
     );
   }
 
-  describe.each(results)(
-    "$name",
-    ({ random, naive, skipper, typical, sharp, solver, paws }) => {
-      it("random play rarely wins", () => expect(random.winRate).toBeLessThanOrEqual(0.05));
-      it("following the drawing by proximity often fails", () => expect(naive.winRate).toBeLessThanOrEqual(0.4));
-      it("reading the drawing is necessary: brute force from the jams is far worse", () => {
-        expect(solver.winRate - skipper.winRate).toBeGreaterThanOrEqual(0.25);
-        expect(sharp.winRate - skipper.winRate).toBeGreaterThanOrEqual(0.25);
-      });
-      it("is fair: the solver wins with paws to spare and goes Purrfect", () => {
-        expect(solver.winRate).toBeGreaterThanOrEqual(0.99);
-        expect(paws - solver.medianTries).toBeGreaterThanOrEqual(2);
-        expect(solver.perfectRate).toBe(1);
-      });
-      it("a sharp reader nearly always wins", () => expect(sharp.winRate).toBeGreaterThanOrEqual(0.9));
-      it("results spread across at least three Score tiers", () => {
-        const seen = new Set([naive, skipper, typical, sharp].flatMap((s) => Object.keys(s.tiers)));
-        expect(seen.size).toBeGreaterThanOrEqual(3);
-      });
-    },
-  );
+  it.each(results.map((r) => [r.name, r] as const))("%s clears the depth bar", (_, { puzzle, stats }) => {
+    expect(depthProblems(stats, puzzle, MAX_TRIES)).toEqual([]);
+  });
+
+  it("levels ramp: the typical reader wins less and scores lower from l1 to l3", () => {
+    const typical = results.filter((r) => levels.some((l) => l.puzzle === r.puzzle)).map((r) => r.stats.typical);
+    for (let i = 1; i < typical.length; i++) {
+      expect(typical[i]!.winRate).toBeLessThan(typical[i - 1]!.winRate);
+      expect(typical[i]!.medianScore).toBeLessThanOrEqual(typical[i - 1]!.medianScore);
+    }
+  });
+});
+
+describe("qualityProblems", () => {
+  it("assumes the host's tries: three per machine", () => expect(PAWS_PER_MACHINE * MAX_MACHINES).toBe(MAX_TRIES));
+
+  it("passes every daily and level", () => {
+    for (const p of [...dailies, ...levels.map((l) => l.puzzle)]) expect(qualityProblems(p)).toEqual([]);
+  });
+
+  it("rejects a drawing where the chain just runs part to nearest part", () => {
+    const base = levels[0]!.puzzle;
+    const easy: Puzzle = {
+      ...base,
+      machines: base.machines.map((m) => {
+        const order = [m.start, ...m.chain];
+        return {
+          ...m,
+          parts: m.parts.map((p, i) => {
+            const at = order.indexOf(p.id);
+            return at >= 0 ? { ...p, x: 10 + 12 * at, y: 50 } : { ...p, x: 90, y: 10 + 20 * i };
+          }),
+        };
+      }),
+    };
+    expect(qualityProblems(easy).join(" ")).toMatch(/nearest part wins/);
+  });
 });
