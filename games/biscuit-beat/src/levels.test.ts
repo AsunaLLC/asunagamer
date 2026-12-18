@@ -1,12 +1,12 @@
 /**
- * Playtest levels (content/levels/biscuit-beat.json): fresh, unseen days for
- * the local speedrun, spread approachable → typical → hard. Every level must
+ * Level library (content/levels/biscuit-beat.json): puzzles outside the daily
+ * queue for the random spin, easiest first (approachable → typical → hard). Every level must
  * be a valid day, differ from the queued dailies, and pass the same depth
- * gates as a daily, measured per level. Numbers go in PLAYTEST.md.
+ * gates as a daily, measured per level. Numbers go in LEVELS.md.
  */
 import { findRepeats } from "@purrhaps/core";
 import { describe, expect, it } from "vitest";
-import playtest from "../../../content/levels/biscuit-beat.json";
+import library from "../../../content/levels/biscuit-beat.json";
 import { contentKeys, parsePuzzle } from "./content";
 import { type Puzzle, puzzleProblem } from "./logic";
 import { type Bot, masherBot, naiveBot, play, player, randomBot, rng, type Stats, summarizeRuns } from "./sim";
@@ -51,12 +51,13 @@ function measure(puzzle: Puzzle) {
   return { bots, ladder };
 }
 
-const levels = playtest.levels.map((level) => ({ ...level, puzzle: level.puzzle as Puzzle }));
+const levels = library.levels.map((level) => ({ ...level, puzzle: level.puzzle as Puzzle }));
 
-describe("playtest levels", () => {
-  it("are three named levels for this game", () => {
-    expect(playtest.game).toBe("biscuit-beat");
+describe("levels", () => {
+  it("are three named levels for this game, with stable ids l1-l3", () => {
+    expect(library.game).toBe("biscuit-beat");
     expect(levels).toHaveLength(3);
+    expect(levels.map((l) => l.id)).toEqual(["l1", "l2", "l3"]);
     for (const level of levels) expect(level.name.trim().length).toBeGreaterThan(0);
     expect(new Set(levels.map((l) => l.name)).size).toBe(3);
   });
@@ -83,7 +84,7 @@ describe("playtest levels", () => {
   });
 });
 
-describe("playtest difficulty", () => {
+describe("level difficulty", () => {
   const results = levels.map((l) => ({ name: l.name, ...measure(l.puzzle) }));
   const reference = dailies[0] ? measure(dailies[0]) : null;
   for (const r of results) console.table({ [`== ${r.name} ==`]: {}, ...r.bots, ...r.ladder });

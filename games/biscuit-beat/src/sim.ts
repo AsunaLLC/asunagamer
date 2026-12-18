@@ -1,6 +1,6 @@
 /**
  * Bots for Biscuit Beat's difficulty simulations (difficulty.test.ts and
- * playtest.test.ts). They tap against the real judging in logic.ts. Test-only:
+ * levels.test.ts). They tap against the real judging in logic.ts. Test-only:
  * nothing in the game bundle imports this file.
  */
 import { type Puzzle, pawIndex, resultOf, sectionNotes, sectionSpan, SLOTS, type State, stepMs, type Tap } from "./logic";

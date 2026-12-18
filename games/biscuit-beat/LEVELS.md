@@ -1,12 +1,13 @@
-# Biscuit Beat playtest levels
+# Biscuit Beat levels
 
 Since 0.3.0 the game shows payload card C as a normal lap (tap the pad of the same colour) and F as a SWAP lap (tap the other pad).
 
-These are three fresh levels for the level library (random spin), in
-[`content/levels/biscuit-beat.json`](../../content/levels/biscuit-beat.json).
+These are the game's three levels for the level library (the random spin), in
+[`content/levels/biscuit-beat.json`](../../content/levels/biscuit-beat.json),
+easiest first: `l1` Slow Stretch, `l2` Afternoon Knead, `l3` Midnight Zoomies.
 None of them is the queued daily, and none reuses a daily's ring or tempo. All
 three pass `parsePuzzle` and the queue's `findRepeats` rule, so any of them
-could later become a real day. `src/playtest.test.ts` checks all of this and
+could later become a real day. `src/levels.test.ts` checks all of this and
 reruns the numbers below.
 
 | Level | Spread | Tempo, key | Patterns × laps | Beats | What makes it that hard |
@@ -74,6 +75,6 @@ Every level must meet all of these:
 - At σ 30, 45 and 60, the medians satisfy Slow Stretch > Afternoon Knead >
   Midnight Zoomies.
 
-The numbers come from a model, not from people. Feedback from the speedrun
-should recalibrate it, especially whether Midnight Zoomies is exciting or
-just punishing.
+The numbers come from a model, not from people. Players' feedback should
+recalibrate it, especially whether Midnight Zoomies is exciting or just
+punishing. Last re-run on 2026-12-18 against the 0.3.3 rules: unchanged.
