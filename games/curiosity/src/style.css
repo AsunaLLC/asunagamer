@@ -1,29 +1,30 @@
 /* Purrsona. Colours, font and the sticker look come from @purrhaps/theme/tokens.css. */
 
+/* The controls, the fact file and the review are distinct blocks; the inset matches the how-to-play intro's. */
 #app {
   display: flex;
   flex-direction: column;
-  gap: 10px;
-  padding: 0 10px 18px;
+  gap: var(--pp-space-section);
+  padding: var(--pp-space-group) 10px var(--pp-space-section);
   max-width: 480px;
   margin: 0 auto;
   font-family: var(--pp-font);
 }
 
-/* In the page flow: the host page scrolls, so nothing here is pinned. */
+/* In the page flow: the host page scrolls, so nothing here is pinned.
+   The next-step line, the guess box and the lives are one control in parts. */
 .bar {
   position: relative;
   z-index: 3; /* keeps the suggestion list above the fact file */
   display: flex;
   flex-direction: column;
-  gap: 8px;
-  padding: 10px 0 0;
+  gap: var(--pp-space-related);
 }
 
 .top {
   display: flex;
   align-items: center;
-  gap: 8px;
+  gap: var(--pp-space-related);
 }
 
 .top .kit-chip {
@@ -46,7 +47,7 @@
 
 .guess-row {
   display: flex;
-  gap: 8px;
+  gap: var(--pp-space-related);
 }
 
 .guess-input {
@@ -82,10 +83,10 @@
   position: absolute;
   left: 0;
   right: 0;
-  top: calc(100% + 4px);
+  top: calc(100% + var(--pp-space-inline));
   z-index: 4;
   margin: 0;
-  padding: 4px;
+  padding: var(--pp-space-1);
   list-style: none;
   border: var(--pp-outline);
   border-radius: var(--pp-radius-sm);
@@ -121,13 +122,13 @@
   flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
-  gap: 6px 10px;
+  gap: var(--pp-space-related) var(--pp-space-group);
 }
 
 .lives {
   display: flex;
   align-items: center;
-  gap: 8px;
+  gap: var(--pp-space-inline);
 }
 
 .lives-count {
@@ -138,7 +139,7 @@
 }
 
 .status .kit-lives {
-  gap: 3px;
+  gap: var(--pp-space-inline);
 }
 
 .status .kit-paw {
@@ -149,7 +150,7 @@
 .misses {
   display: flex;
   flex-wrap: wrap;
-  gap: 4px;
+  gap: var(--pp-space-inline);
   margin: 0;
   padding: 0;
   list-style: none;
@@ -180,8 +181,8 @@
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: 4px;
-  padding: 10px 12px 12px;
+  gap: var(--pp-space-related);
+  padding: var(--pp-space-group) 12px;
   background: var(--pp-ink);
   color: #fff;
   text-align: center;
@@ -197,7 +198,7 @@
 
 .redacted {
   display: inline-block;
-  padding: 3px 26px;
+  padding: var(--pp-space-1) 26px;
   border-radius: 4px;
   background: repeating-linear-gradient(-45deg, #000 0 8px, #1a1026 8px 16px);
   color: var(--pp-lilac);
@@ -240,7 +241,7 @@
 .file-label {
   display: flex;
   align-items: center;
-  padding: 6px 8px 6px 12px;
+  padding: var(--pp-space-1) 8px var(--pp-space-1) 12px;
   font-size: 13px;
   font-weight: 900;
   background: var(--pp-cream);
@@ -252,8 +253,8 @@
   min-height: 50px;
   display: flex;
   align-items: center;
-  gap: 8px;
-  padding: 3px 8px;
+  gap: var(--pp-space-related);
+  padding: var(--pp-space-1) 8px;
 }
 
 .file-value {
@@ -286,7 +287,7 @@
   display: flex;
   align-items: center;
   justify-content: center;
-  gap: 6px;
+  gap: var(--pp-space-inline);
   border: 2px solid var(--pp-ink);
   border-radius: 8px;
   background: repeating-linear-gradient(-45deg, var(--pp-ink) 0 6px, #3a2a52 6px 12px);
@@ -345,8 +346,7 @@
   flex-direction: column;
   align-items: flex-start;
   justify-content: center;
-  gap: 3px;
-  padding-block: 6px;
+  gap: var(--pp-space-inline);
 }
 
 .file-row.unseen .file-value {
@@ -372,8 +372,14 @@
 .review {
   display: flex;
   flex-direction: column;
-  gap: 4px;
+  gap: var(--pp-space-group);
   text-align: center;
+}
+
+.review-lines {
+  display: flex;
+  flex-direction: column;
+  gap: var(--pp-space-related);
 }
 
 .review p {
@@ -386,7 +392,6 @@
 }
 
 .review-source {
-  margin-top: 6px !important;
   font-size: 12px;
   font-weight: 700;
   color: var(--pp-muted);
@@ -399,7 +404,7 @@
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: 6px;
+  gap: var(--pp-space-related);
 }
 
 .file.mini {
@@ -409,8 +414,7 @@
 }
 
 .file.mini .file-head {
-  padding: 4px 8px 5px;
-  gap: 2px;
+  padding: var(--pp-space-1) 8px;
 }
 
 .file.mini .file-name {

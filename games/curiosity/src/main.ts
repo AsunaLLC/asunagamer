@@ -230,16 +230,15 @@ function start(puzzle: Puzzle, puzzleNumber: number, maxTries: number, initial: 
 
   function drawReview() {
     const seen = peeked(state).length;
-    const parts: HTMLElement[] = [
+    const lines = el("div", "review-lines");
+    lines.append(
       el("p", "review-line", `You revealed ${seen} of ${puzzle.fields.length} rows. Faded rows were never revealed.`),
-    ];
-    const wrong = misses(state, puzzle);
-    if (wrong.length > 0) parts.push(el("p", "review-line", `Wrong guesses: ${wrong.join(", ")}.`));
-    const { item, retrieved } = puzzle.source;
-    parts.push(
-      el("p", "review-source", `Facts from Wikidata item ${item} (CC0)${retrieved ? `, retrieved ${retrieved}` : ""}.`),
     );
-    review.replaceChildren(...parts);
+    const wrong = misses(state, puzzle);
+    if (wrong.length > 0) lines.append(el("p", "review-line", `Wrong guesses: ${wrong.join(", ")}.`));
+    const { item, retrieved } = puzzle.source;
+    const source = el("p", "review-source", `Facts from Wikidata item ${item} (CC0)${retrieved ? `, retrieved ${retrieved}` : ""}.`);
+    review.replaceChildren(lines, source);
   }
 
   render();
