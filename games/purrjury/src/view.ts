@@ -1,5 +1,5 @@
 /** Drawing the cats and the clues. Used by the game and by the how-to-play demo. */
-import { el } from "@purrhaps/game-kit";
+import { el, verdictMark, verdictOf } from "@purrhaps/game-kit";
 import { PALETTE } from "@purrhaps/theme";
 import { type Notes, type Puzzle, sentence } from "./logic";
 
@@ -86,7 +86,8 @@ export function createCase(p: Puzzle, on?: Handlers): CaseBoard {
         const real = v.truth.lying[i]!;
         const did = v.truth.culprit === i;
         const ok = lying === real && (v.notes.culprit === i) === did;
-        const verdict = el("p", `verdict${ok ? " ok" : " wrong"}`, `${did ? "Did it. " : ""}${real ? "Was lying." : "Told the truth."}${ok ? "" : " You had it wrong."}`);
+        const verdict = el("p", `verdict${ok ? " ok" : " wrong"}`);
+        verdict.append(verdictMark(verdictOf(ok)), `${did ? "Did it. " : ""}${real ? "Was lying." : "Told the truth."}${ok ? "" : " You had it wrong."}`);
         li.appendChild(verdict);
       }
     });
