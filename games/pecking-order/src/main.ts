@@ -1,6 +1,6 @@
 import "@purrhaps/play/style.css";
-import { createLives, el, introButton, onTap, showIntro } from "@purrhaps/game-kit";
-import { sortableList } from "@purrhaps/play/order";
+import { createLives, el, introButton, onTap, showIntro, verdictMark } from "@purrhaps/game-kit";
+import { PLACE_VERDICT, sortableList } from "@purrhaps/play/order";
 import { connectToHost, currentUnits, type GameClient, onUnitsChange, revealInPage } from "@purrhaps/sdk/game";
 import { INTRO } from "./demo";
 import { displayOf, isValidPuzzle, markOrder, type Puzzle, restoreState, resultOf, reveal, type State, statusOf } from "./logic";
@@ -70,8 +70,10 @@ function start(puzzle: Puzzle, puzzleNumber: number, maxTries: number, state: St
       const last = state.guesses.at(-1);
       const mark = last && last[pos] === id ? markOrder(last, puzzle)[pos] : undefined;
       card.classList.remove("hit", "near", "miss");
+      card.querySelector(".order-label > .kit-mark")?.remove();
       if (!mark) return;
       card.classList.add(mark);
+      card.querySelector(".order-label")?.prepend(verdictMark(PLACE_VERDICT[mark]));
       card.setAttribute(
         "aria-label",
         `${pos + 1} of ${n}: ${puzzle.items[id]!.label}, ${MARK_TEXT[mark]}. Drag or press Up or Down arrow to reorder.`,

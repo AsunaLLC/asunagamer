@@ -106,6 +106,18 @@
   color: inherit;
 }
 
+/* The mark before the label: a paw (white on purple) or a red X. */
+.order-label > .kit-mark {
+  width: 15px;
+  height: 15px;
+  margin-right: var(--pp-space-inline);
+  vertical-align: -2px;
+}
+
+.order-card:is(.hit, .near) .order-label > .kit-mark {
+  color: inherit;
+}
+
 /* The arrow buttons stay paper and ink on any row colour. */
 #app .order-move {
   color: var(--pp-ink);
@@ -188,9 +200,19 @@
   font-weight: 900;
 }
 
-.card-yours svg {
+.card-yours {
+  gap: var(--pp-space-inline);
+  grid-auto-flow: column;
+}
+
+.card-yours .kit-mark {
   width: 14px;
   height: 14px;
+}
+
+/* On purple and tangerine cards the paw and ~ take the card's text colour; the X stays red. */
+.card:is(.hit, .near) .card-yours .kit-mark {
+  color: inherit;
 }
 
 .reveal-head {
@@ -221,30 +243,15 @@
   gap: 2px;
 }
 
+/* One mark per slot: a purple paw in the right place, a red X if not. */
 .history-dot {
-  width: 8px;
-  height: 8px;
-  border-radius: 2px;
-  outline: 1px solid var(--pp-ink);
+  width: 10px;
+  height: 10px;
 }
 
 .cards ~ .bar .history-dot {
-  width: 12px;
-  height: 12px;
-  border-radius: 3px;
-  outline-width: 2px;
-}
-
-.history-dot.hit {
-  background: var(--pp-hit);
-}
-
-.history-dot.near {
-  background: var(--pp-near);
-}
-
-.history-dot.miss {
-  background: var(--pp-miss);
+  width: 14px;
+  height: 14px;
 }
 
 .sr-only {
