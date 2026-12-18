@@ -6,7 +6,6 @@ import Link from "next/link";
 import { type ReactNode, useEffect, useState } from "react";
 import { fetchCatalog, fetchManifest, prefetchGame, PuzzleNotFoundError } from "@/lib/cdn";
 import { SITE_NAME } from "@/lib/config";
-import { getSimulatedDays, setSimulatedDays } from "@/lib/day";
 import { hostFonts } from "@/lib/fonts";
 import { formatPuzzleDate } from "@/lib/format";
 import { dayComplete, nextSlot, playHref, readDayProgress, type SlotProgress } from "@/lib/progress";
@@ -20,7 +19,6 @@ import { PurrMeter } from "./PurrMeter";
 import { MewtexSays } from "./MewtexSays";
 import { HeaderAccount } from "./HeaderAccount";
 import { PlayerProfile } from "./PlayerProfile";
-import { SimulationBanner } from "./SimulationBanner";
 import { StreakNudge } from "./StreakNudge";
 import { PersonalHistory, StatsPanel, Yesterday } from "./StatsPanel";
 import { LegalFooter } from "./LegalPage";
@@ -34,6 +32,8 @@ type Today =
 interface CatalogSummary {
   total: number;
   completed: number;
+  /** TEMPORARY: distinct games, for the "Browse all games" development link. */
+  games: number;
 }
 
 /** What Mewtex says on the landing card. Null while loading. */
@@ -98,7 +98,8 @@ export function Landing() {
       .then((catalog) => {
         if (cancelled) return;
         const completed = catalog.days.filter((day) => dayComplete(readDayProgress(day.puzzleNumber, day.puzzles))).length;
-        setCatalogSummary({ total: catalog.days.length, completed });
+        const games = new Set(catalog.days.flatMap((day) => day.puzzles.map((p) => p.game.id))).size;
+        setCatalogSummary({ total: catalog.days.length, completed, games });
       })
       .catch(() => {
         // Keep the browse link usable even if the optional summary fetch fails.
@@ -115,12 +116,6 @@ export function Landing() {
       setShareLabel(outcome === "copied" ? "Copied!" : "Not shared");
       setTimeout(() => setShareLabel(`Share all ${PUZZLES_PER_DAY}`), 2000);
     }
-  }
-
-  // TEMPORARY testing aid: make the site act as if it were the next day.
-  function simulateNextDay() {
-    setSimulatedDays(getSimulatedDays() + 1);
-    window.location.reload();
   }
 
   const reaction = puzzleNumber !== null ? reactionFor(today, puzzleNumber) : null;
@@ -146,7 +141,6 @@ export function Landing() {
     // While today's card loads, what follows it stays hidden (globals.css), so
     // the card can take its real height without pushing anything on screen.
     <div className="page" data-loading={loading || undefined}>
-      <SimulationBanner />
       <header className="site-header">
         <div>
           <span className="wordmark">{SITE_NAME}</span>
@@ -271,13 +265,18 @@ export function Landing() {
           </span>
         </Link>
 
-        {/* TEMPORARY testing aid. Remove with lib/day.ts's simulator. */}
-        <div className="dev-tools">
-          <span>Testing</span>
-          <button type="button" className="ghost-button" onClick={simulateNextDay}>
-            Next day →
-          </button>
-        </div>
+        {/* TEMPORARY development aid: remove with app/all-games/ and GameIndex. */}
+        <Link href="/all-games/" className="browse-banner">
+          <span className="browse-banner-copy">
+            <span className="browse-banner-title">Browse all games</span>
+            <span className="browse-banner-sub">
+              {catalogSummary ? `${catalogSummary.games} games · for testing` : "Every game, for testing"}
+            </span>
+          </span>
+          <span className="browse-banner-cta" aria-hidden="true">
+            {catalogSummary ? `${catalogSummary.games} →` : "→"}
+          </span>
+        </Link>
       </main>
       <LegalFooter />
     </div>

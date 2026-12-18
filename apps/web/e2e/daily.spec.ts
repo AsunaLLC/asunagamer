@@ -352,28 +352,18 @@ test("each game opens on its how-to-play intro", async ({ page, request }) => {
   }
 });
 
-test("a day without its own puzzles shows 'not ready' (via the Next day simulator)", async ({ page, request }) => {
-  const first = (await catalog(request)).days[0]!;
+test("a day without its own puzzles shows 'not ready'", async ({ page }) => {
   await page.route(`**/cdn/daily/${TODAY + 1}/manifest.json`, (route) => route.fulfill({ status: 404 }));
+  await page.clock.setFixedTime(new Date(FROZEN_NOW.getTime() + 86_400_000));
   await page.goto("/");
-  const main = page.locator("main[data-puzzle-number]");
-  const n = Number(await main.getAttribute("data-puzzle-number"));
-
-  await page.getByRole("button", { name: "Next day →" }).click();
-  await expect(main).toHaveAttribute("data-puzzle-number", String(n + 1));
-  await expect(page.getByRole("status").filter({ hasText: "simulating 1 day ahead" })).toBeVisible();
-  // An unpublished day must not repeat today's puzzles.
+  await expect(page.locator("main[data-puzzle-number]")).toHaveAttribute("data-puzzle-number", String(TODAY + 1));
+  // An unpublished day must not repeat yesterday's puzzles.
   await expect(page.getByRole("heading", { name: "Not ready yet" })).toBeVisible();
   await expect(page.getByRole("link", { name: "Play", exact: true })).toHaveCount(0);
 
   await page.goto("/play/");
   await expect(page.getByText("Today's puzzles aren't ready yet.")).toBeVisible();
   await expect(page.locator('iframe[title="Daily puzzle"]')).toHaveCount(0);
-
-  await page.getByRole("button", { name: "Back to real today" }).click();
-  await expect(page).toHaveURL(/\/$/);
-  await expect(page.locator("main[data-puzzle-number]")).toHaveAttribute("data-puzzle-number", String(n));
-  await expect(page.getByRole("heading", { name: `Puzzle 1 of 3: ${first.puzzles[0]!.title}` })).toBeVisible();
 });
 
 test("Mewtex watcher uses neutral reactions (never lives-left lines) when a game declares lives: false", async ({ page, request }) => {

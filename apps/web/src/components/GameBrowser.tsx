@@ -13,7 +13,6 @@ import { RESULTS_CHANGED } from "@/lib/sync";
 import { HeaderAccount } from "./HeaderAccount";
 import { PawIcon } from "./Mascot";
 import { MewtexSays } from "./MewtexSays";
-import { SimulationBanner } from "./SimulationBanner";
 
 type Filter = "all" | "to-play" | "finished";
 
@@ -175,7 +174,6 @@ export function GameBrowser() {
 
   return (
     <div className="page">
-      <SimulationBanner />
       <header className="site-header">
         <Link href="/" className="wordmark home-link">
           {SITE_NAME}

@@ -1,0 +1,165 @@
+"use client";
+
+/**
+ * TEMPORARY development aid: every game in the published days, each with a
+ * link to every puzzle it has, playable in any order (`?unlock=1`). Remove
+ * with app/all-games/, the "Browse all games" link in Landing.tsx,
+ * `parseUnlockAll` in lib/day.ts and its CSS in globals.css.
+ */
+
+import type { CatalogDay, PuzzleStatus } from "@purrhaps/core";
+import Link from "next/link";
+import { useEffect, useState } from "react";
+import { fetchCatalog, prefetchGame } from "@/lib/cdn";
+import { SITE_NAME } from "@/lib/config";
+import { playPath, readDayProgress } from "@/lib/progress";
+import { HeaderAccount } from "./HeaderAccount";
+
+interface GamePuzzle {
+  puzzleNumber: number;
+  slot: number;
+  version: string;
+  status: PuzzleStatus;
+}
+
+interface GameEntry {
+  id: string;
+  title: string;
+  tagline?: string;
+  version: string;
+  puzzles: GamePuzzle[];
+}
+
+type IndexLoad = { status: "loading" } | { status: "error"; message: string } | { status: "ready"; games: GameEntry[] };
+
+/** Group the catalog's puzzles by game, in the order each game first appears. Reads localStorage. */
+function groupByGame(days: readonly CatalogDay[]): GameEntry[] {
+  const games = new Map<string, GameEntry>();
+  for (const day of days) {
+    for (const p of readDayProgress(day.puzzleNumber, day.puzzles)) {
+      const { game, title, tagline, slot } = p.summary;
+      let entry = games.get(game.id);
+      if (!entry) {
+        entry = { id: game.id, title, version: game.version, puzzles: [] };
+        games.set(game.id, entry);
+      }
+      // The latest appearance names the game and its current version.
+      entry.title = title;
+      entry.version = game.version;
+      if (tagline) entry.tagline = tagline;
+      entry.puzzles.push({ puzzleNumber: day.puzzleNumber, slot, version: game.version, status: p.status });
+    }
+  }
+  return [...games.values()];
+}
+
+const STATUS_LABEL: Record<PuzzleStatus, string> = {
+  unplayed: "not played",
+  "in-progress": "in progress",
+  won: "won",
+  lost: "lost",
+};
+
+export function GameIndex() {
+  const [load, setLoad] = useState<IndexLoad>({ status: "loading" });
+
+  useEffect(() => {
+    let cancelled = false;
+    const refresh = () =>
+      fetchCatalog()
+        .then((catalog) => {
+          if (!cancelled) setLoad({ status: "ready", games: groupByGame(catalog.days) });
+        })
+        .catch((err: Error) => {
+          if (!cancelled) setLoad({ status: "error", message: err.message });
+        });
+    void refresh();
+    // Returning from a game: show what was just played.
+    window.addEventListener("pageshow", refresh);
+    window.addEventListener("focus", refresh);
+    return () => {
+      cancelled = true;
+      window.removeEventListener("pageshow", refresh);
+      window.removeEventListener("focus", refresh);
+    };
+  }, []);
+
+  return (
+    <div className="page">
+      <header className="site-header">
+        <Link href="/" className="wordmark home-link">
+          {SITE_NAME}
+        </Link>
+        <div className="header-end">
+          <HeaderAccount />
+          <Link href="/" className="header-back-link">
+            ← Today
+          </Link>
+        </div>
+      </header>
+
+      <main className="browser">
+        <section className="browser-hero" aria-labelledby="game-index-title">
+          <div className="browser-heading-row">
+            <h1 id="game-index-title" className="browser-title">
+              All games
+            </h1>
+            {load.status === "ready" && <span className="browser-tally">{load.games.length} games</span>}
+          </div>
+          <p className="muted">For testing: open any puzzle of any game, in any order.</p>
+        </section>
+
+        {load.status === "loading" && (
+          <div className="browser-skeletons" aria-busy="true" aria-label="Loading games">
+            <div className="game-row-skeleton" />
+            <div className="game-row-skeleton" />
+            <div className="game-row-skeleton" />
+          </div>
+        )}
+
+        {load.status === "error" && (
+          <section className="browser-empty" role="alert">
+            <p className="browser-empty-title">Could not load the list of games</p>
+            <p className="muted">{load.message}</p>
+          </section>
+        )}
+
+        {load.status === "ready" && (
+          <ol className="game-list" aria-label="Games">
+            {load.games.map((game) => (
+              <li key={game.id} className="game-index-card" data-game-id={game.id}>
+                <div className="game-index-head">
+                  <span className="game-title">{game.title}</span>
+                  <span className="game-index-id">
+                    {game.id} v{game.version}
+                  </span>
+                </div>
+                {game.tagline && <span className="game-tagline">{game.tagline}</span>}
+                <ul className="game-index-puzzles" aria-label={`${game.title} puzzles`}>
+                  {game.puzzles.map((p) => {
+                    const done = p.status === "won" || p.status === "lost";
+                    const warm = () => prefetchGame({ id: game.id, version: p.version }, "high");
+                    return (
+                      <li key={`${p.puzzleNumber}-${p.slot}`}>
+                        <Link
+                          href={`${playPath(p.slot, p.puzzleNumber)}&unlock=1`}
+                          className="filter-pill"
+                          data-status={done ? "complete" : p.status}
+                          aria-label={`Day ${p.puzzleNumber}, puzzle ${p.slot}: ${STATUS_LABEL[p.status]}`}
+                          onPointerDown={warm}
+                          onFocus={warm}
+                        >
+                          #{p.puzzleNumber} · {p.slot}
+                        </Link>
+                      </li>
+                    );
+                  })}
+                </ul>
+              </li>
+            ))}
+          </ol>
+        )}
+      </main>
+    </div>
+  );
+}

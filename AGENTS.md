@@ -74,7 +74,7 @@ Workspace packages are consumed **as TypeScript source** (`exports` points at
 - **There is one global puzzle day: Seattle's** (`America/Los_Angeles`, with DST).
   Everyone switches puzzles at midnight Pacific. Use `puzzleNumberAt()` /
   `msUntilNextPuzzle()`. Never derive puzzle numbers from the player's local date.
-  In the web app use `currentPuzzleNumber()` (it includes the day simulator).
+  In the web app use `currentPuzzleNumber()`.
 - **Only today's puzzle is playable.** No archive or `?n=` for now.
 - **Every day is three puzzles, written by Mewtex and played in order.** Each
   day is one `content/daily/<queued>.json` (`queued` UTC timestamp, `note`,
@@ -180,11 +180,11 @@ Workspace packages are consumed **as TypeScript source** (`exports` points at
   Partial-credit games must use fair pass thresholds — never exact-penny or
   all-or-nothing traps. See `docs/creating-a-game.md` for the full standard and
   QA checklist.
-- **TEMPORARY day simulator:** `apps/web/src/lib/day.ts` (`dg:dev:simulatedDays`),
-  the "Next day" button in `Landing.tsx`, `SimulationBanner`, and the simulated
-  days in the boot script (`apps/web/src/lib/boot.ts`). When asked to remove it,
-  remove all of these; `currentPuzzleNumber()` then reduces to
-  `puzzleNumberAt(new Date())`.
+- **TEMPORARY "Browse all games" page:** `/all-games/` (`apps/web/src/app/all-games/`,
+  `GameIndex.tsx`) lists every game with a link to each of its puzzles, which
+  open in any order via `?unlock=1` (`parseUnlockAll` in `apps/web/src/lib/day.ts`).
+  When asked to remove it, remove those, the link in `Landing.tsx` and its CSS
+  in `globals.css`.
 - **Keep games opening fast.** Games don't bundle the font (the host sends it
   in `init`); the boot script, the manifest/catalog cache and prefetching live
   in `apps/web/src/lib/boot.ts` and `cdn.ts`. Run `pnpm measure` before and
