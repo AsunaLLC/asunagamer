@@ -39,7 +39,7 @@ export const INTRO: IntroOptions = {
     "Every beat throws one ball. A throw of 3 lands three beats later, counting on round the loop.",
     "Drag a card onto each gap, or tap a card and then a gap. One or two cards are left over. Moving cards is free.",
     "Press Juggle to watch the loop. Every beat must catch exactly one ball: crashes and beats with no ball are marked.",
-    "You get two runs. A working loop on the first run is Purrfect; on the second it's Good.",
+    "You get two runs. A working loop on the first run is Purrfect; on the second it's Cleared. Random deals rarely work.",
   ],
   demo: [
     {
@@ -85,7 +85,7 @@ export const INTRO: IntroOptions = {
       },
     },
     {
-      caption: "Two runs. Working on the first is Purrfect, on the second it's Good.",
+      caption: "Two runs. Working on the first is Purrfect, on the second it's Cleared.",
       duration: 3600,
       render(stage) {
         const row = stage.appendChild(el("div", "demo-row"));

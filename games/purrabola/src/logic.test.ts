@@ -197,14 +197,14 @@ describe("scoring", () => {
   it("first run is Purrfect", () => {
     expect(resultOf(first, L1, MAX_TRIES)).toMatchObject({ outcome: "won", tries: 1, score: 100, perfect: true, scoreLabel: "Solved in 1/2" });
   });
-  it("second run is Good", () => {
-    expect(resultOf(second, L1, MAX_TRIES)).toMatchObject({ outcome: "won", tries: 2, score: 70, perfect: false, scoreLabel: "Solved in 2/2" });
+  it("second run is Cleared", () => {
+    expect(resultOf(second, L1, MAX_TRIES)).toMatchObject({ outcome: "won", tries: 2, score: 40, perfect: false, scoreLabel: "Solved in 2/2" });
   });
   it("a loss is Out of tries", () => {
     expect(resultOf(lost, L1, MAX_TRIES)).toMatchObject({ outcome: "lost", tries: 2, score: 0, perfect: false, scoreLabel: "Out of tries" });
   });
   it("score steps", () => {
-    expect([1, 2, 3].map(scoreFor)).toEqual([100, 70, 50]);
+    expect([1, 2].map((t) => scoreFor(t))).toEqual([100, 40]);
   });
   it("share text is short and spoiler-free", () => {
     for (const s of [first, second, lost]) {

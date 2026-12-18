@@ -5,8 +5,8 @@
   display: flex;
   flex-direction: column;
   align-items: stretch;
-  gap: 10px;
-  padding: 8px 12px 16px;
+  gap: var(--pp-space-group);
+  padding: var(--pp-space-related) var(--pp-space-group) var(--pp-space-4);
   max-width: 520px;
   margin: 0 auto;
   font-family: var(--pp-font);
@@ -17,13 +17,13 @@
   flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
-  gap: 6px 8px;
+  gap: var(--pp-space-related);
 }
 
 .lives-box {
   display: flex;
   align-items: center;
-  gap: 8px;
+  gap: var(--pp-space-related);
   font-weight: 900;
   font-size: 14px;
 }
@@ -260,8 +260,8 @@
 .hand {
   display: flex;
   flex-direction: column;
-  gap: 6px;
-  padding: 8px 10px 10px;
+  gap: var(--pp-space-related);
+  padding: var(--pp-space-group);
   border: 3px dashed var(--pp-faint);
   border-radius: var(--pp-radius);
 }
@@ -277,7 +277,7 @@
   display: flex;
   flex-wrap: wrap;
   justify-content: center;
-  gap: 10px;
+  gap: var(--pp-space-group);
   min-height: 52px;
 }
 
@@ -293,7 +293,7 @@
   display: flex;
   flex-wrap: wrap;
   justify-content: center;
-  gap: 4px 12px;
+  gap: var(--pp-space-inline) var(--pp-space-group);
   font-size: 12px;
   font-weight: 800;
 }
@@ -301,7 +301,7 @@
 .legend li {
   display: inline-flex;
   align-items: center;
-  gap: 5px;
+  gap: var(--pp-space-inline);
 }
 
 .badge.still {
@@ -312,7 +312,7 @@
 
 .actions {
   display: flex;
-  gap: 10px;
+  gap: var(--pp-space-group);
   justify-content: center;
 }
 
@@ -336,7 +336,7 @@
 .review {
   display: flex;
   flex-direction: column;
-  gap: 8px;
+  gap: var(--pp-space-related);
 }
 
 .runs:empty,
@@ -346,7 +346,7 @@
 
 .runs-title,
 .review-title {
-  margin: 4px 0 0;
+  margin: var(--pp-space-inline) 0 0;
   font-size: 16px;
   font-weight: 1000;
 }
@@ -357,15 +357,15 @@
   padding: 0;
   display: flex;
   flex-direction: column;
-  gap: 8px;
+  gap: var(--pp-space-related);
 }
 
 .run-item {
   display: grid;
   grid-template-columns: auto 1fr;
   align-items: center;
-  gap: 4px 10px;
-  padding: 8px 10px;
+  gap: var(--pp-space-inline) var(--pp-space-related);
+  padding: var(--pp-space-related) var(--pp-space-group);
   border: 2px solid var(--pp-ink);
   border-radius: var(--pp-radius-sm);
   background: var(--pp-paper);
@@ -389,7 +389,7 @@
   padding: 0;
   display: flex;
   flex-wrap: wrap;
-  gap: 4px;
+  gap: var(--pp-space-inline);
 }
 
 .pattern-row li {
@@ -428,7 +428,7 @@
 .decoys {
   display: flex;
   align-items: center;
-  gap: 8px;
+  gap: var(--pp-space-related);
   font-size: 14px;
   font-weight: 800;
 }
@@ -494,18 +494,18 @@
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: 4px;
+  gap: var(--pp-space-inline);
 }
 
 .demo-row {
   display: flex;
   align-items: center;
-  gap: 14px;
+  gap: var(--pp-space-group);
 }
 
 .demo-hand {
   min-height: 0;
-  gap: 6px;
+  gap: var(--pp-space-related);
 }
 
 .demo-hand .card {
@@ -520,7 +520,7 @@
 
 .demo-legend {
   font-size: 10px;
-  gap: 2px 8px;
+  gap: var(--pp-space-inline) var(--pp-space-related);
 }
 
 .demo-legend .badge.still {

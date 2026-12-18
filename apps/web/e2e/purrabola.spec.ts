@@ -144,7 +144,7 @@ test("Purrabola: drag cards onto the gaps, resume, miss once, then juggle the wo
   await juggleButton(game).tap();
 
   const expected = resultOf({ slots: [], runs: [wrong, truth] }, puzzle, MAX)!;
-  expect(expected).toMatchObject({ outcome: "won", scoreLabel: "Solved in 2/2", score: 70, perfect: false });
+  expect(expected).toMatchObject({ outcome: "won", scoreLabel: "Solved in 2/2", score: 40, perfect: false });
   const sheet = results(page);
   await expect(sheet).toContainText(expected.scoreLabel!, { timeout: 10_000 });
   expect(await sharedBody(page)).toBe(expected.shareBody);

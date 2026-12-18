@@ -18,6 +18,7 @@
  * nowhere, and the validator demands exactly one way to complete the loop.
  */
 import type { CompleteResult } from "@purrhaps/sdk";
+import { grade, solveScore } from "@purrhaps/play/grade";
 import { OUT_OF_TRIES, triesLabel } from "@purrhaps/play/labels";
 
 export const MIN_BEATS = 5;
@@ -248,9 +249,9 @@ export function run(p: Puzzle, s: State, maxTries: number): State {
 
 // --------------------------------------------------------------- scoring
 
-/** Run 1 = 100 (Purrfect), run 2 = 70 (Good), any later run 50. */
-export function scoreFor(runs: number): number {
-  return runs <= 1 ? 100 : runs === 2 ? 70 : 50;
+/** Attempts model: run 1 = 100 (Purrfect), falling to 40 (Cleared) on the last run. */
+export function scoreFor(runs: number, maxTries = MAX_TRIES): number {
+  return solveScore(true, runs, 1, maxTries);
 }
 
 export function shareBody(s: State, p: Puzzle, won: boolean): string {
@@ -265,8 +266,9 @@ export function resultOf(s: State, p: Puzzle, maxTries: number): CompleteResult 
   const status = statusOf(s, maxTries);
   if (status === "playing") return null;
   const tries = s.runs.length;
-  if (status === "lost") return { outcome: "lost", tries, scoreLabel: OUT_OF_TRIES, score: 0, perfect: false, shareBody: shareBody(s, p, false) };
-  return { outcome: "won", tries, scoreLabel: triesLabel(tries, maxTries), score: scoreFor(tries), perfect: tries === 1, shareBody: shareBody(s, p, true) };
+  const won = status === "won";
+  const graded = grade({ score: won ? scoreFor(tries, maxTries) : 0, perfect: won && tries === 1 });
+  return { ...graded, tries, scoreLabel: won ? triesLabel(tries, maxTries) : OUT_OF_TRIES, shareBody: shareBody(s, p, won) };
 }
 
 // --------------------------------------------------------------- quality

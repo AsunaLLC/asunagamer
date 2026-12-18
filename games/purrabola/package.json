@@ -7,7 +7,7 @@
     "id": "purrabola",
     "title": "Purrabola",
     "tagline": "Mewtex juggles yarn to a looping beat and left gaps. Deal a throw into each gap so every beat catches exactly one ball.",
-    "rules": "Mewtex juggles to a looping beat: every beat throws one ball, and a throw of 3 lands three beats later, counting on round the loop. Some beats are gaps. Drag a card from your hand onto each gap, or tap a card and then a gap; one or two cards are left over, and moving cards is free. Then press Juggle to watch the loop: every beat must catch exactly one ball, and beats where two balls crash or no ball lands are marked. You get two runs. A working loop on the first run is Purrfect; on the second it's Good.",
+    "rules": "Mewtex juggles to a looping beat: every beat throws one ball, and a throw of 3 lands three beats later, counting on round the loop. Some beats are gaps. Drag a card from your hand onto each gap, or tap a card and then a gap; one or two cards are left over, and moving cards is free. Then press Juggle to watch the loop: every beat must catch exactly one ball, and beats where two balls crash or no ball lands are marked. You get two runs. A working loop on the first run is Purrfect; on the second it's Cleared. Random deals rarely work.",
     "maxTries": 2
   },
   "scripts": {
