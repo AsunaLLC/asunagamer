@@ -249,10 +249,9 @@ function start(puzzle: Puzzle, puzzleNumber: number, maxTries: number, state: St
       b.classList.toggle("active", i === current);
       b.classList.toggle("solved", ki.solved);
       b.setAttribute("aria-selected", String(i === current));
-      b.querySelector(".tab-mark")!.textContent = ki.solved ? "Solved" : ki.runs ? `${ki.runs} ${ki.runs === 1 ? "run" : "runs"}` : "";
-      // A solved machine's number turns into a check (the word can be hidden on short screens).
-      const n = b.querySelector<HTMLElement>(".tab-n")!;
-      if (ki.solved && !n.firstElementChild) n.replaceChildren(verdictMark("right"));
+      const mark = b.querySelector(".tab-mark")!;
+      if (ki.solved) mark.replaceChildren(verdictMark("right"), "Solved");
+      else mark.textContent = ki.runs ? `${ki.runs} ${ki.runs === 1 ? "run" : "runs"}` : "";
       b.setAttribute("aria-label", `Machine ${i + 1}, ${puzzle.machines[i]!.title}${ki.solved ? ", solved" : ""}`);
     });
     tabs.hidden = count === 1;
@@ -308,7 +307,7 @@ function start(puzzle: Puzzle, puzzleNumber: number, maxTries: number, state: St
       if (!reviewSlot.firstChild) {
         const entries = puzzle.machines.map((machine, i) => {
           const ki = knowledgeOf(state, puzzle, i);
-          return { machine, runs: ki.runs, solved: ki.solved, last: state.runs.filter((r) => r.machine === i).at(-1)?.links };
+          return { machine, runs: ki.runs, solved: ki.solved };
         });
         reviewSlot.appendChild(reviewList(entries, puzzle.source));
       }
