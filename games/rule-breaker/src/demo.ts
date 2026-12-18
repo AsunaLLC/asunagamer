@@ -1,7 +1,7 @@
 /** The how-to-play walkthrough, drawn with the game's own pieces. */
-import { createLives, el, type IntroOptions } from "@purrhaps/game-kit";
+import { createLives, el, type IntroOptions, verdictTag } from "@purrhaps/game-kit";
 import type { Tile } from "./logic";
-import { evidenceBox, iconLabel, MARK_SVG, tileNode } from "./view";
+import { evidenceBox, iconLabel, SIDE_SVG, tileNode } from "./view";
 
 // Demo rule, not today's: "it's a circle".
 const t = (count: 1 | 2 | 3, color: Tile["color"], fill: Tile["fill"], shape: Tile["shape"]): Tile => ({ count, color, fill, shape });
@@ -21,7 +21,7 @@ function board(follows: Tile[], breaks: Tile[], tested: Tile[] = []) {
 function bins(follows: Tile[], breaks: Tile[]) {
   return (stage: HTMLElement) => {
     const wrap = stage.appendChild(el("div", "demo-bins"));
-    for (const [title, svg, tiles] of [["Follows", MARK_SVG.yes, follows], ["Breaks", MARK_SVG.no, breaks]] as const) {
+    for (const [title, svg, tiles] of [["Follows", SIDE_SVG.follows, follows], ["Breaks", SIDE_SVG.breaks, breaks]] as const) {
       const bin = wrap.appendChild(el("div", "bin"));
       bin.appendChild(iconLabel("span", "bin-title", svg, title));
       const row = bin.appendChild(el("div", "bin-tiles"));
@@ -67,7 +67,7 @@ export const INTRO: IntroOptions = {
       duration: 3800,
       render(stage) {
         bins(MYSTERY_FOLLOWS, MYSTERY_BREAKS)(stage);
-        stage.appendChild(el("p", "demo-note", "Not right: 3 tries gone"));
+        stage.appendChild(el("p", "demo-note")).appendChild(verdictTag("wrong", "Wrong sort: 3 tries gone"));
       },
     },
     {

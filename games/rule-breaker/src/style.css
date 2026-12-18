@@ -50,8 +50,7 @@
 }
 
 .evidence-title .icon,
-.section-title .icon,
-.mark .icon {
+.section-title .icon {
   margin-right: 0.3em;
 }
 
@@ -369,55 +368,37 @@
   gap: 8px;
 }
 
-.answer-grid {
-  display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 10px 6px;
+/* Each mystery tile's row: mark, the tile, then "Your pick · Answer" (verdict kit). */
+.answers .kit-verdicts {
   width: 100%;
 }
 
-.answer {
-  display: flex;
-  flex-direction: column;
+.answers .kit-verdict {
   align-items: center;
-  gap: 3px;
-  text-align: center;
 }
 
-.answer .tile {
-  width: 56px;
-  height: 56px;
+.row-tile.tile {
+  flex: none;
+  width: 48px;
+  height: 48px;
 }
 
-.answer-side {
-  font-size: 12px;
-  font-weight: 900;
+/* The review's lines: tests, then the sort tracker. */
+.reveal-line {
+  display: block;
 }
 
-.answer-side .icon {
-  margin-right: 0.25em;
+.reveal-line .kit-tracker {
+  vertical-align: middle;
 }
 
-.mark {
-  font-size: 12px;
-  font-weight: 900;
-  color: var(--pp-muted);
-}
-
-.answer.right .mark {
-  color: var(--pp-purple-dark);
-}
-
-.answer.wrong .mark {
-  padding: 0 6px;
-  border-radius: 999px;
-  background: var(--pp-miss);
-  color: var(--pp-miss-text);
-}
-
-.answer.wrong .tile {
-  border-color: var(--pp-lilac-ink);
-  box-shadow: 0 0 0 2px var(--pp-lilac-ink);
+/* A mark or side icon at the start of a status line. */
+.step-note .kit-mark,
+.kit-message .kit-mark,
+.step-note .icon,
+.kit-message .icon {
+  margin-right: 6px;
+  vertical-align: -4px;
 }
 
 .sr-only {

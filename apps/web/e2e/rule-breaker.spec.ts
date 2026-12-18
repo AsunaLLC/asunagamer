@@ -106,7 +106,9 @@ test("Rule Breaker: test a tile, drag and tap to sort, a wrong sort costs three,
   for (let i = 1; i < truth.length; i++) await place(game, i, truth[i]!);
   await checkSort.tap();
   await expect(triesLeft(game)).toHaveText("4 tries left");
-  await expect(game.locator(".kit-message")).toContainText("Not right");
+  await expect(game.locator(".kit-message")).toContainText("Wrong sort");
+  // A wrong sort shows the shared red X, not colour alone.
+  await expect(game.locator(".kit-message .kit-mark.wrong")).toHaveCount(1);
   await expect(game.getByRole("button", { name: "Already checked" })).toBeDisabled();
 
   // A reload keeps the tries and the last sort, with no intro.
@@ -128,11 +130,14 @@ test("Rule Breaker: test a tile, drag and tap to sort, a wrong sort costs three,
   expect(await sharedBody(page)).toBe(expected.shareBody);
   await collapseResults(page);
   await expect(game.locator(".reveal")).toContainText(puzzle.explanation);
-  await expect(game.locator(".answer.right")).toHaveCount(6);
+  await expect(game.locator(".answers .kit-verdict.right")).toHaveCount(6);
+  await expect(game.locator(".answers .kit-verdict").first()).toContainText("Your pick:");
+  // Your sorts as check/X marks: one wrong, then the right one.
+  await expect(game.locator(".reveal .kit-tracker")).toHaveAttribute("aria-label", "1 right, 1 wrong");
   // The whole review is in the frame and the page scrolls to its last tile.
   await expect.poll(() => innerScrollers(page)).toEqual([]);
-  await game.locator(".answer").last().scrollIntoViewIfNeeded();
-  await expect(game.locator(".answer").last()).toBeInViewport();
+  await game.locator(".answers .kit-verdict").last().scrollIntoViewIfNeeded();
+  await expect(game.locator(".answers .kit-verdict").last()).toBeInViewport();
   await expect(game.locator(".step")).toHaveCount(2);
   await expect(game.locator(".step").first()).toBeHidden();
   await expect(game.locator(".kit-message")).toBeHidden();
@@ -159,7 +164,7 @@ test("Rule Breaker is lost when two wrong sorts use up the tries", async ({ page
   await expect(sheet).toContainText("Knocked off");
   await expect(sheet).toContainText("Out of tries");
   await collapseResults(page);
-  await expect(game.locator(".answer.wrong")).toHaveCount(2);
+  await expect(game.locator(".answers .kit-verdict.wrong")).toHaveCount(2);
   // The results sheet owns the score and Mewtex's reaction: the game shows only its review.
   await expect(triesLeft(game)).toBeHidden();
   await expect(game.locator(".kit-message")).toBeHidden();

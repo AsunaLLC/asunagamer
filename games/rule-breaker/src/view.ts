@@ -52,9 +52,14 @@ export function tileNode(t: Tile, className = "tile"): HTMLElement {
 }
 
 /** Check and cross marks, drawn as SVG so they look the same on every device. */
-export const MARK_SVG = {
-  yes: `<svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M5 12.5l4.5 4.5L19 7.5" fill="none" stroke="currentColor" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round"/></svg>`,
-  no: `<svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M6.5 6.5l11 11M17.5 6.5l-11 11" fill="none" stroke="currentColor" stroke-width="3.4" stroke-linecap="round"/></svg>`,
+/**
+ * Follows and Breaks are sides, not verdicts: a target (inside the rule) and a
+ * no-sign (against it). Check and X are kept for right and wrong (the shared
+ * verdict kit), so the two never mean the same thing.
+ */
+export const SIDE_SVG = {
+  follows: `<svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="8.6" fill="none" stroke="currentColor" stroke-width="2.8"/><circle cx="12" cy="12" r="3.8" fill="currentColor"/></svg>`,
+  breaks: `<svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="8.6" fill="none" stroke="currentColor" stroke-width="2.8"/><path d="M6 18L18 6" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round"/></svg>`,
 } as const;
 
 /** An inline icon sized to the surrounding text. `svg` must be one of our own constants. */
@@ -76,8 +81,8 @@ export function evidenceBox(kind: "follows" | "breaks", examples: Tile[], tested
   const box = el("section", `evidence ${kind}`);
   box.appendChild(
     kind === "follows"
-      ? iconLabel("h2", "evidence-title", MARK_SVG.yes, "Follows the rule")
-      : iconLabel("h2", "evidence-title", MARK_SVG.no, "Breaks the rule"),
+      ? iconLabel("h2", "evidence-title", SIDE_SVG.follows, "Follows the rule")
+      : iconLabel("h2", "evidence-title", SIDE_SVG.breaks, "Breaks the rule"),
   );
   const tiles = box.appendChild(el("div", "evidence-tiles"));
   for (const t of examples) tiles.appendChild(tileNode(t));
