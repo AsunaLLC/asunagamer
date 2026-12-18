@@ -156,11 +156,9 @@
 }
 
 .miss {
-  padding: 2px 8px;
+  padding: 2px 8px 2px 3px;
   border: 2px solid var(--pp-ink);
   border-radius: 999px;
-  background: var(--pp-miss);
-  color: var(--pp-miss-text);
   font-size: 12px;
   font-weight: 800;
   text-decoration: line-through;
@@ -486,4 +484,11 @@
   .file-value.flip {
     animation: none;
   }
+}
+
+.miss .kit-mark {
+  width: 16px;
+  height: 16px;
+  padding: 1px;
+  border-width: 1.5px;
 }
