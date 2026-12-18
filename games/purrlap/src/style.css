@@ -118,20 +118,15 @@
 }
 
 .off.zero {
-  background: var(--pp-hit);
-  color: var(--pp-hit-text);
+  background: var(--pp-right-soft);
+  color: var(--pp-ink);
 }
 
-.mark {
-  display: inline-flex;
-  flex: none;
+.off .kit-mark {
   width: 16px;
   height: 16px;
-}
-
-.mark svg {
-  width: 100%;
-  height: 100%;
+  padding: 1px;
+  border-width: 1.5px;
 }
 
 /* The finished review: each thing's last pick against the answer. */
@@ -152,78 +147,6 @@
   font-weight: 800;
   color: var(--pp-muted);
   text-align: center;
-}
-
-.verdicts {
-  list-style: none;
-  margin: 0;
-  padding: 0;
-  display: grid;
-  gap: 4px;
-}
-
-.verdict {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  padding: 6px 10px;
-  border: 2px solid var(--pp-ink);
-  border-radius: var(--pp-radius-sm);
-  background: var(--pp-paper);
-}
-
-.verdict.wrong {
-  background: color-mix(in srgb, var(--pp-pink) 22%, var(--pp-paper));
-}
-
-.verdict .mark {
-  width: 28px;
-  height: 28px;
-  padding: 4px;
-  border: 2px solid var(--pp-ink);
-  border-radius: 50%;
-}
-
-.verdict.right .mark {
-  background: var(--pp-hit);
-  color: var(--pp-hit-text);
-}
-
-.verdict.wrong .mark {
-  background: var(--pp-pink);
-  color: var(--pp-ink);
-}
-
-.verdict-text {
-  flex: 1;
-  min-width: 0;
-  display: grid;
-}
-
-/* The word sits by the name: a landed hit's paw seal takes the top-right corner. */
-.verdict-head {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: baseline;
-  column-gap: 8px;
-}
-
-.verdict-head b {
-  overflow-wrap: anywhere;
-}
-
-.verdict-word {
-  font-size: 13px;
-  font-weight: 900;
-}
-
-.verdict.right .verdict-word {
-  color: var(--pp-purple-dark);
-}
-
-.verdict-detail {
-  font-size: 13px;
-  color: var(--pp-ink);
 }
 
 /* One row per thing. */
@@ -314,8 +237,13 @@
 }
 
 .log .pounce.right {
-  background: var(--pp-hit);
-  color: var(--pp-hit-text);
+  background: var(--pp-right-soft);
+}
+
+.log .pounce .kit-mark {
+  width: 18px;
+  height: 18px;
+  padding: 1px;
 }
 
 .source {
@@ -379,9 +307,11 @@
   border-width: 1.5px;
 }
 
-.demo-purrlap .mark {
+.demo-purrlap .off .kit-mark {
   width: 11px;
   height: 11px;
+  padding: 0;
+  border-width: 1px;
 }
 
 .demo-purrlap .token {
