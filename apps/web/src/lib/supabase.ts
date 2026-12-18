@@ -7,7 +7,7 @@ let client: SupabaseClient | null = null;
  * The browser's Supabase client, or null when accounts are not configured.
  * Browser-only: call it from effects and event handlers, never during render.
  *
- * PKCE with detectSessionInUrl: after a Google or Apple redirect the client
+ * PKCE with detectSessionInUrl: after a Google, Apple or email redirect the client
  * finishes the sign-in itself from the `?code=` on /auth/callback/.
  */
 export function getSupabase(): SupabaseClient | null {

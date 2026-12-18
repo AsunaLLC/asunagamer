@@ -13,7 +13,10 @@ test("profile, backup and account navigation never stack dialogs", async ({ page
   await page.setViewportSize({ width: 390, height: 844 });
   await page.clock.setFixedTime(FROZEN_NOW);
   await page.goto("/");
-  const profile = page.getByRole("button", { name: /Profile$/ });
+  const profile = page.getByRole("button", { name: /Open Profile$/ });
+  await expect(profile).toBeVisible();
+  await expect(profile).not.toContainText("Profile");
+  expect((await profile.boundingBox())?.height).toBeGreaterThanOrEqual(44);
   // Model two open requests in the same turn, before the first close event can fire.
   await profile.evaluate((button) => {
     button.addEventListener("click", () => {

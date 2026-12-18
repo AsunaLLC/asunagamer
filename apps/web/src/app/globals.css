@@ -527,9 +527,7 @@ a {
   font-weight: 600;
 }
 
-.profile-button span {
-  font-size: 13px;
-  color: var(--muted);
+.profile-button:hover bdi {
   text-decoration: underline;
   text-underline-offset: 3px;
 }
@@ -2652,6 +2650,7 @@ body:has(.dialog[open]) .game-slot iframe {
 .account > p {
   margin: 0;
   text-align: center;
+  text-wrap: balance;
 }
 
 .account-wide {
@@ -2687,15 +2686,13 @@ body:has(.dialog[open]) .game-slot iframe {
   outline-offset: 2px;
 }
 
-.account-code {
-  font-size: 24px;
-  font-weight: 800;
-  letter-spacing: 0.3em;
-  text-align: center;
-}
-
 .account-email {
   overflow-wrap: anywhere;
+}
+
+.account-email bdi {
+  display: block;
+  font-weight: 900;
 }
 
 .account-danger,
@@ -2713,6 +2710,10 @@ body:has(.dialog[open]) .game-slot iframe {
 
 .account button:disabled {
   opacity: 0.6;
+  cursor: not-allowed;
+}
+
+.account[aria-busy="true"] button:disabled {
   cursor: progress;
 }
 
@@ -2740,13 +2741,19 @@ body:has(.dialog[open]) .game-slot iframe {
   min-height: 44px;
 }
 
+/* Keep the avatar and even a truncated name stationary as auth resolves. */
+.header-account-space,
 .header-account {
   flex: none;
-  min-height: 36px;
-  padding: 0 14px;
+  width: 5.5em;
+  min-height: 44px;
+}
+
+.header-account {
+  padding: 0;
   display: inline-flex;
   align-items: center;
-  gap: 6px;
+  justify-content: center;
   border: var(--pp-outline);
   border-radius: 999px;
   background: var(--pp-purple);
@@ -2759,10 +2766,6 @@ body:has(.dialog[open]) .game-slot iframe {
   cursor: pointer;
 }
 
-.header-account.is-pending {
-  visibility: hidden;
-}
-
 .header-account:hover {
   background: var(--pp-purple-dark);
 }
@@ -2772,16 +2775,7 @@ body:has(.dialog[open]) .game-slot iframe {
   box-shadow: none;
 }
 
-.header-account.synced {
-  background: var(--surface);
-  color: var(--text);
-  box-shadow: none;
-}
-
-.header-account.synced:hover {
-  background: #fff;
-}
-
+.profile-button:focus-visible,
 .header-account:focus-visible {
   outline: 3px solid var(--pp-pink);
   outline-offset: 3px;

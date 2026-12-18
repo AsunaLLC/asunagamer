@@ -63,7 +63,7 @@ including days already played. Lock published days before a real launch (see
 ## Your local profile
 
 A guest name, avatar and color are created in this browser on first visit.
-Select **Profile** to change your name or color. Existing Seattle-day scores and
+Select your avatar or name to change your name or color. Existing Seattle-day scores and
 unfinished boards stay in the same `ResultStore`; no sign-in or server is involved.
 **Stats & history** includes every finished puzzle, with totals, tiers, and each
 puzzle's score. The browser of days shows each day's progress. Each puzzle can be
@@ -187,7 +187,7 @@ activity. If the site stops getting new puzzles, re-enable the workflow.
 ## Accounts (optional)
 
 Players can play as guests (results stay in the browser's localStorage) or sign
-in with Google, Apple or an emailed code to keep results and streaks on every
+in with Google, Apple or an emailed link to keep results and streaks on every
 device. Accounts use [Supabase](https://supabase.com) straight from the browser,
 so the site stays a static export. With no Supabase settings the site is
 guest-only and shows no sign-in button (CI and e2e run this way).
@@ -214,10 +214,13 @@ The schema is in `supabase/migrations/`; the merge rules are `planSync` in
 3. **Auth → Providers:** enable Google (an OAuth client from Google Cloud) and
    Apple (a Services ID and key from an Apple Developer account), following
    Supabase's guide for each. Email is on by default.
-4. **Auth → Email templates → Magic link:** include the code, for example
-   `Your Purrhaps code is {{ .Token }}`. The site asks for the code rather than
-   relying on the link, because the link only works in the browser that asked
-   for it.
+4. **Auth → Email templates:** keep the `{{ .ConfirmationURL }}` link in both
+   **Magic link or OTP** and **Confirm sign up**. The site does not ask for
+   `{{ .Token }}`. `signInWithOtp` sets `emailRedirectTo` to the callback in
+   step 2, including the Pages base path. Open the newest link in the browser
+   and on the device that requested it: the Supabase client automatically
+   exchanges the redirect code using the [PKCE verifier](https://supabase.com/docs/guides/auth/sessions/pkce-flow)
+   stored there. Resending is available after 60 seconds.
 5. **Auth → SMTP:** before launch, connect an email provider (Resend, Postmark
    or similar). Supabase's built-in email is rate-limited and meant for testing.
 6. Give the site the project URL and publishable key. Locally, in
