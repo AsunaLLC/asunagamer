@@ -50,35 +50,30 @@
         "items": [
           {
             "label": "Kilimanjaro",
-            "value": 5895,
-            "display": "5,895 m"
+            "value": 5895
           },
           {
             "label": "Mount Everest",
-            "value": 8849,
-            "display": "8,849 m"
+            "value": 8849
           },
           {
             "label": "Ben Nevis",
-            "value": 1345,
-            "display": "1,345 m"
+            "value": 1345
           },
           {
             "label": "Aconcagua",
-            "value": 6961,
-            "display": "6,961 m"
+            "value": 6961
           },
           {
             "label": "Matterhorn",
-            "value": 4478,
-            "display": "4,478 m"
+            "value": 4478
           },
           {
             "label": "Mont Blanc",
-            "value": 4806,
-            "display": "4,806 m"
+            "value": 4806
           }
-        ]
+        ],
+        "unit": "m"
       }
     },
     {

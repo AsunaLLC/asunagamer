@@ -25,6 +25,9 @@ import {
   type ViewportInfo,
   wrap,
 } from "./protocol";
+import { DIMENSIONS, METRIC, parseUnitPrefs, type UnitPrefs } from "./units";
+
+const sameUnits = (a: UnitPrefs, b: UnitPrefs) => DIMENSIONS.every((d) => a[d] === b[d]);
 
 /** How long a game waits for the host's fonts to load before drawing anyway. */
 const FONT_WAIT_MS = 1000;
@@ -222,8 +225,24 @@ export interface GameClient<S> {
   reportError(message: string): void;
 }
 
+/** The player's units of measure, as the host last said. */
+let units: UnitPrefs = METRIC;
+const unitListeners = new Set<(units: UnitPrefs) => void>();
+
+/** The player's units of measure right now (metric until the host says otherwise). */
+export function currentUnits(): UnitPrefs {
+  return units;
+}
+
+/** Call `listener` when the player changes their units of measure. Returns an unsubscribe. */
+export function onUnitsChange(listener: (units: UnitPrefs) => void): () => void {
+  unitListeners.add(listener);
+  return () => unitListeners.delete(listener);
+}
+
 export interface Connection<P, S> {
-  init: InitMessage<P, S>;
+  /** `units` is always set: the host's, or metric. */
+  init: InitMessage<P, S> & { units: UnitPrefs };
   client: GameClient<S>;
 }
 
@@ -254,9 +273,18 @@ export function connectToHost<P = unknown, S = unknown>(
         }
         return;
       }
+      if (msg?.type === "units") {
+        const next = parseUnitPrefs(msg.units);
+        if (!next || !started || sameUnits(next, units)) return;
+        units = next;
+        for (const listener of unitListeners) listener(units);
+        return;
+      }
       if (msg?.type !== "init" || started) return;
       started = true;
-      const { fonts, viewport, ...init } = msg as unknown as InitMessage<P, S>;
+      const { fonts, viewport, units: sent, ...rest } = msg as unknown as InitMessage<P, S>;
+      units = parseUnitPrefs(sent) ?? METRIC;
+      const init = { ...rest, units };
       const view = parseViewport(viewport);
       if (view) {
         hosted = { win, view, send };

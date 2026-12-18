@@ -1,17 +1,22 @@
 /** The how-to-play walkthrough, drawn with the game's own pieces. */
 import { el, type IntroOptions } from "@purrhaps/game-kit";
+import { currentUnits } from "@purrhaps/sdk/game";
+import { formatQuantity } from "@purrhaps/sdk/units";
 import { mascotSvg, PAW_SVG, type Tier, tierColor } from "@purrhaps/theme";
 import { PASS_SCORE } from "./logic";
 import { type Ranked, reviewRows } from "./score";
 import { reviewTable } from "./view";
 
-// A demo shelf (not today's puzzle), biggest first.
-const SHELF: Ranked[] = [
-  { label: "Cat tower", value: "150 cm", size: 1 },
-  { label: "Cardboard box", value: "50 cm", size: 1 / 3 },
-  { label: "Food bowl", value: "15 cm", size: 0.1 },
-  { label: "Kibble", value: "1 cm", size: 0.02 },
+// A demo shelf (not today's puzzle), biggest first, in centimetres.
+const SHELF = [
+  { label: "Cat tower", cm: 150, size: 1 },
+  { label: "Cardboard box", cm: 50, size: 1 / 3 },
+  { label: "Food bowl", cm: 15, size: 0.1 },
+  { label: "Kibble", cm: 1, size: 0.02 },
 ];
+
+/** The demo shelf with its values in the player's units. */
+const shelfIn = (): Ranked[] => SHELF.map(({ label, cm, size }) => ({ label, value: formatQuantity(cm, "cm", currentUnits()), size }));
 
 /** Cards that look like the real list. `moves[i]` adds classes to row `i`. */
 function shelf(order: number[], moves: Record<number, string> = {}) {
@@ -102,7 +107,7 @@ export const INTRO: IntroOptions = {
       caption: "Then see your order beside the real one, with every value. Purple is the right spot, orange is one spot off. This one scores 90.",
       duration: 4200,
       render(stage) {
-        const table = reviewTable(reviewRows([0, 2, 1, 3], SHELF));
+        const table = reviewTable(reviewRows([0, 2, 1, 3], shelfIn()));
         table.classList.add("demo-review", "kit-pop");
         stage.appendChild(table);
       },

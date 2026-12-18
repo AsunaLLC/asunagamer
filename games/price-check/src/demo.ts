@@ -1,10 +1,12 @@
 /** The how-to-play walkthrough, drawn with the game's own pieces. */
 import { element, type IntroOptions } from "@purrhaps/play";
+import { currentUnits } from "@purrhaps/sdk/game";
+import { itemLabel } from "./content";
 import { accuracy, band, PASS_ACCURACY, summarize } from "./logic";
 import { itemCard, priceField, receipt } from "./view";
 
 // A made-up item and price, so the demo never gives away a real answer.
-const DEMO = { name: "Catnip treats", unit: "3 oz pouch · demo item", price: 300 };
+const DEMO = { name: "Catnip treats", size: { value: 85, unit: "g" as const }, unit: "Pouch · demo item", price: 300 };
 const line = (guess: number) => ({ name: DEMO.name, guess, price: DEMO.price });
 
 function scene(stage: HTMLElement, ...nodes: Node[]) {
@@ -29,7 +31,7 @@ export const INTRO: IntroOptions = {
     {
       caption: "Five items, one at a time. Guess what each one costs.",
       render(stage) {
-        scene(stage, ...itemCard(DEMO.name, DEMO.unit, 0));
+        scene(stage, ...itemCard(DEMO.name, itemLabel({ ...DEMO, cents: DEMO.price }, currentUnits()), 0));
         stage.querySelector("h2")?.classList.add("kit-pop");
       },
     },

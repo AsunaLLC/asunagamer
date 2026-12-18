@@ -7,6 +7,7 @@ import { type Backup, colors, parseBackup, type Profile, saveProfile, validName 
 import { getResultStore } from "@/lib/storage";
 import { AccountButton, DialogWithAccount } from "./AccountButton";
 import { Mascot } from "./Mascot";
+import { UnitsSetting } from "./UnitsSetting";
 
 function Avatar({ id, color }: Profile) {
   const mood = MOODS[parseInt(id[0]!, 16) % MOODS.length]!;
@@ -121,6 +122,7 @@ function ProfileEditor({ profile, results, refresh, close }: Props & { close(): 
         </fieldset>
         <button type="submit" className="primary-button" disabled={!validName(displayName)}>Save profile</button>
       </form>
+      <UnitsSetting />
       <details className="backup">
         <summary>Save or restore progress</summary>
         <p className="muted">Back up your saved profile and finished scores. Boards, friends and groups stay here.</p>

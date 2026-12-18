@@ -351,6 +351,9 @@ importers:
       '@purrhaps/play':
         specifier: workspace:*
         version: link:../../packages/play
+      '@purrhaps/sdk':
+        specifier: workspace:*
+        version: link:../../packages/sdk
       '@purrhaps/theme':
         specifier: workspace:*
         version: link:../../packages/theme
@@ -500,6 +503,9 @@ importers:
       '@purrhaps/play':
         specifier: workspace:*
         version: link:../../packages/play
+      '@purrhaps/sdk':
+        specifier: workspace:*
+        version: link:../../packages/sdk
       '@purrhaps/theme':
         specifier: workspace:*
         version: link:../../packages/theme

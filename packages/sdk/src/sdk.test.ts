@@ -1,6 +1,7 @@
 import { describe, expect, it, vi } from "vitest";
-import { connectToHost, pageView, refitPage, revealInPage, scrollPage } from "./game";
-import { attachGame, parseCompleteResult, parseGuess, postViewport } from "./host";
+import { connectToHost, currentUnits, onUnitsChange, pageView, refitPage, revealInPage, scrollPage } from "./game";
+import { attachGame, parseCompleteResult, parseGuess, postUnits, postViewport } from "./host";
+import { IMPERIAL, METRIC, UK } from "./units";
 import { MAX_FRAME_HEIGHT, MAX_HOST_FONT_BYTES, MAX_SCORE_LABEL_LENGTH, PROTOCOL, unwrap, wrap } from "./protocol";
 
 /** Minimal fake of a window pair, enough for postMessage round-trips. */
@@ -184,6 +185,28 @@ describe("host <-> game handshake", () => {
     expect(added).toEqual([{ family: "Purrhaps Nunito", descriptors: { display: "swap", weight: "200 1000" } }]);
     expect(received).not.toHaveProperty("fonts");
     expect(received).toMatchObject(init);
+  });
+
+  it("hands games the player's units, metric when the host sends none, and follows changes", async () => {
+    const plain = fakeWindows();
+    attachGame({ contentWindow: plain.game as unknown as Window }, init, { onComplete: vi.fn() }, plain.host);
+    expect((await connectToHost(plain.game as unknown as Window)).init.units).toEqual(METRIC);
+
+    const { host, game } = fakeWindows();
+    const frame = { contentWindow: game as unknown as Window };
+    attachGame(frame, { ...init, units: UK }, { onComplete: vi.fn() }, host);
+    const { init: received } = await connectToHost(game as unknown as Window);
+    expect(received.units).toEqual(UK);
+
+    const heard = vi.fn();
+    const stop = onUnitsChange(heard);
+    postUnits(frame, IMPERIAL);
+    postUnits(frame, IMPERIAL); // unchanged: no second call
+    game.postMessage(wrap({ type: "units", units: { length: "furlongs" } }), "*"); // malformed: ignored
+    await new Promise((r) => setTimeout(r, 0));
+    expect(heard.mock.calls).toEqual([[IMPERIAL]]);
+    expect(currentUnits()).toEqual(IMPERIAL);
+    stop();
   });
 
   it("lets a game scroll the host page once the host sends a viewport, and keeps it out of init", async () => {

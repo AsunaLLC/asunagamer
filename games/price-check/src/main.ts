@@ -1,8 +1,9 @@
 import "@purrhaps/play/style.css";
 import "./style.css";
 import { element, start } from "@purrhaps/play";
+import { currentUnits, onUnitsChange } from "@purrhaps/sdk/game";
 import { INTRO } from "./demo";
-import { parsePuzzle } from "./content";
+import { itemLabel, parsePuzzle } from "./content";
 import { PASS_ACCURACY, parsePrice, rounds, summarize } from "./logic";
 import { itemCard, priceField, receipt, reviewHeading } from "./view";
 
@@ -34,6 +35,13 @@ start(rounds, parsePuzzle, (puzzle, saved, client, { introButton }) => {
     element("p", `Source: ${puzzle.source}`, "source"));
   bill.setAttribute("aria-live", "polite");
 
+  /** The item's size, redrawn in place (keeping what the player typed) when their units change. */
+  let sizeLine: HTMLElement | null = null;
+  onUnitsChange((units) => {
+    const item = items[guesses.length];
+    if (item && sizeLine) sizeLine.textContent = itemLabel(item, units);
+  });
+
   function finish() {
     const { outcome, tries, score, perfect, scoreLabel, shareBody } = summarize(guesses, prices);
     client.complete({ outcome, tries, score, perfect, scoreLabel, shareBody });
@@ -43,10 +51,13 @@ start(rounds, parsePuzzle, (puzzle, saved, client, { introButton }) => {
     const item = items[guesses.length];
     prompt.replaceChildren();
     if (item) {
-      prompt.append(...itemCard(item.name, item.unit, guesses.length), field, error, submit);
+      const card = itemCard(item.name, itemLabel(item, currentUnits()), guesses.length);
+      sizeLine = card[2] ?? null;
+      prompt.append(...card, field, error, submit);
       input.value = "";
       error.textContent = "";
     } else {
+      sizeLine = null;
       prompt.append(reviewHeading());
     }
     bill.replaceChildren();

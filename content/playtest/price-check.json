@@ -14,22 +14,38 @@
           },
           {
             "name": "Whole milk",
-            "unit": "1 US gallon · Fresh, fortified",
+            "size": {
+              "value": 3.785,
+              "unit": "L"
+            },
+            "unit": "Fresh, fortified",
             "cents": 419
           },
           {
             "name": "White bread",
-            "unit": "1 lb · Pan bread",
+            "size": {
+              "value": 454,
+              "unit": "g"
+            },
+            "unit": "Pan bread",
             "cents": 188
           },
           {
             "name": "Ice cream",
-            "unit": "1/2 gallon · Prepackaged, regular",
+            "size": {
+              "value": 1.893,
+              "unit": "L"
+            },
+            "unit": "Prepackaged, regular",
             "cents": 574
           },
           {
             "name": "Tomatoes",
-            "unit": "1 lb · Field grown",
+            "size": {
+              "value": 454,
+              "unit": "g"
+            },
+            "unit": "Field grown",
             "cents": 253
           }
         ]
@@ -43,27 +59,47 @@
         "items": [
           {
             "name": "Gasoline",
-            "unit": "1 US gallon · Unleaded regular",
+            "size": {
+              "value": 3.785,
+              "unit": "L"
+            },
+            "unit": "Unleaded regular",
             "cents": 259
           },
           {
             "name": "Chicken breast",
-            "unit": "1 lb · Boneless",
+            "size": {
+              "value": 454,
+              "unit": "g"
+            },
+            "unit": "Boneless",
             "cents": 311
           },
           {
             "name": "Navel oranges",
-            "unit": "1 lb · Fresh",
+            "size": {
+              "value": 454,
+              "unit": "g"
+            },
+            "unit": "Fresh",
             "cents": 133
           },
           {
             "name": "Pork chops",
-            "unit": "1 lb · All cuts",
+            "size": {
+              "value": 454,
+              "unit": "g"
+            },
+            "unit": "All cuts",
             "cents": 339
           },
           {
             "name": "White potatoes",
-            "unit": "1 lb · Fresh",
+            "size": {
+              "value": 454,
+              "unit": "g"
+            },
+            "unit": "Fresh",
             "cents": 78
           }
         ]
@@ -77,27 +113,46 @@
         "items": [
           {
             "name": "Cheddar cheese",
-            "unit": "1 lb · Natural",
+            "size": {
+              "value": 454,
+              "unit": "g"
+            },
+            "unit": "Natural",
             "cents": 339
           },
           {
             "name": "Potato chips",
-            "unit": "16 oz",
+            "size": {
+              "value": 454,
+              "unit": "g"
+            },
             "cents": 303
           },
           {
             "name": "Ground coffee",
-            "unit": "1 lb · 100% ground roast",
+            "size": {
+              "value": 454,
+              "unit": "g"
+            },
+            "unit": "100% ground roast",
             "cents": 375
           },
           {
             "name": "Red Delicious apples",
-            "unit": "1 lb · Fresh",
+            "size": {
+              "value": 454,
+              "unit": "g"
+            },
+            "unit": "Fresh",
             "cents": 83
           },
           {
             "name": "Peanut butter",
-            "unit": "1 lb · Creamy",
+            "size": {
+              "value": 454,
+              "unit": "g"
+            },
+            "unit": "Creamy",
             "cents": 178
           }
         ]

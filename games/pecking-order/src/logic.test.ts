@@ -1,7 +1,9 @@
 import { findRepeats } from "@purrhaps/core";
 import { describe, expect, it } from "vitest";
 import { contentKeys, parsePuzzle } from "./content";
+import { IMPERIAL, UK } from "@purrhaps/sdk/units";
 import {
+  displayOf,
   isValidPuzzle,
   markOrder,
   type Puzzle,
@@ -32,6 +34,27 @@ describe("validation", () => {
     expect(isValidPuzzle({ ...puzzle, items: puzzle.items.slice(0, 3) })).toBe(false);
     expect(isValidPuzzle({ ...puzzle, prompt: " " })).toBe(false);
     expect(isValidPuzzle({ ...puzzle, items: [...puzzle.items.slice(0, 5), { label: "X", value: "1" }] })).toBe(false);
+  });
+});
+
+describe("measured puzzles", () => {
+  const peaks: Puzzle = {
+    prompt: "Sort these mountains by height, lowest first.",
+    top: "Lowest",
+    bottom: "Highest",
+    unit: "m",
+    items: [{ label: "Ben Nevis", value: 1345 }, { label: "Everest", value: 8849 }, { label: "Mont Blanc", value: 4806 }, { label: "Kilimanjaro", value: 5895 }],
+  };
+  it("needs no display text and shows values in the player's units, in the same order", () => {
+    expect(isValidPuzzle(peaks)).toBe(true);
+    expect(isValidPuzzle({ ...peaks, unit: undefined })).toBe(false);
+    expect(displayOf(peaks.items[1]!, peaks)).toBe("8,849 m");
+    expect(displayOf(peaks.items[1]!, peaks, IMPERIAL)).toBe("29,030 ft");
+    expect(displayOf(peaks.items[1]!, peaks, UK)).toBe("8,849 m");
+    expect(solution(peaks)).toEqual([0, 2, 3, 1]);
+  });
+  it("keeps a written display for puzzles without a unit", () => {
+    expect(displayOf(puzzle.items[0]!, puzzle, IMPERIAL)).toBe("1937");
   });
 });
 
@@ -97,7 +120,7 @@ describe("scoring", () => {
     expect(shareBody(won(4), puzzle, 5)).not.toContain("🐾");
     expect(shareBody({ guesses: [miss, miss, miss, miss, miss] }, puzzle, 5).split("\n").at(-1)).toBe("😿");
     const text = shareBody(won(4), puzzle, 5) + scoreOf(won(4), puzzle, 5).scoreLabel;
-    for (const it of puzzle.items) expect(text).not.toContain(it.display);
+    for (const it of puzzle.items) expect(text).not.toContain(it.display!);
   });
 });
 

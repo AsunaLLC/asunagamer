@@ -9,6 +9,7 @@
  *   game → host  state | guess | complete | error
  *   game → host  size | scroll             (the frame grows to fit; the host page scrolls)
  *   host → game  viewport                  (screen height and the part of the game on screen)
+ *   host → game  units                     (the player changed their units of measure)
  *
  * Bump PROTOCOL_VERSION for breaking changes; hosts must keep supporting old
  * versions for as long as old bundles are scheduled.
@@ -20,7 +21,12 @@
  *   page scrolls instead of the frame. Old hosts ignore `size` and `scroll`; a
  *   game that never sends `size` keeps a screen-high frame that scrolls inside.
  *   A game knows the host sizes it when `init` carries a `viewport`.
+ * - Units of measure (`init.units`, `units`). Games always see `init.units`
+ *   (metric when an older host sends none) and hear changes through
+ *   `onUnitsChange`.
  */
+import type { UnitPrefs } from "./units";
+
 export const PROTOCOL = "daily-guesser";
 export const PROTOCOL_VERSION = 1;
 
@@ -99,9 +105,15 @@ export interface InitMessage<P = unknown, S = unknown> {
   fonts?: HostFont[];
   /** Sent by hosts that size the frame to the game; consumed by `connectToHost` (see `pageView`). */
   viewport?: ViewportInfo;
+  /**
+   * The player's units of measure. Always set in the init games receive
+   * (`connectToHost` validates it and falls back to metric); follow changes
+   * with `onUnitsChange`.
+   */
+  units?: UnitPrefs;
 }
 
-export type HostToGame = InitMessage | ({ type: "viewport" } & ViewportInfo);
+export type HostToGame = InitMessage | ({ type: "viewport" } & ViewportInfo) | { type: "units"; units: UnitPrefs };
 
 export interface CompleteResult {
   outcome: Outcome;

@@ -1,5 +1,6 @@
 import type { IntroOptions } from "@purrhaps/game-kit";
-import type { CompleteResult } from "@purrhaps/sdk";
+import type { CompleteResult, UnitPrefs } from "@purrhaps/sdk";
+import { onUnitsChange } from "@purrhaps/sdk/game";
 import { element, lives, type ParsePuzzle, record, start } from "./game";
 import { type Entry, pairs, permutation } from "./pairs";
 import { seededShuffle } from "./shuffle";
@@ -40,6 +41,11 @@ export interface OrderGameOptions {
    * When it renders anything, it replaces the default answer list.
    */
   review?: (container: HTMLElement, summary: OrderSummary, result: OrderResult) => void;
+  /**
+   * The entries again, with their values in the player's new units of measure
+   * (same labels, same order). The answer list and review redraw; nothing is rescored.
+   */
+  relabel?: (units: UnitPrefs) => Entry[];
 }
 
 export function summarizeOrder(
@@ -63,7 +69,8 @@ export function orderGame(
   options: OrderGameOptions = {},
 ) {
   start(1, parse, (resolved, saved, client, { introButton, seed }) => {
-    const { title, entries } = resolved;
+    const { title } = resolved;
+    let { entries } = resolved;
     const size = entries.length;
     const total = size * (size - 1) / 2;
     let order = seededShuffle(entries.map((_, i) => i), seed);
@@ -108,7 +115,7 @@ export function orderGame(
       },
     });
 
-    function renderLocked() {
+    function renderLocked(report = true) {
       sortable.setLocked(true);
       list.setAttribute("aria-label", "Correct order");
       hint.textContent = "Correct order shown with your picks.";
@@ -127,6 +134,7 @@ export function orderGame(
       list.hidden = !review.hidden;
       hint.hidden = !review.hidden;
       if (!list.hidden) {
+        list.querySelectorAll("li.answer").forEach((li) => li.remove());
         entries.forEach((entry, i) => {
           const position = order.indexOf(i);
           const exact = position === i;
@@ -142,7 +150,7 @@ export function orderGame(
       }
       // The host's results sheet shows Mewtex's reaction; the game keeps its own question in view.
       heading.replaceChildren(title, lives(1, 1));
-      client.complete({ ...finalResult, tries: 1 });
+      if (report) client.complete({ ...finalResult, tries: 1 });
     }
 
     function render() {
@@ -159,6 +167,14 @@ export function orderGame(
       list.setAttribute("aria-label", "Sortable order");
       sortable.setOrder(order);
       sortable.setLocked(false);
+    }
+
+    if (options.relabel) {
+      const relabel = options.relabel;
+      onUnitsChange((units) => {
+        entries = relabel(units);
+        if (locked) renderLocked(false);
+      });
     }
 
     lock.onclick = () => {

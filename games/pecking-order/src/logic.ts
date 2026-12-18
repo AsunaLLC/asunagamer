@@ -1,6 +1,7 @@
 /** Pure rules for Purrecedence. No DOM here, so it is easy to test. */
 import { OUT_OF_TRIES, triesLabel } from "@purrhaps/play/labels";
 import type { CompleteResult } from "@purrhaps/sdk";
+import { formatQuantity, METRIC, type UnitPrefs } from "@purrhaps/sdk/units";
 import { PAW, SHARE_EMOJI } from "@purrhaps/theme";
 
 export type Mark = "hit" | "near" | "miss";
@@ -10,8 +11,11 @@ export interface Item {
   label: string;
   /** The hidden measure. Items sort ascending by value, top to bottom. */
   value: number;
-  /** How the value is shown once the game is over, e.g. "1889". */
-  display: string;
+  /**
+   * How the value is shown once the game is over, e.g. "1889". Optional when the puzzle has a
+   * `unit`: the value is then shown in the player's units instead.
+   */
+  display?: string;
 }
 
 export interface Puzzle {
@@ -23,6 +27,11 @@ export interface Puzzle {
   bottom: string;
   /** Items in their starting (shuffled) order. */
   items: Item[];
+  /**
+   * Canonical metric unit of every value ("m", "km", "kg", "°C": see `METRIC_UNIT_CODES` in
+   * `@purrhaps/sdk/units`). Values are then shown in the player's units, so write them in this unit.
+   */
+  unit?: string;
 }
 
 export interface State {
@@ -37,10 +46,15 @@ function isText(s: unknown, max: number): s is string {
   return typeof s === "string" && s.trim().length > 0 && s.length <= max;
 }
 
-function isItem(x: unknown): x is Item {
+function isItem(x: unknown, measured: boolean): x is Item {
   if (typeof x !== "object" || x === null) return false;
   const i = x as Item;
-  return isText(i.label, 60) && Number.isFinite(i.value) && isText(i.display, 30);
+  return isText(i.label, 60) && Number.isFinite(i.value) && (isText(i.display, 30) || (measured && i.display === undefined));
+}
+
+/** How an item's value is shown in the review: in the player's units when the puzzle has a unit. */
+export function displayOf(item: Item, puzzle: Puzzle, units: UnitPrefs = METRIC): string {
+  return puzzle.unit ? formatQuantity(item.value, puzzle.unit, units) : (item.display ?? "");
 }
 
 export function isValidPuzzle(p: unknown): p is Puzzle {
@@ -48,7 +62,8 @@ export function isValidPuzzle(p: unknown): p is Puzzle {
   const q = p as Puzzle;
   if (!isText(q.prompt, 160) || !isText(q.top, 30) || !isText(q.bottom, 30)) return false;
   if (!Array.isArray(q.items) || q.items.length < MIN_ITEMS || q.items.length > MAX_ITEMS) return false;
-  if (!q.items.every(isItem)) return false;
+  if (q.unit !== undefined && !isText(q.unit, 16)) return false;
+  if (!q.items.every((i) => isItem(i, q.unit !== undefined))) return false;
   // Ties would make the order ambiguous.
   return new Set(q.items.map((i) => i.value)).size === q.items.length;
 }

@@ -1,9 +1,10 @@
 "use client";
 
 import type { CompleteResult, GuessMeta, HostFont, ViewportInfo } from "@purrhaps/sdk";
-import { attachGame, postViewport } from "@purrhaps/sdk/host";
+import { attachGame, postUnits, postViewport } from "@purrhaps/sdk/host";
 import { type Ref, useEffect, useImperativeHandle, useRef, useState } from "react";
 import { hostFonts } from "@/lib/fonts";
+import { currentUnitPrefs, onUnitPrefsChange } from "@/lib/units";
 import { Mascot } from "./Mascot";
 
 export interface GameFrameHandle {
@@ -142,7 +143,7 @@ export function GameFrame({ ref, src, loadingLabel, ...props }: Props) {
     const fonts = Promise.race([hostFonts(), new Promise<HostFont[]>((r) => (timer = setTimeout(() => r([]), FONT_WAIT_MS)))]);
     const detach = attachGame(
       frame,
-      fonts.then((f) => ({ puzzleNumber, maxTries, puzzle, savedState, fonts: f, viewport: viewportOf(frame) })),
+      fonts.then((f) => ({ puzzleNumber, maxTries, puzzle, savedState, fonts: f, viewport: viewportOf(frame), units: currentUnitPrefs() })),
       {
         onReady: () => {
           live = true;
@@ -158,7 +159,12 @@ export function GameFrame({ ref, src, loadingLabel, ...props }: Props) {
         onScroll: (by) => scrollFor(frame, by),
       },
     );
+    // The player changed their units (in another tab, say): the game redraws in them.
+    const stopUnits = onUnitPrefsChange((units) => {
+      if (live) postUnits(frame, units);
+    });
     return () => {
+      stopUnits();
       detach();
       clearTimeout(timer);
       cancelAnimationFrame(pending);

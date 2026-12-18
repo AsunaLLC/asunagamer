@@ -644,6 +644,26 @@ button:disabled {
   margin: 0;
 }
 
+.units-setting {
+  border-top: 2px solid var(--pp-faint);
+  padding-top: 18px;
+  font-size: 14px;
+}
+
+.units-setting h3 {
+  margin: 0 0 10px;
+  font-size: 14px;
+  font-weight: 600;
+}
+
+.units-setting p {
+  margin: 10px 0 0;
+}
+
+.units-setting .text-button {
+  min-height: 44px;
+}
+
 .backup {
   margin-top: 24px;
   padding-bottom: 0;

@@ -16,6 +16,7 @@ import {
   type ViewportInfo,
   wrap,
 } from "./protocol";
+import type { UnitPrefs } from "./units";
 
 export interface HostHandlers {
   onReady?(): void;
@@ -27,6 +28,11 @@ export interface HostHandlers {
   onSize?(height: number): void;
   /** The game asks to scroll the page by `by` px (within ±MAX_FRAME_HEIGHT); the host decides how far it may go. */
   onScroll?(by: number): void;
+}
+
+/** Tell a game the player changed their units of measure. */
+export function postUnits(frame: { contentWindow: Pick<Window, "postMessage"> | null }, units: UnitPrefs): void {
+  frame.contentWindow?.postMessage(wrap({ type: "units", units }), "*");
 }
 
 /** Tell a game which part of it is on screen, and how much screen it has. */

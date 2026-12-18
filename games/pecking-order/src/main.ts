@@ -1,9 +1,9 @@
 import "@purrhaps/play/style.css";
 import { createLives, el, introButton, onTap, showIntro } from "@purrhaps/game-kit";
 import { sortableList } from "@purrhaps/play/order";
-import { connectToHost, type GameClient, revealInPage } from "@purrhaps/sdk/game";
+import { connectToHost, currentUnits, type GameClient, onUnitsChange, revealInPage } from "@purrhaps/sdk/game";
 import { INTRO } from "./demo";
-import { isValidPuzzle, markOrder, type Puzzle, restoreState, resultOf, reveal, type State, statusOf } from "./logic";
+import { displayOf, isValidPuzzle, markOrder, type Puzzle, restoreState, resultOf, reveal, type State, statusOf } from "./logic";
 import "./style.css";
 import { drawCard, edgeLabel, markRow } from "./view";
 
@@ -102,7 +102,7 @@ function start(puzzle: Puzzle, puzzleNumber: number, maxTries: number, state: St
           position: pos + 1,
           label: it.label,
           mark: row.mark,
-          value: it.display,
+          value: displayOf(it, puzzle, currentUnits()),
           yours: row.mark === "hit" ? true : ordinal(row.yours + 1),
         });
         const said = row.mark === "hit" ? "you had it right" : `you had it ${ordinal(row.yours + 1)}`;
@@ -139,6 +139,9 @@ function start(puzzle: Puzzle, puzzleNumber: number, maxTries: number, state: St
   }
 
   render();
+  onUnitsChange(() => {
+    if (!playing()) drawReview();
+  });
 
   if (!playing()) client.complete(resultOf(state, puzzle, maxTries));
 }

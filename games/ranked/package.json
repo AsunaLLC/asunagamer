@@ -1,6 +1,6 @@
 {
   "name": "@purrhaps/game-ranked",
-  "version": "0.6.0",
+  "version": "0.6.1",
   "private": true,
   "type": "module",
   "purrhaps": {
@@ -19,6 +19,7 @@
     "@purrhaps/core": "workspace:*",
     "@purrhaps/game-kit": "workspace:*",
     "@purrhaps/play": "workspace:*",
+    "@purrhaps/sdk": "workspace:*",
     "@purrhaps/theme": "workspace:*"
   },
   "devDependencies": {

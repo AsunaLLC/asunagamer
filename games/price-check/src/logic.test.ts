@@ -1,7 +1,8 @@
 import { findRepeats, type KeyedPuzzle } from "@purrhaps/core";
 import { PAW, SHARE_EMOJI } from "@purrhaps/theme";
 import { describe, expect, it } from "vitest";
-import { contentKeys, parsePuzzle } from "./content";
+import { IMPERIAL, METRIC } from "@purrhaps/sdk/units";
+import { contentKeys, itemLabel, parsePuzzle } from "./content";
 import { accuracy, band, meanAccuracy, parsePrice, rounds, summarize } from "./logic";
 
 const PUZZLE = parsePuzzle({
@@ -14,6 +15,28 @@ const PUZZLE = parsePuzzle({
     { name: "Ground coffee", unit: "1 lb · 100% roasted coffee", cents: 678 },
     { name: "Bananas", unit: "1 lb · Fresh", cents: 62 },
   ],
+});
+
+describe("pack sizes", () => {
+  it("reads US sizes from older days as canonical grams and litres, shown in the player's units", () => {
+    const [eggs, milk, bread] = PUZZLE.items;
+    expect(eggs!.size).toBeUndefined();
+    expect(itemLabel(eggs!, IMPERIAL)).toBe("1 dozen · Grade A");
+    expect(milk!.size).toEqual({ value: 3.785, unit: "L" });
+    expect(itemLabel(milk!, METRIC)).toBe("3.785 L · Fresh, fortified");
+    expect(itemLabel(milk!, IMPERIAL)).toBe("1 gal · Fresh, fortified");
+    expect(bread!.size).toEqual({ value: 454, unit: "g" });
+    expect(itemLabel(bread!, METRIC)).toBe("454 g · Pan bread");
+    expect(itemLabel(bread!, IMPERIAL)).toBe("1 lb · Pan bread");
+  });
+
+  it("takes canonical sizes, with or without a grade, and re-parses its own output", () => {
+    const half = { name: "Ice cream", size: { value: 1.893, unit: "L" }, cents: 599 };
+    const puzzle = parsePuzzle({ ...PUZZLE, items: [half, ...PUZZLE.items.slice(1)] });
+    expect(itemLabel(puzzle.items[0]!, IMPERIAL)).toBe("0.5 gal");
+    expect(parsePuzzle(puzzle)).toEqual(puzzle);
+    expect(() => parsePuzzle({ ...PUZZLE, items: [{ ...half, size: { value: 2, unit: "lb" } }, ...PUZZLE.items.slice(1)] })).toThrow(/size/);
+  });
 });
 
 describe("parsePuzzle", () => {
