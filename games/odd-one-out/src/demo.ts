@@ -2,7 +2,7 @@
 import { element, type IntroOptions } from "@purrhaps/play";
 import { countLabel } from "@purrhaps/play/labels";
 import type { Round } from "./logic";
-import { choiceGrid, revealTitle, reviewList, roundTracker } from "./view";
+import { choiceGrid, reviewList, roundTracker } from "./view";
 
 // Demo rounds, not today's.
 const SOUNDS: Round = {
@@ -21,7 +21,7 @@ const NAPS: Round = {
 function scene(round: Round, opts: { pick?: string; reveal?: boolean; pop?: boolean; lock?: boolean } = {}) {
   return (stage: HTMLElement) => {
     const wrap = stage.appendChild(element("div", "", "demo"));
-    wrap.append(opts.reveal ? revealTitle(opts.pick === round.odd, round.odd) : element("strong", "Which one doesn’t belong?"));
+    wrap.append(element("strong", opts.reveal ? (opts.pick === round.odd ? "Correct!" : `Wrong: the odd one out was ${round.odd}.`) : "Which one doesn’t belong?"));
     const grid = wrap.appendChild(opts.reveal
       ? choiceGrid(round.choices, { pick: opts.pick, odd: round.odd })
       : choiceGrid(round.choices, { selected: opts.pick }));
@@ -50,8 +50,8 @@ export const INTRO: IntroOptions = {
     { caption: "Four items. Three of them share a hidden connection.", render: scene(SOUNDS, { pop: true }) },
     { caption: "Tap the one you think doesn’t belong.", render: scene(SOUNDS, { pick: "Bark" }) },
     { caption: "Press Lock in to submit it. One pick per round.", duration: 2400, render: scene(SOUNDS, { pick: "Bark", lock: true }) },
-    { caption: "Right! A green check marks the odd one out, and the connection is explained.", duration: 3600, render: scene(SOUNDS, { pick: "Bark", reveal: true }) },
-    { caption: "Wrong? A red X marks your pick, and you still see the answer.", duration: 3600, render: scene(NAPS, { pick: "Doze", reveal: true }) },
+    { caption: "Correct! Purple marks the odd one out, and the connection is explained.", duration: 3600, render: scene(SOUNDS, { pick: "Bark", reveal: true }) },
+    { caption: "Wrong? You still see the answer before the next round.", duration: 3600, render: scene(NAPS, { pick: "Doze", reveal: true }) },
     {
       caption: "Six rounds. Get 4 right to win, all 6 for a perfect score.",
       render(stage) {
