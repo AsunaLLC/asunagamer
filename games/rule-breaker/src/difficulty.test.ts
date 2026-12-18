@@ -1,11 +1,11 @@
 /**
- * Difficulty simulation for the queued daily and the playtest levels
+ * Difficulty simulation for the queued daily and the levels
  * (content/levels/rule-breaker.json). Bots from sim.ts play the real rules;
  * the targets are the purrhaps-game-generation skill's, plus "Purrfect is rare"
- * from the speedrun feedback. PLAYTEST.md records the numbers.
+ * from the speedrun feedback. LEVELS.md records the numbers.
  */
 import { describe, expect, it } from "vitest";
-import playtest from "../../../content/levels/rule-breaker.json";
+import levelFile from "../../../content/levels/rule-breaker.json";
 import pkg from "../package.json";
 import { parsePuzzle, qualityProblems } from "./content";
 import { BOTS, simulate, type Summary } from "./sim";
@@ -18,12 +18,12 @@ const queued = Object.entries(days).flatMap(([file, d]) =>
   d.puzzles.filter((p) => p.game === "rule-breaker").map((p) => ({ name: `daily ${file.split("/").pop()}`, puzzle: p.puzzle })),
 );
 
-const sets = [...playtest.levels, ...queued].map((l, i) => {
+const sets = [...levelFile.levels, ...queued].map((l, i) => {
   const puzzle = parsePuzzle(l.puzzle);
   const run = (bot: keyof typeof BOTS, seed: number): Summary => simulate(puzzle, BOTS[bot], RUNS, 1000 * i + seed, MAX_TRIES);
   return { name: l.name, puzzle, random: run("random", 1), naive: run("naive", 2), skipper: run("skipper", 3), intuitive: run("intuitive", 4), strong: run("strong", 5) };
 });
-const levels = sets.slice(0, playtest.levels.length);
+const levels = sets.slice(0, levelFile.levels.length);
 
 describe("difficulty", { timeout: 120_000 }, () => {
   console.table(
@@ -65,7 +65,7 @@ describe("difficulty", { timeout: 120_000 }, () => {
     const seen = new Set([l.random, l.naive, l.skipper, l.intuitive, l.strong].flatMap((s) => Object.keys(s.tiers)));
     expect(seen.size).toBeGreaterThanOrEqual(3);
   });
-  it("the playtest levels run from approachable to hard", () => {
+  it("the levels run from approachable to hard", () => {
     const [easy, typical, hard] = levels.map((l) => l.intuitive);
     expect(easy!.medianScore).toBeGreaterThan(typical!.medianScore);
     expect(typical!.winRate).toBeGreaterThan(hard!.winRate);
