@@ -1,5 +1,5 @@
 main { text-align: center; }
-.choices { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+.choices { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--pp-space-group); }
 /* Base look also applies in the how-to-play demo, which sits outside <main>. */
 .choices button {
   min-height: 44px;
@@ -16,22 +16,22 @@ main .choices button:disabled { opacity: 1; }
 .choices button.correct, .review-items > .correct { background: var(--pp-purple-dark); color: var(--pp-hit-text); }
 .choices button.wrong, .review-items > .wrong { background: var(--pp-miss); color: var(--pp-miss-text); text-decoration: line-through; }
 
-.marks { display: inline-flex; align-items: center; gap: 3px; }
+.marks { display: inline-flex; align-items: center; gap: var(--pp-space-inline); }
 .chip-paw svg { display: block; width: 100%; height: 100%; }
 .chip-paw, .review-items .kit-mark { display: inline-block; width: 13px; height: 13px; margin-right: 4px; vertical-align: -1px; }
 .choices button .kit-mark { width: .9em; height: .9em; margin-right: 6px; vertical-align: -.08em; }
-.review { list-style: none; padding: 0; margin: 0; display: grid; gap: 10px; text-align: left; }
+.review { list-style: none; padding: 0; margin: 0; display: grid; gap: var(--pp-space-group); text-align: left; }
 .review-round {
   border: var(--pp-outline);
   border-radius: var(--pp-radius-sm);
   box-shadow: var(--pp-shadow-sm);
   background: var(--pp-paper);
-  padding: 10px 12px;
+  padding: var(--pp-space-related) 12px;
   display: grid;
-  gap: 6px;
+  gap: var(--pp-space-related);
 }
-.review-head { display: flex; align-items: center; gap: 8px; color: var(--text); }
-.review-items { list-style: none; padding: 0; margin: 0; display: flex; flex-wrap: wrap; gap: 6px; }
+.review-head { display: flex; align-items: center; gap: var(--pp-space-inline); color: var(--text); }
+.review-items { list-style: none; padding: 0; margin: 0; display: flex; flex-wrap: wrap; gap: var(--pp-space-2); }
 .review-items li {
   border: 2px solid var(--pp-ink);
   border-radius: 999px;
@@ -42,15 +42,16 @@ main .choices button:disabled { opacity: 1; }
 .review-verdict { color: var(--text); font-weight: 800; font-size: 14px; }
 .review-why { font-size: 14px; }
 
-.demo { width: 100%; display: grid; gap: 6px; justify-items: center; text-align: center; }
-.demo .choices { width: 100%; gap: 8px; }
-.demo .choices button { min-height: 40px; padding: 4px 8px; font-size: 15px; }
+/* The demo draws the board smaller, so its spaces step down one size. */
+.demo { width: 100%; display: grid; gap: var(--pp-space-related); justify-items: center; text-align: center; }
+.demo .choices { width: 100%; gap: var(--pp-space-2); }
+.demo .choices button { min-height: 40px; padding: var(--pp-space-1) 8px; font-size: 15px; }
 .demo p { font-size: 13px; line-height: 1.3; }
 .demo .marks .kit-mark { width: 28px; height: 28px; }
 .demo .review { width: 100%; }
-.demo .review-round { padding: 8px 10px; gap: 4px; }
+.demo .review-round { padding: var(--pp-space-2) 10px; gap: var(--pp-space-1); }
 .demo-lock {
-  padding: 4px 18px;
+  padding: var(--pp-space-1) 18px;
   border: var(--pp-outline);
   border-radius: 999px;
   background: var(--pp-tangerine);
