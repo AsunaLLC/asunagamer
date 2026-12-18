@@ -29,6 +29,10 @@ start(rounds, parsePuzzle, (puzzle, saved, client, { introButton }) => {
   input.setAttribute("aria-label", "Your estimate in US dollars");
   const submit = element("button", "Check price", "primary");
   const field = priceField(input);
+  // The item card is one idea (related), and so is the price box with its button; the two sit a group apart.
+  const head = element("div", "", "item");
+  const entry = element("div", "", "entry");
+  entry.append(field, error, submit);
   const top = element("div", "", "top");
   if (introButton) top.append(introButton);
   top.append(element("p", puzzle.market));
@@ -54,7 +58,8 @@ start(rounds, parsePuzzle, (puzzle, saved, client, { introButton }) => {
     if (item) {
       const card = itemCard(item.name, itemLabel(item, currentUnits()), guesses.length);
       sizeLine = card[2] ?? null;
-      prompt.append(...card, field, error, submit);
+      head.replaceChildren(...card);
+      prompt.append(head, entry);
       input.value = "";
       error.textContent = "";
     } else {
