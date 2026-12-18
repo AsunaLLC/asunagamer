@@ -2570,38 +2570,53 @@ body:has(.dialog[open]) .game-slot iframe {
   }
 }
 
-/* ---------- TEMPORARY: day simulator (remove with lib/day.ts simulator) ---------- */
+/* ---------- TEMPORARY: "Browse all games" development page (remove with app/all-games/) ---------- */
 
-.sim-banner {
-  display: flex;
-  justify-content: center;
-  align-items: center;
+.game-index-card {
+  display: grid;
   gap: 10px;
-  padding: 8px 16px;
-  background: var(--pp-tangerine);
-  border-bottom: var(--pp-outline);
-  font-size: 13px;
-  font-weight: 700;
+  padding: 14px 16px;
+  background: var(--surface);
+  border: var(--pp-outline);
+  border-radius: 18px;
+  box-shadow: var(--pp-shadow);
 }
 
-.dev-tools {
-  margin-top: 6vh;
-  padding-top: 20px;
-  border-top: 2px dashed var(--pp-faint);
+.game-index-head {
   display: flex;
-  justify-content: center;
-  align-items: center;
   flex-wrap: wrap;
-  gap: 10px;
-  font-size: 13px;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 4px 10px;
+}
+
+.game-index-id {
+  font-size: 12px;
+  font-weight: 700;
   color: var(--muted);
 }
 
-.dev-tools .ghost-button {
-  height: 44px;
-  min-width: 0;
-  padding: 0 16px;
-  font-size: 13px;
+.game-index-puzzles {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.game-index-puzzles .filter-pill {
+  text-decoration: none;
+  font-variant-numeric: tabular-nums;
+}
+
+.game-index-puzzles .filter-pill[data-status="complete"] {
+  background: var(--pp-ink);
+  color: #fff;
+}
+
+.game-index-puzzles .filter-pill[data-status="in-progress"] {
+  background: var(--pp-tangerine);
 }
 
 /* ---------- Accounts ---------- */

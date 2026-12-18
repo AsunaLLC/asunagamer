@@ -19,7 +19,7 @@ import { FeedbackPanel } from "@/feedback/FeedbackPanel";
 import { finishReaction, FINISH_DELAY_MS, lineSeed, useCelebration } from "@/lib/celebration";
 import { fetchManifest, gameUrl, PuzzleNotFoundError, recheckManifest } from "@/lib/cdn";
 import { SITE_NAME } from "@/lib/config";
-import { currentPuzzleNumber, parseRequestedPuzzleNumber, parseRequestedSlot } from "@/lib/day";
+import { currentPuzzleNumber, parseRequestedPuzzleNumber, parseRequestedSlot, parseUnlockAll } from "@/lib/day";
 import { hostFonts } from "@/lib/fonts";
 import { displayScore, formatLocalUnlockTime } from "@/lib/format";
 import { dayComplete, nextSlot, playHref, readDayProgress, type SlotProgress } from "@/lib/progress";
@@ -37,7 +37,6 @@ import { GameFrame, type GameFrameHandle, GameLoader } from "./GameFrame";
 import { MewtexSays } from "./MewtexSays";
 import { PurrMeter } from "./PurrMeter";
 import { ResultsSheet } from "./ResultsSheet";
-import { SimulationBanner } from "./SimulationBanner";
 import { StatsPanel, TIER_META } from "./StatsPanel";
 import { Watcher } from "./Watcher";
 
@@ -89,6 +88,7 @@ export function DailyGame() {
     const today = currentPuzzleNumber();
     const requested = parseRequestedPuzzleNumber(window.location.search);
     const requestedSlot = parseRequestedSlot(window.location.search);
+    const unlockAll = parseUnlockAll(window.location.search);
     const n = requested ?? today;
     setTodayNumber(today);
     setPuzzleNumber(n);
@@ -102,7 +102,7 @@ export function DailyGame() {
       // No slot asked for: the next unfinished puzzle, or the last one once the day is done.
       const want = requestedSlot ?? nextSlot(progress) ?? PUZZLES_PER_DAY;
       const slot = manifest.puzzles[want - 1]!;
-      if (progress[want - 1]!.locked) {
+      if (progress[want - 1]!.locked && !unlockAll) {
         setLoad({ status: "locked", manifest, slot: want, progress });
         return;
       }
@@ -254,7 +254,6 @@ export function DailyGame() {
 
   return (
     <main className="shell" data-puzzle-number={puzzleNumber ?? undefined} data-slot={slot?.slot} data-puzzle-id={slot?.puzzleId}>
-      <SimulationBanner />
       <header className="topbar" data-screen-edge="top">
         <div className="brand">
           <h1>

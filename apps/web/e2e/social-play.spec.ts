@@ -138,7 +138,9 @@ test("mobile friends exchange challenges and invites without revealing today's s
   await expect(page.locator("body")).not.toContainText(/\p{Extended_Pictographic}/u);
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(360);
 
-  await other.getByRole("button", { name: "Next day →" }).tap();
+  // The next day in Seattle.
+  await other.clock.setFixedTime(new Date("2026-12-17T18:00:00Z"));
+  await other.goto("/");
   await expect(other.getByRole("region", { name: "Yesterday" })).toContainText("Common Thread");
   await other.goto(challenge);
   await expect(board).toContainText("Challenge #1 expired");
