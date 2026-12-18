@@ -13,7 +13,7 @@
 import { type Board, boardOf, type Puzzle, resultOf, type State, statusOf } from "./logic";
 import { routesMatching } from "./solver";
 
-export const MAX_TRIES = 5; // keep in step with package.json purrhaps.maxTries
+export const MAX_TRIES = 4; // keep in step with package.json purrhaps.maxTries
 
 export function rng(seed: number) {
   let a = seed >>> 0;

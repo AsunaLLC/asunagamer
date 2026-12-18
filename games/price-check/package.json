@@ -1,16 +1,28 @@
 {
   "name": "@purrhaps/game-price-check",
-  "version": "0.5.6",
+  "version": "0.6.0",
   "private": true,
   "type": "module",
   "purrhaps": {
     "id": "price-check",
     "title": "Price Check",
     "tagline": "Estimate the prices of five everyday items. Closest guesses win.",
-    "rules": "Guess the price of five items in US dollars, one at a time. The place and month the prices are from are shown at the top. Each item scores 100% minus your percentage error, with a floor of zero. Your score is the average of all five, to one decimal; 60% or better wins. Each real price is shown after your guess, with its source at the bottom.",
+    "rules": "Guess the price of five items in US dollars, one at a time. The place and month the prices are from are shown at the top. Each item scores 100% minus twice your percentage error, with a floor of zero: 10% off scores 80%. Your score is the average of all five, to one decimal; 65% or better wins. Each real price is shown after your guess, with its source at the bottom.",
     "maxTries": 5
   },
-  "scripts": { "build": "vite build", "typecheck": "tsc -p .", "test": "vitest run" },
-  "dependencies": { "@purrhaps/core": "workspace:*", "@purrhaps/play": "workspace:*", "@purrhaps/theme": "workspace:*" },
-  "devDependencies": { "typescript": "^5.9.3", "vite": "^8.4.4", "vitest": "^5.1.2" }
+  "scripts": {
+    "build": "vite build",
+    "typecheck": "tsc -p .",
+    "test": "vitest run"
+  },
+  "dependencies": {
+    "@purrhaps/core": "workspace:*",
+    "@purrhaps/play": "workspace:*",
+    "@purrhaps/theme": "workspace:*"
+  },
+  "devDependencies": {
+    "typescript": "^5.9.3",
+    "vite": "^8.4.4",
+    "vitest": "^5.1.2"
+  }
 }

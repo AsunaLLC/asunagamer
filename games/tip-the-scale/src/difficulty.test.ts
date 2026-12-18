@@ -22,9 +22,10 @@ describe("difficulty (all 120 puzzles)", () => {
   it("weighing is necessary: answering without it almost never wins", () => {
     expect(strong.winRate - skipper.winRate).toBeGreaterThanOrEqual(0.25);
   });
-  it("a strong weigher always wins with lives to spare, and can be Purrfect", () => {
+  it("a strong weigher always wins, and can be Purrfect", () => {
+    // 7 tries (Dec 2026): the best weighings need up to 6, so there is one to spare.
     expect(strong.winRate).toBe(1);
-    expect(MAX_TRIES - strong.worstWin).toBeGreaterThanOrEqual(2);
+    expect(MAX_TRIES - strong.worstWin).toBeGreaterThanOrEqual(1);
     expect(strong.tiers.purrfect).toBeGreaterThan(0);
   });
   it("results spread across at least three Score tiers", () => {

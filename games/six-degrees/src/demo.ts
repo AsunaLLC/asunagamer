@@ -54,7 +54,7 @@ export const INTRO: IntroOptions = {
     "Get from the first movie to the last, one shared actor at a time.",
     "Tap a movie that shares a featured actor with the last movie in your trail.",
     "After each pick you see how many links away the goal is. The shortest trail is always 4 links.",
-    "Took a wrong turn? Undo it. You have 7 picks, and an undone pick still counts.",
+    "Took a wrong turn? Undo it. You have 5 picks, one more than the shortest trail, and an undone pick still counts.",
     "Match the shortest trail to score 100. Each extra pick costs 15 points.",
   ],
   demo: [

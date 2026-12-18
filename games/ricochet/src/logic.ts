@@ -15,7 +15,7 @@ export interface Layout {
 /** Shots per puzzle; keep in step with package.json `maxTries`. */
 export const SHOTS = 4;
 /** Prints lit (in order) needed to win. */
-export const WIN_AT = 6;
+export const WIN_AT = 7;
 /** The standard felt. */
 export const FRICTION = 132;
 export const BALL_RADIUS = 10;

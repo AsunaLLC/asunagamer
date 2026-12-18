@@ -52,7 +52,25 @@ const normal = (r: Rand) => Math.sqrt(-2 * Math.log(1 - r())) * Math.cos(2 * Mat
 type Bot = (puzzle: Puzzle, r: Rand) => (index: number, revealed: number[]) => number;
 
 const level = (p: Puzzle) => LEVEL[p.market.split(" · ")[1] ?? ""] ?? 1;
-const memory = (p: Puzzle, r: Rand) => p.items.map((item) => NOW[item.name]! * Math.exp(MEMORY * normal(r)));
+const memory = (p: Puzzle, r: Rand, sd = MEMORY) => p.items.map((item) => NOW[item.name]! * Math.exp(sd * normal(r)));
+
+/** Knows today's prices (to within `sd`), deflates them for the date, and recalibrates on every receipt line. */
+const calibrated = (sd: number): Bot => (p, r) => {
+  const known = memory(p, r, sd);
+  const older = level(p) < 0.99;
+  const priorSd = older ? INFLATION_SENSE : 0.05;
+  const prior = Math.log(level(p)) + priorSd * normal(r);
+  const obsVar = sd ** 2 + DRIFT ** 2;
+  return (i, revealed) => {
+    let precision = 1 / priorSd ** 2;
+    let sum = prior * precision;
+    revealed.forEach((actual, j) => {
+      sum += Math.log(actual / known[j]!) / obsVar;
+      precision += 1 / obsVar;
+    });
+    return known[i]! * Math.exp(sum / precision);
+  };
+};
 
 const bots: Record<string, Bot> = {
   /** Any price from 25 cents to $25, log-uniform. */
@@ -64,23 +82,10 @@ const bots: Record<string, Bot> = {
     const known = memory(p, r);
     return (i) => known[i]!;
   },
-  /** Knows today's prices, deflates them for the date, and recalibrates on every receipt line. */
-  strong: (p, r) => {
-    const known = memory(p, r);
-    const older = level(p) < 0.99;
-    const priorSd = older ? INFLATION_SENSE : 0.05;
-    const prior = Math.log(level(p)) + priorSd * normal(r);
-    const obsVar = MEMORY ** 2 + DRIFT ** 2;
-    return (i, revealed) => {
-      let precision = 1 / priorSd ** 2;
-      let sum = prior * precision;
-      revealed.forEach((actual, j) => {
-        sum += Math.log(actual / known[j]!) / obsVar;
-        precision += 1 / obsVar;
-      });
-      return known[i]! * Math.exp(sum / precision);
-    };
-  },
+  /** A decent shopper: today's prices to about ±15%, adjusted for the date and each receipt. */
+  typical: calibrated(MEMORY),
+  /** Someone who really knows prices: about ±6%. */
+  strong: calibrated(0.06),
 };
 
 function tier(won: boolean, score: number, perfect: boolean) {
@@ -125,7 +130,7 @@ const levels = [
 describe.each(levels)("difficulty of %s", (name, puzzle) => {
   const seed = [...name].reduce((h, c) => (h * 31 + c.charCodeAt(0)) >>> 0, 7);
   const results = Object.fromEntries(Object.entries(bots).map(([bot, play], i) => [bot, simulate(puzzle, play, seed + i)]));
-  const { random, naive, skipper, strong } = results as Record<string, ReturnType<typeof simulate>>;
+  const { random, naive, skipper, typical, strong } = results as Record<string, ReturnType<typeof simulate>>;
   console.log(name);
   console.table(Object.fromEntries(Object.entries(results).map(([bot, s]) => [bot, { ...s, tiers: JSON.stringify(s.tiers) }])));
 
@@ -134,9 +139,14 @@ describe.each(levels)("difficulty of %s", (name, puzzle) => {
   });
   it("random play rarely wins", () => expect(random!.winRate).toBeLessThanOrEqual(0.1));
   it("a flat $3.50 guess loses", () => expect(naive!.winRate).toBeLessThanOrEqual(0.4));
-  it("a strong shopper beats the bar", () => {
-    expect(strong!.winRate).toBeGreaterThanOrEqual(0.99);
-    expect(strong!.medianAccuracy).toBeGreaterThan(PASS_ACCURACY + 10);
+  it("a shopper who really knows prices beats the bar", () => {
+    // Old markets: one item's price moves differently from the rest, so even an expert slips sometimes.
+    expect(strong!.winRate).toBeGreaterThanOrEqual(0.75);
+    expect(strong!.medianAccuracy).toBeGreaterThan(PASS_ACCURACY + 5);
+  });
+  it("a typical shopper wins some and loses some", () => {
+    expect(typical!.winRate).toBeGreaterThanOrEqual(0.25);
+    expect(typical!.winRate).toBeLessThanOrEqual(0.9);
   });
   it.runIf(level(puzzle) < 0.9)("an older market punishes ignoring the date and the receipt", () => {
     const fewerWins = strong!.winRate - skipper!.winRate >= 0.25;

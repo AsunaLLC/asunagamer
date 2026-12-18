@@ -52,8 +52,8 @@ export const INTRO: IntroOptions = {
   rules: [
     "Each card is the real table of contents of a Wikipedia article.",
     "Drag each title onto the card it belongs to, or tap a title and then a card. Moving titles is free.",
-    "When every card has a title, press Check. You learn how many cards are right, but not which ones.",
-    "Each check uses one of your 4 tries. All six right on the first check is Purrfect.",
+    "When every card has a title, press Check. You only get one check.",
+    "You're scored by cards right: all six is Purrfect, four (one pair swapped) still passes.",
   ],
   demo: [
     {
@@ -79,31 +79,18 @@ export const INTRO: IntroOptions = {
       },
     },
     {
-      caption: "Every card has a title? Press Check. You only learn how many are right, not which.",
+      caption: "Every card has a title? Read them all once more, then press Check. There's only one.",
       duration: 3800,
       render(stage) {
         const col = stage.appendChild(el("div", "demo-col"));
-        const log = col.appendChild(el("ol", "pounce-log"));
-        log.appendChild(pounceChip(1, 2, 6)).classList.add("kit-pop");
         const row = col.appendChild(el("div", "demo-row"));
-        row.appendChild(lives(3));
+        row.appendChild(lives(1));
         const b = row.appendChild(el("span", "kit-btn primary check kit-tap", "Check"));
         b.setAttribute("aria-hidden", "true");
       },
     },
     {
-      caption: "Each card lists the titles it had at every check. Swap titles, think, check again.",
-      duration: 3600,
-      render(stage) {
-        const col = stage.appendChild(el("div", "demo-col"));
-        col.appendChild(card(tag("Kentucky meat shower"), { short: true, tried: ["Boaty McBoatface", "Mike the Headless Chicken"] }));
-        const log = col.appendChild(el("ol", "pounce-log"));
-        log.appendChild(pounceChip(1, 2, 6));
-        log.appendChild(pounceChip(2, 4, 6));
-      },
-    },
-    {
-      caption: "Get all six right within 4 tries. All six on the first check is Purrfect.",
+      caption: "All six right is Purrfect. Four right (one pair swapped) still passes.",
       render(stage) {
         const col = stage.appendChild(el("div", "demo-col"));
         const shelf = col.appendChild(el("div", "demo-shelf"));
@@ -111,7 +98,8 @@ export const INTRO: IntroOptions = {
           const done = shelf.appendChild(el("span", "card-letter kit-pop", String.fromCharCode(65 + i)));
           done.style.animationDelay = `${i * 120}ms`;
         }
-        col.appendChild(lives(4));
+        const log = col.appendChild(el("ol", "pounce-log"));
+        log.appendChild(pounceChip(1, 6, 6)).classList.add("kit-pop");
       },
     },
   ],

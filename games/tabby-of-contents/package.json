@@ -1,14 +1,14 @@
 {
   "name": "@purrhaps/game-tabby-of-contents",
-  "version": "0.3.7",
+  "version": "0.4.0",
   "private": true,
   "type": "module",
   "purrhaps": {
     "id": "tabby-of-contents",
     "title": "Tabby of Contents",
-    "tagline": "Six real Wikipedia tables of contents, six article titles. Put each title on its contents, then check.",
-    "rules": "Each card is the real table of contents of a Wikipedia article, with the reference sections left out. Drag each title onto the card it belongs to, or tap a title and then a card. Moving titles is free. When every card has a title, press Check: you learn how many cards are right, but not which ones. Each check uses one of your 4 tries. All six right on the first check is Purrfect; each extra check scores a little less.",
-    "maxTries": 4
+    "tagline": "Six real Wikipedia tables of contents, six article titles. Put each title on its contents. You only get one check.",
+    "rules": "Each card is the real table of contents of a Wikipedia article, with the reference sections left out. Drag each title onto the card it belongs to, or tap a title and then a card. Moving titles is free. When every card has a title, press Check. You check once, and you're scored by how many cards are right: all six is Purrfect, and four (one pair swapped) still passes.",
+    "maxTries": 1
   },
   "scripts": {
     "build": "vite build",

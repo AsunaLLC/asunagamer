@@ -1,4 +1,4 @@
-import { createLives, el, introButton, onTap, placeable, showIntro } from "@purrhaps/game-kit";
+import { createLives, el, introButton, landInTurn, onTap, placeable, showIntro } from "@purrhaps/game-kit";
 import "@purrhaps/game-kit/kit.css";
 import "@purrhaps/game-kit/place.css";
 import { connectToHost, type GameClient } from "@purrhaps/sdk/game";
@@ -41,6 +41,8 @@ function start(puzzle: Puzzle, puzzleNumber: number, maxTries: number, initial: 
   let note: string | null = null;
   /** After the next render, focus this title tag, so keyboard players keep their place. */
   let focusTag: number | null = null;
+  /** The last check asks twice, so a stray tap can't spend it. */
+  let armed = false;
   const titleOf = (i: number) => puzzle.articles[i]?.title ?? "";
   const over = () => statusOf(state, maxTries) !== "playing";
 
@@ -96,6 +98,7 @@ function start(puzzle: Puzzle, puzzleNumber: number, maxTries: number, initial: 
       const next = card === -1 ? unplace(state, maxTries, article) : place(state, maxTries, article, card);
       if (next === state) return;
       state = next;
+      armed = false;
       client.saveState(state);
       note = card === -1 ? `${titleOf(article)} is back with the other titles.` : `${titleOf(article)} is on card ${letter(card)}.`;
       focusTag = article;
@@ -116,13 +119,25 @@ function start(puzzle: Puzzle, puzzleNumber: number, maxTries: number, initial: 
     if (blocked === "incomplete") note = "Every card needs a title before you can check.";
     if (blocked === "repeat") note = "You already checked these exact titles. Move one first.";
     if (blocked !== null) return renderMessage();
+    const lastCheck = maxTries - state.pounces.length === 1;
+    if (lastCheck && !armed) {
+      armed = true;
+      note = maxTries === 1 ? "Sure? You only get one check. Tap Check again to lock it in." : "Last check. Tap Check again to lock it in.";
+      return render();
+    }
+    armed = false;
     placer.release();
     state = pounce(state, maxTries);
     client.saveState(state);
     client.reportGuess(state.pounces.length);
     note = checkLine(hits(state.shelf));
     render();
-    if (over()) setTimeout(() => client.complete(resultOf(state, maxTries)), 900);
+    if (!over()) return;
+    // The reveal: each card turns over in turn, right ones sealed.
+    const shelf = state.pounces.at(-1)!;
+    void landInTurn(cardNodes.map((node, i) => ({ el: node, kind: shelf[i] === i ? "hit" : "miss" } as const)), 200).then(() =>
+      setTimeout(() => client.complete(resultOf(state, maxTries)), 300),
+    );
   }
 
   function renderMessage() {
@@ -194,6 +209,8 @@ function start(puzzle: Puzzle, puzzleNumber: number, maxTries: number, initial: 
           ? `Last check: ${hits(last)}/${ARTICLE_COUNT} right`
           : "Ready to check";
     checkButton.disabled = blocked !== null;
+    checkButton.textContent = armed ? "Check: final answer" : "Check";
+    checkButton.classList.toggle("armed", armed);
     checkButton.setAttribute("aria-label", `Check how many cards are right (uses 1 of ${left} ${left === 1 ? "try" : "tries"} left)`);
     renderMessage();
 

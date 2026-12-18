@@ -1,5 +1,5 @@
 import { expect, type FrameLocator, type Page, test } from "@playwright/test";
-import { accuse, answerOf, type Puzzle, resultOf, sniff, type State } from "../../../games/purrjury/src/logic";
+import { accuse, answerOf, pawsFor, type Puzzle, resultOf, sniff, type State } from "../../../games/purrjury/src/logic";
 import { FROZEN_NOW, serveAsToday } from "./queue";
 import { collapseResults, results } from "./results";
 import { sharedBody } from "./share";
@@ -40,11 +40,12 @@ test("Purrjury: sniff a clue, mark every cat, resume, accuse twice to close the 
   page.on("pageerror", (e) => errors.push(e.message));
   const { game, puzzle } = await open(page, request);
   const right = answerOf(puzzle);
+  const paws = pawsFor(puzzle, MAX);
   await start(game);
   await expect(game.getByText(puzzle.scene)).toBeVisible();
 
   await game.getByRole("button", { name: `Sniff for ${puzzle.clues[0]!.text} (1 paw)` }).tap();
-  await expect(lives(game)).toHaveAttribute("aria-label", livesLeft(MAX - 1));
+  await expect(lives(game)).toHaveAttribute("aria-label", livesLeft(paws - 1));
   await expect(game.locator(".clue").first()).toContainText(puzzle.clues[0]!.there ? "There!" : "Not there");
 
   await expect(accuseButton(game)).toBeDisabled();
@@ -54,7 +55,7 @@ test("Purrjury: sniff a clue, mark every cat, resume, accuse twice to close the 
   // Marks are saved: a reload keeps them, with no intro.
   await expect.poll(() => page.evaluate((k) => localStorage.getItem(k), STATE)).toContain(`"culprit":${right.culprit}`);
   await page.reload();
-  await expect(lives(game)).toHaveAttribute("aria-label", livesLeft(MAX - 1), { timeout: 10_000 });
+  await expect(lives(game)).toHaveAttribute("aria-label", livesLeft(paws - 1), { timeout: 10_000 });
   await expect(game.getByRole("dialog")).toHaveCount(0);
   await expect(game.getByRole("button", { name: `${puzzle.cats[right.culprit]} did it` })).toHaveAttribute("aria-pressed", "true");
   expect(await game.locator("body").evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);

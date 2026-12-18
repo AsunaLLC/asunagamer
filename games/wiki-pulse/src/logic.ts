@@ -8,7 +8,7 @@ export const GRAPHS = 5;
 /** Six subjects: one per graph plus a decoy with no graph. */
 export const SUBJECTS = 6;
 /** Tries: each wrong answer costs one. This is also the game's `maxTries`. */
-export const LIVES = 3;
+export const LIVES = 2;
 export const LETTERS = ["A", "B", "C", "D", "E"] as const;
 /** Score lost per missed answer on a win: 100, 85, 70. */
 const MISS_PENALTY = 15;

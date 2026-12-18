@@ -124,6 +124,21 @@ const naiveBot = (_p: Puzzle, r: Rand) => (state: State): Action => {
 /** Mechanic-skipper: never weighs; submits answers consistent with earlier marks. */
 const skipperBot = (p: Puzzle, r: Rand) => (state: State): Action => ({ kind: "answer", weights: pick(candidates(state, p), r) });
 
+/**
+ * Typical: plays like a decent person. Uses the core mechanic, but picks its
+ * weighings with no search and answers a little early. Replace with your
+ * game's own "careful but imperfect" strategy.
+ */
+const typicalBot = (p: Puzzle, r: Rand) => (state: State): Action => {
+  const left = candidates(state, p);
+  if (left.length <= 3) return { kind: "answer", weights: pick(left, r) };
+  for (;;) {
+    const l = [Math.floor(r() * SHAPE_COUNT)];
+    const rr = [Math.floor(r() * SHAPE_COUNT)];
+    if (isValidWeighing(l, rr)) return { kind: "weigh", left: l, right: rr };
+  }
+};
+
 /** Strong: greedy weighing that best splits the remaining candidates, answers when one is left. */
 const strongBot = (p: Puzzle) => (state: State): Action => {
   const left = candidates(state, p);
@@ -158,8 +173,9 @@ describe("difficulty", () => {
   const random = simulate(randomBot, 11);
   const naive = simulate(naiveBot, 12);
   const skipper = simulate(skipperBot, 13);
+  const typical = simulate(typicalBot, 15);
   const strong = simulate(strongBot, 14);
-  console.table({ random, naive, skipper, strong });
+  console.table({ random, naive, skipper, typical, strong });
 
   it("random play rarely wins", () => {
     expect(random.winRate).toBeLessThanOrEqual(0.05);
@@ -172,12 +188,22 @@ describe("difficulty", () => {
     const muchSlower = skipper.medianTries - strong.medianTries >= 2;
     expect(muchLessWins || muchSlower).toBe(true);
   });
-  it("a strong player wins with lives to spare", () => {
-    expect(strong.winRate).toBeGreaterThanOrEqual(0.99);
-    expect(MAX_TRIES - strong.medianTries).toBeGreaterThanOrEqual(2);
+  it("a strong player nearly always wins", () => {
+    expect(strong.winRate).toBeGreaterThanOrEqual(0.95);
+  });
+  // The difficulty gate (depth-and-difficulty.md): a typical player wins 40-70%
+  // and Purrfect is rare. If a bot that remembers everything can't get under
+  // 70%, document why and make the tiers earned instead.
+  it("a typical player wins 40-70% of the time", () => {
+    expect(typical.winRate).toBeGreaterThanOrEqual(0.4);
+    expect(typical.winRate).toBeLessThanOrEqual(0.7);
+  });
+  it("Purrfect is rare for a typical player", () => {
+    const wins = Math.max(1, typical.winRate * RUNS);
+    expect((typical.tiers.purrfect ?? 0) / wins).toBeLessThan(0.5);
   });
   it("results spread across at least three Score tiers", () => {
-    const seen = new Set([random, naive, skipper, strong].flatMap((s) => Object.keys(s.tiers)));
+    const seen = new Set([random, naive, skipper, typical, strong].flatMap((s) => Object.keys(s.tiers)));
     expect(seen.size).toBeGreaterThanOrEqual(3);
   });
 });

@@ -57,13 +57,13 @@ game, then write fresh content:
 
 | Game | Payload | Make it good |
 | --- | --- | --- |
-| `common-thread` | `clues` ×4, `answer`, `links` ×4, optional `accept` | Each link is a real word or phrase containing its clue and the answer. Try hard to find a **second** word that fits all four clues: if you can, change a clue. |
+| `common-thread` | `clues` ×4, `answer`, `links` ×4, optional `accept` | Each link is a real word or phrase containing its clue and the answer. Try hard to find a **second** word that fits all four clues: if you can, change a clue. Players start with only the **first two** clues, so put the hardest, least obvious pair first; the giveaway clue goes last. |
 | `fat-cat` | `question`, `answer`, `unit`, `source` | One stable, sourced number (distances, dates, heights), not one that changes yearly. Cite the source in `source`. |
-| `odd-one-out` | `rounds` ×6: `choices` ×4, `odd`, `connection`, `why` | Each round has exactly one misfit, and the connection is checkable. Watch for a second item that also breaks the connection. Mix the difficulty within the six. |
+| `odd-one-out` | `rounds` ×6: `choices` ×4, `odd`, `connection`, `why` | Each round has exactly one misfit, and the connection is checkable. Watch for a second item that also breaks the connection. Mix the difficulty within the six, aiming for a typical player to get about 70% of rounds: give most rounds a red herring (an item that looks like the misfit at first glance but fits). |
 | `pecking-order` | `prompt`, `top`, `bottom`, `items` 4–8 (`label`, `value`, `display`) | Sourced values, no ties, items listed in a shuffled starting order. |
 | `price-check` | `market`, `source`, `items` ×5 (`name`, `unit`, `cents`) | Five prices from **one** cited source, the same market and date. |
 | `ranked` | `title`, `unit`, `source`, `entries` ×8 (`label`, `value`) | Entries in **answer order**, strictly increasing or decreasing. Include a couple of close calls. |
-| `rule-breaker` | `rule`, `explanation`, `follows`, `breaks`, `mystery` ×N | The validator checks the examples against the rule. Make the rule findable from the examples plus a few tests. |
+| `rule-breaker` | `rule`, `explanation`, `follows`, `breaks`, `mystery` ×N | The validator checks the examples against the rule. Players get only three tests, then sort once: choose examples where at least two rules fit, so a well-chosen test is needed to tell them apart, but three tests are enough. |
 | `time-warp` | `entries` ×8 (`label`, `date`), earliest first | Exact, verifiable dates. Keep at least one close pair. Labels say what happened, not when. |
 | `tip-the-scale` | `weights` (one per shape) | A weight order not used before (see the status list). |
 | `six-degrees` | `start`, `goal`, `cast` (8–16 movies → 1–4 featured actors) | **Every credit must be real**, and any two listed movies that share a notable actor must list that actor in both. The shortest trail must be exactly 4 links. About four choices per step, with dead ends off the trail; `qualityProblems` runs the bot gates. |

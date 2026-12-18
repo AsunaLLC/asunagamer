@@ -80,11 +80,11 @@ describe("the rules", () => {
 });
 
 describe("scoreOf", () => {
-  it("scores the share of prints lit and wins from six", () => {
+  it("scores the share of prints lit and wins from seven", () => {
     expect(scoreOf(12, 12)).toMatchObject({ outcome: "won", score: 100, perfect: true, scoreLabel: "12/12 paw prints" });
     expect(scoreOf(11, 12)).toMatchObject({ outcome: "won", score: 92, perfect: false });
-    expect(scoreOf(WIN_AT, 12)).toMatchObject({ outcome: "won", score: 50, scoreLabel: "6/12 paw prints" });
-    expect(scoreOf(WIN_AT - 1, 12)).toMatchObject({ outcome: "lost", score: 42 });
+    expect(scoreOf(WIN_AT, 12)).toMatchObject({ outcome: "won", score: 58, scoreLabel: "7/12 paw prints" });
+    expect(scoreOf(WIN_AT - 1, 12)).toMatchObject({ outcome: "lost", score: 50 });
     expect(scoreOf(0, 12)).toMatchObject({ outcome: "lost", score: 0, perfect: false });
   });
 

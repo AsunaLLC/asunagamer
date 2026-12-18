@@ -5,9 +5,11 @@ export type { Item } from "./content";
 
 export const rounds = 5;
 /** Average accuracy needed to beat Mewtex. */
-export const PASS_ACCURACY = 60;
-/** An item this accurate or better counts as spot on. */
+export const PASS_ACCURACY = 65;
+/** An item this accurate or better (5% off) counts as spot on. */
 export const SPOT_ACCURACY = 90;
+/** Each 1% off costs this much accuracy: 10% off scores 80, 50% off scores 0. */
+export const PENALTY = 2;
 
 export function parsePrice(text: string) {
   const value = text.trim().replace(",", ".");
@@ -18,10 +20,12 @@ export function parsePrice(text: string) {
 
 const tenths = (n: number) => Math.round(n * 10) / 10;
 
-/** 100% minus the absolute percentage error, floored at zero, to one decimal. */
+/** 100% minus twice the absolute percentage error, floored at zero, to one decimal. */
 export function accuracy(guess: number, actual: number) {
-  return tenths(100 * Math.max(0, 1 - Math.abs(guess - actual) / actual));
+  return tenths(raw(guess, actual));
 }
+
+const raw = (guess: number, actual: number) => 100 * Math.max(0, 1 - (PENALTY * Math.abs(guess - actual)) / actual);
 
 export type Band = "spot" | "close" | "off";
 export function band(itemAccuracy: number): Band {
@@ -31,7 +35,7 @@ const BAND_MARK: Record<Band, string> = { spot: SHARE_EMOJI.hit, close: SHARE_EM
 
 /** Mean of the raw item accuracies, to one decimal: the number the player sees. */
 export function meanAccuracy(guesses: number[], prices: number[]) {
-  const sum = guesses.reduce((acc, g, i) => acc + 100 * Math.max(0, 1 - Math.abs(g - prices[i]!) / prices[i]!), 0);
+  const sum = guesses.reduce((acc, g, i) => acc + raw(g, prices[i]!), 0);
   return tenths(sum / guesses.length);
 }
 

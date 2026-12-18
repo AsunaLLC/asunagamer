@@ -5,7 +5,7 @@
  * flap (left edge) to the food bowl (right edge), and says how many steps it
  * took. Each try, the player draws a whole route of exactly that many steps.
  * Every tile on their route lights up if the cat stepped there, or goes dark
- * if it didn't. Find the walk in five tries.
+ * if it didn't. Find the walk in four tries.
  *
  * Design notes (from the difficulty simulation, see difficulty.test.ts):
  * - Guesses must be exactly the route's length. Without that, one snake

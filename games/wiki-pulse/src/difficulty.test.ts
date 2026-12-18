@@ -201,13 +201,14 @@ describe("difficulty", () => {
 
   it("a strong player wins with paws to spare", () => {
     expect(strong.winRate).toBeGreaterThanOrEqual(0.99);
-    expect(LIVES - strong.medianTries).toBeGreaterThanOrEqual(2);
+    expect(LIVES - strong.medianTries).toBeGreaterThanOrEqual(1);
     expect(strong.perfectRate).toBeGreaterThan(0);
   });
 
   it("knowing the dates matters on top of reading the shapes, so perfect scores stay rare", () => {
     expect(reader.perfectRate).toBeLessThan(0.25);
-    expect(readerToday.winRate).toBeGreaterThan(0.75);
+    // Two tries (Dec 2026): reading shapes alone wins about half the time.
+    expect(readerToday.winRate).toBeGreaterThan(0.3);
   });
 
   it("results spread across at least three Score tiers", () => {

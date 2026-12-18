@@ -14,6 +14,8 @@ interface Props {
   focusRequest: number;
   /** Always in the bar, so sharing never needs the sheet open. */
   action: ReactNode;
+  /** True just after a fresh finish: the tier mark stamps on (globals.css). */
+  play?: boolean;
   children: ReactNode;
 }
 
@@ -41,7 +43,7 @@ function bringIntoView(el: HTMLElement | null) {
  * bottom of the screen, so the tier, score and next step stay in view as the
  * page scrolls under it. Wide screens get a column beside the game.
  */
-export function ResultsSheet({ tier, tierLabel, score, expanded, onExpandedChange, focusRequest, action, children }: Props) {
+export function ResultsSheet({ tier, tierLabel, score, expanded, onExpandedChange, focusRequest, action, play, children }: Props) {
   const sheet = useRef<HTMLElement>(null);
   const slot = useRef<HTMLDivElement>(null);
   const toggle = useRef<HTMLButtonElement>(null);
@@ -126,7 +128,7 @@ export function ResultsSheet({ tier, tierLabel, score, expanded, onExpandedChang
         }}
       >
         <div ref={slot} className="results-bar-slot">
-          <div className="results-bar" data-stuck={stuck} data-screen-edge={phone ? "bottom" : undefined}>
+          <div className="results-bar" data-stuck={stuck} data-screen-edge={phone ? "bottom" : undefined} data-play={play || undefined}>
             <button
               ref={toggle}
               type="button"

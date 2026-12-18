@@ -1957,6 +1957,207 @@ body:has(.shell > .topbar) {
   color: var(--text);
 }
 
+/* ---------- Finish celebration (Celebration.tsx, MewtexSays react) ---------- */
+
+.celebration {
+  position: fixed;
+  inset: 0;
+  z-index: 40;
+  overflow: hidden;
+  pointer-events: none;
+}
+
+.celebrate-paw,
+.celebrate-yarn {
+  position: absolute;
+  width: 22px;
+  height: 22px;
+  line-height: 0;
+}
+
+.celebrate-paw svg,
+.celebrate-yarn svg {
+  width: 100%;
+  height: 100%;
+}
+
+.celebrate-burst {
+  animation: celebrate-burst 1.1s cubic-bezier(0.15, 0.7, 0.3, 1) forwards;
+}
+
+.celebrate-rain {
+  top: -40px;
+  animation: celebrate-rain var(--dur) linear var(--delay) both;
+}
+
+.celebrate-step {
+  opacity: 0;
+  animation: celebrate-step 0.6s var(--delay) forwards;
+}
+
+.celebrate-yarn {
+  left: -60px;
+  width: 40px;
+  height: 40px;
+  animation: celebrate-roll 1.5s cubic-bezier(0.3, 0.6, 0.5, 1) forwards;
+}
+
+@keyframes celebrate-burst {
+  0% {
+    transform: translate(0, 0) scale(0.4) rotate(0);
+    opacity: 1;
+  }
+  75% {
+    opacity: 1;
+  }
+  100% {
+    transform: translate(var(--dx), var(--dy)) scale(1) rotate(var(--spin));
+    opacity: 0;
+  }
+}
+
+@keyframes celebrate-rain {
+  from {
+    transform: translateY(0) rotate(0);
+  }
+  to {
+    transform: translateY(var(--fall)) rotate(var(--spin));
+  }
+}
+
+/* Footprints walking right: the paw's toes point up, so turn it a quarter. */
+@keyframes celebrate-step {
+  0% {
+    opacity: 0;
+    transform: rotate(90deg) scale(0.3);
+  }
+  35% {
+    opacity: 1;
+    transform: rotate(90deg) scale(1.2);
+  }
+  70% {
+    opacity: 1;
+    transform: rotate(90deg) scale(1);
+  }
+  100% {
+    opacity: 0;
+    transform: rotate(90deg) scale(1);
+  }
+}
+
+@keyframes celebrate-roll {
+  to {
+    transform: translateX(var(--roll)) rotate(900deg);
+  }
+}
+
+/* The tier pill stamps down and the headline pops on a fresh finish. */
+.result-summary[data-play] .tier-pill,
+.results-bar[data-play] .results-tier {
+  animation: tier-stamp 0.42s cubic-bezier(0.2, 1.6, 0.4, 1) var(--stamp-at, 0.45s) backwards;
+}
+
+.results-headline[data-play] {
+  animation: headline-pop 0.4s cubic-bezier(0.2, 1.6, 0.4, 1) backwards;
+}
+
+@keyframes tier-stamp {
+  0% {
+    opacity: 0;
+    transform: scale(2.4) rotate(-14deg);
+  }
+  100% {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+@keyframes headline-pop {
+  0% {
+    opacity: 0;
+    transform: scale(0.6);
+  }
+}
+
+
+/* Mewtex reacts once. Its resting pose is the end state, so reduced motion just shows it. */
+.mewtex-says-body {
+  position: relative;
+  flex: none;
+  line-height: 0;
+  transform-origin: 50% 92%;
+}
+
+.mewtex-glitch {
+  position: absolute;
+  inset: 0;
+  opacity: 0;
+}
+
+.mewtex-says[data-react="missed"] .mewtex-says-body {
+  animation: mewtex-gloat 0.7s ease-in-out var(--stamp-at, 0.45s) 2;
+}
+
+.mewtex-says[data-react="purrfect"] .mewtex-says-body {
+  animation: mewtex-shake 0.5s var(--stamp-at, 0.45s);
+}
+
+.mewtex-says[data-react="rare"] .mewtex-says-body {
+  animation: mewtex-topple 2.6s var(--stamp-at, 0.45s);
+}
+
+.mewtex-says[data-react="sweep"] .mewtex-says-body {
+  animation: mewtex-storm-off 2.8s var(--stamp-at, 0.45s);
+}
+
+.mewtex-says:is([data-react="purrfect"], [data-react="rare"], [data-react="sweep"]) .mewtex-glitch {
+  animation: mewtex-glitch 0.8s steps(1) var(--stamp-at, 0.45s);
+}
+
+@keyframes mewtex-gloat {
+  50% {
+    transform: translateY(-8px) rotate(4deg);
+  }
+}
+
+@keyframes mewtex-shake {
+  20% { transform: translateX(-5px) rotate(-4deg); }
+  40% { transform: translateX(5px) rotate(4deg); }
+  60% { transform: translateX(-4px) rotate(-2deg); }
+  80% { transform: translateX(3px); }
+}
+
+/* Topples over in disbelief, lies there a moment, then picks itself back up. */
+@keyframes mewtex-topple {
+  0% { transform: none; }
+  12% { transform: rotate(-10deg); }
+  30% { transform: rotate(88deg) translateY(8px); }
+  75% { transform: rotate(88deg) translateY(8px); }
+  88% { transform: rotate(-6deg); }
+  100% { transform: none; }
+}
+
+/* Storms off in a huff, then sidles back in. */
+@keyframes mewtex-storm-off {
+  0% { transform: none; }
+  10% { transform: translateX(-10px) rotate(-6deg); }
+  40% { transform: translateX(180%) rotate(8deg); opacity: 1; }
+  41% { opacity: 0; }
+  70% { transform: translateX(-180%); opacity: 0; }
+  71% { opacity: 1; }
+  100% { transform: none; }
+}
+
+/* The screen flickers to the error face three times: under three flashes a second. */
+@keyframes mewtex-glitch {
+  0% { opacity: 1; }
+  17% { opacity: 0; }
+  34% { opacity: 1; }
+  51% { opacity: 0; }
+  68% { opacity: 1; }
+  85% { opacity: 0; }
+}
+
 @media (prefers-reduced-motion: reduce) {
   * {
     animation: none !important;
@@ -2272,4 +2473,9 @@ a.wordmark {
   margin: 4px 0 0;
   font-size: 13px;
   text-align: center;
+}
+
+/* Mewtex storming off must not widen the sheet. */
+.result-summary:has([data-react="sweep"]) {
+  overflow-x: clip;
 }

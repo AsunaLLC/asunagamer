@@ -8,6 +8,7 @@ import {
   isValidPuzzle,
   knownClues,
   parOf,
+  pawsFor,
   type Puzzle,
   puzzleProblem,
   restoreState,
@@ -78,12 +79,16 @@ describe("puzzle validation", () => {
 });
 
 describe("playing", () => {
-  it("sniffing costs a paw and can't repeat; the last paw is kept for the verdict", () => {
+  it("sniffing costs a paw and can't repeat; sniffs stop at par + 1, never every clue", () => {
+    expect(parOf(P)).toBe(2);
+    expect(pawsFor(P, MAX)).toBe(4);
+    expect(pawsFor(P, 3)).toBe(3);
     let s = sniff(fresh(), P, MAX, 1);
     expect(s.sniffs).toEqual([1]);
     expect(sniffProblem(s, P, MAX, 1)).toBe("sniffed");
     s = sniff(sniff(s, P, MAX, 0), P, MAX, 2);
-    expect(sniffProblem(s, P, 4, 3)).toBe("paws"); // with four paws, three sniffs leave one for the verdict
+    expect(s.sniffs).toHaveLength(3);
+    expect(sniffProblem(s, P, MAX, 3)).toBe("paws"); // par 2 + 1 spare; the last paw is the verdict
   });
   it("the right verdict wins; at par it's purrfect", () => {
     const s = accuse(sniff(sniff(fresh(), P, MAX, 2), P, MAX, 3), P, right);
@@ -100,7 +105,7 @@ describe("playing", () => {
     expect(sniff(s, P, MAX, 0)).toBe(s);
     expect(accuse(s, P, { culprit: 0, liars: 0 })).toBe(s);
   });
-  it("scores sniffs over par", () => expect([1, 2, 3, 4].map((n) => scoreFor(n, 2))).toEqual([100, 100, 85, 70]));
+  it("scores sniffs over par", () => expect([1, 2, 3, 4].map((n) => scoreFor(n, 2))).toEqual([100, 100, 65, 40]));
   it("share text names nobody", () => {
     const s = accuse(sniff(sniff(sniff(fresh(), P, MAX, 0), P, MAX, 2), P, MAX, 3), P, right);
     const body = shareBody(s, P);

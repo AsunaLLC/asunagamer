@@ -88,7 +88,8 @@
       "status": "testing",
       "verdictDate": null,
       "feedback": null,
-      "lessons": []
+      "lessons": [],
+      "notes": "Made harder (v0.6.0, 2026-12-17): passes at 2 or fewer out of place (scores 100/85/65, then 30). Sim, casual: 11-85% win by level; strong 88-100%."
     },
     {
       "id": "price-check",
@@ -98,7 +99,8 @@
       "status": "testing",
       "verdictDate": null,
       "feedback": null,
-      "lessons": []
+      "lessons": [],
+      "notes": "Made harder (v0.6.0, 2026-12-17): each item scores 100 minus twice the percentage error (10% off is 80); 65% average passes. Sim: typical shopper (prices known to ±15%) 48-88% win by market, expert (±6%) 78-100%; old markets stay hard because single items drift from inflation."
     },
     {
       "id": "one-under",
@@ -123,7 +125,8 @@
       "status": "testing",
       "verdictDate": null,
       "feedback": null,
-      "lessons": []
+      "lessons": [],
+      "notes": "Harder content (2026-12-17): the mewtex-daily skill asks for more red herrings and rounds a typical player gets right about 70% of the time; the rules are unchanged."
     },
     {
       "id": "ricochet",
@@ -137,7 +140,7 @@
         "One shot is one decision: no board layout makes a single launch deep. Give the player several shots that depend on each other.",
         "Gate Purrfect with a bot that plans like a player and aims with human error, not only random and naive bots: a full clear should need a route the player has to work out."
       ],
-      "notes": "Reworked in 0.7.0: twelve numbered prints light only in order, four shots, and the ball stays where it stops, so each shot sets up the next. Payloads carry Mewtex's full-clear route (the quality gate replays it). Sims in games/ricochet/PLAYTEST.md. Back in testing with 0.7.0; awaiting the user's replay."
+      "notes": "Reworked in 0.7.0: twelve numbered prints light only in order, four shots, and the ball stays where it stops, so each shot sets up the next. Payloads carry Mewtex's full-clear route (the quality gate replays it). Sims in games/ricochet/PLAYTEST.md. Back in testing with 0.7.0; awaiting the user's replay. Made harder (v0.8.0, 2026-12-17): win at 7 of 12 prints (was 6). Sim: planner with aim error 35-72% by board; random 0%."
     },
     {
       "id": "six-degrees",
@@ -154,7 +157,7 @@
       "aka": [
         "Six Degrees"
       ],
-      "notes": "Renamed from Six Degrees on 2026-12-16 to avoid a title trademark risk (legal review). \"SIX DEGREES\" is a registered US mark and \"Six Degrees of Kevin Bacon\" a published board game. The mechanic is also close to Typecasted's \"Make the Cut\" and Hollywoodle. Fixed in 0.6.0 (2026-12-17): undo (the pick still counts), the distance to the goal after every pick, seven picks, an always-four-link shortest trail and a qualityProblems gate on every day. Back to testing for a replay."
+      "notes": "Renamed from Six Degrees on 2026-12-16 to avoid a title trademark risk (legal review). \"SIX DEGREES\" is a registered US mark and \"Six Degrees of Kevin Bacon\" a published board game. The mechanic is also close to Typecasted's \"Make the Cut\" and Hollywoodle. Fixed in 0.6.0 (2026-12-17): undo (the pick still counts), the distance to the goal after every pick, seven picks, an always-four-link shortest trail and a qualityProblems gate on every day. Back to testing for a replay. Made harder (v0.7.0, 2026-12-17): five picks, one more than the shortest trail (was seven). Sim: film fan who reads the distance 51% win (25% Purrfect); skipper 15-25%; strong 100%. The quality gate now wants the fan between 30% and 85%."
     },
     {
       "id": "ranked",
@@ -164,7 +167,8 @@
       "status": "testing",
       "verdictDate": null,
       "feedback": null,
-      "lessons": []
+      "lessons": [],
+      "notes": "Made harder (v0.6.0, 2026-12-17): passes at 2 or fewer out of place (scores 100/85/65, then 30). Sim, typical (±35% value sense): 37-81% win per level (one easy level 99.8%), Purrfect 1-9%; strong (±10%) 84-100%."
     },
     {
       "id": "tip-the-scale",
@@ -178,7 +182,7 @@
         "What the player sees must match the puzzle: as many weight values (and answer buttons) as shapes, with nothing left over to explain.",
         "If answer feedback tells you more than the core move, players skip the core move. Per-shape answer marks let a bot win Purrfect without weighing; a plain right or wrong answer that costs 3 tries fixed it."
       ],
-      "notes": "Fixed in 0.4.0: weights 1 to 5 for five shapes, answers say only right or wrong, a wrong answer costs 3 tries, par 6, plain-language copy. Bot sims in games/tip-the-scale/PLAYTEST.md. Still open from the agent review: tap-to-cycle placement could be drag onto the pan."
+      "notes": "Fixed in 0.4.0: weights 1 to 5 for five shapes, answers say only right or wrong, a wrong answer costs 3 tries, par 6, plain-language copy. Bot sims in games/tip-the-scale/PLAYTEST.md. Still open from the agent review: tap-to-cycle placement could be drag onto the pan. Made harder (v0.5.0, 2026-12-17): seven tries instead of ten (par 6). Sim over all 120 puzzles: best weighings always win Purrfect; answering early (gambler) 78%; weighing one against one 7%."
     },
     {
       "id": "pecking-order",
@@ -191,7 +195,7 @@
       "lessons": [
         "Every ordering game uses the shared sortable list from @purrhaps/play. A game-specific drag control, however good, reads as a different UX next to the others; if the shared list lacks something, extend it instead of forking it."
       ],
-      "notes": "Renamed from Pecking Order on 2026-12-16 to avoid a title trademark risk (legal review). Winning Moves holds a \"Pecking Order\" mark for board games. Closest existing games: RUNDLE, Rough Draft.",
+      "notes": "Renamed from Pecking Order on 2026-12-16 to avoid a title trademark risk (legal review). Winning Moves holds a \"Pecking Order\" mark for board games. Closest existing games: RUNDLE, Rough Draft. Made harder (v0.6.0, 2026-12-17): three submissions, and marks say only right place or not (no orange one-off). Sim: knowledgeable and reads marks 96-99% (mostly Good, 5-16% Purrfect); ignores marks 8-25%; no knowledge 7-21%.",
       "aka": [
         "Pecking Order"
       ]
@@ -271,7 +275,7 @@
         "A matching set reads as a list of questions: show one item at a time with a clear Next button and progress (2 / 5), not tabs the player has to navigate back and forth.",
         "After a right answer, keep the reveal on screen and let the player move on with one obvious button; don't make them find the next item themselves."
       ],
-      "notes": "Built as Curiosity, renamed to free that id for Infobox Peek. Agent review (purrhaps-game-generation skill): five subjects with four paws let random play win about 16%, so the rules became six subjects (one decoy) and three paws; random now wins about 2%, a shape reader 87%. Not a user verdict."
+      "notes": "Built as Curiosity, renamed to free that id for Infobox Peek. Agent review (purrhaps-game-generation skill): five subjects with four paws let random play win about 16%, so the rules became six subjects (one decoy) and three paws; random now wins about 2%, a shape reader 87%. Not a user verdict. Made harder (v0.4.0, 2026-12-17): two tries instead of three. Sim: typical player 100% / 74% / 33% win on Approachable / Typical / Hard (Purrfect 50 / 26 / 8%); shape-only reader 50%."
     },
     {
       "id": "curiosity",
@@ -338,7 +342,8 @@
         "A matching game must show every option and every target at once on a phone. If players have to scroll between a card and the titles, they lose track of what they have ruled out.",
         "Size long reading content for the smallest phone first: one line per heading, subheadings inline, and the full layout only in the review.",
         "A horizontally scrolling tray hides options; wrap them in a grid instead."
-      ]
+      ],
+      "notes": "Made harder (v0.4.0, 2026-12-17): one graded check (confirm with a second tap); 6/6 is Purrfect, 4/6 passes (Good), fewer is a loss. Sim: random 2%, naive 40%, pair-spotting 46% (Purrfect 11%), strong 97% (Purrfect 91%)."
     },
     {
       "id": "littermates",
@@ -384,7 +389,7 @@
       "lessons": [
         "After a try is scored, reset the input so the board clearly asks for a new attempt. Keep the old attempt in the try history, not on the board where it looks unfinished."
       ],
-      "notes": "First game made end to end with the purrhaps-game-generation skill. Bot simulation (60 routes): random 0%, ignores dark tiles 25%, uses only the latest try 73%, uses every clue 100% (median 3 of 5 tries). Deduction is getting crowded (Tip the Scale, Rule Breaker, Cat Scan); Catwalk is the only spatial one."
+      "notes": "First game made end to end with the purrhaps-game-generation skill. Bot simulation (60 routes): random 0%, ignores dark tiles 25%, uses only the latest try 73%, uses every clue 100% (median 3 of 5 tries). Deduction is getting crowded (Tip the Scale, Rule Breaker, Cat Scan); Catwalk is the only spatial one. Made harder (v0.4.0, 2026-12-17): four tries instead of five. Sim: only-uses-latest-try 40-75% win, strong 92-98%."
     },
     {
       "id": "biscuit-beat",
@@ -457,7 +462,7 @@
       "verdictDate": null,
       "feedback": null,
       "lessons": [],
-      "notes": "Built from a five-idea pitch. Prior art: Daily Build, 3D Grid Builder (itch), GeoGebra projection puzzles; none is a daily deduce-the-heightmap-from-projections game with paid peeks. Title: 'Box Fort' collides with Box Fort Blast and Purrspective exists on itch, so it is Purrojection (no hits). USPTO TESS was not queried directly (only trademark aggregators): get attorney clearance before a real launch. First version leaked: 'N stacks right' on a wrong build let guess-and-check win 98% and random 34% (the Tip the Scale lesson), so a wrong build now says only 'wrong'. Forts need 40-1500 fits and par 2-3 lamps. Bot simulation: random 3.3%, lamp-skipper 3.3%, typical 96.1% (Purrfect 64 / Great 29 / Good 3), strong 100%."
+      "notes": "Built from a five-idea pitch. Prior art: Daily Build, 3D Grid Builder (itch), GeoGebra projection puzzles; none is a daily deduce-the-heightmap-from-projections game with paid peeks. Title: 'Box Fort' collides with Box Fort Blast and Purrspective exists on itch, so it is Purrojection (no hits). USPTO TESS was not queried directly (only trademark aggregators): get attorney clearance before a real launch. First version leaked: 'N stacks right' on a wrong build let guess-and-check win 98% and random 34% (the Tip the Scale lesson), so a wrong build now says only 'wrong'. Forts need 40-1500 fits and par 2-3 lamps. Bot simulation: random 3.3%, lamp-skipper 3.3%, typical 96.1% (Purrfect 64 / Great 29 / Good 3), strong 100%. Made harder (v0.2.0, 2026-12-17): you can spend only par (a right build is free), so lamps lit at random run out. Sim: random 3.8%, never peeks 3.8%, random lamps with perfect elimination 61% (every win Purrfect), strong 98%."
     },
     {
       "id": "purrlap",
@@ -473,7 +478,7 @@
       "lessons": [
         "Buttons say what they do in plain gameplay words (Submit, Check), never cat jargon: the user's rule after \"does the submit button really need to be called pounce\". Keep cat flavour in titles, Mewtex lines and share text."
       ],
-      "notes": "Built from a five-idea pitch. Prior art: Venndetta (daily Venn where you guess the labels from the items: the inverse), GeoVenn, Mindset GO, Sporcle Venn sorting quizzes. The per-loop wrong-side count is the twist. Title: 'Three Rings' is a studio name, so it is Purrlap (no hits). USPTO TESS was not queried directly (only trademark aggregators): get attorney clearance before a real launch. Bot simulation (4 pounces): random 0%, counts-only reasoner 1.6%, knows 75% but ignores counts 17%, typical (75% + counts) 90% spread over Great 39 / Good 31 / Cleared 18, expert 100%. 0.1.1: the button is Check, not Pounce, in the game, intro and messages."
+      "notes": "Built from a five-idea pitch. Prior art: Venndetta (daily Venn where you guess the labels from the items: the inverse), GeoVenn, Mindset GO, Sporcle Venn sorting quizzes. The per-loop wrong-side count is the twist. Title: 'Three Rings' is a studio name, so it is Purrlap (no hits). USPTO TESS was not queried directly (only trademark aggregators): get attorney clearance before a real launch. Bot simulation (4 pounces): random 0%, counts-only reasoner 1.6%, knows 75% but ignores counts 17%, typical (75% + counts) 90% spread over Great 39 / Good 31 / Cleared 18, expert 100%. 0.1.1: the button is Check, not Pounce, in the game, intro and messages. Made harder (v0.2.0, 2026-12-17): one graded check (confirmed) over 24 placements; 24 is Purrfect, 21 passes, each slip costs 8.5. Sim: typical (75% per placement) 64% win, 2% Purrfect; expert (95%) 99%, 49% Purrfect."
     },
     {
       "id": "purrjury",
@@ -487,7 +492,7 @@
       "verdictDate": null,
       "feedback": null,
       "lessons": [],
-      "notes": "Built from a five-idea pitch. Prior art: Whodunnit Daily (the culprit lies), Clues by Sam, LogicPuzzleDaily, Murdle, a Devpost 'Alibi' daily; knights-and-knaves logic is public domain (Smullyan). Borderline on the genre: flagged in the hand-off. Title: 'Alibi' is taken, Purrjury has no hits. USPTO TESS was not queried directly (only trademark aggregators): get attorney clearance before a real launch. Every case: the statements alone leave at least 4 answers, all clues sniffed leave one, and par leaves at least two clues unsniffed. Bot simulation: random 0.6%, never sniffs 28%, sniffs everything 100% but 0% Purrfect, sniffs at random until sure 100% (Purrfect 36 / Great 38 / Good 27), strong 100% Purrfect."
+      "notes": "Built from a five-idea pitch. Prior art: Whodunnit Daily (the culprit lies), Clues by Sam, LogicPuzzleDaily, Murdle, a Devpost 'Alibi' daily; knights-and-knaves logic is public domain (Smullyan). Borderline on the genre: flagged in the hand-off. Title: 'Alibi' is taken, Purrjury has no hits. USPTO TESS was not queried directly (only trademark aggregators): get attorney clearance before a real launch. Every case: the statements alone leave at least 4 answers, all clues sniffed leave one, and par leaves at least two clues unsniffed. Bot simulation: random 0.6%, never sniffs 28%, sniffs everything 100% but 0% Purrfect, sniffs at random until sure 100% (Purrfect 36 / Great 38 / Good 27), strong 100% Purrfect. Made harder (v0.2.0, 2026-12-17): paws are par + 2, so sniffs stop at par + 1; the spare sniff scores 65 (Good). Verdict lands cat by cat. Sim: random 1.6%, never sniffs 27%, sniffs everything 88% (all Good), sniffs at random until sure 83% (Purrfect 38%), strong 100% Purrfect."
     }
   ]
 }

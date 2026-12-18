@@ -114,17 +114,13 @@ describe("answering in order", () => {
     expect(p.autoMatched).toBe(4);
     expect(p.matched).toEqual(ANSWER);
     expect(p.status).toBe("won");
-    const early = progressOf(play([hit(0), hit(1), hit(2), miss(3), wrongLater(3)]), puzzle);
-    expect(early.autoMatched).toBe(3);
-    expect(currentGraph(early)).toBe(4);
-    expect(early.status).toBe("playing");
   });
 
-  it("is lost on the third wrong answer", () => {
-    const s = play([miss(0), wrongLater(0), hit(0), miss(1)]);
+  it("is lost on the second wrong answer", () => {
+    const s = play([miss(0), wrongLater(0)]);
     const p = progressOf(s, puzzle);
     expect(p.status).toBe("lost");
-    expect(applyAnswer(s, puzzle, hit(1))).toBeNull();
+    expect(applyAnswer(s, puzzle, hit(0))).toBeNull();
   });
 });
 
@@ -132,7 +128,6 @@ describe("results", () => {
   it.each([
     [0, 100, "Purrfect"],
     [1, 85, "Great"],
-    [2, 70, "Good"],
   ])("a win with %i wrong answers scores %i (%s)", (misses, score) => {
     const misplays = [miss(0), miss(1)].slice(0, misses);
     const order = [misplays[0], hit(0), misplays[1], hit(1), hit(2), hit(3), hit(4)].filter((x): x is Answer => !!x);
@@ -142,7 +137,7 @@ describe("results", () => {
   });
 
   it("scores a loss by graphs matched and spends every try", () => {
-    const r = resultOf(progressOf(play([hit(0), hit(1), miss(2), wrongLater(2), { graph: 2, subject: ANSWER[4]! }]), puzzle))!;
+    const r = resultOf(progressOf(play([hit(0), hit(1), miss(2), wrongLater(2)]), puzzle))!;
     expect(r).toMatchObject({ outcome: "lost", score: 20, tries: LIVES, perfect: false, scoreLabel: "Out of tries" });
   });
 
@@ -151,10 +146,10 @@ describe("results", () => {
   });
 
   it("shares answers per graph without naming any subject", () => {
-    const r = resultOf(progressOf(play([hit(0), miss(1), hit(1), miss(2), hit(2), hit(3), hit(4)]), puzzle))!;
-    expect(r.shareBody).toBe("📈 A🟪 B⬛🟪 C⬛🟪 D🟪 E🟪\n🐾 Curiosity didn't kill this cat.");
-    const lost = resultOf(progressOf(play([miss(0), wrongLater(0), hit(0), miss(1)]), puzzle))!;
-    expect(lost.shareBody).toBe("📈 A⬛⬛🟪 B⬛ C⬜ D⬜ E⬜\n😿 Curiosity killed the cat.");
+    const r = resultOf(progressOf(play([hit(0), miss(1), hit(1), hit(2), hit(3), hit(4)]), puzzle))!;
+    expect(r.shareBody).toBe("📈 A🟪 B⬛🟪 C🟪 D🟪 E🟪\n🐾 Curiosity didn't kill this cat.");
+    const lost = resultOf(progressOf(play([hit(0), miss(1), wrongLater(1)]), puzzle))!;
+    expect(lost.shareBody).toBe("📈 A🟪 B⬛⬛ C⬜ D⬜ E⬜\n😿 Curiosity killed the cat.");
     for (const s of puzzle.subjects) expect(r.shareBody).not.toContain(s.name);
     expect(r.shareBody.length).toBeLessThanOrEqual(600);
   });
@@ -170,7 +165,7 @@ describe("restoring state", () => {
 
   it("stops at the end of the game", () => {
     const saved = { pounces: [miss(0), wrongLater(0), hit(0), miss(1), hit(1)] };
-    expect(restoreState(saved, puzzle).pounces).toHaveLength(4);
+    expect(restoreState(saved, puzzle).pounces).toHaveLength(2);
   });
 });
 

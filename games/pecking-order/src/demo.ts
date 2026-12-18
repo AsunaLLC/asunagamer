@@ -88,7 +88,7 @@ function drag(labels: string[], from: number, to: number, marks: (Mark | undefin
 
 const START = ["Giraffe", "House cat", "Horse", "Human"];
 const FIRST_TRY = ["House cat", "Horse", "Giraffe", "Human"];
-const FIRST_MARKS: Mark[] = ["hit", "near", "near", "miss"];
+const FIRST_MARKS: Mark[] = ["hit", "miss", "miss", "miss"];
 
 export const INTRO: IntroOptions = {
   title: "Purrecedence",
@@ -96,8 +96,8 @@ export const INTRO: IntroOptions = {
   rules: [
     "Sort the items by the measure at the top, from the top of the list to the bottom.",
     "Drag a row to where it belongs and the others make room. Or use its up and down arrows.",
-    "Submit to check. Purple is in the right place, orange is one place away, grey is further off.",
-    "Each submission costs a life, and you have five. Sort them all to win; the fewer lives you use, the higher your score.",
+    "Submit to check. Purple rows are in the right place; grey rows are not, and it won't say how far off they are.",
+    "Each submission costs a life, and you have three. Sort them all to win; the fewer lives you use, the higher your score.",
   ],
   demo: [
     {
@@ -110,12 +110,12 @@ export const INTRO: IntroOptions = {
       render: drag(START, 0, 2),
     },
     {
-      caption: "Submit. Purple: right place. Orange: one place off. Grey: further.",
+      caption: "Submit. Purple: right place. Grey: somewhere else.",
       duration: 3600,
       render: list(FIRST_TRY, FIRST_MARKS),
     },
     {
-      caption: "Use the colours to fix it. Drag again.",
+      caption: "Think again about the grey ones. Drag again.",
       duration: 3200,
       render: drag(FIRST_TRY, 3, 1, FIRST_MARKS),
     },
@@ -124,10 +124,10 @@ export const INTRO: IntroOptions = {
       render: list(["House cat", "Human", "Horse", "Giraffe"], ["hit", "hit", "hit", "hit"]),
     },
     {
-      caption: "Each submission costs a life. The fewer you use, the higher your score.",
+      caption: "Each submission costs a life, and you have three. The fewer you use, the higher your score.",
       render(stage) {
-        const lives = createLives(5);
-        lives.update(3);
+        const lives = createLives(3);
+        lives.update(2);
         stage.appendChild(lives.node).classList.add("demo-lives");
       },
     },

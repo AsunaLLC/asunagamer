@@ -107,7 +107,7 @@ it("has three named playtest boards, none of them a queued board", () => {
   for (const l of playtest?.levels ?? []) expect(used.has(contentKeys(parsePuzzle(l.puzzle)).answer)).toBe(false);
 });
 
-describe.each(boards)("%s", (_name, p) => {
+describe.each(boards)("%s", (name, p) => {
   it("passes the quality gate: Mewtex's route lights all twelve", () => {
     expect(qualityProblems(p)).toEqual([]);
   });
@@ -119,9 +119,10 @@ describe.each(boards)("%s", (_name, p) => {
     expect(rate(Array.from({ length: 300 }, () => naiveBot(p, r)), (n) => n >= WIN_AT)).toBeLessThanOrEqual(0.4);
     // Banking is necessary: without it you can't reach the win bar.
     expect(straightBot(p)).toBeLessThan(WIN_AT);
-    // Fair but hard: a thoughtful player usually wins, and almost never clears all twelve.
+    // Fair but hard (win at 7, Dec 2026): a thoughtful player wins often, not always, and almost never clears all twelve.
     const planned = Array.from({ length: 40 }, () => plannerBot(p, r));
-    expect(rate(planned, (n) => n >= WIN_AT)).toBeGreaterThanOrEqual(0.5);
+    if (process.env.SIM_TABLE) console.log(name, rate(planned, (n) => n >= WIN_AT));
+    expect(rate(planned, (n) => n >= WIN_AT)).toBeGreaterThanOrEqual(0.3);
     expect(rate(planned, (n) => n === 12)).toBeLessThanOrEqual(0.1);
   });
 });

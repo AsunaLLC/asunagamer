@@ -3,7 +3,7 @@ import type { Puzzle } from "./content";
 
 export type { Puzzle };
 /** Picks per puzzle (package.json `maxTries`). Undo is free, but an undone pick still counts. */
-export const limit = 7;
+export const limit = 5;
 
 export type Status = "playing" | "won" | "lost";
 

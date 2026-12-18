@@ -1,16 +1,29 @@
 {
   "name": "@purrhaps/game-ricochet",
-  "version": "0.7.4",
+  "version": "0.8.0",
   "private": true,
   "type": "module",
   "purrhaps": {
     "id": "ricochet",
     "title": "Ricochet",
     "tagline": "Four shots. Bounce the ball off the walls to hit the numbered paw prints in order.",
-    "rules": "Tap or drag on the table to aim, fine-tune with the arrow buttons, set the power and Launch. Prints only light in number order: 1, then 2, then 3; rolling over a later print does nothing. The ball stays where it stops and your next shot starts from there. You get 4 shots. Hit 6 of the 12 prints to win, all 12 for a perfect score. Some tables have thicker felt, so the ball stops sooner.",
+    "rules": "Tap or drag on the table to aim, fine-tune with the arrow buttons, set the power and Launch. Prints only light in number order: 1, then 2, then 3; rolling over a later print does nothing. The ball stays where it stops and your next shot starts from there. You get 4 shots. Hit 7 of the 12 prints to win, all 12 for a perfect score. Some tables have thicker felt, so the ball stops sooner.",
     "maxTries": 4
   },
-  "scripts": { "build": "vite build", "typecheck": "tsc -p .", "test": "vitest run" },
-  "dependencies": { "@purrhaps/core": "workspace:*", "@purrhaps/game-kit": "workspace:*", "@purrhaps/play": "workspace:*", "@purrhaps/theme": "workspace:*" },
-  "devDependencies": { "typescript": "^5.9.3", "vite": "^8.4.4", "vitest": "^5.1.2" }
+  "scripts": {
+    "build": "vite build",
+    "typecheck": "tsc -p .",
+    "test": "vitest run"
+  },
+  "dependencies": {
+    "@purrhaps/core": "workspace:*",
+    "@purrhaps/game-kit": "workspace:*",
+    "@purrhaps/play": "workspace:*",
+    "@purrhaps/theme": "workspace:*"
+  },
+  "devDependencies": {
+    "typescript": "^5.9.3",
+    "vite": "^8.4.4",
+    "vitest": "^5.1.2"
+  }
 }

@@ -125,7 +125,7 @@ describe.each(cases)("$name: $puzzle.title", ({ puzzle }) => {
     "typical (±35%)": row(typical), "strong (±10%)": row(strong) });
 
   it("random play rarely wins", () => {
-    // About 17% of all orders of 8 have 3 or fewer out of place; a blind shuffle almost never beats Good.
+    // About 4% of all orders of 8 have 2 or fewer out of place; a blind shuffle almost never beats Good.
     expect(rand.winRate).toBeLessThanOrEqual(0.2);
   });
   it("ranking by a tempting proxy instead of the measure loses", () => {
@@ -134,8 +134,8 @@ describe.each(cases)("$name: $puzzle.title", ({ puzzle }) => {
     expect(strong.winRate - naive.winRate).toBeGreaterThanOrEqual(0.25);
   });
   it("someone who knows the values wins, and can go purrfect", () => {
-    // Close values (Moonstruck) leave even a sharp player a few adjacent swaps now and then.
-    expect(strong.winRate).toBeGreaterThanOrEqual(0.98);
+    // The pass line is 2 out of place: close values (Moonstruck) cost even a sharp player now and then.
+    expect(strong.winRate).toBeGreaterThanOrEqual(0.8);
     expect(strong.perfectRate).toBeGreaterThan(0);
   });
   it("results spread across at least three Score tiers", () => {

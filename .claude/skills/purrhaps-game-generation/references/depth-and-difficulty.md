@@ -15,6 +15,7 @@ controls, never the challenge.
 | Core mechanic is necessary | A strategy that skips it is clearly worse | Otherwise the mechanic is decoration |
 | Fair | A careful player can always reach a win; no hidden information that can't be inferred | Losing should feel like your fault |
 | Rankable | Results spread across Score tiers, not all Purrfect or all Knocked off | Comparing is half the fun |
+| Hard | A typical player wins 40–70% of days and rarely gets Purrfect | Good scores have to be earned (see "The difficulty gate") |
 | Fresh | Today's payload defines today's puzzle; nothing carries over from a previous day | Every day is a new game |
 
 ## Measure it: bot simulations
@@ -31,7 +32,8 @@ Write at least these bots:
 | **Random** | Legal moves chosen uniformly | Win ≤ 5% (≤ 10% for points/accuracy games' pass bar) |
 | **Naive** | The obvious heuristic with no inference (aim at the target, pick the most familiar answer, bisect blindly) | Win ≤ 40%; median score in `Cleared`/`Knocked off` |
 | **Mechanic-skipper** | Plays well but never uses the core mechanic | Do clearly worse than Strong: ≥ 25 points lower win rate, or ≥ 2 more tries at the median |
-| **Strong** | A solver or near-optimal strategy | Win ≥ 99% of puzzles with ≥ 2 lives to spare at the median, and reach `perfect` on some |
+| **Typical** | A decent person: uses the core mechanic, guesses sometimes, doesn't search exhaustively | Win 40–70%; Purrfect on well under half of its wins (see "The difficulty gate") |
+| **Strong** | A solver or near-optimal strategy | Win ≥ 95% of puzzles and reach `perfect` on most |
 
 Then check the **spread**: across Naive → Strong, the scores should cover at
 least three Score tiers. Strong bots are better than people: if even a perfect
@@ -40,6 +42,36 @@ mechanic, people will find that out within a week.
 
 Run the bots on **today's payload and on 50+ generated puzzles** from the same
 generator, so the result isn't luck of one puzzle.
+
+### The difficulty gate
+
+Add a **Typical** bot: it plays the way a decent, unhurried person does (uses
+the core mechanic, some guessing, no exhaustive search). Gate on it in the
+sim test:
+
+- **Win 40–70%.** Above 70%, winning means little; below 40%, the game feels
+  unfair.
+- **Purrfect is rare**: well under half of its wins, and ideally under a
+  quarter. Purrfect should need the strong player's precision, not just a
+  clean run.
+- **Strong still nearly always wins** (≥ 95%), so a loss is the player's fault.
+
+Bots that track every possibility perfectly overstate people. If a Typical
+bot that remembers everything still wins over 70%, say so in the sim's comment
+and in the hand-off, and make sure the tiers are earned instead: Purrfect
+needs a near-perfect answer, and a careful but imperfect one lands in Good.
+
+Levers that worked when every game was made harder (December 2026):
+
+- **One graded submission** instead of trying until right (Tabby of Contents,
+  Purrlap, Rule Breaker's sort): edits are free, the answer is graded once,
+  and a pass bar (4 of 6, 21 of 24) decides the win. Confirm the final
+  submission with a second tap.
+- **Tight budgets from par.** Give par plus at most one spare (Purrjury,
+  Purrojection), and score the spare as Good, not Great.
+- **Fewer free hints.** Start with less shown and make more cost a try
+  (Common Thread starts with two clues; a skip reveals the next).
+
 
 ## Case studies (measured, not guessed)
 
@@ -103,7 +135,7 @@ When a bot target fails, pull these levers in the rules, not the UI:
 - **Feedback richness.** Less information per move → more moves and more
   inference. Positional per-item marks are very rich; counts ("3 of 6 right")
   are lean; yes/no is leanest.
-- **Lives.** Set `maxTries` from the Strong bot: its median plus a margin of 2–4.
+- **Lives.** Set `maxTries` from the Strong bot: its median plus a margin of 1–2. More spare lives than that let the Typical bot win too often.
 - **Move costs.** Different moves can cost differently (a test costs 1, a final
   answer costs 2) to stop answer-spamming.
 - **Search space.** Make brute force infeasible in the lives available (Tip the

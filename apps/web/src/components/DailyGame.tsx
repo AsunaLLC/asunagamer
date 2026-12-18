@@ -10,10 +10,11 @@ import {
   slotOf,
 } from "@purrhaps/core";
 import type { CompleteResult, GuessMeta } from "@purrhaps/sdk";
-import { type Reaction, resultReaction, watchReaction } from "@purrhaps/theme";
+import { type Reaction, watchReaction } from "@purrhaps/theme";
 import Link from "next/link";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { FeedbackPanel } from "@/feedback/FeedbackPanel";
+import { finishReaction, FINISH_DELAY_MS, lineSeed, useCelebration } from "@/lib/celebration";
 import { fetchManifest, gameUrl, PuzzleNotFoundError, recheckManifest } from "@/lib/cdn";
 import { SITE_NAME } from "@/lib/config";
 import { currentPuzzleNumber, parseRequestedPuzzleNumber, parseRequestedSlot } from "@/lib/day";
@@ -26,6 +27,7 @@ import { pushResult, useResultsChanged } from "@/lib/sync";
 import { usePlayer } from "@/lib/usePlayer";
 import { SocialPanel } from "@/social/SocialPanel";
 import { AccountButton } from "./AccountButton";
+import { Celebration } from "./Celebration";
 import { Countdown } from "./Countdown";
 import { DayList } from "./DayList";
 import { Dialog } from "./Dialog";
@@ -54,11 +56,6 @@ type Load =
       rev: number;
     };
 
-/** Mewtex's line for one puzzle of a day: varies by slot, the same for everyone. */
-function lineSeed(puzzleNumber: number, slot: number): number {
-  return (puzzleNumber - 1) * PUZZLES_PER_DAY + slot;
-}
-
 export function DailyGame() {
   const { player, refresh } = usePlayer("play");
   const [saveError, setSaveError] = useState("");
@@ -76,6 +73,7 @@ export function DailyGame() {
   const [reaction, setReaction] = useState<Reaction | null>(null);
   const reactionTimer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
   const frame = useRef<GameFrameHandle>(null);
+  const celebration = useCelebration();
 
   useEffect(() => () => clearTimeout(reactionTimer.current), []);
 
@@ -204,8 +202,9 @@ export function DailyGame() {
       setResult(recorded);
       setLoad({ ...load, progress: readDayProgress(manifest.puzzleNumber, manifest.puzzles) });
       openSheet();
+      celebration.start();
     },
-    [load, refresh, todayNumber, openSheet, result],
+    [load, refresh, todayNumber, openSheet, result, celebration],
   );
 
   const progress = load.status === "ready" || load.status === "locked" ? load.progress : [];
@@ -236,6 +235,7 @@ export function DailyGame() {
   const upNext = nextSlot(progress);
   const nextUp = upNext !== null && slot && upNext !== slot.slot ? progress[upNext - 1]!.summary : null;
   const note = complete ? shareNote(entries, isToday) : "";
+  const finish = result && slot ? finishReaction(result, slot.slot, entries.map((e) => e.result)) : null;
 
   return (
     <main className="shell" data-puzzle-number={puzzleNumber ?? undefined} data-slot={slot?.slot} data-puzzle-id={slot?.puzzleId}>
@@ -350,6 +350,7 @@ export function DailyGame() {
           <ResultsSheet
             tier={scoreTier(result)}
             tierLabel={TIER_META[scoreTier(result)].label}
+            play={celebration.playing}
             score={displayScore(result)}
             expanded={sheetOpen}
             onExpandedChange={toggleSheet}
@@ -378,8 +379,8 @@ export function DailyGame() {
               The bar above is the result (tier, score) and the one next step, and the top bar names
               the game and the day: the body never repeats them, nor lists the day's games.
             */}
-            <div className="result-summary">
-              <MewtexSays {...resultReaction(scoreTier(result), lineSeed(result.puzzleNumber, slot.slot))} />
+            <div className="result-summary" data-play={celebration.playing || undefined}>
+              <MewtexSays mood={finish!.mood} line={finish!.line} react={celebration.playing ? finish!.kind : undefined} />
             </div>
             {/* Until the day is done, the bar's Next is the next step: no countdown competing with it. */}
             {complete && (
@@ -408,6 +409,7 @@ export function DailyGame() {
             <AccountButton />
           </ResultsSheet>
         )}
+        {finish && <Celebration kind={finish.kind} run={celebration.run} delayMs={FINISH_DELAY_MS} />}
       </div>
 
       <Dialog open={dialog === "help"} title={slot ? `How to play ${slot.title}` : "How to play"} onClose={closeDialog}>

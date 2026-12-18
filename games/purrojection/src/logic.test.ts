@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { contentKeys, parsePuzzle } from "./content";
 import {
+  pawsFor,
   apply,
   boardOf,
   buildProblem,
@@ -124,19 +125,22 @@ describe("moves", () => {
     expect(statusOf(s, B, MAX)).toBe("won");
     expect(resultOf(s, B, MAX)).toMatchObject({ outcome: "won", tries: 2, score: 100, perfect: true, scoreLabel: "1 paw · par 3" });
   });
-  it("five spent paws lose", () => {
+  it("spending one paw past par loses", () => {
+    expect(pawsFor(B, MAX)).toBe(4);
+    expect(pawsFor(B, 3)).toBe(3);
     const wrong = B.candidates.filter((f) => f.some((h, i) => h !== B.heights[i])).slice(0, 5);
     const s = play(wrong.map((build) => ({ build })));
+    expect(s.moves).toHaveLength(4);
     expect(statusOf(s, B, MAX)).toBe("lost");
     const r = resultOf(s, B, MAX)!;
-    expect(r).toMatchObject({ outcome: "lost", tries: 5, score: 0, perfect: false });
+    expect(r).toMatchObject({ outcome: "lost", tries: 4, score: 0, perfect: false });
     expect(r.scoreLabel).toBe("Out of tries");
   });
 });
 
 describe("scoring", () => {
   it("steps down past par", () => {
-    expect([2, 3, 4, 5].map((n) => scoreFor(n, 3))).toEqual([100, 100, 85, 70]);
+    expect([2, 3, 4, 5].map((n) => scoreFor(n, 3))).toEqual([100, 100, 65, 40]);
   });
   it("share text is lamps and builds only", () => {
     const s = play([{ build: other }, { peek: 2 }, { build: B.heights }]);

@@ -39,9 +39,9 @@ describe("marking", () => {
   it("knows the solution", () => {
     expect(solution(puzzle)).toEqual([3, 1, 5, 4, 0, 2]);
   });
-  it("marks right, one-off and further-off slots", () => {
-    // Starting order: D B F A E C → ranks 4 1 5 0 3 2
-    expect(markOrder([0, 1, 2, 3, 4, 5], puzzle)).toEqual(["miss", "hit", "miss", "miss", "near", "miss"]);
+  it("marks each slot right or not, never how far off", () => {
+    // Starting order: D B F A E C → ranks 4 1 5 0 3 2 (E is one place off, still just "miss")
+    expect(markOrder([0, 1, 2, 3, 4, 5], puzzle)).toEqual(["miss", "hit", "miss", "miss", "miss", "miss"]);
     expect(markOrder(solution(puzzle), puzzle).every((m) => m === "hit")).toBe(true);
   });
 });
@@ -93,7 +93,7 @@ describe("scoring", () => {
     expect(result.score).toBeLessThan(40);
   });
   it("shares squares and paws, never the items", () => {
-    expect(shareBody(won(1), puzzle, 5)).toBe("⬛🟪⬛⬛🟧⬛\n🟪🟪🟪🟪🟪🟪\n🐾🐾🐾");
+    expect(shareBody(won(1), puzzle, 5)).toBe("⬛🟪⬛⬛⬛⬛\n🟪🟪🟪🟪🟪🟪\n🐾🐾🐾");
     expect(shareBody(won(4), puzzle, 5)).not.toContain("🐾");
     expect(shareBody({ guesses: [miss, miss, miss, miss, miss] }, puzzle, 5).split("\n").at(-1)).toBe("😿");
     const text = shareBody(won(4), puzzle, 5) + scoreOf(won(4), puzzle, 5).scoreLabel;

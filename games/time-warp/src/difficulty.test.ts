@@ -129,20 +129,21 @@ describe("difficulty: playtest levels", () => {
   for (const { name, raw, stats } of levels) table(`${name} (dealt order: score ${scoreOrder(dealt(raw)).score}, ${outOfPlace(dealt(raw))} out of place)`, stats);
 
   describe.each(levels)("$name", ({ raw, stats }) => {
-    // About 17% of all 40,320 orders have 3 or fewer out of place, so a blind shuffle
-    // clears now and then; it almost never scores above Good.
+    // About 4% of all 40,320 orders have 2 or fewer out of place, so a blind shuffle
+    // almost never clears.
     it("random play rarely wins", () => expect(stats.random.winRate).toBeLessThanOrEqual(0.2));
     it("locking in the dealt order loses", () => {
       expect(outOfPlace(dealt(raw))).toBeGreaterThan(PASS_OUT_OF_PLACE);
       expect(stats.strong.winRate - stats.skipper.winRate).toBeGreaterThanOrEqual(0.25);
     });
     it("vague recall usually loses", () => {
-      // Out of place (pass at 3) is a touch kinder than the old pair count was.
+      // Out of place (pass at 2).
       expect(stats.naive.winRate).toBeLessThanOrEqual(0.45);
       expect(stats.naive.medianMisplaced).toBeGreaterThan(PASS_OUT_OF_PLACE);
     });
-    it("sharp recall wins, sometimes purrfectly", () => {
-      expect(stats.strong.winRate).toBeGreaterThanOrEqual(0.99);
+    it("sharp recall usually wins, sometimes purrfectly", () => {
+      // Pass at 2 out of place: close dates cost even a sharp player now and then.
+      expect(stats.strong.winRate).toBeGreaterThanOrEqual(0.85);
       expect(stats.strong.perfectRate).toBeGreaterThan(0);
     });
     it("results spread across at least three Score tiers", () => {
@@ -167,7 +168,7 @@ describe("difficulty: queued days and generated timelines", () => {
     for (const stats of [daily, synthetic]) {
       expect(stats.random.winRate).toBeLessThanOrEqual(0.2);
       // Synthetic spans as short as 5 years put dates weeks apart; a few adjacent swaps can cost a pass.
-      expect(stats.strong.winRate).toBeGreaterThanOrEqual(0.97);
+      expect(stats.strong.winRate).toBeGreaterThanOrEqual(0.85);
     }
   });
 });

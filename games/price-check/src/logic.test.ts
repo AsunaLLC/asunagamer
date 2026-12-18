@@ -32,7 +32,9 @@ describe("parsePuzzle", () => {
 it("scores relative errors symmetrically and floors each item before averaging", () => {
   expect(accuracy(75, 100)).toBe(accuracy(125, 100));
   expect(accuracy(250, 100)).toBe(0);
-  expect(meanAccuracy([100, 250, 100], [100, 100, 150])).toBe(55.6);
+  expect(meanAccuracy([100, 250, 100], [100, 100, 150])).toBe(44.4);
+  // Twice the percentage error: 10% off scores 80.
+  expect(accuracy(110, 100)).toBe(80);
   expect(meanAccuracy([62, 410], [62, 410])).toBe(100);
 });
 
@@ -50,30 +52,30 @@ describe("summarize", () => {
     const result = summarize(close, prices);
     expect(result.outcome).toBe("won");
     expect(result.perfect).toBe(false);
-    expect(result.score).toBe(95);
-    expect(result.scoreLabel).toMatch(/^9[45]\.\d% accuracy$/);
+    expect(result.score).toBe(90);
+    expect(result.scoreLabel).toMatch(/^(89|90)\.\d% accuracy$/);
   });
 
-  it("passes at a 60% average and loses just below it, still reporting the earned score", () => {
+  it("passes at a 65% average and loses just below it, still reporting the earned score", () => {
     const at = (factor: number) => summarize(prices.map(() => 1000 * factor), prices.map(() => 1000));
-    expect(at(0.6)).toMatchObject({ outcome: "won", score: 60, perfect: false, scoreLabel: "60.0% accuracy" });
-    expect(at(0.599)).toMatchObject({ outcome: "lost", score: 60, perfect: false, scoreLabel: "59.9% accuracy" });
+    expect(at(0.825)).toMatchObject({ outcome: "won", score: 65, perfect: false, scoreLabel: "65.0% accuracy" });
+    expect(at(0.8245)).toMatchObject({ outcome: "lost", score: 65, perfect: false, scoreLabel: "64.9% accuracy" });
     expect(at(0)).toMatchObject({ outcome: "lost", score: 0, tries: rounds });
   });
 
   it("is purrfect only when the average rounds to 100%", () => {
     expect(summarize(prices, prices)).toMatchObject({ perfect: true, score: 100, scoreLabel: "100.0% accuracy" });
     const offByAFew = summarize([1000, 1000, 1000, 1000, 1010], [1000, 1000, 1000, 1000, 1000]);
-    expect(offByAFew).toMatchObject({ perfect: true, mean: 99.8 });
+    expect(offByAFew).toMatchObject({ perfect: true, mean: 99.6 });
     expect(summarize([1000, 1000, 1000, 1000, 1030], [1000, 1000, 1000, 1000, 1000]).perfect).toBe(false);
   });
 
   it("shares one mark per item by accuracy band, with no prices", () => {
-    const { shareBody } = summarize([100, 91, 130, 50, 300], [100, 100, 100, 100, 100]);
+    const { shareBody } = summarize([100, 96, 85, 50, 300], [100, 100, 100, 100, 100]);
     const { hit, near, miss } = SHARE_EMOJI;
     expect(shareBody).toBe(`${PAW} ${hit}${hit}${near}${miss}${miss}`);
     expect(shareBody).not.toMatch(/[\d$]/);
-    expect([band(90), band(89.9), band(60), band(59.9)]).toEqual(["spot", "close", "close", "off"]);
+    expect([band(90), band(89.9), band(65), band(64.9)]).toEqual(["spot", "close", "close", "off"]);
   });
 });
 

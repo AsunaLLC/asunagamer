@@ -1,5 +1,5 @@
 import { expect, type FrameLocator, type Page, test } from "@playwright/test";
-import { apply, boardOf, lineCells, type Puzzle, resultOf, type State } from "../../../games/purrojection/src/logic";
+import { apply, boardOf, lineCells, pawsFor, type Puzzle, resultOf, type State } from "../../../games/purrojection/src/logic";
 import { FROZEN_NOW, serveAsToday } from "./queue";
 import { collapseResults, results } from "./results";
 import { sharedBody } from "./share";
@@ -43,14 +43,15 @@ test("Purrojection: light a lamp, drag and pick heights, resume, build Mewtex's 
   const errors: string[] = [];
   page.on("pageerror", (e) => errors.push(e.message));
   const { game, board } = await open(page, request);
+  const paws = pawsFor(board, MAX);
   await start(game);
 
   // A lamp needs a second tap, then costs a paw and shows its row.
   await lamp(game, 0).tap();
   await expect(game.locator(".kit-message")).toContainText("Tap the lamp again");
-  await expect(lives(game)).toHaveAttribute("aria-label", livesLeft(MAX));
+  await expect(lives(game)).toHaveAttribute("aria-label", livesLeft(paws));
   await lamp(game, 0).tap();
-  await expect(lives(game)).toHaveAttribute("aria-label", livesLeft(MAX - 1));
+  await expect(lives(game)).toHaveAttribute("aria-label", livesLeft(paws - 1));
   const lit = new Set(lineCells(0));
 
   // Drag one stack up to its height (the primary gesture), then pick the rest.
@@ -64,7 +65,7 @@ test("Purrojection: light a lamp, drag and pick heights, resume, build Mewtex's 
 
   await expect.poll(() => page.evaluate((k) => localStorage.getItem(k), STATE)).toContain('"peek":0');
   await page.reload();
-  await expect(lives(game)).toHaveAttribute("aria-label", livesLeft(MAX - 1), { timeout: 10_000 });
+  await expect(lives(game)).toHaveAttribute("aria-label", livesLeft(paws - 1), { timeout: 10_000 });
   await expect(game.getByRole("dialog")).toHaveCount(0);
   await expect(cell(game, first)).toHaveAccessibleName(new RegExp(`: ${board.heights[first]} box`));
   expect(await game.locator("body").evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
@@ -88,16 +89,17 @@ test("Purrojection: light a lamp, drag and pick heights, resume, build Mewtex's 
   expect(errors).toEqual([]);
 });
 
-test("Purrojection is lost after five forts that fit the shadows but aren't Mewtex's", async ({ page, request }) => {
+test("Purrojection is lost once wrong forts spend more than par", async ({ page, request }) => {
   const { game, board } = await open(page, request);
+  const paws = pawsFor(board, MAX);
   await start(game);
-  const wrong = board.candidates.filter((f) => f.some((h, i) => h !== board.heights[i])).slice(0, MAX);
+  const wrong = board.candidates.filter((f) => f.some((h, i) => h !== board.heights[i])).slice(0, paws);
   let state: State = { moves: [] };
   for (const [k, fort] of wrong.entries()) {
     await setFort(game, fort);
     await buildButton(game).tap();
     state = apply(state, board, MAX, { build: fort });
-    if (k < MAX - 1) await expect(lives(game)).toHaveAttribute("aria-label", livesLeft(MAX - k - 1));
+    if (k < paws - 1) await expect(lives(game)).toHaveAttribute("aria-label", livesLeft(paws - k - 1));
   }
   const expected = resultOf(state, board, MAX)!;
   expect(expected.outcome).toBe("lost");

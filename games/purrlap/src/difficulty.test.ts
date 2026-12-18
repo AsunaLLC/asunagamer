@@ -4,19 +4,18 @@
  * Each item has three yes/no facts. A bot knows each fact with some chance;
  * what it doesn't know it guesses. Bots:
  *
- * - random: random regions, ignores the loop counts.
- * - reasoner: knows nothing, but plays the loop counts perfectly (every pounce
- *   is consistent with all counts so far). Shows facts matter.
- * - knower: knows 75% of the facts, ignores the counts (re-guesses the rest).
- *   Shows the counts matter.
- * - typical: knows 75% of the facts and keeps every pounce consistent with the counts.
- * - expert: knows 95% of the facts and uses the counts.
+ * - random: random regions.
+ * - casual: knows half the facts.
+ * - typical: knows 75% of the facts.
+ * - expert: knows 95% of the facts.
+ *
+ * There is one pounce, so the facts are all there is: no counts to iterate on.
  */
 import { describe, expect, it } from "vitest";
 import { DEMO, errors, ITEMS, type Puzzle, pounce, resultOf, RINGS, type State, statusOf } from "./logic";
 import { SAMPLE } from "./sample";
 
-const MAX_TRIES = 4; // keep in step with package.json purrhaps.maxTries
+const MAX_TRIES = 1; // keep in step with package.json purrhaps.maxTries
 const RUNS = 120;
 
 const scheduled = Object.values(
@@ -87,10 +86,9 @@ function play(p: Puzzle, know: number, reasons: boolean, seed: number) {
 
 const BOTS: Record<string, [number, boolean]> = {
   random: [0, false],
-  reasoner: [0, true],
-  knower: [0.75, false],
-  typical: [0.75, true],
-  expert: [0.95, true],
+  casual: [0.5, false],
+  typical: [0.75, false],
+  expert: [0.95, false],
 };
 
 describe("difficulty", () => {
@@ -114,9 +112,15 @@ describe("difficulty", () => {
   );
   console.table(table);
 
-  it("random sorting rarely wins", () => expect(table.random!.win).toBeLessThanOrEqual(5));
-  it("counts alone, with no facts, mostly fail", () => expect(table.reasoner!.win).toBeLessThanOrEqual(40));
-  it("facts without reading the counts do clearly worse than both together", () =>
-    expect(table.typical!.win - table.knower!.win).toBeGreaterThanOrEqual(25));
-  it("an expert who reads the counts nearly always wins", () => expect(table.expert!.win).toBeGreaterThanOrEqual(95));
+  it("random sorting never wins", () => expect(table.random!.win).toBeLessThanOrEqual(2));
+  it("knowing half the facts mostly fails", () => expect(table.casual!.win).toBeLessThanOrEqual(25));
+  it("a typical player (three facts in four) passes most days but rarely Purrfectly", () => {
+    expect(table.typical!.win).toBeGreaterThanOrEqual(40);
+    expect(table.typical!.win).toBeLessThanOrEqual(75);
+    expect(table.typical!.purrfect).toBeLessThanOrEqual(10);
+  });
+  it("an expert nearly always passes, and often Purrfectly", () => {
+    expect(table.expert!.win).toBeGreaterThanOrEqual(95);
+    expect(table.expert!.purrfect).toBeGreaterThanOrEqual(25);
+  });
 });

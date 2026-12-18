@@ -12,6 +12,7 @@ import {
   restoreState,
   resultOf,
   rightSince,
+  scoreFor,
   scoreOf,
   shareBody,
   type State,
@@ -102,9 +103,10 @@ describe("pouncing", () => {
     expect(statusOf(s, MAX)).toBe("playing");
   });
 
-  it("wins on a full match and loses after the fourth miss", () => {
+  it("wins on a full match; after the last check, one swapped pair still passes", () => {
     expect(statusOf(play([1, 0, 2, 3, 4, 5], SOLVED), MAX)).toBe("won");
-    const lost = play([1, 0, 2, 3, 4, 5], [0, 2, 1, 3, 4, 5], [0, 1, 3, 2, 4, 5], [0, 1, 2, 4, 3, 5]);
+    expect(statusOf(play([1, 0, 2, 3, 4, 5]), 1)).toBe("won");
+    const lost = play([1, 0, 3, 2, 4, 5], [0, 2, 1, 4, 3, 5], [5, 4, 3, 2, 1, 0], [1, 2, 0, 3, 4, 5]);
     expect(statusOf(lost, MAX)).toBe("lost");
     expect(place(lost, MAX, 0, 1)).toBe(lost);
   });
@@ -117,38 +119,38 @@ describe("pouncing", () => {
 });
 
 describe("scoring", () => {
-  it("scores a first-pounce shelf as perfect", () => {
+  it("one check, all six right, is Purrfect", () => {
     const s = play(SOLVED);
-    expect(scoreOf(s, MAX)).toEqual({ score: 100, perfect: true, scoreLabel: "Solved in 1/4" });
-    expect(resultOf(s, MAX)).toMatchObject({ outcome: "won", tries: 1, shareBody: "🟪🟪🟪🟪🟪🟪 🐾🐾🐾" });
+    expect(scoreOf(s, 1)).toEqual({ score: 100, perfect: true, scoreLabel: "6/6 cards" });
+    expect(resultOf(s, 1)).toMatchObject({ outcome: "won", tries: 1, shareBody: "🟪🟪🟪🟪🟪🟪 🐾" });
   });
 
-  it("steps down 20 per extra pounce, and a clear on the last paw still passes", () => {
-    expect(scoreOf(play([1, 0, 2, 3, 4, 5], SOLVED), MAX)).toEqual({ score: 80, perfect: false, scoreLabel: "Solved in 2/4" });
-    const last = play([1, 0, 2, 3, 4, 5], [0, 2, 1, 3, 4, 5], [0, 1, 3, 2, 4, 5], SOLVED);
-    expect(resultOf(last, MAX)).toMatchObject({ outcome: "won", tries: 4, score: 40, perfect: false, scoreLabel: "Solved in 4/4" });
-  });
-
-  it("keeps a little credit for the best pounce on a loss", () => {
-    const lost = play([1, 0, 3, 2, 5, 4], [1, 0, 2, 3, 5, 4], [0, 2, 1, 4, 3, 5], [5, 4, 3, 2, 1, 0]);
-    expect(resultOf(lost, MAX)).toEqual({
+  it("one swapped pair passes as Good; worse loses with a little credit", () => {
+    expect(resultOf(play([1, 0, 2, 3, 4, 5]), 1)).toMatchObject({ outcome: "won", score: 70, perfect: false, scoreLabel: "4/6 cards" });
+    expect(resultOf(play([1, 2, 0, 3, 4, 5]), 1)).toEqual({
       outcome: "lost",
-      tries: MAX,
-      score: 10,
+      tries: 1,
+      score: 25,
       perfect: false,
-      scoreLabel: "Out of tries",
-      shareBody: "⬛⬛⬛⬛⬛⬛\n🟪🟪⬛⬛⬛⬛\n🟪🟪⬛⬛⬛⬛\n⬛⬛⬛⬛⬛⬛ 😿",
+      scoreLabel: "3/6 cards",
+      shareBody: "🟪🟪🟪⬛⬛⬛ 😿",
     });
+    expect([0, 1, 2, 3, 4, 6].map((n) => scoreFor(n))).toEqual([0, 8, 17, 25, 70, 100]);
+  });
+
+  it("extra checks, where a day allows them, cost 15 each", () => {
+    expect(scoreOf(play([1, 0, 2, 3, 4, 5], SOLVED), MAX)).toEqual({ score: 85, perfect: false, scoreLabel: "6/6 cards" });
   });
 
   it("shares only counts, purple first, so the grid can't say which cards were right", () => {
     const s = play([0, 2, 1, 3, 5, 4], SOLVED);
-    expect(shareBody(s, MAX)).toBe("🟪🟪⬛⬛⬛⬛\n🟪🟪🟪🟪🟪🟪 🐾🐾");
+    expect(shareBody(s, MAX)).toBe("🟪🟪⬛⬛⬛⬛\n🟪🟪🟪🟪🟪🟪 🐾");
     const r = resultOf(s, MAX);
     for (const a of PUZZLE.articles) expect(r.shareBody + r.scoreLabel).not.toContain(a.title);
     expect(r.scoreLabel!.length).toBeLessThanOrEqual(80);
   });
 });
+
 
 describe("restoring", () => {
   it("keeps valid distinct pounces and the shelf in progress", () => {

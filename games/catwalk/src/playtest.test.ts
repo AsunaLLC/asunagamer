@@ -71,8 +71,8 @@ describe("playtest difficulty", { timeout: 120_000 }, () => {
       expect(strong.winRate - skipper.winRate).toBeGreaterThanOrEqual(0.25);
     });
     it("is fair: a strong player wins with lives to spare and sometimes goes purrfect", () => {
-      expect(strong.winRate).toBeGreaterThanOrEqual(0.99);
-      expect(MAX_TRIES - strong.medianTries).toBeGreaterThanOrEqual(2);
+      expect(strong.winRate).toBeGreaterThanOrEqual(0.9); // four tries: tight on purpose
+      expect(MAX_TRIES - strong.medianTries).toBeGreaterThanOrEqual(1);
       expect(strong.perfectRate).toBeGreaterThan(0);
     });
     it("results spread across at least three Score tiers", () => {

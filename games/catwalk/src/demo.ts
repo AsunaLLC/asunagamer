@@ -43,7 +43,7 @@ export const INTRO: IntroOptions = {
     "You're told how many tiles it walked. Drag from the flap to draw a walk exactly that long.",
     "Submit your walk: tiles the cat used light up, the others go dark.",
     "Your walk then clears, but the lit and dark tiles stay. Draw a new walk that fits them.",
-    "You have five tries. Find the walk in two for a Purrfect.",
+    "You have four tries. Find the walk in two for a Purrfect.",
   ],
   demo: [
     {
@@ -70,7 +70,7 @@ export const INTRO: IntroOptions = {
       render: still(solved, board.route),
     },
     {
-      caption: "Each walk you submit uses one try. You have five.",
+      caption: "Each walk you submit uses one try. You have four.",
       render(stage) {
         const lives = createLives(5);
         lives.update(3);

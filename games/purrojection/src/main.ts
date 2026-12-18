@@ -1,4 +1,4 @@
-import { createLives, el, introButton, onTap, showIntro } from "@purrhaps/game-kit";
+import { createLives, el, introButton, land, landInTurn, onTap, showIntro } from "@purrhaps/game-kit";
 import "@purrhaps/game-kit/kit.css";
 import { connectToHost, type GameClient } from "@purrhaps/sdk/game";
 import "@purrhaps/theme/tokens.css";
@@ -14,6 +14,8 @@ import {
   isValidPuzzle,
   litLines,
   MAX_HEIGHT,
+  lineCells,
+  pawsFor,
   pawsSpent,
   peekProblem,
   restoreState,
@@ -71,7 +73,8 @@ function start(board: Board, puzzleNumber: number, maxTries: number, initial: St
     return b;
   });
   const buildButton = onTap("Build it", "kit-btn primary build", build);
-  const lives = createLives(maxTries);
+  const paws = pawsFor(board, maxTries);
+  const lives = createLives(paws);
   const log = el("ol", "log");
   log.setAttribute("aria-label", "Your lamps and builds");
   const actions = el("div", "actions");
@@ -190,6 +193,19 @@ function start(board: Board, puzzleNumber: number, maxTries: number, initial: St
     if (pawsSpent(state, board) > before) client.reportGuess(pawsSpent(state, board));
     render(move);
     const result = resultOf(state, board, maxTries);
+    if ("peek" in move) {
+      // The lamp's stacks drop in, one by one.
+      void landInTurn(lineCells(move.peek).filter((c) => board.footprint[c]).map((c) => ({ el: fort.cells[c]!, kind: "near" as const, seal: false })), 90);
+    } else if (result?.outcome === "won") {
+      // Mewtex's fort: every stack bounces into place, back row first.
+      void landInTurn(
+        board.heights.flatMap((h, c) => (h > 0 ? [{ el: fort.cells[c]!, kind: "hit" as const, seal: false }] : [])),
+        70,
+      ).then(() => setTimeout(() => client.complete(result), 300));
+      return;
+    } else {
+      land(fort.node, "miss");
+    }
     if (result) setTimeout(() => client.complete(result), 900);
   }
 
@@ -224,7 +240,7 @@ function start(board: Board, puzzleNumber: number, maxTries: number, initial: St
       b.setAttribute("aria-pressed", String(selected !== null && shown[selected] === i + 1));
     });
     buildButton.disabled = done || shown.some((h, i) => board.footprint[i] && !h);
-    lives.update(maxTries - pawsSpent(state, board));
+    lives.update(paws - pawsSpent(state, board));
     log.replaceChildren(
       ...state.moves
         .map((m, i) => {
