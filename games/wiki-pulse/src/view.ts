@@ -205,10 +205,13 @@ export function createChart(label = "Graph"): Chart {
   };
 }
 
+/** How a graph in the progress row ended: right, its answer shown, or still open. */
+export type StepState = "right" | "shown" | null;
+
 export interface Steps {
   node: HTMLElement;
-  /** `current` is the graph on screen; `matched[g]` says whether graph g is done. */
-  update(current: number, matched: boolean[]): void;
+  /** `current` is the graph on screen; `done[g]` says how graph g ended. */
+  update(current: number, done: StepState[]): void;
 }
 
 /** Progress through the five graphs: "2 / 5" and a lettered step for each graph. Not interactive. */
@@ -220,11 +223,12 @@ export function progressSteps(count: number): Steps {
   const items = Array.from({ length: count }, (_, g) => list.appendChild(el("li", "step", letter(g))));
   return {
     node,
-    update(current, matched) {
+    update(current, done) {
       counter.textContent = `${current + 1} / ${count}`;
       counter.setAttribute("aria-label", `Graph ${current + 1} of ${count}`);
       items.forEach((li, g) => {
-        li.className = `step${matched[g] ? " done" : ""}${g === current ? " current" : ""}`;
+        const state = done[g] ?? null;
+        li.className = `step${state ? ` done ${state}` : ""}${g === current ? " current" : ""}`;
       });
     },
   };

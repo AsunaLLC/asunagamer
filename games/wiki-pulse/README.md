@@ -3,10 +3,13 @@
 Five mystery graphs of real Wikipedia traffic and six famous names, one of
 them a decoy with no graph. The graphs come one at a time, like five
 questions (progress shows "2 / 5"): read the spikes (dates, yearly cycles,
-viral peaks), pick a name and Submit. A right answer shows the story behind
-the spikes until you tap Next; a wrong one costs one of three tries and
-crosses that name off for that graph. After the game, each graph is reviewed
-with its real subject and the events behind its spikes.
+viral peaks), pick a name and Submit. Each graph has its own two tries: right
+first time scores 2 points, right on the second 1, and a wrong answer crosses
+that name off. Miss twice (or leave only one name) and the answer is shown for
+0 points. Either way the story behind the spikes stays up until you tap Next,
+so every player sees all five graphs. The score is the average of the five
+graphs (points out of 10, times 10); 7 of 10 wins. After the game, each graph
+is reviewed with its real subject, its points and the events behind its spikes.
 
 ## Data
 

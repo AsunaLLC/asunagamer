@@ -107,6 +107,11 @@
   color: var(--pp-hit-text);
 }
 
+.step.shown {
+  background: var(--pp-miss);
+  color: var(--pp-miss-text);
+}
+
 .step.current {
   border-width: 3px;
   box-shadow: var(--pp-shadow-sm);
@@ -471,10 +476,25 @@
   gap: 8px;
 }
 
+.ask {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
 .prompt {
   margin: 0;
   font-size: 15px;
   font-weight: 900;
+}
+
+.reveal-label {
+  margin: 0 0 2px;
+  font-size: 12px;
+  font-weight: 800;
+  color: var(--pp-muted);
 }
 
 .wide {
@@ -613,6 +633,13 @@
 
 .demo-tries {
   align-items: center;
+}
+
+.demo-points {
+  margin: 0;
+  text-align: center;
+  font-size: 16px;
+  font-weight: 900;
 }
 
 /* The "right answer" scene: a smaller chart so the Next button fits above the caption. */

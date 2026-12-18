@@ -3,12 +3,12 @@
  *
  * Bots play the real rules from logic.ts on today's payload plus generated
  * puzzles (the same graphs with the answers reshuffled), and the test asserts
- * the targets in references/depth-and-difficulty.md. Kept committed so a rules
- * change (tries, the decoy, auto-matching, answering in order) can't quietly
- * make the game trivial.
+ * the targets in references/depth-and-difficulty.md for a points game (pass
+ * bar 7 of 10 points). Kept committed so a rules change (tries per graph, the
+ * decoy, shown answers, answering in order) can't quietly make it trivial.
  *
- * Graphs are five questions answered in order (A, then B, ...), so every bot
- * answers the current graph. The core mechanic is reading the graphs; bots
+ * Graphs are five questions answered in order (A, then B, ...), each with its
+ * own two tries, so every bot answers the current graph and always reaches E. The core mechanic is reading the graphs; bots
  * differ in how much they read:
  * - random:  any legal answer.
  * - naive:   knows the one most famous pair, then guesses any name still possible.
@@ -26,7 +26,7 @@
  */
 import { describe, expect, it } from "vitest";
 import playtest from "../../../content/playtest/wiki-pulse.json";
-import { type Answer, applyAnswer, canAnswer, currentGraph, decoyOf, fitsFor, GRAPHS, LIVES, progressOf, type Puzzle, resultOf, SUBJECTS, type State } from "./logic";
+import { type Answer, applyAnswer, canAnswer, currentGraph, decoyOf, fitsFor, GRAPHS, MAX_ANSWERS, MAX_POINTS, pointsOf, progressOf, type Puzzle, resultOf, SUBJECTS, type State } from "./logic";
 
 const scheduled = Object.values(
   import.meta.glob<{ puzzles: { game: string; puzzle: unknown }[] }>("../../../content/daily/*.json", { eager: true, import: "default" }),
@@ -148,6 +148,7 @@ interface Run {
   won: boolean;
   tries: number;
   score: number;
+  points: number;
   perfect: boolean;
 }
 
@@ -155,7 +156,7 @@ function play(c: Case, bot: Bot, r: Rand): Run {
   let state: State = { pounces: [] };
   while (progressOf(state, c.puzzle).status === "playing") state = applyAnswer(state, c.puzzle, bot(c, state, r)) ?? state;
   const result = resultOf(progressOf(state, c.puzzle))!;
-  return { won: result.outcome === "won", tries: result.tries, score: result.score, perfect: result.perfect };
+  return { won: result.outcome === "won", tries: result.tries, score: result.score, points: pointsOf(progressOf(state, c.puzzle)), perfect: result.perfect };
 }
 
 const tier = (x: Run) =>
@@ -172,6 +173,8 @@ function simulate(bot: Bot, seed: number, only?: Case[]) {
     perfectRate: runs.filter((x) => x.perfect).length / runs.length,
     medianTries: median(runs.map((x) => x.tries)),
     medianScore: median(runs.map((x) => x.score)),
+    /** Share of runs scoring at least k points, for k = 0..10 (what each pass bar would let through). */
+    atLeast: Array.from({ length: MAX_POINTS + 1 }, (_, k) => Math.round((runs.filter((x) => x.points >= k).length / runs.length) * 1000) / 10),
     tiers,
   };
 }
@@ -183,10 +186,14 @@ describe("difficulty", () => {
   const reader = simulate(readerBot, 14);
   const strong = simulate(strongBot, 15);
   const readerToday = simulate(readerBot, 16, [TODAY]);
-  if (process.env.SIM_TABLE) console.table({ random, naive, skipper, reader, strong, readerToday });
+  if (process.env.SIM_TABLE) {
+    const all = { random, naive, skipper, reader, strong, readerToday };
+    console.table(Object.fromEntries(Object.entries(all).map(([k, x]) => [k, { win: x.winRate, perfect: x.perfectRate, med: x.medianScore, "pts>=k (k=3..9)": x.atLeast.slice(3, 10).join(" ") }])));
+  }
 
-  it("random play rarely wins", () => {
-    expect(random.winRate).toBeLessThanOrEqual(0.05);
+  it("random play rarely reaches the pass bar", () => {
+    // Points game: at most 10% (references/depth-and-difficulty.md). Exactly 8.3% for every puzzle.
+    expect(random.winRate).toBeLessThanOrEqual(0.1);
   });
 
   it("the naive heuristic often fails", () => {
@@ -199,16 +206,15 @@ describe("difficulty", () => {
     expect(reader.winRate - skipper.winRate).toBeGreaterThanOrEqual(0.25);
   });
 
-  it("a strong player wins with paws to spare", () => {
+  it("a strong player wins Purrfect, one answer per graph", () => {
     expect(strong.winRate).toBeGreaterThanOrEqual(0.99);
-    expect(LIVES - strong.medianTries).toBeGreaterThanOrEqual(1);
+    expect(MAX_ANSWERS - strong.medianTries).toBeGreaterThanOrEqual(2);
     expect(strong.perfectRate).toBeGreaterThan(0);
   });
 
   it("knowing the dates matters on top of reading the shapes, so perfect scores stay rare", () => {
     expect(reader.perfectRate).toBeLessThan(0.25);
-    // Two tries (Dec 2026): reading shapes alone wins about half the time.
-    expect(readerToday.winRate).toBeGreaterThan(0.3);
+    expect(readerToday.winRate).toBeGreaterThan(0.5);
   });
 
   it("results spread across at least three Score tiers", () => {
@@ -262,7 +268,7 @@ describe("playtest level difficulty", () => {
       const { kind: _, ...bots } = r;
       console.table(
         Object.fromEntries(
-          Object.entries(bots).map(([bot, x]) => [bot, { win: x.winRate, perfect: x.perfectRate, medianScore: x.medianScore, tiers: JSON.stringify(x.tiers) }]),
+          Object.entries(bots).map(([bot, x]) => [bot, { win: x.winRate, perfect: x.perfectRate, med: x.medianScore, tiers: JSON.stringify(x.tiers) }]),
         ),
       );
     }
@@ -273,7 +279,7 @@ describe("playtest level difficulty", () => {
   });
 
   it.each(results)("$kind passes the depth gates", (r) => {
-    expect(r.random.winRate).toBeLessThanOrEqual(0.05);
+    expect(r.random.winRate).toBeLessThanOrEqual(0.1);
     expect(r.naive.winRate).toBeLessThanOrEqual(0.4);
     expect(r.naive.medianScore).toBeLessThan(60);
     expect(r.strong.winRate - r.skipper.winRate).toBeGreaterThanOrEqual(0.25);

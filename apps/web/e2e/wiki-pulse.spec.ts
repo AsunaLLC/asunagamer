@@ -42,13 +42,13 @@ async function reloadAfterSave(page: Page) {
   await page.reload();
 }
 
-test("Wiki Pulse: five graphs in order, a wrong answer that survives reload, Next after each match, and the review", async ({
+test("Wiki Pulse: five graphs in order, each with its own tries, a wrong answer that survives reload, and the review", async ({
   page,
   request,
 }) => {
   const { game, answer: truth, decoy } = await open(page, request);
 
-  // One graph at a time: no tabs to jump around, a 1 / 5 counter instead.
+  // One graph at a time: no tabs to jump around, a 1 / 5 counter instead, and this graph's own tries.
   await expect(game.getByRole("tab")).toHaveCount(0);
   await expect(game.getByLabel("Graph 1 of 5")).toHaveText("1 / 5");
   await expect(game.getByText("2 tries left", { exact: true })).toBeVisible();
@@ -60,7 +60,7 @@ test("Wiki Pulse: five graphs in order, a wrong answer that survives reload, Nex
   await chart.press("End");
   await expect(chart).toHaveAttribute("aria-valuetext", /^Week of 22 Dec 2025: /);
 
-  // Nothing is spent until Submit; a wrong answer costs a try and rules that name out for graph A.
+  // Nothing is spent until Submit; a wrong answer uses one of graph A's tries and rules that name out for it.
   await expect(game.getByRole("button", { name: "Submit", exact: true })).toBeDisabled();
   await answer(game, decoy);
   await expect(game.getByText("1 try left", { exact: true })).toBeVisible();
@@ -76,8 +76,10 @@ test("Wiki Pulse: five graphs in order, a wrong answer that survives reload, Nex
     const letter = LETTERS[g]!;
     await expect(game.getByLabel(`Graph ${g + 1} of 5`)).toHaveText(`${g + 1} / 5`);
     await expect(game.getByRole("heading", { name: `Graph ${letter}`, exact: true })).toBeVisible();
+    // Every graph starts with its own two tries, whatever happened before.
+    if (g > 0) await expect(game.getByText("2 tries left", { exact: true })).toBeVisible();
     await answer(game, truth(g));
-    await expect(game.locator(".kit-message")).toHaveText(`Correct! Graph ${letter} is ${truth(g)}.`);
+    await expect(game.locator(".kit-message")).toHaveText(`Correct! Graph ${letter} is ${truth(g)}. +${g === 0 ? "1 point" : "2 points"}.`);
     // The answer and its story stay up until Next.
     await expect(game.locator(".reveal")).toContainText(truth(g));
     if (g < 4) await game.getByRole("button", { name: "Next graph" }).tap();
@@ -87,7 +89,7 @@ test("Wiki Pulse: five graphs in order, a wrong answer that survives reload, Nex
   const sheet = results(page);
   await expect(sheet).toHaveCount(0);
   await game.getByRole("button", { name: "See results" }).tap();
-  await expect(sheet).toContainText("Solved in 2/2");
+  await expect(sheet).toContainText("9/10 points");
   expect(await sharedBody(page)).toContain("📈 A⬛🟪 B🟪 C🟪 D🟪 E🟪");
   await collapseResults(page);
 
@@ -95,40 +97,61 @@ test("Wiki Pulse: five graphs in order, a wrong answer that survives reload, Nex
   const cards = review.locator(".review-card");
   await expect(cards).toHaveCount(6);
   await expect(cards.first()).toContainText(truth(0));
-  await expect(cards.first()).toContainText("Right on try 2");
-  await expect(cards.nth(4)).toContainText("Right first try");
+  await expect(cards.first()).toContainText("Right on try 2 · 1 point");
+  await expect(cards.nth(4)).toContainText("Right first try · 2 points");
   await expect(cards.last()).toContainText(decoy);
   await expect(cards.last()).toContainText("You picked it for graph A.");
   await expect(review).toContainText("Wikimedia pageviews API");
   // The host's results sheet owns the score, tier and Mewtex's reaction; the game doesn't repeat them.
-  await expect(game.getByText("Solved in 2/2", { exact: true })).toHaveCount(0);
+  await expect(game.getByText("9/10 points", { exact: true })).toHaveCount(0);
   await expect(game.getByText(/tries? left/)).toBeHidden();
 
   await page.reload();
-  await expect(sheet).toContainText("Solved in 2/2");
+  await expect(sheet).toContainText("9/10 points");
   await expect(sheet.getByTestId("stat-played")).toHaveText("1");
   await collapseResults(page);
   await expect(cards).toHaveCount(6);
 });
 
-test("Wiki Pulse: two wrong answers end the game and the review shows the truth", async ({ page, request }) => {
+test("Wiki Pulse: missing a graph shows its answer and moves on, so every graph is played; under 7 points is a loss", async ({
+  page,
+  request,
+}) => {
   const { game, answer: truth, decoy } = await open(page, request);
+  const next = game.getByRole("button", { name: "Next graph" });
+
+  // Graph A: two wrong answers show the answer for no points, then Next moves on.
   await answer(game, decoy);
-  await expect(game.getByText("1 try left", { exact: true })).toBeVisible();
   await answer(game, truth(1));
+  await expect(game.locator(".kit-message")).toHaveText(`Not ${truth(1)}. Graph A was ${truth(0)}. No points.`);
+  await expect(game.locator(".reveal")).toContainText(`The answer was${truth(0)}`);
+  await expect(results(page)).toHaveCount(0);
+  await next.tap();
+
+  // Graph B: the same again.
+  await expect(game.getByText("2 tries left", { exact: true })).toBeVisible();
+  await answer(game, decoy);
+  await answer(game, truth(2));
+  await next.tap();
+
+  // C, D and E right first time: 0 + 0 + 2 + 2 + 2 = 6 of 10 points.
+  for (let g = 2; g < 5; g++) {
+    await answer(game, truth(g));
+    if (g < 4) await next.tap();
+  }
+  await game.getByRole("button", { name: "See results" }).tap();
 
   const sheet = results(page);
   await expect(sheet).toContainText("Knocked off");
-  await expect(sheet).toContainText("Out of tries");
-  expect(await sharedBody(page)).toContain("📈 A⬛⬛ B⬜ C⬜ D⬜ E⬜");
+  await expect(sheet).toContainText("6/10 points");
+  expect(await sharedBody(page)).toContain("📈 A⬛⬛ B⬛⬛ C🟪 D🟪 E🟪");
   await collapseResults(page);
 
   const cards = game.getByRole("region", { name: "Results review" }).locator(".review-card");
   await expect(cards).toHaveCount(6);
   for (let g = 0; g < 5; g++) await expect(cards.nth(g)).toContainText(truth(g));
-  await expect(cards.first()).toContainText("Missed");
-  await expect(cards.nth(1)).toContainText("Not reached");
-  await expect(cards.last()).toContainText("You picked it for graph A.");
+  await expect(cards.first()).toContainText("Answer shown · 0 points");
+  await expect(cards.nth(2)).toContainText("Right first try · 2 points");
+  await expect(cards.last()).toContainText("You picked it for graphs A and B.");
   await expect(game.getByRole("button", { name: /^Submit/ })).toBeHidden();
-  await expect(game.getByText("Out of tries", { exact: true })).toHaveCount(0);
 });

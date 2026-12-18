@@ -1,5 +1,5 @@
 /** Pure rules for Wiki Pulse. No DOM here, so it is easy to test. */
-import { OUT_OF_TRIES, triesLabel } from "@purrhaps/play/labels";
+import { countLabel } from "@purrhaps/play/labels";
 import { PAW, SHARE_EMOJI } from "@purrhaps/theme";
 import { addDays, isIsoDate } from "./dates";
 
@@ -7,13 +7,23 @@ import { addDays, isIsoDate } from "./dates";
 export const GRAPHS = 5;
 /** Six subjects: one per graph plus a decoy with no graph. */
 export const SUBJECTS = 6;
-/** Tries: each wrong answer costs one. This is also the game's `maxTries`. */
-export const LIVES = 2;
+/** Tries per graph. A wrong answer uses one; running out shows the answer and moves on. */
+export const TRIES_PER_GRAPH = 2;
+/** The most answers a game can take: the game's `maxTries` (it has no shared lives). */
+export const MAX_ANSWERS = GRAPHS * TRIES_PER_GRAPH;
+/**
+ * Points per graph: 2 right on the first try, 1 right on the second, 0 when the
+ * answer is shown (two wrong answers, or one that leaves a single name).
+ */
+export const POINTS_PER_GRAPH = TRIES_PER_GRAPH;
+export const MAX_POINTS = GRAPHS * POINTS_PER_GRAPH;
+/**
+ * The pass bar, stated in the rules: 7 of 10 points (a score of 70). The score
+ * is the average of the five graphs' scores (100, 50 or 0 each). Random
+ * answers reach it 8.3% of the time (exact, the same for every puzzle).
+ */
+export const PASS_POINTS = 7;
 export const LETTERS = ["A", "B", "C", "D", "E"] as const;
-/** Score lost per missed answer on a win: 100, 85, 70. */
-const MISS_PENALTY = 15;
-/** Score per matched graph when the tries run out: 0..40. */
-const LOSS_PAIR_POINTS = 10;
 
 export interface Note {
   date: string;
@@ -150,22 +160,26 @@ export function decoyOf(puzzle: Puzzle): number {
 
 // --------------------------------------------------------------------- rules
 
+/** How a graph was settled: right on the first or second try, or the answer was shown. */
+export type Verdict = "first" | "later" | "revealed";
+
 export interface Progress {
-  /** For each graph, the subject matched to it, or null. */
+  /** For each graph, the subject settled for it (answered or shown), or null. */
   matched: (number | null)[];
-  /** For each graph, subjects already ruled out by a wrong answer, in order. */
+  /** For each graph, subjects ruled out by a wrong answer, in order. */
   ruledOut: number[][];
   /** For each graph, every answer given for it in order: true = right. */
   attempts: boolean[][];
+  /** For each graph, how it was settled, or null while open. */
+  verdicts: (Verdict | null)[];
+  /** Wrong answers over the whole game. */
   misses: number;
-  /** The graph matched for free because only one subject could still fit it, if any. */
-  autoMatched: number | null;
   status: Status;
 }
 
 /**
  * The graph being asked about: graphs are five questions taken in order, so
- * it is the first one not yet matched (null once every graph is matched).
+ * it is the first one not yet settled (null once every graph is settled).
  */
 export function currentGraph(progress: Pick<Progress, "matched">): number | null {
   const g = progress.matched.indexOf(null);
@@ -177,6 +191,11 @@ export function fitsFor(progress: Pick<Progress, "matched" | "ruledOut">, g: num
   return Array.from({ length: SUBJECTS }, (_, s) => s).filter(
     (s) => !progress.matched.includes(s) && !(progress.ruledOut[g] ?? []).includes(s),
   );
+}
+
+/** Tries left on graph `g`. */
+export function triesLeft(progress: Pick<Progress, "ruledOut">, g: number): number {
+  return Math.max(0, TRIES_PER_GRAPH - (progress.ruledOut[g] ?? []).length);
 }
 
 /** Can this answer be given now? (Game on, it's the current graph, subject free, pair not tried.) */
@@ -193,62 +212,67 @@ export function canAnswer(progress: Progress, answer: Answer): boolean {
 }
 
 /** Replay answers from the start. Illegal answers are ignored. */
-export function progressOf(state: State, puzzle: Puzzle, lives = LIVES): Progress {
+export function progressOf(state: State, puzzle: Puzzle): Progress {
   const p: Progress = {
     matched: Array(GRAPHS).fill(null),
     ruledOut: Array.from({ length: GRAPHS }, () => []),
     attempts: Array.from({ length: GRAPHS }, () => []),
+    verdicts: Array(GRAPHS).fill(null),
     misses: 0,
-    autoMatched: null,
     status: "playing",
   };
   for (const answer of state.pounces) {
     if (!canAnswer(p, answer)) continue;
-    const hit = puzzle.graphs[answer.graph]?.subject === answer.subject;
-    p.attempts[answer.graph]?.push(hit);
-    if (hit) p.matched[answer.graph] = answer.subject;
-    else {
-      p.ruledOut[answer.graph]?.push(answer.subject);
+    const g = answer.graph;
+    const truth = puzzle.graphs[g]?.subject ?? null;
+    const hit = truth === answer.subject;
+    p.attempts[g]?.push(hit);
+    if (hit) {
+      p.matched[g] = truth;
+      p.verdicts[g] = (p.ruledOut[g] ?? []).length === 0 ? "first" : "later";
+    } else {
+      p.ruledOut[g]?.push(answer.subject);
       p.misses++;
+      // Out of tries, or only one name left (no real choice): show the answer and move on.
+      if (triesLeft(p, g) === 0 || fitsFor(p, g).length === 1) {
+        p.matched[g] = truth;
+        p.verdicts[g] = "revealed";
+      }
     }
-    settle(p, puzzle, lives);
+    if (p.matched.every((m) => m !== null)) p.status = pointsOf(p) >= PASS_POINTS ? "won" : "lost";
   }
   return p;
 }
 
-function settle(p: Progress, puzzle: Puzzle, lives: number) {
-  if (p.misses >= lives) {
-    p.status = "lost";
-    return;
-  }
-  // A graph falls into place once only one subject could still fit it.
-  for (let g = currentGraph(p); g !== null; g = currentGraph(p)) {
-    const fits = fitsFor(p, g);
-    if (fits.length !== 1) break;
-    p.matched[g] = puzzle.graphs[g]?.subject ?? null;
-    p.autoMatched ??= g;
-  }
-  if (p.matched.every((m) => m !== null)) p.status = "won";
-}
-
 /** Only legal answers, so the saved log never holds junk. */
-export function applyAnswer(state: State, puzzle: Puzzle, answer: Answer, lives = LIVES): State | null {
-  if (!canAnswer(progressOf(state, puzzle, lives), answer)) return null;
+export function applyAnswer(state: State, puzzle: Puzzle, answer: Answer): State | null {
+  if (!canAnswer(progressOf(state, puzzle), answer)) return null;
   return { pounces: [...state.pounces, { graph: answer.graph, subject: answer.subject }] };
 }
 
 /** Sanitize state restored from the host (it round-trips through storage). */
-export function restoreState(saved: unknown, puzzle: Puzzle, lives = LIVES): State {
+export function restoreState(saved: unknown, puzzle: Puzzle): State {
   const list = isRecord(saved) && Array.isArray(saved.pounces) ? saved.pounces : [];
   let state: State = { pounces: [] };
   for (const x of list as unknown[]) {
     if (!isRecord(x) || !isGraphIndex(x.graph) || !isSubjectIndex(x.subject)) continue;
-    state = applyAnswer(state, puzzle, { graph: x.graph, subject: x.subject }, lives) ?? state;
+    state = applyAnswer(state, puzzle, { graph: x.graph, subject: x.subject }) ?? state;
   }
   return state;
 }
 
 // ------------------------------------------------------------------- scoring
+
+/** Points for one graph: 2 first try, 1 on the second try, 0 when the answer was shown. */
+export function graphPoints(verdict: Verdict | null): number {
+  if (verdict === "first") return POINTS_PER_GRAPH;
+  if (verdict === "later") return POINTS_PER_GRAPH - 1;
+  return 0;
+}
+
+export function pointsOf(p: Pick<Progress, "verdicts">): number {
+  return p.verdicts.reduce((sum, v) => sum + graphPoints(v), 0);
+}
 
 export interface Result {
   outcome: "won" | "lost";
@@ -259,35 +283,31 @@ export interface Result {
   shareBody: string;
 }
 
-export function matchedCount(p: Progress): number {
-  return p.matched.filter((m) => m !== null).length;
-}
-
-
-/** Attempts model: fewer wrong answers is better. Null while still playing. */
-export function resultOf(p: Progress, lives = LIVES): Result | null {
+/**
+ * Points model: each graph scores 0, 50 or 100 and the game's score is their
+ * average (points out of 10, times 10). Null while still playing.
+ */
+export function resultOf(p: Progress): Result | null {
   if (p.status === "playing") return null;
-  const won = p.status === "won";
-  const matched = matchedCount(p);
+  const points = pointsOf(p);
+  const answers = p.attempts.reduce((n, a) => n + a.length, 0);
   return {
     outcome: p.status,
-    tries: won ? p.misses + 1 : lives,
-    score: won ? Math.max(0, 100 - MISS_PENALTY * p.misses) : LOSS_PAIR_POINTS * matched,
-    perfect: won && p.misses === 0,
-    scoreLabel: won ? triesLabel(p.misses + 1, lives) : OUT_OF_TRIES,
-    shareBody: shareBody(p, lives),
+    tries: Math.min(MAX_ANSWERS, Math.max(1, answers)),
+    score: Math.round((points / MAX_POINTS) * 100),
+    perfect: p.status === "won" && points === MAX_POINTS,
+    scoreLabel: countLabel(points, MAX_POINTS, "points"),
+    shareBody: shareBody(p),
   };
 }
 
 /** Spoiler-free: per graph, its answers in order. Emoji live here and only here. */
-export function shareBody(p: Progress, lives = LIVES): string {
+export function shareBody(p: Progress): string {
   const row = LETTERS.map((letter, g) => {
     const marks = (p.attempts[g] ?? []).map((hit) => (hit ? SHARE_EMOJI.hit : SHARE_EMOJI.miss)).join("");
-    if (p.autoMatched === g) return `${letter}${marks}${SHARE_EMOJI.hit}`;
     return `${letter}${marks || "⬜"}`;
   }).join(" ");
-  const left = Math.max(0, lives - p.misses);
-  const tail = p.status === "won" ? `${PAW.repeat(left)} Curiosity didn't kill this cat.` : "😿 Curiosity killed the cat.";
+  const tail = p.status === "won" ? `${PAW} Curiosity didn't kill this cat.` : "😿 Curiosity killed the cat.";
   return `📈 ${row}\n${tail}`;
 }
 
