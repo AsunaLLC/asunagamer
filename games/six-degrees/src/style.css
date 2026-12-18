@@ -1,51 +1,52 @@
-main h3 { margin: 0 0 4px; font-size: 14px; font-weight: 900; text-transform: uppercase; letter-spacing: .04em; color: var(--pp-muted); }
+main h3 { margin: 0; font-size: 14px; font-weight: 900; text-transform: uppercase; letter-spacing: .04em; color: var(--pp-muted); }
 
-.trail { margin: 0; padding: 0; list-style: none; font-weight: 900; display: grid; gap: 2px; }
-.trail li { display: grid; gap: 3px; }
-.trail li + li { padding-block-start: 5px; }
+/* A trail: each link (actor, then movie) is related to the next; the actor sits inline with its movie. */
+.trail { margin: 0; padding: 0; list-style: none; font-weight: 900; display: grid; gap: var(--pp-space-related); }
+.trail li { display: grid; gap: var(--pp-space-inline); }
 .trail:not(.compact) li:last-child { font-size: 19px; }
-.actor { display: inline-flex; align-items: center; gap: 5px; font-size: 14px; font-weight: 700; color: var(--pp-muted); }
+.actor { display: inline-flex; align-items: center; gap: var(--pp-space-inline); font-size: 14px; font-weight: 700; color: var(--pp-muted); }
 .paw { display: inline-flex; color: var(--pp-purple-dark); }
 .paw svg { width: 14px; height: 14px; }
 
-.trail.compact { gap: 0; font-size: 15px; line-height: 1.25; }
-.trail.compact li { gap: 1px; }
-.trail.compact li + li { padding-block-start: 3px; }
+.trail.compact { gap: var(--pp-space-inline); font-size: 15px; line-height: 1.25; }
+.trail.compact li { gap: 0; }
 .trail.compact .actor { font-size: 13px; }
 .trail.compact .paw svg { width: 12px; height: 12px; }
 
-.distance { margin: 0; padding: 8px 12px; border: var(--pp-outline); border-radius: var(--pp-radius-sm); background: var(--surface); color: var(--pp-ink); font-weight: 800; }
+.distance { margin: 0; padding: var(--pp-space-2) var(--pp-space-3); border: var(--pp-outline); border-radius: var(--pp-radius-sm); background: var(--surface); color: var(--pp-ink); font-weight: 800; }
 .distance.closer { background: var(--pp-lilac); }
 .distance.worse { background: var(--pp-tangerine); }
-.undo-row { display: flex; align-items: center; flex-wrap: wrap; gap: 8px 12px; }
+.undo-row { display: flex; align-items: center; flex-wrap: wrap; gap: var(--pp-space-related) var(--pp-space-group); }
 .undo { min-height: 44px; }
 .undo-row .hint { font-size: 14px; color: var(--pp-muted); font-weight: 700; }
 .review .undone { color: var(--pp-muted); font-weight: 700; }
-.choice { display: flex; align-items: center; justify-content: space-between; gap: 8px; min-height: 60px; text-align: left; }
+.choice { display: flex; align-items: center; justify-content: space-between; gap: var(--pp-space-related); min-height: 60px; text-align: left; }
 .choice span { font-size: 14px; color: var(--pp-muted); font-weight: 700; text-align: right; }
 button.choice:active { background: var(--pp-tangerine); }
 
-.review { display: grid; gap: 12px; }
-.review-trail { padding: 10px 12px; border: var(--pp-outline); border-radius: var(--pp-radius-sm); background: var(--surface); box-shadow: var(--pp-shadow-sm); }
+/* The review's blocks are a group; your trail and its undone picks are one related pair. */
+.review { display: grid; gap: var(--pp-space-group); }
+.review-yours { display: grid; gap: var(--pp-space-related); }
+.review-trail { display: grid; gap: var(--pp-space-related); padding: var(--pp-space-3); border: var(--pp-outline); border-radius: var(--pp-radius-sm); background: var(--surface); box-shadow: var(--pp-shadow-sm); }
 .review-trail.best { background: var(--pp-faint); }
 .review-trail.best h3, .review-trail.best .actor { color: var(--pp-lilac-ink); }
 .review .note { color: var(--pp-ink); font-weight: 800; }
 
 /* How-to-play demo: the same pieces, shrunk to fit the player. */
-.demo { width: 100%; display: grid; gap: 8px; font-size: 13px; }
+.demo { width: 100%; display: grid; gap: var(--pp-space-related); font-size: 13px; }
 .demo h2 { font-size: 17px; }
 .demo .trail { font-size: 14px; }
 .demo .trail.compact { font-size: 13px; line-height: 1.15; }
-.demo .trail.compact li + li { padding-block-start: 1px; }
+.demo .trail.compact { gap: 0; }
 .demo .trail.compact .actor { font-size: 11px; }
-.demo .choice { min-height: 40px; padding: 6px 10px; border: var(--pp-outline); border-radius: var(--pp-radius-sm); background: var(--surface); box-shadow: var(--pp-shadow-sm); font-size: 14px; }
+.demo .choice { min-height: 40px; padding: var(--pp-space-1) var(--pp-space-2); border: var(--pp-outline); border-radius: var(--pp-radius-sm); background: var(--surface); box-shadow: var(--pp-shadow-sm); font-size: 14px; }
 .demo .choice span { font-size: 12px; }
-.demo .distance { padding: 5px 8px; font-size: 13px; }
-.demo .undo { justify-self: start; padding: 6px 12px; border: var(--pp-outline); border-radius: var(--pp-radius-sm); background: var(--surface); box-shadow: var(--pp-shadow-sm); font-weight: 900; font-size: 14px; }
-.demo-compare { display: grid; grid-template-columns: auto 1fr; align-items: center; column-gap: 10px; padding: 8px 10px; border: var(--pp-outline); border-radius: var(--pp-radius-sm); background: var(--surface); }
+.demo .distance { padding: var(--pp-space-1) var(--pp-space-2); font-size: 13px; }
+.demo .undo { justify-self: start; padding: var(--pp-space-1) var(--pp-space-3); border: var(--pp-outline); border-radius: var(--pp-radius-sm); background: var(--surface); box-shadow: var(--pp-shadow-sm); font-weight: 900; font-size: 14px; }
+.demo-compare { display: grid; grid-template-columns: auto 1fr; align-items: center; column-gap: var(--pp-space-related); padding: var(--pp-space-2); border: var(--pp-outline); border-radius: var(--pp-radius-sm); background: var(--surface); }
 .demo-compare + .demo-compare { background: var(--pp-faint); }
 .demo-compare span:first-child { grid-row: span 2; font-weight: 900; font-size: 14px; }
-.marks { display: flex; align-items: center; gap: 3px; flex-wrap: wrap; }
+.marks { display: flex; align-items: center; gap: var(--pp-space-inline); flex-wrap: wrap; }
 .marks .reel { width: 14px; height: 11px; border: 2px solid var(--pp-ink); border-radius: 3px; background: var(--pp-paper); }
 .marks .reel.goal { background: var(--pp-tangerine); }
 .marks .paw svg { width: 13px; height: 13px; }

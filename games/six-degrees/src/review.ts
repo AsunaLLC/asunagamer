@@ -24,9 +24,11 @@ export function review(p: Puzzle, play: Play) {
   const won = status(p, play) === "won";
   const node = element("div", "", "review");
   node.append(element("p", verdict(p, play), "note"));
-  node.append(block(p, `Your trail · ${won ? plural(play.trail.length, "link", "links") : "goal not reached"}`, play.trail, "yours"));
+  const yours = element("div", "", "review-yours");
+  yours.append(block(p, `Your trail · ${won ? plural(play.trail.length, "link", "links") : "goal not reached"}`, play.trail, "yours"));
   const back = undone(play);
-  if (back.length) node.append(element("p", `Undone: ${back.join(", ")}`, "undone"));
+  if (back.length) yours.append(element("p", `Undone: ${back.join(", ")}`, "undone"));
+  node.append(yours);
   if (!won || play.trail.length > best.length) node.append(block(p, `Shortest trail · ${best.length} links`, best, "best"));
   return node;
 }
