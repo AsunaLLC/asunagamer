@@ -40,6 +40,7 @@ const { init, client } = await connectToHost<MyPuzzle, MyState>();
 // init.maxTries     – tries allowed
 // init.savedState   – what you last passed to saveState(), or null
 // init.puzzleNumber
+// init.units        – the player's units of measure (see "Units of measure")
 
 client.saveState(state);           // after every change worth keeping
 client.reportGuess(triesUsed);     // after each guess (or pass { livesLeft: null } / { livesLeft })
@@ -413,6 +414,35 @@ Rules:
 - Put the limits (counts, ranges, minimum spacing, answer reachable) in
   `parsePuzzle`, with tests, so a bad payload fails at `pnpm assemble`, long
   before a player opens it.
+
+## Units of measure
+
+Players see measurements in their own units: the host picks metric or
+imperial from their region (the US, Liberia and Myanmar get imperial; the UK
+gets miles and mph, metric otherwise) and they can switch in their profile.
+The choice reaches games as `init.units`; `onUnitsChange` hears a change.
+
+- **Content stores canonical metric numbers with a unit code**, never a
+  formatted string: `{ "value": 8849, "unit": "m" }`, not `"8,849 m"`. The
+  codes are `METRIC_UNIT_CODES` in `@purrhaps/sdk/units` (`mm`, `cm`, `m`,
+  `km`, `g`, `kg`, `t`, `°C`, `mL`, `L`, `m/s`, `km/h`, `km/s`, `m²`, `km²`,
+  `ha`). Other units (`"bones"`, `"days"`) are counts and show as written.
+- **Show quantities with `formatQuantity(value, unit, units)`.** It converts
+  and rounds sensibly (1,000 km is `621 mi`) and leaves metric values as
+  written. Text that names the unit uses `{unit}` (`"How tall is it, in
+  {unit}?"`), filled in by `nameUnitIn`.
+- **Score in canonical units.** A number the player types goes back through
+  `toCanonical` before it is checked or saved, so results compare worldwide
+  and a saved board survives a change of units. Orderings never change, only
+  what is shown. Keep share text free of units.
+
+```ts
+import { currentUnits, onUnitsChange } from "@purrhaps/sdk/game";
+import { formatQuantity } from "@purrhaps/sdk/units";
+
+label.textContent = formatQuantity(puzzle.height, "m", currentUnits()); // "29,030 ft" in the US
+onUnitsChange((units) => redraw(units));
+```
 
 ## Registering it
 

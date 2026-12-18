@@ -160,7 +160,8 @@ test("speedrun plays two games back to back with Keep by default, a level switch
 
   // The player's real history is untouched.
   const keys = await page.evaluate(() => Object.keys(localStorage));
-  expect(keys.filter((k) => k.startsWith("dg:"))).toEqual([]);
+  // (The units choice is seeded by playwright.config.ts, not written by the run.)
+  expect(keys.filter((k) => k.startsWith("dg:") && k !== "dg:v2:units")).toEqual([]);
   expect(keys).toContain("purrhaps:speedrun:v1:run");
 });
 
