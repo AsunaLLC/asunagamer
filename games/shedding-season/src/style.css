@@ -110,14 +110,20 @@ button.letter:active:not(:disabled) {
   background: var(--pp-cream);
 }
 
-.rung.solved {
-  background: var(--pp-hit);
-  color: var(--pp-hit-text);
+/* Solved and missed rungs take the verdict kit's colours (markAnswer); keep the rung's own layout. */
+.rung {
+  position: relative;
 }
 
-.rung.missed {
-  background: var(--pp-miss);
-  color: var(--pp-miss-text);
+.rung.kit-answer {
+  display: grid;
+  gap: 4px;
+}
+
+.rung > .kit-mark {
+  position: absolute;
+  top: 8px;
+  left: 8px;
 }
 
 .slots {
@@ -151,14 +157,29 @@ button.letter:active:not(:disabled) {
 }
 
 .slips {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
   font-size: 12px;
   font-weight: 700;
   color: var(--pp-muted);
   text-decoration: line-through;
 }
 
-.rung.solved .slips {
+.slips .kit-mark {
+  width: 16px;
+  height: 16px;
+}
+
+.rung.kit-answer .slips {
   color: inherit;
+}
+
+/* A slipped word keeps its red X even on a solved rung. */
+.rung .slips .kit-mark {
+  background: var(--pp-wrong);
+  color: var(--pp-wrong-text);
+  border-color: var(--pp-ink);
 }
 
 .shed {
@@ -242,6 +263,13 @@ button.letter:active:not(:disabled) {
   min-height: 0;
   padding: 3px 6px;
   cursor: default;
+}
+
+.demo-ladder .rung > .kit-mark {
+  top: 4px;
+  left: 4px;
+  width: 16px;
+  height: 16px;
 }
 
 .demo-ladder .slot {
