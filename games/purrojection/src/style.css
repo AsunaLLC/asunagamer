@@ -5,8 +5,8 @@
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: 10px;
-  padding: 10px 8px 16px;
+  gap: var(--pp-space-group);
+  padding: var(--pp-space-group) 8px var(--pp-space-4);
   max-width: 460px;
   margin: 0 auto;
   user-select: none;
@@ -18,7 +18,7 @@
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: 6px;
+  gap: var(--pp-space-related);
 }
 
 .kit-message {
@@ -34,8 +34,8 @@
   display: grid;
   grid-template-columns: 44px repeat(4, var(--cell)) 40px;
   grid-template-rows: 44px repeat(4, var(--cell)) 40px;
-  gap: 3px;
-  padding: 8px;
+  gap: 3px; /* spacing: the rug's tile gutter, part of the 137px budget that keeps squares >= 44px at 320 */
+  padding: var(--pp-space-2);
   border: var(--pp-outline);
   border-radius: var(--pp-radius);
   box-shadow: var(--pp-shadow);
@@ -92,7 +92,7 @@
   display: flex;
   align-items: flex-end;
   justify-content: center;
-  padding: 3px;
+  padding: var(--pp-space-1);
   border: 2px solid var(--pp-ink);
   border-radius: 10px;
   font: inherit;
@@ -149,7 +149,7 @@
 .shadow {
   display: flex;
   gap: 2px;
-  padding: 3px;
+  padding: var(--pp-space-1);
   border-radius: 8px;
   border: 2px solid transparent;
 }
@@ -237,12 +237,12 @@
   flex-wrap: wrap;
   justify-content: center;
   align-items: center;
-  gap: 8px;
+  gap: var(--pp-space-related);
 }
 
 .picker {
   display: flex;
-  gap: 4px;
+  gap: var(--pp-space-inline);
 }
 
 .height {
@@ -267,11 +267,11 @@
   padding: 0;
   width: min(100%, 372px);
   display: grid;
-  gap: 4px;
+  gap: var(--pp-space-related);
 }
 
 .move {
-  padding: 6px 10px;
+  padding: var(--pp-space-related) 10px;
   border: 2px solid var(--pp-ink);
   border-radius: var(--pp-radius-sm);
   background: var(--pp-paper);
@@ -300,7 +300,7 @@
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: 4px;
+  gap: var(--pp-space-inline);
 }
 
 /* About 150px tall: the demo stage is about 160px at 320px wide. */
@@ -309,7 +309,7 @@
   grid-template-columns: 20px repeat(4, var(--cell)) 22px;
   grid-template-rows: 20px repeat(4, var(--cell)) 22px;
   gap: 2px;
-  padding: 4px;
+  padding: var(--pp-space-1);
   box-shadow: var(--pp-shadow-sm);
 }
 
