@@ -1,10 +1,10 @@
 /** The finished-puzzle view: the player's order next to the real timeline, with dates. */
-import { el, onTap } from "@purrhaps/game-kit";
+import { el, onTap, verdictMark } from "@purrhaps/game-kit";
+import { PLACE_VERDICT } from "@purrhaps/play/order";
 import type { Entry } from "@purrhaps/play/pairs";
 import { type ReviewRow, trueOrder, yourOrder } from "./logic";
 
 const SPOKEN = { hit: "Right spot.", near: "One spot off.", miss: "Further off." } as const;
-const CHECK_SVG = `<svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true"><path d="M3 8.5l3.2 3L13 4.5" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg>`;
 
 export function reviewRow(row: ReviewRow, view: "yours" | "timeline") {
   const li = el("li", `tw-row ${row.mark}`);
@@ -12,9 +12,16 @@ export function reviewRow(row: ReviewRow, view: "yours" | "timeline") {
   const text = li.appendChild(el("span", "tw-text"));
   text.append(el("strong", "", row.label), el("span", "tw-date", row.value));
   const where = li.appendChild(el("span", "tw-where"));
-  if (view === "timeline") where.append(el("small", "", "you put"), el("b", "", `#${row.other}`));
-  else if (row.mark === "hit") where.innerHTML = CHECK_SVG; // static markup
-  else where.append(el("small", "", "move to"), el("b", "", `${row.other > row.slot ? "↓" : "↑"} #${row.other}`));
+  // Paw, ~ (one spot off) or X beside the place, so the colour never stands alone.
+  const mark = verdictMark(PLACE_VERDICT[row.mark]);
+  const place = (label: string) => {
+    const b = el("b");
+    b.append(mark, label);
+    return b;
+  };
+  if (view === "timeline") where.append(el("small", "", "you put"), place(`#${row.other}`));
+  else if (row.mark === "hit") where.append(mark);
+  else where.append(el("small", "", "move to"), place(`${row.other > row.slot ? "↓" : "↑"} #${row.other}`));
   const hint = view === "timeline" ? `You put it at ${row.other}.`
     : row.mark === "hit" ? "" : `Move it to ${row.other}.`;
   li.setAttribute("aria-label", `${row.slot}. ${row.label}, ${row.value}. ${SPOKEN[row.mark]} ${hint}`.trim());
@@ -45,7 +52,7 @@ export function renderReview(order: readonly number[], entries: readonly Entry[]
   const legend = root.appendChild(el("p", "tw-legend"));
   for (const [mark, text] of [["hit", "right spot"], ["near", "one spot off"], ["miss", "further off"]] as const) {
     const item = legend.appendChild(el("span"));
-    item.append(el("i", `tw-swatch ${mark}`), text);
+    item.append(el("i", `tw-swatch ${mark}`), verdictMark(PLACE_VERDICT[mark]), text);
   }
 
   function show(view: keyof typeof views) {

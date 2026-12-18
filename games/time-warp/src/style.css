@@ -108,7 +108,9 @@
 }
 
 .hit > .tw-where { color: var(--pp-purple-dark); }
-.tw-where svg { display: block; margin-left: auto; }
+.tw-where > .kit-mark { display: block; margin-left: auto; width: 18px; height: 18px; }
+.tw-where b .kit-mark { width: 12px; height: 12px; margin-right: var(--pp-space-inline); vertical-align: -1px; }
+.tw-legend .kit-mark { width: 13px; height: 13px; }
 
 .tw-legend {
   display: flex;
