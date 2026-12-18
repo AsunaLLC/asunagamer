@@ -75,6 +75,8 @@ export function DailyGame() {
   const [sheetOpen, setSheetOpen] = useState(true);
   /** Bumped to move focus into the sheet. */
   const [sheetFocus, setSheetFocus] = useState(0);
+  /** The key of the game frame that has its height (see GameFrame's onSettled). */
+  const [settledFrame, setSettledFrame] = useState<string | null>(null);
   const [shareLabel, setShareLabel] = useState("");
   const [reaction, setReaction] = useState<Reaction | null>(null);
   const reactionTimer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
@@ -271,6 +273,9 @@ export function DailyGame() {
     // Once per fresh finish.
   }, [celebration.run]);
 
+  // A game frame is on the page: the sheet's reveal waits until it has its height.
+  const frameKey = load.status === "ready" && !load.boardless ? `${load.manifest.puzzleNumber}.${load.slot.slot}:${load.rev}` : null;
+
   return (
     <main className="shell" data-puzzle-number={puzzleNumber ?? undefined} data-slot={slot?.slot} data-puzzle-id={slot?.puzzleId}>
       <header className="topbar" data-screen-edge="top">
@@ -357,7 +362,7 @@ export function DailyGame() {
           )}
           {load.status === "ready" && !load.boardless && (
             <GameFrame
-              key={`${load.manifest.puzzleNumber}.${load.slot.slot}:${load.rev}`}
+              key={frameKey!}
               ref={frame}
               src={gameUrl(load.slot.game)}
               loadingLabel={`Loading ${load.slot.title}…`}
@@ -377,6 +382,7 @@ export function DailyGame() {
               onGuess={onGuess}
               onComplete={onComplete}
               onError={(message) => setLoad({ status: "error", message })}
+              onSettled={() => setSettledFrame(frameKey)}
             />
           )}
         </section>
@@ -389,6 +395,7 @@ export function DailyGame() {
             expanded={sheetOpen}
             onExpandedChange={toggleSheet}
             focusRequest={sheetFocus}
+            settled={frameKey === null || settledFrame === frameKey}
             action={
               nextUp ? (
                 <a className="primary-button results-action" href={playHref(nextUp.slot, linkNumber)}>

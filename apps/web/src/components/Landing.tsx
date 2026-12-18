@@ -216,16 +216,18 @@ export function Landing() {
           )}
           {today.status === "ready" && dayComplete(today.progress) && puzzleNumber !== null && (
             <div className="today-share">
-              <div className="button-row">
-                <button type="button" className="primary-button" onClick={() => share(puzzleNumber, today.progress)}>
-                  {shareLabel}
-                </button>
+              <div className="today-share-main">
+                <div className="button-row">
+                  <button type="button" className="primary-button" onClick={() => share(puzzleNumber, today.progress)}>
+                    {shareLabel}
+                  </button>
+                </div>
+                <p className="share-note">{shareNote(entriesOf(today.progress), true)}</p>
               </div>
-              <p className="share-note">{shareNote(entriesOf(today.progress), true)}</p>
+              {/* All done: a random game is the next thing to do, right after sharing. */}
+              <SpinBanner variant="next" />
             </div>
           )}
-          {/* All done: a random game is the next thing to do, right after sharing. */}
-          {allDone && <SpinBanner variant="next" />}
         </section>
 
         {!allDone && <SpinBanner />}

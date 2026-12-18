@@ -31,7 +31,15 @@ interface Props {
   onGuess?(tries: number, meta?: GuessMeta): void;
   onComplete(result: CompleteResult): void;
   onError(message: string): void;
+  /**
+   * The frame has its height: the game reported its content height, or never
+   * will (a second after it connected). Anything below the frame stays put from here.
+   */
+  onSettled?(): void;
 }
+
+/** A game that never reports its height has the screen-high frame this long after it connects. */
+const SETTLE_FALLBACK_MS = 1000;
 
 /** Games get the host's font if it is ready by then; they never wait longer for it. */
 const FONT_WAIT_MS = 1500;
@@ -143,6 +151,14 @@ export function GameFrame({ ref, src, loadingLabel, frameTitle = "Daily puzzle",
     window.addEventListener("resize", schedule);
 
     let timer: ReturnType<typeof setTimeout> | undefined;
+    let settleTimer: ReturnType<typeof setTimeout> | undefined;
+    let settled = false;
+    const settle = () => {
+      if (settled) return;
+      settled = true;
+      clearTimeout(settleTimer);
+      latest.current.onSettled?.();
+    };
     const { puzzleNumber, maxTries, puzzle, savedState } = latest.current;
     const fonts = Promise.race([hostFonts(), new Promise<HostFont[]>((r) => (timer = setTimeout(() => r([]), FONT_WAIT_MS)))]);
     const detach = attachGame(
@@ -151,6 +167,7 @@ export function GameFrame({ ref, src, loadingLabel, frameTitle = "Daily puzzle",
       {
         onReady: () => {
           live = true;
+          settleTimer = setTimeout(settle, SETTLE_FALLBACK_MS);
           last = "";
           if (latest.current.focusOnReady !== false) frame.focus({ preventScroll: true });
           setConnected(true);
@@ -159,7 +176,11 @@ export function GameFrame({ ref, src, loadingLabel, frameTitle = "Daily puzzle",
         onGuess: (t, meta) => latest.current.onGuess?.(t, meta),
         onComplete: (r) => latest.current.onComplete(r),
         onError: (m) => latest.current.onError(m),
-        onSize: setContent,
+        onSize: (h) => {
+          setContent(h);
+          // After the new height is laid out.
+          requestAnimationFrame(() => requestAnimationFrame(settle));
+        },
         onScroll: (by) => scrollFor(frame, by),
         onSound: (cue) => {
           playCue(cue);
@@ -184,6 +205,7 @@ export function GameFrame({ ref, src, loadingLabel, frameTitle = "Daily puzzle",
       stopUnits();
       detach();
       clearTimeout(timer);
+      clearTimeout(settleTimer);
       cancelAnimationFrame(pending);
       resize.disconnect();
       window.removeEventListener("scroll", schedule);

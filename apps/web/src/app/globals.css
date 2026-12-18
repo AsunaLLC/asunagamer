@@ -500,7 +500,17 @@ a {
 }
 
 /* Share and the line saying what it shares: a button and its helper. */
+/*
+ * After the day: sharing, then "Want more?". The two are separate offers, a
+ * section apart; inside each, the button and its line are related.
+ */
 .today-share {
+  display: flex;
+  flex-direction: column;
+  gap: var(--pp-space-section);
+}
+
+.today-share-main {
   display: flex;
   flex-direction: column;
   gap: var(--pp-space-related);
@@ -920,10 +930,11 @@ button:disabled {
 }
 
 /* All done for today: the spin is the next step, under Share. */
+/* The dashed rule marks where "Want more?" starts; the section above it is the space between the two offers. */
 .spin-next {
   display: grid;
   gap: var(--pp-space-related);
-  padding-top: var(--pp-space-section);
+  padding-top: var(--pp-space-group);
   border-top: 2px dashed var(--pp-faint);
 }
 
@@ -1622,17 +1633,21 @@ body:has(.shell > .topbar) {
   text-align: left;
 }
 
+/* Mewtex's head, the wordmark and the puzzle line share one centre line, whatever their sizes. */
 .brand {
   display: flex;
-  align-items: baseline;
+  align-items: center;
   gap: var(--pp-space-3);
   min-width: 0;
 }
 
 .brand h1 {
+  display: flex;
+  align-items: center;
   margin: 0;
   font-size: 20px;
   font-weight: 900;
+  line-height: 1;
   white-space: nowrap;
 }
 
@@ -1676,6 +1691,7 @@ body:has(.shell > .topbar) {
   color: var(--muted);
   font-size: 14px;
   font-weight: 700;
+  line-height: 1;
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;

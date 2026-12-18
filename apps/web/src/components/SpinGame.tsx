@@ -72,6 +72,8 @@ export function SpinGame() {
   const [shareLabel, setShareLabel] = useState("");
   const [reaction, setReaction] = useState<Reaction | null>(null);
   const reactionTimer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
+  /** The level whose game frame has its height (see GameFrame's onSettled). */
+  const [settledFrame, setSettledFrame] = useState<string | null>(null);
   const frame = useRef<GameFrameHandle>(null);
   const celebration = useCelebration();
 
@@ -255,6 +257,7 @@ export function SpinGame() {
               onGuess={onGuess}
               onComplete={onComplete}
               onError={(message) => setLoad({ status: "error", message })}
+              onSettled={() => setSettledFrame(levelKey(params.game, params.level))}
             />
           )}
         </section>
@@ -270,6 +273,7 @@ export function SpinGame() {
               setShareLabel("");
             }}
             focusRequest={sheetFocus}
+            settled={!(load.status === "ready" && params) || settledFrame === levelKey(params.game, params.level)}
             action={
               <button type="button" className="primary-button results-action" onClick={() => setDialog("spin")}>
                 <span className="results-action-label">Spin again</span>

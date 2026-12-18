@@ -16,6 +16,11 @@ interface Props {
   action: ReactNode;
   /** True just after a fresh finish: the tier mark stamps on (globals.css). */
   play?: boolean;
+  /**
+   * The game above has its final height. Until then a reveal waits: scrolling
+   * to the sheet first would let the game grow over it on screen (a layout shift).
+   */
+  settled?: boolean;
   children: ReactNode;
 }
 
@@ -43,7 +48,7 @@ function bringIntoView(el: HTMLElement | null) {
  * bottom of the screen, so the tier, score and next step stay in view as the
  * page scrolls under it. Wide screens get a column beside the game.
  */
-export function ResultsSheet({ tier, tierLabel, score, expanded, onExpandedChange, focusRequest, action, play, children }: Props) {
+export function ResultsSheet({ tier, tierLabel, score, expanded, onExpandedChange, focusRequest, action, play, settled = true, children }: Props) {
   const sheet = useRef<HTMLElement>(null);
   const slot = useRef<HTMLDivElement>(null);
   const toggle = useRef<HTMLButtonElement>(null);
@@ -93,12 +98,14 @@ export function ResultsSheet({ tier, tierLabel, score, expanded, onExpandedChang
     };
   }, []);
 
-  // Bring the results on screen once they have rendered.
+  // Bring the results on screen once they have rendered and the game above has its height.
+  const revealed = useRef(0);
   useEffect(() => {
-    if (reveal === 0) return;
+    if (reveal === 0 || !settled || revealed.current === reveal) return;
+    revealed.current = reveal;
     pinUntil.current = performance.now() + PIN_MS;
     bringIntoView(sheet.current);
-  }, [reveal]);
+  }, [reveal, settled]);
 
   useEffect(() => {
     if (focusRequest === 0) return;
