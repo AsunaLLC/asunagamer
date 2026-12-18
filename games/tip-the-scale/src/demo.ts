@@ -12,7 +12,8 @@ function scaleScene(left: number[], right: number[], tilt: "left" | "right" | "l
     const scale = createScale();
     wrap.appendChild(scale.node);
     scale.set(left, right, from);
-    if (tilt !== from) setTimeout(() => scale.set(left, right, tilt), 700);
+    // A scene that tips is a weighing: it ends with the result under the scale.
+    if (tilt !== from) setTimeout(() => scale.set(left, right, tilt, true), 700);
   };
 }
 
@@ -55,7 +56,7 @@ export function introFor(tries: number): IntroOptions {
         },
       },
       {
-        caption: "Weigh: the heavier side drops. The circle outweighs the triangle.",
+        caption: "Weigh: the heavier side drops. The shapes stay put until you move one or tap Clear pans.",
         duration: 3200,
         render: scaleScene([0], [1], "left"),
       },

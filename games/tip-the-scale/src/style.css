@@ -20,6 +20,12 @@
   gap: 6px;
 }
 
+/* Two lines reserved, so a longer or shorter status never moves the scale. */
+.top .kit-message {
+  min-height: 2.8em;
+  line-height: 1.4em;
+}
+
 .shape {
   display: inline-block;
   width: 30px;
@@ -52,6 +58,25 @@
   display: block;
   width: 100%;
   overflow: visible;
+}
+
+.scale-result {
+  min-height: 30px;
+  margin: 4px auto 0;
+  width: fit-content;
+  padding: 3px 12px;
+  border: 2px solid transparent;
+  border-radius: 999px;
+  font-weight: 900;
+  font-size: 15px;
+  line-height: 20px;
+  text-align: center;
+}
+
+.scale-result.shown {
+  border-color: var(--pp-ink);
+  background: var(--pp-paper);
+  box-shadow: var(--pp-shadow-sm);
 }
 
 .beam {

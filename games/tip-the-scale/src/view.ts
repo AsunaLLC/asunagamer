@@ -55,7 +55,13 @@ const TILT_DEG = 11;
 
 export interface ScaleView {
   node: HTMLElement;
-  set(left: number[], right: number[], tilt: Tilt): void;
+  /** Load the pans and tilt the beam; `weighed` also says the result in words under the scale. */
+  set(left: number[], right: number[], tilt: Tilt, weighed?: boolean): void;
+}
+
+/** What a weighing showed, in a few plain words. */
+export function resultText(tilt: Tilt): string {
+  return tilt === "left" ? "Left is heavier" : tilt === "right" ? "Right is heavier" : "Balanced";
 }
 
 /** A balance scale. Pans hang level while the beam tilts toward the heavier side. */
@@ -81,6 +87,8 @@ export function createScale(): ScaleView {
     </svg>`;
 
   const svg = node.querySelector("svg")!;
+  const result = node.appendChild(el("p", "scale-result"));
+  result.setAttribute("aria-live", "polite");
   const beam = svg.querySelector<SVGGElement>(".beam")!;
   const pans = {
     left: svg.querySelector<SVGGElement>(".pan-left")!,
@@ -106,7 +114,10 @@ export function createScale(): ScaleView {
 
   return {
     node,
-    set(left, right, tilt) {
+    set(left, right, tilt, weighed = false) {
+      // The label keeps its space when empty, so nothing below it moves.
+      result.textContent = weighed ? resultText(tilt) : "";
+      result.classList.toggle("shown", weighed);
       load(pans.left, left);
       load(pans.right, right);
       const deg = tilt === "left" ? -TILT_DEG : tilt === "right" ? TILT_DEG : 0;
