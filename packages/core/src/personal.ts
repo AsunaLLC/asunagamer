@@ -1,3 +1,5 @@
+import { mewtexStreaks } from "./meter";
+import { PUZZLES_PER_DAY } from "./queue";
 import { computeStats, type PuzzleResult, slotOf, type Stats } from "./results";
 
 export interface PersonalGameStats {
@@ -12,6 +14,8 @@ export interface PersonalGameStats {
 
 export interface PersonalStats {
   stats: Stats;
+  /** Finished days whose Purr Meter beat Mewtex's line: the current run, the best run and how many. */
+  mewtex: { current: number; best: number; days: number };
   /** Completed puzzles through today, newest first. */
   history: PuzzleResult[];
   games: PersonalGameStats[];
@@ -65,5 +69,5 @@ export function computePersonalStats(results: PuzzleResult[], today: number): Pe
       ),
     }));
 
-  return { stats: computeStats(history, today), history, games, yesterday };
+  return { stats: computeStats(history, today), mewtex: mewtexStreaks(history, today, PUZZLES_PER_DAY), history, games, yesterday };
 }

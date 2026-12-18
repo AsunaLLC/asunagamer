@@ -3,6 +3,8 @@
 import {
   computeStats,
   type DailyManifest,
+  dayMeter,
+  meterStep,
   PUZZLES_PER_DAY,
   type PuzzleResult,
   scoreTier,
@@ -10,7 +12,7 @@ import {
   slotOf,
 } from "@purrhaps/core";
 import type { CompleteResult, GuessMeta } from "@purrhaps/sdk";
-import { type Reaction, watchReaction } from "@purrhaps/theme";
+import { CHARACTER, type Reaction, watchReaction } from "@purrhaps/theme";
 import Link from "next/link";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { FeedbackPanel } from "@/feedback/FeedbackPanel";
@@ -33,6 +35,7 @@ import { DayList } from "./DayList";
 import { Dialog } from "./Dialog";
 import { GameFrame, type GameFrameHandle, GameLoader } from "./GameFrame";
 import { MewtexSays } from "./MewtexSays";
+import { PurrMeter } from "./PurrMeter";
 import { ResultsSheet } from "./ResultsSheet";
 import { SimulationBanner } from "./SimulationBanner";
 import { StatsPanel, TIER_META } from "./StatsPanel";
@@ -236,6 +239,18 @@ export function DailyGame() {
   const nextUp = upNext !== null && slot && upNext !== slot.slot ? progress[upNext - 1]!.summary : null;
   const note = complete ? shareNote(entries, isToday) : "";
   const finish = result && slot ? finishReaction(result, slot.slot, entries.map((e) => e.result)) : null;
+  // The day's Purr Meter: the puzzle just finished fills its share after the tier mark stamps.
+  const dayResults = entries.map((e) => e.result);
+  const meter = dayMeter(dayResults, PUZZLES_PER_DAY);
+  const step = result && slot ? meterStep(dayResults, slot.slot, PUZZLES_PER_DAY) : null;
+  const fillSlot = celebration.playing && step && slot ? slot.slot : null;
+  const fillBefore = step?.before ?? 0;
+  const fillCrossed = step?.crossed ?? false;
+  const meterFill = useMemo(
+    () => (fillSlot === null ? null : { slot: fillSlot, before: fillBefore, crossed: fillCrossed }),
+    // A new fill per fresh finish (run), not per render.
+    [fillSlot, fillBefore, fillCrossed, celebration.run],
+  );
 
   return (
     <main className="shell" data-puzzle-number={puzzleNumber ?? undefined} data-slot={slot?.slot} data-puzzle-id={slot?.puzzleId}>
@@ -382,6 +397,7 @@ export function DailyGame() {
             <div className="result-summary" data-play={celebration.playing || undefined}>
               <MewtexSays mood={finish!.mood} line={finish!.line} react={celebration.playing ? finish!.kind : undefined} />
             </div>
+            <PurrMeter meter={meter} fill={meterFill} delayMs={FINISH_DELAY_MS + 350} />
             {/* Until the day is done, the bar's Next is the next step: no countdown competing with it. */}
             {complete && (
               <div className="day-done">
@@ -390,6 +406,11 @@ export function DailyGame() {
                   {isToday && player && player.allStats.currentStreak > 0 && (
                     <span className="streak-chip" data-testid="day-streak">
                       {player.allStats.currentStreak}-day streak
+                    </span>
+                  )}
+                  {isToday && player && player.personal.mewtex.current > 0 && (
+                    <span className="streak-chip" data-testid="mewtex-streak">
+                      Beat {CHARACTER.name} {player.personal.mewtex.current} {player.personal.mewtex.current === 1 ? "day" : "days"} running
                     </span>
                   )}
                   <span>

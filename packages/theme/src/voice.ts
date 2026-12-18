@@ -239,6 +239,43 @@ const LINES = {
     "Last chance. My whiskers are tingling.",
     "One life left. Fatal error incoming?",
   ],
+  /** The day's Purr Meter crossed Mewtex's line. Sore loser. */
+  meterBeat: [
+    "You crossed my line. I'm moving it.",
+    "Over the line. I demand a recount.",
+    "My line, your paws. Unacceptable.",
+    "You beat my score. Logging a bug.",
+    "Past my line. Who approved this?",
+    "Fine. Over the line. Don't gloat.",
+    "That line was decorative. Mostly.",
+    "You broke my line. And my heart.",
+    "Line crossed. I'm raising it tomorrow.",
+    "Okay, you win today. Barely. Hush.",
+  ],
+  /** The day ended short of Mewtex's line. Gloating. */
+  meterShort: [
+    "Short of my line. Delicious.",
+    "So close. I love that for me.",
+    "Didn't reach my line. Classic.",
+    "My line stands. As designed.",
+    "Not quite over. Try tomorrow.",
+    "The line holds. I'll frame it.",
+    "Short again. My favourite number.",
+    "You missed my line. I'm purring.",
+    "Line unbroken. Ship it.",
+    "Almost had me. Almost.",
+  ],
+  /** Every puzzle of the day scored 100: the meter overflows. */
+  meterPurrfect: [
+    "Three hundred. I'm deleting the repo.",
+    "A Purrfect day. I need a long nap.",
+    "Meter full. My ego is not.",
+    "All three, flawless. Who are you?",
+    "Overflowed my meter. Rude.",
+    "Perfect day. I'm filing a complaint.",
+    "Every point. Every one. Ugh.",
+    "My meter broke. So did I.",
+  ],
   /** Offering to sign in. */
   signIn: [
     "Sign in. I'll remember every loss.",

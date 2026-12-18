@@ -3,6 +3,7 @@ export * from "./day";
 export * from "./feedback";
 export * from "./feedback-report";
 export * from "./manifest";
+export * from "./meter";
 export * from "./personal";
 export * from "./playtest";
 export * from "./queue";

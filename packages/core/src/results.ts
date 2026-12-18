@@ -414,10 +414,13 @@ export function buildDayShareText(opts: {
   puzzleNumber: number;
   entries: readonly DayShareEntry[];
   url?: string;
+  /** The day's Purr Meter line (`meterShareLine`), shown under the header. */
+  meterLine?: string;
 }): string {
-  const { siteName, puzzleNumber, entries, url } = opts;
+  const { siteName, puzzleNumber, entries, url, meterLine } = opts;
   const won = entries.filter((e) => e.result.outcome === "won").length;
   const lines = [`${siteName} #${puzzleNumber} · ${won}/${entries.length} beaten`];
+  if (meterLine) lines.push(meterLine);
   entries.forEach(({ title, result }, i) => {
     lines.push("", `${i + 1}. ${title} · ${formatResultScore(result)}`);
     if (result.shareBody) lines.push(result.shareBody);
