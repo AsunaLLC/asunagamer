@@ -1,11 +1,13 @@
 /* Shelf Esteem. Colours, font and the sticker look come from @purrhaps/theme/tokens.css. */
 
 #app {
+  /* Group between the game's blocks (status, board, buttons, checks), tightened on short screens like @purrhaps/play so Check stays on the first screen. */
+  --se-block: clamp(var(--pp-space-related), calc(2 * var(--pp-vh, 1vh)), var(--pp-space-group));
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: 8px;
-  padding: 10px 10px 16px;
+  gap: var(--se-block);
+  padding: var(--se-block) 10px;
   max-width: 460px;
   margin: 0 auto;
   user-select: none;
@@ -17,7 +19,7 @@
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: 6px;
+  gap: var(--pp-space-related);
 }
 
 .top-row {
@@ -25,18 +27,18 @@
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 8px;
+  gap: var(--pp-space-related);
 }
 
 .lives {
   display: flex;
   align-items: center;
-  gap: 5px;
+  gap: var(--pp-space-inline);
   min-width: 0;
 }
 
 .lives .kit-lives {
-  gap: 3px;
+  gap: var(--pp-space-inline);
 }
 
 .lives .kit-paw {
@@ -126,7 +128,7 @@
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: 8px;
+  gap: var(--pp-space-related);
 }
 
 /* Sized from the screen's height too, so shelf, floor and buttons fit a small phone without scrolling. */
@@ -143,11 +145,12 @@
   width: 100%;
 }
 
+/* Cubbies are tiles like the floor's things, a space-1 apart; the bookcase's inset is a space-2 all round (the last plank-less shelf adds its space-1). */
 .bookcase {
   display: flex;
   flex-direction: column;
-  gap: 0;
-  padding: 6px 6px 0;
+  gap: var(--pp-space-1);
+  padding: var(--pp-space-2) var(--pp-space-2) var(--pp-space-1);
   border: var(--pp-outline);
   border-radius: var(--pp-radius);
   box-shadow: var(--pp-shadow);
@@ -157,14 +160,12 @@
 .shelf {
   display: grid;
   grid-template-columns: repeat(4, 1fr);
-  gap: 6px;
-  padding-bottom: 6px;
-  margin-bottom: 6px;
+  gap: var(--pp-space-1);
+  padding-bottom: var(--pp-space-1);
   border-bottom: 5px solid var(--pp-muted);
 }
 
 .shelf:last-child {
-  margin-bottom: 0;
   border-bottom: 0;
 }
 
@@ -356,9 +357,9 @@
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: 6px;
+  gap: var(--pp-space-related);
   min-height: 62px;
-  padding: 6px 3px 8px;
+  padding: var(--pp-space-related) 3px;
   border: 3px dashed var(--pp-muted);
   border-radius: var(--pp-radius);
   background: var(--pp-cream);
@@ -376,7 +377,7 @@
   display: flex;
   flex-wrap: wrap;
   justify-content: center;
-  gap: 4px;
+  gap: var(--pp-space-1);
 }
 
 /* Six to a row: twelve things fit in two rows. */
@@ -384,8 +385,10 @@
   width: clamp(44px, calc((100% - 20px) / 6), 54px);
 }
 
+/* The empty note keeps a related space inside the floor, as a row of things would. */
 .floor-empty {
-  margin: 8px 0;
+  margin: 0;
+  padding-block: var(--pp-space-related);
   font-weight: 700;
   color: var(--pp-muted);
 }
@@ -393,7 +396,7 @@
 .floor-drop {
   display: none;
   min-height: 44px;
-  padding: 6px 12px;
+  padding: var(--pp-space-1) 12px;
   font-size: 14px;
 }
 
@@ -442,13 +445,13 @@
 
 .buttons {
   display: flex;
-  gap: 8px;
+  gap: var(--pp-space-related);
   justify-content: center;
 }
 
 .buttons .kit-btn {
   min-height: 44px;
-  padding: 8px 14px;
+  padding: var(--pp-space-2) 14px;
   white-space: nowrap;
 }
 
@@ -471,15 +474,15 @@
   padding: 0;
   width: min(100%, 360px);
   display: grid;
-  gap: 6px;
+  gap: var(--pp-space-group);
 }
 
 .check {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 4px 10px;
-  padding: 6px 10px;
+  gap: var(--pp-space-inline) var(--pp-space-related);
+  padding: var(--pp-space-related) 10px;
   border: 2px solid var(--pp-ink);
   border-radius: var(--pp-radius-sm);
   background: var(--pp-paper);
@@ -506,14 +509,14 @@
   display: flex;
   align-items: center;
   justify-content: center;
-  gap: 8px;
+  gap: var(--pp-space-related);
   width: min(100%, 360px);
 }
 
 .demo-col {
   display: flex;
   flex-direction: column;
-  gap: 6px;
+  gap: var(--pp-space-related);
   flex: 0 0 60%;
 }
 
@@ -522,16 +525,16 @@
 }
 
 .demo-shelf .bookcase {
-  padding: 3px 3px 0;
+  gap: var(--pp-space-1);
+  padding: var(--pp-space-1) var(--pp-space-1) 0;
   border-width: 2px;
   border-radius: 9px;
   box-shadow: var(--pp-shadow-sm);
 }
 
 .demo-shelf .shelf {
-  gap: 3px;
-  padding-bottom: 3px;
-  margin-bottom: 3px;
+  gap: var(--pp-space-1);
+  padding-bottom: var(--pp-space-1);
   border-bottom-width: 3px;
 }
 
@@ -542,14 +545,15 @@
 
 .demo-shelf .floor {
   flex: 1;
+  gap: var(--pp-space-1);
   min-height: 0;
-  padding: 3px 4px 6px;
+  padding: var(--pp-space-1) 4px;
   border-width: 2px;
   border-radius: 9px;
 }
 
 .demo-shelf .floor-things {
-  gap: 4px;
+  gap: var(--pp-space-1);
 }
 
 .demo-shelf .floor .thing {
