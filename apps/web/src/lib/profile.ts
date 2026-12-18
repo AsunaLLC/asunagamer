@@ -2,9 +2,10 @@ import { isPuzzleResult, type PuzzleResult, puzzleIdOf } from "@purrhaps/core";
 import { parseCompleteResult } from "@purrhaps/sdk/host";
 import { PALETTE } from "@purrhaps/theme";
 import { isName, isPlayer, type Player } from "../social/links";
+import { type AvatarId, defaultAvatar } from "./avatars";
 import { getStorage } from "./storage";
 
-export type Profile = Player;
+export type Profile = Player & { avatar: AvatarId };
 
 export const PROFILE_KEY = "dg:v2:profile";
 export const colors: Record<string, string> = {
@@ -26,7 +27,7 @@ export function validName(name: string): boolean {
 function parseProfile(value: unknown): Profile | null {
   if (!isPlayer(value)) return null;
   const { id, displayName, color } = value;
-  return { id, displayName, color };
+  return { id, displayName, color, avatar: value.avatar ?? defaultAvatar(id) };
 }
 
 export function saveProfile(profile: Profile) {
@@ -50,6 +51,7 @@ export function getProfile(): Profile {
   const palette = Object.values(colors);
   const profile = {
     id,
+    avatar: defaultAvatar(id),
     displayName: `Guest ${hex.slice(0, 4).toUpperCase()}`,
     color: palette[parseInt(hex.slice(4, 6), 16) % palette.length]!,
   };

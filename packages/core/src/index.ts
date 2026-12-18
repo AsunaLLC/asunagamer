@@ -8,4 +8,5 @@ export * from "./meter";
 export * from "./personal";
 export * from "./queue";
 export * from "./results";
+export * from "./spin";
 export * from "./sync";

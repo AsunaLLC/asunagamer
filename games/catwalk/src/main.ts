@@ -1,6 +1,6 @@
 import { createLives, el, introButton, onTap, showIntro } from "@purrhaps/game-kit";
 import "@purrhaps/game-kit/kit.css";
-import { connectToHost, type GameClient } from "@purrhaps/sdk/game";
+import { connectToHost, type GameClient, playSound } from "@purrhaps/sdk/game";
 import "@purrhaps/theme/tokens.css";
 import { INTRO } from "./demo";
 import {
@@ -79,7 +79,9 @@ function start(puzzle: Puzzle, puzzleNumber: number, maxTries: number, state: St
   const log = el("ol", "log");
   log.setAttribute("aria-label", "Your tries");
 
-  app.replaceChildren(top, meter, garden.node, buttons, counter, log);
+  const play = el("div", "board");
+  play.append(top, meter, garden.node, buttons, counter);
+  app.replaceChildren(play, log);
 
   const over = () => statusOf(state, board, maxTries) !== "playing";
 
@@ -189,6 +191,7 @@ function start(puzzle: Puzzle, puzzleNumber: number, maxTries: number, state: St
     fresh = true;
     render();
     const result = resultOf(state, board, maxTries);
+    if (result?.outcome === "won") playSound("correct");
     if (result) setTimeout(() => client.complete(result), 900);
   }
 

@@ -1,3 +1,4 @@
+import { playSound } from "@purrhaps/sdk/game";
 import { element, lives } from "./game";
 import type { Point, Shot } from "./motion";
 import "./aim.css";
@@ -113,20 +114,30 @@ export function aim(game: Controls) {
   };
   left.setAttribute("aria-label", "Aim counterclockwise");
   right.setAttribute("aria-label", "Aim clockwise");
-  left.onclick = () => { angle -= Math.PI / 720; paint(); };
-  right.onclick = () => { angle += Math.PI / 720; paint(); };
-  slider.oninput = paint;
+  left.onclick = () => { angle -= Math.PI / 720; playSound("nudge"); paint(); };
+  right.onclick = () => { angle += Math.PI / 720; playSound("nudge"); paint(); };
+  // A tick every 5% of power, not on every pixel of the drag.
+  let tickedAt = slider.valueAsNumber;
+  slider.oninput = () => {
+    if (Math.abs(slider.valueAsNumber - tickedAt) >= 5) {
+      tickedAt = slider.valueAsNumber;
+      playSound("nudge");
+    }
+    paint();
+  };
   document.addEventListener("keydown", (e) => {
     if (moving || game.status().finished || e.target === slider) return;
     if (e.key === "ArrowLeft" || e.key === "ArrowRight") {
       e.preventDefault();
       angle += (e.key === "ArrowLeft" ? -1 : 1) * Math.PI / (e.shiftKey ? 36 : 720);
+      playSound("nudge");
       paint();
     }
   });
   fire.onclick = () => {
     if (moving || game.status().finished) return;
     moving = slider.disabled = left.disabled = right.disabled = fire.disabled = true;
+    playSound("submit");
     const frames = game.play(shot());
     const start = performance.now();
     function animate(now: number) {

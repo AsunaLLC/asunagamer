@@ -1,7 +1,7 @@
 import { createLives, el, introButton, onTap, placeable, showIntro } from "@purrhaps/game-kit";
 import "@purrhaps/game-kit/kit.css";
 import "@purrhaps/game-kit/place.css";
-import { connectToHost, type GameClient } from "@purrhaps/sdk/game";
+import { connectToHost, type GameClient, playSound } from "@purrhaps/sdk/game";
 import "@purrhaps/theme/tokens.css";
 import { INTRO } from "./demo";
 import {
@@ -88,6 +88,7 @@ function start(board: Board, puzzleNumber: number, maxTries: number, initial: St
     if (problem) return;
     const before = state.runs.length;
     state = dash(state, board, maxTries, d);
+    playSound(resultOf(state, board, maxTries)?.outcome === "won" ? "correct" : "bounce");
     client.saveState(state);
     if (state.runs.length > before) client.reportGuess(state.runs.length);
     afterMove();

@@ -1,6 +1,7 @@
-import { createLives, el, introButton, onTap, showIntro } from "@purrhaps/game-kit";
+import { createLives, el, introButton, onTap, showIntro, verdictMark } from "@purrhaps/game-kit";
 import "@purrhaps/game-kit/kit.css";
-import { connectToHost, type GameClient } from "@purrhaps/sdk/game";
+import "@purrhaps/game-kit/verdict.css";
+import { connectToHost, type GameClient, playSound } from "@purrhaps/sdk/game";
 import "@purrhaps/theme/tokens.css";
 import { INTRO } from "./demo";
 import {
@@ -103,6 +104,7 @@ function start(p: Puzzle, puzzleNumber: number, maxTries: number, initial: State
     state = pounce(state, p, maxTries, selected, word);
     client.saveState(state);
     const right = p.rungs[selected]!.word === word;
+    playSound(right ? "correct" : "wrong");
     if (!right) client.reportGuess(misses(state, p));
     input.value = "";
     if (right) {
@@ -142,12 +144,12 @@ function start(p: Puzzle, puzzleNumber: number, maxTries: number, initial: State
     // The results sheet carries Mewtex's reaction; the review shows only the puzzle.
     message.hidden = status !== "playing";
     if (status !== "playing") return;
-    if (last === "slip") message.textContent = `Not ${word}. Slip! That costs a paw.`;
+    if (last === "slip") message.replaceChildren(verdictMark("wrong"), ` Not ${word}. Slip! That costs a paw.`);
     else if (last === "right") {
       const i = p.rungs.findIndex((r) => r.word === word);
       const below = p.rungs[i + 1];
       const hint = below && isSolved[i + 1] ? ` It sheds ${shedLetter(word!, below.word)}.` : "";
-      message.textContent = `${word}!${hint}`;
+      message.replaceChildren(verdictMark("right"), ` ${word}!${hint}`);
     } else message.textContent = `Rung ${selected + 1}: "${p.rungs[selected]!.clue}". Type ${need} letters and submit.`;
   }
 

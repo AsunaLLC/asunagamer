@@ -1,7 +1,7 @@
 import "@purrhaps/play/style.css";
-import { createLives, el, introButton, onTap, showIntro } from "@purrhaps/game-kit";
-import { sortableList } from "@purrhaps/play/order";
-import { connectToHost, currentUnits, type GameClient, onUnitsChange, revealInPage } from "@purrhaps/sdk/game";
+import { createLives, el, introButton, onTap, showIntro, verdictMark } from "@purrhaps/game-kit";
+import { PLACE_VERDICT, sortableList } from "@purrhaps/play/order";
+import { connectToHost, currentUnits, type GameClient, onUnitsChange, playSound, revealInPage } from "@purrhaps/sdk/game";
 import { INTRO } from "./demo";
 import { displayOf, isValidPuzzle, markOrder, type Puzzle, restoreState, resultOf, reveal, type State, statusOf } from "./logic";
 import "./style.css";
@@ -51,7 +51,11 @@ function start(puzzle: Puzzle, puzzleNumber: number, maxTries: number, state: St
   const announcer = el("p", "sr-only");
   announcer.setAttribute("aria-live", "polite");
 
-  app.replaceChildren(top, edgeLabel(puzzle.top, "top"), revealHead, list, review, edgeLabel(puzzle.bottom, "bottom"), bar, announcer);
+  // The end labels and column heads label the list, so they sit closer to it than the blocks around it.
+  const board = el("div", "board");
+  board.append(edgeLabel(puzzle.top, "top"), revealHead, list, review, edgeLabel(puzzle.bottom, "bottom"));
+
+  app.replaceChildren(top, board, bar, announcer);
 
   function playing() {
     return statusOf(state, puzzle, maxTries) === "playing";
@@ -70,8 +74,10 @@ function start(puzzle: Puzzle, puzzleNumber: number, maxTries: number, state: St
       const last = state.guesses.at(-1);
       const mark = last && last[pos] === id ? markOrder(last, puzzle)[pos] : undefined;
       card.classList.remove("hit", "near", "miss");
+      card.querySelector(".order-label > .kit-mark")?.remove();
       if (!mark) return;
       card.classList.add(mark);
+      card.querySelector(".order-label")?.prepend(verdictMark(PLACE_VERDICT[mark]));
       card.setAttribute(
         "aria-label",
         `${pos + 1} of ${n}: ${puzzle.items[id]!.label}, ${MARK_TEXT[mark]}. Drag or press Up or Down arrow to reorder.`,
@@ -83,6 +89,8 @@ function start(puzzle: Puzzle, puzzleNumber: number, maxTries: number, state: St
     if (!playing()) return;
     sortable.endDrag(true);
     state.guesses.push([...order]);
+    const marks = markOrder(order, puzzle);
+    playSound(marks.every((m) => m === "hit") ? "correct" : marks.some((m) => m === "hit") ? "close" : "wrong");
     client.saveState(state);
     client.reportGuess(state.guesses.length);
     render();

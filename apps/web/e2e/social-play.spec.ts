@@ -1,4 +1,5 @@
-import { expect, type Page, test } from "@playwright/test";
+import { type Page } from "@playwright/test";
+import { expect, test } from "./fixtures";
 import type { SlotManifest } from "@purrhaps/core";
 import { manifest, serveAsToday, TODAY } from "./queue";
 import { results } from "./results";
@@ -19,6 +20,7 @@ async function setup(page: Page, name: string) {
   await page.getByRole("button", { name: /Profile$/ }).tap();
   await page.getByLabel("Display name").fill(`${name}🐾`);
   await expect(page.getByLabel("Display name")).toHaveValue(name);
+  await page.getByRole("radio", { name: name === "River" ? "Tuxedo" : "Silver tabby" }).check();
   await page.getByRole("button", { name: "Save profile" }).tap();
 }
 
@@ -80,12 +82,12 @@ test("custom cards reach the share sheet; rejected cards visibly fall back to th
   }
   await loadCard(result.shareBody);
   // Multi-paragraph cards survive whole inside the day card.
-  expect(await sharedText(page)).toContain(`1. Common Thread · 2/${slot.maxTries}\n${result.shareBody}\n\n2. `);
+  expect(await sharedText(page)).toContain(`1. Common Thread · Solved in 2/${slot.maxTries}\n${result.shareBody}\n\n2. `);
 
   await loadCard("Do not forward https://example.org/");
   await expect(page.getByText(/full card is unavailable/)).toBeVisible();
   const text = await sharedText(page);
-  expect(text).toContain(`1. Common Thread · 2/${slot.maxTries}\n\n2. `);
+  expect(text).toContain(`1. Common Thread · Solved in 2/${slot.maxTries}\n\n2. `);
   expect(text).toMatch(/\/#challenge=[\w-]+$/);
   expect(text).not.toContain("example.org");
 });
@@ -105,6 +107,7 @@ test("mobile friends exchange challenges and invites without revealing today's s
   await other.goto(challenge);
   const board = other.getByRole("region", { name: "Social play" });
   await expect(board).toContainText("River challenged you");
+  await expect(board.locator('[data-avatar="tuxedo"]')).toBeVisible();
   await board.getByRole("button", { name: "Add friend" }).tap();
   await other.reload();
   await expect(board).toContainText("Finish Common Thread to compare scores.");
@@ -116,6 +119,7 @@ test("mobile friends exchange challenges and invites without revealing today's s
   await expect(other.getByRole("region", { name: "Challenge results" })).toContainText(`Common Thread: They won · You 4/${maxTries} vs. them 3/${maxTries}`);
   await other.goto("/");
   await expect(board.getByRole("listitem").first()).toContainText("River");
+  await expect(board.getByRole("listitem").first().locator(".avatar")).toHaveAttribute("data-avatar", "tuxedo");
   await finishRest(other, rest);
   const reply = await share(other);
   await page.goto(reply);
@@ -127,6 +131,7 @@ test("mobile friends exchange challenges and invites without revealing today's s
   await page.getByRole("button", { name: "Create", exact: true }).tap();
   await other.goto(await share(page, true));
   await expect(board).toContainText("River invited you to Cat club");
+  await expect(board.getByText("River invited you to Cat club").locator("..").locator(".avatar")).toHaveAttribute("data-avatar", "tuxedo");
   await board.getByRole("button", { name: "Join group" }).tap();
   // One standings list per finished puzzle, each with Sky and River.
   await expect(board.getByRole("list").first().getByRole("listitem")).toHaveCount(2);
@@ -145,7 +150,7 @@ test("mobile friends exchange challenges and invites without revealing today's s
   await other.goto(challenge);
   await expect(board).toContainText("Challenge #1 expired");
   await expect(board.locator("ol b")).toHaveCount(0);
-  await board.getByText("Head-to-head with River").tap();
+  await expect(board.getByRole("region", { name: "Head-to-head with River" })).toBeVisible();
   await expect(board).toContainText("Your record: 0 won · 1 lost · 2 tied");
   await other.close();
 });

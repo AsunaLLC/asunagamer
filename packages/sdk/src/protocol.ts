@@ -10,6 +10,8 @@
  *   game → host  size | scroll             (the frame grows to fit; the host page scrolls)
  *   host → game  viewport                  (screen height and the part of the game on screen)
  *   host → game  units                     (the player changed their units of measure)
+ *   game → host  sound | music             (play a named cue; pause or resume the music)
+ *   host → game  sound                     (the player switched sound effects on or off)
  *
  * Bump PROTOCOL_VERSION for breaking changes; hosts must keep supporting old
  * versions for as long as old bundles are scheduled.
@@ -24,6 +26,11 @@
  * - Units of measure (`init.units`, `units`). Games always see `init.units`
  *   (metric when an older host sends none) and hear changes through
  *   `onUnitsChange`.
+ * - Sound (`sound`, `music`, `init.sound`). A game names a cue from
+ *   `SOUND_CUES` and the host plays it: games ship no audio of their own.
+ *   Old hosts ignore both messages, so an old host simply stays quiet.
+ *   `init.sound` and the host's `sound` message say whether the player has
+ *   sound effects on, for the one game allowed its own audio (a rhythm game).
  */
 import type { UnitPrefs } from "./units";
 
@@ -111,9 +118,56 @@ export interface InitMessage<P = unknown, S = unknown> {
    * with `onUnitsChange`.
    */
   units?: UnitPrefs;
+  /** Whether sound effects are on. Additive in v1: a game that gets none assumes on. */
+  sound?: SoundPrefs;
 }
 
-export type HostToGame = InitMessage | ({ type: "viewport" } & ViewportInfo) | { type: "units"; units: UnitPrefs };
+export type HostToGame =
+  | InitMessage
+  | ({ type: "viewport" } & ViewportInfo)
+  | { type: "units"; units: UnitPrefs }
+  | ({ type: "sound" } & SoundPrefs);
+
+/**
+ * The closed list of sounds a game may ask the host to play. The host owns
+ * what each one sounds like; anything else a game sends is ignored.
+ */
+export const SOUND_CUES = [
+  "select",
+  "deselect",
+  "grab",
+  "drop",
+  "nudge",
+  "submit",
+  "correct",
+  "close",
+  "wrong",
+  "life-lost",
+  "reveal",
+  "bounce",
+] as const;
+export type SoundCue = (typeof SOUND_CUES)[number];
+
+export function isSoundCue(value: unknown): value is SoundCue {
+  return typeof value === "string" && (SOUND_CUES as readonly string[]).includes(value);
+}
+
+/** Most cues a host plays from one game per second; the rest are dropped. */
+export const MAX_SOUNDS_PER_SECOND = 10;
+
+/** What the player has switched on, as far as a game needs to know. */
+export interface SoundPrefs {
+  effects: boolean;
+}
+
+export function parseSoundPrefs(value: unknown): SoundPrefs | null {
+  if (typeof value !== "object" || value === null) return null;
+  const { effects } = value as Record<string, unknown>;
+  return typeof effects === "boolean" ? { effects } : null;
+}
+
+/** A game's request about the host's background music: "off" while it plays its own (a rhythm game). */
+export type MusicMode = "on" | "off";
 
 export interface CompleteResult {
   outcome: Outcome;
@@ -148,7 +202,11 @@ export type GameToHost =
   /** The game's content height in CSS px, so the host can make the frame fit it. */
   | { type: "size"; height: number }
   /** Scroll the host page by `by` px (drag edge-scrolling, revealing part of the game). */
-  | { type: "scroll"; by: number };
+  | { type: "scroll"; by: number }
+  /** Play one of `SOUND_CUES`. */
+  | { type: "sound"; cue: SoundCue }
+  /** Ask the host to pause ("off") or resume ("on") its background music. */
+  | { type: "music"; mode: MusicMode };
 
 export interface Envelope<M> {
   protocol: typeof PROTOCOL;

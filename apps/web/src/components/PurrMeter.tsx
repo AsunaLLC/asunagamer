@@ -1,8 +1,9 @@
 "use client";
 
-import { type DayMeter } from "@purrhaps/core";
+import { type DayMeter, TIER_LABELS } from "@purrhaps/core";
 import { CHARACTER } from "@purrhaps/theme";
 import { type CSSProperties, useEffect, useState } from "react";
+import { playHostSound } from "@/lib/audio";
 import { Mascot, PawIcon } from "./Mascot";
 
 /** How long the newest segment takes to fill (ms); keep in step with `meter-grow` in globals.css. */
@@ -24,6 +25,30 @@ function statusOf(meter: DayMeter): string {
 }
 
 /**
+ * A number counting up without moving anything: one place per digit of the
+ * final value, kept as the same element for the whole count, with unused
+ * leading places held by hidden zeros (Nunito's digits share one width). Each
+ * digit changes in place, so no text moves, neither the number nor the "/300"
+ * after it (layout shift counts text whose start moves).
+ */
+function Odometer({ value, digits }: { value: number; digits: number }) {
+  const places = String(value).padStart(digits, " ").split("");
+  return (
+    <strong>
+      {places.map((d, i) =>
+        d === " " ? (
+          <span key={i} className="purr-meter-pad" aria-hidden="true">
+            0
+          </span>
+        ) : (
+          <span key={i}>{d}</span>
+        ),
+      )}
+    </strong>
+  );
+}
+
+/**
  * The day's Purr Meter: one segment per finished puzzle in its tier colour,
  * a tick halfway and Mewtex's line to beat. With `fill` it animates the newest
  * segment, ticks the total up and, if that puzzle crossed the line, knocks
@@ -39,10 +64,11 @@ export function PurrMeter({ meter, fill, delayMs = 0, compact = false }: { meter
       setLanded(true);
       return;
     }
+    const meterSound = fill.crossed ? setTimeout(() => playHostSound("meter"), delayMs + FILL_MS) : undefined;
     if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
       setShown(meter.total);
       setLanded(true);
-      return;
+      return () => clearTimeout(meterSound);
     }
     setShown(fill.before);
     setLanded(false);
@@ -61,6 +87,7 @@ export function PurrMeter({ meter, fill, delayMs = 0, compact = false }: { meter
       frame = requestAnimationFrame(tick);
     }, delayMs);
     return () => {
+      clearTimeout(meterSound);
       clearTimeout(start);
       cancelAnimationFrame(frame);
     };
@@ -98,6 +125,7 @@ export function PurrMeter({ meter, fill, delayMs = 0, compact = false }: { meter
               className="purr-meter-seg"
               data-tier={s.tier}
               data-fresh={s.slot === freshSlot || undefined}
+              title={`Puzzle ${s.slot}: ${TIER_LABELS[s.tier]}, ${s.points} points`}
               style={{ width: pct(s.points) }}
             />
           ))}
@@ -119,7 +147,7 @@ export function PurrMeter({ meter, fill, delayMs = 0, compact = false }: { meter
       </div>
       <p className="purr-meter-status">
         <span className="purr-meter-total" data-testid="purr-meter-total">
-          <strong>{shown}</strong>/{meter.max}
+          <Odometer value={shown} digits={String(meter.total).length} />/{meter.max}
         </span>
         <span data-testid="purr-meter-status">{statusOf(meter)}</span>
       </p>

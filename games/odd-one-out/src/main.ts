@@ -1,7 +1,8 @@
 import "@purrhaps/play/style.css";
+import "@purrhaps/game-kit/verdict.css";
 import "./style.css";
 import { element, start } from "@purrhaps/play";
-import { revealInPage } from "@purrhaps/sdk/game";
+import { playSound, revealInPage } from "@purrhaps/sdk/game";
 import { INTRO } from "./demo";
 import { parsePuzzle } from "./content";
 import { count, marks, restoreState, review, summarize, WIN_AT } from "./logic";
@@ -28,6 +29,7 @@ start(count, parsePuzzle, (puzzle, saved, client, { introButton }) => {
     picks.push(selected);
     selected = undefined;
     revealed = true;
+    playSound(marks(puzzle, picks)[picks.length - 1] ? "correct" : "wrong");
     client.saveState({ picks, revealed });
     // Every round is played, so there are no lives to count down.
     client.reportGuess(picks.length, { livesLeft: null });
@@ -69,6 +71,7 @@ start(count, parsePuzzle, (puzzle, saved, client, { introButton }) => {
         selected,
         onSelect(choice) {
           selected = choice;
+          playSound("select");
           action.disabled = false;
         },
       });

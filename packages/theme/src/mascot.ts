@@ -104,6 +104,12 @@ function head(mood: Mood) {
     <g fill="none" stroke-width="5">${expressions[mood]}</g>`;
 }
 
+/** The wordmark uses the same face as the full mascot, without the body or keycap. */
+export function mascotHeadSvg(): string {
+  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="-98 -84 196 152" aria-hidden="true" focusable="false"
+    stroke="${fur}" stroke-width="7" stroke-linecap="round" stroke-linejoin="round">${head("smug")}</svg>`;
+}
+
 /** Static, ID-free markup: the host and games can render several cats at once. */
 export function mascotSvg(mood: Mood): string {
   const pose = mood === "won" ? "translate(0 106) rotate(-2 0 42)"

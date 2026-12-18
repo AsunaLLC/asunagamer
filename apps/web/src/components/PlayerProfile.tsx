@@ -1,20 +1,14 @@
 import type { PuzzleResult } from "@purrhaps/core";
-import { MOODS } from "@purrhaps/theme";
 import { useState } from "react";
 import { useAccount } from "@/lib/account";
+import { AVATARS } from "@/lib/avatars";
 import { playerName, withoutEmoji } from "@/lib/format";
 import { type Backup, colors, parseBackup, type Profile, saveProfile, validName } from "@/lib/profile";
 import { getResultStore } from "@/lib/storage";
 import { AccountButton, DialogWithAccount } from "./AccountButton";
-import { Mascot } from "./Mascot";
+import { Avatar, avatarLabel } from "./Avatar";
+import { SoundSetting } from "./SoundSetting";
 import { UnitsSetting } from "./UnitsSetting";
-
-function Avatar({ id, color }: Profile) {
-  const mood = MOODS[parseInt(id[0]!, 16) % MOODS.length]!;
-  return (
-    <span className="avatar" style={{ backgroundColor: color }}><Mascot mood={mood} /></span>
-  );
-}
 
 interface Props {
   profile: Profile;
@@ -24,12 +18,18 @@ interface Props {
 
 export function PlayerProfile(props: Props) {
   const [open, setOpen] = useState(false);
+  const name = playerName(props.profile);
   return (
     <>
-      <button type="button" className="profile-button" onClick={() => setOpen(true)} aria-haspopup="dialog">
-        <Avatar {...props.profile} />
-        <bdi>{playerName(props.profile)}</bdi>
-        <span>Profile</span>
+      <button
+        type="button"
+        className="profile-button"
+        onClick={() => setOpen(true)}
+        aria-haspopup="dialog"
+        aria-label={`${name}: Open Profile`}
+      >
+        <Avatar player={props.profile} />
+        <bdi>{name}</bdi>
       </button>
       {open && (
         <DialogWithAccount title="Your profile" centered onClose={() => setOpen(false)}>
@@ -44,6 +44,7 @@ function ProfileEditor({ profile, results, refresh, close }: Props & { close(): 
   const account = useAccount();
   const [name, setName] = useState(playerName(profile));
   const [color, setColor] = useState(profile.color);
+  const [avatar, setAvatar] = useState(profile.avatar);
   const [backup, setBackup] = useState<Backup | null>(null);
   const [replace, setReplace] = useState(false);
   const [message, setMessage] = useState("");
@@ -77,6 +78,7 @@ function ProfileEditor({ profile, results, refresh, close }: Props & { close(): 
         saveProfile(data.profile);
         setName(playerName(data.profile));
         setColor(data.profile.color);
+        setAvatar(data.profile.avatar);
       }
       setMessage(`Added ${added} of ${data.results.length} results.${replace ? " Profile restored." : ""}`);
       setBackup(null);
@@ -88,31 +90,39 @@ function ProfileEditor({ profile, results, refresh, close }: Props & { close(): 
 
   return (
     <>
-      <p className="muted">
-        {account.status === "signed-in"
-          ? "Your name and avatar stay in this browser."
-          : "Your profile and results stay in this browser unless you share or download them."}
-      </p>
-      <AccountButton />
       <form className="profile-editor" onSubmit={(event) => {
         event.preventDefault();
         if (!validName(displayName)) return;
         try {
-          saveProfile({ ...profile, color, displayName });
+          saveProfile({ ...profile, avatar, color, displayName });
           refresh();
           close();
         } catch {
           setMessage("Could not save your profile. Check available browser storage.");
         }
       }}>
-        <label htmlFor="display-name">Display name</label>
-        <div className="name-row">
-          <Avatar {...profile} color={color} />
-          <input id="display-name" value={name} onChange={(e) => setName(withoutEmoji(e.target.value))} maxLength={24} required />
+        <div className="field">
+          <label htmlFor="display-name">Display name</label>
+          <div className="name-row">
+            <Avatar player={{ id: profile.id, avatar, color }} />
+            <input id="display-name" value={name} onChange={(e) => setName(withoutEmoji(e.target.value))} maxLength={24} required />
+          </div>
+          {!validName(displayName) && <span role="alert">Enter a name with 1 to 24 visible characters.</span>}
         </div>
-        {!validName(displayName) && <span role="alert">Enter a name with 1 to 24 visible characters.</span>}
         <fieldset>
-          <legend>Avatar color</legend>
+          <legend>Choose a cat</legend>
+          <div className="avatar-picker">
+            {AVATARS.map((id) => (
+              <label key={id} title={avatarLabel(id)}>
+                <input type="radio" name="avatar" aria-label={avatarLabel(id)}
+                  checked={avatar === id} onChange={() => setAvatar(id)} />
+                <Avatar player={{ id: profile.id, avatar: id, color }} />
+              </label>
+            ))}
+          </div>
+        </fieldset>
+        <fieldset>
+          <legend>Background color</legend>
           {Object.entries(colors).map(([label, value]) => (
             <label key={value}>
               <input type="radio" aria-label={label} name="color" style={{ backgroundColor: value }}
@@ -122,9 +132,18 @@ function ProfileEditor({ profile, results, refresh, close }: Props & { close(): 
         </fieldset>
         <button type="submit" className="primary-button" disabled={!validName(displayName)}>Save profile</button>
       </form>
+      <div className="profile-account">
+        <p className="muted">
+          {account.status === "signed-in"
+            ? "Your name and avatar stay in this browser."
+            : "Your profile and results stay in this browser unless you share or download them."}
+        </p>
+        <AccountButton />
+      </div>
       <UnitsSetting />
-      <details className="backup">
-        <summary>Save or restore progress</summary>
+      <SoundSetting />
+      <section className="backup" aria-labelledby="backup-heading">
+        <h3 id="backup-heading">Save or restore progress</h3>
         <p className="muted">Back up your saved profile and finished scores. Boards, friends and groups stay here.</p>
         <button type="button" className="ghost-button" onClick={download}>Download backup</button>
         <label>Restore from a file
@@ -145,7 +164,7 @@ function ProfileEditor({ profile, results, refresh, close }: Props & { close(): 
             <button type="button" className="primary-button" onClick={() => restore(backup)}>Restore progress</button>
           </>
         )}
-      </details>
+      </section>
       {message && <p role="status">{message}</p>}
     </>
   );

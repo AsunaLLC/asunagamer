@@ -1,6 +1,7 @@
 /**
- * Bot players for the difficulty and playtest simulations. They play the
- * real rules from logic.ts.
+ * Bot players for the difficulty simulations of the daily puzzles and the
+ * levels, and for `qualityProblems` in content.ts. They play the real rules
+ * from logic.ts.
  *
  * Reading the drawing is the core mechanic, so the bots differ in how much
  * of each machine they understand: `understands(q)` knows each link of a
@@ -13,6 +14,7 @@ import {
   knowledgeOf,
   type Machine,
   partOf,
+  pawsOf,
   type Puzzle,
   resultOf,
   type Run,
@@ -133,7 +135,10 @@ export const sharpBot = understands(0.9);
 export const solverBot = understands(1);
 
 export interface Stats {
+  /** Cleared or better: more than half the machines working. */
   winRate: number;
+  /** Every machine working. */
+  allRate: number;
   medianTries: number;
   medianScore: number;
   perfectRate: number;
@@ -163,11 +168,54 @@ export function simulate(puzzles: readonly Puzzle[], maker: BotMaker, seed: numb
   }
   return {
     winRate: results.filter((x) => x.outcome === "won").length / results.length,
+    allRate: results.filter((x) => x.scoreLabel.includes("run")).length / results.length,
     medianTries: median(results.map((x) => x.tries)),
     medianScore: median(results.map((x) => x.score)),
     perfectRate: results.filter((x) => x.perfect).length / results.length,
     tiers,
   };
+}
+
+export const BOTS = {
+  random: randomBot,
+  naive: naiveBot,
+  skipper: skipperBot,
+  typical: typicalBot,
+  sharp: sharpBot,
+  solver: solverBot,
+} as const satisfies Record<string, BotMaker>;
+export type BotName = keyof typeof BOTS;
+
+/** Every bot plays `runs` games of one puzzle; fixed seeds, so the numbers never change between checks. */
+export function measure(puzzle: Puzzle, maxTries: number, runs: number): Record<BotName, Stats> {
+  const games = Array<Puzzle>(runs).fill(puzzle);
+  const names = Object.keys(BOTS) as BotName[];
+  return Object.fromEntries(names.map((name, i) => [name, simulate(games, BOTS[name], 11 + i, maxTries)])) as Record<BotName, Stats>;
+}
+
+const pct = (x: number) => `${Math.round(x * 1000) / 10}%`;
+
+/**
+ * The depth bar (purrhaps-game-generation, references/depth-and-difficulty.md)
+ * for one puzzle's bot results; empty when it passes.
+ */
+export function depthProblems(stats: Record<BotName, Stats>, puzzle: Puzzle, maxTries: number): string[] {
+  const { random, naive, skipper, typical, sharp, solver } = stats;
+  const problems: string[] = [];
+  // The chance line: random play is Knocked off at least 90% of the time. The rest measure
+  // every machine working, since more than half working already clears it.
+  if (random.winRate > 0.1) problems.push(`random play clears it ${pct(random.winRate)}; at most 10%`);
+  if (naive.allRate > 0.4) problems.push(`following the drawing part to nearest part gets every machine working ${pct(naive.allRate)}; at most 40% (move a decoy closer)`);
+  if (solver.allRate - skipper.allRate < 0.25 || sharp.allRate - skipper.allRate < 0.25) {
+    problems.push(`brute force from the jams alone gets every machine working ${pct(skipper.allRate)}: reading the drawing must beat it by 25 points`);
+  }
+  if (solver.allRate < 0.99 || solver.perfectRate < 1 || pawsOf(puzzle, maxTries) - solver.medianTries < 2) {
+    problems.push("a player who reads every link must get every machine working on one run each with two tries to spare");
+  }
+  if (sharp.allRate < 0.9) problems.push(`a sharp reader gets every machine working only ${pct(sharp.allRate)}; at least 90%`);
+  const tiers = new Set([naive, skipper, typical, sharp].flatMap((s) => Object.keys(s.tiers)));
+  if (tiers.size < 3) problems.push(`results land in ${tiers.size} Score tiers; at least 3`);
+  return problems;
 }
 
 /** Synthetic machines of the same shape, for checking the rules beyond the hand-made puzzles. */

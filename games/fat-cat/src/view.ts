@@ -1,12 +1,7 @@
 /** Drawing helpers shared by the game and its how-to-play demo. */
-import { el } from "@purrhaps/game-kit";
+import { el, verdictMark, verdictOf } from "@purrhaps/game-kit";
 import { catches, catchPoints, formatNumber, type Question, type Range } from "./logic";
 import type { Measure } from "./units";
-
-// Static SVG icons (no emoji or symbol glyphs on screen); stroked in the current text colour.
-const icon = (d: string) =>
-  `<svg viewBox="0 0 16 16" aria-hidden="true"><path d="${d}" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg>`;
-const ICONS = { caught: icon("M3 8.5l3.2 3.2L13 4.8"), crossed: icon("M4 4l8 8M12 4l-8 8") };
 
 export function withUnit(n: number, unit: string, precise = false): string {
   return `${formatNumber(n, precise)}${unit ? ` ${unit}` : ""}`;
@@ -91,7 +86,7 @@ export function rangeRow(range: Range, answer: number, m: Measure, tryNumber?: n
   const text = row.appendChild(el("span", "range-text"));
   text.append(el("span", "range-value", rangeText(range, m)), el("span", "range-verdict", verdict));
   const mark = row.appendChild(el("span", "range-mark"));
-  mark.innerHTML = hit ? ICONS.caught : ICONS.crossed;
+  mark.appendChild(verdictMark(verdictOf(hit)));
   row.setAttribute("aria-label", `${tryNumber !== undefined ? `Try ${tryNumber}, ` : ""}${rangeText(range, m)}: ${verdict}`);
   return row;
 }
@@ -102,15 +97,17 @@ export function rangeRow(range: Range, answer: number, m: Measure, tryNumber?: n
  */
 export function summary(q: Question, m: Measure, guesses: readonly Range[], label: string, full = false): HTMLElement {
   const card = el("section", "reveal");
-  card.appendChild(el("p", "answer-label", label));
-  if (full) card.appendChild(el("p", "review-question", m.text));
-  card.appendChild(el("p", "answer", withUnit(m.answer, m.unit, true)));
+  // The label, question, answer and verdict read as one idea, closer together than the card's blocks.
+  const head = card.appendChild(el("div", "reveal-head"));
+  head.appendChild(el("p", "answer-label", label));
+  if (full) head.appendChild(el("p", "review-question", m.text));
+  head.appendChild(el("p", "answer", withUnit(m.answer, m.unit, true)));
   const hit = guesses.find((g) => catches(g, q.answer));
   const n = guesses.length;
   const verdict = hit
     ? `Caught with ${rangeText(hit, m)} on try ${n}: ${catchPoints(hit, n - 1)} points.`
     : `Not caught in ${n} ${n === 1 ? "try" : "tries"}: 0 points.`;
-  card.appendChild(el("p", "verdict", verdict));
+  head.appendChild(el("p", "verdict", verdict));
   if (n) card.appendChild(numberLine(shownMarks(m, { crossed: guesses.filter((g) => g !== hit), caught: hit ?? null, answer: q.answer })));
   if (q.source) card.appendChild(el("p", "source", `Source: ${q.source}`));
   if (full && n) {

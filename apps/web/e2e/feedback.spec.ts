@@ -1,4 +1,4 @@
-import { expect, test } from "@playwright/test";
+import { expect, test } from "./fixtures";
 import { catalog, FROZEN_NOW } from "./queue";
 import { results } from "./results";
 
@@ -39,7 +39,7 @@ test("playtest feedback stays out of the way, then sends what's wrong as a prefi
             tries: 1,
             maxTries: 1,
             shareBody: "x",
-            scoreLabel: "24/28 pairs",
+            scoreLabel: "24/28 points",
             score: 86,
             perfect: false,
             completedAt: "2026-12-16T18:00:00Z",
@@ -112,7 +112,7 @@ test("playtest feedback stays out of the way, then sends what's wrong as a prefi
     version: manifest.game.version,
     puzzle: String(n),
     outcome: "Won",
-    result: "24/28 pairs",
+    result: "24/28 points",
     score: "86",
   });
   expect(href.searchParams.has("labels")).toBe(false);

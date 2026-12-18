@@ -1,3 +1,4 @@
+import { isResultLine } from "@purrhaps/core";
 import { describe, expect, it } from "vitest";
 import { countLabel, OUT_OF_PAWS, OUT_OF_TRIES, outOfPlaceLabel, parLabel, percentLabel, scoreOnlyLabel, triesLabel } from "./labels";
 import { OUT_OF_PLACE_PASS, outOfPlace, outOfPlaceScore } from "./pairs";
@@ -35,5 +36,28 @@ describe("outOfPlaceScore", () => {
   it("is Purrfect at 0, Great at 1-2, Good at the pass line and Knocked off beyond it", () => {
     expect([0, 1, 2, 3, 4, 5, 6, 7].map(outOfPlaceScore)).toEqual([100, 80, 40, 0, 0, 0, 0, 0]);
     expect(OUT_OF_PLACE_PASS).toBe(2);
+  });
+});
+
+describe("the host", () => {
+  // The host shows an unrecognised line as its score ("Score 96"), so every helper's line must be one it knows.
+  it("recognises every line these helpers write", () => {
+    const lines = [
+      triesLabel(1, 1),
+      triesLabel(3, 6),
+      parLabel(1, ["stroke", "strokes"], 3),
+      parLabel(12, ["link", "links"], 4),
+      countLabel(0, 6, "misfits"),
+      countLabel(280, 300, "points"),
+      countLabel(9, 12, "paw prints"),
+      percentLabel(87.25, "accuracy", 1),
+      percentLabel(100, "on the beat"),
+      scoreOnlyLabel(0),
+      scoreOnlyLabel(100),
+      outOfPlaceLabel(0),
+      outOfPlaceLabel(3),
+      OUT_OF_TRIES,
+    ];
+    for (const line of lines) expect(isResultLine(line), line).toBe(true);
   });
 });

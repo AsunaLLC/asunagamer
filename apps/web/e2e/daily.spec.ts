@@ -1,4 +1,5 @@
-import { expect, type FrameLocator, test } from "@playwright/test";
+import { type FrameLocator } from "@playwright/test";
+import { expect, test } from "./fixtures";
 import { catalog, findGame, finished, FROZEN_NOW, queuedDayFiles, seedResults, serveAsToday, TODAY } from "./queue";
 import { results } from "./results";
 
@@ -31,7 +32,10 @@ test("landing shows today's three puzzles from the first day in the queue, in or
   const rows = today.locator(".day-list li");
   await expect(rows).toHaveCount(3);
   await expect(rows.nth(0)).toContainText(one!.title);
-  await expect(rows.nth(0)).toContainText("Up next");
+  // The next puzzle is the featured card, with its tagline and the Play button inside.
+  await expect(rows.nth(0)).toHaveAttribute("data-featured", "");
+  await expect(rows.nth(0).getByRole("link", { name: "Play", exact: true })).toBeVisible();
+  await expect(rows.nth(1)).not.toHaveAttribute("data-featured");
   if (one!.tagline) await expect(rows.nth(0)).toContainText(one!.tagline);
   await expect(rows.nth(1)).toContainText(two!.title);
   await expect(rows.nth(1)).toContainText("Locked");
@@ -64,7 +68,7 @@ test("landing → play → solve → the next puzzle unlocks", async ({ page, re
 
   // Half-way through: the landing page offers to continue.
   await page.getByRole("link", { name: "Purrhaps" }).click();
-  await expect(today.locator(".day-list li").first()).toContainText("In progress");
+  await expect(today.locator(".day-list li").first().getByRole("link", { name: "Continue" })).toBeVisible();
   await today.getByRole("link", { name: "Continue" }).click();
   // Resuming skips the intro.
   const resumed = page.frameLocator('iframe[title="Daily puzzle"]');
@@ -87,7 +91,8 @@ test("landing → play → solve → the next puzzle unlocks", async ({ page, re
   await expect(next).toBeVisible();
 
   await page.goto("/");
-  await expect(today.locator(".day-list li").first()).toContainText("Won · 280/300 points");
+  // The pill names its tier: its colour always has its meaning beside it.
+  await expect(today.locator(".day-list li").first()).toContainText("Great · 280/300 points");
   await expect(today.getByRole("heading", { name: /^Puzzle 2 of 3: / })).toBeVisible();
   await expect(today.getByRole("link", { name: "Play next" })).toBeVisible();
 
@@ -129,7 +134,7 @@ test("finishing all three keeps the streak and shares one card for the day", asy
   await page.goto("/");
   // Two of three yesterday-style results don't make a streak day; three do, won or lost.
   await seedResults(page, [
-    finished(TODAY, 1, a!.game.id, { scoreLabel: "22/28 pairs", shareBody: "🟪🟧" }),
+    finished(TODAY, 1, a!.game.id, { scoreLabel: "22/28 points", shareBody: "🟪🟧" }),
     finished(TODAY, 2, b!.game.id, { outcome: "lost", tries: 5, maxTries: 5, shareBody: "" }),
   ]);
   const today = page.locator("section.today");
@@ -137,7 +142,7 @@ test("finishing all three keeps the streak and shares one card for the day", asy
   await expect(today.getByRole("button", { name: /Share/ })).toHaveCount(0);
 
   await seedResults(page, [
-    finished(TODAY, 1, a!.game.id, { scoreLabel: "22/28 pairs", shareBody: "🟪🟧" }),
+    finished(TODAY, 1, a!.game.id, { scoreLabel: "22/28 points", shareBody: "🟪🟧" }),
     finished(TODAY, 2, b!.game.id, { outcome: "lost", tries: 5, maxTries: 5, shareBody: "" }),
     finished(TODAY, 3, c!.game.id, { shareBody: "🐾🐾" }),
   ]);
@@ -158,12 +163,12 @@ test("finishing all three keeps the streak and shares one card for the day", asy
   expect([lines[0], ...lines.slice(2, -1)]).toEqual([
     `Purrhaps #${TODAY} · 2/3 beaten`,
     "",
-    `1. ${a!.title} · 22/28 pairs`,
+    `1. ${a!.title} · 22/28 points`,
     "🟪🟧",
     "",
-    `2. ${b!.title} · X/5`,
+    `2. ${b!.title} · Out of tries`,
     "",
-    `3. ${c!.title} · 2/6`,
+    `3. ${c!.title} · Solved in 2/6`,
     "🐾🐾",
     "",
   ]);
@@ -185,7 +190,9 @@ test("finishing all three keeps the streak and shares one card for the day", asy
   // All days marks it finished too, whatever was won.
   await page.goto("/games/");
   const row = page.locator(`.game-row[data-puzzle-number="${TODAY}"]`);
-  await expect(row).toContainText("All 3 done");
+  // Its pill is coloured by the day's tier, so it names it; the day number beside it stays neutral.
+  await expect(row.locator(".status-pill")).toHaveText(/^All 3 done · (Purrfect|Great|Good|Cleared|Knocked off)$/);
+  await expect(row.locator(".game-stamp")).not.toHaveCSS("background-color", "rgb(101, 68, 240)");
   await expect(row).not.toContainText("beaten");
 });
 
@@ -196,7 +203,8 @@ test("Score tiers and custom scoreLabel render across the results sheet, landing
   const otherN = days.find((d) => d.puzzleNumber !== TODAY)!.puzzleNumber;
   // Results must belong to the game the queue put in each slot, or the host drops them as stale.
   const gameAt = (n: number) => days.find((d) => d.puzzleNumber === n)!.puzzles[0]!.game.id;
-  const longLabel = "80-char label: landed cleanly with plenty of room to wrap at 320px width ok!";
+  // The longest line a game can write: one count, with a long unit.
+  const longLabel = "999/1000 paw prints left all over the keyboard while Mewtex was napping";
   await seedResults(page, [
     finished(TODAY, 1, gameAt(TODAY), { tries: 1, shareBody: "🐾 🟪🟪🟪🟪🟪", scoreLabel: longLabel, score: 100, perfect: true }),
     finished(otherN, 1, gameAt(otherN), {
@@ -210,10 +218,13 @@ test("Score tiers and custom scoreLabel render across the results sheet, landing
     }),
   ]);
 
-  await expect(page.locator("section.today .day-list li").first()).toContainText(`Won · ${longLabel}`);
+  await expect(page.locator("section.today .day-list li").first()).toContainText(`Purrfect · ${longLabel}`);
   const purrfectBg = "rgb(101, 68, 240)";
   const missedBg = "rgb(207, 195, 221)";
-  await expect(page.locator('section.today .day-row[data-tier="purrfect"] .day-slot').first()).toHaveCSS("background-color", purrfectBg);
+  // Only the pill wears the tier colour; the puzzle number stays neutral, so a colour never reads as a slot.
+  const row = page.locator('section.today .day-row[data-tier="purrfect"]').first();
+  await expect(row.locator(".status-pill")).toHaveCSS("background-color", purrfectBg);
+  await expect(row.locator(".day-slot")).toHaveCSS("background-color", "rgb(255, 250, 240)");
   // The sheet's stats are the game's own: the other day's result counts only if it was the same game.
   const sameGame = gameAt(TODAY) === gameAt(otherN);
 
@@ -242,7 +253,8 @@ test("Score tiers and custom scoreLabel render across the results sheet, landing
 
   await page.goto(`/play/?n=${otherN}&p=1`);
   const missed = results(page);
-  await expect(missed.getByRole("button", { name: "Hide results: Knocked off 11/28 pairs" })).toBeVisible();
+  // "11/28 pairs" is an older game version's wording: the host shows its score in today's words.
+  await expect(missed.getByRole("button", { name: "Hide results: Knocked off Score 39" })).toBeVisible();
   await expect(missed.getByTestId("tier-missed")).toHaveClass(/\bcurrent\b/);
   await expect(missed.locator('.results-tier[data-tier="missed"]')).toHaveCSS("background-color", missedBg);
   await expect(missed.getByTestId("tier-missed")).toHaveCSS("background-color", missedBg);
@@ -251,8 +263,8 @@ test("Score tiers and custom scoreLabel render across the results sheet, landing
   expect(missedPill!.x + missedPill!.width).toBeLessThanOrEqual(chevron!.x);
 
   await page.goto("/");
-  await page.getByText("Stats & history").click();
-  await expect(page.locator('.history .tier-pill[data-tier="purrfect"]').first()).toHaveCSS("background-color", purrfectBg);
+  // Today's result is on today's card; Stats & history (always shown) lists only the rest.
+  await expect(page.locator('section.today .status-pill[data-tier="purrfect"]').first()).toHaveCSS("background-color", purrfectBg);
   await expect(page.locator('.history .tier-pill[data-tier="missed"]').first()).toHaveCSS("background-color", missedBg);
 
   await page.goto("/games/");
@@ -284,9 +296,8 @@ test("stale results from a game that used to sit in a slot are ignored", async (
   await expect(page.locator("section.today").getByRole("link", { name: "Play", exact: true })).toBeVisible();
   await expect(page.locator("section.today")).not.toContainText("Won ·");
   // The retired game's result stays in the player's history, but not on today's list or in the streak.
-  await page.getByText("Stats & history").click();
   await expect(page.locator(".history")).toContainText("Retired Game");
-  await expect(page.getByTestId("stat-streak")).toHaveText("0");
+  await expect(page.locator("section.today")).not.toContainText("-day streak");
   await page.goto("/play/");
   await expect(page.locator('iframe[title="Daily puzzle"]')).toBeVisible();
   await expect(results(page)).toHaveCount(0);

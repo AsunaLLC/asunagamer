@@ -32,10 +32,16 @@ judgement calls.
 - **Sticker look:** thick ink outlines (`--pp-outline`), hard offset shadows
   (`--pp-shadow`, `--pp-shadow-sm`), rounded corners (`--pp-radius`).
   Draggable things wear the shadow; pressed/placed things lose it.
-- **Marks:** right / close / wrong = `--pp-hit` (purple) / `--pp-near`
-  (tangerine) / `--pp-miss` (lilac). Don't reuse purple or tangerine for
-  unrelated meaning next to marks (Rule Breaker's tangerine "selected" state
-  hid tangerine shapes; use a purple ring instead).
+- **Marks:** clue marks on a guess (right spot / wrong spot / not there) =
+  `--pp-hit` (purple) / `--pp-near` (tangerine) / `--pp-miss` (lilac). Don't
+  reuse purple or tangerine for unrelated meaning next to marks (Rule
+  Breaker's tangerine "selected" state hid tangerine shapes; use a purple ring
+  instead).
+- **Right and wrong:** whether an answer was right uses the verdict marks
+  (`@purrhaps/game-kit/verdict.css`, `verdictMark`, `verdictTracker`,
+  `verdictRow`): purple paw for right, red X for wrong, amber ~ for close, plus
+  the word where there is room. Never colour alone, never a dark box for wrong.
+  See "Showing right and wrong" in `docs/creating-a-game.md`.
 - **Score tiers:** any review or UI showing a score tier uses the unified
   WCAG-AA `--pp-tier-*` / `--pp-tier-*-text` tokens (or `tierColor(tier)` from
   `@purrhaps/theme` for canvas/SVG), so Purrfect → Knocked off looks identical

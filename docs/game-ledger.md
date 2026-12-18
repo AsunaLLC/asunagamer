@@ -216,7 +216,7 @@ _Generated from [`game-ledger.json`](game-ledger.json) by `pnpm ledger`. Edit th
 - **Lessons:**
   - What the player sees must match the puzzle: as many weight values (and answer buttons) as shapes, with nothing left over to explain.
   - If answer feedback tells you more than the core move, players skip the core move. Per-shape answer marks let a bot win Purrfect without weighing; a plain right or wrong answer that costs 3 tries fixed it.
-- **Notes:** Fixed in 0.4.0: weights 1 to 5 for five shapes, answers say only right or wrong, a wrong answer costs 3 tries, par 6, plain-language copy. Bot sims in games/tip-the-scale/PLAYTEST.md. Still open from the agent review: tap-to-cycle placement could be drag onto the pan. Made harder (v0.5.0, 2026-12-17): seven tries instead of ten (par 6). Sim over all 120 puzzles: best weighings always win Purrfect; answering early (gambler) 78%; weighing one against one 7%.
+- **Notes:** Fixed in 0.4.0: weights 1 to 5 for five shapes, answers say only right or wrong, a wrong answer costs 3 tries, par 6, plain-language copy. Bot sims in games/tip-the-scale/LEVELS.md. Still open from the agent review: tap-to-cycle placement could be drag onto the pan. Made harder (v0.5.0, 2026-12-17): seven tries instead of ten (par 6). Sim over all 120 puzzles: best weighings always win Purrfect; answering early (gambler) 78%; weighing one against one 7%.
 
 ### Live (keep)
 
@@ -256,7 +256,7 @@ _None._
   - One association puzzle is over in a minute: a found word feels good, but a day needs a short run of them. Three words that share one budget of tries give pacing, a comeback after a slow word and a spread of scores.
   - When rounds share tries, give each round its own hint ladder and let the solved board sit until the player taps Next, so every find gets its moment.
   - Multi-question puzzles give each question its own tries and score: a slow first question must never lock the player out of the last one. Score the average of the per-question scores, and let the review show what each question earned.
-- **Notes:** 0.5.0 payload: { rounds: [3 x { clues, answer, accept?, links }] }. contentKeys answer is the three words sorted; logic.test.ts also rejects any single word or clue set that comes back. maxTries 12 = 3 words x 4 tries (the hint ladder needs 3 misses, then a last guess). Result line countLabel (N/300 points), score = their average, pass at 40. Numbers in games/common-thread/PLAYTEST.md.
+- **Notes:** 0.5.0 payload: { rounds: [3 x { clues, answer, accept?, links }] }. contentKeys answer is the three words sorted; logic.test.ts also rejects any single word or clue set that comes back. maxTries 12 = 3 words x 4 tries (the hint ladder needs 3 misses, then a last guess). Result line countLabel (N/300 points), score = their average, pass at 40. Levels l1-l3 (Loose knot, Double knot, Tangled yarn) and sim numbers in games/common-thread/LEVELS.md.
 
 #### Fat Cat (`fat-cat`)
 
@@ -307,7 +307,7 @@ _None._
   - A recognition quiz on famous things is solved at a glance: an expert knows them all, so there is nothing to think about. Make the player read and reason about the content, not just name it.
   - Matching N items to N labels feels like relabelling, even with decoys and lean feedback. Give each item its own puzzle (here, a chain of parts per machine).
   - Patent drawings are better at showing how something works than what it is: lettered parts and the patent text give a checkable answer to a how question.
-- **Notes:** 0.2.0 carries its drawings in the payload (no built-in bank). Author machines in games/purrtent-pending/tools/machines.json. 0.4.0 plain-language pass after the speedrun note that the cat theme should not hide the gameplay: a Run button, a visible tries counter, and tries, not paws, in rules, intro and status; no inner scroll containers. 0.4.1 follows the one-scrolling-page rule: sized from the screen, not the frame, and the zoom sits in the page. 0.4.2 drops the last vh fallback. 0.4.3 passes the mobile audit: 44px tabs, 12px text, a 48px nearest-badge tap on the drawing (the part buttons stay the accessible controls) and an inert game behind the zoom. 0.4.4 drops its end-of-game Mewtex line: the results sheet has it.
+- **Notes:** 0.2.0 carries its drawings in the payload (no built-in bank). Author machines in games/purrtent-pending/tools/machines.json. 0.4.0 plain-language pass after the speedrun note that the cat theme should not hide the gameplay: a Run button, a visible tries counter, and tries, not paws, in rules, intro and status; no inner scroll containers. 0.4.1 follows the one-scrolling-page rule: sized from the screen, not the frame, and the zoom sits in the page. 0.4.2 drops the last vh fallback. 0.4.3 passes the mobile audit: 44px tabs, 12px text, a 48px nearest-badge tap on the drawing (the part buttons stay the accessible controls) and an inert game behind the zoom. 0.4.4 drops its end-of-game Mewtex line: the results sheet has it. 0.4.9: levels l1-l3 verified for the random spin, qualityProblems runs the bot depth bar in pnpm mewtex check, and the tagline no longer promises three machines (l1 has two). 0.4.12 keeps its own purple look and adds the verdict marks only (the user: "just use the purple paw for correct and red x for wrong" and "leave the cards and stuff like that the same as before"): a red X on a part that jammed, a paw or X on run results, the solved tab and the review pill. 0.4.14 takes every vertical space from the spacing tokens (inline within an item, related within a control, group between screen blocks and review cards); the drawing gives back the added height so Run stays on the first screen.
 
 #### Reel Prowl (`six-degrees`)
 
@@ -330,7 +330,7 @@ _None._
 - **Lessons:**
   - One shot is one decision: no board layout makes a single launch deep. Give the player several shots that depend on each other.
   - Gate Purrfect with a bot that plans like a player and aims with human error, not only random and naive bots: a full clear should need a route the player has to work out.
-- **Notes:** Reworked in 0.7.0: twelve numbered prints light only in order, four shots, and the ball stays where it stops, so each shot sets up the next. Payloads carry Mewtex's full-clear route (the quality gate replays it). Sims in games/ricochet/PLAYTEST.md. Back in testing with 0.7.0; awaiting the user's replay. Made harder (v0.8.0, 2026-12-17): win at 7 of 12 prints (was 6). Sim: planner with aim error 35-72% by board; random 0%.
+- **Notes:** Reworked in 0.7.0: twelve numbered prints light only in order, four shots, and the ball stays where it stops, so each shot sets up the next. Payloads carry Mewtex's full-clear route (the quality gate replays it). Sims in games/ricochet/LEVELS.md. Back in testing with 0.7.0; awaiting the user's replay. Made harder (v0.8.0, 2026-12-17): win at 7 of 12 prints (was 6). Sim: planner with aim error 35-72% by board; random 0%.
 
 #### Rule Breaker (`rule-breaker`)
 
@@ -342,7 +342,7 @@ _None._
   - If a final answer reports a partial score ("4 of 6 right"), players use it as a cheap test and skip the core mechanic. Answer feedback must be right or wrong, and a wrong answer must cost more than a test.
   - In rule-finding games the examples must not give the answer away: check that the obvious rule sorts the mystery tiles wrong, and gate it in content (qualityProblems), not by eye.
   - Two tabs hid half the game. Show the whole loop on one page as numbered steps, each saying what it does and what it costs.
-- **Notes:** Bot sims and level stats in games/rule-breaker/PLAYTEST.md. Par 3 (two tests and a right sort), 8 tries; strong bot wins every puzzle in 5-6 tries and never Purrfect.
+- **Notes:** Bot sims and level stats in games/rule-breaker/LEVELS.md. Par 3 (two tests and a right sort), 8 tries; strong bot wins every puzzle in 5-6 tries and never Purrfect.
 
 #### Shedding Season (`shedding-season`)
 

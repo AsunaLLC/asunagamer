@@ -16,7 +16,7 @@ describeLadder("Purrlap", () => ({
   blank: [check(withSlips(24)), check(withSlips(9))],
   // Every thing in a random region.
   chance: botRuns(500, (r) => check(Array.from({ length: ITEMS }, () => Math.floor(r() * REGIONS)))),
-  scrape: [check(withSlips(8)), check(withSlips(6))],
+  scrape: [check(withSlips(7)), check(withSlips(6))],
   solid: [check(withSlips(3)), check(withSlips(2))],
   perfect: check(truth),
   steps: Array.from({ length: 25 }, (_, i) => check(withSlips(24 - i))),

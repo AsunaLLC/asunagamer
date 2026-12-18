@@ -28,6 +28,7 @@
     "@purrhaps/theme": "workspace:*"
   },
   "devDependencies": {
+    "@purrhaps/core": "workspace:*",
     "typescript": "^5.9.3",
     "vite": "^8.4.4",
     "vite-plugin-singlefile": "^2.3.4",

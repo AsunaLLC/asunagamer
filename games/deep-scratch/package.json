@@ -16,8 +16,8 @@
     "test": "vitest run",
     "fetch-data": "tsx scripts/fetch-snapshot.ts",
     "build-puzzle": "tsx scripts/build-puzzle.ts",
-    "fetch-playtest": "tsx scripts/fetch-playtest.ts",
-    "build-playtest": "tsx scripts/build-playtest.ts"
+    "fetch-levels": "tsx scripts/fetch-levels.ts",
+    "build-levels": "tsx scripts/build-levels.ts"
   },
   "dependencies": {
     "@purrhaps/core": "workspace:*",

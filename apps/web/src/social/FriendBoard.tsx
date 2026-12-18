@@ -1,4 +1,5 @@
 import { useState, type FormEvent } from "react";
+import { Avatar } from "../components/Avatar";
 import { groupName, playerName, withoutEmoji } from "../lib/format";
 import { shareInvite } from "../lib/share";
 import type { PuzzleResult } from "@purrhaps/core";
@@ -116,7 +117,7 @@ export function FriendBoard({ profile, today, results, owns, games, book, update
                   <li key={player.id}>
                     <div className={styles.row}>
                       <span className={styles.rank}>{rank ?? "–"}</span>
-                      <span className={styles.dot} style={{ backgroundColor: player.color }} />
+                      <Avatar player={player} small />
                       <bdi>{player.id === profile.id ? "You" : playerName(player)}</bdi>
                       {score ? <b>{formatScore(score)}</b> : <small>No score</small>}
                     </div>
@@ -131,8 +132,8 @@ export function FriendBoard({ profile, today, results, owns, games, book, update
               const record = history(results, contact, today);
               return (
                 <li key={player.id}>
-                  <details>
-                    <summary>Head-to-head with <bdi>{playerName(player)}</bdi></summary>
+                  <section className={styles.versus} aria-label={`Head-to-head with ${playerName(player)}`}>
+                    <h4><Avatar player={player} small />Head-to-head with <bdi>{playerName(player)}</bdi></h4>
                     <p>{record.matches.length > 0
                       ? `Your record: ${record.tally.win} won · ${record.tally.loss} lost · ${record.tally.tie} tied`
                       : "No puzzles with both scores yet."}</p>
@@ -153,7 +154,7 @@ export function FriendBoard({ profile, today, results, owns, games, book, update
                         </button>
                       )}
                     </div>
-                  </details>
+                  </section>
                 </li>
               );
             })}

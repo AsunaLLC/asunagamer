@@ -1,22 +1,21 @@
-import { normalizedScore, type PersonalStats, type PuzzleResult, puzzleIdOf, SCORE_TIERS, scoreTier, type ScoreTier, type Stats } from "@purrhaps/core";
+import { normalizedScore, type PersonalStats, type PuzzleResult, puzzleIdOf, SCORE_TIERS, scoreTier, type ScoreTier, type Stats, TIER_LABELS } from "@purrhaps/core";
 import { useState } from "react";
-import { displayScore, withoutEmoji } from "@/lib/format";
+import { displayScore, tierLine, withoutEmoji } from "@/lib/format";
 
 function gameName(gameId: string) {
   return gameId.split("-").map((part) => part.charAt(0).toUpperCase() + part.slice(1)).join(" ");
 }
 
-function resultLabel(r: PuzzleResult) {
-  if (r.scoreLabel) return displayScore(r);
-  return r.outcome === "won" ? `Solved in ${r.tries}/${r.maxTries}` : `Lost · X/${r.maxTries}`;
+/** The game's own line, unless it is only the score the tier pill already shows. */
+function resultLabel(r: PuzzleResult): string | null {
+  const line = displayScore(r);
+  return /^Score \d+$/.test(line) ? null : line;
 }
 
 export function Yesterday({ personal }: { personal: PersonalStats }) {
-  const { yesterday, history } = personal;
+  const { yesterday } = personal;
   if (!yesterday.length) return null;
   const day = yesterday[0]!.result.puzzleNumber;
-  const earlier = history.filter((r) => r.puzzleNumber < day);
-  const wins = earlier.filter((r) => r.outcome === "won").length;
   return (
     <section className="yesterday" aria-label="Yesterday">
       <h2>Yesterday · #{day}</h2>
@@ -27,8 +26,8 @@ export function Yesterday({ personal }: { personal: PersonalStats }) {
             <li key={puzzleIdOf(result)}>
               <div className="record-row">
                 <strong>{withoutEmoji(result.gameTitle ?? "").trim() || gameName(result.gameId)}</strong>
-                <span className="tier-pill" data-tier={tier} title={TIER_META[tier].label}>
-                  {resultLabel(result)}
+                <span className="tier-pill" data-tier={tier}>
+                  {tierLine(result)}
                 </span>
               </div>
               {previousWinAverage !== null && (
@@ -38,21 +37,16 @@ export function Yesterday({ personal }: { personal: PersonalStats }) {
           );
         })}
       </ol>
-      {earlier.length > 0 ? (
-        <p>Before yesterday, you won {wins} of {earlier.length} puzzles played.</p>
-      ) : (
-        <p>Your first recorded results.</p>
-      )}
     </section>
   );
 }
 
 export const TIER_META: Record<ScoreTier, { label: string; range: string }> = {
-  purrfect: { label: "Purrfect", range: "100" },
-  great: { label: "Great", range: "80–99" },
-  good: { label: "Good", range: "60–79" },
-  cleared: { label: "Cleared", range: "<60" },
-  missed: { label: "Knocked off", range: "missed" },
+  purrfect: { label: TIER_LABELS.purrfect, range: "100" },
+  great: { label: TIER_LABELS.great, range: "80–99" },
+  good: { label: TIER_LABELS.good, range: "60–79" },
+  cleared: { label: TIER_LABELS.cleared, range: "<60" },
+  missed: { label: TIER_LABELS.missed, range: "missed" },
 };
 
 /**
@@ -63,17 +57,20 @@ export function StatsPanel({
   stats,
   highlightTier,
   scope = "all",
+  streak = true,
 }: {
   stats: Stats;
   highlightTier?: ScoreTier;
   scope?: "all" | "game";
+  /** Off where the page already shows the day streak (the landing's today card). */
+  streak?: boolean;
 }) {
   if (!stats.played) return <p className="muted">Finish a puzzle to start your history in this browser.</p>;
   const best = Math.max(1, ...SCORE_TIERS.map((tier) => stats.tiers[tier]));
   const tiles: [string, number, string][] = [
     ["Played", stats.played, "stat-played"],
     ["Win %", stats.winRate, "stat-winrate"],
-    ...(scope === "all" ? [["Streak", stats.currentStreak, "stat-streak"] as [string, number, string]] : []),
+    ...(scope === "all" && streak ? [["Streak", stats.currentStreak, "stat-streak"] as [string, number, string]] : []),
     ["Purrfects", stats.purrfects, "stat-purrfects"],
   ];
   return (
@@ -122,18 +119,20 @@ export function StatsPanel({
   );
 }
 
-export function PersonalHistory({ history, stats }: { history: PuzzleResult[]; stats: Stats }) {
+/** Totals and every result; `shownAbove` (puzzle ids) are on the page already, so the list leaves them out. */
+export function PersonalHistory({ history, stats, shownAbove }: { history: PuzzleResult[]; stats: Stats; shownAbove?: ReadonlySet<string> }) {
   const [shown, setShown] = useState(7);
   if (!history.length) return null;
+  const earlier = shownAbove ? history.filter((r) => !shownAbove.has(puzzleIdOf(r))) : history;
   return (
     <section className="stats">
       <p className="record-totals">
         {stats.won} won · {stats.played - stats.won} lost · {stats.averageScore}/100 average
         <br />Best daily streak: <strong data-testid="stat-best">{stats.maxStreak}</strong>
       </p>
-      <h3>Game history</h3>
+      {earlier.length > 0 && <h3>{shownAbove ? "Earlier games" : "Game history"}</h3>}
       <ol className="history">
-        {history.slice(0, shown).map((r) => {
+        {earlier.slice(0, shown).map((r) => {
           const tier = scoreTier(r);
           return (
             <li key={puzzleIdOf(r)}>
@@ -144,13 +143,14 @@ export function PersonalHistory({ history, stats }: { history: PuzzleResult[]; s
                 </span>
               </div>
               <small>
-                {new Date(r.completedAt).toLocaleDateString(undefined, { dateStyle: "medium" })} · {resultLabel(r)}
+                {new Date(r.completedAt).toLocaleDateString(undefined, { dateStyle: "medium" })}
+                {resultLabel(r) && ` · ${resultLabel(r)}`}
               </small>
             </li>
           );
         })}
       </ol>
-      {shown < history.length && (
+      {shown < earlier.length && (
         <button type="button" className="text-button" onClick={() => setShown(shown + 7)}>Show older results</button>
       )}
     </section>

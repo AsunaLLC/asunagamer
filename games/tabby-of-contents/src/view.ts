@@ -1,18 +1,6 @@
 /** Drawing helpers shared by the game and its how-to-play demo. */
-import { el } from "@purrhaps/game-kit";
+import { el, verdictMark, verdictOf } from "@purrhaps/game-kit";
 import { type Article, letter } from "./logic";
-
-const ICONS = {
-  check: `<path d="M5 12.5l4.5 4.5L19 7.5"/>`,
-  cross: `<path d="M7 7l10 10M17 7L7 17"/>`,
-} as const;
-
-/** A small stroked icon. Built only from the constants above. */
-export function icon(name: keyof typeof ICONS, className = "icon"): HTMLElement {
-  const span = el("span", className);
-  span.innerHTML = `<svg viewBox="0 0 24 24" aria-hidden="true" focusable="false" fill="none" stroke="currentColor" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round">${ICONS[name]}</svg>`;
-  return span;
-}
 
 /** The numbered headings of one article, like Wikipedia's contents box. */
 export function tocList(article: Article): HTMLOListElement {
@@ -75,7 +63,7 @@ export function cardHead(list: number, slot: HTMLElement): HTMLElement {
 export function revealedTitle(title: string, right: boolean): HTMLElement {
   const t = el("span", "card-title");
   t.appendChild(el("span", "", title));
-  t.appendChild(icon(right ? "check" : "cross", "icon card-mark"));
+  t.appendChild(verdictMark(verdictOf(right))).classList.add("icon", "card-mark");
   return t;
 }
 
@@ -87,7 +75,7 @@ export function triedList(titles: string[], truth?: string): HTMLElement {
   titles.forEach((t, i) => {
     const right = truth !== undefined && t === truth;
     const li = list.appendChild(el("li", truth === undefined ? "" : right ? "hit" : "miss"));
-    if (truth !== undefined) li.appendChild(icon(right ? "check" : "cross"));
+    if (truth !== undefined) li.appendChild(verdictMark(verdictOf(right))).classList.add("icon");
     li.appendChild(el("b", "", String(i + 1)));
     li.appendChild(el("span", "", t));
     li.setAttribute("aria-label", `Check ${i + 1}: ${t}${truth === undefined ? "" : right ? ", right" : ", wrong"}`);

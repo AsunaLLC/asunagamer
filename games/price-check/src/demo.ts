@@ -3,7 +3,7 @@ import { element, type IntroOptions } from "@purrhaps/play";
 import { currentUnits } from "@purrhaps/sdk/game";
 import { itemLabel } from "./content";
 import { accuracy, band, CHANCE_ACCURACY, summarize } from "./logic";
-import { itemCard, priceField, receipt } from "./view";
+import { bandMark, itemCard, priceField, receipt } from "./view";
 
 // A made-up item and price, so the demo never gives away a real answer.
 const DEMO = { name: "Catnip treats", size: { value: 85, unit: "g" as const }, unit: "Pouch · demo item", price: 300 };
@@ -15,8 +15,8 @@ function scene(stage: HTMLElement, ...nodes: Node[]) {
   stage.append(wrap);
 }
 
-// Five demo estimates averaging 82.4%: two spot on, three close.
-const RUN = { guesses: [288, 336, 327, 180, 369], prices: [300, 300, 300, 300, 300] };
+// Five demo estimates averaging 80.0%, a clear pass: two spot on, two close, one off.
+export const RUN = { guesses: [291, 330, 306, 255, 360], prices: [300, 300, 300, 300, 300] };
 
 export const INTRO: IntroOptions = {
   title: "Price Check",
@@ -70,7 +70,12 @@ export const INTRO: IntroOptions = {
       render(stage) {
         const { scoreLabel } = summarize(RUN.guesses, RUN.prices);
         const marks = element("div", "", "marks");
-        marks.append(...RUN.guesses.map((g, i) => element("span", "", `mark ${band(accuracy(g, RUN.prices[i]!))}`)));
+        marks.append(...RUN.guesses.map((g, i) => {
+          const b = band(accuracy(g, RUN.prices[i]!));
+          const square = element("span", "", `mark ${b}`);
+          square.append(bandMark(b));
+          return square;
+        }));
         scene(stage, element("p", scoreLabel, "score kit-pop"), marks);
       },
     },

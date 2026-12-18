@@ -11,7 +11,21 @@
     "maxTries": 6,
     "lives": false
   },
-  "scripts": { "build": "vite build", "typecheck": "tsc -p .", "test": "vitest run" },
-  "dependencies": { "@purrhaps/core": "workspace:*", "@purrhaps/play": "workspace:*", "@purrhaps/sdk": "workspace:*", "@purrhaps/theme": "workspace:*" },
-  "devDependencies": { "typescript": "^5.9.3", "vite": "^8.4.4", "vitest": "^5.1.2" }
+  "scripts": {
+    "build": "vite build",
+    "typecheck": "tsc -p .",
+    "test": "vitest run"
+  },
+  "dependencies": {
+    "@purrhaps/core": "workspace:*",
+    "@purrhaps/game-kit": "workspace:*",
+    "@purrhaps/play": "workspace:*",
+    "@purrhaps/sdk": "workspace:*",
+    "@purrhaps/theme": "workspace:*"
+  },
+  "devDependencies": {
+    "typescript": "^5.9.3",
+    "vite": "^8.4.4",
+    "vitest": "^5.1.2"
+  }
 }

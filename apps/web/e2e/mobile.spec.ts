@@ -1,6 +1,7 @@
 import { readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
-import { expect, type Page, test } from "@playwright/test";
+import { type Page } from "@playwright/test";
+import { expect, test } from "./fixtures";
 import { PROTOCOL, PROTOCOL_VERSION } from "@purrhaps/sdk";
 import { encodeLink } from "../src/social/links";
 import { FINISHED_BOARDS } from "./mobile-finish";
@@ -76,7 +77,7 @@ for (const [name, phone] of Object.entries(PHONES)) {
       expect(await page.evaluate(() => getComputedStyle(document.documentElement).touchAction)).toBe("manipulation");
     });
 
-    test("landing, profile, all days, legal and a challenge link", async ({ page, request }) => {
+    test("landing, profile, all days, a random game, legal and a challenge link", async ({ page, request }) => {
       await page.goto("/");
       await expect(page.locator("section.today")).toBeVisible();
       await expectMobileFriendly(page, "landing");
@@ -87,6 +88,10 @@ for (const [name, phone] of Object.entries(PHONES)) {
       await page.goto("/games/");
       await expect(page.getByRole("heading", { name: "All days" })).toBeVisible();
       await expectMobileFriendly(page, "all days");
+
+      await page.goto("/spin/?game=time-warp&level=l1");
+      await expect(page.locator(".puzzle-meta")).toHaveText(/Level 1$/);
+      await expectMobileFriendly(page, "random game");
 
       await page.goto("/privacy/");
       await expectMobileFriendly(page, "privacy");

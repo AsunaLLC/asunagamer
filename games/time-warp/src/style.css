@@ -2,7 +2,7 @@
 
 .tw-review {
   display: grid;
-  gap: clamp(6px, calc(1.2 * var(--pp-vh, 1vh)), 10px);
+  gap: var(--pp-space-group);
 }
 
 .tw-summary {
@@ -20,11 +20,11 @@
 .tw-tabs {
   display: grid;
   grid-template-columns: 1fr 1fr;
-  gap: 6px;
+  gap: var(--pp-space-related);
 }
 
 .tw-review .tw-tab {
-  padding: 4px 8px;
+  padding: var(--pp-space-inline) var(--pp-space-related);
   font-size: 14px;
   border-radius: 999px;
   box-shadow: none;
@@ -37,7 +37,7 @@
 
 .tw-list {
   display: grid;
-  gap: clamp(3px, calc(0.8 * var(--pp-vh, 1vh)), 6px);
+  gap: clamp(var(--pp-space-1), calc(0.9 * var(--pp-vh, 1vh)), var(--pp-space-2));
   padding: 0;
   list-style: none;
 }
@@ -46,9 +46,9 @@
   display: grid;
   grid-template-columns: 26px 1fr auto;
   align-items: center;
-  gap: 8px;
+  gap: var(--pp-space-related);
   min-height: clamp(40px, calc(6.6 * var(--pp-vh, 1vh)), 56px);
-  padding: 3px 8px 3px 4px;
+  padding: var(--pp-space-inline) 8px var(--pp-space-inline) 4px;
   border: 2px solid var(--pp-ink);
   border-radius: var(--pp-radius-sm);
   background: var(--pp-paper);
@@ -108,18 +108,20 @@
 }
 
 .hit > .tw-where { color: var(--pp-purple-dark); }
-.tw-where svg { display: block; margin-left: auto; }
+.tw-where > .kit-mark { display: block; margin-left: auto; width: 18px; height: 18px; }
+.tw-where b .kit-mark { width: 12px; height: 12px; margin-right: var(--pp-space-inline); vertical-align: -1px; }
+.tw-legend .kit-mark { width: 13px; height: 13px; }
 
 .tw-legend {
   display: flex;
   justify-content: center;
   flex-wrap: wrap;
-  gap: 4px 12px;
+  gap: var(--pp-space-inline) var(--pp-space-group);
   font-size: 12px;
   font-weight: 800;
 }
 
-.tw-legend span { display: inline-flex; align-items: center; gap: 4px; }
+.tw-legend span { display: inline-flex; align-items: center; gap: var(--pp-space-inline); }
 
 .tw-swatch {
   width: 12px;
@@ -135,7 +137,7 @@
   max-width: 340px;
 }
 
-.ordering.tw-demo ol { gap: 4px; }
+.ordering.tw-demo ol { gap: var(--pp-space-inline); }
 
 .tw-demo .order-card {
   min-height: 32px;
@@ -160,7 +162,7 @@
 .tw-demo .tw-down { transform: translateY(calc(100% + 4px)); }
 
 .tw-demo-lock {
-  padding: 12px 30px;
+  padding: var(--pp-space-group) 30px;
   border: var(--pp-outline);
   border-radius: 999px;
   background: var(--pp-tangerine);
@@ -168,7 +170,7 @@
   font-weight: 900;
 }
 
-.tw-review.tw-demo .tw-list { gap: 3px; }
+.tw-review.tw-demo .tw-list { gap: var(--pp-space-inline); }
 .tw-review.tw-demo .tw-row { min-height: 0; padding-block: 1px; }
 .tw-review.tw-demo .tw-text strong { font-size: 12px; }
 .tw-review.tw-demo .tw-date { font-size: 12px; }
@@ -177,13 +179,13 @@
 .tw-demo-col {
   display: grid;
   justify-items: center;
-  gap: 10px;
+  gap: var(--pp-space-group);
   width: 100%;
   max-width: 300px;
 }
 
 .tw-demo-col .lives svg { width: 30px; height: 30px; }
-.tw-demo-tries { align-items: center; gap: 6px; font-weight: 900; }
+.tw-demo-tries { align-items: center; gap: var(--pp-space-related); font-weight: 900; }
 
 .tw-meter {
   position: relative;

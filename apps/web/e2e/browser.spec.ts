@@ -1,4 +1,4 @@
-import { expect, test } from "@playwright/test";
+import { expect, test } from "./fixtures";
 import { catalog, findGame, FROZEN_NOW, reloadAfterSave } from "./queue";
 import { results } from "./results";
 

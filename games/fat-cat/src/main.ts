@@ -1,6 +1,7 @@
 import { createLives, el, introButton, onTap, showIntro } from "@purrhaps/game-kit";
 import "@purrhaps/game-kit/kit.css";
-import { connectToHost, currentUnits, type GameClient, onUnitsChange, revealInPage } from "@purrhaps/sdk/game";
+import "@purrhaps/game-kit/verdict.css";
+import { connectToHost, currentUnits, type GameClient, playSound, onUnitsChange, revealInPage } from "@purrhaps/sdk/game";
 import "@purrhaps/theme/tokens.css";
 import { intro } from "./demo";
 import {
@@ -129,6 +130,7 @@ function start(puzzle: Puzzle, puzzleNumber: number, maxTries: number, saved: St
     const { question } = current(state, puzzle);
     state = after;
     const hit = catches(range, question.answer);
+    playSound(hit ? "correct" : "wrong");
     if (!hit) {
       // Keep the range in the boxes so it's easy to shift or widen.
       from.input.select();

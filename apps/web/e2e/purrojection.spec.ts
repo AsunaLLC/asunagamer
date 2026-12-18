@@ -1,4 +1,5 @@
-import { expect, type FrameLocator, type Page, test } from "@playwright/test";
+import { type FrameLocator, type Page } from "@playwright/test";
+import { expect, test } from "./fixtures";
 import { apply, boardOf, lineCells, pawsFor, type Puzzle, resultOf, type State } from "../../../games/purrojection/src/logic";
 import { FROZEN_NOW, serveAsToday } from "./queue";
 import { collapseResults, results } from "./results";

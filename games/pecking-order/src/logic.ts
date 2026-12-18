@@ -142,10 +142,11 @@ export interface Score {
 
 /**
  * Out of lives with the last submission nearly sorted (no more than
- * OUT_OF_PLACE_PASS slots wrong) clears it. A random order of six is that
- * close 2% of the time.
+ * OUT_OF_PLACE_PASS slots wrong) clears it, on lists of NEAR_MIN_ITEMS or more.
+ * A random order of six is that close 2% of the time; of five, 9%, too often.
  */
 export const NEAR_SCORE = 20;
+export const NEAR_MIN_ITEMS = 6;
 
 /**
  * Attempts model from the Purrhaps Game Standard. Any full sort within the
@@ -159,7 +160,7 @@ export function scoreOf(state: State, puzzle: Puzzle, maxTries: number): Score {
   if (at === -1) {
     const last = state.guesses.at(-1);
     const hits = last ? markOrder(last, puzzle).filter((m) => m === "hit").length : 0;
-    if (n - hits > OUT_OF_PLACE_PASS) return { score: 0, perfect: false, scoreLabel: OUT_OF_TRIES };
+    if (n < NEAR_MIN_ITEMS || n - hits > OUT_OF_PLACE_PASS) return { score: 0, perfect: false, scoreLabel: OUT_OF_TRIES };
     return { score: NEAR_SCORE, perfect: false, scoreLabel: countLabel(hits, n, "in place") };
   }
   const score = maxTries <= 1 ? 100 : Math.round(40 + (60 * (maxTries - 1 - at)) / (maxTries - 1));

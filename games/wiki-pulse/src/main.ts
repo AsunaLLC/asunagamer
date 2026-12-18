@@ -1,6 +1,7 @@
 import { createLives, el, introButton, onTap, showIntro } from "@purrhaps/game-kit";
 import "@purrhaps/game-kit/kit.css";
-import { connectToHost, type GameClient, revealInPage } from "@purrhaps/sdk/game";
+import "@purrhaps/game-kit/verdict.css";
+import { connectToHost, type GameClient, playSound, revealInPage } from "@purrhaps/sdk/game";
 import "@purrhaps/theme/tokens.css";
 import { formatViews } from "./chart";
 import { formatDate } from "./dates";
@@ -120,6 +121,7 @@ function start(puzzle: Puzzle, puzzleNumber: number, initial: State, client: Gam
     pick = null;
     const name = subjects[subject]?.name ?? "";
     const truth = subjects[graphs[g]?.subject ?? 0]?.name ?? "";
+    playSound(progress.misses > before.misses ? "wrong" : "correct");
     if (progress.misses > before.misses) {
       // No shared lives: Mewtex reacts without counting any down.
       client.reportGuess(progress.misses, { livesLeft: null });
@@ -199,8 +201,9 @@ function start(puzzle: Puzzle, puzzleNumber: number, initial: State, client: Gam
     if (matched === null || !g) return;
     const s = subjects[matched];
     const shown = p.verdicts[viewing] === "revealed";
-    if (shown) reveal.appendChild(el("p", "reveal-label", "The answer was"));
-    const name = reveal.appendChild(el("p", "reveal-name"));
+    const answer = reveal.appendChild(el("div", "reveal-head"));
+    if (shown) answer.appendChild(el("p", "reveal-label", "The answer was"));
+    const name = answer.appendChild(el("p", "reveal-name"));
     name.appendChild(markIcon(shown ? "miss" : "hit"));
     name.appendChild(el("b", "", s?.name ?? ""));
     name.appendChild(el("span", "", s?.kind ?? ""));
@@ -256,9 +259,11 @@ function start(puzzle: Puzzle, puzzleNumber: number, initial: State, client: Gam
       const row = item.appendChild(el("div", "review-row"));
       row.appendChild(el("b", `review-letter ${right ? "hit" : "miss"}`, letter(i)));
       const who = row.appendChild(el("div", "review-who"));
-      who.appendChild(el("b", "", subject?.name ?? ""));
-      who.appendChild(el("span", "", subject?.kind ?? ""));
-      who.appendChild(el("span", `verdict ${v === "first" ? "hit" : v === "later" ? "near" : "miss"}`, verdict));
+      const id = who.appendChild(el("div", "review-id"));
+      id.appendChild(el("b", "", subject?.name ?? ""));
+      id.appendChild(el("span", "", subject?.kind ?? ""));
+      const pill = who.appendChild(el("span", `verdict ${v === "first" ? "hit" : v === "later" ? "near" : "miss"}`));
+      pill.append(markIcon(right ? "hit" : "miss"), el("span", "", verdict));
 
       const c = createChart("Review graph");
       c.show(i, g, source, { tone: right ? "hit" : "miss", markers: true });
@@ -275,8 +280,9 @@ function start(puzzle: Puzzle, puzzleNumber: number, initial: State, client: Gam
     const fakeRow = fake.appendChild(el("div", "review-row"));
     fakeRow.appendChild(el("b", "review-letter none", "?"));
     const fakeWho = fakeRow.appendChild(el("div", "review-who"));
-    fakeWho.appendChild(el("b", "", subjects[decoy]?.name ?? ""));
-    fakeWho.appendChild(el("span", "", subjects[decoy]?.kind ?? ""));
+    const fakeId = fakeWho.appendChild(el("div", "review-id"));
+    fakeId.appendChild(el("b", "", subjects[decoy]?.name ?? ""));
+    fakeId.appendChild(el("span", "", subjects[decoy]?.kind ?? ""));
     fakeWho.appendChild(el("span", "verdict none", "Decoy: no graph"));
     fake.appendChild(el("p", "story", puzzle.decoy));
     const fooled = p.ruledOut.flatMap((r, g) => (r.includes(decoy) ? [letter(g)] : []));

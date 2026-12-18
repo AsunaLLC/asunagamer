@@ -20,12 +20,18 @@ import {
   MAX_FRAME_HEIGHT,
   MAX_HOST_FONT_BYTES,
   MAX_HOST_FONTS,
+  type MusicMode,
+  parseSoundPrefs,
   parseViewport,
+  type SoundCue,
+  type SoundPrefs,
   unwrap,
   type ViewportInfo,
   wrap,
 } from "./protocol";
 import { DIMENSIONS, METRIC, parseUnitPrefs, type UnitPrefs } from "./units";
+
+export { SOUND_CUES, type MusicMode, type SoundCue, type SoundPrefs } from "./protocol";
 
 const sameUnits = (a: UnitPrefs, b: UnitPrefs) => DIMENSIONS.every((d) => a[d] === b[d]);
 
@@ -240,6 +246,74 @@ export function onUnitsChange(listener: (units: UnitPrefs) => void): () => void 
   return () => unitListeners.delete(listener);
 }
 
+/** Sends to the host once connected; sounds asked for before that are dropped. */
+let soundSend: ((message: GameToHost) => void) | null = null;
+/** Open silences (the how-to-play demo): no cue reaches the host while any is open. */
+let silences = 0;
+let soundPrefs: SoundPrefs = { effects: true };
+const soundListeners = new Set<(prefs: SoundPrefs) => void>();
+
+/**
+ * Ask the host to play a sound cue. Fire and forget: the host decides whether
+ * and how it plays (the player may have sound off), and an old host ignores it.
+ */
+export function playSound(cue: SoundCue): void {
+  if (silences > 0 || !soundSend) return;
+  if (!pending) {
+    pending = [];
+    queueMicrotask(flushSounds);
+  }
+  pending.push(cue);
+}
+
+/** Cues that say how a move went. */
+const VERDICTS: ReadonlySet<SoundCue> = new Set<SoundCue>(["correct", "close", "wrong"]);
+/** Cues a verdict in the same moment stands in for: the tap that asked, and the try it cost. */
+const UNDER_VERDICT: ReadonlySet<SoundCue> = new Set<SoundCue>(["select", "submit", "life-lost"]);
+let pending: SoundCue[] | null = null;
+
+/**
+ * Send the cues asked for in one moment. When one of them says how the move
+ * went, the tap and the spent try that came with it stay quiet, so a right
+ * answer never sounds like a lost life.
+ */
+function flushSounds() {
+  const cues = pending ?? [];
+  pending = null;
+  const verdict = cues.some((cue) => VERDICTS.has(cue));
+  for (const cue of cues) {
+    if (verdict && UNDER_VERDICT.has(cue)) continue;
+    soundSend?.({ type: "sound", cue });
+  }
+}
+
+/** Keep the game quiet until the returned function is called (e.g. while a demo plays itself). */
+export function silenceSounds(): () => void {
+  silences++;
+  let open = true;
+  return () => {
+    if (!open) return;
+    open = false;
+    silences--;
+  };
+}
+
+/** Whether the player has sound effects on. Only a game allowed its own audio needs this. */
+export function soundEffectsOn(): boolean {
+  return soundPrefs.effects;
+}
+
+/** Call `listener` when the player switches sound effects on or off. Returns an unsubscribe. */
+export function onSoundChange(listener: (prefs: SoundPrefs) => void): () => void {
+  soundListeners.add(listener);
+  return () => soundListeners.delete(listener);
+}
+
+/** Ask the host to pause ("off") or resume ("on") its background music, e.g. while a rhythm game plays its own. */
+export function setHostMusic(mode: MusicMode): void {
+  soundSend?.({ type: "music", mode });
+}
+
 export interface Connection<P, S> {
   /** `units` is always set: the host's, or metric. */
   init: InitMessage<P, S> & { units: UnitPrefs };
@@ -280,10 +354,19 @@ export function connectToHost<P = unknown, S = unknown>(
         for (const listener of unitListeners) listener(units);
         return;
       }
+      if (msg?.type === "sound") {
+        const next = parseSoundPrefs(msg);
+        if (!next || !started || next.effects === soundPrefs.effects) return;
+        soundPrefs = next;
+        for (const listener of soundListeners) listener(soundPrefs);
+        return;
+      }
       if (msg?.type !== "init" || started) return;
       started = true;
-      const { fonts, viewport, units: sent, ...rest } = msg as unknown as InitMessage<P, S>;
+      const { fonts, viewport, units: sent, sound, ...rest } = msg as unknown as InitMessage<P, S>;
       units = parseUnitPrefs(sent) ?? METRIC;
+      soundPrefs = parseSoundPrefs(sound) ?? { effects: true };
+      soundSend = send;
       const init = { ...rest, units };
       const view = parseViewport(viewport);
       if (view) {

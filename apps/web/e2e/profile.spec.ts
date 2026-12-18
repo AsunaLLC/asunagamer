@@ -1,4 +1,4 @@
-import { expect, test } from "@playwright/test";
+import { expect, test } from "./fixtures";
 import { FROZEN_NOW, serveAsToday } from "./queue";
 import { results } from "./results";
 
@@ -13,7 +13,10 @@ test("profile, backup and account navigation never stack dialogs", async ({ page
   await page.setViewportSize({ width: 390, height: 844 });
   await page.clock.setFixedTime(FROZEN_NOW);
   await page.goto("/");
-  const profile = page.getByRole("button", { name: /Profile$/ });
+  const profile = page.getByRole("button", { name: /Open Profile$/ });
+  await expect(profile).toBeVisible();
+  await expect(profile).not.toContainText("Profile");
+  expect((await profile.boundingBox())?.height).toBeGreaterThanOrEqual(44);
   // Model two open requests in the same turn, before the first close event can fire.
   await profile.evaluate((button) => {
     button.addEventListener("click", () => {
@@ -26,7 +29,9 @@ test("profile, backup and account navigation never stack dialogs", async ({ page
   await expect(open).toHaveCount(1);
   await expect(open).toHaveAccessibleName("Your profile");
   await page.getByLabel("Display name").fill("River");
-  await page.getByText("Save or restore progress").tap();
+  await open.getByRole("radio", { name: "Ginger tabby" }).check();
+  // Backup and restore are always shown, no disclosure to open.
+  await expect(page.getByRole("region", { name: "Save or restore progress" })).toBeVisible();
   await expect(page.getByRole("button", { name: "Download backup" })).toBeVisible();
   await expect(open).toHaveCount(1);
 
@@ -41,11 +46,42 @@ test("profile, backup and account navigation never stack dialogs", async ({ page
     await open.getByRole("button", { name: "Back" }).tap();
     await expect(account).toBeFocused();
     await expect(page.getByLabel("Display name")).toHaveValue("River");
+    await expect(open.getByRole("radio", { name: "Ginger tabby" })).toBeChecked();
     await expect(page.getByRole("button", { name: "Download backup" })).toBeVisible();
   }
   await page.keyboard.press("Escape");
   await expect(open).toHaveCount(0);
   await expect(profile).toBeFocused();
+});
+
+test("a legacy guest keeps their identity and can change the cat without changing accounts", async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 560 });
+  const legacy = { id: "06250000-0000-4000-8000-000000000001", displayName: "River", color: "#ff8fa3" };
+  await page.addInitScript((player) => {
+    if (!localStorage.getItem("dg:v2:profile")) localStorage.setItem("dg:v2:profile", JSON.stringify(player));
+  }, legacy);
+  await page.goto("/");
+  const profile = page.getByRole("button", { name: "River: Open Profile" });
+  const portrait = profile.locator(".avatar");
+  await expect(page.locator(".wordmark .brand-mark svg")).toBeVisible();
+  await expect(portrait).toHaveAttribute("data-avatar", "black");
+  await profile.tap();
+  const cats = page.getByRole("group", { name: "Choose a cat" });
+  await expect(cats).toBeInViewport({ ratio: 1 });
+  await expect(cats.getByRole("radio", { name: "Black cat" })).toBeChecked();
+  await cats.getByRole("radio", { name: "Tuxedo" }).check();
+  await expect(page.locator(".name-row .avatar")).toHaveAttribute("data-avatar", "tuxedo");
+  await page.keyboard.press("Escape");
+  await expect(portrait).toHaveAttribute("data-avatar", "black");
+  await profile.tap();
+  await cats.getByRole("radio", { name: "Siamese" }).check();
+  await page.getByRole("button", { name: "Save profile" }).tap();
+  await page.reload();
+  await expect(portrait).toHaveAttribute("data-avatar", "siamese");
+  await expect(page.locator("#personal-title .avatar")).toHaveAttribute("data-avatar", "siamese");
+  expect(await page.evaluate(() => JSON.parse(localStorage.getItem("dg:v2:profile")!))).toEqual({
+    ...legacy, avatar: "siamese",
+  });
 });
 
 test("a new profile keeps existing results across edits and the Seattle rollover", async ({ page, request }) => {
@@ -65,7 +101,7 @@ test("a new profile keeps existing results across edits and the Seattle rollover
   await page.getByRole("button", { name: "Save profile" }).click();
   await page.reload();
   await expect(profile).toContainText("River");
-  await expect(page.locator("section.today .day-list li").first()).toContainText("Won · 3/5");
+  await expect(page.locator("section.today .day-list li").first()).toContainText("Good · Solved in 3/5");
   expect(await page.evaluate(() => JSON.parse(localStorage.getItem("dg:v2:profile")!))).toMatchObject({
     id, displayName: "River", color: "#7b5cff",
   });
@@ -73,12 +109,13 @@ test("a new profile keeps existing results across edits and the Seattle rollover
   await page.evaluate(() => document.dispatchEvent(new Event("visibilitychange")));
   await expect(page.locator("main")).toHaveAttribute("data-puzzle-number", "2");
   const yesterday = page.getByRole("region", { name: "Yesterday" });
-  await expect(yesterday).toContainText("Solved in 3/5");
+  await expect(yesterday.locator(".tier-pill")).toHaveText("Good · Solved in 3/5");
   await expect(yesterday.getByRole("link")).toHaveCount(0);
-  await page.getByText("Stats & history").click();
   // One of the day's three puzzles doesn't make a streak day.
-  await expect(page.getByTestId("stat-streak")).toHaveText("0");
-  await expect(page.locator(".history")).toContainText("Common Thread");
+  await expect(page.locator("section.today")).not.toContainText("-day streak");
+  // Each result shows once: yesterday's is under Yesterday, not again in the history.
+  await expect(page.getByRole("heading", { name: "Stats & history" })).toBeVisible();
+  await expect(page.locator(".history")).not.toContainText("Common Thread");
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(360);
 });
 
@@ -90,12 +127,11 @@ test("a backup needs confirmation and cannot reopen a completed game", async ({ 
   await expect(page.getByRole("button", { name: /Profile$/ })).toBeVisible();
   await page.evaluate((r) => {
     const profile = JSON.parse(localStorage.getItem("dg:v2:profile")!);
-    localStorage.setItem("dg:v2:profile", JSON.stringify({ ...profile, displayName: "灯り7🇯🇵" }));
+    localStorage.setItem("dg:v2:profile", JSON.stringify({ ...profile, displayName: "灯り7🇯🇵", avatar: "patches" }));
     localStorage.setItem("dg:v2:results", JSON.stringify({ 1: r }));
   }, score);
   await page.reload();
   await page.getByRole("button", { name: /Profile$/ }).click();
-  await page.getByText("Save or restore progress").click();
   const download = page.waitForEvent("download");
   await page.getByRole("button", { name: "Download backup" }).click();
   const file = await (await download).path();
@@ -105,7 +141,6 @@ test("a backup needs confirmation and cannot reopen a completed game", async ({ 
   await other.clock.setFixedTime(dayOne);
   await other.goto("/");
   await other.getByRole("button", { name: /Profile$/ }).click();
-  await other.getByText("Save or restore progress").click();
   const input = other.getByLabel("Restore from a file");
   const original = await other.evaluate(() => localStorage.getItem("dg:v2:profile"));
   const invalid = {
@@ -122,9 +157,15 @@ test("a backup needs confirmation and cannot reopen a completed game", async ({ 
   await confirm.click();
   await expect(other.getByText("Added 1 of 1 results.")).toBeVisible();
   expect(await other.evaluate(() => localStorage.getItem("dg:v2:profile"))).toBe(original);
+  await input.setInputFiles(file);
+  await other.getByRole("checkbox", { name: /Replace my current profile/ }).check();
+  await confirm.click();
+  await expect(other.getByRole("radio", { name: "Spotted cat" })).toBeChecked();
   await other.getByRole("button", { name: "Close", exact: true }).click();
+  // Today's card reads results when the page loads.
+  await other.reload();
   await other.locator("section.today").getByRole("link", { name: /^Puzzle 1: Common Thread/ }).click();
-  await expect(results(other).getByRole("button", { name: /results: \w+ 3\/5$/ })).toBeVisible();
+  await expect(results(other).getByRole("button", { name: /results: \w+ Solved in 3\/5$/ })).toBeVisible();
   await expect(other.getByText(/restored without a board/)).toBeVisible();
   await expect(other.locator("iframe")).toHaveCount(0);
   await other.close();
@@ -148,8 +189,8 @@ test("legacy games keep their own result and board after the queue shifts", asyn
   await expect(day).toHaveAttribute("data-status", "in-progress");
   await expect(day).toContainText("1/3 done");
   await page.goto("/");
-  await page.getByText("Stats & history").click();
-  await expect(page.locator(".history")).toContainText("Price Check");
+  // Price Check's old result is on today's card, so the history doesn't repeat it.
+  await expect(page.locator("section.today .day-list")).toContainText("Price Check");
   await expect(page.getByTestId("tier-great")).toHaveText("1");
-  await expect(page.getByTestId("stat-streak")).toHaveText("0");
+  await expect(page.locator("section.today")).not.toContainText("-day streak");
 });

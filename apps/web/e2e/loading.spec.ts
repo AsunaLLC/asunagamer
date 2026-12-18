@@ -1,5 +1,5 @@
 import { catalogPath, type DailyCatalog, gameEntryPath, manifestPath } from "@purrhaps/core";
-import { expect, test } from "@playwright/test";
+import { expect, test } from "./fixtures";
 import { FROZEN_NOW, TODAY } from "./queue";
 
 test.beforeEach(async ({ page }) => {

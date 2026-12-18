@@ -12,6 +12,7 @@ import {
   PROBLEM_LABELS,
   type Verdict,
   VERDICTS,
+  isFeedbackLevel,
 } from "./feedback";
 import type { Outcome } from "./results";
 
@@ -21,6 +22,8 @@ export interface FeedbackReport {
   gameTitle?: string;
   gameVersion?: string;
   puzzleNumber?: number;
+  /** A random spin level (`<game-id>/<level-id>`), when the feedback came from a spin. */
+  level?: string;
   outcome?: Outcome;
   resultLabel?: string;
   score?: number;
@@ -112,6 +115,7 @@ export function parseFeedbackIssueBody(body: string): FeedbackReport | null {
     gameTitle: clean(s.gameTitle),
     gameVersion: clean(s.gameVersion),
     puzzleNumber: parseInteger(s.puzzleNumber, 1, Number.MAX_SAFE_INTEGER),
+    level: isFeedbackLevel(clean(s.level), gameId) ? clean(s.level) : undefined,
     outcome: outcome === "won" || outcome === "lost" ? outcome : undefined,
     resultLabel: clean(s.resultLabel),
     score: parseInteger(s.score, 0, 100),
@@ -148,6 +152,8 @@ export interface FeedbackNote {
   issue: number;
   url: string;
   version?: string;
+  /** The random spin level it was about, when not a daily puzzle. */
+  level?: string;
 }
 
 /** What testers flagged about one game. No reports means an implicit keep. */
@@ -238,6 +244,7 @@ export function summarizeFeedback(issues: FeedbackIssue[], games: KnownGame[] = 
                 issue: i.number,
                 url: i.url,
                 ...(i.report.gameVersion ? { version: i.report.gameVersion } : {}),
+                ...(i.report.level ? { level: i.report.level } : {}),
               },
             ]
           : [],

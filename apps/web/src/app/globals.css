@@ -119,7 +119,6 @@ a {
 
 .mascot-hero {
   width: clamp(110px, 30vw, 150px);
-  margin-bottom: 8px;
 }
 
 /* Mewtex with a speech bubble */
@@ -128,17 +127,13 @@ a {
   display: flex;
   align-items: center;
   justify-content: center;
-  gap: 14px;
+  gap: var(--pp-space-4);
   text-align: left;
 }
 
 .mewtex-says-cat {
   flex: none;
   width: 84px;
-}
-
-.mewtex-says-lg {
-  margin-bottom: 10px;
 }
 
 .mewtex-says-lg .mewtex-says-cat {
@@ -149,7 +144,7 @@ a {
   position: relative;
   margin: 0;
   max-width: 260px;
-  padding: 10px 14px;
+  padding: var(--pp-space-3) 14px;
   background: #fff;
   border: var(--pp-outline);
   border-radius: var(--pp-radius);
@@ -341,9 +336,9 @@ a {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  min-height: 74px;
-  padding: 14px 20px;
-  gap: 12px;
+  /* A bar, not content: its 44px controls sit a group from the top; the page's first block brings its own section below. */
+  padding: var(--pp-space-group) 20px 0;
+  gap: var(--pp-space-group);
   font-size: 14px;
   font-weight: 700;
 }
@@ -358,15 +353,41 @@ a {
   letter-spacing: -0.01em;
 }
 
+.brand-mark {
+  display: inline-flex;
+  flex: none;
+  width: 1.2em;
+  height: 1em;
+  margin-inline-end: var(--pp-space-inline);
+}
+
+.brand-mark svg,
+.avatar svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+/* The page's blocks (today, nudges, friends, stats, browse, testing) are distinct: a section apart, and a section below the header. */
 .landing {
   width: min(640px, 100%);
   margin: 0 auto;
-  padding: 0 20px 48px;
+  display: flex;
+  flex-direction: column;
+  gap: var(--pp-space-section);
+  padding: var(--pp-space-section) 20px 0;
 }
 
+/*
+ * Today's card stacks distinct blocks a section apart: Mewtex, the heading
+ * group, Play, the list, the meter, sharing. Its inset matches that gap, so
+ * nothing sits closer to the border than to its neighbour.
+ */
 .today {
-  margin-top: 4vh;
-  padding: 28px 20px 32px;
+  display: flex;
+  flex-direction: column;
+  gap: var(--pp-space-section);
+  padding: var(--pp-space-section) 20px;
   text-align: center;
   background: var(--surface);
   border: var(--pp-outline);
@@ -374,8 +395,15 @@ a {
   box-shadow: 6px 6px 0 var(--pp-ink);
 }
 
+/* Eyebrow, title and its one line of status are one idea in parts. */
+.today-head {
+  display: flex;
+  flex-direction: column;
+  gap: var(--pp-space-related);
+}
+
 .today-title {
-  margin: 10px 0 8px;
+  margin: 0;
   font-weight: 900;
   font-size: clamp(40px, 9vw, 56px);
   line-height: 1.05;
@@ -383,7 +411,7 @@ a {
 }
 
 .today-sub {
-  margin: 0 0 26px;
+  margin: 0;
   color: var(--muted);
   font-size: 17px;
   line-height: 1.5;
@@ -397,19 +425,14 @@ a {
   display: flex;
   justify-content: center;
   flex-wrap: wrap;
-  gap: 12px;
+  gap: var(--pp-space-3);
 }
 
 .today-meta {
-  margin: 20px 0 0;
+  margin: 0;
   color: var(--muted);
   font-size: 14px;
   font-weight: 600;
-}
-
-/* A finished day: the countdown sits right under "All done for today". */
-.today-done-meta {
-  margin: 0 0 16px;
 }
 
 /*
@@ -439,7 +462,7 @@ a {
 .skeleton-title {
   width: min(100%, 9em);
   height: 0.72em;
-  margin: 0.18em auto;
+  margin: 0.18em auto; /* spacing: the half-leading of the title it stands in for */
 }
 
 .day-row-skeleton {
@@ -448,8 +471,8 @@ a {
 
 .day-row-skeleton .day-info {
   width: 100%;
-  gap: 8px;
-  padding: 4px 0;
+  gap: var(--pp-space-2);
+  padding: var(--pp-space-1) 0;
 }
 
 .skeleton-day-title {
@@ -466,36 +489,40 @@ a {
   width: 70%;
 }
 
+.skeleton-day-pill {
+  width: 30%;
+  height: 22px;
+}
+
 .skeleton-button {
   color: transparent;
   pointer-events: none;
 }
 
-.today-cta {
-  margin: 4px 0 18px;
+/* Share and the line saying what it shares: a button and its helper. */
+.today-share {
+  display: flex;
+  flex-direction: column;
+  gap: var(--pp-space-related);
 }
 
 /* Phones: a smaller hero so the title and Play fit on the first screen, above Safari's bottom bar. */
 @media (max-width: 480px) {
   .today {
-    margin-top: 8px;
-    padding: 20px 16px 24px;
+    padding-inline: 16px;
   }
 
   .today .mascot-hero {
     width: 96px;
-    margin-bottom: 4px;
-  }
-
-  .today .mewtex-says-lg {
-    margin-bottom: 4px;
   }
 
   .today .mewtex-says-lg .mewtex-says-cat {
-    width: 80px;
+    width: 64px;
   }
 
+  /* Mewtex's line gets the width the smaller cat leaves, so it wraps less. */
   .today .bubble {
+    max-width: none;
     font-size: 14px;
   }
 
@@ -509,7 +536,7 @@ a {
 .profile-button {
   display: flex;
   align-items: center;
-  gap: 8px;
+  gap: var(--pp-space-2);
   min-width: 0;
   min-height: 44px;
   padding: 0;
@@ -527,22 +554,40 @@ a {
   font-weight: 600;
 }
 
-.profile-button span {
-  font-size: 13px;
-  color: var(--muted);
+.profile-button:hover bdi {
   text-decoration: underline;
   text-underline-offset: 3px;
 }
 
 .avatar {
   flex: none;
-  display: grid;
-  place-items: center;
+  display: inline-flex;
+  vertical-align: middle;
   width: 40px;
   height: 40px;
   border: 2px solid var(--pp-ink);
   border-radius: 50%;
-  padding: 2px;
+}
+
+.avatar-small {
+  width: 28px;
+  height: 28px;
+  border-width: 1.5px;
+}
+
+.personal h2 {
+  display: flex;
+  align-items: center;
+  gap: var(--pp-space-related);
+}
+
+.profile-account {
+  display: grid;
+  gap: var(--pp-space-related);
+}
+
+.profile-account > p {
+  margin: 0;
 }
 
 .profile-editor, .backup, .record-totals, .history, .yesterday {
@@ -554,14 +599,24 @@ a {
   font-weight: 600;
 }
 
+/* Fields of the form are siblings (a group apart); a field's label, input and error are one thing (related). */
 .profile-editor {
-  margin-top: 16px;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  justify-items: center;
+  gap: var(--pp-space-group);
+}
+
+.profile-editor .field {
+  justify-self: stretch;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--pp-space-related);
 }
 
 .name-row {
   display: flex;
-  gap: 12px;
-  margin: 8px 0;
+  gap: var(--pp-space-3);
   align-items: center;
 }
 
@@ -570,7 +625,7 @@ a {
   min-width: 0;
   border: 2px solid var(--pp-ink);
   border-radius: var(--pp-radius-sm);
-  padding: 10px;
+  padding: var(--pp-space-3);
   font: 700 16px var(--pp-font);
   background: var(--bg);
   color: var(--text);
@@ -580,10 +635,6 @@ a {
   margin: 0;
   padding: 0;
   border: none;
-}
-
-.profile-editor fieldset {
-  margin: 16px 0;
 }
 
 .profile-editor legend {
@@ -596,6 +647,19 @@ a {
   width: 44px;
   height: 44px;
   cursor: pointer;
+}
+
+.avatar-picker {
+  display: grid;
+  grid-template-columns: repeat(6, 44px);
+  gap: var(--pp-space-related);
+  padding-block: var(--pp-space-related) var(--pp-space-inline);
+}
+
+@media (max-width: 373px) {
+  .avatar-picker {
+    grid-template-columns: repeat(4, 44px);
+  }
 }
 
 .profile-editor input[type="radio"] {
@@ -612,6 +676,31 @@ a {
   box-shadow: 0 0 0 3px var(--surface), 0 0 0 5px var(--text);
 }
 
+.avatar-picker label {
+  position: relative;
+}
+
+.avatar-picker input[type="radio"] {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  opacity: 0;
+}
+
+.avatar-picker input:checked + .avatar {
+  box-shadow: 0 0 0 2px var(--surface), 0 0 0 5px var(--pp-purple-dark);
+}
+
+.avatar-picker input:focus-visible + .avatar {
+  outline: 2px dashed var(--text);
+  outline-offset: 5px;
+}
+
+.avatar-picker label:hover .avatar {
+  border-color: var(--pp-purple-dark);
+}
+
 button:disabled {
   opacity: 0.55;
   cursor: not-allowed;
@@ -623,66 +712,123 @@ button:disabled {
   text-align: center;
 }
 
-.backup, .personal, .yesterday {
+/*
+ * Save or restore progress: a rule and a group of inset mark where it starts,
+ * like Units above it; its heading, note and controls are one task, a group apart.
+ */
+.backup {
   border-top: 2px solid var(--pp-faint);
-  padding: 18px 0;
+  padding-top: var(--pp-space-group);
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  justify-items: center;
+  gap: var(--pp-space-group);
+  text-align: center;
 }
 
-.landing > section + .personal, .yesterday {
-  margin-top: 18px;
+.backup > * {
+  max-width: 100%;
+  margin: 0;
+}
+
+.backup h3 {
+  font-size: 14px;
+  font-weight: 600;
+}
+
+/*
+ * Yesterday and Stats & history: a rule and a group of inset mark where each
+ * starts; the heading labels what follows (related), and the results under
+ * it are siblings (a group apart).
+ */
+.personal,
+.yesterday {
+  border-top: 2px solid var(--pp-faint);
+  padding-top: var(--pp-space-group);
+  display: grid;
+  gap: var(--pp-space-related);
+}
+
+.yesterday-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: var(--pp-space-group);
+}
+
+/* Totals, tiers and earlier games are distinct blocks under the one heading. */
+.personal-body {
+  display: grid;
+  gap: var(--pp-space-section);
 }
 
 .share-note {
-  margin: 12px 0 0;
+  margin: 0;
   color: var(--muted);
   text-align: center;
   font-size: 13px;
   font-weight: 600;
 }
 
-.result-summary .share-note {
+
+/* A rule marks where Units starts; its heading labels the choice, and the choice and its explanation are one idea. */
+.units-setting {
+  border-top: 2px solid var(--pp-faint);
+  padding-top: var(--pp-space-group);
+  display: grid;
+  gap: var(--pp-space-related);
+  font-size: 14px;
+}
+
+.units-setting > * {
   margin: 0;
 }
 
-.units-setting {
-  border-top: 2px solid var(--pp-faint);
-  padding-top: 18px;
-  font-size: 14px;
-}
-
 .units-setting h3 {
-  margin: 0 0 10px;
   font-size: 14px;
   font-weight: 600;
-}
-
-.units-setting p {
-  margin: 10px 0 0;
 }
 
 .units-setting .text-button {
   min-height: 44px;
 }
 
-.backup {
-  margin-top: 24px;
-  padding-bottom: 0;
+.sound-setting {
+  border-top: 2px solid var(--pp-faint);
+  padding-top: var(--pp-space-group);
+  display: grid;
+  gap: var(--pp-space-related);
+  font-size: 14px;
+}
+
+.sound-setting > * {
+  margin: 0;
+}
+
+.sound-setting h3 {
+  font-size: 14px;
+  font-weight: 600;
+}
+
+.sound-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--pp-space-group);
 }
 
 .backup label, .backup input[type="file"] {
   display: block;
   max-width: 100%;
-  margin: 14px auto;
 }
 
-.backup summary, .personal summary {
-  min-height: 44px;
-  padding-block: 12px;
-  cursor: pointer;
-  font-weight: 600;
+/* The file picker sits under its label: one control. */
+.backup label input[type="file"] {
+  margin: var(--pp-space-related) auto 0;
 }
 
-.yesterday h2, .personal summary {
+.yesterday h2, .personal h2 {
   margin: 0;
   font: 900 20px var(--pp-font);
 }
@@ -691,13 +837,13 @@ button:disabled {
   display: flex;
   align-items: baseline;
   justify-content: space-between;
-  gap: 6px 12px;
+  gap: var(--pp-space-2) var(--pp-space-3);
   flex-wrap: wrap;
 }
 
 .yesterday p, .history small, .local-note {
   display: block;
-  margin: 4px 0 0;
+  margin: var(--pp-space-1) 0 0;
   font-size: 13px;
   line-height: 1.5;
   color: var(--muted);
@@ -705,7 +851,10 @@ button:disabled {
 
 .local-note {
   text-align: center;
-  margin-top: 16px;
+}
+
+.landing > .local-note {
+  margin: 0;
 }
 
 .history {
@@ -715,17 +864,16 @@ button:disabled {
 }
 
 .history li {
-  padding: 10px 0;
+  padding: var(--pp-space-3) 0;
   border-bottom: 1px solid var(--pp-faint);
 }
 
 .browse-banner {
-  margin-top: 18px;
-  padding: 16px 18px;
+  padding: var(--pp-space-4) 18px;
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 14px;
+  gap: var(--pp-space-4);
   background: var(--surface);
   border: var(--pp-outline);
   border-radius: 18px;
@@ -750,7 +898,7 @@ button:disabled {
 
 .browse-banner-copy {
   display: grid;
-  gap: 2px;
+  gap: var(--pp-space-inline);
   min-width: 0;
 }
 
@@ -769,7 +917,7 @@ button:disabled {
 
 .browse-banner-cta {
   flex: none;
-  padding: 6px 13px;
+  padding: var(--pp-space-2) 13px;
   background: var(--pp-tangerine);
   color: var(--pp-ink);
   border: 2.5px solid var(--pp-ink);
@@ -780,6 +928,100 @@ button:disabled {
   white-space: nowrap;
 }
 
+/* ---------- Random spin ---------- */
+
+.spin-banner {
+  width: 100%;
+  font: inherit;
+  color: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.spin-banner-cta {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--pp-space-inline);
+  background: var(--pp-pink);
+}
+
+.spin {
+  display: grid;
+  gap: var(--pp-space-group);
+  text-align: center;
+}
+
+.spin-reel {
+  height: 76px;
+  display: grid;
+  place-items: center;
+  overflow: hidden;
+  padding: 0 14px;
+  background: var(--pp-cream);
+  border: var(--pp-outline);
+  border-radius: var(--pp-radius);
+  box-shadow: inset 0 -6px 0 var(--pp-faint);
+}
+
+.spin-reel-item {
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 26px;
+  font-weight: 900;
+  line-height: 1.2;
+  animation: spin-tick 0.11s ease-out;
+}
+
+.spin-reel-item[data-landed] {
+  color: var(--pp-purple-dark);
+  animation: spin-land 0.45s cubic-bezier(0.3, 1.6, 0.5, 1);
+}
+
+@keyframes spin-tick {
+  from {
+    transform: translateY(-70%);
+    opacity: 0.3;
+  }
+}
+
+@keyframes spin-land {
+  from {
+    transform: scale(0.8);
+  }
+}
+
+.spin-line {
+  margin: 0;
+  min-height: 1.4em;
+  font-weight: 700;
+  color: var(--muted);
+}
+
+.spin-actions {
+  margin: 0;
+}
+
+.spin-fallback {
+  margin: 0;
+  min-height: 1.5em;
+  font-size: 14px;
+}
+
+.spin-done {
+  display: grid;
+  gap: var(--pp-space-group);
+  justify-items: center;
+  text-align: center;
+}
+
+.spin-done-note {
+  margin: 0;
+  font-size: 14px;
+  color: var(--muted);
+}
+
 /* ---------- Game browser ---------- */
 
 .header-back-link {
@@ -787,7 +1029,7 @@ button:disabled {
   padding: 0 14px;
   display: inline-flex;
   align-items: center;
-  gap: 6px;
+  gap: var(--pp-space-2);
   background: var(--surface);
   border: var(--pp-outline);
   border-radius: var(--pp-radius-sm);
@@ -809,17 +1051,19 @@ button:disabled {
   box-shadow: none;
 }
 
+/* Heading, filters and the list of days are distinct blocks: a section apart, a section below the header, a page above the bottom. */
 .browser {
   width: min(640px, 100%);
   margin: 0 auto;
-  padding: 4px 20px 56px;
+  padding: var(--pp-space-section) 20px var(--pp-space-page);
   display: grid;
-  gap: 18px;
+  gap: var(--pp-space-section);
 }
 
+/* The title row and Mewtex's line under it belong together. */
 .browser-hero {
   display: grid;
-  gap: 14px;
+  gap: var(--pp-space-group);
 }
 
 .browser-heading-row {
@@ -827,7 +1071,7 @@ button:disabled {
   align-items: center;
   justify-content: space-between;
   flex-wrap: wrap;
-  gap: 10px;
+  gap: var(--pp-space-3);
 }
 
 .browser-title {
@@ -841,8 +1085,8 @@ button:disabled {
 .browser-tally {
   display: inline-flex;
   align-items: center;
-  gap: 5px;
-  padding: 5px 12px;
+  gap: var(--pp-space-1);
+  padding: var(--pp-space-1) 12px;
   background: var(--surface);
   border: 2.5px solid var(--pp-ink);
   border-radius: 999px;
@@ -867,7 +1111,7 @@ button:disabled {
 .filter-bar {
   display: flex;
   flex-wrap: wrap;
-  gap: 8px;
+  gap: var(--pp-space-2);
 }
 
 .filter-pill {
@@ -908,15 +1152,15 @@ button:disabled {
   margin: 0;
   padding: 0;
   display: grid;
-  gap: 12px;
+  gap: var(--pp-space-3);
 }
 
 .game-row {
   display: grid;
   grid-template-columns: 52px minmax(0, 1fr) auto;
   align-items: center;
-  gap: 14px;
-  padding: 14px 16px;
+  gap: var(--pp-space-4);
+  padding: var(--pp-space-4) 16px;
   background: var(--surface);
   border: var(--pp-outline);
   border-radius: 18px;
@@ -958,24 +1202,14 @@ button:disabled {
   line-height: 1;
 }
 
-.game-row.is-today .game-stamp,
-.game-row-in-progress .game-stamp {
-  background: var(--pp-tangerine);
-}
-
-.game-row-won .game-stamp {
-  background: var(--pp-tier-purrfect);
-  color: var(--pp-tier-purrfect-text);
-}
-
-.game-row-lost .game-stamp {
-  background: var(--pp-tier-missed);
-  color: var(--pp-tier-missed-text);
-}
+/*
+ * Day numbers and puzzle numbers stay neutral: only a result's own pill (or
+ * dot, or meter segment) wears a tier colour, so a colour always means a tier.
+ */
 
 .game-info {
   display: grid;
-  gap: 4px;
+  gap: var(--pp-space-1);
   min-width: 0;
 }
 
@@ -983,7 +1217,7 @@ button:disabled {
   display: flex;
   align-items: center;
   flex-wrap: wrap;
-  gap: 6px 8px;
+  gap: var(--pp-space-2) var(--pp-space-2);
 }
 
 .game-title {
@@ -1011,8 +1245,9 @@ button:disabled {
   color: var(--pp-lilac-ink);
 }
 
+/* Pink, not tangerine: tangerine is the Good tier. */
 .status-pill-in-progress {
-  background: var(--pp-tangerine);
+  background: var(--pp-pink);
   color: var(--pp-ink);
 }
 
@@ -1033,12 +1268,13 @@ button:disabled {
 }
 
 /* The day's puzzles, in play order (landing card, results sheet, Statistics, locked notice). */
+/* Puzzles of the day are siblings: a group apart. */
 .day-list {
   list-style: none;
-  margin: 14px 0 4px;
+  margin: 0;
   padding: 0;
   display: grid;
-  gap: 10px;
+  gap: var(--pp-space-3);
   text-align: left;
 }
 
@@ -1046,9 +1282,9 @@ button:disabled {
   display: grid;
   grid-template-columns: 36px minmax(0, 1fr);
   align-items: center;
-  gap: 12px;
+  gap: var(--pp-space-3);
   min-height: 52px;
-  padding: 8px 12px;
+  padding: var(--pp-space-2) 12px;
   background: var(--pp-cream);
   border: 2.5px solid var(--pp-ink);
   border-radius: 14px;
@@ -1077,6 +1313,74 @@ a.day-row:focus-visible {
   cursor: not-allowed;
 }
 
+/*
+ * The puzzle to play next: bigger, with its tagline and a full-width button.
+ * Number and title, then the tagline, read as one idea (related); the button
+ * is the card's next group. The tagline and button use the card's full
+ * width, so the card stays short on a phone.
+ */
+.day-row-featured {
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--pp-space-group);
+  /* Its parts are a group apart, so its inset is a group too. */
+  padding: var(--pp-space-group) 16px;
+  border-width: 3px;
+  border-radius: 18px;
+  box-shadow: var(--pp-shadow);
+}
+
+.day-feature-copy {
+  display: grid;
+  gap: var(--pp-space-related);
+}
+
+.day-feature-head {
+  display: grid;
+  grid-template-columns: 44px minmax(0, 1fr);
+  align-items: center;
+  gap: var(--pp-space-group);
+}
+
+.day-row-featured .day-slot {
+  width: 44px;
+  height: 44px;
+  font-size: 18px;
+}
+
+.day-row-featured .day-title {
+  font-size: 22px;
+}
+
+.day-row-featured .day-tagline {
+  font-size: 15px;
+}
+
+/* Short, narrow phones: two lines of tagline keep Play on the first screen even as puzzle 3 (the intro has it all). */
+@media (max-width: 380px) and (max-height: 640px) {
+  .day-row-featured .day-title {
+    font-size: 20px;
+  }
+
+  .day-row-featured .day-tagline {
+    font-size: 14px;
+    display: -webkit-box;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 2;
+    line-clamp: 2;
+    overflow: hidden;
+  }
+}
+
+/* Done and locked rows on today's card hold one name and one status, inline: their inset is the same small space. */
+.today .day-row:not(.day-row-featured) {
+  padding-block: var(--pp-space-inline);
+}
+
+.day-play {
+  grid-column: 1 / -1;
+  width: 100%;
+}
+
 .day-slot {
   width: 36px;
   height: 36px;
@@ -1088,25 +1392,11 @@ a.day-row:focus-visible {
   font-weight: 900;
 }
 
-.day-row-won .day-slot {
-  background: var(--pp-tier-purrfect);
-  color: var(--pp-tier-purrfect-text);
-}
-
-.day-row-lost .day-slot {
-  background: var(--pp-tier-missed);
-  color: var(--pp-tier-missed-text);
-}
-
-.day-row-in-progress .day-slot,
-.day-row-unplayed.is-current .day-slot {
-  background: var(--pp-tangerine);
-}
 
 .day-info {
   display: grid;
   justify-items: start;
-  gap: 4px;
+  gap: var(--pp-space-1);
   min-width: 0;
 }
 
@@ -1121,10 +1411,6 @@ a.day-row:focus-visible {
   font-weight: 600;
   color: var(--muted);
   line-height: 1.35;
-}
-
-.dialog .day-list {
-  margin: 4px 0 16px;
 }
 
 .notice .day-list {
@@ -1143,7 +1429,7 @@ a.day-row:focus-visible {
   display: flex;
   align-items: center;
   flex-wrap: wrap;
-  gap: 8px;
+  gap: var(--pp-space-2);
   margin-top: 2px;
   font-size: 12px;
   font-weight: 800;
@@ -1154,7 +1440,7 @@ a.day-row:focus-visible {
   display: inline-flex;
   align-items: center;
   padding: 1px 8px;
-  background: var(--pp-tangerine);
+  background: var(--pp-pink);
   color: var(--pp-ink);
   border: 2px solid var(--pp-ink);
   border-radius: 999px;
@@ -1167,7 +1453,7 @@ a.day-row:focus-visible {
 .day-tier-dots {
   display: inline-flex;
   align-items: center;
-  gap: 4px;
+  gap: var(--pp-space-1);
 }
 
 .day-tier-dot {
@@ -1196,7 +1482,7 @@ a.day-row:focus-visible {
 
 .browser-skeletons {
   display: grid;
-  gap: 12px;
+  gap: var(--pp-space-3);
 }
 
 .game-row-skeleton {
@@ -1208,7 +1494,7 @@ a.day-row:focus-visible {
 }
 
 .browser-empty {
-  padding: 28px 20px;
+  padding: var(--pp-space-8) 20px;
   text-align: center;
   background: var(--surface);
   border: var(--pp-outline);
@@ -1216,7 +1502,7 @@ a.day-row:focus-visible {
   box-shadow: var(--pp-shadow);
   display: grid;
   justify-items: center;
-  gap: 10px;
+  gap: var(--pp-space-3);
 }
 
 .browser-empty-title {
@@ -1231,13 +1517,13 @@ a.day-row:focus-visible {
 
 @media (max-width: 420px) {
   .browser {
-    padding: 4px 16px 48px;
+    padding-inline: 16px;
   }
 
   .game-row {
     grid-template-columns: 44px minmax(0, 1fr) auto;
-    gap: 12px;
-    padding: 12px 14px;
+    gap: var(--pp-space-3);
+    padding: var(--pp-space-3) 14px;
   }
 
   .game-stamp {
@@ -1275,7 +1561,7 @@ body:has(.shell > .topbar) {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 12px;
+  gap: var(--pp-space-3);
   padding: env(safe-area-inset-top) 16px 0;
   border-bottom: var(--pp-outline);
   background: var(--surface);
@@ -1284,19 +1570,30 @@ body:has(.shell > .topbar) {
 /* 320px phones: three 44px buttons and Mewtex still leave the wordmark room. */
 @media (max-width: 380px) {
   .topbar {
-    gap: 8px;
+    gap: var(--pp-space-2);
     padding-inline: 10px;
   }
 
   .topbar .actions {
-    gap: 4px;
+    gap: var(--pp-space-1);
   }
+}
+
+/* The play page's bar is full on the smallest phones: there the sound switches live in How to play. */
+@media (max-width: 359px) {
+  .topbar .sound-button {
+    display: none;
+  }
+}
+
+.dialog .sound-setting {
+  text-align: left;
 }
 
 .brand {
   display: flex;
   align-items: baseline;
-  gap: 10px;
+  gap: var(--pp-space-3);
   min-width: 0;
 }
 
@@ -1305,6 +1602,32 @@ body:has(.shell > .topbar) {
   font-size: 20px;
   font-weight: 900;
   white-space: nowrap;
+}
+
+@media (max-width: 360px) {
+  .site-header {
+    padding-inline: var(--pp-space-group);
+  }
+
+  .site-header,
+  .site-header .header-end {
+    gap: var(--pp-space-related);
+  }
+
+  .site-header .header-account,
+  .site-header .header-account-space {
+    width: 4.75em;
+  }
+
+  .wordmark,
+  .brand h1 {
+    font-size: 18px;
+  }
+
+  .brand,
+  .profile-button {
+    gap: var(--pp-space-inline);
+  }
 }
 
 .home-link {
@@ -1330,7 +1653,7 @@ body:has(.shell > .topbar) {
 .actions {
   display: flex;
   align-items: center;
-  gap: 8px;
+  gap: var(--pp-space-2);
 }
 
 .stage {
@@ -1368,8 +1691,8 @@ body:has(.shell > .topbar) {
   flex-direction: column;
   align-items: center;
   justify-content: center;
-  gap: 12px;
-  padding: 24px;
+  gap: var(--pp-space-3);
+  padding: var(--pp-space-6);
   background: var(--bg);
   color: var(--muted);
   font-weight: 700;
@@ -1387,7 +1710,7 @@ body:has(.shell > .topbar) {
 .notice {
   align-self: center;
   color: var(--muted);
-  padding: 24px;
+  padding: var(--pp-space-6);
   text-align: center;
   font-weight: 600;
 }
@@ -1395,7 +1718,7 @@ body:has(.shell > .topbar) {
 .notice-stack {
   display: grid;
   justify-items: center;
-  gap: 16px;
+  gap: var(--pp-space-4);
 }
 
 .notice.error {
@@ -1461,7 +1784,7 @@ body:has(.shell > .topbar) {
 .results-bar {
   display: flex;
   align-items: center;
-  gap: 8px;
+  gap: var(--pp-space-2);
   height: 100%;
   padding: 0 10px 0 8px;
   background: var(--surface);
@@ -1498,8 +1821,8 @@ body:has(.shell > .topbar) {
   min-height: 48px;
   display: flex;
   align-items: center;
-  gap: 8px;
-  padding: 4px 8px;
+  gap: var(--pp-space-2);
+  padding: var(--pp-space-1) 8px;
   border: 0;
   border-radius: var(--pp-radius-sm);
   background: none;
@@ -1534,7 +1857,7 @@ body:has(.shell > .topbar) {
   min-width: 0;
   display: grid;
   justify-items: start;
-  gap: 3px;
+  gap: var(--pp-space-1);
 }
 
 /* Spelled like every other tier label (Score tiers, history), and narrower than capitals. */
@@ -1587,7 +1910,7 @@ body:has(.shell > .topbar) {
   min-width: 0;
   max-width: 220px;
   height: 48px;
-  gap: 8px;
+  gap: var(--pp-space-2);
   padding: 0 14px;
   font-size: 15px;
 }
@@ -1617,8 +1940,33 @@ body:has(.shell > .topbar) {
   white-space: nowrap;
 }
 
+/*
+ * Sheets and dialogs stack distinct blocks (Mewtex, the meter, the day, friends,
+ * stats, feedback, account) a section apart, with the same inset. The
+ * container owns that space: its children carry no outer vertical margin,
+ * because gaps add up the same everywhere and margins collapse only sometimes.
+ */
+.results-body,
+.dialog-body,
+.dialog-content {
+  display: flex;
+  flex-direction: column;
+  gap: var(--pp-space-section);
+}
+
+.results-body > *,
+.dialog-body > *,
+.dialog-content > * {
+  margin-block: 0;
+}
+
+.results-body[hidden],
+.dialog-content[hidden] {
+  display: none;
+}
+
 .results-body {
-  padding: 4px 20px 20px;
+  padding: var(--pp-space-section) 20px;
 }
 
 .results-sheet[data-expanded="true"] .results-body {
@@ -1649,11 +1997,11 @@ body:has(.shell > .topbar) {
 
 @media (max-width: 380px) {
   .results-bar {
-    gap: 6px;
+    gap: var(--pp-space-2);
   }
 
   .results-toggle {
-    gap: 6px;
+    gap: var(--pp-space-2);
     padding-inline: 6px;
   }
 
@@ -1676,7 +2024,7 @@ body:has(.shell > .topbar) {
   }
 
   .results-body {
-    padding: 4px 16px 18px;
+    padding-inline: 16px;
   }
 }
 
@@ -1684,7 +2032,7 @@ body:has(.shell > .topbar) {
   .play-area.has-results {
     flex-direction: row;
     justify-content: center;
-    gap: 24px;
+    gap: var(--pp-space-6);
     padding: 0 24px;
   }
 
@@ -1694,7 +2042,7 @@ body:has(.shell > .topbar) {
 
   .results-dock {
     flex: 0 0 380px;
-    padding: 16px 0 24px;
+    padding: var(--pp-space-4) 0 var(--pp-space-6);
   }
 
   .results-sheet {
@@ -1723,7 +2071,7 @@ body:has(.shell > .topbar) {
   .results-bar {
     height: auto;
     min-height: calc(var(--sheet-bar) - 3px);
-    padding-block: 6px;
+    padding-block: var(--pp-space-2);
   }
 
   .results-bar-score {
@@ -1744,7 +2092,7 @@ body:has(.shell > .topbar) {
   top: var(--dialog-top, 16px);
   max-height: none;
   overflow: visible;
-  margin: 0 auto 16px;
+  margin: 0 auto var(--pp-space-4);
   width: min(420px, calc(100vw - 32px));
   padding: 0;
   border: var(--pp-outline);
@@ -1770,8 +2118,7 @@ body:has(.dialog[open]) .game-slot iframe {
 .dialog[data-centered] .dialog-header {
   display: grid;
   grid-template-columns: 44px 1fr 44px;
-  gap: 4px;
-  margin-bottom: 12px;
+  gap: var(--pp-space-1);
 }
 
 .dialog[data-centered] .dialog-header h2 {
@@ -1780,14 +2127,14 @@ body:has(.dialog[open]) .game-slot iframe {
 }
 
 .dialog-body {
-  padding: 16px 20px 20px;
+  padding: var(--pp-space-section) 20px;
 }
 
 .dialog-header {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 12px;
+  gap: var(--pp-space-3);
 }
 
 .dialog-header h2 {
@@ -1808,13 +2155,13 @@ body:has(.dialog[open]) .game-slot iframe {
   display: grid;
   grid-template-columns: minmax(0, 1fr);
   justify-items: center;
-  gap: 10px;
-  margin: 8px 0 4px;
+  gap: var(--pp-space-3);
 }
 
 
+/* A stats heading starts a new block and labels what follows it. */
 .stats h3 {
-  margin: 18px 0 8px;
+  margin: var(--pp-space-section) 0 var(--pp-space-related);
   font-size: 12px;
   font-weight: 800;
   text-transform: uppercase;
@@ -1826,12 +2173,17 @@ body:has(.dialog[open]) .game-slot iframe {
   margin-top: 0;
 }
 
+/* The block's own first line starts at its top: the space above it belongs to its container. */
+.stats > :first-child {
+  margin-top: 0;
+}
+
 .stat-row {
   display: grid;
   grid-auto-flow: column;
   grid-auto-columns: minmax(0, 1fr);
-  gap: 6px;
-  margin-top: 18px;
+  gap: var(--pp-space-2);
+  margin-top: var(--pp-space-section);
   text-align: center;
 }
 
@@ -1859,14 +2211,14 @@ body:has(.dialog[open]) .game-slot iframe {
   margin: 0;
   padding: 0;
   display: grid;
-  gap: 6px;
+  gap: var(--pp-space-2);
 }
 
 .distribution li {
   display: grid;
   grid-template-columns: 88px minmax(0, 1fr);
   align-items: center;
-  gap: 8px;
+  gap: var(--pp-space-2);
   font-size: 13px;
   font-weight: 700;
 }
@@ -1918,39 +2270,34 @@ body:has(.dialog[open]) .game-slot iframe {
   overflow-wrap: anywhere;
 }
 
-:is(.tier-pill, .results-tier, .status-pill, .dist-bar, .day-tier-dot)[data-tier="purrfect"],
-:is(.game-row, .day-row)[data-tier="purrfect"] :is(.game-stamp, .day-slot) {
+:is(.tier-pill, .results-tier, .status-pill, .dist-bar, .day-tier-dot)[data-tier="purrfect"] {
   background: var(--pp-tier-purrfect);
   color: var(--pp-tier-purrfect-text);
 }
 
-:is(.tier-pill, .results-tier, .status-pill, .dist-bar, .day-tier-dot)[data-tier="great"],
-:is(.game-row, .day-row)[data-tier="great"] :is(.game-stamp, .day-slot) {
+:is(.tier-pill, .results-tier, .status-pill, .dist-bar, .day-tier-dot)[data-tier="great"] {
   background: var(--pp-tier-great);
   color: var(--pp-tier-great-text);
 }
 
-:is(.tier-pill, .results-tier, .status-pill, .dist-bar, .day-tier-dot)[data-tier="good"],
-:is(.game-row, .day-row)[data-tier="good"] :is(.game-stamp, .day-slot) {
+:is(.tier-pill, .results-tier, .status-pill, .dist-bar, .day-tier-dot)[data-tier="good"] {
   background: var(--pp-tier-good);
   color: var(--pp-tier-good-text);
 }
 
-:is(.tier-pill, .results-tier, .status-pill, .dist-bar, .day-tier-dot)[data-tier="cleared"],
-:is(.game-row, .day-row)[data-tier="cleared"] :is(.game-stamp, .day-slot) {
+:is(.tier-pill, .results-tier, .status-pill, .dist-bar, .day-tier-dot)[data-tier="cleared"] {
   background: var(--pp-tier-cleared);
   color: var(--pp-tier-cleared-text);
 }
 
-:is(.tier-pill, .results-tier, .status-pill, .dist-bar, .day-tier-dot)[data-tier="missed"],
-:is(.game-row, .day-row)[data-tier="missed"] :is(.game-stamp, .day-slot) {
+:is(.tier-pill, .results-tier, .status-pill, .dist-bar, .day-tier-dot)[data-tier="missed"] {
   background: var(--pp-tier-missed);
   color: var(--pp-tier-missed-text);
 }
 
 @media (max-width: 380px) {
   .dialog-body {
-    padding: 14px 16px 18px;
+    padding-inline: 16px;
   }
 
   .distribution li {
@@ -1960,27 +2307,29 @@ body:has(.dialog[open]) .game-slot iframe {
 }
 
 .next-puzzle {
-  margin: 18px 0 0;
+  margin: 0;
   text-align: center;
   color: var(--muted);
   font-weight: 600;
 }
 
 /* The day is done: said plainly, then the streak and the next puzzles, then what Share sends. */
+/* "All done", the streaks and countdown, and what sharing sends: one idea in parts. */
 .day-done {
-  margin-top: 4px;
+  display: flex;
+  flex-direction: column;
+  gap: var(--pp-space-related);
   text-align: center;
 }
 
+.day-done > * {
+  margin: 0;
+}
+
 .day-done-title {
-  margin: 4px 0 0;
   font-size: 18px;
   font-weight: 900;
   color: var(--text);
-}
-
-.day-done .next-puzzle {
-  margin-top: 4px;
 }
 
 /* Streak and countdown each stay whole: side by side, or one under the other on a narrow screen. */
@@ -1989,7 +2338,7 @@ body:has(.dialog[open]) .game-slot iframe {
   flex-wrap: wrap;
   justify-content: center;
   align-items: center;
-  gap: 6px 10px;
+  gap: var(--pp-space-2) var(--pp-space-3);
 }
 
 .day-done-line > * {
@@ -2007,7 +2356,7 @@ body:has(.dialog[open]) .game-slot iframe {
 }
 
 .dialog-footer-link {
-  margin: 10px 0 0;
+  margin: 0;
   text-align: center;
 }
 
@@ -2223,7 +2572,7 @@ body:has(.dialog[open]) .game-slot iframe {
 .purr-meter {
   width: 100%;
   max-width: 420px;
-  margin: 14px auto 4px;
+  margin: 0 auto;
   text-align: left;
 }
 
@@ -2231,13 +2580,13 @@ body:has(.dialog[open]) .game-slot iframe {
   display: flex;
   justify-content: space-between;
   align-items: baseline;
-  gap: 8px;
+  gap: var(--pp-space-2);
   font-size: 13px;
   font-weight: 800;
   text-transform: uppercase;
   letter-spacing: 0.04em;
   min-height: 28px;
-  margin-bottom: 8px;
+  margin-bottom: var(--pp-space-2);
 }
 
 .purr-meter-total {
@@ -2250,6 +2599,11 @@ body:has(.dialog[open]) .game-slot iframe {
 .purr-meter-total strong {
   font-size: 20px;
   color: var(--pp-ink);
+}
+
+/* Holds the final total's unused digit places while it counts up (see Odometer in PurrMeter.tsx). */
+.purr-meter-pad {
+  visibility: hidden;
 }
 
 .purr-meter-track {
@@ -2480,18 +2834,14 @@ body:has(.dialog[open]) .game-slot iframe {
   justify-content: space-between;
   align-items: baseline;
   flex-wrap: wrap;
-  gap: 4px 12px;
-  margin: 8px 0 0;
+  gap: var(--pp-space-1) var(--pp-space-3);
+  margin: var(--pp-space-2) 0 0;
   font-size: 14px;
   font-weight: 800;
 }
 
 .purr-meter[data-beat] .purr-meter-status {
   color: var(--pp-purple-dark);
-}
-
-.purr-meter-compact {
-  margin-top: 10px;
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -2505,8 +2855,8 @@ body:has(.dialog[open]) .game-slot iframe {
 
 .game-index-card {
   display: grid;
-  gap: 10px;
-  padding: 14px 16px;
+  gap: var(--pp-space-group);
+  padding: var(--pp-space-group) 16px;
   background: var(--surface);
   border: var(--pp-outline);
   border-radius: 18px;
@@ -2518,7 +2868,7 @@ body:has(.dialog[open]) .game-slot iframe {
   flex-wrap: wrap;
   align-items: baseline;
   justify-content: space-between;
-  gap: 4px 10px;
+  gap: var(--pp-space-inline) var(--pp-space-3);
 }
 
 .game-index-id {
@@ -2530,7 +2880,7 @@ body:has(.dialog[open]) .game-slot iframe {
 .game-index-puzzles {
   display: flex;
   flex-wrap: wrap;
-  gap: 8px;
+  gap: var(--pp-space-related);
   margin: 0;
   padding: 0;
   list-style: none;
@@ -2552,12 +2902,17 @@ body:has(.dialog[open]) .game-slot iframe {
 
 /* ---------- Accounts ---------- */
 
+/* Sign-in steps: a line, its field, its button are siblings of one step, a group apart. */
 .account {
   display: grid;
   grid-template-columns: minmax(0, 1fr);
-  gap: 12px;
+  gap: var(--pp-space-group);
   justify-items: center;
   overflow-wrap: anywhere;
+}
+
+.account > p {
+  margin: 0;
 }
 
 .account .mewtex-says,
@@ -2573,6 +2928,7 @@ body:has(.dialog[open]) .game-slot iframe {
 .account > p {
   margin: 0;
   text-align: center;
+  text-wrap: balance;
 }
 
 .account-wide {
@@ -2582,7 +2938,7 @@ body:has(.dialog[open]) .game-slot iframe {
 .account-form {
   width: 100%;
   display: grid;
-  gap: 8px;
+  gap: var(--pp-space-2);
   justify-items: center;
 }
 
@@ -2608,15 +2964,13 @@ body:has(.dialog[open]) .game-slot iframe {
   outline-offset: 2px;
 }
 
-.account-code {
-  font-size: 24px;
-  font-weight: 800;
-  letter-spacing: 0.3em;
-  text-align: center;
-}
-
 .account-email {
   overflow-wrap: anywhere;
+}
+
+.account-email bdi {
+  display: block;
+  font-weight: 900;
 }
 
 .account-danger,
@@ -2634,19 +2988,23 @@ body:has(.dialog[open]) .game-slot iframe {
 
 .account button:disabled {
   opacity: 0.6;
+  cursor: not-allowed;
+}
+
+.account[aria-busy="true"] button:disabled {
   cursor: progress;
 }
 
 .auth-callback {
   align-items: center;
   justify-content: center;
-  gap: 16px;
-  padding: 24px;
+  gap: var(--pp-space-4);
+  padding: var(--pp-space-6);
   text-align: center;
 }
 
 .account-link {
-  margin: 12px 0 0;
+  margin: var(--pp-space-3) 0 0;
   text-align: center;
 }
 
@@ -2655,19 +3013,25 @@ body:has(.dialog[open]) .game-slot iframe {
 .header-end {
   display: flex;
   align-items: center;
-  gap: 12px;
+  gap: var(--pp-space-3);
   min-width: 0;
   /* As tall as the profile button from the first paint, so the header doesn't grow when it appears. */
   min-height: 44px;
 }
 
+/* Keep the avatar and even a truncated name stationary as auth resolves. */
+.header-account-space,
 .header-account {
   flex: none;
-  min-height: 36px;
-  padding: 0 14px;
+  width: 5.5em;
+  min-height: 44px;
+}
+
+.header-account {
+  padding: 0;
   display: inline-flex;
   align-items: center;
-  gap: 6px;
+  justify-content: center;
   border: var(--pp-outline);
   border-radius: 999px;
   background: var(--pp-purple);
@@ -2680,10 +3044,6 @@ body:has(.dialog[open]) .game-slot iframe {
   cursor: pointer;
 }
 
-.header-account.is-pending {
-  visibility: hidden;
-}
-
 .header-account:hover {
   background: var(--pp-purple-dark);
 }
@@ -2693,16 +3053,7 @@ body:has(.dialog[open]) .game-slot iframe {
   box-shadow: none;
 }
 
-.header-account.synced {
-  background: var(--surface);
-  color: var(--text);
-  box-shadow: none;
-}
-
-.header-account.synced:hover {
-  background: #fff;
-}
-
+.profile-button:focus-visible,
 .header-account:focus-visible {
   outline: 3px solid var(--pp-pink);
   outline-offset: 3px;
@@ -2710,9 +3061,9 @@ body:has(.dialog[open]) .game-slot iframe {
 
 .streak-nudge {
   display: flex;
-  gap: 14px;
+  gap: var(--pp-space-4);
   align-items: flex-start;
-  padding: 16px;
+  padding: var(--pp-space-4);
   border: var(--pp-outline);
   border-radius: var(--pp-radius);
   background: var(--pp-tangerine);
@@ -2725,19 +3076,23 @@ body:has(.dialog[open]) .game-slot iframe {
   height: 56px;
 }
 
+/* Heading, sentence and buttons say one thing: related. */
 .streak-nudge-copy {
   min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: var(--pp-space-related);
 }
 
 .streak-nudge h2 {
-  margin: 0 0 6px;
+  margin: 0;
   font-size: 18px;
   font-weight: 900;
   line-height: 1.25;
 }
 
 .streak-nudge p {
-  margin: 0 0 12px;
+  margin: 0;
   line-height: 1.45;
 }
 
@@ -2745,7 +3100,7 @@ body:has(.dialog[open]) .game-slot iframe {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 16px;
+  gap: var(--pp-space-4);
 }
 
 .streak-nudge-actions .text-button {
@@ -2765,18 +3120,19 @@ body:has(.dialog[open]) .game-slot iframe {
 .legal {
   width: min(640px, 100%);
   margin: 0 auto;
-  padding: 8px 20px 32px;
+  padding: var(--pp-space-section) 20px var(--pp-space-page);
   line-height: 1.55;
 }
 
 .legal h1 {
-  margin: 0 0 4px;
+  margin: 0 0 var(--pp-space-related);
   font-size: 28px;
   font-weight: 900;
 }
 
+/* A new part of the text: a section above its heading, related below it. */
 .legal h2 {
-  margin: 28px 0 8px;
+  margin: var(--pp-space-section) 0 var(--pp-space-related);
   font-size: 18px;
   font-weight: 900;
 }
@@ -2786,7 +3142,7 @@ body:has(.dialog[open]) .game-slot iframe {
 }
 
 .legal li + li {
-  margin-top: 6px;
+  margin-top: var(--pp-space-related);
 }
 
 .legal a,
@@ -2801,7 +3157,7 @@ body:has(.dialog[open]) .game-slot iframe {
 .legal p a,
 .legal li a,
 .account-legal a {
-  padding-block: 13px;
+  padding-block: var(--pp-space-3);
 }
 
 a.wordmark {
@@ -2812,9 +3168,9 @@ a.wordmark {
 .site-footer {
   display: flex;
   justify-content: center;
-  gap: 10px;
+  gap: var(--pp-space-3);
   margin-top: auto;
-  padding: 24px 20px calc(28px + env(safe-area-inset-bottom));
+  padding: var(--pp-space-page) 20px calc(var(--pp-space-page) + env(safe-area-inset-bottom));
   font-size: 14px;
   font-weight: 700;
 }
@@ -2832,7 +3188,7 @@ a.wordmark {
 }
 
 .account-legal {
-  margin: 4px 0 0;
+  margin: var(--pp-space-1) 0 0;
   font-size: 13px;
   text-align: center;
 }

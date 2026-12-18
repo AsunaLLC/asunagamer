@@ -11,9 +11,9 @@ import type { CatalogDay, PuzzleStatus } from "@purrhaps/core";
 import Link from "next/link";
 import { useEffect, useState } from "react";
 import { fetchCatalog, prefetchGame } from "@/lib/cdn";
-import { SITE_NAME } from "@/lib/config";
 import { playPath, readDayProgress } from "@/lib/progress";
 import { HeaderAccount } from "./HeaderAccount";
+import { Wordmark } from "./Mascot";
 
 interface GamePuzzle {
   puzzleNumber: number;
@@ -88,7 +88,7 @@ export function GameIndex() {
     <div className="page">
       <header className="site-header">
         <Link href="/" className="wordmark home-link">
-          {SITE_NAME}
+          <Wordmark />
         </Link>
         <div className="header-end">
           <HeaderAccount />

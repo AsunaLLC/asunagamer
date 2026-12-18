@@ -11,6 +11,7 @@
   },
   "levels": [
     {
+      "id": "l1",
       "name": "Junior clerk",
       "machines": [
         "johnson-freezer",
@@ -18,6 +19,7 @@
       ]
     },
     {
+      "id": "l2",
       "name": "Senior examiner",
       "machines": [
         "love-sharpener",
@@ -26,6 +28,7 @@
       ]
     },
     {
+      "id": "l3",
       "name": "Chief of patents",
       "machines": [
         "ladd-beater",

@@ -1,5 +1,6 @@
 /** Drawing helpers shared by the game, its results review and its how-to-play demo. */
-import { el } from "@purrhaps/game-kit";
+import { el, verdictMark } from "@purrhaps/game-kit";
+import { PAW_SVG } from "@purrhaps/theme";
 import { type Box, formatViews, peakOf, seriesPaths, weekAt, xOfDate, xOfWeek, yearTicks, yOf, ZOOM } from "./chart";
 import { addDays, daysBetween, formatDate, formatMonth } from "./dates";
 import { type Graph, LETTERS, type Source, topWeeks } from "./logic";
@@ -229,16 +230,20 @@ export function progressSteps(count: number): Steps {
       items.forEach((li, g) => {
         const state = done[g] ?? null;
         li.className = `step${state ? ` done ${state}` : ""}${g === current ? " current" : ""}`;
+        // A settled graph shows its mark in place of its letter: a paw if it was matched, an X if its answer was shown.
+        if (state) li.replaceChildren(markIcon(state === "right" ? "hit" : "miss"));
+        else li.textContent = letter(g);
       });
     },
   };
 }
 
-/** A tick or a cross, drawn rather than typed. */
-export function markIcon(kind: "hit" | "miss", className = "mark"): SVGSVGElement {
-  const root = svg("svg", { viewBox: "0 0 16 16", class: `${className} ${kind}`, "aria-hidden": "true", focusable: "false" });
-  svg("path", { d: kind === "hit" ? "M3 8.5l3.2 3.2L13 4.8" : "M4 4l8 8M12 4l-8 8" }, root);
-  return root;
+/** Right is a purple paw, wrong the shared red X (`@purrhaps/game-kit` verdict marks). Decorative: labels say it in words. */
+export function markIcon(kind: "hit" | "miss"): HTMLElement {
+  if (kind === "miss") return verdictMark("wrong");
+  const mark = verdictMark("right");
+  mark.innerHTML = PAW_SVG; // static SVG from the theme
+  return mark;
 }
 
 /** The subject card a player picks before pouncing. */

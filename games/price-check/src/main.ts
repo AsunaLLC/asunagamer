@@ -1,11 +1,12 @@
 import { grade } from "@purrhaps/play/grade";
 import "@purrhaps/play/style.css";
+import "@purrhaps/game-kit/verdict.css";
 import "./style.css";
 import { element, start } from "@purrhaps/play";
-import { currentUnits, onUnitsChange } from "@purrhaps/sdk/game";
+import { currentUnits, onUnitsChange, playSound } from "@purrhaps/sdk/game";
 import { INTRO } from "./demo";
 import { itemLabel, parsePuzzle } from "./content";
-import { CHANCE_ACCURACY, parsePrice, rounds, summarize } from "./logic";
+import { accuracy, CHANCE_ACCURACY, CLOSE_ACCURACY, parsePrice, rounds, SPOT_ACCURACY, summarize } from "./logic";
 import { itemCard, priceField, receipt, reviewHeading } from "./view";
 
 start(rounds, parsePuzzle, (puzzle, saved, client, { introButton }) => {
@@ -29,6 +30,10 @@ start(rounds, parsePuzzle, (puzzle, saved, client, { introButton }) => {
   input.setAttribute("aria-label", "Your estimate in US dollars");
   const submit = element("button", "Check price", "primary");
   const field = priceField(input);
+  // The item card is one idea (related), and so is the price box with its button; the two sit a group apart.
+  const head = element("div", "", "item");
+  const entry = element("div", "", "entry");
+  entry.append(field, error, submit);
   const top = element("div", "", "top");
   if (introButton) top.append(introButton);
   top.append(element("p", puzzle.market));
@@ -54,7 +59,8 @@ start(rounds, parsePuzzle, (puzzle, saved, client, { introButton }) => {
     if (item) {
       const card = itemCard(item.name, itemLabel(item, currentUnits()), guesses.length);
       sizeLine = card[2] ?? null;
-      prompt.append(...card, field, error, submit);
+      head.replaceChildren(...card);
+      prompt.append(head, entry);
       input.value = "";
       error.textContent = "";
     } else {
@@ -77,6 +83,8 @@ start(rounds, parsePuzzle, (puzzle, saved, client, { introButton }) => {
       return;
     }
     guesses.push(cents);
+    const hit = accuracy(cents, prices[guesses.length - 1]!);
+    playSound(hit >= SPOT_ACCURACY ? "correct" : hit >= CLOSE_ACCURACY ? "close" : "wrong");
     client.saveState([...guesses]);
     client.reportGuess(guesses.length);
     input.blur();

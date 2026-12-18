@@ -2,6 +2,7 @@ import "@purrhaps/play/style.css";
 import "./style.css";
 import { element, start } from "@purrhaps/play";
 import { seededShuffle } from "@purrhaps/play/shuffle";
+import { playSound } from "@purrhaps/sdk/game";
 import { parsePuzzle } from "./content";
 import { INTRO } from "./demo";
 import { grade } from "@purrhaps/play/grade";
@@ -42,7 +43,12 @@ start(limit, parsePuzzle, (puzzle, saved, client, { introButton, seed }) => {
   }
 
   function move(m: Move) {
+    const before = distance(puzzle, play.trail);
     play = apply(puzzle, play, m);
+    const now = distance(puzzle, play.trail);
+    if (m === null) playSound("deselect");
+    else if (status(puzzle, play) === "won" || (now !== null && before !== null && now < before)) playSound("correct");
+    else playSound("wrong");
     client.saveState(play.moves);
     if (m !== null) client.reportGuess(play.picks);
     render(true);

@@ -1,4 +1,5 @@
-import { expect, type Page, test } from "@playwright/test";
+import { type Page } from "@playwright/test";
+import { expect, test } from "./fixtures";
 import { boardOf, type Puzzle } from "../../../games/catwalk/src/logic";
 import { routesMatching } from "../../../games/catwalk/src/solver";
 import { sharedBody } from "./share";
@@ -124,6 +125,9 @@ test("Price Check opens on its intro, restores a partial receipt and wins withou
     await expect(frame.locator(".receipt").nth(i + 1)).toContainText(i === 4 ? "0.0%" : "100.0%");
   }
   await expect(frame.getByRole("columnheader", { name: "Guess" })).toBeAttached();
+  // Each accuracy pill carries the shared mark: a paw for spot on, an X for off.
+  await expect(frame.locator(".receipt").nth(1).getByRole("img", { name: "Right" })).toBeAttached();
+  await expect(frame.locator(".receipt").nth(5).getByRole("img", { name: "Wrong" })).toBeAttached();
   // The results sheet carries the score and Mewtex's reaction; the game shows only the receipt.
   await expect(frame.getByRole("heading", { name: "Your guesses vs. the real prices" })).toBeAttached();
   await expect(frame.locator("main")).not.toContainText("80.0% accuracy");
@@ -386,6 +390,9 @@ test("Deep Scratch matches typed names, charges only for real answers, resumes a
   await expect(game.getByRole("list", { name: "Your answers" })).toContainText("United Kingdom");
   await expect(game.getByRole("list", { name: "Wrong answers" })).toContainText("Canada");
   await expect(triesLeft).toContainText("6 tries left");
+  // Verdict marks: a paw on each found answer, a red X on each wrong one.
+  await expect(game.getByRole("list", { name: "Your answers" }).locator(".kit-mark.right")).toHaveCount(1);
+  await expect(game.getByRole("list", { name: "Wrong answers" }).locator(".kit-mark.wrong")).toHaveCount(1);
 
   await pounce("Tuvalu");
   await expect(feedback).toContainText("Deep cut!");

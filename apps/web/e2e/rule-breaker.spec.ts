@@ -1,4 +1,5 @@
-import { expect, type FrameLocator, type Page, test } from "@playwright/test";
+import { type FrameLocator, type Page } from "@playwright/test";
+import { expect, test } from "./fixtures";
 import { matches, type Puzzle, resultOf, type State } from "../../../games/rule-breaker/src/logic";
 import { settled } from "./layout";
 import { FROZEN_NOW, serveAsToday } from "./queue";
@@ -106,6 +107,7 @@ test("Rule Breaker: test a tile, drag and tap to sort, a wrong sort costs three,
   await checkSort.tap();
   await expect(triesLeft(game)).toHaveText("4 tries left");
   await expect(game.locator(".kit-message")).toContainText("Not right");
+  await expect(game.locator(".kit-message .kit-mark.wrong")).toHaveCount(1); // the red X
   await expect(game.getByRole("button", { name: "Already checked" })).toBeDisabled();
 
   // A reload keeps the tries and the last sort, with no intro.
@@ -128,6 +130,7 @@ test("Rule Breaker: test a tile, drag and tap to sort, a wrong sort costs three,
   await collapseResults(page);
   await expect(game.locator(".reveal")).toContainText(puzzle.explanation);
   await expect(game.locator(".answer.right")).toHaveCount(6);
+  await expect(game.locator(".answer.right .kit-mark.right")).toHaveCount(6); // the purple paw
   // The whole review is in the frame and the page scrolls to its last tile.
   await expect.poll(() => innerScrollers(page)).toEqual([]);
   await game.locator(".answer").last().scrollIntoViewIfNeeded();
@@ -159,6 +162,7 @@ test("Rule Breaker is lost when two wrong sorts use up the tries", async ({ page
   await expect(sheet).toContainText("Out of tries");
   await collapseResults(page);
   await expect(game.locator(".answer.wrong")).toHaveCount(2);
+  await expect(game.locator(".answer.wrong .kit-mark.wrong")).toHaveCount(2);
   // The results sheet owns the score and Mewtex's reaction: the game shows only its review.
   await expect(triesLeft(game)).toBeHidden();
   await expect(game.locator(".kit-message")).toBeHidden();

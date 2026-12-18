@@ -1,7 +1,8 @@
 import { grade } from "@purrhaps/play/grade";
-import { createLives, el, introButton, showIntro } from "@purrhaps/game-kit";
+import { createLives, el, introButton, showIntro, verdictMark } from "@purrhaps/game-kit";
 import "@purrhaps/game-kit/kit.css";
-import { connectToHost, type GameClient } from "@purrhaps/sdk/game";
+import "@purrhaps/game-kit/verdict.css";
+import { connectToHost, type GameClient, playSound } from "@purrhaps/sdk/game";
 import { pickLine } from "@purrhaps/theme";
 import "@purrhaps/theme/tokens.css";
 import { INTRO } from "./demo";
@@ -60,6 +61,9 @@ function start(puzzle: Puzzle, puzzleNumber: number, maxTries: number, state: St
   const message = el("p", "kit-message feedback");
   message.setAttribute("aria-live", "polite");
   const quip = el("p", "quip");
+  // The feedback line and Mewtex's aside on it belong together: one block, an inline apart.
+  const said = el("div", "said");
+  said.append(message, quip);
 
   const slots = el("ol", "slots");
   slots.setAttribute("aria-label", "Your answers");
@@ -69,10 +73,11 @@ function start(puzzle: Puzzle, puzzleNumber: number, maxTries: number, state: St
   const review = el("section", "review");
   review.setAttribute("aria-label", "Deep cuts you missed");
 
-  app.replaceChildren(top, card, bar, box.node, message, quip, tally, slots, wrongs, review);
+  app.replaceChildren(top, card, bar, box.node, said, tally, slots, wrongs, review);
 
-  function say(text: string, aside = "") {
-    message.textContent = text;
+  /** The feedback line; a judged answer leads with its mark (paw right, X wrong). */
+  function say(text: string, aside = "", mark?: "right" | "wrong") {
+    message.replaceChildren(...(mark ? [verdictMark(mark)] : []), text);
     quip.textContent = aside ? `Mewtex: ${aside}` : "";
   }
 
@@ -84,13 +89,13 @@ function start(puzzle: Puzzle, puzzleNumber: number, maxTries: number, state: St
         const a = puzzle.answers[v.answer]!;
         const p = points[v.answer]!;
         const named = keyOf(typed) === keyOf(a.name) ? a.name : `Counted as ${a.name}`;
-        say(`${named}: ${formatViews(a.views)} reads, +${p} points.${isDeep(p) ? " Deep cut!" : ""}`, choose(QUIPS[depthOf(p)], seed));
+        say(`${named}: ${formatViews(a.views)} reads, +${p} points.${isDeep(p) ? " Deep cut!" : ""}`, choose(QUIPS[depthOf(p)], seed), "right");
         return;
       }
       case "wrong": {
         const o = puzzle.others[v.other]!;
         const aside = left === 1 ? pickLine("lastLife", seed) : left === 2 ? pickLine("lowLives", seed) : pickLine("watch", seed);
-        say(`Wrong: ${v.fuzzy ? `read that as ${o.name}, which` : o.name} ${o.note}. That used a try.`, left > 0 ? aside : "");
+        say(`Wrong: ${v.fuzzy ? `read that as ${o.name}, which` : o.name} ${o.note}. That used a try.`, left > 0 ? aside : "", "wrong");
         return;
       }
       case "repeat":
@@ -114,6 +119,7 @@ function start(puzzle: Puzzle, puzzleNumber: number, maxTries: number, state: St
     const verdict = judge(state, puzzle, table, text);
     const pounce = pounceFor(verdict);
     if (pounce) {
+      playSound(pounce.kind === "hit" ? "correct" : "wrong");
       state.pounces.push(pounce);
       client.saveState({ pounces: state.pounces.map((p) => ({ ...p })) });
       client.reportGuess(state.pounces.length);
@@ -145,7 +151,8 @@ function start(puzzle: Puzzle, puzzleNumber: number, maxTries: number, state: St
     const a = puzzle.answers[i]!;
     const li = el("li", `answer-line ${depthOf(points[i]!)}${mine ? " mine" : ""}`);
     const text = li.appendChild(el("span", "answer-line-text"));
-    text.appendChild(el("span", "answer-line-name", a.name));
+    const name = text.appendChild(el("span", "answer-line-name"));
+    name.append(...(mine ? [verdictMark("right")] : []), a.name);
     text.appendChild(el("span", "answer-line-views", `${formatViews(a.views)} reads${mine ? " · yours" : ""}`));
     li.appendChild(pointsBadge(points[i]!));
     return li;
@@ -211,8 +218,7 @@ function start(puzzle: Puzzle, puzzleNumber: number, maxTries: number, state: St
     review.hidden = !over;
     tally.hidden = !over;
     // Mewtex's verdict lives in the results sheet; a finished game shows only its review.
-    message.hidden = over;
-    quip.hidden = over;
+    said.hidden = over;
     if (over) drawReview();
   }
 

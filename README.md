@@ -41,7 +41,10 @@ node scripts/serve-static.mjs apps/web/out --port 3000 --base /asunagamer
 `/` is the landing page with today's three puzzles and your streak; `/games/`
 lists all published days; a puzzle is played at `/play/?p=<1|2|3>` (plus
 `n=<puzzleNumber>` when launched from the browser of days). Without `p`, the
-play page opens the next unfinished puzzle.
+play page opens the next unfinished puzzle. The landing page's **Random game**
+spins for a random game and one of its levels (`content/levels/`), played at
+`/spin/?game=<id>&level=<level>`. Spin results stay apart from daily results,
+streaks and stats.
 
 **Temporary development aid:** the landing page's **Browse all games** link opens
 `/all-games/`, which lists every game in the published days with a link to each
@@ -62,7 +65,8 @@ including days already played. Lock published days before a real launch (see
 ## Your local profile
 
 A guest name, avatar and color are created in this browser on first visit.
-Select **Profile** to change your name or color. Existing Seattle-day scores and
+Select your avatar or name to pick a cat, background color and display name.
+Existing Seattle-day scores and
 unfinished boards stay in the same `ResultStore`; no sign-in or server is involved.
 **Stats & history** includes every finished puzzle, with totals, tiers, and each
 puzzle's score. The browser of days shows each day's progress. Each puzzle can be
@@ -88,6 +92,8 @@ results never collide and survive queue changes. The store reads old
 `dg:v2:game:<n>` owner or matching historical result (each a game's first puzzle).
 New writes use v3 without deleting v2. Unidentified boards stay untouched.
 Profile and social keys remain `dg:v2:profile` and `dg:v2:social:<profileId>`.
+The profile's `avatar` is a cat ID from `apps/web/src/lib/avatars.ts`. Older
+profiles, backups and links without one use a stable cat derived from the player ID.
 For a database, replace the storage adapter with a synchronized local cache
 behind the same interface; games still exchange state only through the SDK.
 
@@ -106,7 +112,7 @@ Joining adds the inviter to your local group, not a live roster. Send an invite
 back to be added on their device. Swap challenge links each day to update scores.
 Wins rank by fewest tries, losses tie and missing scores have no rank.
 
-Links contain your display name, color and random profile ID plus either the
+Links contain your display name, cat avatar, color and random profile ID plus either the
 group ID and name or the day's puzzles and scores. Anyone with the link can read it;
 scores are not verified. No service syncs results or contacts. Friends and
 groups are specific to a profile in this browser and not included in backups.
@@ -122,7 +128,7 @@ pnpm e2e        # Playwright against the built site (run `pnpm build` first;
 ## How it fits together
 
 ```
-apps/web            Next.js host shell (static export). `/` landing page, `/play/` game page:
+apps/web            Next.js host shell (static export). `/` landing page, `/play/` game page, `/spin/` random game:
                     picks the puzzle number, loads the manifest, runs the game iframe,
                     owns stats/streaks/share.
 packages/core       Puzzle numbering, manifest contract, results & stats (no DOM, no React).
@@ -186,7 +192,7 @@ activity. If the site stops getting new puzzles, re-enable the workflow.
 ## Accounts (optional)
 
 Players can play as guests (results stay in the browser's localStorage) or sign
-in with Google, Apple or an emailed code to keep results and streaks on every
+in with Google, Apple or an emailed link to keep results and streaks on every
 device. Accounts use [Supabase](https://supabase.com) straight from the browser,
 so the site stays a static export. With no Supabase settings the site is
 guest-only and shows no sign-in button (CI and e2e run this way).
@@ -213,10 +219,13 @@ The schema is in `supabase/migrations/`; the merge rules are `planSync` in
 3. **Auth → Providers:** enable Google (an OAuth client from Google Cloud) and
    Apple (a Services ID and key from an Apple Developer account), following
    Supabase's guide for each. Email is on by default.
-4. **Auth → Email templates → Magic link:** include the code, for example
-   `Your Purrhaps code is {{ .Token }}`. The site asks for the code rather than
-   relying on the link, because the link only works in the browser that asked
-   for it.
+4. **Auth → Email templates:** keep the `{{ .ConfirmationURL }}` link in both
+   **Magic link or OTP** and **Confirm sign up**. The site does not ask for
+   `{{ .Token }}`. `signInWithOtp` sets `emailRedirectTo` to the callback in
+   step 2, including the Pages base path. Open the newest link in the browser
+   and on the device that requested it: the Supabase client automatically
+   exchanges the redirect code using the [PKCE verifier](https://supabase.com/docs/guides/auth/sessions/pkce-flow)
+   stored there. Resending is available after 60 seconds.
 5. **Auth → SMTP:** before launch, connect an email provider (Resend, Postmark
    or similar). Supabase's built-in email is rate-limited and meant for testing.
 6. Give the site the project URL and publishable key. Locally, in

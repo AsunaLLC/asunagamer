@@ -67,6 +67,7 @@ export const FEEDBACK_FIELDS = {
   gameTitle: { id: "game_title", label: "Game" },
   gameVersion: { id: "version", label: "Game version" },
   puzzleNumber: { id: "puzzle", label: "Puzzle number" },
+  level: { id: "level", label: "Random spin level" },
   outcome: { id: "outcome", label: "Outcome" },
   resultLabel: { id: "result", label: "Result" },
   score: { id: "score", label: "Score (0-100)" },
@@ -82,11 +83,16 @@ export interface FeedbackAnswers {
   note?: string;
 }
 
-/** Feedback for one finished puzzle, as kept on the device. */
+/**
+ * Feedback for one finished puzzle, as kept on the device: a daily puzzle
+ * (`puzzleNumber`, `slot`) or a random spin level (`level`), never both.
+ */
 export interface SavedFeedback extends FeedbackAnswers {
-  puzzleNumber: number;
+  puzzleNumber?: number;
   /** Which of the day's puzzles (1..3); absent means 1. */
   slot?: number;
+  /** A random spin level's full id (`<game-id>/<level-id>`, see `levelKey`). */
+  level?: string;
   gameId: string;
   gameVersion: string;
   updatedAt: string;
@@ -99,7 +105,10 @@ export interface FeedbackContext {
   gameId: string;
   gameTitle: string;
   gameVersion: string;
-  puzzleNumber: number;
+  /** The daily puzzle number; absent for a random spin level. */
+  puzzleNumber?: number;
+  /** A random spin level's full id (`<game-id>/<level-id>`); absent for a daily puzzle. */
+  level?: string;
   outcome: Outcome;
   /** The game's own result headline (its spoiler-free scoreLabel). */
   resultLabel: string;
@@ -139,11 +148,15 @@ export function fitFeedbackNote(note: string): string {
 
 const REPO = /^[A-Za-z0-9_.-]+\/[A-Za-z0-9_.-]+$/;
 
-/** Title convention: `[feedback] <game-id> #<puzzle>: <Fix|Cut>: <problems>`. */
+/**
+ * Title convention: `[feedback] <game-id> #<puzzle>: <Fix|Cut>: <problems>`, or
+ * `[feedback] <game-id> spin <level-id>: ...` for a random spin level.
+ */
 export function feedbackIssueTitle(answers: FeedbackAnswers, context: FeedbackContext): string {
   const problems = normalizeProblems(answers.problems).map((p) => PROBLEM_LABELS[p]);
   const verdict = VERDICT_LABELS[answers.verdict ?? DEFAULT_VERDICT];
-  return `[${FEEDBACK_LABEL}] ${context.gameId} #${context.puzzleNumber}: ${verdict}${problems.length ? `: ${problems.join(", ")}` : ""}`;
+  const where = context.level ? `spin ${context.level.slice(context.level.indexOf("/") + 1)}` : `#${context.puzzleNumber ?? "?"}`;
+  return `[${FEEDBACK_LABEL}] ${context.gameId} ${where}: ${verdict}${problems.length ? `: ${problems.join(", ")}` : ""}`;
 }
 
 /**
@@ -164,7 +177,8 @@ export function feedbackIssueUrl(repo: string, answers: FeedbackAnswers, context
   set("gameId", context.gameId);
   set("gameTitle", context.gameTitle);
   set("gameVersion", context.gameVersion);
-  set("puzzleNumber", String(context.puzzleNumber));
+  set("puzzleNumber", context.puzzleNumber === undefined ? "" : String(context.puzzleNumber));
+  set("level", context.level ?? "");
   set("outcome", context.outcome === "won" ? "Won" : "Lost");
   set("resultLabel", context.resultLabel);
   set("score", String(context.score));
@@ -178,16 +192,31 @@ function isRecord(v: unknown): v is Record<string, unknown> {
 
 const isVerdict = (v: unknown): v is Verdict => VERDICTS.includes(v as Verdict);
 
+const LEVEL = /^([a-z0-9]+(?:-[a-z0-9]+)*)\/[a-z0-9]+(?:-[a-z0-9]+)*$/;
+
+/** A random spin level id (`<game-id>/<level-id>`), of `gameId` when given. */
+export function isFeedbackLevel(level: unknown, gameId?: string): level is string {
+  if (typeof level !== "string" || level.length > 100) return false;
+  const m = LEVEL.exec(level);
+  return !!m && (gameId === undefined || m[1] === gameId);
+}
+
 /** Validate stored JSON into SavedFeedback, dropping unknown or malformed answers. */
 export function parseSavedFeedback(json: unknown): SavedFeedback | null {
   if (!isRecord(json)) return null;
-  const { puzzleNumber, slot, gameId, gameVersion, updatedAt, sentAt, problems, verdict, note } = json;
-  if (!Number.isInteger(puzzleNumber) || (puzzleNumber as number) < 1) return null;
-  if (slot !== undefined && !(Number.isInteger(slot) && (slot as number) >= 1 && (slot as number) <= PUZZLES_PER_DAY)) return null;
+  const { puzzleNumber, slot, level, gameId, gameVersion, updatedAt, sentAt, problems, verdict, note } = json;
   if (typeof gameId !== "string" || typeof gameVersion !== "string" || typeof updatedAt !== "string") return null;
+  let where: Pick<SavedFeedback, "puzzleNumber" | "slot" | "level">;
+  if (level !== undefined) {
+    if (puzzleNumber !== undefined || slot !== undefined || !isFeedbackLevel(level, gameId)) return null;
+    where = { level };
+  } else {
+    if (!Number.isInteger(puzzleNumber) || (puzzleNumber as number) < 1) return null;
+    if (slot !== undefined && !(Number.isInteger(slot) && (slot as number) >= 1 && (slot as number) <= PUZZLES_PER_DAY)) return null;
+    where = { puzzleNumber: puzzleNumber as number, ...(slot !== undefined && slot !== 1 ? { slot: slot as number } : {}) };
+  }
   return {
-    puzzleNumber: puzzleNumber as number,
-    ...(slot !== undefined && slot !== 1 ? { slot: slot as number } : {}),
+    ...where,
     gameId,
     gameVersion,
     updatedAt,
@@ -198,7 +227,10 @@ export function parseSavedFeedback(json: unknown): SavedFeedback | null {
   };
 }
 
-/** Playtest feedback kept on the device, one entry per puzzle (number and slot, keyed like results). */
+/**
+ * Playtest feedback kept on the device, one entry per puzzle (number and slot,
+ * keyed like results) or random spin level (keyed `spin:<level>`).
+ */
 export class FeedbackStore {
   constructor(
     private readonly store: KeyValueStore,
@@ -221,11 +253,17 @@ export class FeedbackStore {
     return entry && entry.puzzleNumber === puzzleNumber && slotOf(entry) === slot ? entry : null;
   }
 
+  /** Feedback on a random spin level (`<game-id>/<level-id>`). */
+  getLevel(level: string): SavedFeedback | null {
+    const entry = parseSavedFeedback(this.readMap()[`spin:${level}`]);
+    return entry && entry.level === level ? entry : null;
+  }
+
   save(feedback: SavedFeedback): SavedFeedback {
     const clean = parseSavedFeedback(feedback);
     if (!clean) throw new Error("Invalid feedback");
     const map = this.readMap();
-    map[puzzleKey(clean.puzzleNumber, slotOf(clean))] = clean;
+    map[clean.level !== undefined ? `spin:${clean.level}` : puzzleKey(clean.puzzleNumber!, slotOf(clean))] = clean;
     this.store.setItem(this.key, JSON.stringify(map));
     return clean;
   }

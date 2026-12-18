@@ -1,5 +1,5 @@
 /**
- * Difficulty simulation for the playtest levels and the queued daily.
+ * Difficulty simulation for the levels (content/levels) and the queued daily.
  *
  * Price Check is a knowledge game, so the bots are shoppers with noisy price
  * memory. What they "know" is the latest BLS average price (Nov 2026), or the
@@ -7,7 +7,7 @@
  * The inference is calibration: an older market ("Dec 1995") means prices
  * were lower, and every receipt line shows how much lower. The skipper
  * ignores both; the strong bot uses the date and updates on each receipt.
- * Numbers are recorded in ../PLAYTEST.md.
+ * Numbers are recorded in ../LEVELS.md.
  */
 import { describe, expect, it } from "vitest";
 import { parsePuzzle, type Puzzle } from "./content";
@@ -117,21 +117,33 @@ function simulate(puzzle: Puzzle, bot: Bot, seed: number) {
   };
 }
 
-const playtest = import.meta.glob<{ levels: { name: string; puzzle: unknown }[] }>(
+const levelFiles = import.meta.glob<{ levels: { id: string; name: string; puzzle: unknown }[] }>(
   "../../../content/levels/price-check.json", { eager: true, import: "default" },
 );
 const days = import.meta.glob<{ puzzles: { game: string; puzzle: unknown }[] }>(
   "../../../content/daily/*.json", { eager: true, import: "default" },
 );
 const levels = [
-  ...Object.values(playtest).flatMap((f) => f.levels.map((l) => [`playtest: ${l.name}`, parsePuzzle(l.puzzle)] as const)),
+  ...Object.values(levelFiles).flatMap((f) => f.levels.map((l) => [`level ${l.id}: ${l.name}`, parsePuzzle(l.puzzle)] as const)),
   ...Object.values(days).flatMap((d) =>
     d.puzzles.filter((p) => p.game === "price-check").map((p) => [`daily: ${parsePuzzle(p.puzzle).market}`, parsePuzzle(p.puzzle)] as const)),
 ];
 
+// Seeded by the puzzle's market, so renaming a level doesn't change its numbers.
+const simulated = new Map(levels.map(([name, puzzle]) => {
+  const seed = [...puzzle.market].reduce((h, c) => (h * 31 + c.charCodeAt(0)) >>> 0, 7);
+  return [name, Object.fromEntries(Object.entries(bots).map(([bot, play], i) => [bot, simulate(puzzle, play, seed + i)]))] as const;
+}));
+
+// Over 30% clears it, so a typical shopper always clears; the ramp shows in reaching Good.
+it("levels ramp from approachable to hard: a typical shopper reaches Good less often at each level", () => {
+  const typical = levels.filter(([name]) => name.startsWith("level ")).map(([name]) => simulated.get(name)!.typical!.goodRate);
+  expect(typical).toHaveLength(3);
+  for (let i = 1; i < typical.length; i++) expect(typical[i]!).toBeLessThan(typical[i - 1]! - 0.05);
+});
+
 describe.each(levels)("difficulty of %s", (name, puzzle) => {
-  const seed = [...name].reduce((h, c) => (h * 31 + c.charCodeAt(0)) >>> 0, 7);
-  const results = Object.fromEntries(Object.entries(bots).map(([bot, play], i) => [bot, simulate(puzzle, play, seed + i)]));
+  const results = simulated.get(name)!;
   const { random, naive, skipper, typical, strong } = results as Record<string, ReturnType<typeof simulate>>;
   console.log(name);
   console.table(Object.fromEntries(Object.entries(results).map(([bot, s]) => [bot, { ...s, tiers: JSON.stringify(s.tiers) }])));

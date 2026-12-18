@@ -3,9 +3,37 @@
   "levels": [
     {
       "id": "l1",
-      "name": "Liquid lunch",
+      "name": "Floods and feuds",
       "puzzle": {
         "articles": [
+          {
+            "title": "Toilet paper orientation",
+            "description": "Direction of mounting a toilet paper roll",
+            "sections": [
+              {
+                "number": "1",
+                "text": "History"
+              },
+              {
+                "number": "2",
+                "text": "Arguments"
+              },
+              {
+                "number": "2.1",
+                "text": "Public opinion"
+              },
+              {
+                "number": "3",
+                "text": "Uses in social studies"
+              },
+              {
+                "number": "4",
+                "text": "In popular culture"
+              }
+            ],
+            "revision": 1389766004,
+            "date": "2026-12-05"
+          },
           {
             "title": "Great Molasses Flood",
             "description": "1919 accident in Massachusetts, United States",
@@ -47,8 +75,8 @@
             "date": "2026-12-09"
           },
           {
-            "title": "Toilet paper orientation",
-            "description": "Direction of mounting a toilet paper roll",
+            "title": "Hawaiian pizza",
+            "description": "Canadian pizza topped with pineapple",
             "sections": [
               {
                 "number": "1",
@@ -56,63 +84,15 @@
               },
               {
                 "number": "2",
-                "text": "Arguments"
-              },
-              {
-                "number": "2.1",
-                "text": "Public opinion"
+                "text": "In popular media"
               },
               {
                 "number": "3",
-                "text": "Uses in social studies"
-              },
-              {
-                "number": "4",
-                "text": "In popular culture"
+                "text": "Surveys"
               }
             ],
-            "revision": 1389766004,
-            "date": "2026-12-05"
-          },
-          {
-            "title": "Exploding whale",
-            "description": "Phenomenon of a beached whale exploding due to explosives or decomposition",
-            "sections": [
-              {
-                "number": "1",
-                "text": "United States"
-              },
-              {
-                "number": "1.1",
-                "text": "Florence whale"
-              },
-              {
-                "number": "2",
-                "text": "Taiwan"
-              }
-            ],
-            "revision": 1389662640,
-            "date": "2026-12-05"
-          },
-          {
-            "title": "Roy Sullivan",
-            "description": "Man struck by lightning 7 times (1912–1983)",
-            "sections": [
-              {
-                "number": "1",
-                "text": "Personal life"
-              },
-              {
-                "number": "2",
-                "text": "Seven strikes"
-              },
-              {
-                "number": "3",
-                "text": "In popular culture"
-              }
-            ],
-            "revision": 1391779794,
-            "date": "2026-12-16"
+            "revision": 1391961614,
+            "date": "2026-12-17"
           },
           {
             "title": "London Beer Flood",
@@ -177,6 +157,26 @@
             ],
             "revision": 1391046207,
             "date": "2026-12-12"
+          },
+          {
+            "title": "Exploding whale",
+            "description": "Phenomenon of a beached whale exploding due to explosives or decomposition",
+            "sections": [
+              {
+                "number": "1",
+                "text": "United States"
+              },
+              {
+                "number": "1.1",
+                "text": "Florence whale"
+              },
+              {
+                "number": "2",
+                "text": "Taiwan"
+              }
+            ],
+            "revision": 1389662640,
+            "date": "2026-12-05"
           }
         ]
       }
@@ -415,7 +415,7 @@
     },
     {
       "id": "l3",
-      "name": "Animal crew",
+      "name": "Space pets and ship's cats",
       "puzzle": {
         "articles": [
           {
@@ -471,24 +471,36 @@
             "date": "2026-11-09"
           },
           {
-            "title": "Mrs Chippy",
-            "description": "Cat who accompanied Sir Ernest Shackleton's Imperial Trans-Antarctic Expedition",
+            "title": "Simon (cat)",
+            "description": "Ship's cat on HMS Amethyst",
             "sections": [
               {
                 "number": "1",
-                "text": "Life"
+                "text": "Origin"
               },
               {
                 "number": "2",
-                "text": "Legacy"
+                "text": "Recovery"
               },
               {
                 "number": "3",
-                "text": "Cultural references"
+                "text": "Death"
+              },
+              {
+                "number": "4",
+                "text": "Decorations and honours"
+              },
+              {
+                "number": "4.1",
+                "text": "Medals"
+              },
+              {
+                "number": "4.2",
+                "text": "Honours"
               }
             ],
-            "revision": 1389141714,
-            "date": "2026-12-02"
+            "revision": 1378222143,
+            "date": "2026-10-03"
           },
           {
             "title": "Félicette",
@@ -527,6 +539,30 @@
             "date": "2026-11-25"
           },
           {
+            "title": "Lonesome George",
+            "description": "Last known Pinta Island tortoise",
+            "sections": [
+              {
+                "number": "1",
+                "text": "Discovery"
+              },
+              {
+                "number": "2",
+                "text": "Mating attempts"
+              },
+              {
+                "number": "3",
+                "text": "Death"
+              },
+              {
+                "number": "4",
+                "text": "Biological conservation"
+              }
+            ],
+            "revision": 1387517376,
+            "date": "2026-11-24"
+          },
+          {
             "title": "Ham (chimpanzee)",
             "description": "First great ape launched into space (1957–1983)",
             "sections": [
@@ -549,38 +585,6 @@
             ],
             "revision": 1390448674,
             "date": "2026-12-09"
-          },
-          {
-            "title": "Simon (cat)",
-            "description": "Ship's cat on HMS Amethyst",
-            "sections": [
-              {
-                "number": "1",
-                "text": "Origin"
-              },
-              {
-                "number": "2",
-                "text": "Recovery"
-              },
-              {
-                "number": "3",
-                "text": "Death"
-              },
-              {
-                "number": "4",
-                "text": "Decorations and honours"
-              },
-              {
-                "number": "4.1",
-                "text": "Medals"
-              },
-              {
-                "number": "4.2",
-                "text": "Honours"
-              }
-            ],
-            "revision": 1378222143,
-            "date": "2026-10-03"
           }
         ]
       }

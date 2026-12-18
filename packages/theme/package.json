@@ -7,7 +7,9 @@
     ".": "./src/index.ts",
     "./font": "./src/font.ts",
     "./font.css": "./src/font.css",
-    "./tokens.css": "./src/tokens.css"
+    "./tokens.css": "./src/tokens.css",
+    "./verdict.css": "./src/verdict.css",
+    "./sound": "./src/sound.ts"
   },
   "scripts": {
     "typecheck": "tsc -p .",

@@ -40,9 +40,9 @@
             "links": ["landmark", "benchmark", "birthmark", "question mark"]
           },
           {
-            "clues": ["RUBBER", "HEAD", "WRIST", "BOY"],
-            "answer": "BAND",
-            "links": ["rubber band", "headband", "wristband", "boy band"]
+            "clues": ["HOT", "SUN", "SOFT", "BLIND"],
+            "answer": "SPOT",
+            "links": ["hot spot", "sunspot", "soft spot", "blind spot"]
           }
         ]
       }

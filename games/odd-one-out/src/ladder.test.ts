@@ -1,8 +1,8 @@
 import { botRuns, describeLadder } from "@purrhaps/play/testing";
 import { type Puzzle, summarize } from "./logic";
-import { playtestLevels } from "./playtest";
+import { levels as levelLibrary } from "./levels";
 
-const levels: Puzzle[] = playtestLevels().map((l) => l.puzzle);
+const levels: Puzzle[] = levelLibrary().map((l) => l.puzzle);
 const P = levels[0]!;
 
 /** Right in the rounds listed, wrong everywhere else. */

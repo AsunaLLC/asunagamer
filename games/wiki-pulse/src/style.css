@@ -1,11 +1,15 @@
 /* Wiki Pulse. Colours, font and the sticker look come from @purrhaps/theme/tokens.css. */
 
+/*
+ * Spacing (docs/spacing.md): the screen is laid out like the how-to-play intro. Its parts
+ * (the bar, the status line, the board or the review) are a group apart, with the intro's inset.
+ */
 #app {
   display: flex;
   flex-direction: column;
   align-items: stretch;
-  gap: 8px;
-  padding: 8px 10px 16px;
+  gap: var(--pp-space-group);
+  padding: var(--pp-space-group) 10px var(--pp-space-section);
   max-width: 480px;
   margin: 0 auto;
 }
@@ -23,7 +27,7 @@
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 8px;
+  gap: var(--pp-space-related);
 }
 
 .top .kit-chip {
@@ -32,11 +36,12 @@
   font-size: 13px;
 }
 
+/* The paws and their words: an icon and its text. */
 .tries {
   display: flex;
   flex-direction: column;
   align-items: flex-end;
-  gap: 2px;
+  gap: var(--pp-space-inline);
 }
 
 .tries .kit-paw {
@@ -59,11 +64,12 @@
   line-height: 1.3;
 }
 
+/* A round's parts (progress, graph card, question or Next) and the review's cards: a group apart. */
 .play,
 .review {
   display: flex;
   flex-direction: column;
-  gap: 10px;
+  gap: var(--pp-space-group);
 }
 
 /* Progress through the five graphs */
@@ -72,7 +78,7 @@
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 10px;
+  gap: var(--pp-space-related);
 }
 
 .steps-count {
@@ -86,7 +92,7 @@
   margin: 0;
   padding: 0;
   display: flex;
-  gap: 6px;
+  gap: var(--pp-space-related);
 }
 
 .step {
@@ -107,11 +113,6 @@
   color: var(--pp-hit-text);
 }
 
-.step.shown {
-  background: var(--pp-miss);
-  color: var(--pp-miss-text);
-}
-
 .step.current {
   border-width: 3px;
   box-shadow: var(--pp-shadow-sm);
@@ -122,20 +123,33 @@
   background: var(--pp-tangerine);
 }
 
-.mark path {
-  fill: none;
-  stroke: var(--pp-ink);
-  stroke-width: 2.4;
-  stroke-linecap: round;
-  stroke-linejoin: round;
+/* Marks: a purple paw for right (the game's purple, not the kit's green) and the kit's red X for wrong. */
+.kit-mark.right {
+  background: var(--pp-hit);
+  color: var(--pp-hit-text);
 }
 
-.mark.miss {
-  background: var(--pp-miss);
+.kit-mark.right svg {
+  padding: 1px;
 }
 
-.mark.hit path {
-  stroke: var(--pp-purple-dark);
+/* In the progress row the settled step is the mark: paw on purple, X on red. */
+.step.shown {
+  background: var(--pp-wrong);
+  color: var(--pp-wrong-text);
+}
+
+.step .kit-mark {
+  width: 100%;
+  height: 100%;
+  padding: var(--pp-space-1);
+  border: 0;
+  background: transparent;
+  color: var(--pp-hit-text);
+}
+
+.step.shown .kit-mark {
+  color: var(--pp-wrong-text);
 }
 
 /* Graph card */
@@ -145,7 +159,11 @@
   border-radius: var(--pp-radius);
   background: var(--pp-paper);
   box-shadow: var(--pp-shadow);
-  padding: 8px 8px 6px;
+  /* The title labels the chart and the story follows it: related, and the inset matches. */
+  display: flex;
+  flex-direction: column;
+  gap: var(--pp-space-related);
+  padding: var(--pp-space-related);
 }
 
 .card.shake {
@@ -177,7 +195,7 @@
 .card-head {
   display: flex;
   align-items: center;
-  gap: 8px;
+  gap: var(--pp-space-related);
 }
 
 .card-titles {
@@ -325,10 +343,20 @@
 
 /* Revealed story */
 
+/* The dashed rule starts the story; name, story and notes explain one graph, a related space apart. */
 .reveal {
   border-top: 2px dashed var(--pp-faint);
-  margin-top: 6px;
-  padding-top: 6px;
+  padding-top: var(--pp-space-related);
+  display: flex;
+  flex-direction: column;
+  gap: var(--pp-space-related);
+}
+
+/* "The answer was" and the name it introduces: a label and its value. */
+.reveal-head {
+  display: flex;
+  flex-direction: column;
+  gap: var(--pp-space-inline);
 }
 
 .reveal-name {
@@ -336,14 +364,12 @@
   display: flex;
   align-items: center;
   flex-wrap: wrap;
-  gap: 4px 8px;
+  gap: var(--pp-space-inline) var(--pp-space-related);
 }
 
-.reveal-name .mark {
-  width: 20px;
-  height: 20px;
-  border: 2px solid var(--pp-ink);
-  border-radius: 50%;
+.reveal-name .kit-mark {
+  width: 22px;
+  height: 22px;
 }
 
 .reveal-name b {
@@ -351,26 +377,26 @@
 }
 
 .reveal-name span,
-.review-who > span:not(.verdict) {
+.review-id > span {
   font-size: 12px;
   font-weight: 700;
   color: var(--pp-muted);
 }
 
 .story {
-  margin: 4px 0;
+  margin: 0;
   font-size: 13px;
   font-weight: 700;
   line-height: 1.35;
 }
 
 .notes {
-  margin: 4px 0 0;
+  margin: 0;
   padding-left: 1.5em;
   font-size: 12px;
   line-height: 1.35;
   display: grid;
-  gap: 2px;
+  gap: var(--pp-space-inline);
 }
 
 .notes li::marker {
@@ -379,16 +405,17 @@
 
 /* Subjects */
 
+/* The six names answer one question: related, like the kit's verdict rows. */
 .subjects {
   display: grid;
   grid-template-columns: 1fr 1fr;
-  gap: 6px;
+  gap: var(--pp-space-related);
 }
 
 .subject {
   position: relative;
   min-height: 48px;
-  padding: 5px 8px;
+  padding: var(--pp-space-1) 8px;
   display: flex;
   flex-direction: column;
   justify-content: center;
@@ -418,7 +445,8 @@
   background: var(--pp-purple);
   color: #fff;
   border-width: 3px;
-  padding: 4px 7px;
+  /* One pixel less inset for the thicker border, so the name doesn't move. */
+  padding: calc(var(--pp-space-1) - 1px) 7px;
   box-shadow: var(--pp-shadow-sm);
 }
 
@@ -461,19 +489,20 @@
   font-weight: 900;
 }
 
-.subject-tag .mark {
-  width: 15px;
-  height: 15px;
+.subject-tag .kit-mark {
+  width: 18px;
+  height: 18px;
 }
 
 .subject:has(.subject-tag:not(:empty)) .subject-name {
   padding-right: 26px;
 }
 
+/* The question, its names and Submit: one idea in parts. */
 .question {
   display: flex;
   flex-direction: column;
-  gap: 8px;
+  gap: var(--pp-space-related);
 }
 
 .ask {
@@ -481,7 +510,7 @@
   flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
-  gap: 8px;
+  gap: var(--pp-space-related);
 }
 
 .prompt {
@@ -491,7 +520,7 @@
 }
 
 .reveal-label {
-  margin: 0 0 2px;
+  margin: 0;
   font-size: 12px;
   font-weight: 800;
   color: var(--pp-muted);
@@ -524,14 +553,17 @@
   border-radius: var(--pp-radius);
   background: var(--pp-paper);
   box-shadow: var(--pp-shadow-sm);
-  padding: 8px;
+  /* Who it was labels the graph; the busiest day, story, notes and your answers explain it: related. */
+  display: flex;
+  flex-direction: column;
+  gap: var(--pp-space-related);
+  padding: var(--pp-space-related);
 }
 
 .review-row {
   display: flex;
   align-items: center;
-  gap: 8px;
-  margin-bottom: 4px;
+  gap: var(--pp-space-related);
 }
 
 .review-letter {
@@ -555,20 +587,29 @@
   color: var(--pp-miss-text);
 }
 
+/* The name (with its kind under it) and its verdict pill: a label and its value. */
 .review-who {
   flex: 1;
   min-width: 0;
   display: flex;
   flex-direction: column;
+  gap: var(--pp-space-inline);
   line-height: 1.2;
 }
 
+.review-id {
+  display: flex;
+  flex-direction: column;
+}
+
 .verdict {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--pp-space-inline);
   align-self: flex-start;
-  margin-top: 3px;
   font-size: 12px;
   font-weight: 900;
-  padding: 3px 8px;
+  padding: var(--pp-space-1) 8px;
   border: 2px solid var(--pp-ink);
   border-radius: 999px;
 }
@@ -588,6 +629,12 @@
   color: var(--pp-miss-text);
 }
 
+.verdict .kit-mark {
+  width: 16px;
+  height: 16px;
+  padding: 1px;
+}
+
 .verdict.none,
 .review-letter.none {
   background: var(--pp-faint);
@@ -601,7 +648,7 @@
 
 .peakline,
 .tried {
-  margin: 4px 0 0;
+  margin: 0;
   font-size: 12px;
   font-weight: 800;
   color: var(--pp-muted);
@@ -617,12 +664,13 @@
 
 /* Demo scenes: compact, not interactive */
 
+/* A scene is a miniature of a round, so its parts sit an inline space apart (a round's are a group). */
 .demo-col {
   display: flex;
   flex-direction: column;
   align-items: stretch;
   justify-content: center;
-  gap: 6px;
+  gap: var(--pp-space-inline);
   width: 100%;
   max-width: 330px;
 }
@@ -643,10 +691,6 @@
 }
 
 /* The "right answer" scene: a smaller chart so the Next button fits above the caption. */
-.demo-compact {
-  gap: 4px;
-}
-
 .demo-compact .chart {
   width: 74%;
   align-self: center;
@@ -664,7 +708,7 @@
   display: flex;
   flex-wrap: wrap;
   justify-content: center;
-  gap: 4px;
+  gap: var(--pp-space-inline);
 }
 
 .demo-chip {
@@ -677,12 +721,12 @@
 }
 
 .demo-subjects {
-  gap: 4px;
+  gap: var(--pp-space-inline);
 }
 
 .demo-subjects .subject {
   min-height: 0;
-  padding: 3px 6px;
+  padding: var(--pp-space-1) 6px;
 }
 
 .demo-subjects .subject-name {
@@ -696,7 +740,7 @@
 .demo-button {
   text-align: center;
   font-size: 13px;
-  padding: 6px 10px;
+  padding: var(--pp-space-1) 10px;
 }
 
 .demo-col .readout {

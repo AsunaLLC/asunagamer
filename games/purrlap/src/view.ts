@@ -1,5 +1,5 @@
 /** Drawing the loops and the sorting rows. Used by the game and by the how-to-play demo. */
-import { el } from "@purrhaps/game-kit";
+import { el, verdictMark, verdictOf } from "@purrhaps/game-kit";
 import { PALETTE } from "@purrhaps/theme";
 import { LOOP_LETTERS, type Puzzle, regionName, RINGS, wrongLoops } from "./logic";
 
@@ -7,14 +7,9 @@ const SVG = "http://www.w3.org/2000/svg";
 export const LOOP_COLORS = [PALETTE.purple, PALETTE.tangerine, PALETTE.pink] as const;
 export const LOOP_NAMES = LOOP_LETTERS;
 
-const TICK = `<svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M5 12.5l4.5 4.5L19 7.5" fill="none" stroke="currentColor" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"/></svg>`;
-const CROSS = `<svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M7 7l10 10M17 7L7 17" fill="none" stroke="currentColor" stroke-width="3.5" stroke-linecap="round"/></svg>`;
-
-/** A tick or a cross, so right and wrong never rest on colour alone. */
+/** A purple paw or a red X, so right and wrong never rest on colour alone. */
 function mark(right: boolean): HTMLElement {
-  const span = el("span", `mark ${right ? "right" : "wrong"}`);
-  span.innerHTML = right ? TICK : CROSS;
-  return span;
+  return verdictMark(verdictOf(right));
 }
 const CIRCLES: [number, number][] = [
   [112, 104],

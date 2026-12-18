@@ -20,10 +20,11 @@ export const REGIONS = 1 << RINGS;
 /** Each thing is on the right or wrong side of each loop: 24 placements. */
 export const PLACEMENTS = ITEMS * RINGS;
 /**
- * The chance line: placing things at random gets 15 or fewer of the 24 placements right 92% of the
- * time (each is a coin toss). That many is Knocked off; the score rescales the placements above it.
+ * The chance line: placing things at random gets 16 or fewer of the 24 placements right 97% of the
+ * time on one check (each is a coin toss), and about 90% with a day's extra checks. That many is
+ * Knocked off; the score rescales the placements above it.
  */
-export const CHANCE_AT = 15;
+export const CHANCE_AT = 16;
 /** Placements right to clear it. */
 export const PASS_AT = CHANCE_AT + 1;
 
@@ -121,7 +122,7 @@ export function pounce(state: State, p: Puzzle, maxTries: number, placement: rea
 
 /**
  * Partial credit above the chance line: 24 right is 100, each slip about 11
- * less (23 Great, 21 Good, 16 Cleared); CHANCE_AT or fewer is 0. Extra
+ * less (23 Great, 22 Good, 17 Cleared); CHANCE_AT or fewer is 0. Extra
  * pounces, where a day allows them, cost 15 each, never below 1.
  */
 export function scoreFor(right: number, pounces = 1): number {

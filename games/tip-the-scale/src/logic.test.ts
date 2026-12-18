@@ -11,6 +11,7 @@ import {
   progress,
   restoreState,
   resultOf,
+  triesFor,
   scoreFor,
   shareBody,
   type State,
@@ -34,6 +35,33 @@ describe("puzzle validation", () => {
       expect(isValidPuzzle({ weights })).toBe(false);
     },
   );
+});
+
+describe("level knobs", () => {
+  const clue = { left: [0], right: [1] };
+  it("accepts up to two valid free clues and a whole number of tries", () => {
+    expect(isValidPuzzle({ ...puzzle, clues: [clue], tries: 5 })).toBe(true);
+    expect(isValidPuzzle({ ...puzzle, clues: [clue, clue, clue] })).toBe(false);
+    expect(isValidPuzzle({ ...puzzle, clues: [] })).toBe(false);
+    expect(isValidPuzzle({ ...puzzle, clues: [{ left: [0], right: [0] }] })).toBe(false);
+    expect(isValidPuzzle({ ...puzzle, tries: 4.5 })).toBe(false);
+    expect(isValidPuzzle({ ...puzzle, tries: 0 })).toBe(false);
+  });
+  it("never gives more tries than the game allows", () => {
+    expect(triesFor({ ...puzzle, tries: 5 }, 7)).toBe(5);
+    expect(triesFor({ ...puzzle, tries: 9 }, 7)).toBe(7);
+    expect(triesFor(puzzle, 7)).toBe(7);
+  });
+  it("counts clues as already seen, for free", () => {
+    const withClue = { ...puzzle, clues: [clue] };
+    expect(candidates({ actions: [] }, withClue)).toHaveLength(60);
+    expect(progress({ actions: [WEIGH] }, withClue, 7)).toMatchObject({ used: 1, weighings: 1 });
+  });
+  it("ends a fewer-tries level sooner, and any win there is Purrfect", () => {
+    const short = { ...puzzle, tries: 5 };
+    expect(statusOf({ actions: Array(5).fill(WEIGH) }, short, 7)).toBe("lost");
+    expect(resultOf({ actions: [...Array<Action>(4).fill(WEIGH), RIGHT] }, short, 7)).toMatchObject({ outcome: "won", tries: 5, score: 100 });
+  });
 });
 
 describe("weighing", () => {

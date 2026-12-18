@@ -17,6 +17,7 @@
   },
   "dependencies": {
     "@purrhaps/core": "workspace:*",
+    "@purrhaps/game-kit": "workspace:*",
     "@purrhaps/play": "workspace:*",
     "@purrhaps/sdk": "workspace:*",
     "@purrhaps/theme": "workspace:*"

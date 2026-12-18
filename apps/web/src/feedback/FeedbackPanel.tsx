@@ -14,7 +14,6 @@ import {
   PROBLEM_LABELS,
   type PuzzleResult,
   type SlotManifest,
-  slotOf,
   type SavedFeedback,
   type Verdict,
   VERDICT_LABELS,
@@ -24,10 +23,14 @@ import { useEffect, useId, useState } from "react";
 import { FEEDBACK_REPO, getFeedbackStore, SITE_COMMIT } from "./store";
 import "./feedback.css";
 
+/** What was played: a daily puzzle (number and slot) or a random spin level (`<game-id>/<level-id>`). */
+export type FeedbackTarget = { puzzleNumber: number; slot: number } | { level: string };
+
 interface Props {
-  /** The day's puzzle this result belongs to. */
+  /** The puzzle this result belongs to. */
   manifest: SlotManifest;
-  result: PuzzleResult;
+  result: Pick<PuzzleResult, "outcome" | "tries" | "maxTries" | "scoreLabel" | "score">;
+  target: FeedbackTarget;
 }
 
 /**
@@ -36,17 +39,22 @@ interface Props {
  * what's wrong. Answers are saved on the device as they go; "Send" opens a
  * prefilled GitHub issue.
  */
-export function FeedbackPanel({ manifest, result }: Props) {
+export function FeedbackPanel({ manifest, result, target }: Props) {
   const [feedback, setFeedback] = useState<SavedFeedback | null>(null);
   const [ready, setReady] = useState(false);
   const [open, setOpen] = useState(false);
   const id = useId();
 
+  const level = "level" in target ? target.level : undefined;
+  const puzzleNumber = "level" in target ? undefined : target.puzzleNumber;
+  const slot = "level" in target ? undefined : target.slot;
+
   useEffect(() => {
-    const saved = getFeedbackStore().get(result.puzzleNumber, slotOf(result));
+    const store = getFeedbackStore();
+    const saved = level !== undefined ? store.getLevel(level) : store.get(puzzleNumber!, slot);
     setFeedback(saved && saved.gameId === manifest.game.id ? saved : null);
     setReady(true);
-  }, [result, manifest.game.id]);
+  }, [level, puzzleNumber, slot, manifest.game.id]);
 
   const problems = feedback?.problems ?? [];
   const verdict = feedback?.verdict ?? DEFAULT_VERDICT;
@@ -57,8 +65,7 @@ export function FeedbackPanel({ manifest, result }: Props) {
         ...feedback,
         verdict,
         ...patch,
-        puzzleNumber: result.puzzleNumber,
-        slot: slotOf(result),
+        ...(level !== undefined ? { level } : { puzzleNumber, slot }),
         gameId: manifest.game.id,
         gameVersion: manifest.game.version,
         updatedAt: new Date().toISOString(),
@@ -80,7 +87,7 @@ export function FeedbackPanel({ manifest, result }: Props) {
           gameId: manifest.game.id,
           gameTitle: manifest.title,
           gameVersion: manifest.game.version,
-          puzzleNumber: result.puzzleNumber,
+          ...(level !== undefined ? { level } : { puzzleNumber }),
           outcome: result.outcome,
           resultLabel: formatResultScore(result),
           score: normalizedScore(result),

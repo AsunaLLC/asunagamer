@@ -148,19 +148,13 @@ export async function signInWithProvider(provider: OAuthProvider): Promise<void>
   if (error) throw new Error(error.message);
 }
 
-/** Email a 6-digit sign-in code. Creates the account on first use. */
-export async function sendEmailCode(email: string): Promise<void> {
+/** The email template sends a link. Supabase completes PKCE on the callback page. */
+export async function sendSignInLink(email: string): Promise<void> {
   const supabase = requireClient();
   const { error } = await supabase.auth.signInWithOtp({
     email,
     options: { shouldCreateUser: true, emailRedirectTo: callbackUrl() },
   });
-  if (error) throw new Error(error.message);
-}
-
-export async function verifyEmailCode(email: string, code: string): Promise<void> {
-  const supabase = requireClient();
-  const { error } = await supabase.auth.verifyOtp({ email, token: code, type: "email" });
   if (error) throw new Error(error.message);
 }
 

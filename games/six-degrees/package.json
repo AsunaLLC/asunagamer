@@ -18,6 +18,7 @@
   "dependencies": {
     "@purrhaps/core": "workspace:*",
     "@purrhaps/play": "workspace:*",
+    "@purrhaps/sdk": "workspace:*",
     "@purrhaps/theme": "workspace:*"
   },
   "devDependencies": {

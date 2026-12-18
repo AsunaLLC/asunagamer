@@ -1,17 +1,19 @@
 /* Ranked: the finished-puzzle review and the how-to-play demo. */
 
-.review { display: grid; gap: 6px; }
+.review { display: grid; gap: var(--pp-space-related); }
 .review-note { text-align: center; font-size: 12px; font-weight: 700; }
 
 .review-table {
   table-layout: fixed;
   border-collapse: separate;
-  border-spacing: 4px 3px;
-  margin: -3px -4px;
-  width: calc(100% + 8px);
+  /* Rows and columns an inline space apart; the margin cancels the spacing's outer edge. */
+  border-spacing: var(--pp-space-inline);
+  margin: calc(-1 * var(--pp-space-inline));
+  width: calc(100% + 2 * var(--pp-space-inline));
 }
+/* Column headings sit a related space above the rows: the inline row gap plus their own inset. */
 .review-table th[scope=col] {
-  padding: 0 8px;
+  padding: 0 var(--pp-space-2) var(--pp-space-1);
   text-align: left;
   font-size: 12px;
   font-weight: 900;
@@ -19,11 +21,12 @@
   text-transform: uppercase;
   color: var(--pp-muted);
 }
-.review-table th[scope=col]:first-child { width: 22px; padding: 0; text-align: center; }
+.review-table th[scope=col]:first-child { width: 22px; padding: 0 0 var(--pp-space-1); text-align: center; }
 .review-rank { text-align: center; font-weight: 1000; }
 .review-pick, .review-truth {
   position: relative;
-  padding: 2px 8px 7px;
+  /* The bottom inset holds the size bar under the value. */
+  padding: var(--pp-space-1) var(--pp-space-2) var(--pp-space-2);
   border: 2px solid var(--pp-ink);
   border-radius: var(--pp-radius-sm);
   vertical-align: top;
@@ -33,7 +36,7 @@
 .review-pick.hit { background: var(--pp-hit); color: var(--pp-hit-text); }
 .review-pick.near { background: var(--pp-near); color: var(--pp-near-text); }
 .review-pick.miss { background: var(--pp-miss); color: var(--pp-miss-text); }
-.review-line { display: flex; align-items: baseline; justify-content: space-between; gap: 4px; }
+.review-line { display: flex; align-items: baseline; justify-content: space-between; gap: var(--pp-space-inline); }
 .review-name {
   min-width: 0;
   overflow-wrap: anywhere;
@@ -41,13 +44,17 @@
   font-size: clamp(14px, 3.9vw, 16px);
 }
 .review-value { display: block; font-size: 12px; font-weight: 700; opacity: .85; }
-.review-badge { flex: none; font-size: 13px; font-weight: 1000; }
+.review-badge { flex: none; display: inline-flex; align-items: center; gap: var(--pp-space-inline); font-size: 13px; font-weight: 1000; }
+.review-badge .kit-mark { width: 14px; height: 14px; }
+/* On a purple or tangerine cell the paw and ~ take the cell's text colour; the X stays red. */
+.review-pick:is(.hit, .near) .review-badge .kit-mark { color: inherit; }
+.review-key .kit-mark { width: 13px; height: 13px; }
 .review-bar {
   position: absolute;
-  left: 8px;
-  bottom: 3px;
+  left: var(--pp-space-2);
+  bottom: var(--pp-space-1);
   height: 2px;
-  width: max(3px, calc(var(--size) * (100% - 16px)));
+  width: max(3px, calc(var(--size) * (100% - 2 * var(--pp-space-2))));
   border-radius: 2px;
   background: var(--pp-purple);
 }
@@ -59,8 +66,8 @@
   clip-path: inset(50%);
   white-space: nowrap;
 }
-.review-key { display: flex; justify-content: center; flex-wrap: wrap; gap: 4px 12px; font-size: 12px; font-weight: 800; }
-.review-key-item { display: inline-flex; align-items: center; gap: 4px; }
+.review-key { display: flex; justify-content: center; flex-wrap: wrap; gap: var(--pp-space-inline) var(--pp-space-group); font-size: 12px; font-weight: 800; }
+.review-key-item { display: inline-flex; align-items: center; gap: var(--pp-space-inline); }
 .review-key-item b { font-weight: 1000; color: var(--pp-ink); }
 .review-swatch { width: 12px; height: 12px; border: 2px solid var(--pp-ink); border-radius: 3px; }
 .review-swatch.hit { background: var(--pp-hit); }
@@ -68,21 +75,25 @@
 .review-swatch.miss { background: var(--pp-miss); }
 
 /* Short screens (whenShortScreen in main.ts), not a height media query: the frame grows with the game. */
-:where(.ranked-short-screen) .review { gap: 4px; }
-:where(.ranked-short-screen) .review-table { border-spacing: 4px 2px; }
+:where(.ranked-short-screen) .review { gap: var(--pp-space-inline); }
 :where(.ranked-short-screen) .review-key { font-size: 12px; }
 
-/* Demo scenes, sized to fit the intro's 16:10 screen from 320px wide. */
+/*
+ * Demo scenes, sized to fit the intro's 16:10 screen from 320px wide. The demo
+ * borrows the real list's .ordering class for its cards, so it sets its own
+ * spacing rather than inherit the game page's (short-screen padding, a
+ * viewport-sized list gap).
+ */
 
-.demo-order { width: 100%; max-width: 300px; display: grid; gap: 4px; }
-.demo-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; min-height: 18px; }
+.ordering.demo-order { width: 100%; max-width: 300px; display: grid; gap: var(--pp-space-related); padding-block: 0; }
+.demo-head { display: flex; align-items: center; justify-content: space-between; gap: var(--pp-space-related); min-height: 18px; }
 .demo-title { font-size: 12px; font-weight: 900; color: var(--pp-muted); text-transform: uppercase; letter-spacing: .04em; }
-.demo-list { display: grid; gap: 3px; margin: 0; padding: 0; list-style: none; }
+.demo-order .demo-list { display: grid; gap: var(--pp-space-inline); margin: 0; padding: 0; list-style: none; }
 .demo-order .order-card {
   grid-template-columns: 16px 12px minmax(0, 1fr) auto;
-  gap: 5px;
+  gap: var(--pp-space-inline);
   min-height: 28px;
-  padding: 2px 3px 2px 6px;
+  padding: 0 3px 0 6px;
   font-size: 13px;
   border-width: 2px;
   pointer-events: none;
@@ -101,7 +112,7 @@
 }
 .demo-order li:first-child .demo-up-btn, .demo-order li:last-child .demo-down-btn { opacity: .5; }
 .demo-lock {
-  padding: 4px 12px;
+  padding: var(--pp-space-1) var(--pp-space-3);
   border: 2px solid var(--pp-ink);
   border-radius: 999px;
   background: var(--pp-tangerine);
@@ -111,19 +122,24 @@
 }
 .demo-up { animation: demo-up .9s .4s ease-in-out forwards; }
 .demo-down { animation: demo-down .9s .4s ease-in-out forwards; }
-@keyframes demo-up { to { transform: translateY(calc(-100% - 3px)); } }
-@keyframes demo-down { to { transform: translateY(calc(100% + 3px)); } }
+/* One row plus the list gap. */
+@keyframes demo-up { to { transform: translateY(calc(-100% - var(--pp-space-inline))); } }
+@keyframes demo-down { to { transform: translateY(calc(100% + var(--pp-space-inline))); } }
 
-.demo-review { max-width: 300px; }
+.demo-review {
+  max-width: 300px;
+  border-spacing: var(--pp-space-inline) 2px; /* spacing: hairline rows at demo scale, so four rows fit the 320px screen */
+  margin: -2px calc(-1 * var(--pp-space-inline));
+}
 .demo-review th[scope=col] { font-size: 10px; }
-.demo-review .review-pick, .demo-review .review-truth { padding: 1px 6px 5px; border-radius: 8px; }
+.demo-review .review-pick, .demo-review .review-truth { padding: 1px 6px var(--pp-space-1); border-radius: 8px; }
 .demo-review .review-name { font-size: 12px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .demo-review .review-value { font-size: 10px; }
 .demo-review .review-badge { font-size: 11px; }
-.demo-review .review-bar { left: 6px; bottom: 2px; height: 2px; width: max(3px, calc(var(--size) * (100% - 12px))); }
+.demo-review .review-bar { left: 6px; bottom: 1px; height: 2px; width: max(3px, calc(var(--size) * (100% - 12px))); }
 
-.demo-meter { width: 100%; max-width: 320px; display: grid; gap: 6px; font-size: 12px; font-weight: 900; }
-.demo-pass, .demo-top { display: inline-flex; align-items: center; gap: 4px; white-space: nowrap; }
+.demo-meter { width: 100%; max-width: 320px; display: grid; gap: var(--pp-space-related); font-size: 12px; font-weight: 900; }
+.demo-pass, .demo-top { display: inline-flex; align-items: center; gap: var(--pp-space-inline); white-space: nowrap; }
 .demo-pass {
   justify-self: start;
   margin-left: calc(var(--at) * 100%);
@@ -131,7 +147,7 @@
 .demo-icon { display: inline-block; width: 26px; height: 26px; }
 .demo-icon.paw { width: 16px; height: 16px; color: var(--pp-pink); }
 .demo-icon svg { display: block; width: 100%; height: 100%; }
-.demo-pips { display: grid; grid-template-columns: repeat(10, 1fr); gap: 3px; }
+.demo-pips { display: grid; grid-template-columns: repeat(10, 1fr); gap: var(--pp-space-inline); }
 .demo-pips i {
   height: 24px;
   border: 2px solid var(--pp-ink);

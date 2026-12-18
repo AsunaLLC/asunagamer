@@ -1,0 +1,25 @@
+/*
+ * Right and wrong: the verdict colours for a single answer, shared by every game.
+ * Import through @purrhaps/game-kit/verdict.css. Keep in step with VERDICT_COLORS
+ * in verdict.ts (theme.test.ts checks).
+ *
+ * Right is the brand purple paw the games already use. Wrong is an obvious red
+ * X, never a dark or blacked-out box. Close (partial credit) is an amber ~,
+ * darker than the tangerine of the Good tier. Every verdict carries its mark
+ * (paw, X, ~ or dash), and a word where there is room: never colour alone.
+ */
+
+:root {
+  --pp-right: var(--pp-purple-dark);
+  --pp-right-text: #fff;
+  --pp-right-soft: #ebe6ff;
+  --pp-wrong: #c8243a;
+  --pp-wrong-text: #fff;
+  --pp-wrong-soft: #fbe1e3;
+  --pp-close: #be7c00;
+  --pp-close-text: var(--pp-ink);
+  --pp-close-soft: #fcefd2;
+  --pp-skipped: var(--pp-paper);
+  --pp-skipped-text: var(--pp-muted);
+  --pp-skipped-soft: var(--pp-paper);
+}

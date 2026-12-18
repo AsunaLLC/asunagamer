@@ -7,12 +7,14 @@
  * stay with the game (and its screen-reader text). Reduced motion keeps the
  * end state and skips the movement (kit.css).
  */
+import { playSound, type SoundCue } from "@purrhaps/sdk/game";
 import { PAW_SVG } from "@purrhaps/theme";
 import { el } from "./dom";
 
 export type Landing = "hit" | "near" | "miss";
 
 const KINDS: readonly Landing[] = ["hit", "near", "miss"];
+const SOUND: Record<Landing, SoundCue> = { hit: "correct", near: "close", miss: "wrong" };
 
 /** Seal size in px for a streak: 26 for a lone hit, growing to 46. */
 export function sealSize(streak: number): number {
@@ -22,15 +24,21 @@ export function sealSize(streak: number): number {
 /**
  * Land `target`. `streak` (hits in a row, this one included) sizes the seal;
  * `delayMs` staggers a reveal; `seal: false` lands a hit without a seal (for
- * small cells where it would cover the content).
+ * small cells where it would cover the content). Each landing plays its sound
+ * (correct, close or wrong) as it lands; `sound: false` keeps it quiet.
  */
-export function land(target: HTMLElement, kind: Landing, opts: { streak?: number; delayMs?: number; seal?: boolean } = {}): void {
+export function land(target: HTMLElement, kind: Landing, opts: { streak?: number; delayMs?: number; seal?: boolean; sound?: boolean } = {}): void {
   for (const k of KINDS) target.classList.remove(`kit-land-${k}`);
   target.querySelector(":scope > .kit-seal")?.remove();
   target.style.setProperty("--kit-land-delay", `${opts.delayMs ?? 0}ms`);
   // Restart the animation even if the same kind landed here before.
   void target.offsetWidth;
   target.classList.add("kit-land", `kit-land-${kind}`);
+  if (opts.sound !== false) {
+    const delay = opts.delayMs ?? 0;
+    if (delay > 0) setTimeout(() => playSound(SOUND[kind]), delay);
+    else playSound(SOUND[kind]);
+  }
   if (kind !== "hit" || opts.seal === false) return;
   const seal = el("span", "kit-seal");
   seal.setAttribute("aria-hidden", "true");

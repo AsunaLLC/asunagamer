@@ -1,17 +1,17 @@
 /**
  * Depth gate (purrhaps-game-generation skill) for every Ricochet board: the
- * queued daily ones and the playtest levels in content/levels/ricochet.json.
+ * queued daily ones and the levels in content/levels/ricochet.json.
  * Bots play the real rules with a lean copy of the physics (checked against
- * src/logic.ts below). Full numbers, with more runs, are in PLAYTEST.md.
+ * src/logic.ts below). Full numbers, with more runs, are in LEVELS.md.
  */
 import { launch, rails, roll } from "@purrhaps/play/motion";
 import { describe, expect, it } from "vitest";
 import { contentKeys, layoutOf, parsePuzzle, type Puzzle, qualityProblems } from "./content";
 import { bounce, FRICTION, HIT_RADIUS, initial, SHOTS, WIN_AT } from "./logic";
 
-type Playtest = { game: string; levels: { name: string; puzzle: unknown }[] };
-const [playtest] = Object.values(
-  import.meta.glob<Playtest>("../../../content/levels/ricochet.json", { eager: true, import: "default" }),
+type Levels = { game: string; levels: { id: string; name: string; puzzle: unknown }[] };
+const [library] = Object.values(
+  import.meta.glob<Levels>("../../../content/levels/ricochet.json", { eager: true, import: "default" }),
 );
 const days = Object.values(
   import.meta.glob<{ puzzles: { game: string; puzzle: unknown }[] }>("../../../content/daily/*.json", { eager: true, import: "default" }),
@@ -19,7 +19,7 @@ const days = Object.values(
 const queued = days.flatMap((d) => d.puzzles).filter((p) => p.game === "ricochet").map((p) => parsePuzzle(p.puzzle));
 const boards: [string, Puzzle][] = [
   ...queued.map((p, i): [string, Puzzle] => [`queued board ${i + 1}`, p]),
-  ...(playtest?.levels ?? []).map((l): [string, Puzzle] => [`playtest "${l.name}"`, parsePuzzle(l.puzzle)]),
+  ...(library?.levels ?? []).map((l): [string, Puzzle] => [`level ${l.id} "${l.name}"`, parsePuzzle(l.puzzle)]),
 ];
 
 /** The depth gate's skill bar: 7 of 12, the old pass line, which takes banking. */
@@ -102,12 +102,11 @@ it("bots use the same physics as the game", () => {
   expect([lean.x, lean.y, lean.lit]).toEqual([real.x, real.y, real.lit]);
 });
 
-it("has three named playtest boards, none of them a queued board", () => {
-  expect(playtest?.game).toBe("ricochet");
-  const names = playtest?.levels.map((l) => l.name) ?? [];
-  expect(new Set(names).size).toBe(3);
+it("has three levels, l1 to l3, none of them a queued board", () => {
+  expect(library?.game).toBe("ricochet");
+  expect(library?.levels.map((l) => l.id)).toEqual(["l1", "l2", "l3"]);
   const used = new Set(queued.map((q) => contentKeys(q).answer));
-  for (const l of playtest?.levels ?? []) expect(used.has(contentKeys(parsePuzzle(l.puzzle)).answer)).toBe(false);
+  for (const l of library?.levels ?? []) expect(used.has(contentKeys(parsePuzzle(l.puzzle)).answer)).toBe(false);
 });
 
 describe.each(boards)("%s", (name, p) => {

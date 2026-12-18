@@ -39,7 +39,9 @@ pnpm ledger       # validate docs/game-ledger.json and regenerate docs/game-ledg
 pnpm mewtex status   # next day to write, eligible games, answers already used
 pnpm mewtex check    # every rule a day must pass (part of pnpm check)
 pnpm measure      # time landing → play and /games/ → game on a throttled phone (after `pnpm build`; `--url` for live)
+pnpm lint:spacing # raw vertical margins/padding/gaps in host, shared and game CSS
 pnpm measure:cls  # layout shift (CLS) per page and the elements that moved, 390x844 and 320x560 (after `pnpm build`; `--url` for live)
+pnpm lint:audio   # games never play audio themselves (part of pnpm check)
 pnpm feedback     # per-game summary of negative playtest feedback; unflagged games are implicit keeps (needs gh)
 pnpm --filter <pkg> test   # one package, e.g. @purrhaps/core, @purrhaps/game-common-thread
 ```
@@ -50,7 +52,7 @@ Node 22+, pnpm 9. Package manager is **pnpm only**: never add npm or yarn lockfi
 
 | Path | Purpose |
 | --- | --- |
-| `apps/web` | Next.js 16 App Router, `output: "export"` (static only). `/` landing, `/play/` game. |
+| `apps/web` | Next.js 16 App Router, `output: "export"` (static only). `/` landing, `/play/` game, `/spin/` random game. |
 | `packages/core` | Puzzle numbering, manifest schema, results/stats. Pure TS, no DOM or React. |
 | `packages/sdk` | postMessage protocol. `@purrhaps/sdk/game` (in games), `@purrhaps/sdk/host` (in web). |
 | `packages/theme` | Brand kit shared by host and games: `tokens.css`, `font.css` (host only; games get the font in `init`), mascot SVGs, voice lines, share emoji. DOM-free. |
@@ -192,10 +194,23 @@ Workspace packages are consumed **as TypeScript source** (`exports` points at
   open in any order via `?unlock=1` (`parseUnlockAll` in `apps/web/src/lib/day.ts`).
   When asked to remove it, remove those, the link in `Landing.tsx` and its CSS
   in `globals.css`.
+- **The host owns all sound.** Games call `playSound(cue)` (`SOUND_CUES` in
+  `@purrhaps/sdk`) and never open their own audio (`pnpm lint:audio`; Biscuit
+  Beat is the one exception). Everything Purrhaps sounds like, including the
+  theme song "Mewtex's Desk", is data in `@purrhaps/theme/sound`, synthesized
+  by `apps/web/src/lib/audio.ts`: no audio files. Nothing plays before the
+  player's first tap, sound never carries information the screen doesn't, and
+  the player's switches live under the `dg:sound` key. See "Sound" in
+  `docs/creating-a-game.md`.
 - **Keep games opening fast.** Games don't bundle the font (the host sends it
   in `init`); the boot script, the manifest/catalog cache and prefetching live
   in `apps/web/src/lib/boot.ts` and `cdn.ts`. Run `pnpm measure` before and
   after changes that touch loading.
+- **Every vertical space comes from a spacing token, chosen by relationship.**
+  Inline, related, group, section and page (`--pp-space-*` in
+  `@purrhaps/theme/tokens.css`); containers own the space between children
+  with `gap`. See `docs/spacing.md`. Enforced in host and shared CSS by
+  `pnpm lint:spacing` (part of `pnpm check`).
 - **Keep layout shift near zero.** Pages render the shape of what is loading
   (skeletons, reserved heights) and keep anything below a loading card hidden
   until it settles; `e2e/layout-shift.spec.ts` fails over 0.1 CLS. Games never

@@ -1,5 +1,5 @@
 /** Drawing helpers shared by the game and its how-to-play demo. */
-import { el } from "@purrhaps/game-kit";
+import { el, verdictMark } from "@purrhaps/game-kit";
 import { DEEP_POINTS, formatViews } from "./logic";
 
 export type Depth = "deep" | "mid" | "surface";
@@ -48,7 +48,8 @@ export function slotRow(n: number, found: Found | null, next = false): HTMLLIEle
     return li;
   }
   const body = li.appendChild(el("span", "slot-body"));
-  body.appendChild(el("span", "slot-name", found.name));
+  const name = body.appendChild(el("span", "slot-name"));
+  name.append(verdictMark("right"), found.name);
   const meta = body.appendChild(el("span", "slot-meta"));
   meta.appendChild(el("span", "", `${formatViews(found.views)} reads`));
   if (depthOf(found.points) === "deep") meta.appendChild(el("span", "deep-tag", "Deep cut"));
@@ -65,6 +66,7 @@ export function slotRow(n: number, found: Found | null, next = false): HTMLLIEle
 /** A wrong answer: it used a try and scored nothing. */
 export function wrongRow(name: string, note: string): HTMLLIElement {
   const li = el("li", "wrong");
+  li.appendChild(verdictMark("wrong"));
   li.appendChild(el("s", "wrong-name", name));
   li.appendChild(el("span", "wrong-note", note));
   li.setAttribute("aria-label", `Wrong: ${name} ${note}`);

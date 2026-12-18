@@ -192,6 +192,11 @@
             "article": "Pope Francis"
           },
           {
+            "name": "Severance",
+            "kind": "Apple TV workplace thriller",
+            "article": "Severance (TV series)"
+          },
+          {
             "name": "Stranger Things",
             "kind": "Netflix sci-fi series",
             "article": "Stranger Things"
@@ -200,14 +205,9 @@
             "name": "The Last of Us",
             "kind": "HBO drama series",
             "article": "The Last of Us (TV series)"
-          },
-          {
-            "name": "Wimbledon",
-            "kind": "Tennis tournament",
-            "article": "Wimbledon Championships"
           }
         ],
-        "decoy": "Wimbledon had no graph. It is played in early July and was cancelled in 2020, but the yearly spikes here come in May: that's Eurovision.",
+        "decoy": "Severance had no graph. Its seasons began in February 2022 and January 2025, and neither streaming graph spikes then: C peaks in January 2023, E in summer 2022 and November 2025.",
         "graphs": [
           {
             "subject": 1,
@@ -260,7 +260,7 @@
             }
           },
           {
-            "subject": 4,
+            "subject": 5,
             "story": "Quiet from its 2020 announcement until the premiere in January 2023, busy for the whole first season, then back for season 2 in April 2025.",
             "notes": [
               {
@@ -310,7 +310,7 @@
             }
           },
           {
-            "subject": 3,
+            "subject": 4,
             "story": "Two big seasons: the fourth in summer 2022, split into two volumes, and the fifth and last at the end of 2025.",
             "notes": [
               {

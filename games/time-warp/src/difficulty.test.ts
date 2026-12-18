@@ -4,12 +4,12 @@
  * Time Warp is decided by how well you remember when things happened, so the
  * bots model recall: each one guesses every date with Gaussian noise and locks
  * in the order of its guesses. Bots are named by their median recall error.
- * Results go in games/time-warp/PLAYTEST.md.
+ * Results go in games/time-warp/LEVELS.md.
  */
 import { describe, expect, it } from "vitest";
 import { outOfPlace, pairs } from "@purrhaps/play/pairs";
 import { contentSeed, seededShuffle } from "@purrhaps/play/shuffle";
-import playtest from "../../../content/levels/time-warp.json";
+import levelFile from "../../../content/levels/time-warp.json";
 import { parsePuzzle, type Puzzle } from "./content";
 import { PASS_OUT_OF_PLACE, scoreOrder, SIZE } from "./logic";
 
@@ -124,8 +124,8 @@ const days = import.meta.glob<{ puzzles: { game: string; puzzle: unknown }[] }>(
 });
 const queued = Object.values(days).flatMap((d) => d.puzzles.filter((p) => p.game === "time-warp").map((p) => p.puzzle));
 
-describe("difficulty: playtest levels", () => {
-  const levels = playtest.levels.map((level) => ({ name: level.name, raw: level.puzzle, stats: report([level.puzzle]) }));
+describe("difficulty: levels", () => {
+  const levels = levelFile.levels.map((level) => ({ name: level.name, raw: level.puzzle, stats: report([level.puzzle]) }));
   for (const { name, raw, stats } of levels) table(`${name} (dealt order: score ${scoreOrder(dealt(raw)).score}, ${outOfPlace(dealt(raw))} out of place)`, stats);
 
   describe.each(levels)("$name", ({ raw, stats }) => {

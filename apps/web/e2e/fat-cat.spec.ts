@@ -1,4 +1,5 @@
-import { expect, type FrameLocator, type Page, test } from "@playwright/test";
+import { type FrameLocator, type Page } from "@playwright/test";
+import { expect, test } from "./fixtures";
 import { FROZEN_NOW, serveAsToday } from "./queue";
 import { collapseResults, results } from "./results";
 import { sharedBody } from "./share";
@@ -11,6 +12,11 @@ interface FatCatPuzzle {
 
 async function open(page: Page, request: Parameters<typeof serveAsToday>[1]) {
   await page.clock.setFixedTime(FROZEN_NOW);
+  // The spec types the payload's metric answers and reads its question text, so pin metric units
+  // whatever the browser's region (only the host page has storage; the game frame is sandboxed).
+  await page.addInitScript(() => {
+    if (window === window.top) localStorage.setItem("dg:v2:units", "metric");
+  });
   const manifest = await serveAsToday(page, request, "fat-cat");
   const { questions } = manifest.puzzle as FatCatPuzzle;
   await page.goto("/");

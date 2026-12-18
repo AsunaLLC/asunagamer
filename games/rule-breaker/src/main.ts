@@ -1,7 +1,8 @@
-import { createLives, el, introButton, onTap, placeable, showIntro } from "@purrhaps/game-kit";
+import { createLives, el, introButton, onTap, placeable, showIntro, verdictMark } from "@purrhaps/game-kit";
 import "@purrhaps/game-kit/kit.css";
 import "@purrhaps/game-kit/place.css";
-import { connectToHost, type GameClient, revealInPage } from "@purrhaps/sdk/game";
+import "@purrhaps/game-kit/verdict.css";
+import { connectToHost, type GameClient, playSound, revealInPage } from "@purrhaps/sdk/game";
 import { PAW_SVG } from "@purrhaps/theme";
 import "@purrhaps/theme/tokens.css";
 import { INTRO } from "./demo";
@@ -39,13 +40,16 @@ const REFUSALS = {
 
 const triesLeft = (n: number) => `${n} ${n === 1 ? "try" : "tries"} left`;
 
-function reviewNote({ tests, sorts }: Review): string {
+/** Your tests, then each sort with its mark: the purple paw for right, the red X for wrong. */
+function reviewNote({ tests, sorts }: Review): (Node | string)[] {
   const testLine = tests === 0 ? "You didn't test any tiles." : `Dashed tiles are your ${tests} ${tests === 1 ? "test" : "tests"}.`;
-  const sortLine =
-    sorts.length === 0
-      ? "You never checked a sort."
-      : `Sorts: ${sorts.map((n) => (n === MYSTERY_COUNT ? "right" : `wrong (${n} of ${MYSTERY_COUNT} tiles right)`)).join(", ")}`;
-  return `${testLine}\n${sortLine}`;
+  if (sorts.length === 0) return [testLine, "\nYou never checked a sort."];
+  const parts: (Node | string)[] = [testLine, "\nSorts: "];
+  sorts.forEach((n, i) => {
+    const right = n === MYSTERY_COUNT;
+    parts.push(...(i ? [", "] : []), verdictMark(right ? "right" : "wrong"), right ? "right" : `wrong (${n} of ${MYSTERY_COUNT} tiles right)`);
+  });
+  return parts;
 }
 
 type Bin = "tray" | "follows" | "breaks";
@@ -166,6 +170,7 @@ function start(puzzle: Puzzle, puzzleNumber: number, maxTries: number, state: St
     fresh = action.kind === "test" ? action.tile : null;
     render();
     const status = statusOf(state, puzzle, maxTries);
+    playSound(action.kind === "test" ? "reveal" : status === "won" ? "correct" : "wrong");
     if (status !== "playing") {
       const box = reveal.getBoundingClientRect();
       revealInPage(box.top, box.bottom);
@@ -259,8 +264,8 @@ function start(puzzle: Puzzle, puzzleNumber: number, maxTries: number, state: St
           cell.appendChild(iconLabel("span", "answer-side", truth ? MARK_SVG.yes : MARK_SVG.no, truth ? "Follows" : "Breaks"));
           const mark = cell.appendChild(el("span", "mark"));
           if (said === null) mark.textContent = "Not sorted";
-          else if (said === truth) mark.append(icon(PAW_SVG), "Right");
-          else mark.textContent = `You said ${said ? "follows" : "breaks"}`;
+          else if (said === truth) mark.append(verdictMark("right"), "Right");
+          else mark.append(verdictMark("wrong"), `You said ${said ? "follows" : "breaks"}`);
           return cell;
         }),
       );
@@ -274,16 +279,17 @@ function start(puzzle: Puzzle, puzzleNumber: number, maxTries: number, state: St
     const lastTest = [...state.actions].reverse().find((a) => a.kind === "test");
     testNote.textContent = lastTest?.kind === "test" ? `${tileName(lastTest.tile)}: ${matches(puzzle.rule, lastTest.tile) ? "follows" : "breaks"} the rule.` : "";
     // While playing, every checked sort was wrong.
-    sortNote.textContent = state.actions.some((a) => a.kind === "sort") ? `Not right: at least one tile is on the wrong side. That cost ${WRONG_SORT_COST} tries.` : "";
+    const wrongSort = () => [verdictMark("wrong"), `Not right: at least one tile is on the wrong side. That cost ${WRONG_SORT_COST} tries.`];
+    sortNote.replaceChildren(...(state.actions.some((a) => a.kind === "sort") ? wrongSort() : []));
     // Once it's over, the host's results sheet has the score and Mewtex's reaction; the game shows only the review.
     message.hidden = livesRow.hidden = over;
     if (over) message.textContent = "";
     else if (last?.kind === "test") message.textContent = testNote.textContent;
-    else if (last?.kind === "sort") message.textContent = sortNote.textContent;
+    else if (last?.kind === "sort") message.replaceChildren(...wrongSort());
     else message.textContent = "What's the rule? Test tiles to find out, then sort the mystery tiles.";
     reveal.hidden = !over;
     revealRule.textContent = over ? puzzle.explanation : "";
-    revealNote.textContent = over ? reviewNote(review(state, puzzle)) : "";
+    revealNote.replaceChildren(...(over ? reviewNote(review(state, puzzle)) : []));
   }
 
   render();

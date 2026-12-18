@@ -4,7 +4,7 @@
  * Fat Cat's difficulty lives in the content: how far a player's gut estimate is from the truth.
  * Each question gets a knowledge gap `sigma`, the spread of gut estimates in powers of ten:
  * 90% of first guesses land within 10^(1.645 sigma) of the answer. These are judgement calls,
- * written down in games/fat-cat/PLAYTEST.md, not measurements.
+ * written down in games/fat-cat/LEVELS.md, not measurements.
  *
  * Every question has its own tries. Bots think on a log scale: a bot believes log10(answer) ~
  * N(gut, belief), minus every range already crossed out, and picks the range (width and place) with
@@ -19,7 +19,7 @@
  * - strong:  knows its own uncertainty and plays the ranges well.
  * - expert:  knows every answer almost exactly (people do know some facts: 88 piano keys) and plays well.
  *
- * Every playtest level and every queued daily is simulated. `pnpm --filter @purrhaps/game-fat-cat test`
+ * Every level and every queued daily is simulated. `pnpm --filter @purrhaps/game-fat-cat test`
  * prints the tables.
  */
 import { describe, expect, it } from "vitest";
@@ -43,7 +43,7 @@ const pkg = Object.values(import.meta.glob<{ purrhaps: { maxTries: number } }>("
 const MAX_TRIES = pkg.purrhaps.maxTries;
 const RUNS = 1000;
 
-const playtest = Object.values(
+const levels = Object.values(
   import.meta.glob<{ levels: { name: string; puzzle: Puzzle }[] }>("../../../content/levels/fat-cat.json", { eager: true, import: "default" }),
 )[0]!.levels;
 const daily = Object.entries(
@@ -52,15 +52,15 @@ const daily = Object.entries(
 
 /** Knowledge gap per question, matched on a phrase in the question. Unmatched questions fail the test below. */
 const SIGMA: [phrase: string, sigma: number][] = [
-  // Playtest: approachable
+  // Level l1: approachable
   ["teeth does an adult cat", 0.12],
   ["metres are there in one mile", 0.06],
   ["member states", 0.08],
-  // Playtest: typical
+  // Level l2: typical
   ["Statue of Liberty", 0.25],
   ["Sydney Harbour Bridge", 0.3],
   ["axis tilted", 0.08],
-  // Playtest: hard
+  // Level l3: hard
   ["Trans-Siberian", 0.35],
   ["Earth from the Sun", 0.3],
   ["light travel", 0.12],
@@ -269,7 +269,7 @@ export function simulate(puzzle: Puzzle, bot: Bot, seed: number, maxTries = MAX_
   };
 }
 
-const PUZZLES = [...playtest, ...daily];
+const PUZZLES = [...levels, ...daily];
 
 describe("difficulty", () => {
   it("has a knowledge gap for every question", () => {
@@ -307,7 +307,7 @@ describe("difficulty", () => {
   it.each(results)("$name: knowing the answers almost exactly can reach Purrfect", ({ expert }) => {
     expect(expert.purrfect).toBeGreaterThan(0);
   });
-  it("playtest levels get harder in order (approachable, typical, hard)", () => {
+  it("levels get harder in order (approachable, typical, hard)", () => {
     const scores = results.slice(0, 3).map((r) => r.typical.meanScore);
     expect(scores[0]).toBeGreaterThan(scores[1]!);
     expect(scores[1]).toBeGreaterThan(scores[2]!);
