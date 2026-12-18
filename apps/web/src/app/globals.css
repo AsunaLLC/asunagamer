@@ -1012,6 +1012,13 @@ button:disabled {
   border-style: dashed;
 }
 
+/* A past day that needs Premium (/games/). */
+.status-pill-premium {
+  margin-left: 6px;
+  background: var(--pp-purple-dark);
+  color: #fff;
+}
+
 /* The day's puzzles, in play order (landing card, results sheet, Statistics, locked notice). */
 .day-list {
   list-style: none;
@@ -2805,4 +2812,15 @@ a.wordmark {
 /* Mewtex storming off must not widen the sheet. */
 .result-summary:has([data-react="sweep"]) {
   overflow-x: clip;
+}
+
+/* Premium: the sheet on a locked past day, and the account dialog's status line. */
+.premium-gate-title {
+  margin: 0;
+  font-size: 20px;
+  font-weight: 900;
+}
+
+.account-premium {
+  margin: 4px 0 8px;
 }

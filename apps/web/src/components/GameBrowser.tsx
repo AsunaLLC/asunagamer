@@ -5,10 +5,12 @@ import { CHARACTER, type Mood } from "@purrhaps/theme";
 import Link from "next/link";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { fetchCatalog, prefetchPuzzle, recheckCatalog } from "@/lib/cdn";
-import { SITE_NAME } from "@/lib/config";
+import { dayAccess } from "@/lib/access";
+import { PREMIUM_ENABLED, SITE_NAME } from "@/lib/config";
 import { currentPuzzleNumber } from "@/lib/day";
 import { formatPuzzleDate } from "@/lib/format";
 import { dayComplete, dayTier, nextSlot, playPath, readDayProgress, type SlotProgress } from "@/lib/progress";
+import { usePremium } from "@/lib/premium";
 import { RESULTS_CHANGED } from "@/lib/sync";
 import { HeaderAccount } from "./HeaderAccount";
 import { PawIcon } from "./Mascot";
@@ -67,6 +69,7 @@ function browserReaction(total: number, complete: number, inProgress: number): {
 
 export function GameBrowser() {
   const [todayNumber, setTodayNumber] = useState<number | null>(null);
+  const premium = usePremium();
   const [load, setLoad] = useState<BrowserLoad>({ status: "loading" });
   const [filter, setFilter] = useState<Filter>("all");
   const [attempt, setAttempt] = useState(0);
@@ -283,6 +286,15 @@ export function GameBrowser() {
                   const slot = (dayProgress && nextSlot(dayProgress)) ?? 1;
                   const warm = () => prefetchPuzzle(day, "high", slot);
                   const hasAnyResult = dayProgress?.some((p) => p.result) ?? false;
+                  const needsPremium =
+                    todayNumber !== null &&
+                    dayAccess({
+                      enabled: PREMIUM_ENABLED,
+                      puzzleNumber: day.puzzleNumber,
+                      today: todayNumber,
+                      progress: dayProgress ?? [],
+                      premium,
+                    }) === "premium";
 
                   return (
                     <li key={day.puzzleNumber}>
@@ -297,6 +309,7 @@ export function GameBrowser() {
                         data-game-ids={day.puzzles.map((p) => p.game.id).join(" ")}
                         data-status={dayStatus(dayProgress)}
                         data-tier={badge.tier}
+                        data-premium={needsPremium || undefined}
                       >
                         <span className="game-stamp">#{day.puzzleNumber}</span>
                         <span className="game-info">
@@ -305,6 +318,7 @@ export function GameBrowser() {
                             <span className={`status-pill status-pill-${badge.tone}`} data-tier={badge.tier}>
                               {badge.label}
                             </span>
+                            {needsPremium && <span className="status-pill status-pill-premium">Premium</span>}
                           </span>
                           {day.note && <span className="game-tagline">{day.note}</span>}
                           <span className="game-meta">

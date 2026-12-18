@@ -476,6 +476,18 @@
     // },
   },
 
+  // Edge Functions check callers themselves: stripe-webhook checks the Stripe
+  // signature, billing checks the player's session with Auth. The gateway's
+  // legacy-secret JWT check is off because it rejects new-style session tokens.
+  "functions": {
+    "stripe-webhook": {
+      "verify_jwt": false
+    },
+    "billing": {
+      "verify_jwt": false
+    }
+  },
+
   "analytics": {
     "enabled": true,
     "port": 54327,

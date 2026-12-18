@@ -12,7 +12,8 @@ import {
   useEnabledProviders,
   verifyEmailCode,
 } from "@/lib/account";
-import { BASE_PATH } from "@/lib/config";
+import { openBillingPortal, startCheckout } from "@/lib/billing";
+import { BASE_PATH, PREMIUM_ENABLED, PREMIUM_PRICE_LABEL } from "@/lib/config";
 import { currentPuzzleNumber } from "@/lib/day";
 import { type PremiumState, usePremium } from "@/lib/premium";
 import { Dialog } from "./Dialog";
@@ -95,6 +96,21 @@ export function AccountPanel({ onClose }: { onClose(): void }) {
           </p>
           <p className="muted">Your results and streak sync to every device you sign in on.</p>
           <PremiumLine premium={premium} />
+          {PREMIUM_ENABLED && premium.status === "ready" && !premium.value.premium && (
+            <button
+              type="button"
+              className="primary-button account-wide"
+              disabled={busy}
+              onClick={() => void run(async () => void (await startCheckout()))}
+            >
+              Get Premium for {PREMIUM_PRICE_LABEL}
+            </button>
+          )}
+          {PREMIUM_ENABLED && premium.status === "ready" && premium.value.premium && premium.value.source === "subscription" && (
+            <button type="button" className="ghost-button account-wide" disabled={busy} onClick={() => void run(openBillingPortal)}>
+              Manage subscription
+            </button>
+          )}
           <button
             type="button"
             className="ghost-button account-wide"
@@ -118,6 +134,7 @@ export function AccountPanel({ onClose }: { onClose(): void }) {
         <>
           <p>
             This deletes your account and every result saved in it, on all devices. It can&apos;t be undone.
+            {PREMIUM_ENABLED && " Any Premium subscription is cancelled right away, with no further charges."}
           </p>
           <button
             type="button"

@@ -76,7 +76,12 @@ Workspace packages are consumed **as TypeScript source** (`exports` points at
   Everyone switches puzzles at midnight Pacific. Use `puzzleNumberAt()` /
   `msUntilNextPuzzle()`. Never derive puzzle numbers from the player's local date.
   In the web app use `currentPuzzleNumber()` (it includes the day simulator).
-- **Only today's puzzle is playable.** No archive or `?n=` for now.
+- **Today's puzzles are free; past days are Purrhaps Premium.** With
+  `NEXT_PUBLIC_PREMIUM=on`, an unplayed past day needs Premium (`dayAccess` in
+  `apps/web/src/lib/access.ts`); days a player already started or finished stay
+  open. Premium comes only from the database (`is_premium()`: an active Stripe
+  subscription in `entitlements`, or the staff emails listed in that function).
+  The client never grants it, and treats "still checking" as locked.
 - **Every day is three puzzles, written by Mewtex and played in order.** Each
   day is one `content/daily/<queued>.json` (`queued` UTC timestamp, `note`,
   three `puzzles` of `game` + payload). `assemble` numbers the files from #1
@@ -118,7 +123,11 @@ Workspace packages are consumed **as TypeScript source** (`exports` points at
 - **Accounts are optional; guest play must always work.** Results always live
   on the device via `ResultStore`. Signed-in players also sync finished results
   to Supabase (`apps/web/src/lib/account.ts`, `sync.ts`), straight from the
-  browser: no server code. With no `NEXT_PUBLIC_SUPABASE_*` settings the site
+  browser. The only server code is two Supabase Edge Functions for Stripe
+  (`supabase/functions/billing`, `stripe-webhook`); the web app stays static
+  and reaches Stripe by redirect only (no Stripe script on our pages). Stripe
+  keys live in Supabase function secrets, never in the repo or `NEXT_PUBLIC_*`.
+  Deleting an account cancels its subscription first. With no `NEXT_PUBLIC_SUPABASE_*` settings the site
   is guest-only. Results are keyed by puzzle id (`puzzleIdOf`); per puzzle the
   **earliest finish wins** (`planSync` and the `merge_results` SQL function
   must agree). Half-played boards are not synced.

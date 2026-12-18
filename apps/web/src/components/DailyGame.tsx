@@ -18,11 +18,13 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { FeedbackPanel } from "@/feedback/FeedbackPanel";
 import { finishReaction, FINISH_DELAY_MS, lineSeed, useCelebration } from "@/lib/celebration";
 import { fetchManifest, gameUrl, PuzzleNotFoundError, recheckManifest } from "@/lib/cdn";
-import { SITE_NAME } from "@/lib/config";
+import { dayAccess } from "@/lib/access";
+import { PREMIUM_ENABLED, SITE_NAME } from "@/lib/config";
 import { currentPuzzleNumber, parseRequestedPuzzleNumber, parseRequestedSlot } from "@/lib/day";
 import { hostFonts } from "@/lib/fonts";
 import { displayScore, formatLocalUnlockTime } from "@/lib/format";
 import { dayComplete, nextSlot, playHref, readDayProgress, type SlotProgress } from "@/lib/progress";
+import { usePremium } from "@/lib/premium";
 import { shareDay, shareNote } from "@/lib/share";
 import { getResultStore } from "@/lib/storage";
 import { pushResult, useResultsChanged } from "@/lib/sync";
@@ -35,6 +37,7 @@ import { DayList } from "./DayList";
 import { Dialog } from "./Dialog";
 import { GameFrame, type GameFrameHandle, GameLoader } from "./GameFrame";
 import { MewtexSays } from "./MewtexSays";
+import { PremiumChecking, PremiumGate } from "./PremiumGate";
 import { PurrMeter } from "./PurrMeter";
 import { ResultsSheet } from "./ResultsSheet";
 import { SimulationBanner } from "./SimulationBanner";
@@ -213,6 +216,18 @@ export function DailyGame() {
   const progress = load.status === "ready" || load.status === "locked" ? load.progress : [];
   const complete = dayComplete(progress);
   const isToday = puzzleNumber === null || todayNumber === null || puzzleNumber === todayNumber;
+  // Past days the player hasn't touched need Premium (when Premium is switched on).
+  const premium = usePremium();
+  const access =
+    (load.status === "ready" || load.status === "locked") && todayNumber !== null
+      ? dayAccess({
+          enabled: PREMIUM_ENABLED,
+          puzzleNumber: load.manifest.puzzleNumber,
+          today: todayNumber,
+          progress: load.progress,
+          premium,
+        })
+      : "open";
 
   const entries = progress.flatMap((p) => (p.result ? [{ title: p.summary.title, result: p.result }] : []));
   const share = useCallback(async () => {
@@ -320,7 +335,11 @@ export function DailyGame() {
               </div>
             </div>
           )}
-          {load.status === "locked" && (
+          {access === "checking" && <PremiumChecking />}
+          {access === "premium" && load.status !== "loading" && puzzleNumber !== null && (
+            <PremiumGate puzzleNumber={puzzleNumber} />
+          )}
+          {load.status === "locked" && access === "open" && (
             <div className="notice notice-stack">
               <MewtexSays mood="smug" line="Nice try. My puzzles go in order." />
               <p>
@@ -333,10 +352,10 @@ export function DailyGame() {
             </div>
           )}
           {load.status === "error" && <p className="notice error">{load.message}</p>}
-          {load.status === "ready" && load.boardless && (
+          {load.status === "ready" && access === "open" && load.boardless && (
             <p className="notice">This result was restored without a board. <Link href="/">Return home</Link></p>
           )}
-          {load.status === "ready" && !load.boardless && (
+          {load.status === "ready" && access === "open" && !load.boardless && (
             <GameFrame
               key={`${load.manifest.puzzleNumber}.${load.slot.slot}:${load.rev}`}
               ref={frame}
