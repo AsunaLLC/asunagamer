@@ -1,7 +1,7 @@
 /**
  * Simulated players for Purrsona (see the purrhaps-game-generation skill,
  * references/depth-and-difficulty.md). Bots play the real rules from logic.ts.
- * Used only by tests (difficulty.test.ts, playtest.test.ts); not bundled.
+ * Used only by tests (difficulty.test.ts, levels.test.ts); not bundled.
  *
  * Purrsona is a knowledge game, so each bot has a knowledge model: for every
  * person in the pool (src/sim-pool.json, Wikidata) and every row, the bot
@@ -60,7 +60,7 @@ function factsFromSources(sources: string[], subject: Person): Fact[] {
   return facts;
 }
 
-/** A real fact file (the daily one, or a playtest level) as the bots see it. */
+/** A real fact file (the daily one, or a level) as the bots see it. */
 export function fileFromPuzzle(puzzle: Puzzle): SimFile {
   const subject = PEOPLE.find((p) => `Q${p.q}` === puzzle.source.item);
   if (!subject) throw new Error(`${puzzle.source.item} is not in the simulation pool`);
