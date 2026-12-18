@@ -254,11 +254,13 @@
 }
 
 .range-row.crossed {
-  background: var(--pp-wrong-soft);
+  background: var(--pp-miss);
+  color: var(--pp-miss-text);
 }
 
 .range-row.caught {
-  background: var(--pp-right-soft);
+  background: var(--pp-hit);
+  color: var(--pp-hit-text);
 }
 
 .range-try {
@@ -290,10 +292,22 @@
   font-weight: 700;
 }
 
-.range-mark.kit-mark {
+.range-mark {
   width: 26px;
   height: 26px;
-  padding: 3px;
+  flex: none;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  background: var(--pp-paper);
+  color: var(--pp-ink);
+  border: 2px solid var(--pp-ink);
+}
+
+/* A purple paw for a catch, a red X for a miss. */
+.range-mark .kit-mark {
+  width: 66%;
+  height: 66%;
 }
 
 .reveal {

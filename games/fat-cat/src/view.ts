@@ -85,7 +85,8 @@ export function rangeRow(range: Range, answer: number, m: Measure, tryNumber?: n
   const verdict = hit ? `Caught: ${catchPoints(range, misses)} points` : "Not in here";
   const text = row.appendChild(el("span", "range-text"));
   text.append(el("span", "range-value", rangeText(range, m)), el("span", "range-verdict", verdict));
-  row.appendChild(verdictMark(verdictOf(hit))).classList.add("range-mark");
+  const mark = row.appendChild(el("span", "range-mark"));
+  mark.appendChild(verdictMark(verdictOf(hit)));
   row.setAttribute("aria-label", `${tryNumber !== undefined ? `Try ${tryNumber}, ` : ""}${rangeText(range, m)}: ${verdict}`);
   return row;
 }
