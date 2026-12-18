@@ -1,17 +1,17 @@
 /**
- * The playtest levels in content/levels/shelf-esteem.json: fresh shelves for
- * the local speedrun, held to the daily bar so any of them could be promoted
- * to a real day. Their sim numbers are recorded in PLAYTEST.md.
+ * The level library in content/levels/shelf-esteem.json (played by the random
+ * spin), easiest first and held to the daily bar. Their sim numbers are
+ * recorded in LEVELS.md.
  */
 import { findRepeats, type KeyedPuzzle } from "@purrhaps/core";
 import { describe, expect, it } from "vitest";
-import playtest from "../../../content/levels/shelf-esteem.json";
+import library from "../../../content/levels/shelf-esteem.json";
 import { contentKeys, parsePuzzle } from "./content";
 import { boardOf, parseThing, type Puzzle } from "./logic";
 import { gateFailures, profile, rows } from "./sim";
 
 const RUNS = 400;
-const levels = playtest.levels as { name: string; puzzle: unknown }[];
+const levels = library.levels as { id: string; name: string; puzzle: unknown }[];
 
 const queued = Object.values(
   import.meta.glob<{ puzzles: { game: string; puzzle: unknown }[] }>("../../../content/daily/*.json", { eager: true, import: "default" }),
@@ -19,9 +19,10 @@ const queued = Object.values(
   .flatMap((d) => d.puzzles)
   .filter((p) => p.game === "shelf-esteem");
 
-describe("playtest levels", () => {
-  it("are three named levels for this game", () => {
-    expect(playtest.game).toBe("shelf-esteem");
+describe("levels", () => {
+  it("are three named levels for this game, with stable ids", () => {
+    expect(library.game).toBe("shelf-esteem");
+    expect(levels.map((l) => l.id)).toEqual(["l1", "l2", "l3"]);
     expect(levels.map((l) => l.name.length > 0 && l.name.length <= 24)).toEqual([true, true, true]);
     expect(new Set(levels.map((l) => l.name)).size).toBe(3);
   });

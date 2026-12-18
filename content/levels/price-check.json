@@ -3,7 +3,7 @@
   "levels": [
     {
       "id": "l1",
-      "name": "Shopping this month",
+      "name": "Recent staples",
       "puzzle": {
         "market": "US city average · Nov 2026",
         "source": "US Bureau of Labor Statistics, Average Price Data, U.S. city average, November 2026. Prices rounded to the nearest cent.",

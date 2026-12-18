@@ -1,4 +1,4 @@
-# Common Thread playtest levels
+# Common Thread levels
 
 Since 0.5.0 a puzzle is **three hidden words in a row, each with its own 4
 tries**. Running out on a word shows it and moves on, so every player reaches
@@ -7,21 +7,22 @@ all three. Each word scores on its own and the puzzle scores their average
 get to the last question due to using all guesses on previous questions. score
 should just be based on how well they do on each individual question").
 
-The three levels are in
-[`content/levels/common-thread.json`](../../content/levels/common-thread.json).
-All nine words are new for 0.5.0, so the levels play fresh. The queued daily is
-in `content/daily/2026-12-16T00-04-00Z.json`. No word or clue set repeats
-anywhere in the queue or the levels, so any level could be promoted to a real
-day. `src/logic.test.ts` checks that every level passes `parsePuzzle` and stays
-promotable.
+The level library is
+[`content/levels/common-thread.json`](../../content/levels/common-thread.json):
+three levels, `l1` to `l3`, easiest first, played by the random spin on the
+home page (`/spin/?game=common-thread&level=l2`). The queued daily is in
+`content/daily/2026-12-16T00-04-00Z.json`. No word or clue set repeats across
+the levels and the queue. `src/logic.test.ts` checks the ids and that every
+level passes `parsePuzzle`, and `pnpm assemble` / `pnpm mewtex check` check
+the content keys.
 
 Spoiler warning: the answers are below.
 
 | Level | Difficulty | Word 1 | Word 2 | Word 3 |
 | --- | --- | --- | --- | --- |
-| Loose knot | Approachable | BALL: FOOT, BASKET, SNOW, then EYE | BOOK: NOTE, COOK, TEXT, then SCRAP | WATER: FALL, MELON, PROOF, then SALT |
-| Double knot | Typical | BOX: SHOE, MAIL, TOOL, then JUKE | MARK: LAND, BENCH, BIRTH, then QUESTION | BAND: RUBBER, HEAD, WRIST, then BOY |
-| Tangled yarn | Hard | CAP: NIGHT, ICE, SWIM, then KNEE | PIPE: BAG, DREAM, TAIL, then DRAIN | PRINT: BLUE, FINE, SCREEN, then FINGER |
+| `l1` Loose knot | Approachable | BALL: FOOT, BASKET, SNOW, then EYE | BOOK: NOTE, COOK, TEXT, then SCRAP | WATER: FALL, MELON, PROOF, then SALT |
+| `l2` Double knot | Typical | BOX: SHOE, MAIL, TOOL, then JUKE | MARK: LAND, BENCH, BIRTH, then QUESTION | SPOT: HOT, SUN, SOFT, then BLIND |
+| `l3` Tangled yarn | Hard | CAP: NIGHT, ICE, SWIM, then KNEE | PIPE: BAG, DREAM, TAIL, then DRAIN | PRINT: BLUE, FINE, SCREEN, then FINGER |
 | Queued daily | Easy, easy, hard | FIRE: CEASE, BRAND, FLY, then CAMP | COAT: RAIN, SUGAR, WAIST, then TRENCH | ROOM: LEG, BALL, BACK, then ELBOW |
 
 ## How the links were checked
@@ -30,13 +31,15 @@ Spoiler warning: the answers are below.
   `/usr/share/dict/web2` (closed compounds) and `web2a` (two-word phrases), and
   added my own brainstorm. Each answer is the only real word that fits all
   four of its clues. Hits like "-less", "-er" and "-ing" are suffixes, not
-  words. The dictionary is from 1934, so it misses modern links (shoebox,
-  mailbox, rubber band, boy band, swim cap, fine print, screen print, legroom),
-  which are all standard today.
+  words, and "bright" or "eyed" (sun-bright, hot-eyed) are 1934 hyphenations.
+  The dictionary is from 1934, so it misses modern links (shoebox, mailbox,
+  hot spot, soft spot, swim cap, fine print, screen print, legroom), which are
+  all standard today.
 - **Decoys that fit two or three of the first clues,** which make the start
   ambiguous without making the answer unfair:
   - WATER: RAIN (rainfall, rainproof). BOX: BAG (shoe bag, mailbag, tool bag).
-    BAND: REST (headrest, wrist rest).
+    SPOT: LIGHT (sunlight, soft light), DOG (hot dog, sun dog) and SHOT
+    (hotshot).
   - CAP: CREAM (night cream, ice cream) and WEAR (nightwear, swimwear). PRINT:
     TOOTH (bluetooth, fine-tooth). PIPE: none strong; it is hard because no
     starting clue's first idea is PIPE.
@@ -45,7 +48,9 @@ Spoiler warning: the answers are below.
   (KNEE for CAP, DRAIN for PIPE, FINGER for PRINT), so the first hint really
   helps.
 - **Rejected drafts:** SHELL (EGG, BOMB, NUT) was too easy for the hard level,
-  because every clue's top three ideas include SHELL.
+  because every clue's top three ideas include SHELL. BAND (RUBBER, HEAD,
+  WRIST) left `l2` playing like `l1` (typical mean 99), so SPOT replaced it:
+  its answer is only about fifth for HOT and SOFT and ninth for SUN.
 
 ## Rules and scoring
 
@@ -73,7 +78,7 @@ words found):
 | Level | 3 per word | 4 per word | 5 per word |
 | --- | --- | --- | --- |
 | Loose knot | 100% / 100 / 3 | 100% / 100 / 3 | 100% / 100 / 3 |
-| Double knot | 100% / 99 / 3 | 100% / 99 / 3 | 100% / 99 / 3 |
+| Double knot | 100% / 91 / 2.99 | 100% / 94 / 3 | 100% / 95 / 3 |
 | Tangled yarn | 100% / 73 / 2.95 | 100% / 82 / 2.99 | 100% / 87 / 3 |
 | Queued daily | 100% / 92 / 2.98 | 100% / 95 / 3 | 100% / 96 / 3 |
 
@@ -106,22 +111,22 @@ strong bot), at 4 tries per word.
 
 | Level | Bot | Win rate | Mean score | Words found | Purrfect | Great | Good | Cleared | Knocked off |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| Loose knot | random | 0% | 1 | 0.04 | 0 | 0 | 0 | 0 | 2000 |
+| Loose knot | random | 0.05% | 1 | 0.04 | 0 | 0 | 0 | 1 | 1999 |
 | | naive | 99% | 83 | 2.85 | 5 | 305 | 70 | 17 | 3 |
 | | skipper | 100% | 100 | 3 | 394 | 6 | 0 | 0 | 0 |
 | | typical | 100% | 100 | 3 | 395 | 5 | 0 | 0 | 0 |
 | | strong | 100% | 100 | 3 | 1 | 0 | 0 | 0 | 0 |
-| Double knot | random | 0.05% | 1 | 0.04 | 0 | 0 | 0 | 1 | 1999 |
-| | naive | 86% | 59 | 2.53 | 0 | 75 | 163 | 107 | 55 |
-| | skipper | 100% | 98 | 2.97 | 341 | 45 | 14 | 0 | 0 |
-| | typical | 100% | 99 | 3 | 353 | 47 | 0 | 0 | 0 |
+| Double knot | random | 0.05% | 1 | 0.04 | 0 | 0 | 1 | 0 | 1999 |
+| | naive | 72% | 44 | 2.42 | 0 | 1 | 67 | 221 | 111 |
+| | skipper | 100% | 89 | 2.85 | 79 | 261 | 58 | 1 | 1 |
+| | typical | 100% | 94 | 3 | 83 | 316 | 0 | 1 | 0 |
 | | strong | 100% | 100 | 3 | 1 | 0 | 0 | 0 | 0 |
-| Tangled yarn | random | 0% | 1 | 0.04 | 0 | 0 | 0 | 0 | 2000 |
+| Tangled yarn | random | 0% | 1 | 0.05 | 0 | 0 | 0 | 0 | 2000 |
 | | naive | 13% | 21 | 1.6 | 0 | 0 | 0 | 52 | 348 |
 | | skipper | 91% | 64 | 2.45 | 3 | 127 | 126 | 108 | 36 |
 | | typical | 100% | 82 | 2.99 | 2 | 364 | 31 | 3 | 0 |
 | | strong | 100% | 100 | 3 | 1 | 0 | 0 | 0 | 0 |
-| Queued daily | random | 0.05% | 1 | 0.04 | 0 | 0 | 1 | 0 | 1999 |
+| Queued daily | random | 0% | 1 | 0.05 | 0 | 0 | 0 | 0 | 2000 |
 | | naive | 84% | 57 | 2.47 | 1 | 51 | 161 | 124 | 63 |
 | | skipper | 100% | 87 | 2.74 | 109 | 186 | 103 | 1 | 1 |
 | | typical | 100% | 95 | 3 | 118 | 279 | 3 | 0 | 0 |
@@ -136,21 +141,21 @@ measured on the averaged score, which is what tells players apart.
 - **Strong:** every word on the first try (100), with 3 tries to spare on each.
 - **Fair:** the typical player wins 100% on every level and the daily.
 - **The common thread is necessary:** guessing one clue at a time averages
-  59 on Double knot, 21 on Tangled yarn and 57 on the daily. That is Cleared
-  at best, and 41 to 79 points under the solver. Loose knot is approachable by
+  44 on Double knot, 21 on Tangled yarn and 57 on the daily. That is Cleared
+  at best, and 43 to 79 points under the solver. Loose knot is approachable by
   design (FOOT, BASKET, NOTE, COOK, MELON and PROOF each lead straight to
-  their answer), so one-clue guessing scores 83 there. Double knot's 59 sits
-  just under the Good line.
+  their answer), so one-clue guessing scores 83 there.
 - **The hints save words:** ignoring them finds 0.54 fewer words on Tangled
   yarn (2.45 vs 2.99, 64 vs 82 points) and 0.26 fewer on the daily (87 vs 95),
   and never helps.
-- **Rankable and graded:** the typical player's mean score falls 100 → 99 → 82
-  across the levels, and their results cover four tiers.
+- **Easiest first, and graded:** the typical player's mean score falls 100 →
+  94 → 82 across `l1` to `l3`, and their first-try Purrfects 99% → 21% → under
+  1%. One-clue guessing falls 83 → 44 → 21. Typical results cover four tiers.
 
 ### Caveats
 
 - The lexicon ranks are my judgement, not survey data, so treat these numbers
-  as a model of the content, not a measurement of players. The speedrun is the
-  real test.
+  as a model of the content, not a measurement of players. Real plays of the
+  spin are the real test.
 - The model is generous to typical players (high recognition), so real
-  players will spread more on Double knot than the 88% Purrfect shown.
+  players will spread more than shown, mostly on `l2` and `l3`.

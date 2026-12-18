@@ -1,4 +1,21 @@
-# Fat Cat playtest notes
+# Fat Cat levels and difficulty notes
+
+The random spin plays the three levels in `content/levels/fat-cat.json`, easiest first:
+
+| Id | Name | Questions | Typical bot clears | Typical mean score |
+| --- | --- | --- | --- | --- |
+| l1 | Cat teeth | cat teeth 30 · metres in a mile 1,609.344 · UN members 193 | 99.9% | 72 |
+| l2 | Lady Liberty | Statue of Liberty 93 m · Sydney Harbour Bridge arch 503 m · Earth's tilt 23.44° | 98.8% | 56 |
+| l3 | Trans-Siberian | Trans-Siberian 9,288 km · Earth–Sun 149,597,871 km · speed of light 299,792.458 km/s | 95.1% | 49 |
+
+These were re-checked against 0.7.1 (3 tries per question, regional units) on 2026-12-18:
+
+- **Valid and unique:** each level passes `parsePuzzle`, shares no question with a daily puzzle or
+  another level, and its sources are listed below.
+- **Units:** questions that name a ratio unit ("in metres", "in kilometres") convert for imperial
+  players: 305 ft, 1,650 ft, 5,770 mi, 93,000,000 mi, 186,300 mi/s. "How many metres are there in
+  one mile?" isn't converted, so it stays the same question for everyone. Scoring is in canonical
+  units either way.
 
 ## 0.7.0: three tries per question, score averaged
 
@@ -294,9 +311,9 @@ What changed:
 ### Choosing the pool
 
 The sims (`src/difficulty.test.ts`, 2,000 games per bot) swept pools of 9 to 15 tries over the
-three queued dailies and the playtest levels. At **13 or fewer**, the strong bot drops under the
+three queued dailies and the levels. At **13 or fewer**, the strong bot drops under the
 99% fairness bar on puzzles with two questions people are usually way off on (two with a
-knowledge gap of 0.3 or more). At **14**, every queued daily and playtest level passes. At **15**,
+knowledge gap of 0.3 or more). At **14**, every queued daily and level passes. At **15**,
 a typical player wins about 99% of dailies, which is the "too easy" we're fixing.
 
 The pool limits the content: a puzzle should have **at most two questions** with a big knowledge
@@ -316,9 +333,9 @@ unreachable from here, so their source lines say so.
 | Daily (2026-12-16T00-03) | Moon distance 384,400 km · Burj Khalifa 828 m · piano 88 keys | 0.30 · 0.15 · 0.06 |
 | Daily (2026-12-16T11-12) | Everest 8,849 m · Channel Tunnel 50.46 km · adult bones 206 | 0.08 · 0.25 · 0.12 |
 | Daily (2026-12-16T14-09) | Golden Gate span 1,280 m · Mars year 687 days · marathon 42.195 km | 0.30 · 0.15 · 0.04 |
-| Playtest: Cat teeth (approachable) | cat teeth 30 · metres in a mile 1,609.344 · UN members 193 | 0.12 · 0.06 · 0.08 |
-| Playtest: Lady Liberty (typical) | Statue of Liberty 93 m · Sydney Harbour Bridge arch 503 m · Earth's tilt 23.44° | 0.25 · 0.30 · 0.08 |
-| Playtest: Trans-Siberian (hard) | Trans-Siberian 9,288 km · Earth–Sun 149,597,871 km · speed of light 299,792.458 km/s | 0.35 · 0.30 · 0.12 |
+| Level: Cat teeth (approachable) | cat teeth 30 · metres in a mile 1,609.344 · UN members 193 | 0.12 · 0.06 · 0.08 |
+| Level: Lady Liberty (typical) | Statue of Liberty 93 m · Sydney Harbour Bridge arch 503 m · Earth's tilt 23.44° | 0.25 · 0.30 · 0.08 |
+| Level: Trans-Siberian (hard) | Trans-Siberian 9,288 km · Earth–Sun 149,597,871 km · speed of light 299,792.458 km/s | 0.35 · 0.30 · 0.12 |
 
 σ is the knowledge gap in powers of ten: 90% of first guesses land within 10^(1.645σ) of the
 answer. These are judgement calls, not measurements, so the speedrun is the place to check them.
@@ -408,6 +425,6 @@ now almost never wins. Purrfect (three first-guess solves) is rare, at 0.1–1%,
 
 ## 0.4.0: one question (superseded)
 
-The first playtest levels were single questions with six tries. A typical player won about 95%
+The first levels were single questions with six tries. A typical player won about 95%
 of the time on every level, so difficulty showed only in the Score tiers. The fix was a rules
 change, now made in 0.5.0.

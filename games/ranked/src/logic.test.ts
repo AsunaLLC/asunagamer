@@ -1,7 +1,8 @@
 import { expect, it } from "vitest";
 import { findRepeats } from "@purrhaps/core";
+import { isMetricUnit } from "@purrhaps/sdk/units";
 import { pairs } from "@purrhaps/play/pairs";
-import playtest from "../../../content/levels/ranked.json";
+import library from "../../../content/levels/ranked.json";
 import pkg from "../package.json";
 import { INTRO } from "./demo";
 import { contentKeys, parsePuzzle } from "./content";
@@ -109,7 +110,7 @@ it("keeps emoji out of everything but the share card", () => {
   expect(outcomeOf([0, 1, 2, 3, 4, 5, 6, 7], PASS_OUT_OF_PLACE).shareBody).toMatch(emoji);
 });
 
-it("playtest levels are valid, fresh puzzles that could become real days", () => {
+it("levels are valid puzzles that repeat no daily or each other", () => {
   const days = Object.values(
     import.meta.glob<{ puzzles: { game: string; puzzle: unknown }[] }>("../../../content/daily/*.json", {
       eager: true,
@@ -118,9 +119,11 @@ it("playtest levels are valid, fresh puzzles that could become real days", () =>
   );
   const queued = days.flatMap((d) => d.puzzles.filter((x) => x.game === "ranked").map((x) => parsePuzzle(x.puzzle)));
   expect(queued.length).toBeGreaterThan(0);
-  expect(playtest.game).toBe("ranked");
-  expect(playtest.levels).toHaveLength(3);
-  const levels = playtest.levels.map((l) => parsePuzzle(l.puzzle));
+  expect(library.game).toBe("ranked");
+  expect(library.levels).toHaveLength(3);
+  const levels = library.levels.map((l) => parsePuzzle(l.puzzle));
+  // Every level's measure converts for players who use imperial units.
+  for (const l of levels) expect(isMetricUnit(l.unit)).toBe(true);
   const keyed = [...queued, ...levels].map((p, i) => ({ puzzleNumber: i + 1, slot: 1, game: "ranked", keys: contentKeys(p) }));
   expect(findRepeats(keyed)).toEqual([]);
 });

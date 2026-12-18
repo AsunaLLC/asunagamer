@@ -1,21 +1,22 @@
-# Biscuit Beat playtest levels
+# Biscuit Beat levels
 
 Since 0.3.0 the game shows payload card C as a normal lap (tap the pad of the same colour) and F as a SWAP lap (tap the other pad).
 
-These are three fresh levels for the level library (random spin), in
-[`content/levels/biscuit-beat.json`](../../content/levels/biscuit-beat.json).
+These are the game's three levels for the level library (the random spin), in
+[`content/levels/biscuit-beat.json`](../../content/levels/biscuit-beat.json),
+easiest first: `l1` Slow Stretch, `l2` Afternoon Knead, `l3` Midnight Zoomies.
 None of them is the queued daily, and none reuses a daily's ring or tempo. All
 three pass `parsePuzzle` and the queue's `findRepeats` rule, so any of them
-could later become a real day. `src/playtest.test.ts` checks all of this and
+could later become a real day. `src/levels.test.ts` checks all of this and
 reruns the numbers below.
 
 | Level | Spread | Tempo, key | Patterns × laps | Beats | What makes it that hard |
 | --- | --- | --- | --- | --- | --- |
 | Slow Stretch | approachable | 84 BPM, G major | 4 × 4 | 48 | Prints mostly fall on the beat, 2-4 per ring. Flips mostly come late (CCFF, CCCF). |
 | Afternoon Knead | typical | 96 BPM, A minor | 6 × 4 | 104 | Off-beat prints and one same-paw pair. The card alternates (CFCF, FCFC), and some patterns open on SWAP. |
-| Midnight Zoomies | hard | 110 BPM, E minor | 7 × 4-5 | 192 | 5-7 prints per ring with runs of eighths and same-paw doubles. The card changes almost every lap. |
+| Midnight Zoomies | hard | 106 BPM, E minor | 6 × 4-5 | 152 | 5-6 prints per ring with runs of eighths and same-paw doubles. SWAP comes and goes every lap or two. |
 
-The songs last about 1:00, 1:18 and 1:27 respectively. Add about 45 s for the
+The songs last about 1:00, 1:18 and 1:15 respectively. Add about 45 s for the
 intro and tuning.
 
 ## Bot simulation
@@ -39,23 +40,27 @@ The strong bot doesn't use it (machine timing, σ 12 ms).
 | Player | Slow Stretch | Afternoon Knead | Midnight Zoomies | Queued daily (reference) |
 | --- | --- | --- | --- | --- |
 | Random taps | 0% · 0 | 0% · 0 | 0% · 0 | |
-| Every beat, alternating paws | 0% · 14 | 0% · 7 | 0% · 5 | |
-| Masher (both paws every eighth) | 0% · 0 | 0% · 3 | 0% · 16 | |
-| Ignores SWAP (σ 20) | 0% · 46 | 0% · 29 | 0% · 20 | |
-| Strong (σ 12, no slips) | 100% · 100 · 95% purrfect | 100% · 100 · 90.5% | 100% · 100 · 82.5% | |
-| σ 20 ms, 2% slips | 100% · 98 · 7% purrfect | 100% · 92 | 100% · 88 | 100% · 92 |
-| σ 30 ms, 4% slips | 100% · 89 | 100% · 81 | 100% · 74 | 100% · 80 |
-| σ 45 ms, 7% slips | 100% · 77 | 83.5% · 63 | 2% · 52 | 79% · 63 |
-| σ 60 ms, 10% slips | 78.5% · 66 | 1% · 48 | 0% · 35 | 1% · 47 |
-| σ 80 ms, 15% slips | 4.5% · 48 | 0% · 28 | 0% · 15 | 0% · 27 |
+| Every beat, alternating paws | 0% · 14 | 0% · 7 | 0% · 7 | |
+| Masher (both paws every eighth) | 0% · 0 | 0% · 3 | 0% · 13 | |
+| Ignores SWAP (σ 20) | 0% · 46 | 0% · 29 | 0% · 22 | |
+| Strong (σ 12, no slips) | 100% · 100 · 95% purrfect | 100% · 100 · 90.5% | 100% · 100 · 85% | |
+| σ 20 ms, 2% slips | 100% · 98 · 7% purrfect | 100% · 92 | 100% · 90 | 100% · 92 |
+| σ 30 ms, 4% slips | 100% · 89 | 100% · 81 | 100% · 77 | 100% · 80 |
+| σ 45 ms, 7% slips | 100% · 77 | 83.5% · 63 | 36.5% · 58 | 79% · 63 |
+| σ 60 ms, 10% slips | 78.5% · 66 | 1% · 48 | 0% · 41 | 1% · 47 |
+| σ 80 ms, 15% slips | 4.5% · 48 | 0% · 28 | 0% · 21 | 0% · 27 |
 
 How to read it:
 
 - **Approachable:** a loose 45 ms player still clears Slow Stretch every time
   (median 77, Good to Great).
 - **Typical:** Afternoon Knead plays almost exactly like the queued daily.
-- **Hard:** Midnight Zoomies needs about 30 ms timing to clear. A 45 ms player
-  is knocked off 98% of the time.
+- **Hard:** Midnight Zoomies is cleared every time at 30 ms timing and about a
+  third of the time by a typical 45 ms player (36.5% here; 30-35% over 5,000
+  runs across seeds). It used to be 110 BPM with 7 patterns and a card change
+  nearly every lap, which that player cleared only 2% of the time: too harsh for
+  a random spin that drops players in cold. Card changes, not tempo, drive the
+  difficulty most.
 - **Purrfect:** it is reachable for machine timing on every level, but only
   for a human-like player on Slow Stretch (7% at σ 20).
 
@@ -73,7 +78,9 @@ Every level must meet all of these:
   ladder spans at least three Score tiers.
 - At σ 30, 45 and 60, the medians satisfy Slow Stretch > Afternoon Knead >
   Midnight Zoomies.
+- A typical player (σ 45, 7% slips) clears every level at least 20% of the
+  time, so no level is hopeless from a cold start.
 
-The numbers come from a model, not from people. Feedback from the speedrun
-should recalibrate it, especially whether Midnight Zoomies is exciting or
-just punishing.
+The numbers come from a model, not from people. Players' feedback should
+recalibrate it, especially whether Midnight Zoomies is exciting or just
+punishing. Last re-run on 2026-12-18: l1 and l2 unchanged, l3 eased.

@@ -1,7 +1,7 @@
 /**
- * Fetch the raw data behind Deep Scratch's playtest levels and save it as
- * data/playtest-snapshot.json, so the levels can be rebuilt and audited
- * offline (see build-playtest.ts). Uses the same pageview window as the daily.
+ * Fetch the raw data behind Deep Scratch's levels and save it as
+ * data/levels-snapshot.json, so the levels can be rebuilt and audited
+ * offline (see build-levels.ts). Uses the same pageview window as the daily.
  *
  *   - English Wikipedia (CC BY-SA), via the MediaWiki API: which countries are
  *     landlocked ("Landlocked country", list section) and which border China
@@ -16,7 +16,7 @@
  * Country names, aliases and articles come from data/snapshot.json (the daily's
  * Wikidata fetch), so both share one country list.
  *
- * Usage: pnpm --filter @purrhaps/game-deep-scratch fetch-playtest
+ * Usage: pnpm --filter @purrhaps/game-deep-scratch fetch-levels
  */
 import { readFileSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
@@ -124,7 +124,7 @@ export interface WikipediaList {
   names: string[];
 }
 
-export interface PlaytestSnapshot {
+export interface LevelsSnapshot {
   fetchedAt: string;
   window: typeof WINDOW;
   sources: Record<string, string>;
@@ -263,7 +263,7 @@ async function main() {
   const curatedIds = new Set(curated.map((t) => t.qid));
   const traps = [...curated, ...(await classics()).filter((c) => !curatedIds.has(c.qid))];
 
-  const out: PlaytestSnapshot = {
+  const out: LevelsSnapshot = {
     fetchedAt: new Date().toISOString(),
     window: WINDOW,
     sources: {
@@ -280,7 +280,7 @@ async function main() {
     apocrypha,
     traps,
   };
-  writeFileSync(join(here, "../data/playtest-snapshot.json"), JSON.stringify(out, null, 1) + "\n");
+  writeFileSync(join(here, "../data/levels-snapshot.json"), JSON.stringify(out, null, 1) + "\n");
   console.log(
     `Saved ${landlocked.names.length} landlocked, ${chinaBorders.names.length} China neighbours, ${plays.length} plays, ` +
       `${poems.length} poems, ${apocrypha.length} apocrypha, ${traps.length} traps`,

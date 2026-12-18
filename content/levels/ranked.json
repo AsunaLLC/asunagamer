@@ -12,11 +12,11 @@
           { "label": "Canada", "value": 9985000 },
           { "label": "Australia", "value": 7692000 },
           { "label": "India", "value": 3287000 },
+          { "label": "Argentina", "value": 2796000 },
+          { "label": "Mexico", "value": 1964000 },
           { "label": "Egypt", "value": 1002000 },
           { "label": "Japan", "value": 378000 },
-          { "label": "United Kingdom", "value": 242000 },
-          { "label": "Iceland", "value": 103000 },
-          { "label": "Jamaica", "value": 11000 }
+          { "label": "United Kingdom", "value": 242000 }
         ]
       }
     },

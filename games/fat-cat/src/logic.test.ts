@@ -241,27 +241,28 @@ describe("scheduled content", () => {
   });
 });
 
-describe("playtest levels", () => {
+describe("levels", () => {
   const files = import.meta.glob<{ game: string; levels: { name: string; puzzle: unknown }[] }>("../../../content/levels/fat-cat.json", {
     eager: true,
     import: "default",
   });
-  const playtest = Object.values(files)[0]!;
+  const library = Object.values(files)[0]!;
   const days = import.meta.glob<{ puzzles: { game: string; puzzle: unknown }[] }>("../../../content/daily/*.json", { eager: true, import: "default" });
   const queued = Object.values(days).flatMap((d) => d.puzzles.filter((p) => p.game === "fat-cat").map((p) => parsePuzzle(p.puzzle)));
 
-  it("has three named levels for this game", () => {
-    expect(playtest.game).toBe("fat-cat");
-    expect(playtest.levels).toHaveLength(3);
-    expect(new Set(playtest.levels.map((l) => l.name)).size).toBe(3);
+  it("has three named levels for this game, easiest first with stable ids", () => {
+    expect(library.game).toBe("fat-cat");
+    expect(library.levels).toHaveLength(3);
+    expect(library.levels.map((l) => (l as { id?: string }).id)).toEqual(["l1", "l2", "l3"]);
+    expect(new Set(library.levels.map((l) => l.name)).size).toBe(3);
   });
-  it.each(playtest.levels.map((l) => [l.name, l.puzzle] as const))("%s passes parsePuzzle and shares no question with the queue", (_, raw) => {
+  it.each(library.levels.map((l) => [l.name, l.puzzle] as const))("%s passes parsePuzzle and shares no question with the queue", (_, raw) => {
     const puzzle = parsePuzzle(raw);
     const used = new Set(queued.flatMap((p) => contentKeys(p).options.map((x) => x.toLowerCase())));
     for (const question of contentKeys(puzzle).options) expect(used.has(question.toLowerCase()), question).toBe(false);
   });
-  it("never asks the same question twice across the queue and the playtest levels", () => {
-    const all = [...queued, ...playtest.levels.map((l) => parsePuzzle(l.puzzle))].flatMap((p) => p.questions.map((x) => x.question.toLowerCase()));
+  it("never asks the same question twice across the queue and the levels", () => {
+    const all = [...queued, ...library.levels.map((l) => parsePuzzle(l.puzzle))].flatMap((p) => p.questions.map((x) => x.question.toLowerCase()));
     expect(new Set(all).size).toBe(all.length);
   });
 });

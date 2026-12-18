@@ -7,7 +7,7 @@ and signatures, crops the figures, encodes a 1-bit WebP and turns the part
 markers (authored in sheet pixels) into percentages of the final image. Then it
 writes the payloads:
 
-  - content/levels/purrtent-pending.json  (the playtest levels)
+  - content/levels/purrtent-pending.json  (the level library, ids kept stable)
   - the purrtent-pending puzzle inside the daily file named in machines.json
 
 Not part of the build. Needs Python 3 with Pillow, NumPy and SciPy, plus
@@ -183,8 +183,8 @@ def main() -> None:
     puzzle = lambda keys: {"machines": [built[k] for k in keys], "source": spec["source"]}
     daily = spec["daily"]
     splice_daily(os.path.join(ROOT, daily["file"]), "purrtent-pending", puzzle(daily["machines"]))
-    levels = [{"name": lv["name"], "puzzle": puzzle(lv["machines"])} for lv in spec["levels"]]
-    with open(os.path.join(ROOT, "content", "playtest", "purrtent-pending.json"), "w", encoding="utf-8") as f:
+    levels = [{"id": lv["id"], "name": lv["name"], "puzzle": puzzle(lv["machines"])} for lv in spec["levels"]]
+    with open(os.path.join(ROOT, "content", "levels", "purrtent-pending.json"), "w", encoding="utf-8") as f:
         json.dump({"game": "purrtent-pending", "levels": levels}, f, indent=2, ensure_ascii=False)
         f.write("\n")
 

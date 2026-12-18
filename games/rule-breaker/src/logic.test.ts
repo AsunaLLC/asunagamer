@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { findRepeats } from "@purrhaps/core";
-import playtest from "../../../content/levels/rule-breaker.json";
+import levelFile from "../../../content/levels/rule-breaker.json";
 import { contentKeys, parsePuzzle, qualityProblems } from "./content";
 import {
   type Action,
@@ -196,14 +196,17 @@ describe("content quality gate", () => {
   });
 });
 
-describe("playtest levels", () => {
+describe("levels", () => {
   const days = import.meta.glob<{ puzzles: { game: string; puzzle: unknown }[] }>("../../../content/daily/*.json", { eager: true, import: "default" });
   const queued = Object.values(days).flatMap((d) => d.puzzles.filter((p) => p.game === "rule-breaker").map((p) => parsePuzzle(p.puzzle)));
-  const levels = playtest.levels.map((l) => [l.name, l.puzzle] as const);
+  const levels = levelFile.levels.map((l) => [l.name, l.puzzle] as const);
 
-  it("has three levels for this game", () => {
-    expect(playtest.game).toBe("rule-breaker");
-    expect(levels).toHaveLength(3);
+  it("has at least three levels for this game, with stable unique ids", () => {
+    expect(levelFile.game).toBe("rule-breaker");
+    expect(levels.length).toBeGreaterThanOrEqual(3);
+    const ids = levelFile.levels.map((l) => l.id);
+    expect(new Set(ids).size).toBe(ids.length);
+    expect(ids.slice(0, 3)).toEqual(["l1", "l2", "l3"]);
   });
   it.each(levels)("%s passes the daily puzzle validation", (_, puzzle) => {
     expect(puzzleProblem(puzzle)).toBeNull();

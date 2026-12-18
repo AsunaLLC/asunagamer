@@ -1,0 +1,35 @@
+{
+  "game": "slippurry",
+  "levels": [
+    {
+      "id": "l1",
+      "name": "First zoomies",
+      "puzzle": {
+        "cat": [4, 3],
+        "bowls": [[4, 6], [6, 3]],
+        "furniture": [[6, 4], [0, 0], [2, 4], [0, 1], [2, 0], [3, 3], [4, 5], [6, 2], [2, 3], [6, 1], [4, 1]],
+        "cushions": 1
+      }
+    },
+    {
+      "id": "l2",
+      "name": "Kitchen drift",
+      "puzzle": {
+        "cat": [1, 4],
+        "bowls": [[5, 2], [0, 3], [2, 4]],
+        "furniture": [[5, 1], [5, 3], [6, 6], [6, 1], [1, 5], [2, 5], [2, 2]],
+        "cushions": 2
+      }
+    },
+    {
+      "id": "l3",
+      "name": "Midnight sprint",
+      "puzzle": {
+        "cat": [0, 5],
+        "bowls": [[1, 0], [4, 3], [2, 2], [0, 4]],
+        "furniture": [[4, 2], [2, 5], [6, 6], [5, 4], [1, 5]],
+        "cushions": 2
+      }
+    }
+  ]
+}

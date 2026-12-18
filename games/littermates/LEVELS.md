@@ -1,11 +1,11 @@
-# Littermates playtest levels
+# Littermates levels
 
-Three fresh levels for the level library (random spin), in `content/levels/littermates.json`,
+Three levels for the random spin, in `content/levels/littermates.json` (ids `l1`, `l2`, `l3`, easiest first),
 played with the current rules: a miss says only "not the pair", every round
 has its own 3 tries (3, 2 or 1 points for a find on try 1, 2 or 3), and a
 score of 60 (11 of 18 points) wins. None is in the daily queue: they use no daily or demo species, and the
 queue's own repeat rule (`findRepeats` on `contentKeys`) finds no reused answer
-or line-up, so any of them could be promoted to a real day. `src/playtest.test.ts`
+or line-up, so any of them could be promoted to a real day. `src/levels.test.ts`
 checks this, runs `parsePuzzle` on every level, and runs the per-level sims below.
 
 | Level | Spread | Rounds (littermates, then the decoy players reach for) |
@@ -16,7 +16,7 @@ checks this, runs `parsePuzzle` on every level, and runs the per-level sims belo
 
 ## Bot simulations
 
-`src/playtest.test.ts` plays each level 2,000 times per bot with the real rules
+`src/levels.test.ts` plays each level 2,000 times per bot with the real rules
 (`progressOf`, `resultOf`) and the bots in `src/sim.ts`. It's committed, so a
 change to the rules or the levels can't quietly break these targets.
 
@@ -34,7 +34,7 @@ difficulty label (`FAMILIARITY` in `src/sim.ts`):
 | Deep cut | 10% | 35% |
 | Brutal | 5% | 30% |
 
-These are judgement calls, not measurements; the speedrun is the place to
+These are judgement calls, not measurements; playing the levels is the place to
 check them.
 
 Win rate (median score), 3 tries per round:

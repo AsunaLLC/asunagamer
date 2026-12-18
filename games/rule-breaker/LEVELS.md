@@ -1,4 +1,4 @@
-# Rule Breaker playtest levels
+# Rule Breaker levels
 
 Speedrun feedback on 0.3.0, verdict Fix: "Not fun, Confusing rules, Too easy"
 (Purrfect on Warm-up after 2 tests). 0.4.0 answers it:
@@ -17,8 +17,9 @@ Speedrun feedback on 0.3.0, verdict Fix: "Not fun, Confusing rules, Too easy"
   Follows or Breaks; "Check sort" checks them. A "5 tries left" counter sits
   under the paw icons.
 
-Three fresh levels for the level library (random spin) are in
-`content/levels/rule-breaker.json`. Each passes `parsePuzzle`,
+Three levels for the level library (the random spin) are in
+`content/levels/rule-breaker.json`, easiest first: `l1` Warm-up, `l2` Second
+look, `l3` Sore loser. Each passes `parsePuzzle`,
 `qualityProblems` and `findRepeats` against the queue, so any of them could
 become a real day. The queued daily (day #4, slot 3) was replaced by a new
 puzzle under the same gates. Level names don't give the rule away (the rules
@@ -75,6 +76,10 @@ wins 11% or less with a median in Knocked off; never testing loses every time
 spare; Purrfect is rare (strong 0%, intuitive 0–4% outside the Warm-up's 33%);
 results cover at least three Score tiers; and the levels get harder in order
 (intuitive median 90 → 60 → 50, wins 100% → 98% → 69%).
+
+Re-checked on 0.4.6 (rules unchanged since 0.4.0): every gate still passes.
+The typical (intuitive) bot over 400 runs per level wins 100% / 99% / 69%
+(median score 90 / 60 / 50, Purrfect 35% / 0% / 0%).
 
 A Purrfect now needs a lucky or inspired two tests: the strong bot never
 risks a sort that early, because a wrong sort costs as much as three tests.

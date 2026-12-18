@@ -3,11 +3,12 @@ import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { findRepeats, type KeyedPuzzle } from "@purrhaps/core";
 import { describe, expect, it } from "vitest";
-import playtest from "../../../content/levels/deep-scratch.json";
-import { contentKeys, parsePuzzle } from "./content";
+import levelFile from "../../../content/levels/deep-scratch.json";
+import puzzleJson from "../data/puzzle.json";
+import { contentKeys, OBVIOUS_MAX_SCORE, parsePuzzle, qualityProblems } from "./content";
 import { buildLookup, isValidPuzzle, judge, type Puzzle, type Verdict } from "./logic";
 
-const levels = playtest.levels as unknown as { name: string; puzzle: Puzzle }[];
+const levels = levelFile.levels as unknown as { id: string; name: string; puzzle: Puzzle }[];
 const contentDir = join(dirname(fileURLToPath(import.meta.url)), "../../../content/daily");
 
 function queued(): Puzzle[] {
@@ -18,9 +19,10 @@ function queued(): Puzzle[] {
     .map((p) => p.puzzle);
 }
 
-describe("playtest levels", () => {
-  it("are three Deep Scratch levels, approachable to hard", () => {
-    expect(playtest.game).toBe("deep-scratch");
+describe("levels", () => {
+  it("are three Deep Scratch levels with stable ids, approachable to hard", () => {
+    expect(levelFile.game).toBe("deep-scratch");
+    expect(levels.map((l) => l.id)).toEqual(["l1", "l2", "l3"]);
     expect(levels.map((l) => l.name)).toEqual([
       "Approachable: Shakespeare's plays",
       "Typical: Landlocked countries",
@@ -33,6 +35,13 @@ describe("playtest levels", () => {
     expect(() => parsePuzzle(puzzle)).not.toThrow();
     expect(puzzle.source).toBeTruthy();
   });
+
+  it.each([["daily: drive on the left", puzzleJson as unknown as Puzzle] as const, ...levels.map((l) => [l.name, l.puzzle] as const)])(
+    "%s passes the quality gate",
+    (_, puzzle) => {
+      expect(qualityProblems(puzzle)).toEqual([]);
+    },
+  );
 
   it("never repeat the queued daily's answer or content", () => {
     const keyed: KeyedPuzzle[] = [...queued(), ...levels.map((l) => l.puzzle)].map((p, i) => ({
@@ -143,5 +152,25 @@ describe("Countries that border China", () => {
     expect(say("Hong Kong")).toBe("excluded: Hong Kong is part of China");
     expect(say("Taiwan")).toBe("excluded: Taiwan isn't a UN member state");
     expect(say("Korea")).toBe("excluded: Korea is two countries: name North or South");
+  });
+});
+
+describe("quality gate", () => {
+  const base = levels[2]!.puzzle;
+
+  it("rejects a name that another entry has taken", () => {
+    const others = base.others.map((o) => (o.name === "Thailand" ? { ...o, aliases: [...o.aliases, "Laos"] } : o));
+    expect(qualityProblems({ ...base, others })).toContain('"Laos" (Thailand) is taken by Laos');
+  });
+
+  it("rejects a list where the famous answers already score well", () => {
+    const answers = base.answers.map((a) => ({ ...a, views: 1000 }));
+    expect(qualityProblems({ ...base, answers })[0]).toMatch(new RegExp(`score 100/100; they should score under ${OBVIOUS_MAX_SCORE}$`));
+  });
+
+  it("rejects a list with too few traps", () => {
+    const others = base.others.map((o, i) => (i >= 10 ? { ...o, costly: false } : o));
+    const traps = others.filter((o) => o.costly).length;
+    expect(qualityProblems({ ...base, others })).toContain(`only ${traps} wrong answers cost a try; need at least 20`);
   });
 });

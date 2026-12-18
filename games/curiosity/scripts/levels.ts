@@ -1,13 +1,14 @@
 /**
- * Build-time playtest levels for Purrsona: fresh fact files the speedrun
- * harness plays, never the queued daily. Run it by hand, review the output and
+ * Build-time levels for Purrsona: fresh fact files for the level library
+ * (the random spin), never a queued daily. Run it by hand, review the output and
  * commit it. Facts come from Wikidata (CC0), checked claim by claim through the
  * same helpers as the daily file (scripts/fetch-wikidata.ts).
  *
- *   pnpm --filter @purrhaps/game-curiosity playtest
+ *   pnpm --filter @purrhaps/game-curiosity levels
  *
  * Writes content/levels/curiosity.json. Per-level bot numbers live in
- * PLAYTEST.md (from src/playtest.test.ts).
+ * LEVELS.md (from src/levels.test.ts). Level ids are stable: a rewritten
+ * puzzle gets a new id, and a retired id is never reused.
  */
 import { writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
@@ -18,6 +19,8 @@ import { claims, type Entity, entity, label, Row } from "./fetch-wikidata";
 const root = join(dirname(fileURLToPath(import.meta.url)), "..");
 
 interface LevelSpec {
+  /** Stable level id (`curiosity/<id>`); spin progress is saved under it. */
+  id: string;
   name: string;
   item: string;
   /** Values to leave out of a row (odd or misleading Wikidata entries). */
@@ -30,13 +33,13 @@ interface LevelSpec {
 
 /**
  * Approachable, typical and hard by the simulated typical player
- * (src/playtest.test.ts), all harder than the first daily file. The skips drop
+ * (src/levels.test.ts), all harder than the first daily file. The skips drop
  * Wikidata values that read oddly in an infobox.
  */
 const LEVELS: LevelSpec[] = [
-  { name: "Approachable", item: "Q34389" },
-  { name: "Typical", item: "Q5383", skip: ["Q10303978"], diedIn: "Q60" },
-  { name: "Hard", item: "Q1276", skip: ["Q2914170", "Q264289", "Q205049"] },
+  { id: "l1", name: "Approachable", item: "Q34389" },
+  { id: "l2", name: "Typical", item: "Q5383", skip: ["Q10303978"], diedIn: "Q60" },
+  { id: "l3", name: "Hard", item: "Q1276", skip: ["Q2914170", "Q264289", "Q205049"] },
 ];
 
 const itemIds = (e: Entity, p: string) => {
@@ -130,6 +133,7 @@ async function level(spec: LevelSpec) {
   }
 
   return {
+    id: spec.id,
     name: spec.name,
     puzzle: {
       answer: name,

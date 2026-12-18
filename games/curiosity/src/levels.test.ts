@@ -1,12 +1,12 @@
 /**
- * Playtest levels (content/levels/curiosity.json): fresh fact files for the
- * local speedrun, never the queued daily. Each one must be a valid daily
- * payload that could later be promoted to a real day, and the bots in sim.ts
- * must rate it as fair and no easier than the average daily file.
- * Per-level numbers are recorded in PLAYTEST.md.
+ * Levels (content/levels/curiosity.json): fresh fact files for the level
+ * library (the random spin), never a queued daily. Each one must be a valid
+ * daily payload with an answer no day or other level uses, and the bots in
+ * sim.ts must rate it as fair, no easier than the average daily file, and
+ * harder than the level before it. Per-level numbers are recorded in LEVELS.md.
  */
 import { describe, expect, it } from "vitest";
-import playtest from "../../../content/levels/curiosity.json";
+import library from "../../../content/levels/curiosity.json";
 import CANDIDATES from "./candidates.json";
 import { contentKeys, parsePuzzle } from "./content";
 import { isValidPuzzle, type Puzzle } from "./logic";
@@ -24,11 +24,12 @@ const queued = Object.values(
 const AVERAGE_TYPICAL_WIN = 0.6;
 const SEEDS = 40;
 
-const levels = playtest.levels.map((l) => ({ name: l.name, puzzle: l.puzzle as unknown as Puzzle }));
+const levels = library.levels.map((l) => ({ id: l.id, name: l.name, puzzle: l.puzzle as unknown as Puzzle }));
 
-describe("playtest levels", () => {
+describe("levels", () => {
   it("are three fresh levels for this game", () => {
-    expect(playtest.game).toBe("curiosity");
+    expect(library.game).toBe("curiosity");
+    expect(levels.map((l) => l.id)).toEqual(["l1", "l2", "l3"]);
     expect(levels.map((l) => l.name)).toEqual(["Approachable", "Typical", "Hard"]);
   });
 

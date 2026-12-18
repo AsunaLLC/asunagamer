@@ -15,7 +15,7 @@
     "typecheck": "tsc -p .",
     "test": "vitest run",
     "content": "tsx scripts/fetch-wikidata.ts",
-    "playtest": "tsx scripts/playtest.ts"
+    "levels": "tsx scripts/levels.ts"
   },
   "dependencies": {
     "@purrhaps/core": "workspace:*",

@@ -1,24 +1,24 @@
 /**
- * Playtest levels (content/levels/tip-the-scale.json): each must be a valid,
- * unused puzzle, and bots must find them fair and increasingly hard.
- * Numbers are recorded in PLAYTEST.md; this keeps them honest.
+ * Levels (content/levels/tip-the-scale.json, played by the random spin): each
+ * must be a valid, unused puzzle, and bots must find them fair and increasingly
+ * hard. Numbers are recorded in LEVELS.md; this keeps them honest.
  */
 import { describe, expect, it } from "vitest";
 import { contentKeys, parsePuzzle } from "./content";
 import { BOTS, MAX_TRIES, simulate } from "./bots";
 import { DEMO_WEIGHTS } from "./demo";
 
-type Level = { name: string; puzzle: unknown };
+type Level = { id: string; name: string; puzzle: unknown };
 const file = Object.values(
   import.meta.glob<{ game: string; levels: Level[] }>("../../../content/levels/tip-the-scale.json", { eager: true, import: "default" }),
 )[0]!;
 const days = import.meta.glob<{ puzzles: { game: string; puzzle: unknown }[] }>("../../../content/daily/*.json", { eager: true, import: "default" });
 const queued = Object.values(days).flatMap((d) => d.puzzles.filter((p) => p.game === "tip-the-scale").map((p) => contentKeys(parsePuzzle(p.puzzle)).answer));
 
-describe("playtest levels", () => {
+describe("levels", () => {
   it("are three Tip the Scale levels", () => {
     expect(file.game).toBe("tip-the-scale");
-    expect(file.levels).toHaveLength(3);
+    expect(file.levels.map((l) => l.id)).toEqual(["l1", "l2", "l3"]);
   });
 
   it.each(file.levels.map((l) => [l.name, l] as const))("%s passes puzzle validation", (_, level) => {
@@ -35,7 +35,7 @@ describe("playtest levels", () => {
   });
 });
 
-describe("playtest level difficulty", () => {
+describe("level difficulty", () => {
   const levels = file.levels.map((l) => {
     const puzzle = [parsePuzzle(l.puzzle)];
     return {
@@ -43,7 +43,7 @@ describe("playtest level difficulty", () => {
       strong: simulate(puzzle, BOTS.strong, 1),
       careful: simulate(puzzle, BOTS.careful, 1),
       pairwise: simulate(puzzle, BOTS.pairwise, 1),
-      gambler: simulate(puzzle, BOTS.gambler, 20),
+      gambler: simulate(puzzle, BOTS.gambler, 40),
     };
   });
 
@@ -56,8 +56,12 @@ describe("playtest level difficulty", () => {
     }
   });
 
-  it("get harder in order for the human-like players", () => {
-    const effort = levels.map((l) => l.careful.meanTries + l.pairwise.meanTries + l.gambler.meanTries);
-    for (let i = 1; i < effort.length; i++) expect(effort[i]).toBeGreaterThan(effort[i - 1]!);
+  it("get harder in order: more weighings needed, then a forced 50/50", () => {
+    // l1: the best route needs 5 and even one-against-one weighing wins.
+    expect(levels.map((l) => l.strong.meanTries)).toEqual([5, 6, 6]);
+    expect(levels.map((l) => l.pairwise.winRate)).toEqual([1, 0, 0]);
+    // l2 never leaves a 50/50 for a player who guesses early; l3 does.
+    expect(levels[1]!.gambler.winRate).toBe(1);
+    expect(levels[2]!.gambler.winRate).toBeLessThan(0.75);
   });
 });

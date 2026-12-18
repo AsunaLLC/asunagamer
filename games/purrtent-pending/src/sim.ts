@@ -1,6 +1,7 @@
 /**
- * Bot players for the difficulty and playtest simulations. They play the
- * real rules from logic.ts.
+ * Bot players for the difficulty simulations of the daily puzzles and the
+ * levels, and for `qualityProblems` in content.ts. They play the real rules
+ * from logic.ts.
  *
  * Reading the drawing is the core mechanic, so the bots differ in how much
  * of each machine they understand: `understands(q)` knows each link of a
@@ -13,6 +14,7 @@ import {
   knowledgeOf,
   type Machine,
   partOf,
+  pawsOf,
   type Puzzle,
   resultOf,
   type Run,
@@ -168,6 +170,46 @@ export function simulate(puzzles: readonly Puzzle[], maker: BotMaker, seed: numb
     perfectRate: results.filter((x) => x.perfect).length / results.length,
     tiers,
   };
+}
+
+export const BOTS = {
+  random: randomBot,
+  naive: naiveBot,
+  skipper: skipperBot,
+  typical: typicalBot,
+  sharp: sharpBot,
+  solver: solverBot,
+} as const satisfies Record<string, BotMaker>;
+export type BotName = keyof typeof BOTS;
+
+/** Every bot plays `runs` games of one puzzle; fixed seeds, so the numbers never change between checks. */
+export function measure(puzzle: Puzzle, maxTries: number, runs: number): Record<BotName, Stats> {
+  const games = Array<Puzzle>(runs).fill(puzzle);
+  const names = Object.keys(BOTS) as BotName[];
+  return Object.fromEntries(names.map((name, i) => [name, simulate(games, BOTS[name], 11 + i, maxTries)])) as Record<BotName, Stats>;
+}
+
+const pct = (x: number) => `${Math.round(x * 1000) / 10}%`;
+
+/**
+ * The depth bar (purrhaps-game-generation, references/depth-and-difficulty.md)
+ * for one puzzle's bot results; empty when it passes.
+ */
+export function depthProblems(stats: Record<BotName, Stats>, puzzle: Puzzle, maxTries: number): string[] {
+  const { random, naive, skipper, typical, sharp, solver } = stats;
+  const problems: string[] = [];
+  if (random.winRate > 0.05) problems.push(`random play wins ${pct(random.winRate)}; at most 5%`);
+  if (naive.winRate > 0.4) problems.push(`following the drawing part to nearest part wins ${pct(naive.winRate)}; at most 40% (move a decoy closer)`);
+  if (solver.winRate - skipper.winRate < 0.25 || sharp.winRate - skipper.winRate < 0.25) {
+    problems.push(`brute force from the jams alone wins ${pct(skipper.winRate)}: reading the drawing must beat it by 25 points`);
+  }
+  if (solver.winRate < 0.99 || solver.perfectRate < 1 || pawsOf(puzzle, maxTries) - solver.medianTries < 2) {
+    problems.push("a player who reads every link must win on one run per machine with two tries to spare");
+  }
+  if (sharp.winRate < 0.9) problems.push(`a sharp reader wins only ${pct(sharp.winRate)}; at least 90%`);
+  const tiers = new Set([naive, skipper, typical, sharp].flatMap((s) => Object.keys(s.tiers)));
+  if (tiers.size < 3) problems.push(`results land in ${tiers.size} Score tiers; at least 3`);
+  return problems;
 }
 
 /** Synthetic machines of the same shape, for checking the rules beyond the hand-made puzzles. */

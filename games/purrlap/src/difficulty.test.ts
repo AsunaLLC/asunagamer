@@ -25,6 +25,10 @@ const scheduled = Object.values(
   .filter((p) => p.game === "purrlap")
   .map((p) => p.puzzle as Puzzle);
 
+const levels = Object.values(
+  import.meta.glob<{ levels: { id: string; name: string; puzzle: unknown }[] }>("../../../content/levels/purrlap.json", { eager: true, import: "default" }),
+).flatMap((f) => f.levels);
+
 function rng(seed: number) {
   let a = seed >>> 0;
   return () => {
@@ -92,7 +96,7 @@ const BOTS: Record<string, [number, boolean]> = {
 };
 
 describe("difficulty", () => {
-  const puzzles = [SAMPLE, DEMO, ...scheduled, ...generated(RUNS)];
+  const puzzles = [SAMPLE, DEMO, ...scheduled, ...levels.map((l) => l.puzzle as Puzzle), ...generated(RUNS)];
   const table = Object.fromEntries(
     Object.entries(BOTS).map(([name, [know, reasons]]) => {
       const results = puzzles.flatMap((p, i) => [0, 1].map((k) => play(p, know, reasons, i * 2 + k + 1)));
@@ -122,5 +126,26 @@ describe("difficulty", () => {
   it("an expert nearly always passes, and often Purrfectly", () => {
     expect(table.expert!.win).toBeGreaterThanOrEqual(95);
     expect(table.expert!.purrfect).toBeGreaterThanOrEqual(25);
+  });
+});
+
+describe("levels", () => {
+  const SEEDS = 400;
+  const table = Object.fromEntries(
+    levels.map((l) => {
+      const p = l.puzzle as Puzzle;
+      const rate = (know: number) => {
+        const won = Array.from({ length: SEEDS }, (_, k) => play(p, know, false, k + 1)).filter((x) => x.outcome === "won").length;
+        return Math.round((won / SEEDS) * 1000) / 10;
+      };
+      return [`${l.id} ${l.name}`, { random: rate(0), casual: rate(0.5), typical: rate(0.75), expert: rate(0.95) }];
+    }),
+  );
+  console.table(table);
+
+  it("has levels", () => expect(levels.length).toBeGreaterThanOrEqual(3));
+  it.each(Object.entries(table))("%s: random sorting never wins, an expert nearly always does", (_, t) => {
+    expect(t.random).toBeLessThanOrEqual(2);
+    expect(t.expert).toBeGreaterThanOrEqual(90);
   });
 });
