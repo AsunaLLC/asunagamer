@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { findRepeats, type KeyedPuzzle } from "@purrhaps/core";
-import playtest from "../../../content/levels/six-degrees.json";
+import library from "../../../content/levels/six-degrees.json";
 import pkg from "../package.json";
 import { contentKeys, parsePuzzle } from "./content";
 import { gateProblems, simulateAll } from "./sim";
@@ -16,16 +16,16 @@ const SIM_TIMEOUT = 60_000;
 
 const queued = days.flatMap((day) => day.puzzles.filter((p) => p.game === pkg.purrhaps.id).map((p) => parsePuzzle(p.puzzle)));
 
-describe("playtest levels", () => {
-  it("are three valid Reel Prowl puzzles", () => {
-    expect(playtest.game).toBe(pkg.purrhaps.id);
-    expect(playtest.levels).toHaveLength(3);
-    expect(new Set(playtest.levels.map((l) => l.name)).size).toBe(3);
-    for (const level of playtest.levels) expect(() => parsePuzzle(level.puzzle), level.name).not.toThrow();
+describe("levels", () => {
+  it("are three valid Reel Prowl puzzles with ids l1 to l3", () => {
+    expect(library.game).toBe(pkg.purrhaps.id);
+    expect(library.levels.map((l) => l.id)).toEqual(["l1", "l2", "l3"]);
+    expect(new Set(library.levels.map((l) => l.name)).size).toBe(3);
+    for (const level of library.levels) expect(() => parsePuzzle(level.puzzle), level.name).not.toThrow();
   });
 
-  it("never repeat a queued answer or cast list, so they can be promoted to real days", () => {
-    const keyed: KeyedPuzzle[] = [...queued, ...playtest.levels.map((l) => parsePuzzle(l.puzzle))].map((p, i) => ({
+  it("never repeat a daily or each other's answer or cast list", () => {
+    const keyed: KeyedPuzzle[] = [...queued, ...library.levels.map((l) => parsePuzzle(l.puzzle))].map((p, i) => ({
       puzzleNumber: i + 1,
       slot: 1,
       game: pkg.purrhaps.id,
@@ -34,7 +34,7 @@ describe("playtest levels", () => {
     expect(findRepeats(keyed)).toEqual([]);
   });
 
-  const sims = playtest.levels.map((l) => ({ name: l.name, p: parsePuzzle(l.puzzle) })).map((l) => ({ ...l, sim: simulateAll(l.p) }));
+  const sims = library.levels.map((l) => ({ name: l.name, p: parsePuzzle(l.puzzle) })).map((l) => ({ ...l, sim: simulateAll(l.p) }));
 
   for (const { name, p, sim } of sims) {
     it(`${name} passes the difficulty gates`, { timeout: SIM_TIMEOUT }, () => {
@@ -43,10 +43,13 @@ describe("playtest levels", () => {
     });
   }
 
-  it("make the hard level hardest for players who don't plan or read the distance", () => {
-    const [easy, typical, hard] = sims.map((s) => s.sim);
-    // With one spare pick (Dec 2026) blind play rarely wins anywhere, so only the skipper still separates the levels.
-    expect(hard!.skipper!.winRate).toBeLessThan(Math.min(easy!.skipper!.winRate, typical!.skipper!.winRate));
+  it("run easiest first: a film fan and a goal-only player both win less often at each level", () => {
+    const [l1, l2, l3] = sims.map((s) => s.sim);
+    // With one spare pick, the fan's odds come from the first pick: l1 offers 3 start movies, l2 4, l3 5.
+    for (const bot of ["fan", "skipper"] as const) {
+      expect(l1![bot]!.winRate).toBeGreaterThan(l2![bot]!.winRate);
+      expect(l2![bot]!.winRate).toBeGreaterThan(l3![bot]!.winRate);
+    }
   });
 });
 
