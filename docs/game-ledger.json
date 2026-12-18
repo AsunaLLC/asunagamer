@@ -503,6 +503,20 @@
       "feedback": null,
       "lessons": [],
       "notes": "Built from a five-idea pitch. Prior art: Whodunnit Daily (the culprit lies), Clues by Sam, LogicPuzzleDaily, Murdle, a Devpost 'Alibi' daily; knights-and-knaves logic is public domain (Smullyan). Borderline on the genre: flagged in the hand-off. Title: 'Alibi' is taken, Purrjury has no hits. USPTO TESS was not queried directly (only trademark aggregators): get attorney clearance before a real launch. Every case: the statements alone leave at least 4 answers, all clues sniffed leave one, and par leaves at least two clues unsniffed. Bot simulation: random 0.6%, never sniffs 28%, sniffs everything 100% but 0% Purrfect, sniffs at random until sure 100% (Purrfect 36 / Great 38 / Good 27), strong 100% Purrfect. Made harder (v0.2.0, 2026-12-17): paws are par + 2, so sniffs stop at par + 1; the spare sniff scores 65 (Good). Verdict lands cat by cat. Sim: random 1.6%, never sniffs 27%, sniffs everything 88% (all Good), sniffs at random until sure 83% (Purrfect 38%), strong 100% Purrfect."
+    },
+    {
+      "id": "ripplehop",
+      "name": "Ripplehop",
+      "aka": [
+        "Pawddle"
+      ],
+      "concept": "Lily pads bob on their own beat cycles; hop the cat across the pond one move per beat (hop or wait), pick up every fish and reach the far bank in as few beats as possible. A run splashes when the cat is trapped or falls too far behind; three runs.",
+      "mechanic": "rhythm",
+      "status": "testing",
+      "verdictDate": null,
+      "feedback": null,
+      "lessons": [],
+      "notes": "Built from the approved 'Pawddle' brief (one of eight built in parallel). Renamed: USPTO shows a live PAWDLE mark (classes 24, 28) and a dead PAW-DLE BOARD (28), and 'Pawddle' reads as a '-dle' title. Title clearance for Ripplehop: USPTO trademark search API (tmsearch.uspto.gov), all classes, for RIPPLEHOP, RIPPLE HOP, RIPPLEHOP*, RIPPLE*HOP: no records. The general web search ('Ripplehop game / app / trademark') could not be run (session search budget used up): run it before launch. Prior art: Frog Adventure (store.steampowered.com/app/4879200), Swamp Frenzy (rawg.io/games/swamp-frenzy), Rhythm Stones (store.steampowered.com/app/2175450), and turn-based Frogger-style puzzles (Frogger: no frog, logs, cars or roads here). Rules changed from the brief: moves are played live (no drawn route, no Undo), the pond shows the next beat and refuses a hop onto a pad that will be under water, a run ends as soon as the far bank can't be reached within par + 3, the first run home scores (score ladder: par 100, then 80/60/40 over par, so the slowest finish at par + 3 is Cleared; a loss is 0). Mechanic family filed as rhythm (beat cycles); it is turn-based planning, not tapping in time, so it can share a day with anything but Biscuit Beat. Quality gate: the map's shortest route fails, a greedy player (always closer, else wait) and a player planning 3 beats ahead both finish no better than par + 2, par needs a wait. Chance line: random hops (any allowed move) on the levels finish 0 of 300 times (ladder test). Bot simulation (3 levels + 57 generated ponds, 3 runs): random 0%, naive map-follower 20% (Good 10, Cleared 2), skipper (2-beat safety, ignores cycles) 28%, typical (plans 3 beats, slips 1 in 10, looks further after a lost run) 65% win with Purrfect on 12 of 39 wins (Great 3, Good 11, Cleared 13), strong solver 100% Purrfect. Typical win rate by level: 86% / 72% / 28%."
     }
   ]
 }
