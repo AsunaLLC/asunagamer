@@ -1,5 +1,5 @@
 /** Drawing the fur ball and the ladder. Used by the game and by the how-to-play demo. */
-import { el, verdictMark } from "@purrhaps/game-kit";
+import { el, onDarkFill, verdictMark } from "@purrhaps/game-kit";
 import { furBall, type Puzzle, shedLetter } from "./logic";
 
 export interface LadderView {
@@ -51,6 +51,7 @@ export function createLadder(p: Puzzle, onPick?: (i: number) => void): Ladder {
       const b = rungs[i]!;
       const shown = v.solved[i] || v.reveal ? r.word : i === v.selected ? v.draft.slice(0, r.word.length) : "";
       b.className = `rung${v.solved[i] ? " solved" : v.reveal ? " missed" : ""}${i === v.selected && !v.reveal ? " selected" : ""}`;
+      onDarkFill(b, v.solved[i] === true);
       b.setAttribute("aria-pressed", String(i === v.selected && !v.reveal));
       b.replaceChildren();
       const slots = b.appendChild(el("span", "slots"));

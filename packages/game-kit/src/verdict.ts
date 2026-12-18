@@ -27,6 +27,16 @@ export function verdictMark(verdict: Verdict | undefined, label?: string): HTMLE
   return mark;
 }
 
+/**
+ * Mark `node` as a purple or other dark fill (or clear it with `dark = false`):
+ * every verdict mark inside then draws in paper, so a paw never vanishes on purple.
+ */
+export function onDarkFill<T extends HTMLElement>(node: T, dark = true): T {
+  if (dark) node.dataset.kitFill = "dark";
+  else delete node.dataset.kitFill;
+  return node;
+}
+
 /** A row of marks, one per round, read aloud as "3 right, 2 close, 1 wrong, 1 to go". */
 export function verdictTracker(results: readonly (Verdict | undefined)[], total = results.length): HTMLElement {
   const row = el("span", "kit-tracker");

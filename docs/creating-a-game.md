@@ -147,7 +147,8 @@ the helpers from `@purrhaps/game-kit`:
   `verdictOf(boolean)` converts a boolean result.
 - **Inline marks:** `verdictMark(verdict)` for the bare mark (e.g. on a wrong
   pick, a review chip or a heading), `verdictTag(verdict)` for mark + word.
-  On a coloured fill, give the mark `color: inherit` so it stays visible.
+  On a purple or other dark fill, call `onDarkFill(node)` on the filled
+  element and every mark inside draws in paper, so it stays visible.
 - **Review rows:** `verdictList()` + `verdictRow({ verdict, title, pick, answer, note })`
   give one row per round or item: the mark, the title and the word, then
   **"Your pick: X · Answer: Y"** (or "No pick · Answer: Y" when skipped) and an

@@ -25,6 +25,9 @@
 .kit-mark.skipped { color: var(--pp-skipped-text); }
 .kit-mark.pending { border: 2px solid var(--pp-ink); border-radius: 50%; opacity: .35; transform: scale(.7); }
 
+/* On a purple or other dark fill (onDarkFill) every mark draws in paper, so it stays visible. */
+[data-kit-fill="dark"] .kit-mark { color: var(--pp-paper); }
+
 .kit-tracker {
   display: inline-flex;
   flex-wrap: wrap;
