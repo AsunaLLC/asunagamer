@@ -795,20 +795,12 @@ button:disabled {
   flex-wrap: wrap;
 }
 
-.yesterday p, .history small, .local-note {
+.yesterday p, .history small {
   display: block;
   margin: var(--pp-space-1) 0 0;
   font-size: 13px;
   line-height: 1.5;
   color: var(--muted);
-}
-
-.local-note {
-  text-align: center;
-}
-
-.landing > .local-note {
-  margin: 0;
 }
 
 .history {
@@ -817,9 +809,21 @@ button:disabled {
   margin: 0;
 }
 
+/* Rows are a group apart, split by a rule; the first starts right under its heading. */
 .history li {
-  padding: var(--pp-space-3) 0;
+  padding: var(--pp-space-group) 0;
   border-bottom: 1px solid var(--pp-faint);
+}
+
+.history li:first-child {
+  padding-top: 0;
+}
+
+/* A 44px target centred under the list, like the page's other actions; its own height is its inset. */
+.stats-block > .text-button {
+  justify-self: center;
+  min-height: 44px;
+  padding-inline: var(--pp-space-group);
 }
 
 .browse-banner {
@@ -2154,9 +2158,28 @@ body:has(.dialog[open]) .game-slot iframe {
 }
 
 
-/* A stats heading starts a new block and labels what follows it. */
+/*
+ * Stats: totals, tiers and the history list are blocks a group apart; inside
+ * each block the heading labels what follows it (related).
+ */
+.stats {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--pp-space-group);
+}
+
+.stats-block {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--pp-space-related);
+}
+
+.stats > p {
+  margin: 0;
+}
+
 .stats h3 {
-  margin: var(--pp-space-section) 0 var(--pp-space-related);
+  margin: 0;
   font-size: 12px;
   font-weight: 800;
   text-transform: uppercase;
@@ -2164,21 +2187,11 @@ body:has(.dialog[open]) .game-slot iframe {
   color: var(--muted);
 }
 
-.stats h3 + .stat-row {
-  margin-top: 0;
-}
-
-/* The block's own first line starts at its top: the space above it belongs to its container. */
-.stats > :first-child {
-  margin-top: 0;
-}
-
 .stat-row {
   display: grid;
   grid-auto-flow: column;
   grid-auto-columns: minmax(0, 1fr);
   gap: var(--pp-space-2);
-  margin-top: var(--pp-space-section);
   text-align: center;
 }
 

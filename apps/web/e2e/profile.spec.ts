@@ -134,7 +134,7 @@ test("a new profile keeps existing results across edits and the Seattle rollover
   await expect(page.locator("section.today")).not.toContainText("-day streak");
   // Each result shows once: yesterday's is under Yesterday, not again in the history.
   await expect(page.getByRole("heading", { name: "Stats & history" })).toBeVisible();
-  await expect(page.locator(".history")).not.toContainText("Common Thread");
+  await expect(page.locator(".history", { hasText: "Common Thread" })).toHaveCount(0);
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(360);
 });
 

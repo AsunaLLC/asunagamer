@@ -75,6 +75,7 @@ export function StatsPanel({
   ];
   return (
     <section className="stats" aria-label="Statistics">
+      <div className="stats-block">
       {scope === "game" && <h3>This game</h3>}
       <div className="stat-row">
         {tiles.map(([label, value, id]) => (
@@ -86,6 +87,8 @@ export function StatsPanel({
           </div>
         ))}
       </div>
+      </div>
+      <div className="stats-block">
       <h3>Score tiers</h3>
       <ol className="distribution score-tiers">
         {SCORE_TIERS.map((tier) => {
@@ -115,6 +118,7 @@ export function StatsPanel({
           );
         })}
       </ol>
+      </div>
     </section>
   );
 }
@@ -130,7 +134,9 @@ export function PersonalHistory({ history, stats, shownAbove }: { history: Puzzl
         {stats.won} won · {stats.played - stats.won} lost · {stats.averageScore}/100 average
         <br />Best daily streak: <strong data-testid="stat-best">{stats.maxStreak}</strong>
       </p>
-      {earlier.length > 0 && <h3>{shownAbove ? "Earlier games" : "Game history"}</h3>}
+      {earlier.length > 0 && (
+      <div className="stats-block">
+      <h3>{shownAbove ? "Earlier games" : "Game history"}</h3>
       <ol className="history">
         {earlier.slice(0, shown).map((r) => {
           const tier = scoreTier(r);
@@ -152,6 +158,8 @@ export function PersonalHistory({ history, stats, shownAbove }: { history: Puzzl
       </ol>
       {shown < earlier.length && (
         <button type="button" className="text-button" onClick={() => setShown(shown + 7)}>Show older results</button>
+      )}
+      </div>
       )}
     </section>
   );

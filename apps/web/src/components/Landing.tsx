@@ -263,7 +263,6 @@ export function Landing() {
                 <PersonalHistory history={player.history} stats={player.allStats} shownAbove={shownAbove} />
               </div>
             </section>
-            {player.persistent && <p className="local-note">Your profile and progress are saved in this browser only.</p>}
           </>
         )}
 
