@@ -1481,13 +1481,24 @@ body:has(.shell > .topbar) {
   cursor: pointer;
 }
 
-.results-toggle:hover {
-  background: var(--pp-cream);
+/* Only where a pointer really hovers: after a tap, a touch screen would keep it lit. */
+@media (hover: hover) {
+  .results-toggle:hover {
+    background: var(--pp-cream);
+  }
 }
 
+/*
+ * Keyboard focus: the site's ring, on the round chevron like the top bar's
+ * icon buttons. Around the whole block it read as an error border.
+ */
 .results-toggle:focus-visible {
+  outline: none;
+}
+
+.results-toggle:focus-visible .results-chevron {
   outline: 3px solid var(--pp-pink);
-  outline-offset: 0;
+  outline-offset: 2px;
 }
 
 .results-bar-text {

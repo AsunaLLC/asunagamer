@@ -135,6 +135,11 @@ export function ResultsSheet({ tier, tierLabel, score, expanded, onExpandedChang
               className="results-toggle"
               aria-expanded={showing}
               aria-controls={bodyId}
+              onPointerDown={(e) => {
+                // Escape leaves keyboard focus (and its ring) here. Chromium keeps that ring through
+                // clicks while focus stays put, so let the pointer focus the toggle afresh: no ring.
+                if (document.activeElement === e.currentTarget) e.currentTarget.blur();
+              }}
               onClick={() => (showing ? onExpandedChange(false) : show())}
             >
               <span className="visually-hidden">{showing ? "Hide results: " : "Show results: "}</span>

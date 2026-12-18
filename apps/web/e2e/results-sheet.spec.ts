@@ -75,6 +75,7 @@ test("results dock under the game: collapse to see the review beside the score b
   await expect(show).toBeFocused();
   await expect(show).toHaveAttribute("aria-expanded", "false");
   await expect(sheet.getByRole("region", { name: "Statistics" })).toBeHidden();
+  expect(await ring(page)).toEqual({ block: "none", chevron: "solid" });
 
   // The bar keeps the tier, score and the day's next step in view, with 44px targets.
   await expect(show).toContainText("Knocked off");
@@ -100,8 +101,11 @@ test("results dock under the game: collapse to see the review beside the score b
   await expect(review.getByRole("tab", { name: "Your order" })).toHaveAttribute("aria-selected", "true");
   expect(await page.evaluate(() => document.documentElement.scrollWidth > document.documentElement.clientWidth)).toBe(false);
 
-  // One tap brings everything back.
-  await expandResults(page);
+  // One tap brings everything back, and leaves no focus ring behind (nor a stuck hover fill).
+  await sheet.getByRole("button", { name: /^Show results/ }).tap();
+  await expect(sheet.getByRole("button", { name: /^Hide results/ })).toHaveAttribute("aria-expanded", "true");
+  expect(await ring(page)).toEqual({ block: "none", chevron: "none" });
+  await expect(sheet.locator(".results-toggle")).toHaveCSS("background-color", "rgba(0, 0, 0, 0)");
   await expect(sheet.getByTestId("stat-played")).toHaveText("1");
   await expect(sheet.getByRole("button", { name: "Something off? Tell us" })).toBeVisible();
   // Mid-day the countdown to tomorrow would compete with Next: it waits until all three are done.
@@ -207,4 +211,48 @@ test("a long tier never runs under the chevron, whatever the action and the widt
     expect(await score.evaluate((el) => el.scrollWidth <= el.clientWidth), `whole score shows at ${width}px`).toBe(true);
     expect(action.height).toBeGreaterThanOrEqual(44);
   }
+});
+
+/** The toggle's focus ring, which sits on its round chevron. */
+const ring = (page: Page) =>
+  page.evaluate(() => ({
+    block: getComputedStyle(document.querySelector(".results-toggle")!).outlineStyle,
+    chevron: getComputedStyle(document.querySelector(".results-chevron")!).outlineStyle,
+  }));
+
+test.describe("on a desktop with a mouse", () => {
+  test.use({ viewport: { width: 1280, height: 800 }, hasTouch: false, isMobile: false });
+
+  test("the keyboard ring sits on the chevron, and a click never leaves one behind", async ({ page, request }) => {
+    await page.clock.setFixedTime(FROZEN_NOW);
+    const first = (await manifest(request, TODAY)).puzzles[0]!;
+    await page.addInitScript((r) => {
+      if (window === window.top) localStorage.setItem("dg:v3:results", JSON.stringify({ [r.puzzleId ?? r.gameId]: r }));
+    }, finished(TODAY, 1, first.game.id, { outcome: "lost", tries: 5, maxTries: 5, score: 0, perfect: false, scoreLabel: "Out of tries" }));
+    await page.goto("/play/?p=1");
+    const sheet = results(page);
+    await expect(sheet).toBeFocused();
+    await settled(page);
+
+    // Escape collapses from the keyboard: focus lands on the toggle, ringed at its chevron, never around the block.
+    await page.keyboard.press("Escape");
+    const toggle = sheet.getByRole("button", { name: /^Show results/ });
+    await expect(toggle).toBeFocused();
+    expect(await ring(page)).toEqual({ block: "none", chevron: "solid" });
+
+    // The mouse takes over: no ring, open or closed, even though focus never left the toggle.
+    await toggle.hover();
+    await toggle.click();
+    await expect(sheet.getByRole("button", { name: /^Hide results/ })).toBeFocused();
+    expect(await ring(page)).toEqual({ block: "none", chevron: "none" });
+    await sheet.getByRole("button", { name: /^Hide results/ }).click();
+    await expect(toggle).toHaveAttribute("aria-expanded", "false");
+    expect(await ring(page)).toEqual({ block: "none", chevron: "none" });
+
+    // Back on the keyboard, the ring comes back.
+    await toggle.press("Enter");
+    await page.keyboard.press("Escape");
+    await expect(toggle).toBeFocused();
+    expect(await ring(page)).toEqual({ block: "none", chevron: "solid" });
+  });
 });
