@@ -4,8 +4,8 @@
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: 10px;
-  padding: 10px 10px 16px;
+  gap: var(--pp-space-group);
+  padding: var(--pp-space-group) 10px var(--pp-space-4);
   max-width: 460px;
   margin: 0 auto;
   user-select: none;
@@ -16,21 +16,35 @@
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: 6px;
+  gap: var(--pp-space-related);
 }
 
 .top .kit-chip {
   min-height: 44px;
-  padding: 4px 14px;
+  padding: var(--pp-space-1) 14px;
 }
 
+/* The play screen's blocks (round header, board, Submit or the reveal, the guess log) are a group apart. */
 .play,
 .review {
   width: 100%;
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: 10px;
+  gap: var(--pp-space-group);
+}
+
+/* The review's heading, its rounds and their source note belong together. */
+.review {
+  gap: var(--pp-space-related);
+}
+
+.board {
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--pp-space-related);
 }
 
 /* Round header */
@@ -40,20 +54,20 @@
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 8px;
+  gap: var(--pp-space-related);
 }
 
 .round-head {
   flex-wrap: wrap;
   justify-content: center;
-  row-gap: 4px;
+  row-gap: var(--pp-space-inline);
 }
 
 .round-title {
   margin: 0;
   display: flex;
   align-items: baseline;
-  gap: 8px;
+  gap: var(--pp-space-related);
   line-height: 1.15;
   font-size: 15px;
 }
@@ -70,7 +84,7 @@
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: 2px;
+  gap: var(--pp-space-inline);
 }
 
 .tries-left {
@@ -81,7 +95,7 @@
 }
 
 .paws.kit-lives {
-  gap: 3px;
+  gap: var(--pp-space-inline);
 }
 
 .paws .kit-paw {
@@ -90,7 +104,7 @@
 }
 
 .prompt {
-  margin: 2px 0 0;
+  margin: 0;
   font-size: 20px;
   font-weight: 900;
   text-align: center;
@@ -107,19 +121,19 @@
   width: 100%;
   display: grid;
   grid-template-columns: 1fr 1fr;
-  gap: 10px;
+  gap: var(--pp-space-group);
 }
 
 .card {
   /* Shorter cards on short screens; --pp-vh is 1% of the screen, not the frame. */
   min-height: clamp(72px, calc(var(--pp-vh, 6px) * 15), 84px);
   min-width: 0;
-  padding: 10px 8px;
+  padding: var(--pp-space-3) 8px;
   display: flex;
   flex-direction: column;
   align-items: center;
   justify-content: center;
-  gap: 3px;
+  gap: var(--pp-space-inline);
   border: var(--pp-outline);
   border-radius: var(--pp-radius);
   background: var(--pp-paper);
@@ -201,7 +215,7 @@
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: 8px;
+  gap: var(--pp-space-related);
 }
 
 .why {
@@ -217,7 +231,10 @@
 .tree {
   margin: 0;
   width: 100%;
-  padding: 6px 4px 4px;
+  display: flex;
+  flex-direction: column;
+  gap: var(--pp-space-inline);
+  padding: var(--pp-space-2) 4px;
   border: 2px solid var(--pp-ink);
   border-radius: var(--pp-radius-sm);
   background: var(--pp-paper);
@@ -266,7 +283,6 @@
 }
 
 .tree-clade {
-  margin-top: 2px;
   font-size: 12px;
   font-weight: 700;
   color: var(--pp-muted);
@@ -292,14 +308,15 @@
   padding: 0;
   width: 100%;
   display: grid;
-  gap: 10px;
+  gap: var(--pp-space-group);
 }
 
+/* One round in the review: its parts are related, and the inset is the next step up. */
 .review-item {
   display: flex;
   flex-direction: column;
-  gap: 6px;
-  padding: 10px;
+  gap: var(--pp-space-related);
+  padding: var(--pp-space-group) 10px;
   border: var(--pp-outline);
   border-radius: var(--pp-radius);
   background: var(--pp-cream);
@@ -309,7 +326,7 @@
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 8px;
+  gap: var(--pp-space-related);
 }
 
 .review-n {
@@ -360,18 +377,18 @@
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: 8px;
+  gap: var(--pp-space-related);
   width: 100%;
 }
 
 .demo-grid {
   width: min(330px, 100%);
-  gap: 6px;
+  gap: var(--pp-space-1);
 }
 
 .demo-grid .card {
   min-height: 0;
-  padding: 5px 4px;
+  padding: var(--pp-space-1) 4px;
   box-shadow: var(--pp-shadow-sm);
   border-width: 2px;
   border-radius: var(--pp-radius-sm);
@@ -386,7 +403,7 @@
 }
 
 .demo-submit {
-  padding: 4px 16px;
+  padding: var(--pp-space-1) 16px;
   font-size: 13px;
 }
 
@@ -401,6 +418,7 @@
 
 .demo-log {
   width: min(330px, 100%);
+  gap: var(--pp-space-1);
 }
 
 .demo-log .log-row {
@@ -449,7 +467,7 @@
 
 .marks {
   display: inline-flex;
-  gap: 3px;
+  gap: var(--pp-space-inline);
 }
 
 /* Guess log */
@@ -463,14 +481,14 @@
   margin: 0;
   padding: 0;
   display: grid;
-  gap: 5px;
+  gap: var(--pp-space-group);
 }
 
 .log-row {
   display: flex;
   align-items: center;
-  gap: 8px;
-  padding: 4px 10px;
+  gap: var(--pp-space-related);
+  padding: var(--pp-space-1) 10px;
   border: 2px solid var(--pp-ink);
   border-radius: var(--pp-radius-sm);
   background: var(--pp-paper);
@@ -492,7 +510,7 @@
 .review-earned {
   display: flex;
   align-items: center;
-  gap: 6px;
+  gap: var(--pp-space-inline);
 }
 
 .source {
@@ -505,7 +523,7 @@
 
 .card-marks {
   display: flex;
-  gap: 3px;
+  gap: var(--pp-space-inline);
   min-height: 0;
 }
 
