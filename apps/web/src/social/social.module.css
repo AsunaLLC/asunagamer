@@ -77,7 +77,7 @@
   color: inherit;
 }
 
-.panel :is(input, select, button, summary) {
+.panel :is(input, select, button) {
   min-height: 44px;
   max-width: 100%;
 }
@@ -93,7 +93,7 @@
   color: var(--pp-purple-dark);
 }
 
-.panel :is(summary, :global(.text-button)):hover {
+.panel :global(.text-button):hover {
   text-decoration: underline;
 }
 
@@ -137,10 +137,15 @@
   border-radius: 50%;
 }
 
-.list summary {
-  cursor: pointer;
+/* One friend's record: heading, totals, recent matches and actions read as one block. */
+.versus {
+  display: grid;
+  gap: var(--pp-space-related);
+}
+
+.versus h4 {
+  margin: 0;
   font-size: 14px;
   font-weight: 700;
-  padding-block: var(--pp-space-3);
   color: var(--pp-lilac-ink);
 }

@@ -146,7 +146,7 @@ test("mobile friends exchange challenges and invites without revealing today's s
   await other.goto(challenge);
   await expect(board).toContainText("Challenge #1 expired");
   await expect(board.locator("ol b")).toHaveCount(0);
-  await board.getByText("Head-to-head with River").tap();
+  await expect(board.getByRole("region", { name: "Head-to-head with River" })).toBeVisible();
   await expect(board).toContainText("Your record: 0 won · 1 lost · 2 tied");
   await other.close();
 });

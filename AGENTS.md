@@ -38,7 +38,7 @@ pnpm ledger       # validate docs/game-ledger.json and regenerate docs/game-ledg
 pnpm mewtex status   # next day to write, eligible games, answers already used
 pnpm mewtex check    # every rule a day must pass (part of pnpm check)
 pnpm measure      # time landing → play and /games/ → game on a throttled phone (after `pnpm build`; `--url` for live)
-pnpm lint:spacing # raw vertical margins/padding/gaps in host CSS (--games lists per-game counts)
+pnpm lint:spacing # raw vertical margins/padding/gaps in host, shared and game CSS
 pnpm measure:cls  # layout shift (CLS) per page and the elements that moved, 390x844 and 320x560 (after `pnpm build`; `--url` for live)
 pnpm feedback     # per-game summary of negative playtest feedback; unflagged games are implicit keeps (needs gh)
 pnpm --filter <pkg> test   # one package, e.g. @purrhaps/core, @purrhaps/game-common-thread

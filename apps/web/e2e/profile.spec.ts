@@ -29,7 +29,8 @@ test("profile, backup and account navigation never stack dialogs", async ({ page
   await expect(open).toHaveCount(1);
   await expect(open).toHaveAccessibleName("Your profile");
   await page.getByLabel("Display name").fill("River");
-  await page.getByText("Save or restore progress").tap();
+  // Backup and restore are always shown, no disclosure to open.
+  await expect(page.getByRole("region", { name: "Save or restore progress" })).toBeVisible();
   await expect(page.getByRole("button", { name: "Download backup" })).toBeVisible();
   await expect(open).toHaveCount(1);
 
@@ -99,7 +100,6 @@ test("a backup needs confirmation and cannot reopen a completed game", async ({ 
   }, score);
   await page.reload();
   await page.getByRole("button", { name: /Profile$/ }).click();
-  await page.getByText("Save or restore progress").click();
   const download = page.waitForEvent("download");
   await page.getByRole("button", { name: "Download backup" }).click();
   const file = await (await download).path();
@@ -109,7 +109,6 @@ test("a backup needs confirmation and cannot reopen a completed game", async ({ 
   await other.clock.setFixedTime(dayOne);
   await other.goto("/");
   await other.getByRole("button", { name: /Profile$/ }).click();
-  await other.getByText("Save or restore progress").click();
   const input = other.getByLabel("Restore from a file");
   const original = await other.evaluate(() => localStorage.getItem("dg:v2:profile"));
   const invalid = {

@@ -12,8 +12,14 @@
  * A declaration that truly needs something else says why on the same line:
  * `margin: 0.18em auto; /* spacing: half-leading of the title it stands in for *\/`.
  *
- * Usage: pnpm lint:spacing            (fails on host and shared CSS)
- *        pnpm lint:spacing --games    (also lists game CSS, without failing)
+ * Games are held to the same rule, with a ratchet while they are converted:
+ * scripts/spacing-baseline.json lists each unconverted game's count of raw
+ * spaces. A game fails when it has more than its baseline; a game missing
+ * from the file (or at 0) must have none. Lower a game's number as you fix
+ * it, and delete its entry at 0; when the file is empty, delete it.
+ *
+ * Usage: pnpm lint:spacing            (host, shared and game CSS)
+ *        pnpm lint:spacing --games    (also prints every game's count)
  */
 import fs from "node:fs";
 import path from "node:path";
@@ -24,7 +30,7 @@ const HOST = ["apps/web/src", "packages/game-kit/src", "packages/play/src", "pac
 const SKIP_DIRS = new Set(["node_modules", "dist", ".turbo", ".next", "out"]);
 
 const PROPERTY =
-  /(?:^|[;{\s])(margin|padding|gap|row-gap|(?:margin|padding)-(?:top|bottom|block|block-start|block-end))\s*:\s*([^;{}]+?)\s*(?:!important\s*)?(?:;|$)/g;
+  /(?:^|[;{\s])(margin|padding|gap|row-gap|(?:margin|padding)-(?:top|bottom|block|block-start|block-end))\s*:\s*([^;{}]+?)\s*(?:!important\s*)?(?:;|$|(?=\}))/g;
 const LENGTH = /(?<![\w.-])-?(?:[0-9]*\.)?[0-9]+(?:px|rem|em|vh|dvh|svh|lvh|vw|%)/g;
 
 export interface SpacingViolation {
@@ -113,26 +119,43 @@ function scan(dirs: readonly string[]): SpacingViolation[] {
   );
 }
 
+const BASELINE = path.join(ROOT, "scripts/spacing-baseline.json");
+
+function readBaseline(): Record<string, number> {
+  return fs.existsSync(BASELINE) ? (JSON.parse(fs.readFileSync(BASELINE, "utf8")) as Record<string, number>) : {};
+}
+
+const HOW = "Pick a --pp-space-* token by relationship (docs/spacing.md), or explain the exception on the same line with /* spacing: why */.";
+
 function main() {
-  if (process.argv.includes("--games")) {
-    const games = fs.readdirSync(path.join(ROOT, "games")).sort();
-    console.log("Raw vertical spacing per game (not enforced yet):");
-    for (const game of games) {
-      const found = scan([`games/${game}/src`]);
-      if (found.length) console.log(`  ${game}: ${found.length}`);
-    }
+  let failed = false;
+  const host = scan(HOST);
+  for (const v of host) console.error(`${v.file}:${v.line}  ${v.declaration}`);
+  if (host.length) {
+    console.error(`\n${host.length} raw vertical space(s) in host and shared CSS. ${HOW}\n`);
+    failed = true;
+  } else console.log("Host and shared CSS take every vertical space from the spacing tokens.");
+
+  const baseline = readBaseline();
+  const games = fs.readdirSync(path.join(ROOT, "games")).filter((g) => fs.existsSync(path.join(ROOT, "games", g, "src"))).sort();
+  const lower: string[] = [];
+  for (const game of games) {
+    const found = scan([`games/${game}/src`]);
+    const allowed = baseline[game] ?? 0;
+    if (process.argv.includes("--games") && found.length) console.log(`  ${game}: ${found.length} (baseline ${allowed})`);
+    if (found.length > allowed) {
+      for (const v of found) console.error(`${v.file}:${v.line}  ${v.declaration}`);
+      console.error(`\n${game}: ${found.length} raw vertical space(s), baseline ${allowed}. ${HOW}\n`);
+      failed = true;
+    } else if (found.length < allowed) lower.push(`${game} ${allowed} -> ${found.length}`);
   }
-  const violations = scan(HOST);
-  if (violations.length === 0) {
-    console.log("Host and shared CSS take every vertical space from the spacing tokens.");
-    return;
+  for (const game of Object.keys(baseline)) if (!games.includes(game)) lower.push(`${game} (gone)`);
+  if (lower.length) {
+    console.log(`Spacing baseline can go down (scripts/spacing-baseline.json; delete an entry at 0): ${lower.join(", ")}`);
   }
-  for (const v of violations) console.error(`${v.file}:${v.line}  ${v.declaration}`);
-  console.error(
-    `\n${violations.length} raw vertical space(s). Pick a --pp-space-* token by relationship (docs/spacing.md), ` +
-      "or explain the exception on the same line with /* spacing: why */.",
-  );
-  process.exitCode = 1;
+  const pending = Object.values(baseline).filter((n) => n > 0).length;
+  if (!failed) console.log(pending ? `Game CSS holds its spacing baseline (${pending} game(s) still converting).` : "Game CSS takes every vertical space from the spacing tokens.");
+  if (failed) process.exitCode = 1;
 }
 
 if (process.argv[1] && fileURLToPath(import.meta.url) === path.resolve(process.argv[1])) main();

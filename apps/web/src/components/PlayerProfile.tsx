@@ -131,8 +131,8 @@ function ProfileEditor({ profile, results, refresh, close }: Props & { close(): 
         <button type="submit" className="primary-button" disabled={!validName(displayName)}>Save profile</button>
       </form>
       <UnitsSetting />
-      <details className="backup">
-        <summary>Save or restore progress</summary>
+      <section className="backup" aria-labelledby="backup-heading">
+        <h3 id="backup-heading">Save or restore progress</h3>
         <p className="muted">Back up your saved profile and finished scores. Boards, friends and groups stay here.</p>
         <button type="button" className="ghost-button" onClick={download}>Download backup</button>
         <label>Restore from a file
@@ -153,7 +153,7 @@ function ProfileEditor({ profile, results, refresh, close }: Props & { close(): 
             <button type="button" className="primary-button" onClick={() => restore(backup)}>Restore progress</button>
           </>
         )}
-      </details>
+      </section>
       {message && <p role="status">{message}</p>}
     </>
   );

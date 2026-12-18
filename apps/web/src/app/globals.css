@@ -637,9 +637,28 @@ button:disabled {
   text-align: center;
 }
 
-/* A rule marks where each of these starts; the summary's own 44px target is its inset below it. */
+/*
+ * Save or restore progress: a rule and a group of inset mark where it starts,
+ * like Units above it; its heading, note and controls are one task, a group apart.
+ */
 .backup {
   border-top: 2px solid var(--pp-faint);
+  padding-top: var(--pp-space-group);
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  justify-items: center;
+  gap: var(--pp-space-group);
+  text-align: center;
+}
+
+.backup > * {
+  max-width: 100%;
+  margin: 0;
+}
+
+.backup h3 {
+  font-size: 14px;
+  font-weight: 600;
 }
 
 /*
@@ -703,14 +722,11 @@ button:disabled {
 .backup label, .backup input[type="file"] {
   display: block;
   max-width: 100%;
-  margin: var(--pp-space-4) auto;
 }
 
-.backup summary {
-  min-height: 44px;
-  padding-block: var(--pp-space-3);
-  cursor: pointer;
-  font-weight: 600;
+/* The file picker sits under its label: one control. */
+.backup label input[type="file"] {
+  margin: var(--pp-space-related) auto 0;
 }
 
 .yesterday h2, .personal h2 {

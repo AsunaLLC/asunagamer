@@ -86,6 +86,10 @@ margin: 0.18em auto; /* spacing: the half-leading of the title it stands in for 
 ## Games
 
 Games get the tokens with `@purrhaps/theme/tokens.css`, and the shared game
-chrome (`@purrhaps/game-kit`, `@purrhaps/play`) already uses them. New game
-CSS should too. `pnpm lint:spacing --games` lists how many raw vertical
-spaces each game still has; it does not fail yet.
+chrome (`@purrhaps/game-kit`, `@purrhaps/play`) uses them. Game CSS follows
+the same rules, and `pnpm lint:spacing` enforces them in every game.
+
+If a large change ever needs time to convert, an optional
+`scripts/spacing-baseline.json` (`{ "game-id": count }`) lets a game keep up
+to that many raw spaces while it is fixed; lower the number as you go and
+delete the file at 0.
