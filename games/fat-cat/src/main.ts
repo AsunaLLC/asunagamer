@@ -1,6 +1,6 @@
 import { createLives, el, introButton, onTap, showIntro } from "@purrhaps/game-kit";
 import "@purrhaps/game-kit/kit.css";
-import { connectToHost, type GameClient, revealInPage } from "@purrhaps/sdk/game";
+import { connectToHost, currentUnits, type GameClient, onUnitsChange, revealInPage } from "@purrhaps/sdk/game";
 import "@purrhaps/theme/tokens.css";
 import { intro } from "./demo";
 import {
@@ -27,7 +27,8 @@ import {
   triesUsed,
 } from "./logic";
 import "./style.css";
-import { numberLine, questionCard, rangeRow, summary, triesLeft } from "./view";
+import { measureOf } from "./units";
+import { numberLine, questionCard, rangeRow, shownMarks, summary, triesLeft } from "./view";
 
 const app = document.getElementById("app")!;
 
@@ -43,6 +44,9 @@ function field(label: string): { wrap: HTMLLabelElement; input: HTMLInputElement
 
 function start(puzzle: Puzzle, puzzleNumber: number, maxTries: number, saved: State, client: GameClient<State>) {
   let state = saved;
+  // Ranges are saved in each question's canonical unit; only what's typed and shown uses the player's.
+  let units = currentUnits();
+  const measure = () => measureOf(current(state, puzzle).question, units);
 
   const top = el("div", "top");
   top.appendChild(introButton({ ...intro(maxTries), puzzleNumber }));
@@ -81,11 +85,11 @@ function start(puzzle: Puzzle, puzzleNumber: number, maxTries: number, saved: St
 
   app.replaceChildren(top, line, form, message, solvedCard, counter, crossedList, review);
 
-  /** The range typed so far, or null when either box isn't a number yet. */
+  /** The range typed so far, in the canonical unit, or null when either box isn't a number yet. */
   function typed(): Range | null {
     const low = parseGuess(from.input.value);
     const high = parseGuess(to.input.value);
-    return low === null || high === null ? null : [low, high];
+    return low === null || high === null ? null : measure().canonical([low, high]);
   }
 
   function preview() {
@@ -104,7 +108,7 @@ function start(puzzle: Puzzle, puzzleNumber: number, maxTries: number, saved: St
       }
     }
     worth.classList.toggle("problem", !!range && !pending);
-    line.replaceChildren(numberLine({ crossed: guesses, pending }));
+    line.replaceChildren(numberLine(shownMarks(measure(), { crossed: guesses, pending })));
   }
 
   from.input.addEventListener("input", preview);
@@ -171,6 +175,7 @@ function start(puzzle: Puzzle, puzzleNumber: number, maxTries: number, saved: St
     const over = status !== "playing";
     const waiting = betweenQuestions(state, puzzle, maxTries);
     const { index, question, guesses } = current(state, puzzle);
+    const m = measureOf(question, units);
     const remaining = perQuestion - guesses.length;
 
     steps.hidden = over;
@@ -179,13 +184,13 @@ function start(puzzle: Puzzle, puzzleNumber: number, maxTries: number, saved: St
       dot.className = `step${i < index || (i === index && waiting) ? " done" : ""}${i === index ? " current" : ""}`;
     });
     card.hidden = over;
-    card.textContent = question.question;
+    card.textContent = m.text;
 
     const playing = !over && !waiting;
     form.hidden = line.hidden = !playing;
     for (const f of [from, to]) {
       f.input.disabled = !playing;
-      f.name.textContent = `${f === from ? "From" : "To"}${question.unit ? ` (${question.unit})` : ""}`;
+      f.name.textContent = `${f === from ? "From" : "To"}${m.unit ? ` (${m.unit})` : ""}`;
     }
     button.disabled = !playing;
     if (playing) preview();
@@ -197,7 +202,7 @@ function start(puzzle: Puzzle, puzzleNumber: number, maxTries: number, saved: St
     const crossed = guesses.filter((g) => !catches(g, question.answer));
     crossedList.hidden = !playing || crossed.length === 0;
     // The newest crossed-out range sits nearest the boxes.
-    crossedList.replaceChildren(...crossed.map((g) => rangeRow(g, question.answer, question.unit)).reverse());
+    crossedList.replaceChildren(...crossed.map((g) => rangeRow(g, question.answer, m)).reverse());
 
     // Once it's over the host's results sheet speaks for Mewtex; the game shows only the review.
     message.hidden = over;
@@ -211,7 +216,7 @@ function start(puzzle: Puzzle, puzzleNumber: number, maxTries: number, saved: St
 
     solvedCard.hidden = !waiting;
     if (waiting) {
-      const answered = summary(question, guesses, solved(guesses, question.answer) ? "Caught" : "Out of tries");
+      const answered = summary(question, m, guesses, solved(guesses, question.answer) ? "Caught" : "Out of tries");
       answered.append(next);
       solvedCard.replaceChildren(answered);
     }
@@ -220,7 +225,7 @@ function start(puzzle: Puzzle, puzzleNumber: number, maxTries: number, saved: St
     if (over) {
       review.replaceChildren(
         ...puzzle.questions.map((q, i) => {
-          const section = summary(q, state.guesses[i] ?? [], `Question ${i + 1} of ${QUESTIONS}`, true);
+          const section = summary(q, measureOf(q, units), state.guesses[i] ?? [], `Question ${i + 1} of ${QUESTIONS}`, true);
           section.setAttribute("aria-label", `Question ${i + 1}`);
           return section;
         }),
@@ -229,6 +234,10 @@ function start(puzzle: Puzzle, puzzleNumber: number, maxTries: number, saved: St
   }
 
   render();
+  onUnitsChange((next) => {
+    units = next;
+    render();
+  });
   if (statusOf(state, puzzle, maxTries) === "playing") {
     (betweenQuestions(state, puzzle, maxTries) ? next : from.input).focus({ preventScroll: true });
   }

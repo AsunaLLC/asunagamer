@@ -1,6 +1,7 @@
 /** Drawing helpers shared by the game and its how-to-play demo. */
 import { el } from "@purrhaps/game-kit";
 import { catches, catchPoints, formatNumber, type Question, type Range } from "./logic";
+import type { Measure } from "./units";
 
 // Static SVG icons (no emoji or symbol glyphs on screen); stroked in the current text colour.
 const icon = (d: string) =>
@@ -12,8 +13,9 @@ export function withUnit(n: number, unit: string, precise = false): string {
 }
 
 /** "300 to 900 m" */
-export function rangeText([low, high]: Range, unit: string): string {
-  return low === high ? withUnit(low, unit, true) : `${formatNumber(low, true)} to ${withUnit(high, unit, true)}`;
+export function rangeText([low, high]: Range, m: Measure): string {
+  const [a, b] = [m.show(low), m.show(high)];
+  return low === high ? withUnit(a, m.unit, true) : `${formatNumber(a, true)} to ${withUnit(b, m.unit, true)}`;
 }
 
 export interface LineMarks {
@@ -68,17 +70,29 @@ export function numberLine({ crossed = [], pending = null, caught = null, answer
 }
 
 /** One checked range in a list: crossed out, or the catch with its points (less 20 per earlier miss). */
-export function rangeRow(range: Range, answer: number, unit: string, tryNumber?: number): HTMLElement {
+/** The ranges and answer of a number line, in the player's units. */
+export function shownMarks(m: Measure, marks: LineMarks): LineMarks {
+  const range = (r: Range): Range => [m.show(r[0]), m.show(r[1])];
+  return {
+    crossed: marks.crossed?.map(range),
+    pending: marks.pending ? range(marks.pending) : marks.pending,
+    caught: marks.caught ? range(marks.caught) : marks.caught,
+    answer: marks.answer === undefined ? undefined : m.show(marks.answer),
+  };
+}
+
+/** One checked range in a list: in the player's units (`m`), crossed out or the catch with its points. */
+export function rangeRow(range: Range, answer: number, m: Measure, tryNumber?: number): HTMLElement {
   const hit = catches(range, answer);
   const misses = (tryNumber ?? 1) - 1;
   const row = el("li", `range-row ${hit ? "caught" : "crossed"}`);
   if (tryNumber !== undefined) row.appendChild(el("span", "range-try", String(tryNumber)));
   const verdict = hit ? `Caught: ${catchPoints(range, misses)} points` : "Not in here";
   const text = row.appendChild(el("span", "range-text"));
-  text.append(el("span", "range-value", rangeText(range, unit)), el("span", "range-verdict", verdict));
+  text.append(el("span", "range-value", rangeText(range, m)), el("span", "range-verdict", verdict));
   const mark = row.appendChild(el("span", "range-mark"));
   mark.innerHTML = hit ? ICONS.caught : ICONS.crossed;
-  row.setAttribute("aria-label", `${tryNumber !== undefined ? `Try ${tryNumber}, ` : ""}${rangeText(range, unit)}: ${verdict}`);
+  row.setAttribute("aria-label", `${tryNumber !== undefined ? `Try ${tryNumber}, ` : ""}${rangeText(range, m)}: ${verdict}`);
   return row;
 }
 
@@ -86,23 +100,23 @@ export function rangeRow(range: Range, answer: number, unit: string, tryNumber?:
  * One question's answer card: the answer, how your ranges did and the source, over a number line of
  * every range you tried. With `full` (the finished review) it also repeats the question and lists the ranges.
  */
-export function summary(q: Question, guesses: readonly Range[], label: string, full = false): HTMLElement {
+export function summary(q: Question, m: Measure, guesses: readonly Range[], label: string, full = false): HTMLElement {
   const card = el("section", "reveal");
   card.appendChild(el("p", "answer-label", label));
-  if (full) card.appendChild(el("p", "review-question", q.question));
-  card.appendChild(el("p", "answer", withUnit(q.answer, q.unit, true)));
+  if (full) card.appendChild(el("p", "review-question", m.text));
+  card.appendChild(el("p", "answer", withUnit(m.answer, m.unit, true)));
   const hit = guesses.find((g) => catches(g, q.answer));
   const n = guesses.length;
   const verdict = hit
-    ? `Caught with ${rangeText(hit, q.unit)} on try ${n}: ${catchPoints(hit, n - 1)} points.`
+    ? `Caught with ${rangeText(hit, m)} on try ${n}: ${catchPoints(hit, n - 1)} points.`
     : `Not caught in ${n} ${n === 1 ? "try" : "tries"}: 0 points.`;
   card.appendChild(el("p", "verdict", verdict));
-  if (n) card.appendChild(numberLine({ crossed: guesses.filter((g) => g !== hit), caught: hit ?? null, answer: q.answer }));
+  if (n) card.appendChild(numberLine(shownMarks(m, { crossed: guesses.filter((g) => g !== hit), caught: hit ?? null, answer: q.answer })));
   if (q.source) card.appendChild(el("p", "source", `Source: ${q.source}`));
   if (full && n) {
     const list = card.appendChild(el("ol", "ranges"));
     list.setAttribute("aria-label", "Your ranges");
-    list.append(...guesses.map((g, i) => rangeRow(g, q.answer, q.unit, i + 1)));
+    list.append(...guesses.map((g, i) => rangeRow(g, q.answer, m, i + 1)));
   }
   return card;
 }
