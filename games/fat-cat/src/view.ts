@@ -1,12 +1,7 @@
 /** Drawing helpers shared by the game and its how-to-play demo. */
-import { el } from "@purrhaps/game-kit";
+import { el, verdictMark, verdictOf } from "@purrhaps/game-kit";
 import { catches, catchPoints, formatNumber, type Question, type Range } from "./logic";
 import type { Measure } from "./units";
-
-// Static SVG icons (no emoji or symbol glyphs on screen); stroked in the current text colour.
-const icon = (d: string) =>
-  `<svg viewBox="0 0 16 16" aria-hidden="true"><path d="${d}" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg>`;
-const ICONS = { caught: icon("M3 8.5l3.2 3.2L13 4.8"), crossed: icon("M4 4l8 8M12 4l-8 8") };
 
 export function withUnit(n: number, unit: string, precise = false): string {
   return `${formatNumber(n, precise)}${unit ? ` ${unit}` : ""}`;
@@ -90,8 +85,7 @@ export function rangeRow(range: Range, answer: number, m: Measure, tryNumber?: n
   const verdict = hit ? `Caught: ${catchPoints(range, misses)} points` : "Not in here";
   const text = row.appendChild(el("span", "range-text"));
   text.append(el("span", "range-value", rangeText(range, m)), el("span", "range-verdict", verdict));
-  const mark = row.appendChild(el("span", "range-mark"));
-  mark.innerHTML = hit ? ICONS.caught : ICONS.crossed;
+  row.appendChild(verdictMark(verdictOf(hit))).classList.add("range-mark");
   row.setAttribute("aria-label", `${tryNumber !== undefined ? `Try ${tryNumber}, ` : ""}${rangeText(range, m)}: ${verdict}`);
   return row;
 }

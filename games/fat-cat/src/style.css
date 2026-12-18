@@ -254,13 +254,11 @@
 }
 
 .range-row.crossed {
-  background: var(--pp-miss);
-  color: var(--pp-miss-text);
+  background: var(--pp-wrong-soft);
 }
 
 .range-row.caught {
-  background: var(--pp-hit);
-  color: var(--pp-hit-text);
+  background: var(--pp-right-soft);
 }
 
 .range-try {
@@ -292,21 +290,10 @@
   font-weight: 700;
 }
 
-.range-mark {
+.range-mark.kit-mark {
   width: 26px;
   height: 26px;
-  flex: none;
-  border-radius: 50%;
-  display: grid;
-  place-items: center;
-  background: var(--pp-paper);
-  color: var(--pp-ink);
-  border: 2px solid var(--pp-ink);
-}
-
-.range-mark svg {
-  width: 62%;
-  height: 62%;
+  padding: 3px;
 }
 
 .reveal {
