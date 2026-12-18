@@ -1,0 +1,35 @@
+{
+  "name": "@purrhaps/game-mewphabet",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "purrhaps": {
+    "id": "mewphabet",
+    "title": "Mewphabet",
+    "tagline": "Mewtex's dictionary uses its own alphabet. Work out the letter order from its page, then file five new words where they belong.",
+    "rules": "The page lists real words in Mewtex's secret alphabet order. Where two words first differ, the upper word's letter comes first in the alphabet. Tap two words to compare them and note the clue. Drag each of the five new words into the gap where it belongs, or tap a word and then a gap. Moving words is free. Submit once. File two of the five right to clear it (random gaps rarely do); each word after that scores more, and all five is Purrfect.",
+    "maxTries": 1,
+    "lives": false
+  },
+  "scripts": {
+    "build": "vite build",
+    "typecheck": "tsc -p .",
+    "test": "vitest run",
+    "generate": "tsx scripts/generate.ts"
+  },
+  "dependencies": {
+    "@purrhaps/core": "workspace:*",
+    "@purrhaps/game-kit": "workspace:*",
+    "@purrhaps/play": "workspace:*",
+    "@purrhaps/sdk": "workspace:*",
+    "@purrhaps/theme": "workspace:*"
+  },
+  "devDependencies": {
+    "@types/node": "^22.10.0",
+    "tsx": "^4.23.16",
+    "typescript": "^5.9.3",
+    "vite": "^8.4.4",
+    "vite-plugin-singlefile": "^2.3.4",
+    "vitest": "^5.1.2"
+  }
+}

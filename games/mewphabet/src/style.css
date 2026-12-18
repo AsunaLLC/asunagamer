@@ -1,0 +1,415 @@
+/* Mewphabet. Colours, font and the sticker look come from @purrhaps/theme/tokens.css. */
+
+/* No fixed height: the host sizes the frame to the game and the page scrolls. */
+#app {
+  display: flex;
+  flex-direction: column;
+  gap: var(--pp-space-group);
+  padding: var(--pp-space-related) 10px 0;
+  max-width: 520px;
+  margin: 0 auto;
+  font-family: var(--pp-font);
+}
+
+.top {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--pp-space-related);
+}
+
+.top-message {
+  flex: 1;
+  min-width: 160px;
+  font-size: 13px;
+  line-height: 1.3;
+  text-align: left;
+}
+
+.box-title {
+  margin: 0 0 var(--pp-space-inline);
+  font-size: 13px;
+  font-weight: 900;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--pp-muted);
+}
+
+.hint {
+  margin: 0;
+  font-size: 13px;
+  line-height: 1.3;
+  color: var(--pp-muted);
+}
+
+.icon,
+.mark {
+  display: inline-block;
+  flex: none;
+  width: 16px;
+  height: 16px;
+}
+
+.icon svg,
+.mark svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+/* Letters: every word is a row of small tiles, so the first difference can light up. */
+
+.word {
+  display: inline-flex;
+  gap: 2px;
+}
+
+.ch {
+  display: inline-grid;
+  place-items: center;
+  min-width: 20px;
+  height: 26px;
+  padding: 0 2px;
+  border-radius: 6px;
+  font-size: 17px;
+  font-weight: 900;
+  line-height: 1;
+}
+
+.ch.diff {
+  background: var(--pp-purple);
+  color: #fff;
+  box-shadow: 0 0 0 2px var(--pp-ink);
+}
+
+/* Clues */
+
+.clues {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--pp-space-related);
+}
+
+.clue {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--pp-space-inline);
+  padding: var(--pp-space-1) 9px;
+  border: 2px solid var(--pp-ink);
+  border-radius: 999px;
+  background: var(--pp-paper);
+  font-size: 13px;
+  font-weight: 800;
+}
+
+.clue-letter {
+  font-size: 15px;
+  font-weight: 900;
+}
+
+.clue-word {
+  color: var(--pp-muted);
+  font-size: 12px;
+}
+
+/* The dictionary page */
+
+.page {
+  list-style: none;
+  margin: 0;
+  padding: var(--pp-space-1);
+  display: flex;
+  flex-direction: column;
+  border: var(--pp-outline);
+  border-radius: var(--pp-radius);
+  background: var(--pp-paper);
+  box-shadow: var(--pp-shadow);
+}
+
+.row-item {
+  display: flex;
+}
+
+.row {
+  flex: 1;
+  display: flex;
+  align-items: center;
+  min-height: 44px;
+  padding: var(--pp-space-1) 10px;
+  border: 0;
+  border-radius: var(--pp-radius-sm);
+  background: transparent;
+  color: var(--pp-ink);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+  touch-action: manipulation;
+}
+
+.row:hover:not(:disabled) {
+  background: var(--pp-faint);
+}
+
+.row.picked {
+  background: var(--pp-faint);
+  box-shadow: inset 0 0 0 3px var(--pp-purple);
+}
+
+.row:disabled {
+  cursor: default;
+  opacity: 1;
+}
+
+.row:focus-visible,
+.card:focus-visible,
+.drop:focus-visible {
+  outline: 3px solid var(--pp-purple);
+  outline-offset: 2px;
+}
+
+/* Gaps between rows: a thin rule at rest, a 44px drop slot while a word is held or dragged. */
+.page .gap {
+  min-height: 10px;
+  min-width: 0;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--pp-space-inline);
+  border-radius: var(--pp-radius-sm);
+}
+
+.page .gap:not(.full)::before {
+  content: "";
+  flex: 1;
+  height: 0;
+  margin: 0 10px;
+  border-top: 2px dotted var(--pp-lilac);
+}
+
+.page .gap.full {
+  padding: var(--pp-space-1) 0;
+}
+
+.drop {
+  display: none;
+}
+
+.kit-place-active .page .gap {
+  min-height: 44px;
+  margin: 2px 0;
+}
+
+.kit-place-active .page .gap::before {
+  content: none;
+}
+
+.kit-place-active .drop {
+  display: flex;
+  flex: 1;
+  align-items: center;
+  justify-content: center;
+  min-height: 40px;
+  border: 0;
+  background: transparent;
+  color: var(--pp-purple-dark);
+  font: inherit;
+  font-size: 13px;
+  font-weight: 800;
+  cursor: pointer;
+}
+
+.kit-place-active .gap.full .drop {
+  flex: 0 1 auto;
+  padding: 0 10px;
+}
+
+/* New word cards: the things you drag */
+
+.card {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--pp-space-inline);
+  min-height: 44px;
+  padding: var(--pp-space-1) 12px;
+  border: 2px solid var(--pp-ink);
+  border-radius: var(--pp-radius-sm);
+  background: var(--pp-tangerine);
+  color: var(--pp-ink);
+  box-shadow: var(--pp-shadow-sm);
+  font: inherit;
+}
+
+.page .card {
+  margin-left: 4px;
+}
+
+.card:active {
+  cursor: grabbing;
+}
+
+.card.filed {
+  box-shadow: none;
+}
+
+.card.filed.hit {
+  background: var(--pp-hit);
+  color: var(--pp-hit-text);
+}
+
+.card.filed.miss {
+  background: var(--pp-paper);
+  color: var(--pp-ink);
+}
+
+.card.answer {
+  background: transparent;
+  border-style: dashed;
+  box-shadow: none;
+  color: var(--pp-ink);
+}
+
+.answer-note {
+  font-size: 12px;
+  font-weight: 800;
+  color: var(--pp-muted);
+}
+
+/* Dock: the words not yet filed and the one Submit */
+
+.dock {
+  margin: 0 -10px;
+  padding: var(--pp-space-related) 10px var(--pp-space-group);
+  background: var(--pp-cream);
+  border-top: var(--pp-outline);
+  display: flex;
+  flex-direction: column;
+  gap: var(--pp-space-related);
+}
+
+.rack {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--pp-space-related);
+}
+
+.dock-bar {
+  display: flex;
+  align-items: center;
+  gap: var(--pp-space-related);
+}
+
+.dock-status {
+  flex: 1;
+  min-width: 0;
+  margin: 0;
+  color: var(--pp-muted);
+  font-size: 13px;
+  font-weight: 800;
+  line-height: 1.25;
+}
+
+.submit {
+  min-height: 44px;
+}
+
+.submit.armed {
+  background: var(--pp-pink);
+  color: var(--pp-ink);
+}
+
+/* Review */
+
+.review {
+  display: grid;
+  gap: var(--pp-space-related);
+  padding-bottom: var(--pp-space-group);
+}
+
+.review:empty {
+  display: none;
+}
+
+.alphabet {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--pp-space-inline);
+  margin: 0;
+}
+
+.alphabet .ch {
+  min-width: 30px;
+  height: 34px;
+  border: 2px solid var(--pp-ink);
+  background: var(--pp-paper);
+  box-shadow: var(--pp-shadow-sm);
+}
+
+/* Demo */
+
+.demo-col {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--pp-space-related);
+  width: 100%;
+}
+
+.demo-page {
+  width: min(260px, 100%);
+  padding: var(--pp-space-1);
+  box-shadow: var(--pp-shadow-sm);
+}
+
+.demo-page .row {
+  min-height: 30px;
+  padding: 2px 8px;
+}
+
+.demo-page .ch {
+  height: 22px;
+  min-width: 17px;
+  font-size: 15px;
+}
+
+.demo-page .gap {
+  min-height: 6px;
+}
+
+.demo-page .gap.demo-drop {
+  min-height: 34px;
+  outline: 3px dashed var(--pp-purple);
+  outline-offset: -3px;
+}
+
+.demo-page .card {
+  min-height: 32px;
+  padding: 2px 8px;
+}
+
+.demo-clues {
+  justify-content: center;
+}
+
+.demo-dragging {
+  box-shadow: var(--pp-shadow);
+  rotate: -3deg;
+  animation: demo-drag 1.6s ease-in-out infinite alternate;
+}
+
+@keyframes demo-drag {
+  from {
+    transform: translate(50px, 0);
+  }
+  to {
+    transform: translate(0, 40px);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .demo-dragging {
+    animation: none;
+  }
+}
