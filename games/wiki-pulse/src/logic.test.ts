@@ -173,7 +173,8 @@ describe("results", () => {
     expect(r.shareBody.length).toBeLessThanOrEqual(600);
   });
 
-  it("lets random answers reach the pass bar 1 time in 12, on any puzzle", () => {
+  // Walks every answer sequence: fast alone, slow on a busy CI runner.
+  it("lets random answers reach the pass bar 1 time in 12, on any puzzle", { timeout: 30_000 }, () => {
     // Exact: walk every answer with its chance (uniform over the names that still fit).
     let chance = 0;
     const walk = (state: State, weight: number) => {

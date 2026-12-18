@@ -458,8 +458,19 @@ test.describe("on a 320×560 phone", () => {
     const dropped = [...before.slice(1), before[0]];
 
     // The list is taller than the frame: hold the first row's grip at the bottom
-    // edge and the frame scrolls until the row can land last.
-    const grip = (await cards.first().locator(".order-grip").boundingBox())!;
+    // edge and the frame scrolls until the row can land last. Measure the grip
+    // once the intro has closed and the frame has stopped resizing: a touch that
+    // misses it lands on the row, which waits for a hold and drops a quick move.
+    await expect(game.getByRole("dialog")).toHaveCount(0);
+    const gripBox = () => cards.first().locator(".order-grip").boundingBox();
+    let grip = (await gripBox())!;
+    await expect
+      .poll(async () => {
+        const last = grip;
+        grip = (await gripBox())!;
+        return grip.x === last.x && grip.y === last.y;
+      })
+      .toBe(true);
     const x = grip.x + grip.width / 2;
     const y = grip.y + grip.height / 2;
     const edge = page.viewportSize()!.height - 6;
