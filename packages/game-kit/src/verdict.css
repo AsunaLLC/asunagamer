@@ -1,0 +1,110 @@
+/*
+ * Showing right and wrong (verdict.ts). Import after kit.css in games that use
+ * verdictMark, verdictTracker, markAnswer or verdictRow.
+ */
+@import "@purrhaps/theme/verdict.css";
+
+/* One mark: a filled circle with a check, X, wave or dash, or an empty ring still to come. */
+.kit-mark {
+  flex: none;
+  display: inline-grid;
+  place-items: center;
+  width: 20px;
+  height: 20px;
+  padding: 2px;
+  border: 2px solid var(--pp-ink);
+  border-radius: 50%;
+  vertical-align: middle;
+}
+
+.kit-mark svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+.kit-mark.right { background: var(--pp-right); color: var(--pp-right-text); }
+.kit-mark.wrong { background: var(--pp-wrong); color: var(--pp-wrong-text); }
+.kit-mark.close { background: var(--pp-close); color: var(--pp-close-text); }
+.kit-mark.skipped { background: var(--pp-skipped); color: var(--pp-skipped-text); border-style: dashed; }
+.kit-mark.pending { border-color: var(--pp-lilac-ink); border-style: dashed; opacity: .5; }
+
+.kit-tracker {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px;
+}
+
+/* Icon plus word, e.g. a check and "Right". */
+.kit-verdict-tag {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  font-weight: 900;
+}
+
+.kit-verdict-tag .kit-mark { width: 18px; height: 18px; }
+.kit-verdict-tag.right { color: var(--pp-right); }
+.kit-verdict-tag.wrong { color: var(--pp-wrong); }
+.kit-verdict-tag:is(.close, .skipped) { color: var(--pp-ink); }
+
+/* A revealed answer: solid verdict colour, icon before the text. Beats the game's own fill. */
+.kit-answer.kit-answer {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  text-decoration: none;
+}
+
+.kit-answer.right { background: var(--pp-right); color: var(--pp-right-text); }
+.kit-answer.wrong { background: var(--pp-wrong); color: var(--pp-wrong-text); }
+.kit-answer.close { background: var(--pp-close); color: var(--pp-close-text); }
+/* On a solid fill the mark keeps its icon but drops its own disc. */
+.kit-answer .kit-mark { background: transparent; color: inherit; border-color: currentColor; }
+
+/* Review rows: mark, title and word, then "Your pick: X · Answer: Y". */
+.kit-verdicts {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 6px;
+  text-align: left;
+}
+
+.kit-verdict {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  padding: 8px 10px;
+  border: 2px solid var(--pp-ink);
+  border-radius: var(--pp-radius-sm);
+  background: var(--pp-paper);
+}
+
+.kit-verdict.wrong { background: var(--pp-wrong-soft); }
+.kit-verdict.close { background: var(--pp-close-soft); }
+.kit-verdict > .kit-mark { width: 26px; height: 26px; padding: 3px; }
+
+.kit-verdict-text {
+  flex: 1;
+  min-width: 0;
+  display: grid;
+  gap: 4px;
+}
+
+.kit-verdict-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  column-gap: 8px;
+}
+
+.kit-verdict-head b { overflow-wrap: anywhere; }
+.kit-verdict-word { font-size: 13px; font-weight: 900; }
+.kit-verdict.right .kit-verdict-word { color: var(--pp-right); }
+.kit-verdict.wrong .kit-verdict-word { color: var(--pp-wrong); }
+.kit-verdict-detail { font-size: 14px; font-weight: 800; overflow-wrap: anywhere; }
+.kit-verdict-note { font-size: 13px; color: var(--pp-muted); }

@@ -113,6 +113,44 @@ accessibility rules.
   headline, no "Next" or "Share" of its own. Its review is about the puzzle:
   the answers, the player's picks and what each one earned.
 
+#### Showing right and wrong
+
+Whenever a game tells the player an answer was right or wrong (a round's
+reveal, a round tracker, a review row), use the shared verdict kit so every
+game reads the same way. `import "@purrhaps/game-kit/verdict.css"` and build
+with the helpers from `@purrhaps/game-kit`:
+
+| Verdict | Look | Word |
+| --- | --- | --- |
+| `right` | check in a green disc (`--pp-right`) | Right |
+| `wrong` | X in a red disc (`--pp-wrong`) | Wrong |
+| `close` (partial credit, if the game has it) | wave in a gold disc (`--pp-close`) | Close |
+| `skipped` (no answer given) | dash in a dashed ring | Skipped |
+
+- **Never colour alone.** Every verdict shows its icon and colour, plus its
+  word wherever there is room. Plain coloured squares or dots for right and
+  wrong are not allowed.
+- **Not tier colours.** Verdict colours (`--pp-right`, `--pp-wrong`, …,
+  `VERDICT_COLORS` in `@purrhaps/theme`) are about one answer. Purple, mint,
+  tangerine, biscuit and lilac stay reserved for score tiers, so a right answer
+  is never painted purple.
+- **Round tracker:** `verdictTracker(results, total)` draws one mark per round,
+  checks and Xs for played rounds and an empty dashed ring for rounds to come,
+  and reads itself aloud as "4 right, 1 wrong, 1 to go". `verdictOf(boolean)`
+  converts a boolean result.
+- **Revealed answers:** `markAnswer(node, "right" | "wrong")` paints a choice
+  button, chip or tile in the solid verdict colour with its icon in front of
+  the text. Mark the right answer and, if different, the player's wrong pick.
+- **Headings and inline tags:** `verdictMark(verdict)` for the bare icon (e.g.
+  before "Right!" or "Wrong: the answer was Chile."), `verdictTag(verdict)` for
+  icon + word.
+- **Review rows:** `verdictList()` + `verdictRow({ verdict, title, pick, answer, note })`
+  give one row per round or item: the mark, the title and the word, then
+  **"Your pick: X · Answer: Y"** (or "No pick · Answer: Y" when skipped) and an
+  optional explanation. Wrong rows get a pale red tint.
+- Odd One Out is the reference implementation. Share text keeps its emoji
+  squares; this standard is for the game's UI.
+
 ### 2. No emoji outside share text (strict rule)
 
 - **Emoji are banned everywhere except the copied/shared result text** (`shareBody`
@@ -315,9 +353,11 @@ Every game is cat-themed. Depend on `@purrhaps/theme` and:
   `connectToHost()` installs it before it resolves, so draw after connecting
   (text drawn earlier, including canvas text, uses the fallback font). This
   keeps bundles around 10–20 kB gzipped instead of ~50 kB, so games open fast.
-- **Marks.** Right / close / wrong states use `--pp-hit` (purple),
-  `--pp-near` (tangerine) and `--pp-miss` (lilac), and the share grid uses
-  `SHARE_EMOJI` (🟪 🟧 ⬛) when that fits the game.
+- **Marks.** Clue marks on a guess (right spot / wrong spot / not there,
+  hotter / colder) use `--pp-hit` (purple), `--pp-near` (tangerine) and
+  `--pp-miss` (lilac), and the share grid uses `SHARE_EMOJI` (🟪 🟧 ⬛) when
+  that fits the game. Whether an answer was right or wrong uses the verdict
+  kit instead (see "Showing right and wrong").
 - **Lives.** Show tries visually as paw icons (`PAW_SVG`), spent ones faded,
   paired with plain text labels (`"3 lives left"` / `"3 tries left"`).
 - **Voice.** Mewtex (the mascot, a calico in round glasses) wrote the game and is
@@ -484,6 +524,7 @@ Verify every item before publishing a new game or bumping an existing game's ver
 - [ ] **Plain gameplay language:** buttons, rules, status lines, and counters use plain action words (`Submit`, `Check`, `Guess`, `Lock in`, `Next`, `Undo`; `"3 tries left"` / `"lives left"`) with no cat jargon hiding the mechanic (no `"Pounce"` action buttons, no `"paws"` alone for lives in text). Cat flavour lives in titles, Mewtex lines, intro character lines, results flavour text, and `shareBody`.
 - [ ] **Consistent tier colours:** any score tier shown in UI/reviews uses `--pp-tier-*` / `--pp-tier-*-text` or `tierColor(tier)` from `@purrhaps/theme`.
 - [ ] **Standard interactions:** ordering/ranking uses drag-to-reorder with live reflow (no tap-to-swap) plus 44px up/down or keyboard fallback; aim/physics uses drag-to-aim + fine-tune controls; picks use single tap with clear selected state; one-tap submit (confirm only if irreversible).
+- [ ] **Right and wrong:** every right/wrong in the UI (trackers, reveals, review rows) uses the verdict kit from `@purrhaps/game-kit` (icon + colour + word where there is room), never colour alone or tier colours.
 - [ ] **Results review:** after finishing and when reopening a finished puzzle, the game displays the player's answers vs. the correct answers/outcomes (where relevant).
 - [ ] **Complete scoring payload:** `client.complete()` sends `outcome`, `tries` (`1..maxTries`), a one-number `scoreLabel` from `@purrhaps/play/labels` (≤ 80 chars, no puzzle number or title), integer `score` (`0..100`), `perfect` boolean, and a cat-themed, spoiler-free `shareBody` (≤ 600 chars).
 - [ ] **Fair win threshold:** pass/fail matches the stated rules; partial-credit, estimation, and ordering games award `"won"` at a fair threshold (no exact-penny or all-or-nothing traps), reserving `perfect: true` for top mastery.

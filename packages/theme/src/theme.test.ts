@@ -2,7 +2,7 @@ import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { describe, expect, it } from "vitest";
-import { MOODS, mascotSvg, pickLine, resultReaction, TIER_COLORS, TIER_ORDER, tierColor, watchReaction } from "./index";
+import { MOODS, mascotSvg, pickLine, resultReaction, TIER_COLORS, TIER_ORDER, tierColor, VERDICT_COLORS, VERDICT_SVG, VERDICTS, verdictTally, watchReaction } from "./index";
 import { LINE_KINDS as KINDS, linesOf } from "./voice";
 
 function expandHex(hex: string): string {
@@ -29,9 +29,9 @@ function contrastRatio(a: string, b: string): number {
   return (Math.max(la, lb) + 0.05) / (Math.min(la, lb) + 0.05);
 }
 
-function parseTokensCss(): Map<string, string> {
-  const file = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "tokens.css");
-  const css = fs.readFileSync(file, "utf8");
+function parseTokensCss(...names: string[]): Map<string, string> {
+  const dir = path.dirname(fileURLToPath(import.meta.url));
+  const css = (names.length ? names : ["tokens.css"]).map((name) => fs.readFileSync(path.resolve(dir, name), "utf8")).join("\n");
   const raw = new Map<string, string>();
   for (const match of css.matchAll(/(--pp-[a-z0-9-]+)\s*:\s*([^;]+);/gi)) {
     raw.set(match[1]!, match[2]!.trim());
@@ -166,5 +166,40 @@ describe("tierColor and score-tier tokens", () => {
       expect(tokens.get(`--pp-tier-${tier}`)).toBe(expandHex(swatch.bg));
       expect(tokens.get(`--pp-tier-${tier}-text`)).toBe(expandHex(swatch.text));
     }
+  });
+});
+
+describe("verdict colours (right and wrong)", () => {
+  it("keeps verdict.css in sync with VERDICT_COLORS", () => {
+    const tokens = parseTokensCss("tokens.css", "verdict.css");
+    for (const v of VERDICTS) {
+      const swatch = VERDICT_COLORS[v];
+      expect(tokens.get(`--pp-${v}`)).toBe(expandHex(swatch.bg));
+      expect(tokens.get(`--pp-${v}-text`)).toBe(expandHex(swatch.text));
+      expect(tokens.get(`--pp-${v}-soft`)).toBe(expandHex(swatch.soft));
+    }
+  });
+
+  it("meets WCAG AA for the icon on its fill and ink on its tint", () => {
+    for (const v of VERDICTS) {
+      const swatch = VERDICT_COLORS[v];
+      expect(contrastRatio(swatch.bg, swatch.text)).toBeGreaterThanOrEqual(4.5);
+      expect(contrastRatio(swatch.soft, "#2a1b3d")).toBeGreaterThanOrEqual(4.5);
+    }
+  });
+
+  it("never reuses a score-tier colour", () => {
+    const tiers = new Set(TIER_ORDER.map((t) => expandHex(TIER_COLORS[t].bg)));
+    for (const v of VERDICTS) expect(tiers.has(expandHex(VERDICT_COLORS[v].bg))).toBe(false);
+  });
+
+  it("gives every verdict its own icon", () => {
+    expect(new Set(VERDICTS.map((v) => VERDICT_SVG[v])).size).toBe(VERDICTS.length);
+  });
+
+  it("reads a row of marks aloud", () => {
+    expect(verdictTally(["right", "right", "wrong"], 6)).toBe("2 right, 1 wrong, 3 to go");
+    expect(verdictTally(["right", "close", "skipped"])).toBe("1 right, 0 wrong, 1 close, 1 skipped");
+    expect(verdictTally([], 3)).toBe("0 right, 0 wrong, 3 to go");
   });
 });
