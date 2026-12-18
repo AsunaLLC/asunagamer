@@ -173,20 +173,31 @@ describe("results", () => {
     expect(r.shareBody.length).toBeLessThanOrEqual(600);
   });
 
-  it("lets random answers reach the pass bar 1 time in 12, on any puzzle", { timeout: 30_000 }, () => {
-    // Exact: walk every answer with its chance (uniform over the names that still fit).
-    let chance = 0;
-    const walk = (state: State, weight: number) => {
-      const p = progressOf(state, puzzle);
-      if (p.status !== "playing") {
-        if (p.status === "won") chance += weight;
-        return;
-      }
-      const g = currentGraph(p)!;
-      const fits = fitsFor(p, g);
-      for (const subject of fits) walk({ pounces: [...state.pounces, { graph: g, subject }] }, weight / fits.length);
-    };
-    walk({ pounces: [] }, 1);
+  it("lets random answers reach the pass bar 1 time in 12, on any puzzle", () => {
+    // Exact and fast. A settled graph always takes its true subject, so the names left for
+    // graph g don't depend on how earlier graphs went: walk each graph's random answers with
+    // the real rules on its own, then combine the five points distributions.
+    let total = [1];
+    for (let g = 0; g < 5; g++) {
+      const before = Array.from({ length: g }, (_, k) => hit(k));
+      const dist = [0, 0, 0];
+      const walk = (answers: Answer[], weight: number) => {
+        const p = progressOf(play([...before, ...answers]), puzzle);
+        const v = p.verdicts[g] ?? null;
+        if (v !== null) {
+          expect(p.matched[g]).toBe(ANSWER[g]);
+          dist[graphPoints(v)]! += weight;
+          return;
+        }
+        const fits = fitsFor(p, g);
+        for (const subject of fits) walk([...answers, { graph: g, subject }], weight / fits.length);
+      };
+      walk([], 1);
+      const next = Array(total.length + 2).fill(0);
+      total.forEach((a, x) => dist.forEach((b, y) => (next[x + y] += a * b)));
+      total = next;
+    }
+    const chance = total.slice(PASS_POINTS).reduce((sum, x) => sum + x, 0);
     expect(chance).toBeCloseTo(1 / 12, 10);
   });
 });
