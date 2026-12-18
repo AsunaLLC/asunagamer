@@ -25,16 +25,16 @@
             "why": "Up, Coco and Cars are Pixar films. Shrek was made by DreamWorks."
           },
           {
-            "choices": ["Henry V", "Hamlet", "Othello", "Macbeth"],
+            "choices": ["Henry V", "Hamlet", "King Lear", "Macbeth"],
             "odd": "Henry V",
             "connection": "Shakespeare tragedies",
-            "why": "Hamlet, Macbeth and Othello are tragedies, even though Macbeth was a real king. Henry V is one of Shakespeare's history plays."
+            "why": "Hamlet, King Lear and Macbeth are tragedies. Henry V is about a king too, but it is one of Shakespeare's history plays."
           },
           {
-            "choices": ["Clarinet", "Trumpet", "Saxophone", "Oboe"],
+            "choices": ["Clarinet", "Trumpet", "Flute", "Oboe"],
             "odd": "Trumpet",
             "connection": "Woodwind instruments",
-            "why": "Clarinets, oboes and saxophones are woodwinds: even the brass sax makes its sound with a reed. The trumpet is a brass instrument."
+            "why": "Clarinets, oboes and flutes are woodwinds, even a metal flute. The trumpet is a brass instrument: you play it by buzzing your lips."
           },
           {
             "choices": ["Pumpkin", "Tomato", "Carrot", "Bell pepper"],
