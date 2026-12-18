@@ -60,10 +60,11 @@ function start(p: Puzzle, puzzleNumber: number, maxTries: number, initial: State
       render(`${there ? "There's" : "No"} ${p.clues[clue]!.text}${there ? "!" : ". Not a whisker of it."}`);
     },
   });
-  const clueTitle = el("h2", "section", "Clues to sniff");
+  const clueArea = el("div", "clue-area");
+  clueArea.append(el("h2", "section", "Clues to sniff"), board.clueNode);
   const accuseButton = onTap("Accuse", "kit-btn primary accuse", tryAccuse);
   const lives = createLives(paws);
-  app.replaceChildren(top, scene, board.node, clueTitle, board.clueNode, accuseButton, lives.node);
+  app.replaceChildren(top, scene, board.node, clueArea, accuseButton, lives.node);
 
   const over = () => statusOf(state, p) !== "playing";
   const ready = () => notes.culprit !== null && notes.lying.every((x) => x !== null);
