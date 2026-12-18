@@ -14,13 +14,14 @@ test("profile, backup and account navigation never stack dialogs", async ({ page
   await page.clock.setFixedTime(FROZEN_NOW);
   await page.goto("/");
   const profile = page.getByRole("button", { name: /Profile$/ });
-  await profile.focus();
   // Model two open requests in the same turn, before the first close event can fire.
   await profile.evaluate((button) => {
-    const previous = document.body.appendChild(document.createElement("dialog"));
-    previous.showModal();
-    button.click();
+    button.addEventListener("click", () => {
+      document.body.appendChild(document.createElement("dialog")).showModal();
+    }, { once: true });
   });
+  await profile.focus();
+  await page.keyboard.press("Enter");
   const open = page.locator("dialog[open]");
   await expect(open).toHaveCount(1);
   await expect(open).toHaveAccessibleName("Your profile");
