@@ -1,7 +1,7 @@
 import { createLives, el, introButton, onTap, showIntro, verdictMark } from "@purrhaps/game-kit";
 import "@purrhaps/game-kit/kit.css";
 import "@purrhaps/game-kit/verdict.css";
-import { connectToHost, type GameClient } from "@purrhaps/sdk/game";
+import { connectToHost, type GameClient, playSound } from "@purrhaps/sdk/game";
 import "@purrhaps/theme/tokens.css";
 import { INTRO } from "./demo";
 import {
@@ -104,6 +104,7 @@ function start(p: Puzzle, puzzleNumber: number, maxTries: number, initial: State
     state = pounce(state, p, maxTries, selected, word);
     client.saveState(state);
     const right = p.rungs[selected]!.word === word;
+    playSound(right ? "correct" : "wrong");
     if (!right) client.reportGuess(misses(state, p));
     input.value = "";
     if (right) {

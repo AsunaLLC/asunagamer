@@ -9,6 +9,8 @@ import { hostFonts } from "@/lib/fonts";
 import { beatMewtexLine, formatPuzzleDate } from "@/lib/format";
 import { dayComplete, nextSlot, playHref, readDayProgress, type SlotProgress } from "@/lib/progress";
 import { shareDay, shareNote } from "@/lib/share";
+import { playHostSound } from "@/lib/audio";
+import { useMusicScene } from "@/lib/useSound";
 import { usePlayer } from "@/lib/usePlayer";
 import { SocialPanel } from "@/social/SocialPanel";
 import { Countdown } from "./Countdown";
@@ -19,6 +21,7 @@ import { PurrMeter } from "./PurrMeter";
 import { MewtexSays } from "./MewtexSays";
 import { HeaderAccount } from "./HeaderAccount";
 import { PlayerProfile } from "./PlayerProfile";
+import { SoundButton } from "./SoundButton";
 import { SpinBanner } from "./SpinBanner";
 import { StreakNudge } from "./StreakNudge";
 import { PersonalHistory, StatsPanel, Yesterday } from "./StatsPanel";
@@ -70,6 +73,8 @@ export function Landing() {
   const streak = player?.personal.stats.currentStreak ?? 0;
   const beatStreak = player?.personal.mewtex.current ?? 0;
   const [today, setToday] = useState<Today>({ status: "loading" });
+  // The lullaby once today's three are done; the full theme otherwise.
+  useMusicScene(today.status === "ready" && dayComplete(today.progress) ? "napping" : "full");
   const [catalogSummary, setCatalogSummary] = useState<CatalogSummary | null>(null);
   const [shareLabel, setShareLabel] = useState(`Share all ${PUZZLES_PER_DAY}`);
 
@@ -113,6 +118,7 @@ export function Landing() {
 
   async function share(n: number, progress: SlotProgress[]) {
     const outcome = await shareDay(n, entriesOf(progress), player?.profile);
+    if (outcome === "copied") playHostSound("share");
     if (outcome !== "shared") {
       setShareLabel(outcome === "copied" ? "Copied!" : "Not shared");
       setTimeout(() => setShareLabel(`Share all ${PUZZLES_PER_DAY}`), 2000);
@@ -164,6 +170,7 @@ export function Landing() {
         <div className="header-end">
           {player && <HeaderAccount />}
           {player && <PlayerProfile profile={player.profile} results={player.history} refresh={refresh} />}
+          <SoundButton />
         </div>
       </header>
 

@@ -16,6 +16,7 @@ import { CHARACTER, type Reaction, watchReaction } from "@purrhaps/theme";
 import Link from "next/link";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { FeedbackPanel } from "@/feedback/FeedbackPanel";
+import { playChirp, playHostSound, stingerMs } from "@/lib/audio";
 import { finishReaction, FINISH_DELAY_MS, lineSeed, useCelebration } from "@/lib/celebration";
 import { fetchManifest, gameUrl, PuzzleNotFoundError, recheckManifest } from "@/lib/cdn";
 import { currentPuzzleNumber, parseRequestedPuzzleNumber, parseRequestedSlot, parseUnlockAll } from "@/lib/day";
@@ -25,6 +26,7 @@ import { dayComplete, nextSlot, playHref, readDayProgress, type SlotProgress } f
 import { shareDay, shareNote } from "@/lib/share";
 import { getResultStore } from "@/lib/storage";
 import { pushResult, useResultsChanged } from "@/lib/sync";
+import { useMusicScene } from "@/lib/useSound";
 import { usePlayer } from "@/lib/usePlayer";
 import { SocialPanel } from "@/social/SocialPanel";
 import { AccountButton, DialogWithAccount } from "./AccountButton";
@@ -37,6 +39,8 @@ import { MewtexSays } from "./MewtexSays";
 import { Wordmark } from "./Mascot";
 import { PurrMeter } from "./PurrMeter";
 import { ResultsSheet } from "./ResultsSheet";
+import { SoundButton } from "./SoundButton";
+import { SoundSetting } from "./SoundSetting";
 import { StatsPanel, TIER_META } from "./StatsPanel";
 import { Watcher } from "./Watcher";
 
@@ -151,6 +155,7 @@ export function DailyGame() {
         ...(meta?.livesLeft !== undefined ? { livesLeft: meta.livesLeft } : {}),
       });
       if (!next) return;
+      playChirp(next.mood);
       setReaction(next);
       clearTimeout(reactionTimer.current);
       reactionTimer.current = setTimeout(() => setReaction(null), 3500);
@@ -219,6 +224,7 @@ export function DailyGame() {
     if (load.status !== "ready" || !complete) return;
     // Only today's scores make a challenge link.
     const outcome = await shareDay(load.manifest.puzzleNumber, entries, isToday ? player?.profile : undefined);
+    if (outcome === "copied") playHostSound("share");
     if (outcome !== "shared") setShareLabel(outcome === "copied" ? "Copied!" : "Not shared");
   }, [load, entries, complete, isToday, player]);
 
@@ -251,6 +257,19 @@ export function DailyGame() {
     // A new fill per fresh finish (run), not per render.
     [fillSlot, fillBefore, fillCrossed, celebration.run],
   );
+
+  // The theme plays softly while you think, brightly over the results, and as a lullaby once the day is done.
+  useMusicScene(load.status === "loading" ? null : complete ? "napping" : load.status === "ready" && !result ? "focus" : "full");
+
+  // After a fresh finish's stinger: a chime if the next puzzle just opened, or the streak going up.
+  const afterFinish = finish && celebration.run ? (nextUp ? "unlock" : complete && player && player.allStats.currentStreak > 0 ? "streak" : null) : null;
+  const finishKind = finish?.kind;
+  useEffect(() => {
+    if (!afterFinish || !finishKind) return;
+    const timer = setTimeout(() => playHostSound(afterFinish), FINISH_DELAY_MS + stingerMs(finishKind) + 250);
+    return () => clearTimeout(timer);
+    // Once per fresh finish.
+  }, [celebration.run]);
 
   return (
     <main className="shell" data-puzzle-number={puzzleNumber ?? undefined} data-slot={slot?.slot} data-puzzle-id={slot?.puzzleId}>
@@ -290,6 +309,7 @@ export function DailyGame() {
           >
             ▤
           </button>
+          <SoundButton />
         </nav>
       </header>
 
@@ -439,6 +459,7 @@ export function DailyGame() {
           streak. New ones unlock every day at midnight Seattle time
           {unlockTime && ` (${unlockTime} where you are)`}.
         </p>
+        <SoundSetting />
       </Dialog>
 
       {dialog === "stats" && (

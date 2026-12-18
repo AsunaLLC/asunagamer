@@ -1,6 +1,6 @@
 import { type IntroOptions, type Verdict, verdictMark } from "@purrhaps/game-kit";
 import type { CompleteResult, UnitPrefs } from "@purrhaps/sdk";
-import { onUnitsChange } from "@purrhaps/sdk/game";
+import { onUnitsChange, playSound } from "@purrhaps/sdk/game";
 import { element, lives, type ParsePuzzle, record, start } from "./game";
 import { type Entry, pairs, permutation } from "./pairs";
 import { seededShuffle } from "./shuffle";
@@ -199,6 +199,7 @@ export function orderGame(
 
     lock.onclick = () => {
       sortable.endDrag(true);
+      playSound("submit");
       locked = true;
       save();
       client.reportGuess(1);

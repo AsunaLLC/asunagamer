@@ -2,7 +2,7 @@ import { createLives, el, introButton, onTap, placeable, showIntro } from "@purr
 import "@purrhaps/game-kit/kit.css";
 import "@purrhaps/game-kit/place.css";
 import "@purrhaps/game-kit/verdict.css";
-import { connectToHost, type GameClient } from "@purrhaps/sdk/game";
+import { connectToHost, type GameClient, playSound } from "@purrhaps/sdk/game";
 import "@purrhaps/theme/tokens.css";
 import { INTRO } from "./demo";
 import {
@@ -190,7 +190,10 @@ function start(puzzle: Puzzle, puzzleNumber: number, maxTries: number, state: St
     if (problem === "count") return flash(`Put exactly ${n} things on the shelf first.`);
     if (problem === "same") return flash("You already checked this exact shelf. Move something first.");
     placer.release();
+    const foundBefore = foundAt(state.checks, board).size;
     state.checks.push(structuredClone(state.draft));
+    const foundNow = foundAt(state.checks, board).size;
+    playSound(foundNow === n ? "correct" : foundNow > foundBefore ? "close" : "wrong");
     const checked = state.checks.at(-1)!;
     state.draft = lockedLayout(state.checks, board);
     client.saveState(state);

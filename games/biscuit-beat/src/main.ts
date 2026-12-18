@@ -1,7 +1,17 @@
 import { el, introButton, onTap, showIntro, type Verdict, verdictMark } from "@purrhaps/game-kit";
 import "@purrhaps/game-kit/kit.css";
 import "@purrhaps/game-kit/verdict.css";
-import { connectToHost, type GameClient, onPageChange, pageView, refitPage, revealInPage } from "@purrhaps/sdk/game";
+import {
+  connectToHost,
+  type GameClient,
+  onPageChange,
+  onSoundChange,
+  pageView,
+  refitPage,
+  revealInPage,
+  setHostMusic,
+  soundEffectsOn,
+} from "@purrhaps/sdk/game";
 import "@purrhaps/theme/tokens.css";
 import { createEngine, type Cue, type Engine } from "./audio";
 import { INTRO } from "./demo";
@@ -49,7 +59,8 @@ function start(puzzle: Puzzle, puzzleNumber: number, state: State, client: GameC
   const bar = barMs(puzzle.tempo);
   const beat = beatMs(puzzle.tempo);
   let engine: Engine | null = null;
-  let muted = false;
+  // Starts as the player's sound-effects switch on the site; the button here still flips it for this game.
+  let muted = !soundEffectsOn();
   let phase: Phase = "ready";
 
   // Transport: song time (ms) = (heard ctx time - origin) * 1000 + fromMs.
@@ -106,11 +117,17 @@ function start(puzzle: Puzzle, puzzleNumber: number, state: State, client: GameC
     engine?.setMuted(muted);
     renderSound();
   }
+  onSoundChange(({ effects }) => {
+    if (muted === !effects) return;
+    toggleSound();
+  });
 
   async function ensureEngine(): Promise<Engine> {
     if (!engine) {
       engine = await createEngine();
       engine.setMuted(muted);
+      // The beat is the game: the site's theme song waits until it is over.
+      setHostMusic("off");
       engine.ctx.addEventListener("statechange", () => {
         if (engine?.ctx.state !== "running" && phase === "play") interrupt();
       });
@@ -439,6 +456,7 @@ function start(puzzle: Puzzle, puzzleNumber: number, state: State, client: GameC
     stopAudio?.();
     stopAudio = null;
     phase = "done";
+    setHostMusic("on");
     const result = resultOf(puzzle, state);
     if (!result) return showReady();
     const summary = summarize(puzzle, state);

@@ -2,10 +2,10 @@ import "@purrhaps/play/style.css";
 import "@purrhaps/game-kit/verdict.css";
 import "./style.css";
 import { element, start } from "@purrhaps/play";
-import { currentUnits, onUnitsChange } from "@purrhaps/sdk/game";
+import { currentUnits, onUnitsChange, playSound } from "@purrhaps/sdk/game";
 import { INTRO } from "./demo";
 import { itemLabel, parsePuzzle } from "./content";
-import { PASS_ACCURACY, parsePrice, rounds, summarize } from "./logic";
+import { accuracy, PASS_ACCURACY, parsePrice, rounds, SPOT_ACCURACY, summarize } from "./logic";
 import { itemCard, priceField, receipt, reviewHeading } from "./view";
 
 start(rounds, parsePuzzle, (puzzle, saved, client, { introButton }) => {
@@ -82,6 +82,8 @@ start(rounds, parsePuzzle, (puzzle, saved, client, { introButton }) => {
       return;
     }
     guesses.push(cents);
+    const hit = accuracy(cents, prices[guesses.length - 1]!);
+    playSound(hit >= SPOT_ACCURACY ? "correct" : hit >= PASS_ACCURACY ? "close" : "wrong");
     client.saveState([...guesses]);
     client.reportGuess(guesses.length);
     input.blur();

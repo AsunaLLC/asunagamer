@@ -1,8 +1,31 @@
 import { describe, expect, it, vi } from "vitest";
-import { connectToHost, currentUnits, onUnitsChange, pageView, refitPage, revealInPage, scrollPage } from "./game";
-import { attachGame, parseCompleteResult, parseGuess, postUnits, postViewport } from "./host";
+import {
+  connectToHost,
+  currentUnits,
+  onSoundChange,
+  onUnitsChange,
+  pageView,
+  playSound,
+  refitPage,
+  revealInPage,
+  scrollPage,
+  setHostMusic,
+  silenceSounds,
+  soundEffectsOn,
+} from "./game";
+import { attachGame, parseCompleteResult, parseGuess, postSound, postUnits, postViewport } from "./host";
 import { IMPERIAL, METRIC, UK } from "./units";
-import { MAX_FRAME_HEIGHT, MAX_HOST_FONT_BYTES, MAX_SCORE_LABEL_LENGTH, PROTOCOL, unwrap, wrap } from "./protocol";
+import {
+  isSoundCue,
+  MAX_FRAME_HEIGHT,
+  MAX_HOST_FONT_BYTES,
+  MAX_SCORE_LABEL_LENGTH,
+  MAX_SOUNDS_PER_SECOND,
+  PROTOCOL,
+  SOUND_CUES,
+  unwrap,
+  wrap,
+} from "./protocol";
 
 /** Minimal fake of a window pair, enough for postMessage round-trips. */
 function fakeWindows() {
@@ -207,6 +230,73 @@ describe("host <-> game handshake", () => {
     expect(heard.mock.calls).toEqual([[IMPERIAL]]);
     expect(currentUnits()).toEqual(IMPERIAL);
     stop();
+  });
+
+  it("forwards known sound cues, drops unknown ones and caps the rate", async () => {
+    const { host, game } = fakeWindows();
+    const onSound = vi.fn();
+    const onMusic = vi.fn();
+    attachGame({ contentWindow: game as unknown as Window }, init, { onComplete: vi.fn(), onSound, onMusic }, host);
+    await connectToHost(game as unknown as Window);
+
+    playSound("correct");
+    host.postMessage(wrap({ type: "sound", cue: "airhorn" }), "*"); // not on the list: ignored
+    host.postMessage(wrap({ type: "music", mode: "loud" }), "*"); // ignored
+    setHostMusic("off");
+    const release = silenceSounds();
+    playSound("wrong"); // silenced: never sent
+    release();
+    release(); // a second release changes nothing
+    await new Promise((r) => setTimeout(r, 0));
+    for (let i = 0; i < MAX_SOUNDS_PER_SECOND + 5; i++) playSound("select");
+    await new Promise((r) => setTimeout(r, 0));
+
+    expect(onSound.mock.calls[0]).toEqual(["correct"]);
+    expect(onSound).toHaveBeenCalledTimes(MAX_SOUNDS_PER_SECOND);
+    expect(onSound.mock.calls.flat()).not.toContain("wrong");
+    expect(onMusic.mock.calls).toEqual([["off"]]);
+  });
+
+  it("tells a game whether sound effects are on, on by default, and follows changes", async () => {
+    const { host, game } = fakeWindows();
+    const frame = { contentWindow: game as unknown as Window };
+    attachGame(frame, { ...init, sound: { effects: false } }, { onComplete: vi.fn() }, host);
+    const { init: received } = await connectToHost(game as unknown as Window);
+    expect(received).not.toHaveProperty("sound");
+    expect(soundEffectsOn()).toBe(false);
+
+    const heard = vi.fn();
+    const stop = onSoundChange(heard);
+    postSound(frame, { effects: true });
+    postSound(frame, { effects: true }); // unchanged: no second call
+    game.postMessage(wrap({ type: "sound", effects: "yes" }), "*"); // malformed: ignored
+    await new Promise((r) => setTimeout(r, 0));
+    expect(heard.mock.calls).toEqual([[{ effects: true }]]);
+    expect(soundEffectsOn()).toBe(true);
+    stop();
+  });
+
+  it("lets a verdict stand in for the tap and the spent try that came with it", async () => {
+    const { host, game } = fakeWindows();
+    const onSound = vi.fn();
+    attachGame({ contentWindow: game as unknown as Window }, init, { onComplete: vi.fn(), onSound }, host);
+    await connectToHost(game as unknown as Window);
+
+    playSound("select");
+    playSound("life-lost");
+    playSound("correct");
+    await new Promise((r) => setTimeout(r, 0));
+    playSound("select");
+    playSound("life-lost");
+    await new Promise((r) => setTimeout(r, 0));
+    expect(onSound.mock.calls).toEqual([["correct"], ["select"], ["life-lost"]]);
+  });
+
+  it("names a closed list of cues", () => {
+    expect(SOUND_CUES).toContain("life-lost");
+    expect(isSoundCue("drop")).toBe(true);
+    expect(isSoundCue("toString")).toBe(false);
+    expect(isSoundCue(3)).toBe(false);
   });
 
   it("lets a game scroll the host page once the host sends a viewport, and keeps it out of init", async () => {

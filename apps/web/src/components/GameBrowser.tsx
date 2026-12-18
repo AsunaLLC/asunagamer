@@ -5,6 +5,7 @@ import { CHARACTER, type Mood } from "@purrhaps/theme";
 import Link from "next/link";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { fetchCatalog, prefetchPuzzle, recheckCatalog } from "@/lib/cdn";
+import { useMusicScene } from "@/lib/useSound";
 import { currentPuzzleNumber } from "@/lib/day";
 import { formatPuzzleDate } from "@/lib/format";
 import { dayComplete, dayTier, nextSlot, playPath, readDayProgress, type SlotProgress } from "@/lib/progress";
@@ -12,6 +13,7 @@ import { RESULTS_CHANGED } from "@/lib/sync";
 import { HeaderAccount } from "./HeaderAccount";
 import { PawIcon, Wordmark } from "./Mascot";
 import { MewtexSays } from "./MewtexSays";
+import { SoundButton } from "./SoundButton";
 
 type Filter = "all" | "to-play" | "finished";
 
@@ -66,6 +68,7 @@ function browserReaction(total: number, complete: number, inProgress: number): {
 
 export function GameBrowser() {
   const [todayNumber, setTodayNumber] = useState<number | null>(null);
+  useMusicScene("full");
   const [load, setLoad] = useState<BrowserLoad>({ status: "loading" });
   const [filter, setFilter] = useState<Filter>("all");
   const [attempt, setAttempt] = useState(0);
@@ -183,6 +186,7 @@ export function GameBrowser() {
           <Link href="/" className="header-back-link">
             ← Today
           </Link>
+          <SoundButton />
         </div>
       </header>
 

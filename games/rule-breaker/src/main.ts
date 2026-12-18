@@ -2,7 +2,7 @@ import { createLives, el, introButton, onTap, placeable, showIntro, verdictMark 
 import "@purrhaps/game-kit/kit.css";
 import "@purrhaps/game-kit/place.css";
 import "@purrhaps/game-kit/verdict.css";
-import { connectToHost, type GameClient, revealInPage } from "@purrhaps/sdk/game";
+import { connectToHost, type GameClient, playSound, revealInPage } from "@purrhaps/sdk/game";
 import { PAW_SVG } from "@purrhaps/theme";
 import "@purrhaps/theme/tokens.css";
 import { INTRO } from "./demo";
@@ -170,6 +170,7 @@ function start(puzzle: Puzzle, puzzleNumber: number, maxTries: number, state: St
     fresh = action.kind === "test" ? action.tile : null;
     render();
     const status = statusOf(state, puzzle, maxTries);
+    playSound(action.kind === "test" ? "reveal" : status === "won" ? "correct" : "wrong");
     if (status !== "playing") {
       const box = reveal.getBoundingClientRect();
       revealInPage(box.top, box.bottom);

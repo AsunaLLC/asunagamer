@@ -1,7 +1,7 @@
 import "@purrhaps/play/style.css";
 import { createLives, el, introButton, onTap, showIntro, verdictMark } from "@purrhaps/game-kit";
 import { PLACE_VERDICT, sortableList } from "@purrhaps/play/order";
-import { connectToHost, currentUnits, type GameClient, onUnitsChange, revealInPage } from "@purrhaps/sdk/game";
+import { connectToHost, currentUnits, type GameClient, onUnitsChange, playSound, revealInPage } from "@purrhaps/sdk/game";
 import { INTRO } from "./demo";
 import { displayOf, isValidPuzzle, markOrder, type Puzzle, restoreState, resultOf, reveal, type State, statusOf } from "./logic";
 import "./style.css";
@@ -89,6 +89,8 @@ function start(puzzle: Puzzle, puzzleNumber: number, maxTries: number, state: St
     if (!playing()) return;
     sortable.endDrag(true);
     state.guesses.push([...order]);
+    const marks = markOrder(order, puzzle);
+    playSound(marks.every((m) => m === "hit") ? "correct" : marks.some((m) => m === "hit") ? "close" : "wrong");
     client.saveState(state);
     client.reportGuess(state.guesses.length);
     render();

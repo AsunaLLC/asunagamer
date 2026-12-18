@@ -1,7 +1,7 @@
 import { createLives, el, introButton, landInTurn, onTap, showIntro } from "@purrhaps/game-kit";
 import "@purrhaps/game-kit/kit.css";
 import "@purrhaps/game-kit/verdict.css";
-import { connectToHost, type GameClient } from "@purrhaps/sdk/game";
+import { connectToHost, type GameClient, playSound } from "@purrhaps/sdk/game";
 import "@purrhaps/theme/tokens.css";
 import { INTRO } from "./demo";
 import {
@@ -54,6 +54,7 @@ function start(p: Puzzle, puzzleNumber: number, maxTries: number, initial: State
       if (problem) return;
       state = { ...sniff(state, p, maxTries, clue), notes };
       armed = false;
+      playSound("reveal");
       client.saveState(state);
       client.reportGuess(state.sniffs.length);
       const there = p.clues[clue]!.there;

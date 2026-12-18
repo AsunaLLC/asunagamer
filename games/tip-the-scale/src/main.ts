@@ -1,7 +1,7 @@
 import { createLives, el, introButton, onTap, showIntro } from "@purrhaps/game-kit";
 import "@purrhaps/game-kit/kit.css";
 import "@purrhaps/game-kit/verdict.css";
-import { connectToHost, type GameClient } from "@purrhaps/sdk/game";
+import { connectToHost, type GameClient, playSound } from "@purrhaps/sdk/game";
 import "@purrhaps/theme/tokens.css";
 import { introFor } from "./demo";
 import {
@@ -141,6 +141,7 @@ function start(puzzle: Puzzle, puzzleNumber: number, maxTries: number, state: St
     client.reportGuess(used, { livesLeft: limit - used });
     render();
     const result = resultOf(state, puzzle, maxTries);
+    playSound(action.kind === "weigh" ? "reveal" : result?.outcome === "won" ? "correct" : "wrong");
     if (result) setTimeout(() => client.complete(result), 900);
   }
 

@@ -3,6 +3,7 @@
 import { type LevelCatalog, pickSpin, type SpinPick } from "@purrhaps/core";
 import { CHARACTER } from "@purrhaps/theme";
 import { useEffect, useRef, useState } from "react";
+import { playHostSound } from "@/lib/audio";
 import { fetchLevelCatalog, fetchLevelManifest, fetchManifest, prefetchGame } from "@/lib/cdn";
 import { currentPuzzleNumber } from "@/lib/day";
 import { getSpinStore, spinHref, useSpinAllowance } from "@/lib/spin";
@@ -53,6 +54,16 @@ function frameDelay(frame: number): number {
  */
 export function SpinDialog({ open, onClose }: { open: boolean; onClose(): void }) {
   const [phase, setPhase] = useState<Phase>({ status: "loading" });
+
+  // The reel ticks past each game and lands with a little run.
+  const reelTitle = phase.status === "spinning" ? phase.title : null;
+  const landedOn = phase.status === "landed" && !phase.stalled ? phase.href : null;
+  useEffect(() => {
+    if (reelTitle !== null) playHostSound("spin-tick");
+  }, [reelTitle]);
+  useEffect(() => {
+    if (landedOn) playHostSound("spin-land");
+  }, [landedOn]);
   const [attempt, setAttempt] = useState(0);
   const allowance = useSpinAllowance();
   const { count } = allowance;

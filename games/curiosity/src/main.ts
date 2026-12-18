@@ -1,7 +1,7 @@
 import { createLives, el, introButton, onTap, showIntro, verdictMark } from "@purrhaps/game-kit";
 import "@purrhaps/game-kit/kit.css";
 import "@purrhaps/game-kit/verdict.css";
-import { connectToHost, type GameClient, revealInPage } from "@purrhaps/sdk/game";
+import { connectToHost, type GameClient, playSound, revealInPage } from "@purrhaps/sdk/game";
 import "@purrhaps/theme/tokens.css";
 import CANDIDATES from "./candidates.json";
 import { INTRO } from "./demo";
@@ -175,6 +175,8 @@ function start(puzzle: Puzzle, puzzleNumber: number, maxTries: number, initial: 
     const next = play(state, puzzle, maxTries, move);
     if (!next) return false;
     state = next;
+    const won = statusOf(state, puzzle, maxTries) === "won";
+    playSound(move.kind === "peek" ? "reveal" : won ? "correct" : "wrong");
     client.saveState(state);
     client.reportGuess(state.moves.length);
     if (statusOf(state, puzzle, maxTries) !== "playing") {

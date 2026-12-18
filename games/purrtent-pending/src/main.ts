@@ -1,7 +1,7 @@
 import { createLives, el, introButton, onTap, showIntro, type Verdict, verdictMark } from "@purrhaps/game-kit";
 import "@purrhaps/game-kit/kit.css";
 import "@purrhaps/game-kit/verdict.css";
-import { connectToHost, type GameClient, onPageChange, pageView } from "@purrhaps/sdk/game";
+import { connectToHost, type GameClient, onPageChange, pageView, playSound } from "@purrhaps/sdk/game";
 import "@purrhaps/theme/tokens.css";
 import { INTRO } from "./demo";
 import {
@@ -191,6 +191,7 @@ function start(puzzle: Puzzle, puzzleNumber: number, maxTries: number, state: St
     client.reportGuess(state.runs.length);
     const reached = reach(m, links);
     const works = reached === m.chain.length;
+    playSound(works ? "correct" : reached > 0 ? "close" : "wrong");
     note = {
       verdict: works ? "right" : "wrong",
       text: works

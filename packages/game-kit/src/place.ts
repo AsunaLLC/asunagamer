@@ -22,7 +22,7 @@
  * `onPlace` (and re-renders). Import `@purrhaps/game-kit/place.css` too.
  */
 
-import { pageView, scrollPage } from "@purrhaps/sdk/game";
+import { pageView, playSound, scrollPage } from "@purrhaps/sdk/game";
 
 /** Pointer travel, in px, that turns a press into a drag. Less is a tap. */
 export const DRAG_THRESHOLD = 6;
@@ -168,7 +168,10 @@ export function placeable(opts: PlaceOptions): Placer {
     const was = held;
     held = item;
     paint();
-    if (was !== item) opts.onHold?.(item);
+    if (was !== item) {
+      opts.onHold?.(item);
+      playSound(item !== null ? "grab" : "deselect");
+    }
     if (item !== null) say(`${labelOf(item)} picked up. Choose where it goes.`);
     else if (was !== null) say(`${labelOf(was)} put down.`);
   }
@@ -178,6 +181,7 @@ export function placeable(opts: PlaceOptions): Placer {
     held = null;
     paint();
     if (was !== null) opts.onHold?.(null);
+    playSound("drop");
     opts.onPlace(item, target);
   }
 
@@ -243,6 +247,7 @@ export function placeable(opts: PlaceOptions): Placer {
     Object.assign(ghost.style, { left: `${box.left}px`, top: `${box.top}px`, width: `${box.width}px`, height: `${box.height}px` });
     document.body.appendChild(ghost);
     d.ghost = ghost;
+    playSound("grab");
     paint();
     frame = requestAnimationFrame(scrollLoop);
   }
@@ -316,6 +321,7 @@ export function placeable(opts: PlaceOptions): Placer {
     if (target) place(d.item, target.dataset.placeTarget ?? "");
     else {
       paint();
+      playSound("deselect");
       say(`${labelOf(d.item)} returned.`);
     }
   }

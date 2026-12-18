@@ -1,7 +1,7 @@
 import { createLives, el, introButton, onTap, showIntro } from "@purrhaps/game-kit";
 import "@purrhaps/game-kit/kit.css";
 import "@purrhaps/game-kit/verdict.css";
-import { connectToHost, type GameClient, revealInPage } from "@purrhaps/sdk/game";
+import { connectToHost, type GameClient, playSound, revealInPage } from "@purrhaps/sdk/game";
 import "@purrhaps/theme/tokens.css";
 import { formatViews } from "./chart";
 import { formatDate } from "./dates";
@@ -121,6 +121,7 @@ function start(puzzle: Puzzle, puzzleNumber: number, initial: State, client: Gam
     pick = null;
     const name = subjects[subject]?.name ?? "";
     const truth = subjects[graphs[g]?.subject ?? 0]?.name ?? "";
+    playSound(progress.misses > before.misses ? "wrong" : "correct");
     if (progress.misses > before.misses) {
       // No shared lives: Mewtex reacts without counting any down.
       client.reportGuess(progress.misses, { livesLeft: null });

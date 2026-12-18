@@ -3,6 +3,7 @@
 import { type DayMeter, TIER_LABELS } from "@purrhaps/core";
 import { CHARACTER } from "@purrhaps/theme";
 import { type CSSProperties, useEffect, useState } from "react";
+import { playHostSound } from "@/lib/audio";
 import { Mascot, PawIcon } from "./Mascot";
 
 /** How long the newest segment takes to fill (ms); keep in step with `meter-grow` in globals.css. */
@@ -63,10 +64,11 @@ export function PurrMeter({ meter, fill, delayMs = 0, compact = false }: { meter
       setLanded(true);
       return;
     }
+    const meterSound = fill.crossed ? setTimeout(() => playHostSound("meter"), delayMs + FILL_MS) : undefined;
     if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
       setShown(meter.total);
       setLanded(true);
-      return;
+      return () => clearTimeout(meterSound);
     }
     setShown(fill.before);
     setLanded(false);
@@ -85,6 +87,7 @@ export function PurrMeter({ meter, fill, delayMs = 0, compact = false }: { meter
       frame = requestAnimationFrame(tick);
     }, delayMs);
     return () => {
+      clearTimeout(meterSound);
       clearTimeout(start);
       cancelAnimationFrame(frame);
     };

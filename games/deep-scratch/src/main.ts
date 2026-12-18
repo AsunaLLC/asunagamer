@@ -1,7 +1,7 @@
 import { createLives, el, introButton, showIntro, verdictMark } from "@purrhaps/game-kit";
 import "@purrhaps/game-kit/kit.css";
 import "@purrhaps/game-kit/verdict.css";
-import { connectToHost, type GameClient } from "@purrhaps/sdk/game";
+import { connectToHost, type GameClient, playSound } from "@purrhaps/sdk/game";
 import { pickLine } from "@purrhaps/theme";
 import "@purrhaps/theme/tokens.css";
 import { INTRO } from "./demo";
@@ -118,6 +118,7 @@ function start(puzzle: Puzzle, puzzleNumber: number, maxTries: number, state: St
     const verdict = judge(state, puzzle, table, text);
     const pounce = pounceFor(verdict);
     if (pounce) {
+      playSound(pounce.kind === "hit" ? "correct" : "wrong");
       state.pounces.push(pounce);
       client.saveState({ pounces: state.pounces.map((p) => ({ ...p })) });
       client.reportGuess(state.pounces.length);

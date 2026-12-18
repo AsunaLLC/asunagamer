@@ -6,7 +6,7 @@
  * replay). Games can't load remote media and a recorded clip would bloat the
  * single-file bundle and drift from the real UI, so the demo is rendered live.
  */
-import { refitPage, revealInPage } from "@purrhaps/sdk/game";
+import { refitPage, revealInPage, silenceSounds } from "@purrhaps/sdk/game";
 import { CHARACTER, mascotSvg, pickLine } from "@purrhaps/theme";
 import { el, onTap } from "./dom";
 
@@ -49,6 +49,8 @@ function reducedMotion(): boolean {
  */
 export function showIntro(opts: IntroOptions): Promise<void> {
   return new Promise((resolve) => {
+    // The demo plays itself: it never makes the game's sounds.
+    const unsilence = silenceSounds();
     const overlay = el("section", "kit-intro");
     overlay.setAttribute("role", "dialog");
     overlay.setAttribute("aria-modal", "true");
@@ -74,6 +76,7 @@ export function showIntro(opts: IntroOptions): Promise<void> {
       onTap(opts.startLabel ?? "Start", "kit-btn primary kit-intro-start", () => {
         player.dispatchEvent(new Event("kit:stop"));
         overlay.remove();
+        unsilence();
         // The intro made the page taller: fit the game again, and go back to the top of it.
         refitPage();
         revealInPage(0, 0, window, 0);

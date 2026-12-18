@@ -7,6 +7,7 @@ import { type Backup, colors, parseBackup, type Profile, saveProfile, validName 
 import { getResultStore } from "@/lib/storage";
 import { AccountButton, DialogWithAccount } from "./AccountButton";
 import { Avatar, avatarLabel } from "./Avatar";
+import { SoundSetting } from "./SoundSetting";
 import { UnitsSetting } from "./UnitsSetting";
 
 interface Props {
@@ -140,6 +141,7 @@ function ProfileEditor({ profile, results, refresh, close }: Props & { close(): 
         <AccountButton />
       </div>
       <UnitsSetting />
+      <SoundSetting />
       <section className="backup" aria-labelledby="backup-heading">
         <h3 id="backup-heading">Save or restore progress</h3>
         <p className="muted">Back up your saved profile and finished scores. Boards, friends and groups stay here.</p>

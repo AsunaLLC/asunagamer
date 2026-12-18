@@ -1,6 +1,6 @@
 import { createLives, el, introButton, onTap, showIntro } from "@purrhaps/game-kit";
 import "@purrhaps/game-kit/kit.css";
-import { connectToHost, type GameClient, revealInPage } from "@purrhaps/sdk/game";
+import { connectToHost, type GameClient, playSound, revealInPage } from "@purrhaps/sdk/game";
 import "@purrhaps/theme/tokens.css";
 import { INTRO } from "./demo";
 import {
@@ -10,6 +10,7 @@ import {
   type Pick,
   guessProblem,
   type Progress,
+  markOf,
   progressOf,
   type Puzzle,
   restoreState,
@@ -109,6 +110,8 @@ function start(puzzle: Puzzle, puzzleNumber: number, state: State, client: GameC
       note = problem;
       return render();
     }
+    const round = puzzle.rounds[progressOf(state, puzzle).current];
+    if (round) playSound(markOf(round, pick) === "hit" ? "correct" : "wrong");
     state.picks.push(pick);
     selected = [];
     note = "";

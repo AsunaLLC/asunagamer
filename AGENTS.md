@@ -40,6 +40,7 @@ pnpm mewtex check    # every rule a day must pass (part of pnpm check)
 pnpm measure      # time landing → play and /games/ → game on a throttled phone (after `pnpm build`; `--url` for live)
 pnpm lint:spacing # raw vertical margins/padding/gaps in host, shared and game CSS
 pnpm measure:cls  # layout shift (CLS) per page and the elements that moved, 390x844 and 320x560 (after `pnpm build`; `--url` for live)
+pnpm lint:audio   # games never play audio themselves (part of pnpm check)
 pnpm feedback     # per-game summary of negative playtest feedback; unflagged games are implicit keeps (needs gh)
 pnpm --filter <pkg> test   # one package, e.g. @purrhaps/core, @purrhaps/game-common-thread
 ```
@@ -186,6 +187,14 @@ Workspace packages are consumed **as TypeScript source** (`exports` points at
   open in any order via `?unlock=1` (`parseUnlockAll` in `apps/web/src/lib/day.ts`).
   When asked to remove it, remove those, the link in `Landing.tsx` and its CSS
   in `globals.css`.
+- **The host owns all sound.** Games call `playSound(cue)` (`SOUND_CUES` in
+  `@purrhaps/sdk`) and never open their own audio (`pnpm lint:audio`; Biscuit
+  Beat is the one exception). Everything Purrhaps sounds like, including the
+  theme song "Mewtex's Desk", is data in `@purrhaps/theme/sound`, synthesized
+  by `apps/web/src/lib/audio.ts`: no audio files. Nothing plays before the
+  player's first tap, sound never carries information the screen doesn't, and
+  the player's switches live under the `dg:sound` key. See "Sound" in
+  `docs/creating-a-game.md`.
 - **Keep games opening fast.** Games don't bundle the font (the host sends it
   in `init`); the boot script, the manifest/catalog cache and prefetching live
   in `apps/web/src/lib/boot.ts` and `cdn.ts`. Run `pnpm measure` before and

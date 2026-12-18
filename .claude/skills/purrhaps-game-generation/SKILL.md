@@ -128,6 +128,9 @@ Follow `references/build.md`:
   fits; otherwise a custom `main.ts` with `@purrhaps/game-kit`.
 - Interactions per `references/interaction.md`.
 - Theme, Mewtex, intro demo and results review per `references/theme-and-mewtex.md`.
+- Sound per "Sound" in `docs/creating-a-game.md`: `playSound("correct" | "close" | "wrong")`
+  where the game judges a move; the game-kit helpers cover taps, drags and lives.
+  Never open an `AudioContext`.
 
 ### Phase 5: Test and validate
 

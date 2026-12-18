@@ -1,7 +1,7 @@
 import { createLives, el, introButton, onTap, showIntro, verdictMark } from "@purrhaps/game-kit";
 import "@purrhaps/game-kit/kit.css";
 import "@purrhaps/game-kit/verdict.css";
-import { connectToHost, type GameClient } from "@purrhaps/sdk/game";
+import { connectToHost, type GameClient, playSound } from "@purrhaps/sdk/game";
 import "@purrhaps/theme/tokens.css";
 import { INTRO } from "./demo";
 import {
@@ -95,6 +95,7 @@ function start(puzzle: Puzzle, puzzleNumber: number, maxTries: number, state: St
     const status = statusOf(state, puzzle, maxTries);
     client.reportGuess(state.guesses.length, { livesLeft: status === "playing" ? triesLeft(state, puzzle, maxTries) : 0 });
     const ended = roundsPlayed(state, puzzle, maxTries)[index]!;
+    playSound(ended.solved ? "correct" : "wrong");
     if (ended.ended && status === "playing") pausedOn = index;
     render();
     const word = play.round.answer.toUpperCase();

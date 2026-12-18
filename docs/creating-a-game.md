@@ -246,6 +246,7 @@ the helpers from `@purrhaps/game-kit`:
 - **Reduced motion:** Respect `@media (prefers-reduced-motion: reduce)` and
   `matchMedia("(prefers-reduced-motion: reduce)")` — disable non-essential
   animations and FLIP/shake transitions.
+- **Sound:** games name a cue and the host plays it; see [Sound](#sound).
 
 ### 6. Scoring & Result Standard
 
@@ -422,6 +423,40 @@ different from the real one.
 Import `@purrhaps/game-kit/kit.css` after the theme tokens. It also makes the
 `hidden` attribute win over your own `display` rules.
 
+## Sound
+
+The host plays every sound: the theme song, the result stingers, Mewtex's
+chirps and the game cues. Games ship no audio and never open an
+`AudioContext` (`pnpm lint:audio`); they call `playSound(cue)` from
+`@purrhaps/sdk/game` with one of `SOUND_CUES`:
+
+| Cue | When |
+| --- | --- |
+| `select` / `deselect` | A pick is made or undone |
+| `grab` / `drop` | A drag starts, or the item settles into place |
+| `nudge` | A fine-tune step (arrow key, slider notch) |
+| `submit` | Check, Guess, Submit or Lock in |
+| `correct` / `close` / `wrong` | The verdict on a move: right, partly right or near, wrong |
+| `life-lost` | A try or life is spent |
+| `reveal` | Something hidden is shown (a clue, a tile, a weighing) |
+| `bounce` | Something hits a wall or another object |
+
+Most of this comes for free. `onTap` buttons play `select`; `createLives`
+plays `life-lost` when a paw is spent; `land` and `landInTurn` play the
+verdict of each landing; `placeable`, `sortableList`, `orderGame` and
+`course`/`aim` play their drags, drops, nudges and shots. The demo in the
+how-to-play intro is always silent. A game adds a verdict where it judges a
+move: `playSound(hit ? "correct" : "wrong")`. Cues sent in the same moment are
+batched, and a verdict stands in for the tap and spent try that came with it,
+so a right answer never sounds like a lost life.
+
+Rules: sound only repeats what the screen already shows (many players are
+muted or hard of hearing), the host's results sheet plays the win and loss
+stingers (games never do), and the host caps a game at 10 cues a second.
+Biscuit Beat is the one game with its own audio: it follows the player's
+switch with `soundEffectsOn` / `onSoundChange` and pauses the theme with
+`setHostMusic("off")` while its beat plays.
+
 ## Sandbox gotchas
 
 - **No `<form>` submission.** The iframe has no `allow-forms`, so the browser
@@ -546,5 +581,6 @@ Verify every item before publishing a new game or bumping an existing game's ver
 - [ ] **One scrolling page:** no `overflow: auto/scroll` containers, no fixed-height `html`/`body`/root (`100%`/`vh`/`dvh`; use `--pp-viewport-height`/`--pp-vh`), no fixed or sticky bars, scrolling only through `scrollPage`/`revealInPage`; at 320×560 the frame never scrolls inside (`e2e/page-scroll.spec.ts` shows how to check).
 - [ ] **Content contract:** `src/content.ts` exports `parsePuzzle` and `contentKeys` (plus `qualityProblems` if fairness needs simulation); copy is generic; `pnpm mewtex check` passes.
 - [ ] **Three levels:** `content/levels/<id>.json` has at least three fresh levels (stable ids `l1`–`l3`, easiest first) that pass `parsePuzzle`, the quality gate and the difficulty sims; the game plays from `/spin/?game=<id>&level=l1`.
+- [ ] **Sound:** verdicts play `correct` / `close` / `wrong` where the game judges a move; drags, picks and lives use the game-kit helpers (or call `playSound` the same way); no audio of its own (`pnpm lint:audio` passes); everything a sound says is also on screen.
 - [ ] **Tests & version bump:** DOM-free rules & scoring edge cases (threshold boundary, `perfect`, loss) tested in `src/logic.test.ts`; live game edits bump `package.json` `version`; `pnpm check` and `pnpm e2e` pass.
 - [ ] **Game ledger:** not a remake of a cut or rejected game in `docs/game-ledger.md`; its standing rules and lessons are applied; its `docs/game-ledger.json` entry is current (`pnpm ledger`).

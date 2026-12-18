@@ -6,18 +6,22 @@ import { type Celebration as CelebrationKind, celebrationLine, type Reaction, re
 import Link from "next/link";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { FeedbackPanel } from "@/feedback/FeedbackPanel";
+import { playChirp, playHostSound } from "@/lib/audio";
 import { FINISH_DELAY_MS, useCelebration } from "@/lib/celebration";
 import { fetchLevelCatalog, fetchLevelManifest, gameUrl, PuzzleNotFoundError } from "@/lib/cdn";
 import { hostFonts } from "@/lib/fonts";
 import { withoutEmoji } from "@/lib/format";
 import { shareSpin } from "@/lib/share";
 import { getSpinStore, parseSpinParams } from "@/lib/spin";
+import { useMusicScene } from "@/lib/useSound";
 import { Celebration } from "./Celebration";
 import { Dialog } from "./Dialog";
 import { GameFrame, type GameFrameHandle, GameLoader } from "./GameFrame";
 import { MewtexSays } from "./MewtexSays";
 import { Wordmark } from "./Mascot";
 import { ResultsSheet } from "./ResultsSheet";
+import { SoundButton } from "./SoundButton";
+import { SoundSetting } from "./SoundSetting";
 import { SpinDialog } from "./SpinDialog";
 import { TIER_META } from "./StatsPanel";
 import { Watcher } from "./Watcher";
@@ -123,6 +127,7 @@ export function SpinGame() {
         ...(meta?.livesLeft !== undefined ? { livesLeft: meta.livesLeft } : {}),
       });
       if (!next) return;
+      playChirp(next.mood);
       setReaction(next);
       clearTimeout(reactionTimer.current);
       reactionTimer.current = setTimeout(() => setReaction(null), 3500);
@@ -165,10 +170,12 @@ export function SpinGame() {
   const tier = result ? scoreTier(result) : null;
   const score = result ? displaySpinScore(result) : "";
   const finish = result ? finishOf(result, seed) : null;
+  useMusicScene(load.status === "loading" ? null : load.status === "ready" && !result ? "focus" : "full");
 
   const share = useCallback(async () => {
     if (!result || !tier) return;
     const outcome = await shareSpin(result.gameTitle, score, TIER_META[tier].label);
+    if (outcome === "copied") playHostSound("share");
     setShareLabel(outcome === "copied" ? "Copied!" : outcome === "failed" ? "Not shared" : "");
   }, [result, tier, score]);
 
@@ -200,6 +207,7 @@ export function SpinGame() {
           <button type="button" className="icon-button" aria-label="How to play" onClick={() => setDialog("help")}>
             ?
           </button>
+          <SoundButton />
         </nav>
       </header>
 
@@ -295,6 +303,7 @@ export function SpinGame() {
         <p className="muted">
           Random games are extra levels to play any time. They never count toward your streak, stats or today&apos;s puzzles.
         </p>
+        <SoundSetting />
       </Dialog>
       <SpinDialog open={dialog === "spin"} onClose={closeDialog} />
     </main>

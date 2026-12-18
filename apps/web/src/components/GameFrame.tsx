@@ -1,9 +1,11 @@
 "use client";
 
 import type { CompleteResult, GuessMeta, HostFont, ViewportInfo } from "@purrhaps/sdk";
-import { attachGame, postUnits, postViewport } from "@purrhaps/sdk/host";
+import { attachGame, postSound, postUnits, postViewport } from "@purrhaps/sdk/host";
 import { type Ref, useEffect, useImperativeHandle, useRef, useState } from "react";
+import { holdMusicForGame, nudgeAudio, playCue } from "@/lib/audio";
 import { hostFonts } from "@/lib/fonts";
+import { getSoundSettings, onSoundSettingsChange } from "@/lib/soundSettings";
 import { currentUnitPrefs, onUnitPrefsChange } from "@/lib/units";
 import { Mascot } from "./Mascot";
 
@@ -145,7 +147,7 @@ export function GameFrame({ ref, src, loadingLabel, frameTitle = "Daily puzzle",
     const fonts = Promise.race([hostFonts(), new Promise<HostFont[]>((r) => (timer = setTimeout(() => r([]), FONT_WAIT_MS)))]);
     const detach = attachGame(
       frame,
-      fonts.then((f) => ({ puzzleNumber, maxTries, puzzle, savedState, fonts: f, viewport: viewportOf(frame), units: currentUnitPrefs() })),
+      fonts.then((f) => ({ puzzleNumber, maxTries, puzzle, savedState, fonts: f, viewport: viewportOf(frame), units: currentUnitPrefs(), sound: { effects: getSoundSettings().effects } })),
       {
         onReady: () => {
           live = true;
@@ -159,13 +161,26 @@ export function GameFrame({ ref, src, loadingLabel, frameTitle = "Daily puzzle",
         onError: (m) => latest.current.onError(m),
         onSize: setContent,
         onScroll: (by) => scrollFor(frame, by),
+        onSound: (cue) => {
+          playCue(cue);
+          // The player is tapping in the game: their first tap there can start the music too.
+          nudgeAudio();
+        },
+        onMusic: (mode) => holdMusicForGame(mode === "off"),
       },
     );
     // The player changed their units (in another tab, say): the game redraws in them.
     const stopUnits = onUnitPrefsChange((units) => {
       if (live) postUnits(frame, units);
     });
+    let effects = getSoundSettings().effects;
+    const stopSound = onSoundSettingsChange((next) => {
+      if (live && next.effects !== effects) postSound(frame, next);
+      effects = next.effects;
+    });
     return () => {
+      stopSound();
+      holdMusicForGame(false);
       stopUnits();
       detach();
       clearTimeout(timer);

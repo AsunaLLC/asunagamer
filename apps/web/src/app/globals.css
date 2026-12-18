@@ -794,6 +794,30 @@ button:disabled {
   min-height: 44px;
 }
 
+.sound-setting {
+  border-top: 2px solid var(--pp-faint);
+  padding-top: var(--pp-space-group);
+  display: grid;
+  gap: var(--pp-space-related);
+  font-size: 14px;
+}
+
+.sound-setting > * {
+  margin: 0;
+}
+
+.sound-setting h3 {
+  font-size: 14px;
+  font-weight: 600;
+}
+
+.sound-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--pp-space-group);
+}
+
 .backup label, .backup input[type="file"] {
   display: block;
   max-width: 100%;
@@ -1553,6 +1577,17 @@ body:has(.shell > .topbar) {
   .topbar .actions {
     gap: var(--pp-space-1);
   }
+}
+
+/* The play page's bar is full on the smallest phones: there the sound switches live in How to play. */
+@media (max-width: 359px) {
+  .topbar .sound-button {
+    display: none;
+  }
+}
+
+.dialog .sound-setting {
+  text-align: left;
 }
 
 .brand {

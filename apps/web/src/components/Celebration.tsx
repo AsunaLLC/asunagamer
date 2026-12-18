@@ -2,6 +2,7 @@
 
 import { type Celebration as Kind, PAW_SVG, PALETTE } from "@purrhaps/theme";
 import { useEffect, useRef } from "react";
+import { playStinger } from "@/lib/audio";
 
 /** A ball of yarn in the tier mint, for the Great and rarer reactions. Static markup. */
 const YARN_SVG = `<svg viewBox="0 0 40 40" aria-hidden="true" focusable="false"><circle cx="20" cy="20" r="17" fill="#5ac9a6" stroke="${PALETTE.ink}" stroke-width="3"/><path d="M8 14c8 2 16 8 22 18M6 22c8-2 18 0 26 6M14 5c2 8 8 16 20 20M24 4c-4 6-6 16-2 30" fill="none" stroke="${PALETTE.ink}" stroke-width="2"/></svg>`;
@@ -18,6 +19,13 @@ const LENGTH: Record<Kind, number> = { missed: 900, cleared: 900, good: 1500, gr
  */
 export function Celebration({ kind, run, delayMs = 0 }: { kind: Kind; run: number; delayMs?: number }) {
   const layer = useRef<HTMLDivElement>(null);
+
+  // The finish sound plays with or without the motion.
+  useEffect(() => {
+    if (!run) return;
+    const timer = setTimeout(() => playStinger(kind), delayMs);
+    return () => clearTimeout(timer);
+  }, [kind, run, delayMs]);
 
   useEffect(() => {
     const el = layer.current;
