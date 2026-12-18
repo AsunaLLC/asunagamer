@@ -1,4 +1,4 @@
-import { createLives, el, introButton, markAnswer, onTap, showIntro } from "@purrhaps/game-kit";
+import { createLives, el, introButton, onTap, showIntro, verdictMark } from "@purrhaps/game-kit";
 import "@purrhaps/game-kit/kit.css";
 import "@purrhaps/game-kit/verdict.css";
 import { connectToHost, type GameClient, revealInPage } from "@purrhaps/sdk/game";
@@ -205,7 +205,13 @@ function start(puzzle: Puzzle, puzzleNumber: number, maxTries: number, initial: 
     lives.update(left);
     livesText.textContent = left === 0 ? "No lives left" : `${left} ${left === 1 ? "life" : "lives"} left`;
     const wrong = misses(state, puzzle);
-    missed.replaceChildren(...wrong.map((name) => markAnswer(el("li", "miss", name), "wrong")));
+    missed.replaceChildren(
+      ...wrong.map((name) => {
+        const li = el("li", "miss");
+        li.append(verdictMark("wrong"), name);
+        return li;
+      }),
+    );
     missed.hidden = wrong.length === 0;
 
     // Finished: the host's results sheet has the score, lives and Mewtex's reaction; the page keeps the review.

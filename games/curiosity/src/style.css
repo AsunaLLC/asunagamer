@@ -156,9 +156,11 @@
 }
 
 .miss {
-  padding: 2px 8px 2px 3px;
+  padding: 2px 8px;
   border: 2px solid var(--pp-ink);
   border-radius: 999px;
+  background: var(--pp-miss);
+  color: var(--pp-miss-text);
   font-size: 12px;
   font-weight: 800;
   text-decoration: line-through;
@@ -486,9 +488,10 @@
   }
 }
 
+/* A wrong guess carries a red X. */
 .miss .kit-mark {
-  width: 16px;
-  height: 16px;
-  padding: 1px;
-  border-width: 1.5px;
+  width: 11px;
+  height: 11px;
+  margin-right: 3px;
+  vertical-align: -1px;
 }
