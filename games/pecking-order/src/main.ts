@@ -51,7 +51,11 @@ function start(puzzle: Puzzle, puzzleNumber: number, maxTries: number, state: St
   const announcer = el("p", "sr-only");
   announcer.setAttribute("aria-live", "polite");
 
-  app.replaceChildren(top, edgeLabel(puzzle.top, "top"), revealHead, list, review, edgeLabel(puzzle.bottom, "bottom"), bar, announcer);
+  // The end labels and column heads label the list, so they sit closer to it than the blocks around it.
+  const board = el("div", "board");
+  board.append(edgeLabel(puzzle.top, "top"), revealHead, list, review, edgeLabel(puzzle.bottom, "bottom"));
+
+  app.replaceChildren(top, board, bar, announcer);
 
   function playing() {
     return statusOf(state, puzzle, maxTries) === "playing";
