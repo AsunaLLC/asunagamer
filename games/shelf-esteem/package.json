@@ -1,13 +1,13 @@
 {
   "name": "@purrhaps/game-shelf-esteem",
-  "version": "0.3.7",
+  "version": "0.3.8",
   "private": true,
   "type": "module",
   "purrhaps": {
     "id": "shelf-esteem",
     "title": "Shelf Esteem",
     "tagline": "One look at Mewtex's shelf, then the cat knocks it all off. Put everything back from memory.",
-    "rules": "You get one timed look at the shelf. Then the cat knocks everything onto the floor, mixed with a few things that were never on the shelf. Drag the right things back to the right spots and press Check. Purple: right spot (it stays). Orange: right shelf, wrong spot. Lilac: wrong (another shelf, or never on the shelf). Get the whole shelf right within 4 checks. Your accuracy counts things right on the first check most; all right on the first check scores 100.",
+    "rules": "You get one timed look at the shelf. Then the cat knocks everything onto the floor, mixed with a few things that were never on the shelf. Drag the right things back to the right spots and press Check. A paw means the right spot (it stays), ~ the right shelf but the wrong spot, and an X wrong (another shelf, or never on the shelf). Get the whole shelf right within 4 checks. Your accuracy counts things right on the first check most; all right on the first check scores 100.",
     "maxTries": 4
   },
   "scripts": {

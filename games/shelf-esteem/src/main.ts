@@ -1,6 +1,7 @@
 import { createLives, el, introButton, onTap, placeable, showIntro } from "@purrhaps/game-kit";
 import "@purrhaps/game-kit/kit.css";
 import "@purrhaps/game-kit/place.css";
+import "@purrhaps/game-kit/verdict.css";
 import { connectToHost, type GameClient } from "@purrhaps/sdk/game";
 import "@purrhaps/theme/tokens.css";
 import { INTRO } from "./demo";
@@ -342,7 +343,7 @@ function start(puzzle: Puzzle, puzzleNumber: number, maxTries: number, state: St
     else if (!state.checks.length && placed === 0) {
       message.textContent = `Put the ${n} things back. Some on the floor were never on the shelf.`;
     } else if (state.checks.length && placed === found.size) {
-      message.textContent = `The ${found.size} right ones stay. Lilac: another shelf, or never on it.`;
+      message.textContent = `The ${found.size} right ones stay. X: another shelf, or never on it.`;
     } else message.textContent = "Drag things onto the shelf. Drop on a full spot to swap.";
   }
 
