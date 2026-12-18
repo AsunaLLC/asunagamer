@@ -5,7 +5,6 @@ import { CHARACTER, type Mood, pickLine } from "@purrhaps/theme";
 import Link from "next/link";
 import { type ReactNode, useEffect, useState } from "react";
 import { fetchCatalog, fetchManifest, prefetchGame, PuzzleNotFoundError } from "@/lib/cdn";
-import { SITE_NAME } from "@/lib/config";
 import { hostFonts } from "@/lib/fonts";
 import { beatMewtexLine, formatPuzzleDate } from "@/lib/format";
 import { dayComplete, nextSlot, playHref, readDayProgress, type SlotProgress } from "@/lib/progress";
@@ -14,7 +13,8 @@ import { usePlayer } from "@/lib/usePlayer";
 import { SocialPanel } from "@/social/SocialPanel";
 import { Countdown } from "./Countdown";
 import { DayList } from "./DayList";
-import { PawIcon } from "./Mascot";
+import { PawIcon, Wordmark } from "./Mascot";
+import { Avatar } from "./Avatar";
 import { PurrMeter } from "./PurrMeter";
 import { MewtexSays } from "./MewtexSays";
 import { HeaderAccount } from "./HeaderAccount";
@@ -156,7 +156,7 @@ export function Landing() {
     <div className="page" data-loading={loading || undefined}>
       <header className="site-header">
         <div>
-          <span className="wordmark">{SITE_NAME}</span>
+          <span className="wordmark"><Wordmark /></span>
           {/* The line is there from the first paint, so the date filling it in moves nothing. */}
           <div className="muted">{puzzleNumber !== null ? formatPuzzleDate(puzzleNumber) : "\u00a0"}</div>
         </div>
@@ -247,7 +247,7 @@ export function Landing() {
             )}
             <Yesterday personal={player.personal} />
             <section className="personal" aria-labelledby="personal-title">
-              <h2 id="personal-title">Stats &amp; history</h2>
+              <h2 id="personal-title"><Avatar player={player.profile} small />Stats &amp; history</h2>
               <div className="personal-body">
                 <StatsPanel stats={player.allStats} streak={false} />
                 <PersonalHistory history={player.history} stats={player.allStats} shownAbove={shownAbove} />

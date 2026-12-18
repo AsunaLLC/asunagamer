@@ -353,6 +353,21 @@ a {
   letter-spacing: -0.01em;
 }
 
+.brand-mark {
+  display: inline-flex;
+  flex: none;
+  width: 1.2em;
+  height: 1em;
+  margin-inline-end: var(--pp-space-inline);
+}
+
+.brand-mark svg,
+.avatar svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
 /* The page's blocks (today, nudges, friends, stats, browse, testing) are distinct: a section apart, and a section below the header. */
 .landing {
   width: min(640px, 100%);
@@ -546,13 +561,33 @@ a {
 
 .avatar {
   flex: none;
-  display: grid;
-  place-items: center;
+  display: inline-flex;
+  vertical-align: middle;
   width: 40px;
   height: 40px;
   border: 2px solid var(--pp-ink);
   border-radius: 50%;
-  padding: 2px;
+}
+
+.avatar-small {
+  width: 28px;
+  height: 28px;
+  border-width: 1.5px;
+}
+
+.personal h2 {
+  display: flex;
+  align-items: center;
+  gap: var(--pp-space-related);
+}
+
+.profile-account {
+  display: grid;
+  gap: var(--pp-space-related);
+}
+
+.profile-account > p {
+  margin: 0;
 }
 
 .profile-editor, .backup, .record-totals, .history, .yesterday {
@@ -567,6 +602,7 @@ a {
 /* Fields of the form are siblings (a group apart); a field's label, input and error are one thing (related). */
 .profile-editor {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   justify-items: center;
   gap: var(--pp-space-group);
 }
@@ -574,6 +610,7 @@ a {
 .profile-editor .field {
   justify-self: stretch;
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   gap: var(--pp-space-related);
 }
 
@@ -612,6 +649,19 @@ a {
   cursor: pointer;
 }
 
+.avatar-picker {
+  display: grid;
+  grid-template-columns: repeat(6, 44px);
+  gap: var(--pp-space-related);
+  padding-block: var(--pp-space-related) var(--pp-space-inline);
+}
+
+@media (max-width: 373px) {
+  .avatar-picker {
+    grid-template-columns: repeat(4, 44px);
+  }
+}
+
 .profile-editor input[type="radio"] {
   appearance: none;
   border: 2px solid var(--pp-ink);
@@ -624,6 +674,31 @@ a {
 
 .profile-editor input:checked {
   box-shadow: 0 0 0 3px var(--surface), 0 0 0 5px var(--text);
+}
+
+.avatar-picker label {
+  position: relative;
+}
+
+.avatar-picker input[type="radio"] {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  opacity: 0;
+}
+
+.avatar-picker input:checked + .avatar {
+  box-shadow: 0 0 0 2px var(--surface), 0 0 0 5px var(--pp-purple-dark);
+}
+
+.avatar-picker input:focus-visible + .avatar {
+  outline: 2px dashed var(--text);
+  outline-offset: 5px;
+}
+
+.avatar-picker label:hover .avatar {
+  border-color: var(--pp-purple-dark);
 }
 
 button:disabled {
@@ -1492,6 +1567,32 @@ body:has(.shell > .topbar) {
   font-size: 20px;
   font-weight: 900;
   white-space: nowrap;
+}
+
+@media (max-width: 360px) {
+  .site-header {
+    padding-inline: var(--pp-space-group);
+  }
+
+  .site-header,
+  .site-header .header-end {
+    gap: var(--pp-space-related);
+  }
+
+  .site-header .header-account,
+  .site-header .header-account-space {
+    width: 4.75em;
+  }
+
+  .wordmark,
+  .brand h1 {
+    font-size: 18px;
+  }
+
+  .brand,
+  .profile-button {
+    gap: var(--pp-space-inline);
+  }
 }
 
 .home-link {

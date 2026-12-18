@@ -1,5 +1,6 @@
 import type { ReactNode } from "react";
-import { BASE_PATH, SITE_NAME } from "@/lib/config";
+import { BASE_PATH } from "@/lib/config";
+import { Wordmark } from "./Mascot";
 
 /** Where players reach us. The repository is public. */
 export const CONTACT_URL = "https://github.com/AsunaLLC/asunagamer/issues";
@@ -10,7 +11,7 @@ export function LegalPage({ title, updated, children }: { title: string; updated
     <div className="page">
       <header className="site-header">
         <a className="wordmark" href={`${BASE_PATH}/`}>
-          {SITE_NAME}
+          <Wordmark />
         </a>
       </header>
       <main className="legal">

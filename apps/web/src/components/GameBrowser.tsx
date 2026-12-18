@@ -5,13 +5,12 @@ import { CHARACTER, type Mood } from "@purrhaps/theme";
 import Link from "next/link";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { fetchCatalog, prefetchPuzzle, recheckCatalog } from "@/lib/cdn";
-import { SITE_NAME } from "@/lib/config";
 import { currentPuzzleNumber } from "@/lib/day";
 import { formatPuzzleDate } from "@/lib/format";
 import { dayComplete, dayTier, nextSlot, playPath, readDayProgress, type SlotProgress } from "@/lib/progress";
 import { RESULTS_CHANGED } from "@/lib/sync";
 import { HeaderAccount } from "./HeaderAccount";
-import { PawIcon } from "./Mascot";
+import { PawIcon, Wordmark } from "./Mascot";
 import { MewtexSays } from "./MewtexSays";
 
 type Filter = "all" | "to-play" | "finished";
@@ -177,7 +176,7 @@ export function GameBrowser() {
     <div className="page">
       <header className="site-header">
         <Link href="/" className="wordmark home-link">
-          {SITE_NAME}
+          <Wordmark />
         </Link>
         <div className="header-end">
           <HeaderAccount />

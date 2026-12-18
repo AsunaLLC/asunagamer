@@ -18,7 +18,6 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { FeedbackPanel } from "@/feedback/FeedbackPanel";
 import { finishReaction, FINISH_DELAY_MS, lineSeed, useCelebration } from "@/lib/celebration";
 import { fetchManifest, gameUrl, PuzzleNotFoundError, recheckManifest } from "@/lib/cdn";
-import { SITE_NAME } from "@/lib/config";
 import { currentPuzzleNumber, parseRequestedPuzzleNumber, parseRequestedSlot, parseUnlockAll } from "@/lib/day";
 import { hostFonts } from "@/lib/fonts";
 import { beatMewtexLine, displayScore, formatLocalUnlockTime } from "@/lib/format";
@@ -35,6 +34,7 @@ import { DayList } from "./DayList";
 import { Dialog } from "./Dialog";
 import { GameFrame, type GameFrameHandle, GameLoader } from "./GameFrame";
 import { MewtexSays } from "./MewtexSays";
+import { Wordmark } from "./Mascot";
 import { PurrMeter } from "./PurrMeter";
 import { ResultsSheet } from "./ResultsSheet";
 import { StatsPanel, TIER_META } from "./StatsPanel";
@@ -258,7 +258,7 @@ export function DailyGame() {
         <div className="brand">
           <h1>
             <Link href="/" className="home-link">
-              {SITE_NAME}
+              <Wordmark />
             </Link>
           </h1>
           {puzzleNumber !== null && (

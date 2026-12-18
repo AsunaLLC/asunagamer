@@ -29,6 +29,7 @@ test("profile, backup and account navigation never stack dialogs", async ({ page
   await expect(open).toHaveCount(1);
   await expect(open).toHaveAccessibleName("Your profile");
   await page.getByLabel("Display name").fill("River");
+  await open.getByRole("radio", { name: "Ginger tabby" }).check();
   // Backup and restore are always shown, no disclosure to open.
   await expect(page.getByRole("region", { name: "Save or restore progress" })).toBeVisible();
   await expect(page.getByRole("button", { name: "Download backup" })).toBeVisible();
@@ -45,11 +46,42 @@ test("profile, backup and account navigation never stack dialogs", async ({ page
     await open.getByRole("button", { name: "Back" }).tap();
     await expect(account).toBeFocused();
     await expect(page.getByLabel("Display name")).toHaveValue("River");
+    await expect(open.getByRole("radio", { name: "Ginger tabby" })).toBeChecked();
     await expect(page.getByRole("button", { name: "Download backup" })).toBeVisible();
   }
   await page.keyboard.press("Escape");
   await expect(open).toHaveCount(0);
   await expect(profile).toBeFocused();
+});
+
+test("a legacy guest keeps their identity and can change the cat without changing accounts", async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 560 });
+  const legacy = { id: "06250000-0000-4000-8000-000000000001", displayName: "River", color: "#ff8fa3" };
+  await page.addInitScript((player) => {
+    if (!localStorage.getItem("dg:v2:profile")) localStorage.setItem("dg:v2:profile", JSON.stringify(player));
+  }, legacy);
+  await page.goto("/");
+  const profile = page.getByRole("button", { name: "River: Open Profile" });
+  const portrait = profile.locator(".avatar");
+  await expect(page.locator(".wordmark .brand-mark svg")).toBeVisible();
+  await expect(portrait).toHaveAttribute("data-avatar", "black");
+  await profile.tap();
+  const cats = page.getByRole("group", { name: "Choose a cat" });
+  await expect(cats).toBeInViewport({ ratio: 1 });
+  await expect(cats.getByRole("radio", { name: "Black cat" })).toBeChecked();
+  await cats.getByRole("radio", { name: "Tuxedo" }).check();
+  await expect(page.locator(".name-row .avatar")).toHaveAttribute("data-avatar", "tuxedo");
+  await page.keyboard.press("Escape");
+  await expect(portrait).toHaveAttribute("data-avatar", "black");
+  await profile.tap();
+  await cats.getByRole("radio", { name: "Siamese" }).check();
+  await page.getByRole("button", { name: "Save profile" }).tap();
+  await page.reload();
+  await expect(portrait).toHaveAttribute("data-avatar", "siamese");
+  await expect(page.locator("#personal-title .avatar")).toHaveAttribute("data-avatar", "siamese");
+  expect(await page.evaluate(() => JSON.parse(localStorage.getItem("dg:v2:profile")!))).toEqual({
+    ...legacy, avatar: "siamese",
+  });
 });
 
 test("a new profile keeps existing results across edits and the Seattle rollover", async ({ page, request }) => {
@@ -95,7 +127,7 @@ test("a backup needs confirmation and cannot reopen a completed game", async ({ 
   await expect(page.getByRole("button", { name: /Profile$/ })).toBeVisible();
   await page.evaluate((r) => {
     const profile = JSON.parse(localStorage.getItem("dg:v2:profile")!);
-    localStorage.setItem("dg:v2:profile", JSON.stringify({ ...profile, displayName: "灯り7🇯🇵" }));
+    localStorage.setItem("dg:v2:profile", JSON.stringify({ ...profile, displayName: "灯り7🇯🇵", avatar: "patches" }));
     localStorage.setItem("dg:v2:results", JSON.stringify({ 1: r }));
   }, score);
   await page.reload();
@@ -125,6 +157,10 @@ test("a backup needs confirmation and cannot reopen a completed game", async ({ 
   await confirm.click();
   await expect(other.getByText("Added 1 of 1 results.")).toBeVisible();
   expect(await other.evaluate(() => localStorage.getItem("dg:v2:profile"))).toBe(original);
+  await input.setInputFiles(file);
+  await other.getByRole("checkbox", { name: /Replace my current profile/ }).check();
+  await confirm.click();
+  await expect(other.getByRole("radio", { name: "Spotted cat" })).toBeChecked();
   await other.getByRole("button", { name: "Close", exact: true }).click();
   // Today's card reads results when the page loads.
   await other.reload();

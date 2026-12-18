@@ -130,11 +130,9 @@
   text-align: center;
 }
 
-.dot {
-  flex: 0 0 14px;
-  height: 14px;
-  border: 2px solid var(--pp-ink);
-  border-radius: 50%;
+.lead :global(.avatar),
+.versus :global(.avatar) {
+  margin-inline-end: var(--pp-space-related);
 }
 
 /* One friend's record: heading, totals, recent matches and actions read as one block. */

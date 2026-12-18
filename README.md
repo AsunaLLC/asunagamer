@@ -65,7 +65,8 @@ including days already played. Lock published days before a real launch (see
 ## Your local profile
 
 A guest name, avatar and color are created in this browser on first visit.
-Select your avatar or name to change your name or color. Existing Seattle-day scores and
+Select your avatar or name to pick a cat, background color and display name.
+Existing Seattle-day scores and
 unfinished boards stay in the same `ResultStore`; no sign-in or server is involved.
 **Stats & history** includes every finished puzzle, with totals, tiers, and each
 puzzle's score. The browser of days shows each day's progress. Each puzzle can be
@@ -91,6 +92,8 @@ results never collide and survive queue changes. The store reads old
 `dg:v2:game:<n>` owner or matching historical result (each a game's first puzzle).
 New writes use v3 without deleting v2. Unidentified boards stay untouched.
 Profile and social keys remain `dg:v2:profile` and `dg:v2:social:<profileId>`.
+The profile's `avatar` is a cat ID from `apps/web/src/lib/avatars.ts`. Older
+profiles, backups and links without one use a stable cat derived from the player ID.
 For a database, replace the storage adapter with a synchronized local cache
 behind the same interface; games still exchange state only through the SDK.
 
@@ -109,7 +112,7 @@ Joining adds the inviter to your local group, not a live roster. Send an invite
 back to be added on their device. Swap challenge links each day to update scores.
 Wins rank by fewest tries, losses tie and missing scores have no rank.
 
-Links contain your display name, color and random profile ID plus either the
+Links contain your display name, cat avatar, color and random profile ID plus either the
 group ID and name or the day's puzzles and scores. Anyone with the link can read it;
 scores are not verified. No service syncs results or contacts. Friends and
 groups are specific to a profile in this browser and not included in backups.

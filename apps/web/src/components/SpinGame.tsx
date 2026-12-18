@@ -8,7 +8,6 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { FeedbackPanel } from "@/feedback/FeedbackPanel";
 import { FINISH_DELAY_MS, useCelebration } from "@/lib/celebration";
 import { fetchLevelCatalog, fetchLevelManifest, gameUrl, PuzzleNotFoundError } from "@/lib/cdn";
-import { SITE_NAME } from "@/lib/config";
 import { hostFonts } from "@/lib/fonts";
 import { withoutEmoji } from "@/lib/format";
 import { shareSpin } from "@/lib/share";
@@ -17,6 +16,7 @@ import { Celebration } from "./Celebration";
 import { Dialog } from "./Dialog";
 import { GameFrame, type GameFrameHandle, GameLoader } from "./GameFrame";
 import { MewtexSays } from "./MewtexSays";
+import { Wordmark } from "./Mascot";
 import { ResultsSheet } from "./ResultsSheet";
 import { SpinDialog } from "./SpinDialog";
 import { TIER_META } from "./StatsPanel";
@@ -188,7 +188,7 @@ export function SpinGame() {
         <div className="brand">
           <h1>
             <Link href="/" className="home-link">
-              {SITE_NAME}
+              <Wordmark />
             </Link>
           </h1>
           <span className="puzzle-meta">

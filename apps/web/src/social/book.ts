@@ -91,13 +91,15 @@ export function recordChallenge(
   const matches = (score: Score) =>
     games?.some((g) => g.puzzleNumber === today && g.game.id === score.gameId && g.maxTries === score.maxTries);
   if (games === null || (games && !scores.every(matches))) return "This challenge doesn’t match today’s puzzles.";
-  const priors = book.contacts.find((c) => c.player.id === player.id)?.scores ?? [];
+  const previous = book.contacts.find((c) => c.player.id === player.id);
   // Without a manifest, an earlier import may have named the wrong game.
   const added = scores.filter((score) => {
-    const prior = priors.find((s) => samePuzzle(s, score));
+    const prior = previous?.scores.find((s) => samePuzzle(s, score));
     return !prior || (games !== undefined && !compatible(prior, score));
   });
-  return added.length ? upsert(book, player, added) : book;
+  // A re-shared challenge can update the portrait without replacing the first scores.
+  const changed = player.avatar && (previous?.player.avatar !== player.avatar || previous.player.color !== player.color);
+  return added.length || changed ? upsert(book, player, added) : book;
 }
 
 export function setFriend(book: Book, id: string, friend: boolean): Book {

@@ -20,6 +20,7 @@ async function setup(page: Page, name: string) {
   await page.getByRole("button", { name: /Profile$/ }).tap();
   await page.getByLabel("Display name").fill(`${name}🐾`);
   await expect(page.getByLabel("Display name")).toHaveValue(name);
+  await page.getByRole("radio", { name: name === "River" ? "Tuxedo" : "Silver tabby" }).check();
   await page.getByRole("button", { name: "Save profile" }).tap();
 }
 
@@ -106,6 +107,7 @@ test("mobile friends exchange challenges and invites without revealing today's s
   await other.goto(challenge);
   const board = other.getByRole("region", { name: "Social play" });
   await expect(board).toContainText("River challenged you");
+  await expect(board.locator('[data-avatar="tuxedo"]')).toBeVisible();
   await board.getByRole("button", { name: "Add friend" }).tap();
   await other.reload();
   await expect(board).toContainText("Finish Common Thread to compare scores.");
@@ -117,6 +119,7 @@ test("mobile friends exchange challenges and invites without revealing today's s
   await expect(other.getByRole("region", { name: "Challenge results" })).toContainText(`Common Thread: They won · You 4/${maxTries} vs. them 3/${maxTries}`);
   await other.goto("/");
   await expect(board.getByRole("listitem").first()).toContainText("River");
+  await expect(board.getByRole("listitem").first().locator(".avatar")).toHaveAttribute("data-avatar", "tuxedo");
   await finishRest(other, rest);
   const reply = await share(other);
   await page.goto(reply);
@@ -128,6 +131,7 @@ test("mobile friends exchange challenges and invites without revealing today's s
   await page.getByRole("button", { name: "Create", exact: true }).tap();
   await other.goto(await share(page, true));
   await expect(board).toContainText("River invited you to Cat club");
+  await expect(board.getByText("River invited you to Cat club").locator("..").locator(".avatar")).toHaveAttribute("data-avatar", "tuxedo");
   await board.getByRole("button", { name: "Join group" }).tap();
   // One standings list per finished puzzle, each with Sky and River.
   await expect(board.getByRole("list").first().getByRole("listitem")).toHaveCount(2);
