@@ -1,6 +1,129 @@
 # Fat Cat playtest notes
 
-## 0.6.0: catch each answer in a range
+## 0.7.0: three tries per question, score averaged
+
+**Why (user, 2026-12-18):** "For games like fat cat, guesses should be per question, they shouldn't
+be unable to get to the last question due to using all guesses on previous questions. score should
+just be based on how well they do on each individual question". This is now the standard for every
+multi-question game in `docs/creating-a-game.md`.
+
+**Rules:**
+
+- **Tries:** each of the three questions has its own **3 tries**. Running out ends that question
+  (its answer is shown) and moves on, so every question is always reached.
+- **Question score (0–100):** a catch is worth its tightness, **100 × (1 − log₁₀(To ÷ From))**,
+  **less 20 for each earlier miss on that question**, never below 10. A question not caught in 3
+  tries scores 0.
+- **Overall score:** the **average** of the three, shown as points out of 300 ("151/300 points").
+  Purrfect needs all three exact on the first try.
+- **Cleared or Knocked off:** an average of **20** or more (60/300) clears it; less is Knocked off.
+  Catching everything with the widest ranges scores only 10 per question, so it is Knocked off.
+- **The live line** under the boxes shows what the range is worth right now, miss cost included.
+
+### Choosing the numbers
+
+- **Tries per question:** a sweep over 2, 3 and 4 tries a question, at 400 games per bot and a
+  pass bar of 25.
+  - At 2, the strong bot cleared only 75–82% of the two hard puzzles.
+  - At 3 it cleared 94–100%, and 4 added almost nothing (95–100%).
+- **Pass bar:** an average of 25 Knocked off about 5% of strong players on the two hard puzzles.
+  At 20, the strong player clears every puzzle at 99.6% or more, while random and no-knowledge
+  play still mostly fail.
+- **Miss cost:** charging 20 points per miss removed 0.6's "boldness pays" problem. The
+  overconfident typical bot now scores about the same as the careful strong one (49–72 against
+  50–71), instead of clearly beating it.
+
+### Bots (`src/difficulty.test.ts`)
+
+Each question's knowledge gap σ is the same as before. Every question is played on its own 3 tries:
+
+- **Random:** random ranges.
+- **Naive:** no knowledge.
+- **Skipper:** always the widest range.
+- **Typical:** overconfident by 2× and types round numbers.
+- **Strong:** knows its own uncertainty. It weighs the next try's chance against the miss cost, and
+  plays safer on a question's last try.
+- **Expert:** knows the answers almost exactly.
+
+#### Cat teeth: 30 teeth, 1609.344 m, 193 countries (3 tries per question)
+
+| Bot | Clear % | Median tries | Mean score | Purrfect | Great | Good | Cleared | Knocked off |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| random | 4.7 | 9 | 4 | 0 | 0 | 0 | 4.7 | 95.3 |
+| naive | 14.5 | 9 | 6 | 0 | 0 | 0 | 14.5 | 85.5 |
+| skipper | 0 | 3 | 10 | 0 | 0 | 0 | 0 | 100 |
+| typical | 99.9 | 4 | 72 | 0 | 36.4 | 43.1 | 20.4 | 0.1 |
+| strong | 100 | 3 | 71 | 0 | 0 | 95.7 | 4.3 | 0 |
+| expert | 100 | 3 | 100 | 100 | 0 | 0 | 0 | 0 |
+
+#### Lady Liberty: 93 m, 503 m, 23.44 degrees (3 tries per question)
+
+| Bot | Clear % | Median tries | Mean score | Purrfect | Great | Good | Cleared | Knocked off |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| random | 4.5 | 9 | 4 | 0 | 0 | 0 | 4.5 | 95.5 |
+| naive | 9.9 | 9 | 5 | 0 | 0 | 0 | 9.9 | 90.1 |
+| skipper | 0 | 3 | 10 | 0 | 0 | 0 | 0 | 100 |
+| typical | 98.8 | 5 | 56 | 0 | 0 | 48.7 | 50.1 | 1.2 |
+| strong | 99.9 | 5 | 54 | 0 | 0 | 32.9 | 67 | 0.1 |
+| expert | 100 | 3 | 100 | 100 | 0 | 0 | 0 | 0 |
+
+#### Trans-Siberian: 9288 km, 149597871 km, 299792.458 km/s (3 tries per question)
+
+| Bot | Clear % | Median tries | Mean score | Purrfect | Great | Good | Cleared | Knocked off |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| random | 3.8 | 9 | 3 | 0 | 0 | 0 | 3.8 | 96.2 |
+| naive | 15.1 | 9 | 6 | 0 | 0 | 0 | 15.1 | 84.9 |
+| skipper | 0 | 3 | 10 | 0 | 0 | 0 | 0 | 100 |
+| typical | 95.1 | 6 | 49 | 0 | 0 | 30.6 | 64.5 | 4.9 |
+| strong | 99.6 | 5 | 50 | 0 | 0 | 24.2 | 75.4 | 0.4 |
+| expert | 100 | 3 | 100 | 100 | 0 | 0 | 0 | 0 |
+
+#### Daily 2026-12-16T00-03: 384400 km, 828 m, 88 keys (3 tries per question)
+
+| Bot | Clear % | Median tries | Mean score | Purrfect | Great | Good | Cleared | Knocked off |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| random | 4.4 | 9 | 4 | 0 | 0 | 0 | 4.4 | 95.6 |
+| naive | 17.7 | 9 | 7 | 0 | 0 | 0 | 17.7 | 82.3 |
+| skipper | 0 | 3 | 10 | 0 | 0 | 0 | 0 | 100 |
+| typical | 99.2 | 5 | 61 | 0 | 5.1 | 47.4 | 46.7 | 0.8 |
+| strong | 100 | 5 | 62 | 0 | 0 | 66.7 | 33.3 | 0 |
+| expert | 100 | 3 | 100 | 100 | 0 | 0 | 0 | 0 |
+
+#### Daily 2026-12-16T11-12: 8849 m, 50.46 km, 206 bones (3 tries per question)
+
+| Bot | Clear % | Median tries | Mean score | Purrfect | Great | Good | Cleared | Knocked off |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| random | 5 | 9 | 4 | 0 | 0 | 0 | 5 | 95 |
+| naive | 16.7 | 9 | 7 | 0 | 0 | 0 | 16.7 | 83.3 |
+| skipper | 0 | 3 | 10 | 0 | 0 | 0 | 0 | 100 |
+| typical | 99.2 | 5 | 61 | 0 | 0 | 57.1 | 42.1 | 0.8 |
+| strong | 100 | 4 | 62 | 0 | 0 | 61.8 | 38.2 | 0 |
+| expert | 100 | 3 | 100 | 100 | 0 | 0 | 0 | 0 |
+
+#### Daily 2026-12-16T14-09: 1280 m, 687 days, 42.195 km (3 tries per question)
+
+| Bot | Clear % | Median tries | Mean score | Purrfect | Great | Good | Cleared | Knocked off |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| random | 5.4 | 9 | 4 | 0 | 0 | 0 | 5.4 | 94.6 |
+| naive | 16 | 9 | 6 | 0 | 0 | 0 | 16 | 84 |
+| skipper | 0 | 3 | 10 | 0 | 0 | 0 | 0 | 100 |
+| typical | 99.7 | 5 | 63 | 0 | 8.7 | 48.2 | 42.8 | 0.3 |
+| strong | 100 | 5 | 63 | 0 | 0 | 68.8 | 31.2 | 0 |
+| expert | 100 | 3 | 100 | 100 | 0 | 0 | 0 | 0 |
+
+### Gates (all pass)
+
+| Gate | Result |
+| --- | --- |
+| Random clears ≤ 10% (points game) | 3.8–5.4% |
+| Naive clears ≤ 40% | 9.9–17.7% |
+| Skipping the risk is clearly worse | Skipper scores 10 and is always Knocked off, against strong's 50–71 |
+| Strong clears ≥ 99%, ≥ 2 tries spare at the median | 99.6–100%, median 3–5 of 9 |
+| Results cover ≥ 3 Score tiers | yes (Great, Good, Cleared, Knocked off) |
+| Purrfect reachable | the expert scores 300/300 every time |
+| Levels harder in order (typical mean score) | 72 → 56 → 49 |
+
+## 0.6.0: catch each answer in a range (superseded: shared pool)
 
 **Why:** the 2026-12-16 legal review found that Fat Cat's feedback copied Costcodle: higher/lower
 arrows, "close" within 25% and a win within 5%. The user chose to "Rework the feedback into

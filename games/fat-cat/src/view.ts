@@ -1,6 +1,6 @@
 /** Drawing helpers shared by the game and its how-to-play demo. */
 import { el } from "@purrhaps/game-kit";
-import { catches, formatNumber, pointsFor, type Question, type Range } from "./logic";
+import { catches, catchPoints, formatNumber, type Question, type Range } from "./logic";
 
 // Static SVG icons (no emoji or symbol glyphs on screen); stroked in the current text colour.
 const icon = (d: string) =>
@@ -67,12 +67,13 @@ export function numberLine({ crossed = [], pending = null, caught = null, answer
   return wrap;
 }
 
-/** One checked range in a list: crossed out, or the catch with its points. */
+/** One checked range in a list: crossed out, or the catch with its points (less 20 per earlier miss). */
 export function rangeRow(range: Range, answer: number, unit: string, tryNumber?: number): HTMLElement {
   const hit = catches(range, answer);
+  const misses = (tryNumber ?? 1) - 1;
   const row = el("li", `range-row ${hit ? "caught" : "crossed"}`);
   if (tryNumber !== undefined) row.appendChild(el("span", "range-try", String(tryNumber)));
-  const verdict = hit ? `Caught: ${pointsFor(range)} points` : "Not in here";
+  const verdict = hit ? `Caught: ${catchPoints(range, misses)} points` : "Not in here";
   const text = row.appendChild(el("span", "range-text"));
   text.append(el("span", "range-value", rangeText(range, unit)), el("span", "range-verdict", verdict));
   const mark = row.appendChild(el("span", "range-mark"));
@@ -93,10 +94,8 @@ export function summary(q: Question, guesses: readonly Range[], label: string, f
   const hit = guesses.find((g) => catches(g, q.answer));
   const n = guesses.length;
   const verdict = hit
-    ? `Caught with ${rangeText(hit, q.unit)} on try ${n}: ${pointsFor(hit)} points.`
-    : n
-      ? `Not caught in ${n} ${n === 1 ? "try" : "tries"}.`
-      : "Not reached.";
+    ? `Caught with ${rangeText(hit, q.unit)} on try ${n}: ${catchPoints(hit, n - 1)} points.`
+    : `Not caught in ${n} ${n === 1 ? "try" : "tries"}: 0 points.`;
   card.appendChild(el("p", "verdict", verdict));
   if (n) card.appendChild(numberLine({ crossed: guesses.filter((g) => g !== hit), caught: hit ?? null, answer: q.answer }));
   if (q.source) card.appendChild(el("p", "source", `Source: ${q.source}`));

@@ -6,9 +6,10 @@
  * 90% of first guesses land within 10^(1.645 sigma) of the answer. These are judgement calls,
  * written down in games/fat-cat/PLAYTEST.md, not measurements.
  *
- * Bots think on a log scale. A bot believes log10(answer) ~ N(gut, belief), minus every range
- * already crossed out, and picks the range (width and place) with the best expected points,
- * weighing the risk of spending a try it may need later.
+ * Every question has its own tries. Bots think on a log scale: a bot believes log10(answer) ~
+ * N(gut, belief), minus every range already crossed out, and picks the range (width and place) with
+ * the best expected points: a catch is worth its tightness less 20 per earlier miss, a miss keeps a
+ * chance on the next try, and a miss on the last try scores 0.
  * - random:  random ranges anywhere from 1 to 1 billion; ignores everything.
  * - naive:   knows nothing (a belief spread over many powers of ten), but plays the ranges well.
  * - skipper: knows as much as strong but skips the risk: always the widest range allowed (10 times)
@@ -25,10 +26,11 @@ import { describe, expect, it } from "vitest";
 import {
   addGuess,
   betweenQuestions,
+  catchPoints,
   current,
   MAX_RATIO,
   nextQuestion,
-  pointsFor,
+  triesPerQuestion,
   type Puzzle,
   type Range,
   resultOf,
@@ -119,22 +121,23 @@ function mass(a: number, b: number, mu: number, sigma: number, gone: readonly [n
 
 const WIDTHS = [1.01, 1.02, 1.1, 1.25, 1.5, 2, 3, 5, MAX_RATIO].map(Math.log10);
 
-/**
- * The range with the best expected value: points if it catches, minus the cost of a wasted try.
- * With no spare tries left a miss loses the game, and with one left it nearly does, so the bot plays safe.
- */
-function bestRange(mu: number, sigma: number, gone: readonly [number, number][], spare: number): [number, number] {
-  const missCost = spare <= 0 ? 400 : 120 / spare;
+/** Rough value of still having another try on this question after a miss. */
+const KEEP_GOING = 25;
+/** On a question's last try a catch also protects the average from a 0, so it's worth a little more. */
+const LAST_TRY_BONUS = 30;
+
+/** The range with the best expected value on this try, given the misses so far and whether it's the last try. */
+function bestRange(mu: number, sigma: number, gone: readonly [number, number][], misses: number, last: boolean): [number, number] {
   const starts: number[] = [];
   for (let k = -40; k <= 40; k++) starts.push(mu + (k * 3.5 * sigma) / 40);
   let best: [number, number] = [mu - WIDTHS[WIDTHS.length - 1]! / 2, mu + WIDTHS[WIDTHS.length - 1]! / 2];
   let bestValue = -Infinity;
   for (const w of WIDTHS) {
     const candidates = [...starts.map((s) => s - w / 2), ...gone.flatMap(([lo, hi]) => [hi, lo - w])];
-    const points = pointsFor([1, 10 ** w]);
+    const points = catchPoints([1, 10 ** w], misses);
     for (const a of candidates) {
       const p = mass(a, a + w, mu, sigma, gone);
-      const value = p * points - (1 - p) * missCost;
+      const value = last ? p * (points + LAST_TRY_BONUS) : p * points + (1 - p) * KEEP_GOING;
       if (value > bestValue) [bestValue, best] = [value, [a, a + w]];
     }
   }
@@ -165,7 +168,8 @@ interface Ctx {
   answer: number;
   sigma: number;
   guesses: readonly Range[];
-  spare: number;
+  /** This is the question's last try. */
+  last: boolean;
 }
 /** A bot answers one question at a time; it is told the answer only to draw its gut feeling. */
 type Bot = (r: Rand) => (ctx: Ctx) => Range;
@@ -178,9 +182,9 @@ const randomBot: Bot = (r) => () => {
 const naiveBot: Bot = (r) => {
   let mu = 0;
   let asked = -1;
-  return ({ answer, guesses, spare }) => {
+  return ({ answer, guesses, last }) => {
     if (asked !== answer) [asked, mu] = [answer, 2 + 5 * r()];
-    return exactRange(bestRange(mu, 1.5, excluded(guesses), spare));
+    return exactRange(bestRange(mu, 1.5, excluded(guesses), guesses.length, last));
   };
 };
 
@@ -202,10 +206,10 @@ function informed(confidence: number, round: boolean, knows?: number): Bot {
   return (r) => {
     let mu = 0;
     let asked = -1;
-    return ({ answer, sigma: gap, guesses, spare }) => {
+    return ({ answer, sigma: gap, guesses, last }) => {
       const sigma = knows ?? gap;
       if (asked !== answer) [asked, mu] = [answer, Math.log10(answer) + sigma * gauss(r)];
-      const window = bestRange(mu, sigma / confidence, excluded(guesses), spare);
+      const window = bestRange(mu, sigma / confidence, excluded(guesses), guesses.length, last);
       return round ? typedRange(window) : exactRange(window);
     };
   };
@@ -238,8 +242,8 @@ export function simulate(puzzle: Puzzle, bot: Bot, seed: number, maxTries = MAX_
         continue;
       }
       const { index, question, guesses } = current(state, puzzle);
-      const spare = maxTries - triesUsed(state) - (puzzle.questions.length - index);
-      const after = addGuess(state, puzzle, maxTries, play({ answer: question.answer, sigma: sigmas[index]!, guesses, spare }));
+      const last = guesses.length === triesPerQuestion(maxTries) - 1;
+      const after = addGuess(state, puzzle, maxTries, play({ answer: question.answer, sigma: sigmas[index]!, guesses, last }));
       // A refused range (inside one already crossed out) costs nothing; a bot that keeps sending one gives up.
       if (after === state && ++stuck > 50) break;
       state = after;
@@ -290,7 +294,7 @@ describe("difficulty", () => {
   it.each(results)("$name: always playing the widest range is clearly worse", ({ skipper, strong }) => {
     expect(strong.meanScore - skipper.meanScore).toBeGreaterThanOrEqual(25);
   });
-  it.each(results)("$name: a strong player wins with tries to spare", ({ strong }) => {
+  it.each(results)("$name: a strong player clears it with tries to spare", ({ strong }) => {
     expect(strong.winPct).toBeGreaterThanOrEqual(99);
     expect(MAX_TRIES - strong.medianTries).toBeGreaterThanOrEqual(2);
   });

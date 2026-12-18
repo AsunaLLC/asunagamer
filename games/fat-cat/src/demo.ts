@@ -1,6 +1,6 @@
 /** The how-to-play walkthrough, drawn with the game's own pieces. */
 import { createLives, el, type IntroOptions } from "@purrhaps/game-kit";
-import { pointsFor, QUESTIONS, type Range } from "./logic";
+import { catchPoints, MISS_COST, PASS_SCORE, QUESTIONS, type Range, triesPerQuestion } from "./logic";
 import { numberLine, questionCard, rangeRow, summary, triesLeft } from "./view";
 
 // Demo question, not today's: the Eiffel Tower is about 330 m tall.
@@ -43,30 +43,32 @@ function scene(crossed: Range[], typing: Range | null, worth?: string) {
 
 /** The intro needs the puzzle's try count, which the host sends with the puzzle. */
 export function intro(maxTries: number): IntroOptions {
+  const tries = triesPerQuestion(maxTries);
   return {
     title: "Fat Cat",
     tagline: "Three number questions. Catch each answer in a range: the narrower the range, the more it's worth.",
     rules: [
       "Answer three number questions, one at a time.",
       "For each, type a range: the lowest and highest you think the answer could be.",
-      "If the answer is in it, you catch it. Narrower ranges are worth more, up to 100 points. To can be at most 10 times From.",
-      `If not, that range is crossed out and you try again. All three questions share ${maxTries} tries.`,
+      "If the answer is in it, you catch it: up to 100 points, more for a narrower range. To can be at most 10 times From.",
+      `If not, that range is crossed out. Each question has ${tries} tries, and each miss costs ${MISS_COST} points.`,
+      `Your score is the average of the three questions. Average ${PASS_SCORE} or more to clear it.`,
     ],
     demo: [
       { caption: "Three questions, one number each.", render: scene([], null) },
       {
         caption: "Type the lowest and highest it could be. Narrower is worth more.",
         duration: 3200,
-        render: scene([], MISS, `Worth ${pointsFor(MISS)} points if the answer is in it.`),
+        render: scene([], MISS, `Worth ${catchPoints(MISS, 0)} points if the answer is in it.`),
       },
-      { caption: "Not in there: that range is crossed out. Try another.", duration: 3200, render: scene([MISS], null) },
+      { caption: `Not in there: crossed out, and the next catch is worth ${MISS_COST} less.`, duration: 3200, render: scene([MISS], null) },
       {
         caption: "A tighter range on the other side...",
         duration: 3000,
-        render: scene([MISS], CATCH, `Worth ${pointsFor(CATCH)} points if the answer is in it.`),
+        render: scene([MISS], CATCH, `Worth ${catchPoints(CATCH, 1)} points if the answer is in it.`),
       },
       {
-        caption: `Caught! ${pointsFor(CATCH)} points, and the fat cat gets the cream.`,
+        caption: `Caught! ${catchPoints(CATCH, 1)} points, and the fat cat gets the cream.`,
         duration: 3400,
         render(stage) {
           const wrap = stage.appendChild(el("div", "demo"));
@@ -75,15 +77,15 @@ export function intro(maxTries: number): IntroOptions {
         },
       },
       {
-        caption: `All three share ${maxTries} tries. Catch all three to win. Exact answers score 300: Purrfect.`,
+        caption: `Each question has ${tries} tries. Your score is the average of the three. Exact first tries: Purrfect.`,
         render(stage) {
           const wrap = stage.appendChild(el("div", "demo"));
           wrap.appendChild(steps(1, 1));
           const counter = wrap.appendChild(el("div", "counter"));
-          const lives = createLives(maxTries);
-          lives.update(maxTries - 2);
+          const lives = createLives(tries);
+          lives.update(tries);
           lives.node.setAttribute("aria-hidden", "true");
-          counter.append(lives.node, el("p", "tries-left", triesLeft(maxTries - 2)));
+          counter.append(lives.node, el("p", "tries-left", `${triesLeft(tries)} on this question`));
         },
       },
     ],

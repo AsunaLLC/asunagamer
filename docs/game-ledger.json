@@ -203,19 +203,20 @@
     {
       "id": "fat-cat",
       "name": "Fat Cat",
-      "concept": "Three numeric questions in a row on one shared pool of tries; type a range (From and To) to catch each answer, narrower ranges score more, and a miss crosses that range out.",
+      "concept": "Three numeric questions in a row, three tries each; type a range (From and To) to catch each answer, narrower ranges score more, a miss crosses that range out and costs 20 points; the score is the average of the three questions.",
       "mechanic": "estimation",
       "status": "testing",
       "verdictDate": "2026-12-17",
-      "feedback": "Legal-risk review of clones: the user chose \"Rework it\" because \"I am mostly worried about being sued\". It copies Costcodle's exact rules (six tries, higher or lower, \"close\" within 25%, win within 5%) on HowMany's trivia numbers, and halving the range always wins. Speedrun 2026-12-17, Fix, \"Too easy\": \"i think we should have 3 rounds of this instead of just 1 round\". Legal rework 2026-12-17: the user chose \"Rework the feedback into something original (e.g. a number-line bracket or range guesses, no arrows or 5%/25% bands)\". The prior-art search then found the bracket loop in RangeGuess, Range Squeeze, Best Guess, Interval, Gatherilla's The Range and Jane Street's Estimathon; shown that, the user chose \"Ranges with our twists (accept prior-art risk)\".",
+      "feedback": "Legal-risk review of clones: the user chose \"Rework it\" because \"I am mostly worried about being sued\". It copies Costcodle's exact rules (six tries, higher or lower, \"close\" within 25%, win within 5%) on HowMany's trivia numbers, and halving the range always wins. Speedrun 2026-12-17, Fix, \"Too easy\": \"i think we should have 3 rounds of this instead of just 1 round\". Legal rework 2026-12-17: the user chose \"Rework the feedback into something original (e.g. a number-line bracket or range guesses, no arrows or 5%/25% bands)\". The prior-art search then found the bracket loop in RangeGuess, Range Squeeze, Best Guess, Interval, Gatherilla's The Range and Jane Street's Estimathon; shown that, the user chose \"Ranges with our twists (accept prior-art risk)\". Per-question rework 2026-12-18, user: \"For games like fat cat, guesses should be per question, they shouldn't be unable to get to the last question due to using all guesses on previous questions. score should just be based on how well they do on each individual question\".",
       "lessons": [
         "Matching a specific existing game's exact rules (Costcodle and HowMany) is a clone even when the subject differs. Rework the core loop, not the numbers.",
         "One estimate with generous lives is won by halving the range, whatever the question. Chain several questions on one shared pool of tries so every wasted guess costs you later, and size the pool from the strong bot.",
         "Search before proposing a fix, not only before building: the first fix suggested for a clone (number-line brackets) was itself a published daily-game loop five times over.",
         "Estimation games have few loops (directional feedback, one-shot closeness, ranges scored by tightness, closest without going over, betting). A new estimation game needs a twist on top of one of them, and the user decides whether the overlap is acceptable.",
-        "Feedback that only says 'not here' (no direction) makes knowledge matter, but demanding a precise answer from it turns into a lottery: let the player choose the precision (a range) instead of fixing it (a digit or band)."
+        "Feedback that only says 'not here' (no direction) makes knowledge matter, but demanding a precise answer from it turns into a lottery: let the player choose the precision (a range) instead of fixing it (a digit or band).",
+        "In a multi-question game, give each question its own tries and average the per-question scores: a shared pool of tries can lock players out of later questions, and a total that only counts catches makes misses free (bold play beat careful play in the 0.6 sims)."
       ],
-      "notes": "0.6.0: typed From/To ranges (no sliders), up to 10 times wide, worth 100 x (1 - log10(To/From)) points (min 10); a miss is crossed out and costs a try from 9 shared by the three questions; result line is points out of 300. Accepted prior-art risk: RangeGuess, Range Squeeze, Best Guess, Interval, The Range, Estimathon."
+      "notes": "0.7.0: typed From/To ranges (no sliders), up to 10 times wide; a catch scores 100 x (1 - log10(To/From)) less 20 per earlier miss (min 10); 3 tries per question, out of tries scores 0 and moves on; result line is points out of 300 (the average of the three); an average under 20 is Knocked off. Accepted prior-art risk: RangeGuess, Range Squeeze, Best Guess, Interval, The Range, Estimathon."
     },
     {
       "id": "rule-breaker",

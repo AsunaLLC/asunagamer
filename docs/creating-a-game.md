@@ -231,6 +231,24 @@ Pick the model that naturally matches your game's rules:
    - `scoreLabel`: `percentLabel` (`"91.4% accuracy"`) or, for ordering/ranking games, `scoreOnlyLabel` (`"Score 80"`, `"Score 100"`). Never pair counts: "24/28 pairs" means nothing to a player who sorted 8 cards.
    - **Fair pass thresholds (required):** never use exact-penny or all-or-nothing win traps on partial-credit games. Award `outcome: "won"` at a fair, transparent bar (typically `score >= 60` or an equivalent rule-stated threshold) so good runs earn `Cleared`/`Good`/`Great`, and reserve `perfect: true` / `Purrfect` for true mastery.
 
+#### Multi-question games
+
+The user's standard for games made of several questions or rounds (user,
+2026-12-18: "guesses should be per question, they shouldn't be unable to get
+to the last question due to using all guesses on previous questions. score
+should just be based on how well they do on each individual question"):
+
+- **Tries are per question.** Each question has its own tries. Running out
+  ends that question (show its answer) and moves on, so the player always
+  reaches every question. Never share one pool of tries that can lock a player
+  out of later questions.
+- **The score averages the questions.** Score each question `0..100` on how
+  well it went (for example tightness and tries used), and make the game's
+  `score` their average. A Purrfect needs every question done well.
+- **Cleared or Knocked off follows that average:** state a fair pass bar on the
+  averaged score in the rules (Fat Cat: an average of 20 or more), not "ran out
+  of tries".
+
 #### Result lines
 
 Keep the success measurement as simple as possible. **A result line is one

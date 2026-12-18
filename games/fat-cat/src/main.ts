@@ -8,12 +8,12 @@ import {
   alreadyCrossedOut,
   betweenQuestions,
   catches,
+  catchPoints,
   current,
   isValidPuzzle,
   MAX_RATIO,
   nextQuestion,
   parseGuess,
-  pointsFor,
   type Puzzle,
   QUESTIONS,
   type Range,
@@ -21,7 +21,9 @@ import {
   restoreState,
   resultOf,
   type State,
+  solved,
   statusOf,
+  triesPerQuestion,
   triesUsed,
 } from "./logic";
 import "./style.css";
@@ -62,10 +64,11 @@ function start(puzzle: Puzzle, puzzleNumber: number, maxTries: number, saved: St
 
   const message = el("p", "kit-message");
   message.setAttribute("aria-live", "polite");
-  // Shown between questions: the answer just caught, then a button to move on.
+  // Shown between questions: the answer (caught or not), then a button to move on.
   const solvedCard = el("div", "solved");
   const next = onTap("Next question", "kit-btn primary next", () => advance());
-  const lives = createLives(maxTries);
+  const perQuestion = triesPerQuestion(maxTries);
+  const lives = createLives(perQuestion);
   // The text is the counter; the paws are decoration.
   lives.node.setAttribute("aria-hidden", "true");
   const left = el("p", "tries-left");
@@ -97,7 +100,7 @@ function start(puzzle: Puzzle, puzzleNumber: number, maxTries: number, saved: St
       else if (alreadyCrossedOut(guesses, range)) worth.textContent = "That range is already crossed out.";
       else {
         pending = range;
-        worth.textContent = `Worth ${pointsFor(range)} points if the answer is in it.`;
+        worth.textContent = `Worth ${catchPoints(range, guesses.length)} points if the answer is in it.`;
       }
     }
     worth.classList.toggle("problem", !!range && !pending);
@@ -168,7 +171,7 @@ function start(puzzle: Puzzle, puzzleNumber: number, maxTries: number, saved: St
     const over = status !== "playing";
     const waiting = betweenQuestions(state, puzzle, maxTries);
     const { index, question, guesses } = current(state, puzzle);
-    const remaining = maxTries - triesUsed(state);
+    const remaining = perQuestion - guesses.length;
 
     steps.hidden = over;
     steps.setAttribute("aria-label", `Question ${index + 1} of ${QUESTIONS}`);
@@ -188,8 +191,8 @@ function start(puzzle: Puzzle, puzzleNumber: number, maxTries: number, saved: St
     if (playing) preview();
 
     lives.update(remaining);
-    left.textContent = triesLeft(remaining);
-    counter.hidden = over;
+    left.textContent = `${triesLeft(remaining)} on this question`;
+    counter.hidden = !playing;
 
     const crossed = guesses.filter((g) => !catches(g, question.answer));
     crossedList.hidden = !playing || crossed.length === 0;
@@ -199,13 +202,16 @@ function start(puzzle: Puzzle, puzzleNumber: number, maxTries: number, saved: St
     // Once it's over the host's results sheet speaks for Mewtex; the game shows only the review.
     message.hidden = over;
     if (over) message.textContent = "";
-    else if (waiting) message.textContent = index === QUESTIONS - 2 ? "Caught it. One question to go." : "Caught it. On to the next one.";
+    else if (waiting) {
+      const how = solved(guesses, question.answer) ? "Caught it." : "Out of tries on this one.";
+      message.textContent = `${how} ${index === QUESTIONS - 2 ? "One question to go." : "On to the next one."}`;
+    }
     else if (last === "missed") message.textContent = "Not in here. It's crossed out: try another range.";
     else message.textContent = guesses.length ? "" : `Question ${index + 1} of ${QUESTIONS}. Catch the answer in a range.`;
 
     solvedCard.hidden = !waiting;
     if (waiting) {
-      const answered = summary(question, guesses, "Caught");
+      const answered = summary(question, guesses, solved(guesses, question.answer) ? "Caught" : "Out of tries");
       answered.append(next);
       solvedCard.replaceChildren(answered);
     }

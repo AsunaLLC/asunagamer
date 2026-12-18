@@ -3,8 +3,10 @@ import { contentKeys, parsePuzzle } from "./content";
 import {
   addGuess,
   alreadyCrossedOut,
+  averageScore,
   betweenQuestions,
   catches,
+  catchPoints,
   current,
   formatNumber,
   isValidPuzzle,
@@ -13,6 +15,7 @@ import {
   parseGuess,
   pointsFor,
   type Puzzle,
+  questionScore,
   QUESTIONS,
   type Range,
   rangeProblem,
@@ -22,6 +25,7 @@ import {
   solvedCount,
   type State,
   statusOf,
+  triesPerQuestion,
   triesUsed,
 } from "./logic";
 
@@ -31,7 +35,7 @@ const puzzle: Puzzle = { questions: [q("How far is the Moon?", 384_400, "km", "N
 const P: Puzzle = { questions: [q("A?", 100), q("B?", 1000), q("C?", 10)] };
 const MAX = 9;
 
-/** Play ranges question by question, pressing Next whenever a question is caught. */
+/** Play ranges question by question, pressing Next whenever a question is done. */
 function play(rounds: Range[][], p = P, max = MAX): State {
   let state: State = { guesses: [[]] };
   for (const round of rounds) {
@@ -115,7 +119,12 @@ describe("ranges", () => {
   });
 });
 
-describe("three questions, one pool of tries", () => {
+describe("three questions, three tries each", () => {
+  it("splits the tries evenly over the questions", () => {
+    expect(triesPerQuestion(9)).toBe(3);
+    expect(triesPerQuestion(6)).toBe(2);
+    expect(triesPerQuestion(2)).toBe(1);
+  });
   it("crosses out a miss, then waits on a caught question until Next", () => {
     let state = play([[[200, 900], [60, 150]]]);
     expect(triesUsed(state)).toBe(2);
@@ -126,16 +135,21 @@ describe("three questions, one pool of tries", () => {
     expect(nextQuestion(state, P, MAX)).toBe(state);
     expect(statusOf(state, P, MAX)).toBe("playing");
   });
-  it("wins when all three are caught and shares the tries across them", () => {
-    const state = play([[[50, 60], [90, 110]], [[900, 1100]], [[20, 30], [8, 12]]]);
-    expect(solvedCount(state, P)).toBe(3);
+  it("ends a question after its own tries and moves on, so every question is reached", () => {
+    let state = play([[[1, 2], [3, 4], [5, 6]]]);
+    expect(betweenQuestions(state, P, MAX)).toBe(true);
+    expect(addGuess(state, P, MAX, [90, 110])).toBe(state);
+    state = nextQuestion(state, P, MAX);
+    expect(current(state, P).index).toBe(1);
+    state = play([[[1, 2], [3, 4], [5, 6]], [[1, 2], [3, 4], [5, 6]], [[1, 2], [3, 4], [5, 6]]]);
+    expect(state.guesses).toHaveLength(3);
+    expect(statusOf(state, P, MAX)).toBe("lost");
+  });
+  it("is over once the last question is done, whatever happened before", () => {
+    const state = play([[[1, 2], [3, 4], [5, 6]], [[900, 1100]], [[8, 12]]]);
+    expect(solvedCount(state, P)).toBe(2);
     expect(statusOf(state, P, MAX)).toBe("won");
     expect(betweenQuestions(state, P, MAX)).toBe(false);
-  });
-  it("loses when the pool runs out, even mid-question", () => {
-    const state = play([[[90, 110]], [[1, 2], [3, 4], [5, 6], [7, 8]]], P, 5);
-    expect(statusOf(state, P, 5)).toBe("lost");
-    expect(addGuess(state, P, 5, [900, 1100])).toBe(state);
   });
   it("never mutates the state it is given", () => {
     const state = play([[[200, 300]]]);
@@ -144,9 +158,9 @@ describe("three questions, one pool of tries", () => {
     nextQuestion(addGuess(state, P, MAX, [90, 110]), P, MAX);
     expect(state).toEqual(copy);
   });
-  it("shares a line per question with no numbers: misses, a tight or loose catch, and naps", () => {
-    const state = play([[[100_000, 200_000], [350_000, 400_000]], [[10, 100]]], puzzle);
-    expect(shareBody(state, puzzle)).toBe("🐾⬛🟪🥛\n🐾🟧🥛\n🐾💤");
+  it("shares a line per question with no numbers: misses, then a tight or loose catch", () => {
+    const state = play([[[100_000, 200_000], [350_000, 400_000]], [[10, 100]], [[1, 2], [3, 4], [5, 6]]], puzzle);
+    expect(shareBody(state, puzzle)).toBe("🐾⬛🟪🥛\n🐾🟧🥛\n🐾⬛⬛⬛");
     expect(shareBody(state, puzzle)).not.toMatch(/\d/);
   });
   it("formats numbers for display", () => {
@@ -169,20 +183,21 @@ describe("restore", () => {
     expect(restoreState(saved, P, MAX)).toEqual({ guesses: [[[5, 6], [90, 110]], [[900, 1100]], [[8, 12]]] });
     expect(restoreState({ guesses: [[[5, 6]], [[900, 1100]]] }, P, MAX)).toEqual({ guesses: [[[5, 6]]] });
   });
-  it("never keeps more than maxTries ranges", () => {
-    expect(restoreState({ guesses: [[[1, 2], [3, 4], [5, 6], [7, 8], [9, 10]]] }, P, 4)).toEqual({ guesses: [[[1, 2], [3, 4], [5, 6], [7, 8]]] });
+  it("keeps at most a question's own tries, and moves on after them", () => {
+    const saved = { guesses: [[[1, 2], [3, 4], [5, 6], [7, 8]], [[900, 1100]]] };
+    expect(restoreState(saved, P, MAX)).toEqual({ guesses: [[[1, 2], [3, 4], [5, 6]], [[900, 1100]]] });
   });
-  it("keeps a caught question waiting for Next", () => {
+  it("keeps a done question waiting for Next", () => {
     expect(betweenQuestions(restoreState({ guesses: [[[90, 110]]] }, P, MAX), P, MAX)).toBe(true);
   });
 });
 
-describe("scoring (points model)", () => {
-  it("is still playing until all three are caught or the tries run out", () => {
+describe("scoring (points model, averaged over the questions)", () => {
+  it("is still playing until the last question is done", () => {
     expect(resultOf({ guesses: [[]] }, P, MAX)).toBeNull();
     expect(resultOf(play([[[90, 110]], [[900, 1100]]]), P, MAX)).toBeNull();
   });
-  it("makes three exact catches Purrfect", () => {
+  it("makes three exact first-try catches Purrfect", () => {
     expect(resultOf(play([[[100, 100]], [[1000, 1000]], [[10, 10]]]), P, MAX)).toEqual({
       outcome: "won",
       tries: 3,
@@ -192,14 +207,25 @@ describe("scoring (points model)", () => {
       perfect: true,
     });
   });
-  it("adds the points of each catching range, whatever the misses before it", () => {
-    const r = resultOf(play([[[1, 2], [100, 200]], [[500, 1500]], [[5, 50]]]), P, MAX)!;
-    expect(r).toMatchObject({ outcome: "won", tries: 4, perfect: false, scoreLabel: "132/300 points", score: 44 });
+  it("takes 20 points off a catch for each earlier miss on that question, down to 10", () => {
+    expect(catchPoints([100, 100], 0)).toBe(100);
+    expect(catchPoints([100, 100], 1)).toBe(80);
+    expect(catchPoints([100, 100], 2)).toBe(60);
+    expect(catchPoints([100, 200], 2)).toBe(30);
+    expect(catchPoints([100, 1000], 2)).toBe(10);
+    expect(questionScore([[1, 2], [100, 200]], 100)).toBe(50);
+    expect(questionScore([[1, 2], [3, 4], [5, 6]], 100)).toBe(0);
   });
-  it("scores a loss on the points caught so far, as Out of tries", () => {
-    const r = resultOf(play([[[90, 110]], [[1, 2], [3, 4]]], P, 3), P, 3)!;
-    expect(r).toMatchObject({ outcome: "lost", tries: 3, perfect: false, scoreLabel: "Out of tries", score: 30 });
-    expect(resultOf(play([[[1, 2], [3, 4]]], P, 2), P, 2)).toMatchObject({ score: 0 });
+  it("averages the three question scores", () => {
+    const state = play([[[1, 2], [100, 200]], [[500, 1500]], [[1, 2], [3, 4], [5, 6]]]);
+    expect(averageScore(state, P)).toBe(Math.round((50 + 52 + 0) / 3));
+    expect(resultOf(state, P, MAX)).toMatchObject({ outcome: "won", tries: 6, perfect: false, scoreLabel: "102/300 points", score: 34 });
+  });
+  it("is Knocked off below an average of 20, with the same result line", () => {
+    const low = resultOf(play([[[50, 500]], [[1, 2], [3, 4], [5, 6]], [[1, 10]]]), P, MAX)!;
+    expect(low).toMatchObject({ outcome: "lost", perfect: false, scoreLabel: "20/300 points", score: 7 });
+    const edge = resultOf(play([[[100, 100]], [[1, 2], [3, 4], [5, 6]], [[1, 2], [3, 4], [5, 6]]]), P, MAX)!;
+    expect(edge).toMatchObject({ outcome: "won", scoreLabel: "100/300 points", score: 33 });
   });
   it("keeps the label short", () => {
     expect(resultOf(play([[[100, 100]], [[1000, 1000]], [[10, 10]]]), P, MAX)!.scoreLabel.length).toBeLessThanOrEqual(80);

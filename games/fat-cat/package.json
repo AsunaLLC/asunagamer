@@ -1,13 +1,13 @@
 {
   "name": "@purrhaps/game-fat-cat",
-  "version": "0.6.5",
+  "version": "0.7.0",
   "private": true,
   "type": "module",
   "purrhaps": {
     "id": "fat-cat",
     "title": "Fat Cat",
     "tagline": "Three number questions. Catch each answer in a range: the narrower the range, the more it's worth.",
-    "rules": "Answer three number questions, one at a time. For each, type a range: the lowest and highest you think the answer could be. If the answer is in it, you catch it, and narrower ranges are worth more (up to 100 points; To can be at most 10 times From). If not, that range is crossed out and you try again. All three questions share 9 tries: catch all three to win. Shorthand works: 2.5k, 3m.",
+    "rules": "Answer three number questions, one at a time. For each, type a range: the lowest and highest you think the answer could be. If the answer is in it, you catch it: up to 100 points, more for a narrower range (To can be at most 10 times From). If not, that range is crossed out. Each question has 3 tries, and each miss costs 20 points off that question's catch. Your score is the average of the three questions: average 20 or more to clear it. Shorthand works: 2.5k, 3m.",
     "maxTries": 9
   },
   "scripts": {
