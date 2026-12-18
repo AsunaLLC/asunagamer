@@ -45,10 +45,10 @@ English Wikipedia, `user` agent, 2019-12-30 to 2025-12-28 (313 weeks), fetched
 Notes and stories were checked against the series (each note sits on a visible
 bump; see the content tests) and against the events' dates.
 
-### Playtest levels (`content/levels/wiki-pulse.json`)
+### Levels (`content/levels/wiki-pulse.json`)
 
 Three more puzzles (approachable, typical, hard) with their sources, title
-checks and per-level simulations in [PLAYTEST.md](PLAYTEST.md).
+checks and per-level simulations in [LEVELS.md](LEVELS.md).
 
 ### Demo data (`src/demo-data.json`)
 
@@ -64,7 +64,7 @@ with Halloween as the decoy), same window and filter.
    as `[]` and `peak` as `{ "date": "", "views": 0 }`.
 2. Bake the data:
    `pnpm --filter @purrhaps/game-wiki-pulse pageviews <file>.json` (a day file, a
-   playtest file or a bare puzzle)
+   level file or a bare puzzle)
 3. Verify it against the API at any time:
    `pnpm --filter @purrhaps/game-wiki-pulse pageviews <file>.json --check`
 4. `pnpm --filter @purrhaps/game-wiki-pulse test` checks the payload, that notes

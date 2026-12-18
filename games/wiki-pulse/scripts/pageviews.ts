@@ -12,7 +12,7 @@
  *   pnpm --filter @purrhaps/game-wiki-pulse pageviews <file.json> --check  # re-fetch and compare
  *
  * <file.json> is a day file (`{ "puzzles": [{ "game": "wiki-pulse", "puzzle": {...} }] }`),
- * a playtest file (`{ "game": "wiki-pulse", "levels": [{ "name", "puzzle" }] }`)
+ * a level file (`content/levels/wiki-pulse.json`: `{ "game", "levels": [{ "id", "name", "puzzle" }] }`)
  * or a bare puzzle (like src/demo-data.json). Write the subjects (one more
  * than graphs: the decoy), graphs, stories, notes and decoy text by hand; this script owns `views`, `peak` and
  * `source.fetched`.
@@ -68,7 +68,7 @@ type FileShape = PuzzleFile & {
   levels?: { name: string; puzzle: PuzzleFile }[];
 };
 
-/** Every Wiki Pulse puzzle in a day file, a playtest file, a `{ puzzle }` wrapper or a bare puzzle. */
+/** Every Wiki Pulse puzzle in a day file, a level file, a `{ puzzle }` wrapper or a bare puzzle. */
 function puzzlesIn(raw: FileShape): { label: string; puzzle: PuzzleFile }[] {
   if (raw.levels) return raw.levels.map((l) => ({ label: l.name, puzzle: l.puzzle }));
   if (raw.puzzles) return raw.puzzles.filter((p) => p.game === "wiki-pulse").map((p, i) => ({ label: `day puzzle ${i + 1}`, puzzle: p.puzzle }));

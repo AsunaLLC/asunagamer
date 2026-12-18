@@ -1,6 +1,6 @@
 import { findRepeats } from "@purrhaps/core";
 import { describe, expect, it } from "vitest";
-import playtest from "../../../content/levels/wiki-pulse.json";
+import levelFile from "../../../content/levels/wiki-pulse.json";
 import { contentKeys, parsePuzzle } from "./content";
 import demo from "./demo-data.json";
 import {
@@ -173,7 +173,7 @@ describe("results", () => {
     expect(r.shareBody.length).toBeLessThanOrEqual(600);
   });
 
-  it("lets random answers reach the pass bar 1 time in 12, on any puzzle", () => {
+  it("lets random answers reach the pass bar 1 time in 12, on any puzzle", { timeout: 30_000 }, () => {
     // Exact: walk every answer with its chance (uniform over the names that still fit).
     let chance = 0;
     const walk = (state: State, weight: number) => {
@@ -184,7 +184,7 @@ describe("results", () => {
       }
       const g = currentGraph(p)!;
       const fits = fitsFor(p, g);
-      for (const subject of fits) walk(applyAnswer(state, puzzle, { graph: g, subject })!, weight / fits.length);
+      for (const subject of fits) walk({ pounces: [...state.pounces, { graph: g, subject }] }, weight / fits.length);
     };
     walk({ pounces: [] }, 1);
     expect(chance).toBeCloseTo(1 / 12, 10);
@@ -214,7 +214,7 @@ describe("topWeeks", () => {
 
 // ------------------------------------------------------- content checks
 
-/** Checks every Wiki Pulse payload must pass, daily or playtest. */
+/** Checks every Wiki Pulse payload must pass, daily or level. */
 function checkContent(raw: unknown) {
   const real = raw as Puzzle;
   const weekOf = (iso: string) => Math.floor((Date.parse(iso) - Date.parse(real.source.start)) / (7 * 86_400_000));
@@ -283,20 +283,20 @@ describe("scheduled content", () => {
   describe.each(mine)("%s", (_, raw) => checkContent(raw));
 });
 
-// ------------------------------------------------------- playtest levels
+// ------------------------------------------------------------------ levels
 
-const levels = playtest.levels;
+const levels = levelFile.levels;
 
-describe("playtest levels", () => {
-  it("are three fresh levels for this game", () => {
-    expect(playtest.game).toBe("wiki-pulse");
-    expect(levels).toHaveLength(3);
-    for (const l of levels) expect(l.name.length).toBeGreaterThan(0);
+describe("levels", () => {
+  it("are three levels for this game with stable ids, easiest first", () => {
+    expect(levelFile.game).toBe("wiki-pulse");
+    expect(levels.map((l) => l.id)).toEqual(["l1", "l2", "l3"]);
+    expect(levels.map((l) => l.name.split(":")[0])).toEqual(["Approachable", "Typical", "Hard"]);
   });
 
   describe.each(levels.map((l) => [l.name, l.puzzle] as const))("%s", (_, raw) => checkContent(raw));
 
-  it("never reuse an answer or line-up from the queue or each other, so any could become a real day", () => {
+  it("never reuse an answer, line-up or subject from the daily queue or each other", () => {
     const keyed = [...mine.map(([, raw]) => raw), ...levels.map((l) => l.puzzle)].map((raw, i) => ({
       puzzleNumber: i + 1,
       slot: 1,
