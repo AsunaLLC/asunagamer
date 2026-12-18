@@ -74,8 +74,8 @@
 }
 
 .pounce-chip.hit {
-  background: var(--pp-hit);
-  color: var(--pp-hit-text);
+  background: var(--pp-right);
+  color: var(--pp-right-text);
 }
 
 /* Title tags: the things you drag */
@@ -186,13 +186,13 @@
 }
 
 .card.matched .card-head {
-  background: var(--pp-hit);
-  color: var(--pp-hit-text);
+  background: var(--pp-right);
+  color: var(--pp-right-text);
 }
 
 .card.missed .card-head {
-  background: var(--pp-miss);
-  color: var(--pp-miss-text);
+  background: var(--pp-wrong);
+  color: var(--pp-wrong-text);
 }
 
 .card.matched .card-letter,
@@ -373,13 +373,13 @@
 }
 
 .tried li.hit {
-  background: var(--pp-hit);
-  color: var(--pp-hit-text);
+  background: var(--pp-right);
+  color: var(--pp-right-text);
 }
 
 .tried li.miss {
-  background: var(--pp-miss);
-  color: var(--pp-miss-text);
+  background: var(--pp-wrong);
+  color: var(--pp-wrong-text);
 }
 
 .tried li.hit b,
@@ -498,14 +498,24 @@
   font-weight: 800;
 }
 
+.verdict {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.verdict .kit-mark {
+  width: 18px;
+  height: 18px;
+  padding: 1px;
+}
+
 .verdict.hit {
-  background: var(--pp-hit);
-  color: var(--pp-hit-text);
+  background: var(--pp-right-soft);
 }
 
 .verdict.miss {
-  background: var(--pp-miss);
-  color: var(--pp-miss-text);
+  background: var(--pp-wrong-soft);
 }
 
 .credit,

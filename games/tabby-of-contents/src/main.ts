@@ -1,6 +1,7 @@
-import { createLives, el, introButton, landInTurn, onTap, placeable, showIntro } from "@purrhaps/game-kit";
+import { createLives, el, introButton, landInTurn, onTap, placeable, showIntro, verdictMark, verdictOf } from "@purrhaps/game-kit";
 import "@purrhaps/game-kit/kit.css";
 import "@purrhaps/game-kit/place.css";
+import "@purrhaps/game-kit/verdict.css";
 import { connectToHost, type GameClient } from "@purrhaps/sdk/game";
 import "@purrhaps/theme/tokens.css";
 import { INTRO } from "./demo";
@@ -160,7 +161,7 @@ function start(puzzle: Puzzle, puzzleNumber: number, maxTries: number, initial: 
       const since = rightSince(state, list);
       const verdict =
         since === null ? `Your last pick was ${titleOf(state.shelf[list]!)}` : since === 0 ? "Right from your first check" : `Right from check ${since + 1}`;
-      review.appendChild(el("p", `verdict ${right ? "hit" : "miss"}`, verdict));
+      review.appendChild(el("p", `verdict ${right ? "hit" : "miss"}`)).append(verdictMark(verdictOf(right)), verdict);
       review.appendChild(triedList(history, article.title));
       review.appendChild(el("p", "credit", creditLine(article)));
       parts.push(review);
