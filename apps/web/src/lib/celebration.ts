@@ -29,9 +29,9 @@ export function finishReaction(
   // The day's Purr Meter speaks over the puzzle's own line when it matters:
   // the puzzle that carries it over Mewtex's line, or a day that ends short.
   const step = meterStep(dayResults, slot, puzzlesPerDay);
-  if (kind === "sweep") return { kind, mood: "won", line: pickLine("meterPurrfect", seed) };
-  if (step.crossed) return { kind, mood: "won", line: pickLine("meterBeat", seed) };
-  if (step.after.done && !step.after.beat) return { kind, mood: kind === "missed" ? "lost" : "smug", line: pickLine("meterShort", seed) };
+  if (kind === "sweep") return { kind, mood: base.mood, line: pickLine("meterPurrfect", seed) };
+  if (step.crossed) return { kind, mood: base.mood, line: pickLine("meterBeat", seed) };
+  if (step.after.done && !step.after.beat) return { kind, mood: base.mood, line: pickLine("meterShort", seed) };
   const line = kind === "purrfect" || kind === "rare" ? celebrationLine(kind, seed) : base.line;
   return { kind, mood: base.mood, line };
 }

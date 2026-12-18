@@ -85,12 +85,12 @@ describe("Mewtex's lines", () => {
 });
 
 describe("resultReaction", () => {
-  it("matches the score tier: beaten on a Purrfect, sulking on a Great or Good, smug on a scrape, gloating on a loss", () => {
+  it("sulks on every pass and stays smug on a miss, with tier-specific lines", () => {
     expect(resultReaction("purrfect", 3)).toEqual({ mood: "won", line: pickLine("purrfect", 3) });
     expect(resultReaction("great", 3)).toEqual({ mood: "won", line: pickLine("great", 3) });
     expect(resultReaction("good", 3)).toEqual({ mood: "won", line: pickLine("good", 3) });
-    expect(resultReaction("cleared", 3)).toEqual({ mood: "smug", line: pickLine("scraped", 3) });
-    expect(resultReaction("missed", 3)).toEqual({ mood: "lost", line: pickLine("lost", 3) });
+    expect(resultReaction("cleared", 3)).toEqual({ mood: "won", line: pickLine("scraped", 3) });
+    expect(resultReaction("missed", 3)).toEqual({ mood: "smug", line: pickLine("lost", 3) });
   });
 });
 

@@ -60,7 +60,7 @@ judgement calls.
 
 ## Mewtex: who it is
 
-Mewtex is a calico in round glasses with a purple keycap. It **wrote today's game** and
+Mewtex is a calico in round glasses with a purple scarf. It **wrote today's game** and
 dares the player to beat it: smug while they struggle, a sore loser when they
 win. Its moods are `smug`, `won` (grumpy), `lost`
 (gloating), `napping` (compiling), `error`.
@@ -71,8 +71,8 @@ win. Its moods are `smug`, `won` (grumpy), `lost`
 | --- | --- | --- |
 | Landing page | host | Dare / resume / reaction bubble |
 | Game page top bar | host (`Watcher`) | Reacts after every `client.reportGuess()` using `watchReaction()`: neutral `watch` lines, plus `lowLives` → `lastLife` only when the game actually has lives |
-| Results sheet | host | Reaction to the score tier (`resultReaction`): beaten on a Purrfect, sulking on Great/Good, smug on Cleared, gloating on a loss |
-| How-to-play intro | game-kit (`showIntro`) | Mewtex's head and the day's `dare` line (pass `puzzleNumber`) |
+| Results sheet | host | `resultReaction` sulks on every win (including Cleared) and stays smug on a loss |
+| How-to-play intro | game-kit (`showIntro`) | Mewtex idles beside the day's `dare` line (pass `puzzleNumber`) |
 
 So inside the game:
 - **Call `client.reportGuess(triesUsed)` after every move or round.**

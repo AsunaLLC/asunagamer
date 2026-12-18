@@ -21,7 +21,10 @@ test("Random game spins to a level, plays it apart from the daily, and offers Sp
   const dialog = page.getByRole("dialog", { name: "Random game" });
   await expect(dialog).toBeVisible();
   await expect(dialog.getByRole("status")).toHaveText("Picking a game…");
+  const walker = dialog.locator(".spin-walker");
+  await expect.poll(() => walker.evaluate((el) => el.getAnimations().map((a) => (a as CSSAnimation).animationName))).toContain("reel-walk");
   await expect(dialog.getByTestId("spin-reel")).toHaveAttribute("data-landed", "true", { timeout: 5000 });
+  expect(await walker.evaluate((el) => el.getAnimations().length)).toBe(0);
   // It opens by itself: no Play button, and no level number to puzzle over.
   await expect(dialog.getByRole("status")).toHaveText("Time Warp. Opening it now…");
   await expect(dialog.getByText("Play", { exact: true })).toHaveCount(0);

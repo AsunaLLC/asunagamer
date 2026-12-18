@@ -2,9 +2,10 @@
 
 import { type LevelCatalog, pickSpin, type SpinPick } from "@purrhaps/core";
 import { CHARACTER } from "@purrhaps/theme";
-import { useEffect, useRef, useState } from "react";
+import { type CSSProperties, useEffect, useRef, useState } from "react";
 import { playHostSound } from "@/lib/audio";
 import { fetchLevelCatalog, fetchLevelManifest, fetchManifest, prefetchGame } from "@/lib/cdn";
+import { BASE_PATH } from "@/lib/config";
 import { currentPuzzleNumber } from "@/lib/day";
 import { getSpinStore, spinHref, useSpinAllowance } from "@/lib/spin";
 import { Dialog } from "./Dialog";
@@ -45,6 +46,11 @@ function frameDelay(frame: number): number {
   const t = frame / (FRAMES - 1);
   return Math.round(FIRST_MS + (LAST_MS - FIRST_MS) * t * t * t);
 }
+
+const reelStyle = {
+  "--spin-duration": `${Array.from({ length: FRAMES }, (_, i) => frameDelay(i)).reduce((a, b) => a + b)}ms`,
+  "--spin-walk": `url("${BASE_PATH}/mewtex-walk.webp")`,
+} as CSSProperties;
 
 /**
  * The random spin: a short reel of game names that slows and lands on a
@@ -127,7 +133,8 @@ export function SpinDialog({ open, onClose }: { open: boolean; onClose(): void }
   return (
     <Dialog open={open} title="Random game" onClose={onClose} centered>
       <div className="spin" data-testid="spin-dialog" data-phase={phase.status}>
-        <div className="spin-reel" aria-hidden={!landed}>
+        <div className="spin-reel" aria-hidden={!landed} style={reelStyle}>
+          <span className="spin-walker" aria-hidden="true" />
           <span
             key={phase.status === "spinning" ? phase.frame : phase.status}
             className="spin-reel-item"

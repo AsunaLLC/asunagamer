@@ -35,16 +35,17 @@
 /* When the rows overflow the frame, a swipe on a row scrolls it; the rank and
    grip stay an instant drag handle (widened over the card's padding). */
 .order-scrolls .order-card { touch-action: pan-y; }
-.order-scrolls .order-card > .rank,
-.order-scrolls .order-card > .order-grip {
+/* Keep handle geometry stable when the frame switches scroll mode. */
+.order-card > .rank,
+.order-card > .order-grip {
   align-self: stretch;
   display: grid;
   place-items: center;
   margin-block: -4px;
   touch-action: none;
 }
-.order-scrolls .order-card > .rank { margin-inline: -8px -3px; padding-inline: 8px 3px; }
-.order-scrolls .order-card > .order-grip { margin-left: -3px; padding-left: 3px; }
+.order-card > .rank { margin-inline: -8px -3px; padding-inline: 8px 3px; }
+.order-card > .order-grip { margin-left: -3px; padding-left: 3px; }
 .order-list > li.dragging {
   z-index: 2;
   transition: none;

@@ -4,6 +4,7 @@ import { type DayMeter, TIER_LABELS } from "@purrhaps/core";
 import { CHARACTER } from "@purrhaps/theme";
 import { type CSSProperties, useEffect, useState } from "react";
 import { playHostSound } from "@/lib/audio";
+import { BASE_PATH } from "@/lib/config";
 import { Mascot, PawIcon } from "./Mascot";
 
 /** How long the newest segment takes to fill (ms); keep in step with `meter-grow` in globals.css. */
@@ -51,8 +52,8 @@ function Odometer({ value, digits }: { value: number; digits: number }) {
 /**
  * The day's Purr Meter: one segment per finished puzzle in its tier colour,
  * a tick halfway and Mewtex's line to beat. With `fill` it animates the newest
- * segment, ticks the total up and, if that puzzle crossed the line, knocks
- * Mewtex off it. Reduced motion shows the end state straight away.
+ * segment, ticks the total up and, if that puzzle crossed the line, Mewtex
+ * leaps away. Reduced motion shows the end state straight away.
  */
 export function PurrMeter({ meter, fill, delayMs = 0, compact = false }: { meter: DayMeter; fill?: MeterFill | null; delayMs?: number; compact?: boolean }) {
   const [shown, setShown] = useState(fill ? fill.before : meter.total);
@@ -133,6 +134,9 @@ export function PurrMeter({ meter, fill, delayMs = 0, compact = false }: { meter
         <span className="purr-meter-mark purr-meter-half" style={{ left: pct(meter.halfway) }} aria-hidden="true" />
         <span className="purr-meter-mark purr-meter-line" style={{ left: pct(meter.target) }} aria-hidden="true">
           <Mascot mood={meter.beat && landed ? "won" : "smug"} className="purr-meter-face" />
+          {fill?.crossed && (
+            <span className="purr-meter-leap" style={{ "--leap-art": `url("${BASE_PATH}/mewtex-leap.webp")` } as CSSProperties} />
+          )}
           {fill?.crossed && (
             <span className="purr-meter-paws">
               {Array.from({ length: 8 }, (_, i) => (

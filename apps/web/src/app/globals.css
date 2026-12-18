@@ -951,15 +951,40 @@ button:disabled {
 }
 
 .spin-reel {
-  height: 76px;
+  container-type: inline-size;
+  height: 112px;
   display: grid;
+  grid-template-rows: 48px 1fr;
   place-items: center;
   overflow: hidden;
-  padding: 0 14px;
+  padding: 0 var(--pp-space-4);
   background: var(--pp-cream);
   border: var(--pp-outline);
   border-radius: var(--pp-radius);
   box-shadow: inset 0 -6px 0 var(--pp-faint);
+}
+
+.spin-walker {
+  width: 48px;
+  height: 42px;
+  align-self: end;
+  background: var(--spin-walk) 0 0 / 800% 100% no-repeat;
+  pointer-events: none;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .spin[data-phase="spinning"] .spin-walker {
+    animation: reel-walk var(--spin-duration) linear, reel-stride .42s steps(8, jump-none) infinite;
+  }
+}
+
+@keyframes reel-walk {
+  from { transform: translateX(calc(50cqw - 50%)); }
+  to { transform: translateX(calc(50% - 50cqw)); }
+}
+
+@keyframes reel-stride {
+  to { background-position: 100% 0; }
 }
 
 .spin-reel-item {
@@ -1566,8 +1591,8 @@ body:has(.shell > .topbar) {
   background: var(--surface);
 }
 
-/* 320px phones: three 44px buttons and Mewtex still leave the wordmark room. */
-@media (max-width: 380px) {
+/* Leave room for the watcher beside the wordmark and 44px controls. */
+@media (max-width: 419px) {
   .topbar {
     gap: var(--pp-space-2);
     padding-inline: 10px;
@@ -1576,10 +1601,18 @@ body:has(.shell > .topbar) {
   .topbar .actions {
     gap: var(--pp-space-1);
   }
+
+  .topbar .brand h1 {
+    font-size: 18px;
+  }
+
+  .topbar .puzzle-meta {
+    display: none;
+  }
 }
 
 /* The play page's bar is full on the smallest phones: there the sound switches live in How to play. */
-@media (max-width: 359px) {
+@media (max-width: 374px) {
   .topbar .sound-button {
     display: none;
   }
@@ -1618,8 +1651,7 @@ body:has(.shell > .topbar) {
     width: 4.75em;
   }
 
-  .wordmark,
-  .brand h1 {
+  .wordmark {
     font-size: 18px;
   }
 
@@ -1653,6 +1685,12 @@ body:has(.shell > .topbar) {
   display: flex;
   align-items: center;
   gap: var(--pp-space-2);
+}
+
+/* Keep the controls in place when a finished puzzle drops the watcher. */
+.topbar .actions:not(:has(.watcher))::before {
+  content: "";
+  width: 44px;
 }
 
 .stage {
@@ -2511,10 +2549,6 @@ body:has(.dialog[open]) .game-slot iframe {
   opacity: 0;
 }
 
-.mewtex-says[data-react="missed"] .mewtex-says-body {
-  animation: mewtex-gloat 0.7s ease-in-out var(--stamp-at, 0.45s) 2;
-}
-
 .mewtex-says[data-react="purrfect"] .mewtex-says-body {
   animation: mewtex-shake 0.5s var(--stamp-at, 0.45s);
 }
@@ -2529,12 +2563,6 @@ body:has(.dialog[open]) .game-slot iframe {
 
 .mewtex-says:is([data-react="purrfect"], [data-react="rare"], [data-react="sweep"]) .mewtex-glitch {
   animation: mewtex-glitch 0.8s steps(1) var(--stamp-at, 0.45s);
-}
-
-@keyframes mewtex-gloat {
-  50% {
-    transform: translateY(-8px) rotate(4deg);
-  }
 }
 
 @keyframes mewtex-shake {
@@ -2708,18 +2736,36 @@ body:has(.dialog[open]) .game-slot iframe {
   height: 100%;
 }
 
-/* Once beaten, Mewtex lies on its side by the line. */
+/* Mewtex lands beside the post. Reopened results skip the leap. */
 .purr-meter[data-beat] .purr-meter-face {
-  transform: translateX(-10%) translateY(2px) rotate(80deg);
+  transform: translate(14px, 6px) scale(1.25);
 }
 
-/* Crossing the line: the post snaps, Mewtex topples off and paws burst from the spot. */
+/* Crossing the line: the post snaps and paws burst from the spot. */
 .purr-meter[data-crossed] .purr-meter-line {
   animation: meter-snap 0.5s cubic-bezier(0.2, 1.6, 0.4, 1);
 }
 
-.purr-meter[data-crossed] .purr-meter-face {
-  animation: meter-topple 1.1s cubic-bezier(0.4, 0, 0.6, 1) forwards;
+@media (prefers-reduced-motion: no-preference) {
+  /* Only a fresh crossing requests the strip, while the segment is filling. */
+  .purr-meter-leap {
+    position: absolute;
+    bottom: 100%;
+    left: -20px;
+    width: 40px;
+    height: 32px;
+    opacity: 0;
+    transform-origin: bottom center;
+    background: var(--leap-art) 0 0 / 500% 100% no-repeat;
+  }
+
+  .purr-meter[data-crossed] .purr-meter-face {
+    animation: meter-land 1.1s ease-out;
+  }
+
+  .purr-meter[data-crossed] .purr-meter-leap {
+    animation: meter-leap 1.1s ease-in-out, meter-poses 1.1s step-end;
+  }
 }
 
 @keyframes meter-snap {
@@ -2734,19 +2780,24 @@ body:has(.dialog[open]) .game-slot iframe {
   }
 }
 
-@keyframes meter-topple {
-  0% {
-    transform: translateX(-50%) rotate(0);
-  }
-  30% {
-    transform: translateX(-50%) translateY(-8px) rotate(-12deg);
-  }
-  70% {
-    transform: translateX(-10%) translateY(2px) rotate(80deg);
-  }
-  100% {
-    transform: translateX(-10%) translateY(2px) rotate(80deg);
-  }
+@keyframes meter-leap {
+  0% { opacity: 1; transform: scaleX(-1); }
+  18% { transform: scale(-1.1, .72); }
+  48% { transform: translate(15px, -17px) scaleX(-1); }
+  78% { opacity: 1; transform: translateX(29px) scale(-1.1, .75); }
+  79%, 100% { opacity: 0; }
+}
+
+@keyframes meter-poses {
+  12% { background-position: 25% 0; }
+  24% { background-position: 50% 0; }
+  38% { background-position: 75% 0; }
+  63% { background-position: 100% 0; }
+}
+
+@keyframes meter-land {
+  0%, 78% { opacity: 0; }
+  79% { opacity: 1; transform: translate(14px, 6px) scale(1.35, .85); }
 }
 
 .purr-meter-paws {
@@ -3020,6 +3071,8 @@ body:has(.dialog[open]) .game-slot iframe {
 
 .header-end {
   display: flex;
+  flex: 1;
+  justify-content: flex-end;
   align-items: center;
   gap: var(--pp-space-3);
   min-width: 0;

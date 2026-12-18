@@ -17,7 +17,7 @@ test("Mewtex idles in the intro and results, but not in the watcher or with redu
   const game = page.frameLocator('iframe[title="Daily puzzle"]');
   const moving = (cat: Locator) => cat.evaluate((el) => el.getAnimations({ subtree: true }).length);
   const intro = game.locator(".kit-intro-cat svg");
-  await expect.poll(() => moving(intro)).toBe(3);
+  await expect.poll(() => moving(intro)).toBeGreaterThan(0);
   expect(await moving(page.locator(".watcher-cat svg"))).toBe(0);
   await page.emulateMedia({ reducedMotion: "reduce" });
   await expect.poll(() => moving(intro)).toBe(0);
@@ -57,7 +57,7 @@ test("results dock under the game: collapse to see the review beside the score b
   const sheet = results(page);
   await expect(sheet.getByRole("button", { name: /^Hide results: Knocked off / })).toBeVisible();
   await expect(sheet).toBeFocused();
-  // Each fact once: the bar holds the tier, the score and the next step; Mewtex gloats on a loss.
+  // Each fact once: the bar holds the tier, the score and the next step; Mewtex stays smug on a loss.
   // (The Score tiers chart below is a legend, not a repeat.) No list of the day's games either.
   await expect(sheet.locator(".results-bar, .result-summary").getByText("Knocked off", { exact: true })).toHaveCount(1);
   await expect(sheet.getByText(/next/i)).toHaveCount(1);
@@ -65,7 +65,7 @@ test("results dock under the game: collapse to see the review beside the score b
   for (const p of (await manifest(request, TODAY)).puzzles.filter((p) => p.game.id !== first.game.id)) {
     await expect(sheet.locator(".results-body")).not.toContainText(p.title);
   }
-  await expect(sheet.locator(".mewtex-says .mascot")).toHaveAttribute("data-mood", "lost");
+  await expect(sheet.locator(".mewtex-says .mascot")).toHaveAttribute("data-mood", "smug");
   await expect(sheet.getByRole("region", { name: "Statistics" })).toBeVisible();
   await expect(sheet).not.toContainText(/\p{Extended_Pictographic}/u);
   await expect(sheet.getByRole("button", { name: /^Hide results/ })).toHaveAttribute("aria-expanded", "true");

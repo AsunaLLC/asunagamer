@@ -53,8 +53,7 @@ function reactionFor(today: Today, n: number): { mood: Mood; line: string } | nu
       const { progress, manifest } = today;
       if (dayComplete(progress)) {
         const won = progress.filter((p) => p.result?.outcome === "won").length;
-        const mood = won * 2 > progress.length ? "won" : "lost";
-        return { mood, line: pickLine(mood, n) };
+        return { mood: "smug", line: pickLine(won * 2 > progress.length ? "won" : "lost", n) };
       }
       if (progress.some((p) => p.status !== "unplayed")) return { mood: "smug", line: pickLine("resume", n) };
       return { mood: "smug", line: manifest.note ?? pickLine("dare", n) };
