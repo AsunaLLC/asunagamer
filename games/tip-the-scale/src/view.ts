@@ -1,5 +1,5 @@
 /** Drawing helpers shared by the game and its how-to-play demo. */
-import { el } from "@purrhaps/game-kit";
+import { el, verdictMark, verdictTag } from "@purrhaps/game-kit";
 import { PALETTE } from "@purrhaps/theme";
 import { markAnswer, type Mark, SHAPES, type Shape, type Tilt } from "./logic";
 
@@ -178,12 +178,20 @@ export function answerRow(weights: number[], right: boolean, n: number): HTMLEle
     cell.appendChild(shapeIcon(i, "shape xs"));
     cell.appendChild(el("b", "", String(w)));
   });
-  row.appendChild(el("span", `log-verdict ${right ? "hit" : "miss"}`, right ? "Right" : "Wrong"));
+  row.appendChild(verdictTag(right ? "right" : "wrong")).classList.add("log-verdict");
   row.setAttribute("aria-label", `Answer ${n}: ${weights.map((w, i) => `${shapeName(i)} ${w}`).join(", ")}. ${right ? "Right" : "Wrong"}.`);
   return row;
 }
 
 const MARK_WORDS: Record<Mark, string> = { hit: "right", miss: "wrong" };
+
+/** One weight in the reveal; a marked one shows a check or X beside the number. */
+function revealCell(weight: number, mark?: Mark): HTMLElement {
+  const cell = el("b", `reveal-cell${mark ? ` ${mark}` : ""}`);
+  if (mark) cell.appendChild(verdictMark(mark === "hit" ? "right" : "wrong"));
+  cell.append(String(weight));
+  return cell;
+}
 
 export interface RevealOptions {
   title: string;
@@ -206,10 +214,10 @@ export function revealCard({ title, weights, guess, note }: RevealOptions): HTML
   grid.appendChild(el("span"));
   weights.forEach((_, i) => grid.appendChild(el("span", "reveal-shape")).appendChild(shapeIcon(i)));
   grid.appendChild(el("span", "reveal-label", "Weights"));
-  weights.forEach((w) => grid.appendChild(el("b", `reveal-cell${solved ? " hit" : ""}`, String(w))));
+  weights.forEach((w) => grid.appendChild(revealCell(w, solved ? "hit" : undefined)));
   if (guess && marks && !solved) {
     grid.appendChild(el("span", "reveal-label", "Yours"));
-    guess.forEach((w, i) => grid.appendChild(el("b", `reveal-cell ${marks[i] ?? "miss"}`, String(w))));
+    guess.forEach((w, i) => grid.appendChild(revealCell(w, marks[i] ?? "miss")));
   }
   card.appendChild(el("p", "reveal-note", note));
 
