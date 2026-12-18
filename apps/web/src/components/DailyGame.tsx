@@ -26,7 +26,7 @@ import { getResultStore } from "@/lib/storage";
 import { pushResult, useResultsChanged } from "@/lib/sync";
 import { usePlayer } from "@/lib/usePlayer";
 import { SocialPanel } from "@/social/SocialPanel";
-import { AccountButton } from "./AccountButton";
+import { AccountButton, DialogWithAccount } from "./AccountButton";
 import { Celebration } from "./Celebration";
 import { Countdown } from "./Countdown";
 import { DayList } from "./DayList";
@@ -421,19 +421,21 @@ export function DailyGame() {
         </p>
       </Dialog>
 
-      <Dialog open={dialog === "stats"} title="Statistics" onClose={closeDialog}>
-        {progress.length > 0 && <DayList progress={progress} puzzleNumber={linkNumber} current={slot?.slot} showTaglines={false} />}
-        {stats && <StatsPanel stats={stats} />}
-        <p className="next-puzzle">
-          <Countdown />
-        </p>
-        <AccountButton />
-        <p className="dialog-footer-link">
-          <Link href="/games/" className="text-button">
-            Browse all days →
-          </Link>
-        </p>
-      </Dialog>
+      {dialog === "stats" && (
+        <DialogWithAccount title="Statistics" onClose={closeDialog}>
+          {progress.length > 0 && <DayList progress={progress} puzzleNumber={linkNumber} current={slot?.slot} showTaglines={false} />}
+          {stats && <StatsPanel stats={stats} />}
+          <p className="next-puzzle">
+            <Countdown />
+          </p>
+          <AccountButton />
+          <p className="dialog-footer-link">
+            <Link href="/games/" className="text-button">
+              Browse all days →
+            </Link>
+          </p>
+        </DialogWithAccount>
+      )}
     </main>
   );
 }

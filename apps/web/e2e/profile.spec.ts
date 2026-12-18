@@ -1,5 +1,5 @@
 import { expect, test } from "@playwright/test";
-import { serveAsToday } from "./queue";
+import { FROZEN_NOW, serveAsToday } from "./queue";
 import { results } from "./results";
 
 test.use({ viewport: { width: 360, height: 740 }, isMobile: true, hasTouch: true, timezoneId: "Asia/Tokyo" });
@@ -8,6 +8,44 @@ const score = {
   puzzleNumber: 1, gameId: "common-thread", outcome: "won", tries: 3, maxTries: 5,
   shareBody: "", completedAt: "2026-12-16T15:00:00.000Z",
 };
+
+test("profile, backup and account navigation never stack dialogs", async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.clock.setFixedTime(FROZEN_NOW);
+  await page.goto("/");
+  const profile = page.getByRole("button", { name: /Profile$/ });
+  await profile.focus();
+  // Model two open requests in the same turn, before the first close event can fire.
+  await profile.evaluate((button) => {
+    const previous = document.body.appendChild(document.createElement("dialog"));
+    previous.showModal();
+    button.click();
+  });
+  const open = page.locator("dialog[open]");
+  await expect(open).toHaveCount(1);
+  await expect(open).toHaveAccessibleName("Your profile");
+  await page.getByLabel("Display name").fill("River");
+  await page.getByText("Save or restore progress").tap();
+  await expect(page.getByRole("button", { name: "Download backup" })).toBeVisible();
+  await expect(open).toHaveCount(1);
+
+  // The normal CI export is guest-only. Exercise the account step on account-enabled builds.
+  const account = open.getByTestId("account-link");
+  if (await account.isVisible()) {
+    await account.tap();
+    await expect(open).toHaveCount(1);
+    await expect(open).toHaveAccessibleName("Sign in");
+    await expect(open.getByRole("button", { name: "Close" })).toHaveCount(1);
+    await expect(page.getByLabel("Display name")).toBeHidden();
+    await open.getByRole("button", { name: "Back" }).tap();
+    await expect(account).toBeFocused();
+    await expect(page.getByLabel("Display name")).toHaveValue("River");
+    await expect(page.getByRole("button", { name: "Download backup" })).toBeVisible();
+  }
+  await page.keyboard.press("Escape");
+  await expect(open).toHaveCount(0);
+  await expect(profile).toBeFocused();
+});
 
 test("a new profile keeps existing results across edits and the Seattle rollover", async ({ page, request }) => {
   await serveAsToday(page, request, score.gameId);

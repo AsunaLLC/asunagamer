@@ -554,6 +554,10 @@ a {
   font-weight: 600;
 }
 
+.profile-editor {
+  margin-top: 16px;
+}
+
 .name-row {
   display: flex;
   gap: 12px;
@@ -580,6 +584,10 @@ a {
 
 .profile-editor fieldset {
   margin: 16px 0;
+}
+
+.profile-editor legend {
+  margin-inline: auto;
 }
 
 .profile-editor fieldset label {
@@ -644,7 +652,7 @@ button:disabled {
 .backup label, .backup input[type="file"] {
   display: block;
   max-width: 100%;
-  margin: 14px 0;
+  margin: 14px auto;
 }
 
 .backup summary, .personal summary {
@@ -1730,6 +1738,27 @@ body:has(.shell > .topbar) {
   background: rgb(42 27 61 / 0.4);
 }
 
+/* A sandboxed game's intro or zoom must not appear behind a host dialog. */
+body:has(.dialog[open]) .game-slot iframe {
+  visibility: hidden;
+}
+
+.dialog[data-centered] {
+  text-align: center;
+}
+
+.dialog[data-centered] .dialog-header {
+  display: grid;
+  grid-template-columns: 44px 1fr 44px;
+  gap: 4px;
+  margin-bottom: 12px;
+}
+
+.dialog[data-centered] .dialog-header h2 {
+  grid-column: 2;
+  font-size: clamp(19px, 6vw, 24px);
+}
+
 .dialog-body {
   padding: 16px 20px 20px;
 }
@@ -2214,8 +2243,20 @@ body:has(.shell > .topbar) {
 
 .account {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   gap: 12px;
   justify-items: center;
+  overflow-wrap: anywhere;
+}
+
+.account .mewtex-says,
+.account-input {
+  text-align: center;
+}
+
+.account .text-button,
+.account-link .text-button {
+  min-height: 44px;
 }
 
 .account > p {
@@ -2235,7 +2276,6 @@ body:has(.shell > .topbar) {
 }
 
 .account-form label {
-  justify-self: start;
   font-size: 14px;
   font-weight: 800;
 }

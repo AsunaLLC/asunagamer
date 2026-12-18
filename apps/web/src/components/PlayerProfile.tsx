@@ -1,11 +1,11 @@
 import type { PuzzleResult } from "@purrhaps/core";
 import { MOODS } from "@purrhaps/theme";
 import { useState } from "react";
+import { useAccount } from "@/lib/account";
 import { playerName, withoutEmoji } from "@/lib/format";
 import { type Backup, colors, parseBackup, type Profile, saveProfile, validName } from "@/lib/profile";
 import { getResultStore } from "@/lib/storage";
-import { AccountButton } from "./AccountButton";
-import { Dialog } from "./Dialog";
+import { AccountButton, DialogWithAccount } from "./AccountButton";
 import { Mascot } from "./Mascot";
 
 function Avatar({ id, color }: Profile) {
@@ -31,15 +31,16 @@ export function PlayerProfile(props: Props) {
         <span>Profile</span>
       </button>
       {open && (
-        <Dialog open title="Your profile" onClose={() => setOpen(false)}>
+        <DialogWithAccount title="Your profile" centered onClose={() => setOpen(false)}>
           <ProfileEditor {...props} close={() => setOpen(false)} />
-        </Dialog>
+        </DialogWithAccount>
       )}
     </>
   );
 }
 
 function ProfileEditor({ profile, results, refresh, close }: Props & { close(): void }) {
+  const account = useAccount();
   const [name, setName] = useState(playerName(profile));
   const [color, setColor] = useState(profile.color);
   const [backup, setBackup] = useState<Backup | null>(null);
@@ -86,7 +87,11 @@ function ProfileEditor({ profile, results, refresh, close }: Props & { close(): 
 
   return (
     <>
-      <p className="muted">Your profile and results stay in this browser unless you share or download them.</p>
+      <p className="muted">
+        {account.status === "signed-in"
+          ? "Your name and avatar stay in this browser."
+          : "Your profile and results stay in this browser unless you share or download them."}
+      </p>
       <AccountButton />
       <form className="profile-editor" onSubmit={(event) => {
         event.preventDefault();
