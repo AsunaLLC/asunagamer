@@ -215,7 +215,7 @@ _Generated from [`game-ledger.json`](game-ledger.json) by `pnpm ledger`. Edit th
 - **Lessons:**
   - What the player sees must match the puzzle: as many weight values (and answer buttons) as shapes, with nothing left over to explain.
   - If answer feedback tells you more than the core move, players skip the core move. Per-shape answer marks let a bot win Purrfect without weighing; a plain right or wrong answer that costs 3 tries fixed it.
-- **Notes:** Fixed in 0.4.0: weights 1 to 5 for five shapes, answers say only right or wrong, a wrong answer costs 3 tries, par 6, plain-language copy. Bot sims in games/tip-the-scale/PLAYTEST.md. Still open from the agent review: tap-to-cycle placement could be drag onto the pan. Made harder (v0.5.0, 2026-12-17): seven tries instead of ten (par 6). Sim over all 120 puzzles: best weighings always win Purrfect; answering early (gambler) 78%; weighing one against one 7%.
+- **Notes:** Fixed in 0.4.0: weights 1 to 5 for five shapes, answers say only right or wrong, a wrong answer costs 3 tries, par 6, plain-language copy. Bot sims in games/tip-the-scale/LEVELS.md. Still open from the agent review: tap-to-cycle placement could be drag onto the pan. Made harder (v0.5.0, 2026-12-17): seven tries instead of ten (par 6). Sim over all 120 puzzles: best weighings always win Purrfect; answering early (gambler) 78%; weighing one against one 7%.
 
 ### Live (keep)
 
