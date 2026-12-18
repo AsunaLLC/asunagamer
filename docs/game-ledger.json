@@ -503,6 +503,20 @@
       "feedback": null,
       "lessons": [],
       "notes": "Built from a five-idea pitch. Prior art: Whodunnit Daily (the culprit lies), Clues by Sam, LogicPuzzleDaily, Murdle, a Devpost 'Alibi' daily; knights-and-knaves logic is public domain (Smullyan). Borderline on the genre: flagged in the hand-off. Title: 'Alibi' is taken, Purrjury has no hits. USPTO TESS was not queried directly (only trademark aggregators): get attorney clearance before a real launch. Every case: the statements alone leave at least 4 answers, all clues sniffed leave one, and par leaves at least two clues unsniffed. Bot simulation: random 0.6%, never sniffs 28%, sniffs everything 100% but 0% Purrfect, sniffs at random until sure 100% (Purrfect 36 / Great 38 / Good 27), strong 100% Purrfect. Made harder (v0.2.0, 2026-12-17): paws are par + 2, so sniffs stop at par + 1; the spare sniff scores 65 (Good). Verdict lands cat by cat. Sim: random 1.6%, never sniffs 27%, sniffs everything 88% (all Good), sniffs at random until sure 83% (Purrfect 38%), strong 100% Purrfect."
+    },
+    {
+      "id": "nap-spotter",
+      "name": "Nap Spotter",
+      "aka": [
+        "Purriscope"
+      ],
+      "concept": "Two cats nap on two of the cushions in a furnished 6x6 room. Put the lookout on a floor tile and look: it says how many cats it can see past the furniture (straight sightlines, corners block). Then put both cats on their cushions with one check.",
+      "mechanic": "deduction",
+      "status": "testing",
+      "verdictDate": null,
+      "feedback": null,
+      "lessons": [],
+      "notes": "Built from the 'Purriscope' brief (approved pick, 2026-12-18). Title: 'Purriscope' was dropped because PurrScope, a cat app on the App Store (https://apps.apple.com/cy/app/id6748849893), is a near-identical name in software; no USPTO mark for PURRISCOPE or PURRSCOPE. 'Nap Spotter': web searches (exact title; + game/app/trademark; + puzzle) found nothing, and the USPTO trademark search API found no NAP SPOTTER, NAPSPOTTER or NAP SPOT mark in any class (only a dead THE NAPSPOT, class 43). Not attorney-cleared. Prior art: Black Box (Eric Solomon; probe a hidden grid with rays from the edge, https://en.wikipedia.org/wiki/Black_Box_(game)), Mine of Sight (fixed sight hints in a Minesweeper variant, https://www.producthunt.com/products/mine-of-sight), No Blind Spots (place cameras to cover a floor plan); none puts a probe inside the room that returns only a count. Rules changed from the brief: one check instead of two (a wrong check ends it), cats only on 12-14 cushions, tries par + 1, and a quality gate that rejects rooms where unplanned looks make par more than 16 of 20 runs. Bot simulation (3 levels + 60 generated rooms, 4 runs each; re-run 2026-12-18): random 0.8%, never looks 3.6%, unplanned 40.5% (never Purrfect), naive (most-open tiles, no adapting) 31% (Purrfect 9.5%), shade-half 70.6% (Purrfect 31.7%), typical (remembers clearing looks and its last two one-cat looks) 48.4% (Purrfect 18.3%), careful (perfect memory, unplanned looks) 86.1% (Purrfect 46.4%), strong 100% (all Purrfect). Score ladder (2026-12-18): finding both within par is Purrfect (100), on the spare try Cleared (40, the slowest solve, was Good 75); a wrong check is Knocked off with no partial credit, since a random check has one cat right about 30% of the time. Ladder test: the random bot is Knocked off in 296 of 300 runs (98.7%). Deduction is crowded (Catwalk, Purrojection, Purrjury, Rule Breaker): schedule it at least five days from those."
     }
   ]
 }
