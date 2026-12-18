@@ -148,18 +148,31 @@ test("finishing all three keeps the streak and shares one card for the day", asy
   ]);
   // A finished day says so, with the countdown: one lost puzzle never makes it read as unfinished.
   await expect(today.getByRole("heading", { name: "All done for today" })).toBeVisible();
-  await expect(today.locator(".today-done-meta")).toContainText("1-day streak");
-  await expect(today.locator(".today-done-meta")).toContainText("Next puzzles in");
+  // The streak and the countdown, nothing else: no Mewtex streak beside them.
+  await expect(today.locator(".today-done-meta")).toHaveText(/^\s*1-day streak · Next puzzles in /);
   await expect(today).not.toContainText(/beaten|2 of 3/);
-  // The day's meter sits under the list, full of the three finished puzzles.
-  await expect(today.getByTestId("purr-meter-total")).toContainText("/300");
-  await expect(today.getByTestId("purr-meter").locator(".purr-meter-seg")).toHaveCount(3);
+  // The day's meter sits under the list: one fill in the day's tier colour, never a stripe a puzzle
+  // that could read as the puzzles' own colours. Two 88s and a loss: 176/300, a Cleared day.
+  await expect(today.getByTestId("purr-meter-total")).toContainText("176/300");
+  const fill = today.getByTestId("purr-meter").locator(".purr-meter-bar");
+  await expect(fill).toHaveCount(1);
+  const tier = await fill.getAttribute("data-tier");
+  expect(tier).toBe("cleared");
+  await expect(fill).toHaveCSS("background-color", await today.evaluate((_, t) => {
+    const probe = document.createElement("span");
+    probe.className = "tier-pill";
+    probe.dataset.tier = t!;
+    document.body.append(probe);
+    const bg = getComputedStyle(probe).backgroundColor;
+    probe.remove();
+    return bg;
+  }, tier));
   await today.getByRole("button", { name: "Share score" }).click();
   await expect(today.getByRole("button", { name: "Copied!" })).toBeVisible();
   const text = await page.evaluate(() => navigator.clipboard.readText());
   const lines = text.split("\n");
   // The Purr Meter line: the day's points out of 300 and how it went against Mewtex.
-  expect(lines[1]).toMatch(/^Purr meter \d+\/300 · (beat Mewtex|\d+ short of Mewtex|a Purrfect day)$/);
+  expect(lines[1]).toMatch(/^Purr meter \d+\/300 · (you beat Mewtex|\d+ short of Mewtex|a Purrfect day)$/);
   expect([lines[0], ...lines.slice(2, -1)]).toEqual([
     `Purrhaps #${TODAY} · 2/3 beaten`,
     "",

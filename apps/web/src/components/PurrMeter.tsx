@@ -1,13 +1,13 @@
 "use client";
 
-import { type DayMeter, TIER_LABELS } from "@purrhaps/core";
+import { type DayMeter } from "@purrhaps/core";
 import { CHARACTER } from "@purrhaps/theme";
 import { type CSSProperties, useEffect, useState } from "react";
 import { playHostSound } from "@/lib/audio";
 import { BASE_PATH } from "@/lib/config";
 import { Mascot, PawIcon } from "./Mascot";
 
-/** How long the newest segment takes to fill (ms); keep in step with `meter-grow` in globals.css. */
+/** How long a fresh finish takes to fill the meter (ms); keep in step with `meter-grow` in globals.css. */
 const FILL_MS = 900;
 
 /** A fresh finish to animate: the slot that just finished and the total before it. */
@@ -19,7 +19,7 @@ export interface MeterFill {
 
 function statusOf(meter: DayMeter): string {
   if (meter.purrfect) return "A Purrfect day";
-  if (meter.beat) return `Beat ${CHARACTER.name}`;
+  if (meter.beat) return `You beat ${CHARACTER.name}`;
   const gap = meter.target - meter.total;
   if (meter.done) return `${gap} short of ${CHARACTER.name}`;
   return meter.segments.length ? `${gap} to beat ${CHARACTER.name}` : `Reach ${meter.target} to beat ${CHARACTER.name}`;
@@ -50,10 +50,12 @@ function Odometer({ value, digits }: { value: number; digits: number }) {
 }
 
 /**
- * The day's Purr Meter: one segment per finished puzzle in its tier colour,
- * a tick halfway and Mewtex's line to beat. With `fill` it animates the newest
- * segment, ticks the total up and, if that puzzle crossed the line, Mewtex
- * leaps away. Reduced motion shows the end state straight away.
+ * The day's Purr Meter: one fill for the day's points in the colour of the
+ * day's tier so far (never a stripe per puzzle, which read as the puzzles'
+ * own colours), a tick halfway and Mewtex's line to beat. With `fill` it grows
+ * from the total before the newest puzzle, ticks the total up and, if that
+ * puzzle crossed the line, Mewtex leaps away. Reduced motion shows the end
+ * state straight away.
  */
 export function PurrMeter({ meter, fill, delayMs = 0, compact = false }: { meter: DayMeter; fill?: MeterFill | null; delayMs?: number; compact?: boolean }) {
   const [shown, setShown] = useState(fill ? fill.before : meter.total);
@@ -96,7 +98,8 @@ export function PurrMeter({ meter, fill, delayMs = 0, compact = false }: { meter
 
   const pct = (n: number) => `${(n / meter.max) * 100}%`;
   const style = { "--meter-delay": `${delayMs}ms` } as CSSProperties;
-  const freshSlot = fill?.slot;
+  // The fill grows by scaling from where it stood, so nothing is laid out again.
+  const grow = fill && meter.total > 0 ? ({ "--meter-from": Math.min(1, fill.before / meter.total) } as CSSProperties) : undefined;
 
   return (
     <div
@@ -120,16 +123,14 @@ export function PurrMeter({ meter, fill, delayMs = 0, compact = false }: { meter
         aria-valuenow={meter.total}
       >
         <span className="purr-meter-fill">
-          {meter.segments.map((s) => (
+          {meter.total > 0 && meter.tier && (
             <span
-              key={s.slot}
-              className="purr-meter-seg"
-              data-tier={s.tier}
-              data-fresh={s.slot === freshSlot || undefined}
-              title={`Puzzle ${s.slot}: ${TIER_LABELS[s.tier]}, ${s.points} points`}
-              style={{ width: pct(s.points) }}
+              className="purr-meter-bar"
+              data-tier={meter.tier}
+              data-growing={grow ? true : undefined}
+              style={{ width: pct(meter.total), ...grow }}
             />
-          ))}
+          )}
         </span>
         <span className="purr-meter-mark purr-meter-half" style={{ left: pct(meter.halfway) }} aria-hidden="true" />
         <span className="purr-meter-mark purr-meter-line" style={{ left: pct(meter.target) }} aria-hidden="true">

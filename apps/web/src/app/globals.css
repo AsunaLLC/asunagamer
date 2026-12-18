@@ -2316,27 +2316,27 @@ body:has(.dialog[open]) .game-slot iframe {
   overflow-wrap: anywhere;
 }
 
-:is(.tier-pill, .results-tier, .status-pill, .dist-bar, .day-tier-dot)[data-tier="purrfect"] {
+:is(.tier-pill, .results-tier, .status-pill, .dist-bar, .day-tier-dot, .purr-meter-bar)[data-tier="purrfect"] {
   background: var(--pp-tier-purrfect);
   color: var(--pp-tier-purrfect-text);
 }
 
-:is(.tier-pill, .results-tier, .status-pill, .dist-bar, .day-tier-dot)[data-tier="great"] {
+:is(.tier-pill, .results-tier, .status-pill, .dist-bar, .day-tier-dot, .purr-meter-bar)[data-tier="great"] {
   background: var(--pp-tier-great);
   color: var(--pp-tier-great-text);
 }
 
-:is(.tier-pill, .results-tier, .status-pill, .dist-bar, .day-tier-dot)[data-tier="good"] {
+:is(.tier-pill, .results-tier, .status-pill, .dist-bar, .day-tier-dot, .purr-meter-bar)[data-tier="good"] {
   background: var(--pp-tier-good);
   color: var(--pp-tier-good-text);
 }
 
-:is(.tier-pill, .results-tier, .status-pill, .dist-bar, .day-tier-dot)[data-tier="cleared"] {
+:is(.tier-pill, .results-tier, .status-pill, .dist-bar, .day-tier-dot, .purr-meter-bar)[data-tier="cleared"] {
   background: var(--pp-tier-cleared);
   color: var(--pp-tier-cleared-text);
 }
 
-:is(.tier-pill, .results-tier, .status-pill, .dist-bar, .day-tier-dot)[data-tier="missed"] {
+:is(.tier-pill, .results-tier, .status-pill, .dist-bar, .day-tier-dot, .purr-meter-bar)[data-tier="missed"] {
   background: var(--pp-tier-missed);
   color: var(--pp-tier-missed-text);
 }
@@ -2662,41 +2662,22 @@ body:has(.dialog[open]) .game-slot iframe {
   overflow: hidden;
 }
 
-.purr-meter-seg {
+/* One fill for the day, in the day's tier colour (the tier rule above). Its right edge is inked like the pills. */
+.purr-meter-bar {
   height: 100%;
   flex: none;
   border-right: 2px solid var(--pp-ink);
   transform-origin: left center;
 }
 
-.purr-meter-seg[data-tier="cleared"] {
-  background: var(--pp-tier-cleared);
-  color: var(--pp-tier-cleared-text);
-}
-.purr-meter-seg[data-tier="purrfect"] {
-  background: var(--pp-tier-purrfect);
-  color: var(--pp-tier-purrfect-text);
-}
-.purr-meter-seg[data-tier="great"] {
-  background: var(--pp-tier-great);
-  color: var(--pp-tier-great-text);
-}
-.purr-meter-seg[data-tier="good"] {
-  background: var(--pp-tier-good);
-  color: var(--pp-tier-good-text);
-}
-.purr-meter-seg[data-tier="missed"] {
-  background: var(--pp-tier-missed);
-  color: var(--pp-tier-missed-text);
-}
-
-.purr-meter-seg[data-fresh] {
+/* A fresh finish grows the fill from the total before it. */
+.purr-meter-bar[data-growing] {
   animation: meter-grow 0.9s cubic-bezier(0.2, 0.7, 0.3, 1) var(--meter-delay, 0ms) backwards;
 }
 
 @keyframes meter-grow {
   from {
-    transform: scaleX(0);
+    transform: scaleX(var(--meter-from, 0));
   }
 }
 

@@ -6,7 +6,7 @@ import Link from "next/link";
 import { type ReactNode, useEffect, useState } from "react";
 import { fetchCatalog, fetchManifest, prefetchGame, PuzzleNotFoundError } from "@/lib/cdn";
 import { hostFonts } from "@/lib/fonts";
-import { beatMewtexLine, formatPuzzleDate } from "@/lib/format";
+import { formatPuzzleDate } from "@/lib/format";
 import { dayComplete, nextSlot, playHref, readDayProgress, type SlotProgress } from "@/lib/progress";
 import { shareDay, shareNote } from "@/lib/share";
 import { playHostSound } from "@/lib/audio";
@@ -70,7 +70,6 @@ export function Landing() {
   const { player, refresh } = usePlayer("landing");
   const puzzleNumber = player?.today ?? null;
   const streak = player?.personal.stats.currentStreak ?? 0;
-  const beatStreak = player?.personal.mewtex.current ?? 0;
   const [today, setToday] = useState<Today>({ status: "loading" });
   // The lullaby once today's three are done; the full theme otherwise.
   useMusicScene(today.status === "ready" && dayComplete(today.progress) ? "napping" : "full");
@@ -131,17 +130,9 @@ export function Landing() {
     ...(player?.personal.yesterday ?? []).map(({ result }) => puzzleIdOf(result)),
   ]);
   const streakLine =
-    streak > 0 || beatStreak > 0 ? (
+    streak > 0 ? (
       <>
-        {streak > 0 && (
-          <>
-            <PawIcon /> {streak}-day streak
-          </>
-        )}
-        {streak > 0 && beatStreak > 0 && " · "}
-        {beatStreak > 0 && (
-          <span data-testid="landing-mewtex-streak">{beatMewtexLine(beatStreak)}</span>
-        )}
+        <PawIcon /> {streak}-day streak
       </>
     ) : null;
 

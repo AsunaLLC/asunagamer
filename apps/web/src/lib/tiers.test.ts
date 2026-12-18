@@ -135,7 +135,7 @@ describe("dayTier", () => {
     ])).toBe("great");
   });
 
-  it("maps mixed days to Great, Good, or Cleared by mean normalized score", () => {
+  it("maps mixed days to Great, Good, or Cleared by the meter's average", () => {
     expect(dayTier([slot(1, { score: 90 }), slot(2, { score: 85 }), slot(3, { score: 80 })])).toBe("great");
     expect(dayTier([slot(1, { score: 100, perfect: true }), slot(2, { score: 80 }), slot(3, { outcome: "lost", score: 0 })])).toBe("good");
     expect(dayTier([slot(1, { score: 50 }), slot(2, { outcome: "lost", score: 0 }), slot(3, { outcome: "lost", score: 0 })])).toBe("cleared");
