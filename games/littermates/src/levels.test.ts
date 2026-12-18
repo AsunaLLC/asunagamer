@@ -1,12 +1,12 @@
 /**
- * Playtest levels (content/levels/littermates.json): fresh, unseen puzzles
- * for the level library (random spin), spread approachable, typical, hard. Every level must
+ * Levels (content/levels/littermates.json): the random spin's puzzles outside
+ * the daily queue, easiest first: approachable, typical, hard. Every level must
  * be a valid day, differ from the queued dailies, and pass the same depth gates
- * as a daily, measured per level. Numbers go in PLAYTEST.md.
+ * as a daily, measured per level. Numbers go in LEVELS.md.
  */
 import { findRepeats } from "@purrhaps/core";
 import { describe, expect, it } from "vitest";
-import playtest from "../../../content/levels/littermates.json";
+import levelFile from "../../../content/levels/littermates.json";
 import { contentKeys, parsePuzzle } from "./content";
 import { DEMO_ROUND } from "./demo-round";
 import { isValidPuzzle, kinOf, markOf, type Pick, type Puzzle, toPick, TRIES_PER_ROUND } from "./logic";
@@ -23,7 +23,7 @@ const dailies = Object.values(days)
   .filter((p) => p.game === "littermates")
   .map((p) => p.puzzle as Puzzle);
 
-const levels = playtest.levels.map((level) => ({ name: level.name, puzzle: level.puzzle as Puzzle }));
+const levels = levelFile.levels.map((level) => ({ id: level.id, name: level.name, puzzle: level.puzzle as Puzzle }));
 
 /**
  * Per level and round, the lookalike a naive player reaches for first: one
@@ -71,10 +71,10 @@ for (const { name, puzzle } of levels) {
   console.table(table(sims[name]!));
 }
 
-describe("playtest levels", () => {
+describe("levels", () => {
   it("are three named levels for this game", () => {
-    expect(playtest.game).toBe("littermates");
-    expect(levels.map((l) => l.name)).toEqual(["Zoo day", "Field trip", "Deep dig"]);
+    expect(levelFile.game).toBe("littermates");
+    expect(levels.map((l) => [l.id, l.name])).toEqual([["l1", "Zoo day"], ["l2", "Field trip"], ["l3", "Deep dig"]]);
   });
 
   it.each(levels.map((l) => [l.name, l.puzzle] as const))("%s passes puzzle validation", (_, puzzle) => {
