@@ -1,14 +1,15 @@
 /**
- * Difficulty simulation for Pecking Order (see the purrhaps-game-generation
+ * Difficulty simulation for Purrecedence (see the purrhaps-game-generation
  * skill, references/depth-and-difficulty.md). Bots play the real rules from
- * logic.ts on every playtest level and the test asserts the depth targets.
+ * logic.ts on every level in content/levels/pecking-order.json and the test
+ * asserts the depth targets, including the Typical-player difficulty gate.
  *
  * Knowledge model: a player's hunch about each item is its true position in
  * the puzzle's value range (0 = smallest, 1 = largest) plus Gaussian noise of
  * HUNCH_SD, drawn once per player. Close values are therefore easy to confuse,
  * and more items mean more chances to.
  *
- * Run with SIM_REPORT=1 to print the numbers recorded in PLAYTEST.md.
+ * Run with SIM_REPORT=1 to print the numbers recorded in LEVELS.md.
  */
 import { describe, expect, it } from "vitest";
 import { markOrder, type Puzzle, resultOf, type State, statusOf } from "./logic";
@@ -19,9 +20,13 @@ const RUNS = Number(process.env.SIM_RUNS ?? 300);
 const HUNCH_SD = 0.2;
 /** Extra wobble when a player who ignores the colours second-guesses their hunch each try. */
 const WOBBLE_SD = 0.1;
+/** A typical player's hunch is rougher than Strong's (like Ranked's typical bot, ±35% against ±10%). */
+const TYPICAL_SD = 0.3;
+/** The first level is the approachable warm-up: Typical may win a little more often there than on a daily. */
+const TYPICAL_MAX_WIN = [0.8, 0.7, 0.7];
 
 const levels = Object.values(
-  import.meta.glob<{ game: string; levels: { name: string; puzzle: Puzzle }[] }>("../../../content/levels/pecking-order.json", {
+  import.meta.glob<{ game: string; levels: { id: string; name: string; puzzle: Puzzle }[] }>("../../../content/levels/pecking-order.json", {
     eager: true,
     import: "default",
   }),
@@ -115,7 +120,7 @@ function distance(a: number[], b: number[]): number {
 // ---------------------------------------------------------------- bots
 
 
-const BOTS = ["random", "naive", "skipper", "strong", "blind"] as const;
+const BOTS = ["random", "naive", "skipper", "typical", "strong", "blind"] as const;
 type BotName = (typeof BOTS)[number];
 
 const bots: Record<BotName, Bot> = {
@@ -136,6 +141,39 @@ const bots: Record<BotName, Bot> = {
   skipper: (puzzle, r) => {
     const belief = hunch(puzzle, r, HUNCH_SD);
     return () => byBelief(belief.map((b) => b + WOBBLE_SD * gauss(r)));
+  },
+  /**
+   * A decent person: a rougher hunch than Strong's, reads the colours but doesn't search every order.
+   * Keeps the purple rows, re-sorts the grey ones by a second-guessed hunch into the
+   * grey slots, and won't put a row back where the last submission marked it grey.
+   */
+  typical: (puzzle, r) => {
+    const belief = hunch(puzzle, r, TYPICAL_SD);
+    const n = puzzle.items.length;
+    return (state) => {
+      const greyAt = Array.from({ length: n }, () => new Set<number>());
+      const last = state.guesses.at(-1);
+      if (!last) return byBelief(belief);
+      // Only the last submission's colours are on the rows; earlier ones are just squares in the history.
+      const marks = markOrder(last, puzzle);
+      marks.forEach((m, pos) => m === "miss" && greyAt[last[pos]!]!.add(pos));
+      const slots = marks.flatMap((m, pos) => (m === "hit" ? [] : [pos]));
+      const wobbled = belief.map((b) => b + WOBBLE_SD * gauss(r));
+      const loose = last.filter((_, pos) => marks[pos] !== "hit").sort((a, b) => wobbled[a]! - wobbled[b]!);
+      // One pass of swaps: a row sitting where it was already grey trades with the nearest row that fits.
+      for (let i = 0; i < loose.length; i++) {
+        if (!greyAt[loose[i]!]!.has(slots[i]!)) continue;
+        for (let d = 1; d < loose.length; d++) {
+          const j = [i + d, i - d].find((k) => k >= 0 && k < loose.length && !greyAt[loose[i]!]!.has(slots[k]!) && !greyAt[loose[k]!]!.has(slots[i]!));
+          if (j === undefined) continue;
+          [loose[i], loose[j]] = [loose[j]!, loose[i]!];
+          break;
+        }
+      }
+      const next = [...last];
+      slots.forEach((pos, i) => (next[pos] = loose[i]!));
+      return next;
+    };
   },
   /** Same knowledge, reads every colour: plays the order closest to its hunch that fits all marks so far. */
   strong: (puzzle, r) => {
@@ -208,7 +246,7 @@ const seedOf = (name: string) => [...name].reduce((h, c) => (h * 31 + c.charCode
 
 // ---------------------------------------------------------------- targets
 
-describe.each(levels.map((l) => [l.name, l.puzzle] as const))("difficulty: %s", (name, puzzle) => {
+describe.each(levels.map((l, i) => [l.name, l.puzzle, i] as const))("difficulty: %s", (name, puzzle, i) => {
   const sim = simulate(puzzle, seedOf(name));
   if (process.env.SIM_REPORT) {
     const pct = (x: number) => `${Math.round(x * 100)}%`;
@@ -243,6 +281,12 @@ describe.each(levels.map((l) => [l.name, l.puzzle] as const))("difficulty: %s", 
     expect(MAX_TRIES - sim.strong.medianTries).toBeGreaterThanOrEqual(1);
     expect(sim.strong.tiers.purrfect ?? 0).toBeGreaterThan(0);
     expect(sim.blind.winRate).toBeLessThanOrEqual(0.3);
+  });
+  it("a typical player wins about half the time and rarely perfectly", () => {
+    expect(sim.typical.winRate).toBeGreaterThanOrEqual(0.4);
+    expect(sim.typical.winRate).toBeLessThanOrEqual(TYPICAL_MAX_WIN[i] ?? 0.7);
+    // Purrfect (sorted on the first try) is well under a quarter of its wins.
+    expect((sim.typical.tiers.purrfect ?? 0) / RUNS).toBeLessThan(sim.typical.winRate / 4);
   });
   it("results spread across at least three Score tiers", () => {
     const seen = new Set((["naive", "skipper", "strong"] as const).flatMap((b) => Object.keys(sim[b].tiers)));

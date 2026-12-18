@@ -133,23 +133,28 @@ describe("scheduled content", () => {
   });
 });
 
-describe("playtest levels", () => {
-  const files = import.meta.glob<{ game: string; levels: { name: string; puzzle: unknown }[] }>("../../../content/levels/pecking-order.json", {
+describe("levels", () => {
+  const files = import.meta.glob<{ game: string; levels: { id: string; name: string; puzzle: unknown }[] }>("../../../content/levels/pecking-order.json", {
     eager: true,
     import: "default",
   });
   const file = Object.values(files)[0]!;
   const days = import.meta.glob<{ puzzles: { game: string; puzzle: unknown }[] }>("../../../content/daily/*.json", { eager: true, import: "default" });
 
-  it("has three named levels for this game", () => {
+  it("has three named levels for this game, l1 to l3", () => {
     expect(file.game).toBe("pecking-order");
-    expect(file.levels.map((l) => l.name.length > 0)).toEqual([true, true, true]);
+    expect(file.levels.map((l) => l.id)).toEqual(["l1", "l2", "l3"]);
+    expect(file.levels.every((l) => l.name.trim().length > 0)).toBe(true);
+  });
+  it.each(file.levels.map((l) => [l.name, l.puzzle] as const))("%s starts with no row in its right place", (_, puzzle) => {
+    const p = parsePuzzle(puzzle);
+    expect(markOrder(p.items.map((_, i) => i), p).filter((m) => m === "hit")).toEqual([]);
   });
   it.each(file.levels.map((l) => [l.name, l.puzzle] as const))("%s passes the daily validation", (_, puzzle) => {
     expect(isValidPuzzle(puzzle)).toBe(true);
     expect(() => parsePuzzle(puzzle)).not.toThrow();
   });
-  it("repeats no queued answer or content, so any level could become a real day", () => {
+  it("repeats no daily answer or content, nor each other", () => {
     const queued = Object.values(days).flatMap((d) => d.puzzles.filter((p) => p.game === "pecking-order"));
     const keyed = [...queued.map((p) => p.puzzle), ...file.levels.map((l) => l.puzzle)].map((puzzle, i) => ({
       puzzleNumber: i + 1,
