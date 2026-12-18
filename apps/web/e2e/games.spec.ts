@@ -125,6 +125,9 @@ test("Price Check opens on its intro, restores a partial receipt and wins withou
     await expect(frame.locator(".receipt").nth(i + 1)).toContainText(i === 4 ? "0.0%" : "100.0%");
   }
   await expect(frame.getByRole("columnheader", { name: "Guess" })).toBeAttached();
+  // Each accuracy pill carries the shared mark: a paw for spot on, an X for off.
+  await expect(frame.locator(".receipt").nth(1).getByRole("img", { name: "Right" })).toBeAttached();
+  await expect(frame.locator(".receipt").nth(5).getByRole("img", { name: "Wrong" })).toBeAttached();
   // The results sheet carries the score and Mewtex's reaction; the game shows only the receipt.
   await expect(frame.getByRole("heading", { name: "Your guesses vs. the real prices" })).toBeAttached();
   await expect(frame.locator("main")).not.toContainText("80.0% accuracy");

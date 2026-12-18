@@ -1,4 +1,5 @@
 import "@purrhaps/play/style.css";
+import "@purrhaps/game-kit/verdict.css";
 import "./style.css";
 import { element, start } from "@purrhaps/play";
 import { currentUnits, onUnitsChange } from "@purrhaps/sdk/game";

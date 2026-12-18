@@ -1,6 +1,8 @@
 /** The game's pieces, shared by the live game and the how-to-play demo. */
+import { verdictMark, type Verdict } from "@purrhaps/game-kit";
 import { element, lives } from "@purrhaps/play";
-import { accuracy, band, rounds } from "./logic";
+import { VERDICT_WORDS } from "@purrhaps/theme";
+import { accuracy, band, type Band, rounds } from "./logic";
 
 export const dollars = (cents: number) => `$${(cents / 100).toFixed(2)}`;
 
@@ -34,6 +36,20 @@ function row(cells: HTMLElement[], className: string, role: string) {
   return node;
 }
 
+const VERDICT: Record<Band, Verdict> = { spot: "right", close: "close", off: "wrong" };
+
+/** The shared right/close/wrong mark for an accuracy band: paw, ~ or X. */
+export function bandMark(b: Band) {
+  return verdictMark(VERDICT[b], VERDICT_WORDS[VERDICT[b]]);
+}
+
+/** An accuracy pill, its mark in front of the percentage. */
+function accuracyPill(score: number) {
+  const pill = element("span", "", `acc ${band(score)}`);
+  pill.append(bandMark(band(score)), element("span", `${score.toFixed(1)}%`));
+  return pill;
+}
+
 /** Receipt table: your estimate, the real price and how close you were. */
 export function receipt(lines: Line[]) {
   const table = element("div", "", "table");
@@ -43,7 +59,7 @@ export function receipt(lines: Line[]) {
     ...lines.map(({ name, guess, price }) => {
       const score = accuracy(guess, price);
       return row([element("span", name), element("span", dollars(guess)), element("strong", dollars(price)),
-        element("span", `${score.toFixed(1)}%`, `acc ${band(score)}`)], "receipt", "cell");
+        accuracyPill(score)], "receipt", "cell");
     }));
   return table;
 }
