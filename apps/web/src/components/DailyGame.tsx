@@ -21,7 +21,7 @@ import { fetchManifest, gameUrl, PuzzleNotFoundError, recheckManifest } from "@/
 import { SITE_NAME } from "@/lib/config";
 import { currentPuzzleNumber, parseRequestedPuzzleNumber, parseRequestedSlot, parseUnlockAll } from "@/lib/day";
 import { hostFonts } from "@/lib/fonts";
-import { displayScore, formatLocalUnlockTime } from "@/lib/format";
+import { beatMewtexLine, displayScore, formatLocalUnlockTime } from "@/lib/format";
 import { dayComplete, nextSlot, playHref, readDayProgress, type SlotProgress } from "@/lib/progress";
 import { shareDay, shareNote } from "@/lib/share";
 import { getResultStore } from "@/lib/storage";
@@ -409,7 +409,7 @@ export function DailyGame() {
                   )}
                   {isToday && player && player.personal.mewtex.current > 0 && (
                     <span className="streak-chip" data-testid="mewtex-streak">
-                      Beat {CHARACTER.name} {player.personal.mewtex.current} {player.personal.mewtex.current === 1 ? "day" : "days"} running
+                      {beatMewtexLine(player.personal.mewtex.current)}
                     </span>
                   )}
                   <span>

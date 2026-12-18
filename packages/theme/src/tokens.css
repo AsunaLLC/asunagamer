@@ -54,6 +54,32 @@
 
   --pp-font: "Purrhaps Nunito", ui-rounded, "Arial Rounded MT Bold", system-ui, sans-serif;
 
+  /*
+   * Spacing (docs/spacing.md). One line of body text is 24px (16px at 1.5),
+   * and every space is a fraction or multiple of it, on a 4px grid. Layout
+   * picks a space by relationship, never by eye: the closer two things
+   * belong together, the smaller the space between them.
+   */
+  --pp-line: 24px;
+  --pp-space-1: 4px; /* 1/6 line */
+  --pp-space-2: 8px; /* 1/3 line */
+  --pp-space-3: 12px; /* 1/2 line */
+  --pp-space-4: 16px; /* 2/3 line */
+  --pp-space-6: 24px; /* 1 line */
+  --pp-space-8: 32px; /* 4/3 line */
+  --pp-space-12: 48px; /* 2 lines */
+
+  /* Label and its value, icon and its text: one thing, read together. */
+  --pp-space-inline: var(--pp-space-1);
+  /* A heading and its subtitle, a button and its helper text: one idea in two parts. */
+  --pp-space-related: var(--pp-space-2);
+  /* Items in a list, cards in a stack: siblings of the same kind. */
+  --pp-space-group: var(--pp-space-3);
+  /* Distinct blocks (Mewtex, the day's heading, the list, the meter, sharing): one blank line. */
+  --pp-space-section: var(--pp-space-6);
+  /* The page's top and bottom edge: more than a section, so an edge never reads as a gap. */
+  --pp-space-page: var(--pp-space-8);
+
   color-scheme: light;
   font-family: var(--pp-font);
 }

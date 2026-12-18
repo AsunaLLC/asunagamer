@@ -40,7 +40,7 @@ export function DialogWithAccount({ title, onClose, children, centered }: {
       onClose={onClose}
       onBack={showAccount ? back : undefined}
     >
-      <div hidden={showAccount}>
+      <div className="dialog-content" hidden={showAccount}>
         <OpenAccount.Provider value={openAccount}>{children}</OpenAccount.Provider>
       </div>
       {showAccount && <AccountPanel onClose={back} />}

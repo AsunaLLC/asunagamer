@@ -1,5 +1,5 @@
 .panel {
-  margin: 22px auto 0;
+  margin: 0 auto;
   text-align: left;
   overflow-wrap: anywhere;
   color: var(--pp-ink);
@@ -16,7 +16,7 @@
 }
 
 .panel h3 {
-  margin-top: 8px;
+  margin-top: var(--pp-space-2);
   font-size: 17px;
 }
 
@@ -31,8 +31,9 @@
 }
 
 .lead {
-  padding: 14px 16px;
-  margin-bottom: 14px;
+  padding: var(--pp-space-4) 16px;
+  /* A challenge or invite is its own block above the board. */
+  margin-bottom: var(--pp-space-section);
   background: var(--pp-paper);
   border: var(--pp-outline);
   border-radius: var(--pp-radius);
@@ -46,13 +47,14 @@
 }
 
 .lead small {
-  margin-top: 6px;
+  margin-top: var(--pp-space-2);
 }
 
+/* The board's heading row, its lines and its footnote read as one block. */
 .board {
   display: grid;
   grid-template-columns: minmax(0, 1fr);
-  gap: 10px;
+  gap: var(--pp-space-related);
 }
 
 .actions {
@@ -60,13 +62,13 @@
   flex-wrap: wrap;
   justify-content: space-between;
   align-items: center;
-  gap: 8px 12px;
+  gap: var(--pp-space-2) var(--pp-space-3);
 }
 
 .panel :is(input, select) {
   min-width: 0;
   flex: 1 1 145px;
-  padding: 8px;
+  padding: var(--pp-space-2);
   background: var(--pp-paper);
   border: 2px solid var(--pp-ink);
   border-radius: var(--pp-radius-sm);
@@ -108,14 +110,14 @@
 }
 
 .list li {
-  padding: 10px 0;
+  padding: var(--pp-space-3) 0;
   border-bottom: 1px solid var(--pp-lilac);
 }
 
 .row {
   display: flex;
   align-items: center;
-  gap: 8px;
+  gap: var(--pp-space-2);
   font-weight: 800;
 }
 
@@ -139,6 +141,6 @@
   cursor: pointer;
   font-size: 14px;
   font-weight: 700;
-  padding-block: 12px;
+  padding-block: var(--pp-space-3);
   color: var(--pp-lilac-ink);
 }

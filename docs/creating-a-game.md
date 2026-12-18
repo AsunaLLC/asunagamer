@@ -203,6 +203,9 @@ the helpers from `@purrhaps/game-kit`:
 ### 5. Layout, touch targets & motion
 
 - **Touch targets:** At least **44×44px** on every interactive control.
+- **Spacing:** Take vertical spaces from the `--pp-space-*` tokens, picked by
+  relationship (inline, related, group, section, page), and stack with `gap`
+  rather than margins. See `docs/spacing.md`.
 - **Viewport:** Zero horizontal overflow down to **320×560** (mobile portrait)
   and up to desktop.
 - **One scrolling page (strict rule):** The host makes the frame as tall as the

@@ -1,8 +1,8 @@
 .aim {
   text-align: center;
   align-items: center;
-  gap: clamp(4px, var(--pp-vh, 1vh), 10px);
-  padding-block: 6px;
+  gap: clamp(var(--pp-space-1), var(--pp-vh, 1vh), var(--pp-space-3));
+  padding-block: var(--pp-space-2);
 }
 .aim-head {
   width: 100%;
@@ -11,7 +11,7 @@
   align-items: center;
   justify-content: center;
   flex-wrap: wrap;
-  gap: 4px 8px;
+  gap: var(--pp-space-1) var(--pp-space-2);
 }
 .aim-head strong {
   font-size: clamp(14px, 4.2vw, 16px);
@@ -33,5 +33,5 @@
 .aim label { color: var(--muted); font-size: 15px; }
 .aim label strong { width: 4ch; }
 .aim input { flex: 1; margin: 0 6px; accent-color: var(--good); }
-.aim .row button { min-width: 60px; min-height: 48px; font-size: 24px; padding: 4px; }
+.aim .row button { min-width: 60px; min-height: 48px; font-size: 24px; padding: var(--pp-space-1); }
 .aim .row button.primary { flex: 1; font-size: 17px; }

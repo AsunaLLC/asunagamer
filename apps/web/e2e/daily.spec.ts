@@ -32,7 +32,10 @@ test("landing shows today's three puzzles from the first day in the queue, in or
   const rows = today.locator(".day-list li");
   await expect(rows).toHaveCount(3);
   await expect(rows.nth(0)).toContainText(one!.title);
-  await expect(rows.nth(0)).toContainText("Up next");
+  // The next puzzle is the featured card, with its tagline and the Play button inside.
+  await expect(rows.nth(0)).toHaveAttribute("data-featured", "");
+  await expect(rows.nth(0).getByRole("link", { name: "Play", exact: true })).toBeVisible();
+  await expect(rows.nth(1)).not.toHaveAttribute("data-featured");
   if (one!.tagline) await expect(rows.nth(0)).toContainText(one!.tagline);
   await expect(rows.nth(1)).toContainText(two!.title);
   await expect(rows.nth(1)).toContainText("Locked");
@@ -65,7 +68,7 @@ test("landing → play → solve → the next puzzle unlocks", async ({ page, re
 
   // Half-way through: the landing page offers to continue.
   await page.getByRole("link", { name: "Purrhaps" }).click();
-  await expect(today.locator(".day-list li").first()).toContainText("In progress");
+  await expect(today.locator(".day-list li").first().getByRole("link", { name: "Continue" })).toBeVisible();
   await today.getByRole("link", { name: "Continue" }).click();
   // Resuming skips the intro.
   const resumed = page.frameLocator('iframe[title="Daily puzzle"]');
@@ -260,8 +263,8 @@ test("Score tiers and custom scoreLabel render across the results sheet, landing
   expect(missedPill!.x + missedPill!.width).toBeLessThanOrEqual(chevron!.x);
 
   await page.goto("/");
-  await page.getByText("Stats & history").click();
-  await expect(page.locator('.history .tier-pill[data-tier="purrfect"]').first()).toHaveCSS("background-color", purrfectBg);
+  // Today's result is on today's card; Stats & history (always shown) lists only the rest.
+  await expect(page.locator('section.today .status-pill[data-tier="purrfect"]').first()).toHaveCSS("background-color", purrfectBg);
   await expect(page.locator('.history .tier-pill[data-tier="missed"]').first()).toHaveCSS("background-color", missedBg);
 
   await page.goto("/games/");
@@ -293,9 +296,8 @@ test("stale results from a game that used to sit in a slot are ignored", async (
   await expect(page.locator("section.today").getByRole("link", { name: "Play", exact: true })).toBeVisible();
   await expect(page.locator("section.today")).not.toContainText("Won ·");
   // The retired game's result stays in the player's history, but not on today's list or in the streak.
-  await page.getByText("Stats & history").click();
   await expect(page.locator(".history")).toContainText("Retired Game");
-  await expect(page.getByTestId("stat-streak")).toHaveText("0");
+  await expect(page.locator("section.today")).not.toContainText("-day streak");
   await page.goto("/play/");
   await expect(page.locator('iframe[title="Daily puzzle"]')).toBeVisible();
   await expect(results(page)).toHaveCount(0);

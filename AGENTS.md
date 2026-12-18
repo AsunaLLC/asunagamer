@@ -38,6 +38,7 @@ pnpm ledger       # validate docs/game-ledger.json and regenerate docs/game-ledg
 pnpm mewtex status   # next day to write, eligible games, answers already used
 pnpm mewtex check    # every rule a day must pass (part of pnpm check)
 pnpm measure      # time landing → play and /games/ → game on a throttled phone (after `pnpm build`; `--url` for live)
+pnpm lint:spacing # raw vertical margins/padding/gaps in host CSS (--games lists per-game counts)
 pnpm measure:cls  # layout shift (CLS) per page and the elements that moved, 390x844 and 320x560 (after `pnpm build`; `--url` for live)
 pnpm feedback     # per-game summary of negative playtest feedback; unflagged games are implicit keeps (needs gh)
 pnpm --filter <pkg> test   # one package, e.g. @purrhaps/core, @purrhaps/game-common-thread
@@ -189,6 +190,11 @@ Workspace packages are consumed **as TypeScript source** (`exports` points at
   in `init`); the boot script, the manifest/catalog cache and prefetching live
   in `apps/web/src/lib/boot.ts` and `cdn.ts`. Run `pnpm measure` before and
   after changes that touch loading.
+- **Every vertical space comes from a spacing token, chosen by relationship.**
+  Inline, related, group, section and page (`--pp-space-*` in
+  `@purrhaps/theme/tokens.css`); containers own the space between children
+  with `gap`. See `docs/spacing.md`. Enforced in host and shared CSS by
+  `pnpm lint:spacing` (part of `pnpm check`).
 - **Keep layout shift near zero.** Pages render the shape of what is loading
   (skeletons, reserved heights) and keep anything below a loading card hidden
   until it settles; `e2e/layout-shift.spec.ts` fails over 0.1 CLS. Games never

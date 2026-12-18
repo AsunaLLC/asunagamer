@@ -1,4 +1,5 @@
 import { dateForPuzzleNumber, formatResultScore, puzzleStartsAt, type PuzzleResult, scoreTier, TIER_LABELS } from "@purrhaps/core";
+import { CHARACTER } from "@purrhaps/theme";
 
 /** Keep digits and multilingual names intact, including in older profiles and links. */
 export function withoutEmoji(text: string): string {
@@ -11,6 +12,11 @@ export function playerName(player: { displayName: string; id: string }): string 
 
 export function groupName(group: { name: string; id: string }): string {
   return withoutEmoji(group.name).trim() || `Group ${group.id.slice(0, 4).toUpperCase()}`;
+}
+
+/** Days in a row the Purr Meter beat the mascot's line, in plain words: "Beat Mewtex 3 days in a row". */
+export function beatMewtexLine(days: number): string {
+  return days === 1 ? `Beat ${CHARACTER.name} last time` : `Beat ${CHARACTER.name} ${days} days in a row`;
 }
 
 /** A result's line in today's words (see `formatResultScore`), without emoji. */

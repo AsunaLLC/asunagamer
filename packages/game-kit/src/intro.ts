@@ -87,11 +87,15 @@ export function showIntro(opts: IntroOptions): Promise<void> {
     for (const rule of opts.rules) list.appendChild(el("li", "", rule));
 
     // Keep keyboard input (e.g. a game's typing handler) away from the game underneath.
+    // Keys aimed at the intro's own controls (the step slider, the buttons) reach
+    // them first; the overlay then stops them before the game's listeners.
     const onKey = (e: KeyboardEvent) => {
+      if (e.target instanceof Node && overlay.contains(e.target)) return;
       if (e.key === "Enter" && document.activeElement === document.body) start.click();
       e.stopPropagation();
     };
     document.addEventListener("keydown", onKey, true);
+    overlay.addEventListener("keydown", (e) => e.stopPropagation());
 
     document.body.appendChild(overlay);
     start.focus({ preventScroll: true });

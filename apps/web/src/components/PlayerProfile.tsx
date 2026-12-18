@@ -111,12 +111,14 @@ function ProfileEditor({ profile, results, refresh, close }: Props & { close(): 
           setMessage("Could not save your profile. Check available browser storage.");
         }
       }}>
-        <label htmlFor="display-name">Display name</label>
-        <div className="name-row">
-          <Avatar {...profile} color={color} />
-          <input id="display-name" value={name} onChange={(e) => setName(withoutEmoji(e.target.value))} maxLength={24} required />
+        <div className="field">
+          <label htmlFor="display-name">Display name</label>
+          <div className="name-row">
+            <Avatar {...profile} color={color} />
+            <input id="display-name" value={name} onChange={(e) => setName(withoutEmoji(e.target.value))} maxLength={24} required />
+          </div>
+          {!validName(displayName) && <span role="alert">Enter a name with 1 to 24 visible characters.</span>}
         </div>
-        {!validName(displayName) && <span role="alert">Enter a name with 1 to 24 visible characters.</span>}
         <fieldset>
           <legend>Avatar color</legend>
           {Object.entries(colors).map(([label, value]) => (

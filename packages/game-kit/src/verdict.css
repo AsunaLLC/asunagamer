@@ -29,14 +29,14 @@
   display: inline-flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 3px;
+  gap: var(--pp-space-inline);
 }
 
 /* Mark plus word, e.g. a paw and "Right". */
 .kit-verdict-tag {
   display: inline-flex;
   align-items: center;
-  gap: 4px;
+  gap: var(--pp-space-inline);
   font-weight: 900;
 }
 
@@ -50,7 +50,7 @@
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  gap: 6px;
+  gap: var(--pp-space-related);
   text-decoration: none;
 }
 
@@ -66,7 +66,7 @@
   margin: 0;
   padding: 0;
   display: grid;
-  gap: 6px;
+  gap: var(--pp-space-related);
   text-align: left;
 }
 
@@ -74,8 +74,8 @@
   position: relative;
   display: flex;
   align-items: flex-start;
-  gap: 8px;
-  padding: 8px 10px;
+  gap: var(--pp-space-related);
+  padding: var(--pp-space-related) 10px;
   border: 2px solid var(--pp-ink);
   border-radius: var(--pp-radius-sm);
   background: var(--pp-paper);
@@ -90,7 +90,7 @@
   flex: 1;
   min-width: 0;
   display: grid;
-  gap: 4px;
+  gap: var(--pp-space-inline);
 }
 
 .kit-verdict-head {

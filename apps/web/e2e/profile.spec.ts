@@ -78,10 +78,11 @@ test("a new profile keeps existing results across edits and the Seattle rollover
   const yesterday = page.getByRole("region", { name: "Yesterday" });
   await expect(yesterday.locator(".tier-pill")).toHaveText("Good · Solved in 3/5");
   await expect(yesterday.getByRole("link")).toHaveCount(0);
-  await page.getByText("Stats & history").click();
   // One of the day's three puzzles doesn't make a streak day.
-  await expect(page.getByTestId("stat-streak")).toHaveText("0");
-  await expect(page.locator(".history")).toContainText("Common Thread");
+  await expect(page.locator("section.today")).not.toContainText("-day streak");
+  // Each result shows once: yesterday's is under Yesterday, not again in the history.
+  await expect(page.getByRole("heading", { name: "Stats & history" })).toBeVisible();
+  await expect(page.locator(".history")).not.toContainText("Common Thread");
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(360);
 });
 
@@ -126,6 +127,8 @@ test("a backup needs confirmation and cannot reopen a completed game", async ({ 
   await expect(other.getByText("Added 1 of 1 results.")).toBeVisible();
   expect(await other.evaluate(() => localStorage.getItem("dg:v2:profile"))).toBe(original);
   await other.getByRole("button", { name: "Close", exact: true }).click();
+  // Today's card reads results when the page loads.
+  await other.reload();
   await other.locator("section.today").getByRole("link", { name: /^Puzzle 1: Common Thread/ }).click();
   await expect(results(other).getByRole("button", { name: /results: \w+ Solved in 3\/5$/ })).toBeVisible();
   await expect(other.getByText(/restored without a board/)).toBeVisible();
@@ -151,8 +154,8 @@ test("legacy games keep their own result and board after the queue shifts", asyn
   await expect(day).toHaveAttribute("data-status", "in-progress");
   await expect(day).toContainText("1/3 done");
   await page.goto("/");
-  await page.getByText("Stats & history").click();
-  await expect(page.locator(".history")).toContainText("Price Check");
+  // Price Check's old result is on today's card, so the history doesn't repeat it.
+  await expect(page.locator("section.today .day-list")).toContainText("Price Check");
   await expect(page.getByTestId("tier-great")).toHaveText("1");
-  await expect(page.getByTestId("stat-streak")).toHaveText("0");
+  await expect(page.locator("section.today")).not.toContainText("-day streak");
 });
