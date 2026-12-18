@@ -489,9 +489,10 @@
   text-align: right;
 }
 
-.chip.todo {
-  background: var(--pp-faint);
-  color: var(--pp-muted);
+.review-earned {
+  display: flex;
+  align-items: center;
+  gap: 6px;
 }
 
 .source {

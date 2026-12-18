@@ -1,8 +1,9 @@
 # Littermates playtest levels
 
 Three fresh levels for the local speedrun, in `content/playtest/littermates.json`,
-built for the no-hint rules from #11 (a miss says only "not the pair") and 13
-paws. None is in the daily queue: they use no daily or demo species, and the
+played with the current rules: a miss says only "not the pair", every round
+has its own 3 tries (3, 2 or 1 points for a find on try 1, 2 or 3), and a
+score of 60 (11 of 18 points) wins. None is in the daily queue: they use no daily or demo species, and the
 queue's own repeat rule (`findRepeats` on `contentKeys`) finds no reused answer
 or line-up, so any of them could be promoted to a real day. `src/playtest.test.ts`
 checks this, runs `parsePuzzle` on every level, and runs the per-level sims below.
@@ -36,25 +37,27 @@ difficulty label (`FAMILIARITY` in `src/sim.ts`):
 These are judgement calls, not measurements; the speedrun is the place to
 check them.
 
-Win rate (median score), 13 paws:
+Win rate (median score), 3 tries per round:
 
 | Bot | Zoo day | Field trip | Deep dig | Daily (for comparison) |
 | --- | --- | --- | --- | --- |
-| random: any untried pair | 3.7% (15) | 3.9% (15) | 4.1% (15) | 2.6% (15) |
-| naive: no biology, the decoy first | 0.1% (15) | 0% (15) | 0% (15) | 0% (15) |
-| hunches: sure of one littermate every round | 49% (25) | 50% (25) | 49% (25) | 49% (25) |
-| typical: knowledge by label | **89% (60)** | **36% (25)** | **16% (20)** | 49% (25) |
-| keen: every pair but the last | 100% (90) | 100% (90) | 100% (90) | 100% (90) |
+| random: any untried pair | 6.5% (33) | 6.6% (33) | 7.4% (33) | 5.9% (33) |
+| naive: no biology, the decoy first | 0.1% (22) | 0.1% (22) | 0.1% (22) | 0.3% (22) |
+| hunches: sure of one littermate every round | 48% (56) | 49% (56) | 48% (56) | 50% (56) |
+| typical: knowledge by label | **95% (83)** | **48% (56)** | **23% (44)** | 63% (61) |
+| keen: every pair but the last | 100% (94) | 100% (94) | 100% (94) | 100% (94) |
 | strong: knows every tree | 100%, all Purrfect | 100%, all Purrfect | 100%, all Purrfect | 100%, all Purrfect |
 
 Typical player's tiers (Purrfect / Great / Good / Cleared / Knocked off, % of runs):
-Zoo day 7 / 24 / 29 / 29 / 11, Field trip 0 / 1 / 8 / 26 / 64, Deep dig 0 / 0 / 2 / 13 / 85.
+Zoo day 7 / 44 / 44 / 0 / 5, Field trip 0 / 5 / 43 / 0 / 52, Deep dig 0 / 2 / 22 / 0 / 77.
+(Cleared never shows: a win needs a score of 60, which is already Good.)
 
-Every level passes the daily depth gates: random ≤ 5%, naive ≤ 40% with a
-median under 60, no biology at least 25 points below strong, a one-littermate
-hunch worth at least 25 points, strong ≥ 99% with paws to spare and Purrfect
-reachable, and at least three Score tiers between the bots. The levels also
-get harder in order for the typical bot (by more than 15 points each).
+Every level passes the daily depth gates: random ≤ 10% (the points-game pass
+bar), naive ≤ 40% with a median under 60, no biology at least 25 points
+below strong, a one-littermate hunch worth at least 25 points, strong always
+Purrfect with two tries to spare in every round, and at least three Score
+tiers between the bots. The levels also get harder in order for the typical
+bot (by more than 15 points each).
 
 ## Sources
 

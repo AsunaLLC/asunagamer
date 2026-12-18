@@ -6,14 +6,17 @@
  * committed so a rules change can't silently make the game trivial or
  * impossible.
  *
- * A miss says only "not the pair", so the core mechanic is knowing how species
- * are related: the mechanic-skipper is a bot with no biology at all.
+ * Every round has its own three tries and scores 3, 2, 1 or 0 points; the
+ * score is the average of the rounds and a win is 60 or more. A miss says only
+ * "not the pair", so the core mechanic is knowing how species are related:
+ * the mechanic-skipper is a bot with no biology at all. Points games may let a
+ * random player clear the pass bar up to 10% of the time
+ * (references/depth-and-difficulty.md).
  */
 import { describe, expect, it } from "vitest";
-import { kinOf, markOf, type Pick, type Puzzle, type Round, toPick } from "./logic";
+import { kinOf, markOf, type Pick, type Puzzle, type Round, toPick, TRIES_PER_ROUND } from "./logic";
 import { type Case, rng, simulateAll, table } from "./sim";
 
-const MAX_PAWS = 13; // keep in step with package.json purrhaps.maxTries
 const GENERATED = 60;
 const RUNS_PER_PUZZLE = 20;
 
@@ -51,7 +54,7 @@ function cases(): Case[] {
 }
 
 describe("difficulty", () => {
-  const sims = simulateAll(cases(), MAX_PAWS, RUNS_PER_PUZZLE);
+  const sims = simulateAll(cases(), RUNS_PER_PUZZLE);
   console.table(table(sims));
   const { random, naive, hunches, typical, strong } = sims;
 
@@ -62,7 +65,8 @@ describe("difficulty", () => {
     });
   });
   it("random play rarely wins", () => {
-    expect(random.winRate).toBeLessThanOrEqual(0.05);
+    expect(random.winRate).toBeLessThanOrEqual(0.1);
+    expect(random.medianScore).toBeLessThan(40);
   });
   it("the naive heuristic often fails", () => {
     expect(naive.winRate).toBeLessThanOrEqual(0.4);
@@ -75,10 +79,11 @@ describe("difficulty", () => {
   it("half-knowing a pair still pays", () => {
     expect(hunches.winRate - naive.winRate).toBeGreaterThanOrEqual(0.25);
   });
-  it("a strong player wins with lives to spare, and Purrfect is reachable", () => {
-    expect(strong.winRate).toBeGreaterThanOrEqual(0.99);
-    expect(MAX_PAWS - strong.medianTries).toBeGreaterThanOrEqual(2);
-    expect(strong.tiers.purrfect ?? 0).toBeGreaterThan(0);
+  it("a strong player is always Purrfect, with tries to spare in every round", () => {
+    expect(strong.winRate).toBe(1);
+    expect(strong.tiers.purrfect).toBe(Object.values(strong.tiers).reduce((a, b) => a + b, 0));
+    // One guess per round: two of the three tries left over.
+    expect(TRIES_PER_ROUND - strong.medianTries / TODAY.rounds.length).toBeGreaterThanOrEqual(2);
   });
   it("results spread across at least three Score tiers", () => {
     const seen = new Set(Object.values(sims).flatMap((s) => Object.keys(s.tiers)));

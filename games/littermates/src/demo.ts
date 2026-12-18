@@ -32,8 +32,9 @@ export const INTRO: IntroOptions = {
   rules: [
     "Each round shows four species. Find the two that are each other's closest living relatives.",
     "Tap two cards, then tap Submit. A wrong guess only tells you that pair isn't right.",
-    "You get 13 tries for all six rounds together. Looks can lie.",
-    "Find all six pairs to win. One guess per round is Purrfect.",
+    "Each round has 3 tries: find the pair on the first for 3 points, the second for 2, the third for 1.",
+    "Run out and the round shows the answer, then the next one starts. Looks can lie.",
+    "Score 11 of 18 points to win. A pair found on the first try in every round is Purrfect.",
   ],
   demo: [
     {
@@ -65,7 +66,7 @@ export const INTRO: IntroOptions = {
       },
     },
     {
-      caption: "Next guess: dolphin and orca. Correct! Orcas are dolphins.",
+      caption: "Next guess: dolphin and orca. Correct on try 2, so 2 points. Orcas are dolphins.",
       duration: 3800,
       render(stage) {
         const col = stage.appendChild(el("div", "demo-col"));
@@ -81,10 +82,10 @@ export const INTRO: IntroOptions = {
       },
     },
     {
-      caption: "Each guess uses a try: 13 tries for all six rounds. One guess per round is Purrfect.",
+      caption: "Every round has its own 3 tries. Run out and the next round still starts.",
       render(stage) {
-        const lives = createLives(13);
-        lives.update(11);
+        const lives = createLives(3);
+        lives.update(2);
         lives.node.classList.add("demo-lives");
         stage.appendChild(el("div", "demo-col")).appendChild(lives.node);
       },

@@ -57,22 +57,24 @@ real relationship gets less well known as the rounds go on:
 ## Measured difficulty
 
 `src/difficulty.test.ts` plays the bots in `src/sim.ts` against the real rules
-(13 paws, a miss says only "not the pair"; today's payload plus 60 generated
-puzzles, 20 runs each):
+(3 tries per round, 3/2/1 points for a find on try 1/2/3, a win at a score of
+60, i.e. 11 of 18 points; a miss says only "not the pair"; today's payload
+plus 60 generated puzzles, 20 runs each):
 
 | Bot | Plays like | Win rate | Median score |
 | --- | --- | --- | --- |
-| random | any untried pair | 2.6% | 15 |
-| naive | no biology, the lookalike first | 0% | 15 |
-| hunches | sure of one littermate every round | 49% | 25 |
-| typical | knowledge by round label (see `FAMILIARITY`) | 49% | 25 |
-| keen | knows every pair but the last | 100% | 90 |
+| random | any untried pair | 5.9% | 33 |
+| naive | no biology, the lookalike first | 0.3% | 22 |
+| hunches | sure of one littermate every round | 50% | 56 |
+| typical | knowledge by round label (see `FAMILIARITY`) | 63% | 61 |
+| keen | knows every pair but the last | 100% | 94 |
 | strong | knows every tree | 100% (all Purrfect) | 100 |
 
-Without count hints the core mechanic is knowing the species: no biology
-almost never clears, and even being sure of one littermate per round is worth
-about 50 points of win rate. 13 paws is the most the random-bot gate (5%)
-allows; at 14 a random player clears 6%.
+Every round is played whatever happened before, so the score is the average
+of six per-round scores (100, 67, 33 or 0). Knowing the species is the core
+mechanic: no biology almost never clears, and being sure of one littermate
+per round is worth about 50 points of win rate. Random play clears 5.9% of
+the time, inside the 10% the depth bar allows a points game's pass mark.
 
 ## References
 

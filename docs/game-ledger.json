@@ -352,13 +352,13 @@
       "aka": [
         "Closest Kin"
       ],
-      "concept": "Six rounds of four species: pounce on the two closest living relatives. A miss only rules out that pair; 13 paws for all six rounds.",
+      "concept": "Six rounds of four species: find the two closest living relatives. Each round has its own 3 tries and scores 3/2/1 points; a miss only rules out that pair.",
       "mechanic": "trivia",
       "status": "testing",
       "verdictDate": null,
       "feedback": null,
       "lessons": [],
-      "notes": "Trees verified against Open Tree of Life (games/littermates/SOURCES.md). Count hints removed (issue #11) and paws 12 -> 13, the most the random-bot gate allows. Bot sims: random 2.6%, naive 0%, typical 49%, one-littermate hunches 49%, keen 100%, strong 100% Purrfect."
+      "notes": "Trees verified against Open Tree of Life (games/littermates/SOURCES.md). Per-round tries (0.4.0): every round is played, score = average of the rounds, win at 60 (11/18 points). Bot sims: random 5.9%, naive 0.3%, typical 63%, one-littermate hunches 50%, keen 100%, strong 100% Purrfect."
     },
     {
       "id": "purrtent-pending",

@@ -83,12 +83,12 @@ export interface Run {
 }
 
 /** Drive one bot through one puzzle using the real rules. */
-export function play(c: Case, maxPaws: number, bot: Bot, r: Rand): Run {
+export function play(c: Case, bot: Bot, r: Rand): Run {
   const state: State = { picks: [], advanced: 0 };
   const known = c.puzzle.rounds.map((round, i) => bot.knows(round, i, r));
   const hunch = c.puzzle.rounds.map((round) => kinOf(round)[r() < 0.5 ? 0 : 1]!);
   for (;;) {
-    const prog = progressOf(state, c.puzzle, maxPaws);
+    const prog = progressOf(state, c.puzzle);
     if (prog.finished) break;
     const i = prog.current;
     const round = c.puzzle.rounds[i]!;
@@ -99,9 +99,9 @@ export function play(c: Case, maxPaws: number, bot: Bot, r: Rand): Run {
     const lure = c.lures[i];
     const pick = bot.lured && lure && pool.some((p) => same(p, lure)) ? lure : pool[Math.floor(r() * pool.length)]!;
     state.picks.push([pick[0], pick[1]]);
-    state.advanced = progressOf(state, c.puzzle, maxPaws).resolved;
+    state.advanced = progressOf(state, c.puzzle).resolved;
   }
-  const result = resultOf(state, c.puzzle, maxPaws);
+  const result = resultOf(state, c.puzzle);
   return { won: result.outcome === "won", tries: result.tries, score: result.score, perfect: result.perfect };
 }
 
@@ -114,6 +114,7 @@ export interface Summary {
   winRate: number;
   medianTries: number;
   medianScore: number;
+  meanScore: number;
   tiers: Partial<Record<(typeof TIERS)[number], number>>;
   /** Share of runs per tier, Purrfect / Great / Good / Cleared / Knocked off, in percent. */
   spread: string;
@@ -128,23 +129,24 @@ export function summarize(runs: Run[]): Summary {
     winRate: Math.round((1000 * runs.filter((x) => x.won).length) / runs.length) / 1000,
     medianTries: median(runs.map((x) => x.tries)),
     medianScore: median(runs.map((x) => x.score)),
+    meanScore: Math.round(runs.reduce((sum, x) => sum + x.score, 0) / runs.length),
     tiers,
     spread: TIERS.map((t) => pct(tiers[t])).join(" / "),
   };
 }
 
-export function simulate(cases: readonly Case[], maxPaws: number, bot: Bot, seed: number, runsPerCase: number): Summary {
+export function simulate(cases: readonly Case[], bot: Bot, seed: number, runsPerCase: number): Summary {
   const r = rng(seed);
   const runs: Run[] = [];
-  for (const c of cases) for (let k = 0; k < runsPerCase; k++) runs.push(play(c, maxPaws, bot, r));
+  for (const c of cases) for (let k = 0; k < runsPerCase; k++) runs.push(play(c, bot, r));
   return summarize(runs);
 }
 
 /** Every bot on the same cases, for a printed table. */
-export function simulateAll(cases: readonly Case[], maxPaws: number, runsPerCase: number) {
+export function simulateAll(cases: readonly Case[], runsPerCase: number) {
   const out = {} as Record<keyof typeof BOTS, Summary>;
   Object.entries(BOTS).forEach(([name, bot], k) => {
-    out[name as keyof typeof BOTS] = simulate(cases, maxPaws, bot, 11 + k, runsPerCase);
+    out[name as keyof typeof BOTS] = simulate(cases, bot, 11 + k, runsPerCase);
   });
   return out;
 }

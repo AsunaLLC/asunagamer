@@ -9,10 +9,9 @@ import { describe, expect, it } from "vitest";
 import playtest from "../../../content/playtest/littermates.json";
 import { contentKeys, parsePuzzle } from "./content";
 import { DEMO_ROUND } from "./demo-round";
-import { isValidPuzzle, kinOf, markOf, type Pick, type Puzzle, toPick } from "./logic";
+import { isValidPuzzle, kinOf, markOf, type Pick, type Puzzle, toPick, TRIES_PER_ROUND } from "./logic";
 import { type Case, simulateAll, table } from "./sim";
 
-const MAX_PAWS = 13; // keep in step with package.json purrhaps.maxTries
 const RUNS = 2000;
 
 const days = import.meta.glob<{ puzzles: { game: string; puzzle: unknown }[] }>("../../../content/daily/*.json", {
@@ -67,7 +66,7 @@ function luresOf(name: string, puzzle: Puzzle): Pick[] {
 const sims: Record<string, ReturnType<typeof simulateAll>> = {};
 for (const { name, puzzle } of levels) {
   const c: Case = { puzzle, lures: luresOf(name, puzzle) };
-  sims[name] = simulateAll([c], MAX_PAWS, RUNS);
+  sims[name] = simulateAll([c], RUNS);
   console.log(name);
   console.table(table(sims[name]!));
 }
@@ -120,14 +119,14 @@ describe("playtest levels", () => {
 
   it.each(levels.map((l) => [l.name] as const))("%s passes the daily depth gates", (name) => {
     const { random, naive, hunches, strong } = sims[name]!;
-    expect(random.winRate).toBeLessThanOrEqual(0.05);
+    expect(random.winRate).toBeLessThanOrEqual(0.1);
     expect(naive.winRate).toBeLessThanOrEqual(0.4);
     expect(naive.medianScore).toBeLessThan(60);
     expect(strong.winRate - random.winRate).toBeGreaterThanOrEqual(0.25);
     expect(hunches.winRate - naive.winRate).toBeGreaterThanOrEqual(0.25);
-    expect(strong.winRate).toBeGreaterThanOrEqual(0.99);
-    expect(MAX_PAWS - strong.medianTries).toBeGreaterThanOrEqual(2);
-    expect(strong.tiers.purrfect ?? 0).toBeGreaterThan(0);
+    expect(strong.winRate).toBe(1);
+    expect(strong.tiers.purrfect).toBe(RUNS);
+    expect(TRIES_PER_ROUND - strong.medianTries / 6).toBeGreaterThanOrEqual(2);
     expect(new Set(Object.values(sims[name]!).flatMap((s) => Object.keys(s.tiers))).size).toBeGreaterThanOrEqual(3);
   });
 

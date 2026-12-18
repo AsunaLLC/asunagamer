@@ -9,6 +9,7 @@ import {
   markOf,
   type Pick,
   guessProblem,
+  PASS_SCORE,
   progressOf,
   type Puzzle,
   restoreState,
@@ -19,9 +20,9 @@ import {
   statusOf,
   toggleSelection,
   toPick,
+  TRIES_PER_ROUND,
 } from "./logic";
-
-const MAX_PAWS = 13; // keep in step with package.json purrhaps.maxTries
+import pkg from "../package.json";
 
 const days = import.meta.glob<{ puzzles: { game: string; puzzle: unknown }[] }>("../../../content/daily/*.json", {
   eager: true,
@@ -34,13 +35,13 @@ const ROUNDS = PUZZLE?.rounds ?? [];
 const ALL_PAIRS: Pick[] = [[0, 1], [0, 2], [0, 3], [1, 2], [1, 3], [2, 3]];
 const wrongPairs = (r: Round) => ALL_PAIRS.filter((p) => markOf(r, p) !== "hit");
 
-/** Guesses that miss `misses[i]` times in round i, then find the pair. */
+/** Guesses that miss `misses[i]` times in round i, then find the pair (3 misses: out of tries). */
 function playOut(misses: number[], puzzle: Puzzle = PUZZLE): State {
   const picks: Pick[] = [];
   misses.forEach((m, i) => {
     const round = puzzle.rounds[i]!;
     picks.push(...wrongPairs(round).slice(0, m));
-    picks.push(kinOf(round));
+    if (m < TRIES_PER_ROUND) picks.push(kinOf(round));
   });
   return { picks, advanced: 0 };
 }
@@ -76,6 +77,7 @@ describe("puzzle validation", () => {
     ["a string", "littermates"],
     ["no source", { rounds: ROUNDS }],
     ["too few rounds", { ...PUZZLE, rounds: ROUNDS.slice(0, 2) }],
+    ["more rounds than the tries allow", { ...PUZZLE, rounds: [...ROUNDS, DEMO_ROUND] }],
     ["three species", withRound({ species: round.species.slice(0, 3) })],
     ["a repeated tree index", withRound({ tree: [0, 0, 1, 2] })],
     ["a tree index out of range", withRound({ tree: [0, 1, 2, 4] })],
@@ -111,89 +113,101 @@ describe("toggleSelection", () => {
   });
 });
 
-describe("rounds and paws", () => {
+describe("rounds and tries", () => {
+  it("gives every round its own three tries, within the game's total", () => {
+    expect(TRIES_PER_ROUND).toBe(3);
+    expect(pkg.purrhaps.maxTries).toBeGreaterThanOrEqual(ROUNDS.length * TRIES_PER_ROUND);
+  });
+
   it("stays on a round until its pair is found", () => {
     const s = playOut([2]);
-    const prog = progressOf(s, PUZZLE, MAX_PAWS);
-    expect(prog.rounds[0]!.marks.at(-1)).toBe("hit");
+    const prog = progressOf(s, PUZZLE);
+    expect(prog.rounds[0]).toMatchObject({ found: true, over: true, points: 1 });
     expect(prog.rounds[0]!.picks).toHaveLength(3);
     expect(prog.current).toBe(1);
-    expect(prog.left).toBe(MAX_PAWS - 3);
+    expect(prog.left).toBe(3);
   });
 
-  it("won on the last pair, still playing before it", () => {
+  it("counts tries per round", () => {
+    const prog = progressOf({ picks: playOut([0]).picks.concat(wrongPairs(ROUNDS[1]!).slice(0, 2)), advanced: 1 }, PUZZLE);
+    expect(prog.current).toBe(1);
+    expect(prog.left).toBe(1);
+  });
+
+  it("running out of tries ends only that round: the next one starts with fresh tries", () => {
+    const prog = progressOf(playOut([3]), PUZZLE);
+    expect(prog.rounds[0]).toMatchObject({ found: false, over: true, points: 0 });
+    expect(prog.resolved).toBe(1);
+    expect(prog.current).toBe(1);
+    expect(prog.left).toBe(3);
+    expect(prog.status).toBe("playing");
+  });
+
+  it("always plays every round, even after running out on each", () => {
+    const all = playOut([3, 3, 3, 3, 3, 3]);
+    expect(statusOf({ picks: all.picks.slice(0, -1), advanced: 0 }, PUZZLE)).toBe("playing");
+    const prog = progressOf(all, PUZZLE);
+    expect(prog.rounds.every((r) => r.over && r.picks.length === 3)).toBe(true);
+    expect(prog.finished).toBe(true);
+  });
+
+  it("is finished after the last round, won or lost", () => {
     const all = playOut([0, 0, 0, 0, 0, 0]);
-    expect(statusOf(all, PUZZLE, MAX_PAWS)).toBe("won");
-    expect(statusOf({ picks: all.picks.slice(0, 5), advanced: 0 }, PUZZLE, MAX_PAWS)).toBe("playing");
-  });
-
-  it("is lost exactly when the paws run out", () => {
-    // Four misses in each of rounds 1 and 2 take ten tries; round 3 gets three.
-    const picks = playOut([4, 4]).picks.concat(wrongPairs(ROUNDS[2]!).slice(0, 3));
-    expect(picks).toHaveLength(MAX_PAWS);
-    expect(statusOf({ picks: picks.slice(0, MAX_PAWS - 1), advanced: 0 }, PUZZLE, MAX_PAWS)).toBe("playing");
-    const prog = progressOf({ picks, advanced: 0 }, PUZZLE, MAX_PAWS);
-    expect(prog.status).toBe("lost");
-    expect(prog.found).toBe(2);
-    expect(prog.resolved).toBe(3);
+    expect(statusOf(all, PUZZLE)).toBe("won");
+    expect(statusOf({ picks: all.picks.slice(0, 5), advanced: 0 }, PUZZLE)).toBe("playing");
   });
 
   it("refuses the same pair twice in a round, but not in the next one", () => {
     const s: State = { picks: [[0, 1]], advanced: 0 };
-    expect(guessProblem(s, PUZZLE, MAX_PAWS, [0, 1])).toMatch(/already/);
-    expect(guessProblem(s, PUZZLE, MAX_PAWS, [0, 2])).toBeNull();
+    expect(guessProblem(s, PUZZLE, [0, 1])).toMatch(/already/);
+    expect(guessProblem(s, PUZZLE, [0, 2])).toBeNull();
     const next = playOut([0]);
     next.advanced = 1;
-    expect(guessProblem(next, PUZZLE, MAX_PAWS, kinOf(ROUNDS[0]!))).toBeNull();
+    expect(guessProblem(next, PUZZLE, kinOf(ROUNDS[0]!))).toBeNull();
   });
 
-  it("holds the reveal until the player moves on", () => {
-    const s = playOut([1]);
-    expect(isRevealing(s, progressOf(s, PUZZLE, MAX_PAWS))).toBe(true);
-    expect(guessProblem(s, PUZZLE, MAX_PAWS, [0, 2])).toMatch(/over/);
-    s.advanced = 1;
-    expect(isRevealing(s, progressOf(s, PUZZLE, MAX_PAWS))).toBe(false);
+  it("holds the reveal until the player moves on, found or not", () => {
+    for (const misses of [1, 3]) {
+      const s = playOut([misses]);
+      expect(isRevealing(s, progressOf(s, PUZZLE))).toBe(true);
+      expect(guessProblem(s, PUZZLE, [0, 2])).toMatch(/over/);
+      s.advanced = 1;
+      expect(isRevealing(s, progressOf(s, PUZZLE))).toBe(false);
+    }
   });
 });
 
 describe("scoring", () => {
-  const result = (misses: number[]) => resultOf(playOut(misses), PUZZLE, MAX_PAWS);
+  const result = (misses: number[]) => resultOf(playOut(misses), PUZZLE);
 
-  it("is Purrfect only with one guess per round", () => {
+  it("scores each round 3, 2, 1 or 0 by the try that found it", () => {
+    const prog = progressOf(playOut([0, 1, 2, 3, 0, 0]), PUZZLE);
+    expect(prog.rounds.map((r) => r.points)).toEqual([3, 2, 1, 0, 3, 3]);
+    expect(prog.points).toBe(12);
+  });
+
+  it("is Purrfect only with every pair on the first try", () => {
     expect(result([0, 0, 0, 0, 0, 0])).toMatchObject({
       outcome: "won",
       tries: 6,
       score: 100,
       perfect: true,
-      scoreLabel: "6 tries · par 6",
+      scoreLabel: "18/18 points",
     });
+    expect(result([1, 0, 0, 0, 0, 0])).toMatchObject({ outcome: "won", score: 94, perfect: false, scoreLabel: "17/18 points" });
   });
 
-  it.each([
-    [[1, 0, 0, 0, 0, 0], 7, 90],
-    [[0, 0, 1, 1, 0, 0], 8, 80],
-    [[0, 1, 0, 1, 1, 0], 9, 70],
-    [[0, 0, 0, 2, 1, 1], 10, 60],
-    [[0, 0, 0, 2, 2, 1], 11, 50],
-    [[0, 0, 0, 2, 2, 2], 12, 40],
-    [[0, 0, 1, 2, 2, 2], 13, 40],
-  ])("steps down 10 per extra try: %j", (misses, tries, score) => {
-    expect(result(misses)).toMatchObject({ outcome: "won", tries, score, perfect: false, scoreLabel: `${tries} tries · par 6` });
-  });
-
-  it("reports partial progress on a loss", () => {
-    const picks = playOut([4, 4]).picks.concat(wrongPairs(ROUNDS[2]!).slice(0, 3));
-    expect(resultOf({ picks, advanced: 3 }, PUZZLE, MAX_PAWS)).toMatchObject({
-      outcome: "lost",
-      tries: 13,
-      score: 10,
-      perfect: false,
-      scoreLabel: "Out of tries",
-    });
+  it("is the average of the per-round scores, and wins at 60", () => {
+    expect(PASS_SCORE).toBe(60);
+    // 3 + 3 + 3 + 1 + 1 + 0 = 11 points: the per-round scores 100, 100, 100, 33, 33, 0 average 61.
+    expect(result([0, 0, 0, 2, 2, 3])).toMatchObject({ outcome: "won", score: 61, tries: 12, scoreLabel: "11/18 points" });
+    // One point fewer is a loss, still scored and labelled the same way.
+    expect(result([0, 0, 0, 3, 2, 3])).toMatchObject({ outcome: "lost", score: 56, perfect: false, scoreLabel: "10/18 points" });
+    expect(result([3, 3, 3, 3, 3, 3])).toMatchObject({ outcome: "lost", score: 0, tries: 18, scoreLabel: "0/18 points" });
   });
 
   it("keeps labels single-line, short and emoji-free", () => {
-    for (const misses of [[0, 0, 0, 0, 0, 0], [0, 0, 0, 2, 2, 2]]) {
+    for (const misses of [[0, 0, 0, 0, 0, 0], [3, 3, 3, 3, 3, 3]]) {
       const { scoreLabel } = result(misses);
       expect(scoreLabel.length).toBeLessThanOrEqual(80);
       expect(scoreLabel).not.toMatch(/[\r\n]/);
@@ -202,56 +216,46 @@ describe("scoring", () => {
   });
 
   it("shares one row of marks per round, without any answers", () => {
-    const body = shareBody(playOut([0, 1, 0, 2, 0, 1]), PUZZLE, MAX_PAWS);
-    expect(body.split("\n")).toHaveLength(7);
-    expect(body).toMatch(/^🟪\n⬛🟪\n🟪\n⬛{2}🟪\n🟪\n⬛🟪\n😺 🐾🐾🐾$/u);
-    // Emoji, spaces and newlines only, so the host's share filter keeps it.
-    expect(body).toMatch(/^[\p{Extended_Pictographic}\uFE0F \n]+$/u);
+    const body = shareBody(playOut([0, 1, 0, 2, 0, 3]), PUZZLE);
+    expect(body).toBe("🟪\n⬛🟪\n🟪\n⬛⬛🟪\n🟪\n⬛⬛⬛\n😺");
     expect(body.length).toBeLessThanOrEqual(600);
     for (const s of ROUNDS.flatMap((r) => r.species)) expect(body).not.toContain(s.name);
-    expect(shareBody(playOut([0, 0, 0, 0, 0, 0]), PUZZLE, MAX_PAWS).endsWith(`😻 ${"🐾".repeat(MAX_PAWS - 6)}`)).toBe(true);
-    expect(shareBody(playOut([0, 0, 1, 2, 2, 2]), PUZZLE, MAX_PAWS).endsWith("\n😺")).toBe(true);
-  });
-
-  it("shares the rounds reached when out of paws", () => {
-    const picks = playOut([4, 4]).picks.concat(wrongPairs(ROUNDS[2]!).slice(0, 3));
-    const body = shareBody({ picks, advanced: 3 }, PUZZLE, MAX_PAWS);
-    expect(body.split("\n")).toHaveLength(4);
-    expect(body.endsWith("\n🙀")).toBe(true);
+    expect(shareBody(playOut([0, 0, 0, 0, 0, 0]), PUZZLE).endsWith("\n😻")).toBe(true);
+    expect(shareBody(playOut([3, 3, 3, 0, 0, 0]), PUZZLE).split("\n")).toEqual(["⬛⬛⬛", "⬛⬛⬛", "⬛⬛⬛", "🟪", "🟪", "🟪", "🙀"]);
   });
 });
 
 describe("restoring state", () => {
   it("starts fresh from junk", () => {
-    expect(restoreState(null, PUZZLE, MAX_PAWS)).toEqual({ picks: [], advanced: 0 });
-    expect(restoreState("nope", PUZZLE, MAX_PAWS)).toEqual({ picks: [], advanced: 0 });
-    expect(restoreState({ picks: "nope", advanced: 3 }, PUZZLE, MAX_PAWS)).toEqual({ picks: [], advanced: 0 });
+    expect(restoreState(null, PUZZLE)).toEqual({ picks: [], advanced: 0 });
+    expect(restoreState("nope", PUZZLE)).toEqual({ picks: [], advanced: 0 });
+    expect(restoreState({ picks: "nope", advanced: 3 }, PUZZLE)).toEqual({ picks: [], advanced: 0 });
   });
 
   it("keeps valid guesses and stops at the first bad one", () => {
-    expect(restoreState({ picks: [[0, 1], [9, 9], [0, 2]], advanced: 0 }, PUZZLE, MAX_PAWS).picks).toEqual([[0, 1]]);
-    expect(restoreState({ picks: [[0, 1], [0, 1]], advanced: 0 }, PUZZLE, MAX_PAWS).picks).toEqual([[0, 1]]);
-    expect(restoreState({ picks: [[1, 0]], advanced: 0 }, PUZZLE, MAX_PAWS).picks).toEqual([]);
+    expect(restoreState({ picks: [[0, 1], [9, 9], [0, 2]], advanced: 0 }, PUZZLE).picks).toEqual([[0, 1]]);
+    expect(restoreState({ picks: [[0, 1], [0, 1]], advanced: 0 }, PUZZLE).picks).toEqual([[0, 1]]);
+    expect(restoreState({ picks: [[1, 0]], advanced: 0 }, PUZZLE).picks).toEqual([]);
   });
 
   it("drops guesses past the end of the game", () => {
     const won = playOut([0, 0, 0, 0, 0, 0]);
     const extra = { picks: [...won.picks, [0, 1]], advanced: 6 };
-    expect(restoreState(extra, PUZZLE, MAX_PAWS).picks).toHaveLength(6);
+    expect(restoreState(extra, PUZZLE).picks).toHaveLength(6);
     const tooMany = Array.from({ length: 30 }, (_, k) => ALL_PAIRS[k % 6]);
-    expect(restoreState({ picks: tooMany, advanced: 0 }, PUZZLE, MAX_PAWS).picks.length).toBeLessThanOrEqual(MAX_PAWS);
+    expect(restoreState({ picks: tooMany, advanced: 0 }, PUZZLE).picks.length).toBeLessThanOrEqual(ROUNDS.length * TRIES_PER_ROUND);
   });
 
   it("keeps the reveal at most one round behind, never ahead", () => {
     const s = playOut([0, 1, 0]);
-    expect(restoreState({ ...s, advanced: 0 }, PUZZLE, MAX_PAWS).advanced).toBe(2);
-    expect(restoreState({ ...s, advanced: 3 }, PUZZLE, MAX_PAWS).advanced).toBe(3);
-    expect(restoreState({ ...s, advanced: 9 }, PUZZLE, MAX_PAWS).advanced).toBe(3);
+    expect(restoreState({ ...s, advanced: 0 }, PUZZLE).advanced).toBe(2);
+    expect(restoreState({ ...s, advanced: 3 }, PUZZLE).advanced).toBe(3);
+    expect(restoreState({ ...s, advanced: 9 }, PUZZLE).advanced).toBe(3);
   });
 
   it("copies restored picks so later edits can't rewrite them", () => {
     const saved = { picks: [[0, 1]], advanced: 0 };
-    const s = restoreState(saved, PUZZLE, MAX_PAWS);
+    const s = restoreState(saved, PUZZLE);
     saved.picks[0]![0] = 2;
     expect(s.picks[0]).toEqual([0, 1]);
   });

@@ -1,5 +1,5 @@
 /** Pure rules for Littermates. No DOM here, so it is easy to test. */
-import { OUT_OF_TRIES, parLabel } from "@purrhaps/play/labels";
+import { countLabel } from "@purrhaps/play/labels";
 import { SHARE_EMOJI } from "@purrhaps/theme";
 
 export interface Species {
@@ -31,7 +31,15 @@ export interface Puzzle {
 
 export const SPECIES_PER_ROUND = 4;
 export const MIN_ROUNDS = 3;
-export const MAX_ROUNDS = 8;
+/** Six rounds of three tries fit the 18 tries in package.json `maxTries`. */
+export const MAX_ROUNDS = 6;
+/** Every round gets its own tries; running out reveals the pair and moves on. */
+export const TRIES_PER_ROUND = 3;
+/** Points for finding a round's pair on try 1, 2 or 3; 0 if the tries run out. */
+export const POINTS = [3, 2, 1] as const;
+export const MAX_POINTS_PER_ROUND = POINTS[0];
+/** Win at a score of 60 or more: 11 of 18 points over six rounds. */
+export const PASS_SCORE = 60;
 
 /** Two species indices, ascending. */
 export type Pick = [number, number];
@@ -130,26 +138,39 @@ export interface RoundPlay {
   picks: Pick[];
   marks: Mark[];
   found: boolean;
+  /** Found, or out of tries: either way the round is over. */
+  over: boolean;
+  /** Points earned: 3, 2 or 1 for a find on try 1, 2 or 3; 0 otherwise. */
+  points: number;
 }
 
 export interface Progress {
   rounds: RoundPlay[];
   /** Index of the round being played (or the last one, once over). */
   current: number;
+  /** Guesses in all rounds so far. */
   used: number;
+  /** Tries left in the current round. */
   left: number;
-  found: number;
-  outOfPaws: boolean;
-  /** Rounds that are over: found, plus the one the tries ran out on. */
+  points: number;
+  maxPoints: number;
+  /** 0..100: the average of the per-round scores. */
+  score: number;
+  /** Rounds that are over. */
   resolved: number;
   finished: boolean;
   status: Status;
 }
 
-/** Replay the guesses: each round lasts until its pair is found. */
-export function progressOf(state: State, puzzle: Puzzle, maxPaws: number): Progress {
+/** A round's score out of 100: its points over the most it could earn. */
+export function roundScore(points: number): number {
+  return Math.round((100 * points) / MAX_POINTS_PER_ROUND);
+}
+
+/** Replay the guesses: a round lasts until its pair is found or its tries run out. */
+export function progressOf(state: State, puzzle: Puzzle): Progress {
   const total = puzzle.rounds.length;
-  const rounds: RoundPlay[] = puzzle.rounds.map(() => ({ picks: [], marks: [], found: false }));
+  const rounds: RoundPlay[] = puzzle.rounds.map(() => ({ picks: [], marks: [], found: false, over: false, points: 0 }));
   let r = 0;
   for (const p of state.picks) {
     const round = puzzle.rounds[r];
@@ -160,33 +181,40 @@ export function progressOf(state: State, puzzle: Puzzle, maxPaws: number): Progr
     play.marks.push(mark);
     if (mark === "hit") {
       play.found = true;
+      play.points = POINTS[play.picks.length - 1] ?? 0;
+    }
+    if (mark === "hit" || play.picks.length >= TRIES_PER_ROUND) {
+      play.over = true;
       r++;
     }
   }
-  const used = state.picks.length;
-  const found = rounds.filter((x) => x.found).length;
-  const outOfPaws = used >= maxPaws && found < total;
-  const finished = found === total || outOfPaws;
+  const resolved = rounds.filter((x) => x.over).length;
+  const finished = resolved === total;
+  const points = rounds.reduce((sum, x) => sum + x.points, 0);
+  const maxPoints = total * MAX_POINTS_PER_ROUND;
+  const score = Math.round((100 * points) / maxPoints);
+  const current = Math.min(r, total - 1);
   return {
     rounds,
-    current: Math.min(r, total - 1),
-    used,
-    left: Math.max(0, maxPaws - used),
-    found,
-    outOfPaws,
-    resolved: found + (outOfPaws ? 1 : 0),
+    current,
+    used: state.picks.length,
+    left: finished ? 0 : TRIES_PER_ROUND - (rounds[current]?.picks.length ?? 0),
+    points,
+    maxPoints,
+    score,
+    resolved,
     finished,
-    status: !finished ? "playing" : found === total ? "won" : "lost",
+    status: !finished ? "playing" : score >= PASS_SCORE ? "won" : "lost",
   };
 }
 
-export function statusOf(state: State, puzzle: Puzzle, maxPaws: number): Status {
-  return progressOf(state, puzzle, maxPaws).status;
+export function statusOf(state: State, puzzle: Puzzle): Status {
+  return progressOf(state, puzzle).status;
 }
 
 /** Why a guess isn't allowed right now, or null if it is. */
-export function guessProblem(state: State, puzzle: Puzzle, maxPaws: number, pick: Pick): string | null {
-  const prog = progressOf(state, puzzle, maxPaws);
+export function guessProblem(state: State, puzzle: Puzzle, pick: Pick): string | null {
+  const prog = progressOf(state, puzzle);
   if (prog.finished || isRevealing(state, prog)) return "This round is over.";
   if (prog.rounds[prog.current]?.picks.some((p) => samePick(p, pick))) return "You already tried that pair.";
   return null;
@@ -212,20 +240,17 @@ export function candidates(round: Round, tried: readonly Pick[], marks: readonly
 
 // ------------------------------------------------------------------- scoring
 
-/** One guess per round is par: "7 tries · par 6". */
-export function scoreLabel(prog: Progress, total: number): string {
-  return prog.status === "won" ? parLabel(prog.used, ["try", "tries"], total) : OUT_OF_TRIES;
+/** Points over every round: "13/18 points". A count, the same on a win or a loss. */
+export function scoreLabel(prog: Progress): string {
+  return countLabel(prog.points, prog.maxPoints, "points");
 }
 
-/**
- * Spoiler-free and emoji-only (the host forwards only known share formats):
- * one row of marks per round played, then a cat face and a paw per paw spared.
- */
-export function shareBody(state: State, puzzle: Puzzle, maxPaws: number): string {
-  const prog = progressOf(state, puzzle, maxPaws);
+/** Spoiler-free: one row of marks per round, then a cat face for how it went. */
+export function shareBody(state: State, puzzle: Puzzle): string {
+  const prog = progressOf(state, puzzle);
   const rows = prog.rounds.filter((r) => r.picks.length > 0).map((r) => r.marks.map((m) => SHARE_EMOJI[m]).join(""));
-  const face = prog.status !== "won" ? "🙀" : prog.used === puzzle.rounds.length ? "😻" : "😺";
-  return [...rows, prog.left > 0 ? `${face} ${"🐾".repeat(prog.left)}` : face].join("\n");
+  const face = prog.status !== "won" ? "🙀" : prog.points === prog.maxPoints ? "😻" : "😺";
+  return [...rows, face].join("\n");
 }
 
 export interface Result {
@@ -237,36 +262,37 @@ export interface Result {
   perfect: boolean;
 }
 
-/** The payload for `client.complete()`. Only meaningful once finished. */
-export function resultOf(state: State, puzzle: Puzzle, maxPaws: number): Result {
-  const prog = progressOf(state, puzzle, maxPaws);
-  const total = puzzle.rounds.length;
-  const won = prog.status === "won";
+/**
+ * The payload for `client.complete()`. Only meaningful once finished. The
+ * score is the average of the per-round scores, and the outcome and tier
+ * follow it.
+ */
+export function resultOf(state: State, puzzle: Puzzle): Result {
+  const prog = progressOf(state, puzzle);
   return {
-    outcome: won ? "won" : "lost",
-    tries: Math.max(1, Math.min(prog.used, maxPaws)),
-    shareBody: shareBody(state, puzzle, maxPaws),
-    scoreLabel: scoreLabel(prog, total),
-    // Attempts model: every extra try costs 10, a clear is worth at least 40.
-    score: won ? Math.max(40, 100 - 10 * (prog.used - total)) : Math.round((30 * prog.found) / total),
-    perfect: won && prog.used === total,
+    outcome: prog.status === "won" ? "won" : "lost",
+    tries: Math.max(1, Math.min(prog.used, MAX_ROUNDS * TRIES_PER_ROUND)),
+    shareBody: shareBody(state, puzzle),
+    scoreLabel: scoreLabel(prog),
+    score: prog.score,
+    perfect: prog.points === prog.maxPoints,
   };
 }
 
 // ------------------------------------------------------------------- restore
 
 /** Sanitize state restored from the host (it round-trips through storage). */
-export function restoreState(saved: unknown, puzzle: Puzzle, maxPaws: number): State {
+export function restoreState(saved: unknown, puzzle: Puzzle): State {
   const state: State = { picks: [], advanced: 0 };
   if (typeof saved !== "object" || saved === null) return state;
   const raw = saved as Partial<Record<keyof State, unknown>>;
   for (const p of Array.isArray(raw.picks) ? raw.picks : []) {
     if (!isPick(p)) break;
     const pick: Pick = [p[0], p[1]];
-    if (guessProblem({ picks: state.picks, advanced: Number.MAX_SAFE_INTEGER }, puzzle, maxPaws, pick) !== null) break;
+    if (guessProblem({ picks: state.picks, advanced: Number.MAX_SAFE_INTEGER }, puzzle, pick) !== null) break;
     state.picks.push(pick);
   }
-  const prog = progressOf(state, puzzle, maxPaws);
+  const prog = progressOf(state, puzzle);
   const advanced = Number.isInteger(raw.advanced) ? (raw.advanced as number) : 0;
   // Only the latest finished round can still be waiting on its reveal.
   state.advanced = Math.max(0, prog.resolved - 1, Math.min(advanced, prog.resolved));
@@ -276,14 +302,15 @@ export function restoreState(saved: unknown, puzzle: Puzzle, maxPaws: number): S
 // --------------------------------------------------------------------- voice
 
 /** Short Mewtex quips, picked by position, never at random. */
-const LINES: Record<Mark | "late", readonly string[]> = {
+const LINES: Record<Mark | "late" | "out", readonly string[]> = {
   hit: ["Lucky guess.", "Fine. That one was easy.", "Hmph. Noted.", "You've been reading Wikipedia."],
   late: ["Took you long enough.", "Got there eventually.", "Sniffed it out. Barely."],
-  miss: ["Not that pair.", "Keep sniffing.", "Try another pair."],
+  miss: ["Keep sniffing.", "Pick again.", "Looks can lie."],
+  out: ["That round's mine.", "Next one's harder.", "Told you looks can lie."],
 };
 
-/** `late` is a find after at least one miss in the round. */
-export function voiceLine(mark: Mark | "late", guess: number, puzzleNumber: number): string {
+/** `late` is a find after at least one miss in the round; `out` is a round lost. */
+export function voiceLine(mark: Mark | "late" | "out", guess: number, puzzleNumber: number): string {
   const lines = LINES[mark];
   return lines[Math.abs(guess + puzzleNumber) % lines.length] ?? lines[0]!;
 }

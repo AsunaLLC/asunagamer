@@ -17,6 +17,7 @@ import {
   type State,
   toggleSelection,
   toPick,
+  TRIES_PER_ROUND,
   voiceLine,
 } from "./logic";
 import "./style.css";
@@ -36,9 +37,9 @@ const app = document.getElementById("app")!;
 /** Let the reveal land before the host's results dialog opens. */
 const COMPLETE_DELAY_MS = 1400;
 
-const triesText = (left: number) => `${left} ${left === 1 ? "try" : "tries"} left`;
+const plural = (n: number, one: string, many: string) => `${n} ${n === 1 ? one : many}`;
 
-function start(puzzle: Puzzle, puzzleNumber: number, maxPaws: number, state: State, client: GameClient<State>) {
+function start(puzzle: Puzzle, puzzleNumber: number, state: State, client: GameClient<State>) {
   const { rounds } = puzzle;
   const total = rounds.length;
   let selected: number[] = [];
@@ -53,9 +54,9 @@ function start(puzzle: Puzzle, puzzleNumber: number, maxPaws: number, state: Sta
   const play = el("section", "play");
   const head = play.appendChild(el("div", "round-head"));
   const roundTitle = head.appendChild(el("p", "round-title"));
-  // Paw icons show the tries; the text says it plainly (and is what screen readers hear).
+  // Paw icons show this round's tries; the text says it plainly (and is what screen readers hear).
   const tries = head.appendChild(el("div", "tries"));
-  const lives = createLives(maxPaws);
+  const lives = createLives(TRIES_PER_ROUND);
   lives.node.classList.add("paws");
   lives.node.setAttribute("aria-hidden", "true");
   tries.appendChild(lives.node);
@@ -93,7 +94,7 @@ function start(puzzle: Puzzle, puzzleNumber: number, maxPaws: number, state: Sta
   }
 
   function finish(delay: number) {
-    const send = () => client.complete(resultOf(state, puzzle, maxPaws));
+    const send = () => client.complete(resultOf(state, puzzle));
     if (delay > 0) setTimeout(send, delay);
     else send();
   }
@@ -101,7 +102,7 @@ function start(puzzle: Puzzle, puzzleNumber: number, maxPaws: number, state: Sta
   function doGuess() {
     if (selected.length !== 2) return;
     const pick = toPick(selected[0]!, selected[1]!);
-    const problem = guessProblem(state, puzzle, maxPaws, pick);
+    const problem = guessProblem(state, puzzle, pick);
     if (problem) {
       note = problem;
       return render();
@@ -110,15 +111,16 @@ function start(puzzle: Puzzle, puzzleNumber: number, maxPaws: number, state: Sta
     selected = [];
     note = "";
     save();
-    client.reportGuess(state.picks.length);
-    const prog = progressOf(state, puzzle, maxPaws);
+    const prog = progressOf(state, puzzle);
+    // Lives are per round, so Mewtex counts the tries left in the round being played.
+    client.reportGuess(state.picks.length, { livesLeft: prog.left });
     render();
     if (prog.finished) finish(COMPLETE_DELAY_MS);
     if (isRevealing(state, prog)) next.focus({ preventScroll: true });
   }
 
   function doNext() {
-    const prog = progressOf(state, puzzle, maxPaws);
+    const prog = progressOf(state, puzzle);
     if (!isRevealing(state, prog)) return;
     state.advanced = prog.resolved;
     save();
@@ -137,8 +139,9 @@ function start(puzzle: Puzzle, puzzleNumber: number, maxPaws: number, state: Sta
     const lastMark = playRound.marks[playRound.marks.length - 1];
 
     roundTitle.replaceChildren(el("b", "", `Round ${i + 1} of ${total}`), el("span", "level", round.level));
-    lives.update(prog.left);
-    triesLeft.textContent = triesText(prog.left);
+    const left = revealing ? TRIES_PER_ROUND - playRound.picks.length : prog.left;
+    lives.update(left);
+    triesLeft.textContent = `${plural(left, "try", "tries")} left this round · ${plural(prog.points, "point", "points")}`;
     grid.setAttribute("aria-label", `Round ${i + 1} species`);
 
     round.species.forEach((s, k) => {
@@ -157,11 +160,12 @@ function start(puzzle: Puzzle, puzzleNumber: number, maxPaws: number, state: Sta
     if (revealing) {
       const n = playRound.picks.length;
       prompt.textContent = playRound.found
-        ? `Correct! Found in ${n} ${n === 1 ? "try" : "tries"}.`
+        ? `Correct on try ${n}: ${plural(playRound.points, "point", "points")}.`
         : `Out of tries. The pair was ${pairText(round, kinOf(round))}.`;
       prompt.className = `prompt ${playRound.found ? "hit" : "miss"}`;
       // The results sheet has Mewtex's last word, so the last round gets no quip.
-      message.textContent = prog.finished ? "" : voiceLine(n === 1 ? "hit" : "late", prog.used, puzzleNumber);
+      const kind = !playRound.found ? "out" : n === 1 ? "hit" : "late";
+      message.textContent = prog.finished ? "" : voiceLine(kind, prog.used, puzzleNumber);
       treeSlot.replaceChildren(treeDiagram(round));
       why.textContent = round.why;
       next.textContent = prog.finished ? "Review all rounds" : "Next round";
@@ -185,14 +189,13 @@ function start(puzzle: Puzzle, puzzleNumber: number, maxPaws: number, state: Sta
     list.setAttribute("aria-label", "Every round, your guesses and the closest pair");
     rounds.forEach((round, i) => {
       const r = prog.rounds[i]!;
-      const kind = r.found ? "hit" : r.picks.length ? "miss" : "todo";
-      const item = list.appendChild(el("li", `review-item ${kind}`));
+      const item = list.appendChild(el("li", `review-item ${r.found ? "hit" : "miss"}`));
       const row = item.appendChild(el("div", "review-head"));
       row.appendChild(el("span", "review-n", `Round ${i + 1} · ${round.level}`));
-      if (r.picks.length) {
-        const label = r.marks.map((m) => MARK_TEXT[m]).join(", then ");
-        row.appendChild(markRow(r.marks, `Your guesses: ${label}`));
-      } else row.appendChild(el("span", "chip todo", "Not reached"));
+      const earned = row.appendChild(el("span", "review-earned"));
+      const label = r.marks.map((m) => MARK_TEXT[m]).join(", then ");
+      earned.appendChild(markRow(r.marks, `Your guesses: ${label}`));
+      earned.appendChild(el("span", `chip ${r.found ? "hit" : "miss"}`, plural(r.points, "point", "points")));
       item.appendChild(el("p", "review-kin", `Closest relatives: ${pairText(round, kinOf(round))}`));
       const misses = r.picks.filter((_, k) => r.marks[k] !== "hit");
       if (misses.length) {
@@ -206,7 +209,7 @@ function start(puzzle: Puzzle, puzzleNumber: number, maxPaws: number, state: Sta
   }
 
   function render() {
-    const prog = progressOf(state, puzzle, maxPaws);
+    const prog = progressOf(state, puzzle);
     const showReview = prog.finished && !isRevealing(state, prog);
     play.hidden = showReview;
     review.hidden = !showReview;
@@ -217,7 +220,7 @@ function start(puzzle: Puzzle, puzzleNumber: number, maxPaws: number, state: Sta
 
   render();
   // A finished puzzle reopens on the review, and re-sends its result.
-  const prog = progressOf(state, puzzle, maxPaws);
+  const prog = progressOf(state, puzzle);
   if (prog.finished) {
     state.advanced = prog.resolved;
     render();
@@ -228,13 +231,14 @@ function start(puzzle: Puzzle, puzzleNumber: number, maxPaws: number, state: Sta
 connectToHost<unknown, State>()
   .then(async ({ init, client }) => {
     const { puzzle, maxTries } = init;
-    if (!isValidPuzzle(puzzle) || !Number.isInteger(maxTries) || maxTries < puzzle.rounds.length || maxTries > 30) {
+    // Every round can use all its tries, so the game's total must cover them.
+    if (!isValidPuzzle(puzzle) || !Number.isInteger(maxTries) || maxTries < puzzle.rounds.length * TRIES_PER_ROUND) {
       client.reportError("Littermates received a puzzle it doesn't recognize.");
       return;
     }
-    const state = restoreState(init.savedState, puzzle, maxTries);
+    const state = restoreState(init.savedState, puzzle);
     if (init.savedState === null) await showIntro({ ...INTRO, puzzleNumber: init.puzzleNumber });
-    start(puzzle, init.puzzleNumber, maxTries, state, client);
+    start(puzzle, init.puzzleNumber, state, client);
   })
   .catch((err: Error) => {
     app.replaceChildren(el("p", "kit-message", err.message));

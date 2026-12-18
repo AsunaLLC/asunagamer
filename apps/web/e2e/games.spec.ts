@@ -622,7 +622,7 @@ test.describe("Littermates", () => {
     await expect(log.locator(".mark")).toHaveClass("mark miss");
     await expect(card(game, "Gorilla")).toHaveAttribute("aria-label", /not the pair/);
     await expect(game.getByText(/one is a littermate|neither is a littermate|half right/i)).toHaveCount(0);
-    await expect(game.getByText("12 tries left")).toBeVisible();
+    await expect(game.getByText("2 tries left this round")).toBeVisible();
     await expect(game.getByRole("button", { name: /pounce/i })).toHaveCount(0);
 
     // Reloading mid-round keeps the guess and the tries, and skips the intro.
@@ -633,42 +633,47 @@ test.describe("Littermates", () => {
     // The same pair again is refused and costs nothing.
     await guess(game, "Gorilla", "Chimpanzee");
     await expect(game.getByText("You already tried that pair.")).toBeVisible();
-    await expect(game.getByText("12 tries left")).toBeVisible();
+    await expect(game.getByText("2 tries left this round")).toBeVisible();
     await card(game, "Gorilla").tap();
     await card(game, "Human").tap();
     await game.getByRole("button", { name: "Submit", exact: true }).tap();
-    await expect(game.getByText("Correct! Found in 2 tries.")).toBeVisible();
+    await expect(game.getByText("Correct on try 2: 2 points.")).toBeVisible();
     await expect(game.getByRole("img", { name: /Human and Chimpanzee are closest/ })).toBeVisible();
     await game.getByRole("button", { name: "Next round" }).tap();
+    // A new round starts with its own three tries.
+    await expect(game.getByText("3 tries left this round · 2 points")).toBeVisible();
 
     for (const [i, [a, b]] of pairs.slice(1).entries()) {
       await guess(game, a, b);
       if (i < 4) await game.getByRole("button", { name: "Next round" }).tap();
     }
-    await verifyResult(page, "7 tries · par 6");
+    await verifyResult(page, "17/18 points");
     const share = await savedShareBody(page);
-    expect(share).toBe("⬛🟪\n🟪\n🟪\n🟪\n🟪\n🟪\n😺 🐾🐾🐾🐾🐾🐾");
+    expect(share).toBe("⬛🟪\n🟪\n🟪\n🟪\n🟪\n🟪\n😺");
     expect(share).not.toContain("Chimpanzee");
     await viewBoard(page);
     await collapseResults(page);
     const review = game.getByRole("region", { name: "Your result" });
     // The results sheet has the tier, the result line and Mewtex: the review doesn't repeat them.
-    await expect(review).not.toContainText("tries · par");
+    await expect(review).not.toContainText("/18");
     await expect(game.locator(".kit-message")).toBeHidden();
     const rounds = review.locator(".review-item");
     await expect(rounds).toHaveCount(6);
     await expect(rounds.first()).toContainText("Closest relatives: Human + Chimpanzee");
     await expect(rounds.first()).toContainText("Wrong guesses: Gorilla + Chimpanzee");
+    await expect(rounds.first()).toContainText("2 points");
+    await expect(rounds.nth(1)).toContainText("3 points");
     await expect(rounds.nth(3)).toContainText("Musteloidea");
     await expect(game.getByText("Open Tree of Life")).toBeVisible();
   });
 
-  test("running out of tries knocks you off and the review shows every answer", async ({ page }) => {
+  test("running out on a round shows the pair and moves on: every round is played, and a low average loses", async ({ page }) => {
     const { frame: game } = await openGame(page, "Littermates");
     await game.getByRole("button", { name: "Start" }).tap();
     const misses = [
-      [["Gorilla", "Human"], ["Gorilla", "Orangutan"], ["Gorilla", "Chimpanzee"], ["Human", "Orangutan"]],
-      [["Spotted hyena", "Gray wolf"], ["Spotted hyena", "Horse"], ["Gray wolf", "Horse"], ["Gray wolf", "House cat"]],
+      [["Gorilla", "Human"], ["Gorilla", "Orangutan"], ["Gorilla", "Chimpanzee"]],
+      [["Spotted hyena", "Gray wolf"], ["Spotted hyena", "Horse"], ["Gray wolf", "Horse"]],
+      [["Pig", "Hippopotamus"], ["Pig", "White rhinoceros"], ["Hippopotamus", "White rhinoceros"]],
     ] as const;
     for (const [i, round] of misses.entries()) {
       for (const [j, [a, b]] of round.entries()) {
@@ -677,21 +682,28 @@ test.describe("Littermates", () => {
           const log = game.getByRole("list", { name: "Your guesses this round" });
           await expect(log.locator(".mark")).toHaveClass(["mark miss", "mark miss"]);
           await expect(log.locator(".log-note")).toHaveText(["not the pair", "not the pair"]);
+          await expect(game.getByText("1 try left this round")).toBeVisible();
         }
       }
-      await guess(game, pairs[i]![0], pairs[i]![1]);
+      await expect(game.getByText(`Out of tries. The pair was ${pairs[i]![0]} + ${pairs[i]![1]}.`)).toBeVisible();
       await game.getByRole("button", { name: "Next round" }).tap();
+      await expect(game.getByText("3 tries left this round · 0 points")).toBeVisible();
     }
-    await guess(game, "Pig", "Hippopotamus");
-    await guess(game, "Pig", "White rhinoceros");
-    await guess(game, "Hippopotamus", "White rhinoceros");
-    await expect(game.getByText("Out of tries. The pair was Hippopotamus + Humpback whale.")).toBeVisible();
-    await expect(results(page)).toContainText("Out of tries", { timeout: 5000 });
+    // The last three rounds are still played, each on the first try: 9 of 18 points, a score of 50.
+    for (const [i, [a, b]] of pairs.slice(3).entries()) {
+      await guess(game, a, b);
+      if (i < 2) await game.getByRole("button", { name: "Next round" }).tap();
+    }
+    await expect(results(page)).toContainText("9/18 points", { timeout: 5000 });
     await expect(results(page)).toContainText("Knocked off");
     await collapseResults(page);
     await game.getByRole("button", { name: "Review all rounds" }).tap();
     const rounds = game.getByRole("region", { name: "Your result" }).locator(".review-item");
-    await expect(rounds.nth(5)).toContainText("Not reached");
+    await expect(rounds).toHaveCount(6);
+    await expect(rounds.nth(2)).toContainText("0 points");
+    await expect(rounds.nth(2)).toContainText("Closest relatives: Hippopotamus + Humpback whale");
+    await expect(rounds.nth(5)).toContainText("3 points");
     await expect(rounds.nth(5)).toContainText("Closest relatives: Greater flamingo + Great crested grebe");
   });
 });
+

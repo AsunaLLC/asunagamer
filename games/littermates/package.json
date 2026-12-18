@@ -1,14 +1,14 @@
 {
   "name": "@purrhaps/game-littermates",
-  "version": "0.3.6",
+  "version": "0.4.0",
   "private": true,
   "type": "module",
   "purrhaps": {
     "id": "littermates",
     "title": "Littermates",
-    "tagline": "Four species, one pair of closest relatives. Find all six pairs before your 13 tries run out.",
-    "rules": "Each round shows four species. Two of them are each other's closest living relatives: tap those two, then tap Submit. A wrong guess only tells you that pair isn't right. You get 13 tries for all six rounds together. Find all six pairs before your tries run out to win. One guess per round (6 tries) is Purrfect; each extra try costs 10 points.",
-    "maxTries": 13
+    "tagline": "Four species, one pair of closest relatives. Six rounds, three tries each.",
+    "rules": "Each round shows four species. Two of them are each other's closest living relatives: tap those two, then tap Submit. A wrong guess only tells you that pair isn't right. You get 3 tries per round: finding the pair on the first try scores 3 points, on the second 2, on the third 1. If you run out, the round shows the answer and the next round starts, so you always play all six. Score 11 of 18 points (60 or more) to win; all 18 is Purrfect.",
+    "maxTries": 18
   },
   "scripts": {
     "build": "vite build",
