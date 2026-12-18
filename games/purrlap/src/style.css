@@ -96,8 +96,19 @@
   flex: 1;
 }
 
+.diagram-title {
+  margin: 0;
+  font-size: 13px;
+  font-weight: 800;
+  color: var(--pp-muted);
+  text-align: center;
+}
+
 .off {
-  padding: 1px 8px;
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  padding: 1px 8px 1px 4px;
   border-radius: 999px;
   border: 2px solid var(--pp-ink);
   background: var(--pp-near);
@@ -109,6 +120,110 @@
 .off.zero {
   background: var(--pp-hit);
   color: var(--pp-hit-text);
+}
+
+.mark {
+  display: inline-flex;
+  flex: none;
+  width: 16px;
+  height: 16px;
+}
+
+.mark svg {
+  width: 100%;
+  height: 100%;
+}
+
+/* The finished review: each thing's last pick against the answer. */
+
+.review-slot {
+  display: contents;
+}
+
+.review {
+  width: min(100%, 400px);
+  display: grid;
+  gap: 4px;
+}
+
+.review-title {
+  margin: 0;
+  font-size: 13px;
+  font-weight: 800;
+  color: var(--pp-muted);
+  text-align: center;
+}
+
+.verdicts {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 4px;
+}
+
+.verdict {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 10px;
+  border: 2px solid var(--pp-ink);
+  border-radius: var(--pp-radius-sm);
+  background: var(--pp-paper);
+}
+
+.verdict.wrong {
+  background: color-mix(in srgb, var(--pp-pink) 22%, var(--pp-paper));
+}
+
+.verdict .mark {
+  width: 28px;
+  height: 28px;
+  padding: 4px;
+  border: 2px solid var(--pp-ink);
+  border-radius: 50%;
+}
+
+.verdict.right .mark {
+  background: var(--pp-hit);
+  color: var(--pp-hit-text);
+}
+
+.verdict.wrong .mark {
+  background: var(--pp-pink);
+  color: var(--pp-ink);
+}
+
+.verdict-text {
+  flex: 1;
+  min-width: 0;
+  display: grid;
+}
+
+/* The word sits by the name: a landed hit's paw seal takes the top-right corner. */
+.verdict-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  column-gap: 8px;
+}
+
+.verdict-head b {
+  overflow-wrap: anywhere;
+}
+
+.verdict-word {
+  font-size: 13px;
+  font-weight: 900;
+}
+
+.verdict.right .verdict-word {
+  color: var(--pp-purple-dark);
+}
+
+.verdict-detail {
+  font-size: 13px;
+  color: var(--pp-ink);
 }
 
 /* One row per thing. */
@@ -134,10 +249,6 @@
 
 .row.unsorted {
   border-style: dashed;
-}
-
-.row.missed {
-  background: var(--pp-miss);
 }
 
 .label {
@@ -264,8 +375,13 @@
 
 .demo-purrlap .off {
   font-size: 10px;
-  padding: 0 5px;
+  padding: 0 5px 0 2px;
   border-width: 1.5px;
+}
+
+.demo-purrlap .mark {
+  width: 11px;
+  height: 11px;
 }
 
 .demo-purrlap .token {

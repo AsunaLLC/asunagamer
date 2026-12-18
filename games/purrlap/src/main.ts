@@ -3,9 +3,9 @@ import "@purrhaps/game-kit/kit.css";
 import { connectToHost, type GameClient } from "@purrhaps/sdk/game";
 import "@purrhaps/theme/tokens.css";
 import { INTRO } from "./demo";
-import { errors, isValidPuzzle, ITEMS, PLACEMENTS, pounce, pounceProblem, type Puzzle, restoreState, resultOf, rightCount, type State, statusOf, truthOf } from "./logic";
+import { errors, isValidPuzzle, ITEMS, PLACEMENTS, pounce, pounceProblem, type Puzzle, restoreState, resultOf, rightCount, type State, statusOf, truthOf, wrongLoops } from "./logic";
 import "./style.css";
-import { createDiagram, createRows, LOOP_NAMES } from "./view";
+import { createDiagram, createReview, createRows, LOOP_NAMES } from "./view";
 
 const app = document.getElementById("app")!;
 
@@ -26,8 +26,10 @@ function start(p: Puzzle, puzzleNumber: number, maxTries: number, initial: State
   const lives = createLives(maxTries);
   const log = el("ol", "log");
   log.setAttribute("aria-label", "Your checks");
+  const review = el("div", "review-slot");
+  let marked: HTMLElement[] = [];
   const source = el("p", "source");
-  app.replaceChildren(top, diagram.node, rows.node, pounceButton, lives.node, log, source);
+  app.replaceChildren(top, diagram.node, rows.node, review, pounceButton, lives.node, log, source);
 
   const over = () => statusOf(state, p, maxTries) !== "playing";
 
@@ -57,13 +59,13 @@ function start(p: Puzzle, puzzleNumber: number, maxTries: number, initial: State
     render(true);
     const result = resultOf(state, p, maxTries);
     if (!result) return;
-    // The marking: each thing's row lands in turn, sealed when all three loops were right.
+    // The marking: each thing's review line lands in turn, sealed when all three loops were right.
     const last = state.pounces.at(-1)!;
     const truth = p.items.map(truthOf);
     void landInTurn(
-      rows.buttons.map((bs, i) => {
-        const off = [0, 1, 2].filter((r) => ((last[i]! ^ truth[i]!) >> r) & 1).length;
-        return { el: bs[0]!.parentElement!, kind: off === 0 ? "hit" : off === 1 ? "near" : "miss" } as const;
+      marked.map((li, i) => {
+        const off = wrongLoops(last[i]!, truth[i]!);
+        return { el: li, kind: off === 0 ? "hit" : off === 1 ? "near" : "miss" } as const;
       }),
       160,
     ).then(() => setTimeout(() => client.complete(result), 300));
@@ -82,11 +84,17 @@ function start(p: Puzzle, puzzleNumber: number, maxTries: number, initial: State
     const truth = p.items.map(truthOf);
     const shown = done ? truth : draft;
     const last = state.pounces.at(-1);
-    diagram.set(p, shown, done ? [0, 0, 0] : last && last.every((m, i) => m === draft[i]) ? errors(last, p) : undefined);
+    // While playing the diagram is the player's sort, with each loop's count once it has been checked.
+    // Finished, it is the answer, with no counts: the review lists the check against it, thing by thing.
+    diagram.set(p, shown, !done && last && last.every((m, i) => m === draft[i]) ? errors(last, p) : undefined, done ? "The answer" : "Your sort");
     rows.set(p, shown, done);
-    if (done) {
-      // In the review, mark things the check had wrong.
-      rows.buttons.forEach((bs, i) => bs[0]!.parentElement!.classList.toggle("missed", last![i] !== truth[i]));
+    rows.node.hidden = done;
+    if (done && !review.firstChild) {
+      const allRight = last!.every((m, i) => m === truth[i]);
+      const title = allRight ? "Your check: every pick right" : state.pounces.length > 1 ? "Your last check against the answer" : "Your check against the answer";
+      const r = createReview(p, last!, truth, title);
+      review.appendChild(r.node);
+      marked = r.rows;
     }
     pounceButton.hidden = done;
     pounceButton.disabled = draft.some((m) => m < 0);
@@ -98,7 +106,7 @@ function start(p: Puzzle, puzzleNumber: number, maxTries: number, initial: State
         .map((x) => {
           const e = errors(x, p);
           const li = el("li", `pounce${e.every((n) => n === 0) ? " right" : ""}`);
-          li.append(el("b", "", `${rightCount(x, p)}/${PLACEMENTS} right`), ` ${e.map((n, r) => `${LOOP_NAMES[r]} ${n}`).join(" · ")} wrong side`);
+          li.append(el("b", "", `${rightCount(x, p)}/${PLACEMENTS} right`), ` · ${e.map((n, r) => `${LOOP_NAMES[r]} ${n}`).join(" · ")} on the wrong side`);
           return li;
         })
         .reverse(),
@@ -111,10 +119,10 @@ function start(p: Puzzle, puzzleNumber: number, maxTries: number, initial: State
     if (status !== "playing") return;
     if (justPounced) {
       const e = errors(last!, p);
-      message.textContent = `${e.map((n, r) => `${p.rings[r]}: ${n === 0 ? "all right" : `${n} wrong side`}`).join(". ")}.`;
+      message.textContent = `Not yet. On the wrong side: ${e.map((n, r) => `${LOOP_NAMES[r]} ${n}`).join(", ")}. Move things and check again.`;
     } else if (draft.some((m) => m < 0)) message.textContent = `Sort all eight: ${draft.filter((m) => m < 0).length} to go.`;
     else if (armed) message.textContent = "You only check once. Tap Check again to lock it in.";
-    else message.textContent = "All sorted. Look over each one, then check: you only get one.";
+    else message.textContent = "All eight placed. Look over each one, then check: you only get one.";
   }
 
   render();

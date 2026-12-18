@@ -1,13 +1,13 @@
 {
   "name": "@purrhaps/game-purrlap",
-  "version": "0.2.0",
+  "version": "0.2.1",
   "private": true,
   "type": "module",
   "purrhaps": {
     "id": "purrlap",
     "title": "Purrlap",
     "tagline": "Three yarn loops, three facts, eight things. Sort each one into its loops. One check: every placement counts.",
-    "rules": "Each of the three loops is a fact. Sort all eight things: tap A, B or C on a thing to put it inside every loop whose fact is true for it, or None if no loop fits. Then check, once. Each thing is on the right or wrong side of each loop, 24 placements in all: all 24 is Purrfect, and 21 or more passes.",
+    "rules": "Each of the three loops is a fact. Sort all eight things: tap A, B or C on a thing to put it inside every loop whose fact is true for it, or None if no loop fits. Then check, once. Each thing is on the right or wrong side of each loop, 24 placements in all: all 24 is Purrfect, and 21 or more passes. At the end each thing shows your pick next to the answer.",
     "maxTries": 1
   },
   "scripts": {

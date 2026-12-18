@@ -1,5 +1,5 @@
 import { expect, type FrameLocator, type Page, test } from "@playwright/test";
-import { pounce, type Puzzle, resultOf, truthOf } from "../../../games/purrlap/src/logic";
+import { pounce, type Puzzle, regionName, resultOf, truthOf } from "../../../games/purrlap/src/logic";
 import { FROZEN_NOW, serveAsToday } from "./queue";
 import { collapseResults, results } from "./results";
 import { sharedBody } from "./share";
@@ -70,7 +70,17 @@ test("Purrlap: tap things into loops, resume, and check once (confirming) to be 
   expect(await sharedBody(page)).toBe(expected.shareBody);
   await collapseResults(page);
   await expect(game.locator(".source")).toContainText("Source:");
-  await expect(game.locator(".row.missed")).toHaveCount(1);
+  // The answer carries no counts, so nothing reads as right beside the A/B/C loops;
+  // each thing shows the pick against the answer.
+  await expect(game.locator(".diagram-title")).toHaveText("The answer");
+  await expect(game.locator(".diagram .off")).toHaveCount(0);
+  await expect(game.locator(".rows")).toBeHidden();
+  await expect(game.locator(".verdict.right")).toHaveCount(7);
+  const wrong = game.locator(".verdict.wrong");
+  await expect(wrong).toHaveCount(1);
+  await expect(wrong).toContainText(puzzle.items[0]!.label);
+  await expect(wrong).toContainText("1 loop wrong");
+  await expect(wrong).toContainText(`Your pick: ${regionName(off)} · Answer: ${regionName(truth[0]!)}`);
   await expect(pounceButton(game)).toBeHidden();
 
   await page.reload();
@@ -93,5 +103,7 @@ test("Purrlap is lost with four slips", async ({ page, request }) => {
   await expect(sheet).toContainText(expected.scoreLabel!);
   expect(await sharedBody(page)).toBe(expected.shareBody);
   await collapseResults(page);
-  await expect(game.locator(".row.missed")).toHaveCount(4);
+  await expect(game.locator(".diagram-title")).toHaveText("The answer");
+  await expect(game.locator(".verdict.wrong")).toHaveCount(4);
+  await expect(game.locator(".verdict.right")).toHaveCount(4);
 });

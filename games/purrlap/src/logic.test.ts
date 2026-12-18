@@ -9,6 +9,7 @@ import {
   pounceProblem,
   type Puzzle,
   puzzleProblem,
+  regionName,
   restoreState,
   resultOf,
   scoreFor,
@@ -96,6 +97,15 @@ describe("restore", () => {
   it("round-trips pounces and the draft", () => {
     const s: State = { ...play([Array(8).fill(0)]), draft: [...truth.slice(0, 7), -1] };
     expect(restoreState(JSON.parse(JSON.stringify(s)), P, MAX)).toEqual(s);
+  });
+});
+
+describe("regionName", () => {
+  it("names a region in the words of the A/B/C/None buttons", () => {
+    expect(regionName(0)).toBe("None");
+    expect(regionName(0b001)).toBe("A");
+    expect(regionName(0b101)).toBe("A + C");
+    expect(regionName(0b111)).toBe("A + B + C");
   });
 });
 

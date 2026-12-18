@@ -45,6 +45,14 @@ export type Status = "playing" | "won" | "lost";
 
 export const truthOf = (item: Item) => item.in.reduce((m, b, r) => m | (b ? 1 << r : 0), 0);
 
+export const LOOP_LETTERS = ["A", "B", "C"] as const;
+
+/** A region in the words of the A/B/C/None buttons: "A + C", or "None" for outside all three. */
+export const regionName = (mask: number) => LOOP_LETTERS.filter((_, r) => (mask >> r) & 1).join(" + ") || "None";
+
+/** How many loops a pick has on the wrong side, against the answer's region. */
+export const wrongLoops = (pick: number, truth: number) => LOOP_LETTERS.filter((_, r) => ((pick ^ truth) >> r) & 1).length;
+
 export function puzzleProblem(p: unknown): string | null {
   if (typeof p !== "object" || p === null) return "puzzle must be an object";
   const q = p as Puzzle;
