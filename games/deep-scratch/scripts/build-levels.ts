@@ -1,6 +1,6 @@
 /**
- * Build Deep Scratch's three playtest levels from data/playtest-snapshot.json
- * (see fetch-playtest.ts) and data/snapshot.json (the daily's country list),
+ * Build Deep Scratch's three levels (random spin) from data/levels-snapshot.json
+ * (see fetch-levels.ts) and data/snapshot.json (the daily's country list),
  * and write content/levels/deep-scratch.json:
  *
  *   1. Approachable: Shakespeare's plays. Everyone knows a few; the histories
@@ -10,7 +10,9 @@
  *   3. Hard: countries bordering China by land. Only 14 answers, and the
  *      tempting wrong ones (Thailand, Bangladesh, Uzbekistan) cost paws.
  *
- * Usage: pnpm --filter @purrhaps/game-deep-scratch build-playtest
+ * Ids are stable (content/README.md): a rewritten level needs a new id.
+ *
+ * Usage: pnpm --filter @purrhaps/game-deep-scratch build-levels
  */
 import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
@@ -19,7 +21,7 @@ import { isValidPuzzle, pointsTable, type Puzzle } from "../src/logic";
 import { keyOf } from "../src/match";
 import { countryEntries, displayName, type Entry, keepAlias, periodOf, resolveEntries } from "./entries";
 import type { Snapshot } from "./fetch-snapshot";
-import type { PlaytestSnapshot, Work } from "./fetch-playtest";
+import type { LevelsSnapshot, Work } from "./fetch-levels";
 
 const here = dirname(fileURLToPath(import.meta.url));
 const PICKS = 5;
@@ -80,7 +82,7 @@ function mergeSameTitles(works: Work[]): Work[] {
   return [...byKey.values()];
 }
 
-function shakespeare(pt: PlaytestSnapshot): Puzzle {
+function shakespeare(pt: LevelsSnapshot): Puzzle {
   const pointerKeys = new Set(POINTERS.flatMap((p) => [p.name, ...p.aliases].map(keyOf)));
   const entries: Entry[] = [
     ...pt.plays.map((w) => workEntry(w, 0, PLAY_EXTRA, { views: w.views! })),
@@ -103,7 +105,7 @@ function shakespeare(pt: PlaytestSnapshot): Puzzle {
 }
 
 function countries(
-  pt: PlaytestSnapshot,
+  pt: LevelsSnapshot,
   snapshot: Snapshot,
   names: string[],
   opts: Pick<Puzzle, "prompt" | "detail" | "deepCuts" | "source"> & {
@@ -131,7 +133,7 @@ function countries(
   return level([...entries, ...(opts.nudges ?? [])], opts, pt);
 }
 
-function level(entries: Entry[], meta: Pick<Puzzle, "prompt" | "detail" | "deepCuts" | "source">, pt: PlaytestSnapshot): Puzzle {
+function level(entries: Entry[], meta: Pick<Puzzle, "prompt" | "detail" | "deepCuts" | "source">, pt: LevelsSnapshot): Puzzle {
   const { answers, others, keys, clashes } = resolveEntries(entries);
   const puzzle: Puzzle = { ...meta, picks: PICKS, period: periodOf(pt.window), answers, others };
   if (!isValidPuzzle(puzzle)) throw new Error(`${meta.prompt}: invalid puzzle`);
@@ -144,7 +146,7 @@ function level(entries: Entry[], meta: Pick<Puzzle, "prompt" | "detail" | "deepC
 }
 
 function main() {
-  const pt = JSON.parse(readFileSync(join(here, "../data/playtest-snapshot.json"), "utf8")) as PlaytestSnapshot;
+  const pt = JSON.parse(readFileSync(join(here, "../data/levels-snapshot.json"), "utf8")) as LevelsSnapshot;
   const snapshot = JSON.parse(readFileSync(join(here, "../data/snapshot.json"), "utf8")) as Snapshot;
 
   const landlockedOthers = new Set(pt.landlocked.names.map(keyOf));
@@ -173,9 +175,9 @@ function main() {
   });
 
   const levels = [
-    { name: "Approachable: Shakespeare's plays", puzzle: shakespeare(pt) },
-    { name: "Typical: Landlocked countries", puzzle: landlocked },
-    { name: "Hard: Countries that border China", puzzle: china },
+    { id: "l1", name: "Approachable: Shakespeare's plays", puzzle: shakespeare(pt) },
+    { id: "l2", name: "Typical: Landlocked countries", puzzle: landlocked },
+    { id: "l3", name: "Hard: Countries that border China", puzzle: china },
   ];
   const file = join(here, "../../../content/levels/deep-scratch.json");
   mkdirSync(dirname(file), { recursive: true });

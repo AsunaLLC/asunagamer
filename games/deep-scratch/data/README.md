@@ -8,7 +8,7 @@ network requests.
 | --- | --- |
 | `snapshot.json` | Raw fetch, kept for auditing and offline rebuilds. Written by `scripts/fetch-snapshot.ts`. |
 | `puzzle.json` | The daily payload. Written by `scripts/build-puzzle.ts`; the mewtex-daily skill puts it into a day in `content/daily/`. |
-| `playtest-snapshot.json` | Raw fetch for the three playtest levels. Written by `scripts/fetch-playtest.ts`; `scripts/build-playtest.ts` turns it into `content/levels/deep-scratch.json` (see `../PLAYTEST.md`). |
+| `levels-snapshot.json` | Raw fetch for the three levels (random spin). Written by `scripts/fetch-levels.ts`; `scripts/build-levels.ts` turns it into `content/levels/deep-scratch.json` (see `../LEVELS.md`). |
 
 ## Sources
 
@@ -48,7 +48,7 @@ Points come from pageview rank within the list (`pointsTable` in
 `src/logic.ts`): the 10 least-read answers are deep cuts worth 20; the rest
 step from 2 (most-read) to 19. Five answers make the 0–100 score.
 
-## Playtest levels (`playtest-snapshot.json`, fetched 2026-12-16)
+## Levels (`levels-snapshot.json`, fetched 2026-12-16)
 
 Same pageview window and API as the daily.
 
@@ -56,7 +56,7 @@ Same pageview window and API as the daily.
   *Pericles* and *The Two Noble Kinsmen*), as Wikidata items with their
   English labels, aliases and Wikipedia articles. Wrong answers: 38 famous
   plays and works by other writers, listed by English Wikipedia title with
-  their authors in `scripts/fetch-playtest.ts`, plus Wikidata's dramatic works
+  their authors in `scripts/fetch-levels.ts`, plus Wikidata's dramatic works
   by other authors with at least 15 language editions. Free near misses: his
   poems and 12 lost or doubtful plays (Wikidata), and "Henry IV" / "Henry VI"
   without a part.
@@ -79,8 +79,8 @@ Country names and aliases for both country levels come from `snapshot.json`.
 ```sh
 pnpm --filter @purrhaps/game-deep-scratch fetch-data     # re-fetch the snapshot
 pnpm --filter @purrhaps/game-deep-scratch build-puzzle   # rebuild the payload
-pnpm --filter @purrhaps/game-deep-scratch fetch-playtest  # re-fetch the playtest data
-pnpm --filter @purrhaps/game-deep-scratch build-playtest  # rebuild content/levels/deep-scratch.json
+pnpm --filter @purrhaps/game-deep-scratch fetch-levels    # re-fetch the level data
+pnpm --filter @purrhaps/game-deep-scratch build-levels    # rebuild content/levels/deep-scratch.json
 ```
 
 Never rebuild once the day has been published: players may already have

@@ -3,13 +3,13 @@
  *
  * Deep Scratch is a knowledge game, so the bots differ in what they know and
  * how they choose, and play the real rules from logic.ts. Each list (the
- * queued daily and every playtest level) runs with 59 generated variants:
+ * queued daily and every level) runs with 59 generated variants:
  * random subsets of it with pageviews shaken by up to ~2x. The core mechanic
  * is digging for the least-read answers; the "skipper" knows the whole list
  * but ignores how obscure each answer is.
  */
 import { describe, expect, it } from "vitest";
-import playtest from "../../../content/levels/deep-scratch.json";
+import levelFile from "../../../content/levels/deep-scratch.json";
 import puzzleJson from "../data/puzzle.json";
 import { judge, buildLookup, pounceFor, type Puzzle, type State, statusOf, summarize } from "./logic";
 
@@ -37,21 +37,21 @@ function shuffle<T>(xs: T[], r: Rand): T[] {
 }
 
 /**
- * How much of a list a casual player recalls, and how often they slip in a
+ * How much of a list a typical player recalls, and how often they slip in a
  * wrong answer. These are stated assumptions, not measurements: they encode
  * why the levels are labelled approachable, typical and hard.
  */
 interface Level {
   name: string;
   puzzle: Puzzle;
-  casual: { recall: number; trapRate: number };
+  typical: { recall: number; trapRate: number };
 }
 
 const LEVELS: Level[] = [
-  { name: "daily: drive on the left", puzzle: puzzleJson as unknown as Puzzle, casual: { recall: 15, trapRate: 0.3 } },
-  ...(playtest.levels as unknown as { name: string; puzzle: Puzzle }[]).map((l, i) => ({
+  { name: "daily: drive on the left", puzzle: puzzleJson as unknown as Puzzle, typical: { recall: 15, trapRate: 0.3 } },
+  ...(levelFile.levels as unknown as { name: string; puzzle: Puzzle }[]).map((l, i) => ({
     ...l,
-    casual: [
+    typical: [
       { recall: 12, trapRate: 0.15 },
       { recall: 14, trapRate: 0.35 },
       { recall: 7, trapRate: 0.4 },
@@ -171,12 +171,12 @@ const gamblerBot: Bot = (p, r) => {
 const strongBot: Bot = (p) => sayInOrder(byViews(p, 1));
 
 /**
- * Casual: understands the scoring but only recalls part of the list (the
+ * Typical: understands the scoring but only recalls part of the list (the
  * best-known answers, with noise), names those least-famous first, and slips
  * in a wrong answer at the level's trap rate. Out of ideas, it guesses wrong.
  */
-const casualBot =
-  ({ recall, trapRate }: Level["casual"]): Bot =>
+const typicalBot =
+  ({ recall, trapRate }: Level["typical"]): Bot =>
   (p, r) => {
     const known = [...p.answers]
       .map((a) => ({ name: a.name, k: Math.log(a.views) + 0.4 * gauss(r) }))
@@ -202,7 +202,7 @@ const results = LEVELS.map((level) => {
       naive: run(naiveBot, 12),
       obvious: run(obviousBot, 13),
       skipper: run(skipperBot, 14),
-      casual: run(casualBot(level.casual), 17),
+      typical: run(typicalBot(level.typical), 17),
       gambler: run(gamblerBot, 15),
       strong: run(strongBot, 16),
     },
@@ -242,13 +242,13 @@ describe.each(results)("difficulty: $level.name", ({ level, bots }) => {
   });
 });
 
-describe("playtest levels get harder", () => {
+describe("levels get harder", () => {
   // Small lists score densely (each answer ranks high), so the hard level is
   // harder to clear and costs more paws, not harder to score.
-  it("a casual player clears the approachable level more often, with fewer paws, than the hard one", () => {
-    const casual = results.slice(1).map((x) => x.bots.casual);
-    expect(casual[0]!.winRate).toBeGreaterThan(casual[1]!.winRate - 0.05);
-    expect(casual[0]!.winRate).toBeGreaterThan(casual[2]!.winRate);
-    expect(casual[2]!.medianTries).toBeGreaterThan(casual[0]!.medianTries);
+  it("a typical player clears each level less often than the one before, and uses more tries on the hard one", () => {
+    const typical = results.slice(1).map((x) => x.bots.typical);
+    expect(typical[0]!.winRate).toBeGreaterThan(typical[1]!.winRate);
+    expect(typical[1]!.winRate).toBeGreaterThan(typical[2]!.winRate);
+    expect(typical[2]!.medianTries).toBeGreaterThan(typical[0]!.medianTries);
   });
 });

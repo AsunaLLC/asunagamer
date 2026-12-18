@@ -1,5 +1,5 @@
 /**
- * Shared puzzle-building pieces for the daily and the playtest levels: alias
+ * Shared puzzle-building pieces for the daily and the levels: alias
  * filtering, the country curation, and resolving every typed name to exactly
  * one entry.
  */
