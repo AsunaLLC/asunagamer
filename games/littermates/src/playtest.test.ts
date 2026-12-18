@@ -1,12 +1,12 @@
 /**
- * Playtest levels (content/playtest/littermates.json): fresh, unseen puzzles
- * for the local speedrun, spread approachable, typical, hard. Every level must
+ * Playtest levels (content/levels/littermates.json): fresh, unseen puzzles
+ * for the level library (random spin), spread approachable, typical, hard. Every level must
  * be a valid day, differ from the queued dailies, and pass the same depth gates
  * as a daily, measured per level. Numbers go in PLAYTEST.md.
  */
 import { findRepeats } from "@purrhaps/core";
 import { describe, expect, it } from "vitest";
-import playtest from "../../../content/playtest/littermates.json";
+import playtest from "../../../content/levels/littermates.json";
 import { contentKeys, parsePuzzle } from "./content";
 import { DEMO_ROUND } from "./demo-round";
 import { isValidPuzzle, kinOf, markOf, type Pick, type Puzzle, toPick, TRIES_PER_ROUND } from "./logic";

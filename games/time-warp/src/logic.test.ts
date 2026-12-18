@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { findRepeats, normalizeKey } from "@purrhaps/core";
 import { pairs, permutation } from "@purrhaps/play/pairs";
-import playtest from "../../../content/playtest/time-warp.json";
+import playtest from "../../../content/levels/time-warp.json";
 import { contentKeys, parsePuzzle } from "./content";
 import pkg from "../package.json";
 import { INTRO } from "./demo";

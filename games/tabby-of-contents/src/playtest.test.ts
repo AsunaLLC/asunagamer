@@ -1,11 +1,11 @@
 /**
- * Playtest levels (content/playtest/tabby-of-contents.json): fresh puzzles for local speedrun testing.
+ * Playtest levels (content/levels/tabby-of-contents.json): fresh puzzles for the level library (random spin).
  * Each must be daily quality and promotable to a real day, so it passes the same checks as the queue,
  * repeats nothing in it, and is simulated with bots like the daily (numbers in PLAYTEST.md).
  */
 import { findRepeats, type KeyedPuzzle } from "@purrhaps/core";
 import { describe, expect, it } from "vitest";
-import playtest from "../../../content/playtest/tabby-of-contents.json";
+import playtest from "../../../content/levels/tabby-of-contents.json";
 import { contentKeys, parsePuzzle } from "./content";
 import { isValidPuzzle, type Puzzle, titleOrder } from "./logic";
 import { bestShelf, groupReading, play, rng, summarize, type Summary } from "./sim";

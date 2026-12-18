@@ -1,9 +1,9 @@
 /**
  * Test-only access to Odd One Out's content: the playtest levels in
- * content/playtest/odd-one-out.json and the queued daily rounds, both run
+ * content/levels/odd-one-out.json and the queued daily rounds, both run
  * through the game's own parsePuzzle.
  */
-import playtest from "../../../content/playtest/odd-one-out.json";
+import playtest from "../../../content/levels/odd-one-out.json";
 import { parsePuzzle, type Puzzle } from "./content";
 
 export interface Level {

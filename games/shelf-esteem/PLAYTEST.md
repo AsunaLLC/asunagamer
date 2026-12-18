@@ -1,7 +1,7 @@
 # Shelf Esteem playtest levels
 
-Three fresh shelves for the local speedrun, in
-[`content/playtest/shelf-esteem.json`](../../content/playtest/shelf-esteem.json).
+Three fresh shelves for the level library (random spin), in
+[`content/levels/shelf-esteem.json`](../../content/levels/shelf-esteem.json).
 None of them is the queued daily, and their shelves and sets of things never
 repeat the queue's (`contentKeys` and `findRepeats`), so any of them could be
 promoted to a real day. `src/playtest.test.ts` checks that every level passes

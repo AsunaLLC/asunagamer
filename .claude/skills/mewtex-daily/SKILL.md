@@ -72,7 +72,8 @@ game, then write fresh content:
 Rules for all content:
 
 - **New answer, new content.** Check `pnpm mewtex status` before you write,
-  not after. A game returning with a near-copy of an earlier puzzle (same
+  not after. Answers used by a game's levels (`content/levels/`) count too:
+  a day may never reuse one. A game returning with a near-copy of an earlier puzzle (same
   answer, same options in a new order) is a repeat, even if the check
   passes: change it.
 - **Measurements are canonical metric numbers with a unit code**, never

@@ -10,9 +10,7 @@
  *   - Cache-Control: no-cache, or --cache "max-age=600" to match Pages exactly
  *
  * Usage: node scripts/serve-static.mjs <dir> [--port 3000] [--base /asunagamer] [--cache max-age=600]
- *
- * `createStaticHandler` is the same server as a request handler, for
- * scripts/speedrun.ts.
+
  */
 import { createReadStream, statSync } from "node:fs";
 import { createServer } from "node:http";

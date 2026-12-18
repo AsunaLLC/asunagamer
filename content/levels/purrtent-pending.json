@@ -2,6 +2,7 @@
   "game": "purrtent-pending",
   "levels": [
     {
+      "id": "l1",
       "name": "Junior clerk",
       "puzzle": {
         "machines": [
@@ -124,6 +125,7 @@
       }
     },
     {
+      "id": "l2",
       "name": "Senior examiner",
       "puzzle": {
         "machines": [
@@ -313,6 +315,7 @@
       }
     },
     {
+      "id": "l3",
       "name": "Chief of patents",
       "puzzle": {
         "machines": [

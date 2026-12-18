@@ -1,12 +1,12 @@
 /**
- * Playtest levels (content/playtest/biscuit-beat.json): fresh, unseen days for
+ * Playtest levels (content/levels/biscuit-beat.json): fresh, unseen days for
  * the local speedrun, spread approachable → typical → hard. Every level must
  * be a valid day, differ from the queued dailies, and pass the same depth
  * gates as a daily, measured per level. Numbers go in PLAYTEST.md.
  */
 import { findRepeats } from "@purrhaps/core";
 import { describe, expect, it } from "vitest";
-import playtest from "../../../content/playtest/biscuit-beat.json";
+import playtest from "../../../content/levels/biscuit-beat.json";
 import { contentKeys, parsePuzzle } from "./content";
 import { type Puzzle, puzzleProblem } from "./logic";
 import { type Bot, masherBot, naiveBot, play, player, randomBot, rng, type Stats, summarizeRuns } from "./sim";

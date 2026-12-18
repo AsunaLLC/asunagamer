@@ -1,6 +1,6 @@
 # Wiki Pulse playtest levels
 
-Three fresh levels in `content/playtest/wiki-pulse.json`, for the local
+Three fresh levels in `content/levels/wiki-pulse.json`, for the local
 speedrun. None of them is the queued daily (Matthew Perry, Ramadan,
 Elizabeth II, Daylight saving time, Oppenheimer, decoy Barbie), and none
 reuses a subject from it or from the how-to-play demo, so any level could be
@@ -16,7 +16,7 @@ need to change; the numbers below are re-run under those rules. Every series is 
 pageviews API with:
 
 ```sh
-pnpm --filter @purrhaps/game-wiki-pulse pageviews content/playtest/wiki-pulse.json --check
+pnpm --filter @purrhaps/game-wiki-pulse pageviews content/levels/wiki-pulse.json --check
 ```
 
 Move logs were checked for every graph's title: Squid Game, Wednesday and The

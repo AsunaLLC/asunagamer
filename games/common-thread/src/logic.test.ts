@@ -177,7 +177,7 @@ describe("scheduled content", () => {
 });
 
 describe("playtest levels", () => {
-  const files = import.meta.glob<{ game: string; levels: { name: string; puzzle: unknown }[] }>("../../../content/playtest/common-thread.json", {
+  const files = import.meta.glob<{ game: string; levels: { name: string; puzzle: unknown }[] }>("../../../content/levels/common-thread.json", {
     eager: true,
     import: "default",
   });

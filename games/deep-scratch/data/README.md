@@ -8,7 +8,7 @@ network requests.
 | --- | --- |
 | `snapshot.json` | Raw fetch, kept for auditing and offline rebuilds. Written by `scripts/fetch-snapshot.ts`. |
 | `puzzle.json` | The daily payload. Written by `scripts/build-puzzle.ts`; the mewtex-daily skill puts it into a day in `content/daily/`. |
-| `playtest-snapshot.json` | Raw fetch for the three playtest levels. Written by `scripts/fetch-playtest.ts`; `scripts/build-playtest.ts` turns it into `content/playtest/deep-scratch.json` (see `../PLAYTEST.md`). |
+| `playtest-snapshot.json` | Raw fetch for the three playtest levels. Written by `scripts/fetch-playtest.ts`; `scripts/build-playtest.ts` turns it into `content/levels/deep-scratch.json` (see `../PLAYTEST.md`). |
 
 ## Sources
 
@@ -80,7 +80,7 @@ Country names and aliases for both country levels come from `snapshot.json`.
 pnpm --filter @purrhaps/game-deep-scratch fetch-data     # re-fetch the snapshot
 pnpm --filter @purrhaps/game-deep-scratch build-puzzle   # rebuild the payload
 pnpm --filter @purrhaps/game-deep-scratch fetch-playtest  # re-fetch the playtest data
-pnpm --filter @purrhaps/game-deep-scratch build-playtest  # rebuild content/playtest/deep-scratch.json
+pnpm --filter @purrhaps/game-deep-scratch build-playtest  # rebuild content/levels/deep-scratch.json
 ```
 
 Never rebuild once the day has been published: players may already have

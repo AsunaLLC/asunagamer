@@ -2,6 +2,7 @@
   "game": "littermates",
   "levels": [
     {
+      "id": "l1",
       "name": "Zoo day",
       "puzzle": {
         "source": "Family trees: Open Tree of Life synthetic tree and Wikipedia taxonomy",
@@ -82,6 +83,7 @@
       }
     },
     {
+      "id": "l2",
       "name": "Field trip",
       "puzzle": {
         "source": "Family trees: Open Tree of Life synthetic tree and Wikipedia taxonomy",
@@ -162,6 +164,7 @@
       }
     },
     {
+      "id": "l3",
       "name": "Deep dig",
       "puzzle": {
         "source": "Family trees: Open Tree of Life synthetic tree and Wikipedia taxonomy",

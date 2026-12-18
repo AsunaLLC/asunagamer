@@ -2,6 +2,7 @@
   "game": "fat-cat",
   "levels": [
     {
+      "id": "l1",
       "name": "Cat teeth",
       "puzzle": {
         "questions": [
@@ -27,6 +28,7 @@
       }
     },
     {
+      "id": "l2",
       "name": "Lady Liberty",
       "puzzle": {
         "questions": [
@@ -52,6 +54,7 @@
       }
     },
     {
+      "id": "l3",
       "name": "Trans-Siberian",
       "puzzle": {
         "questions": [

@@ -1,6 +1,6 @@
 /**
  * Depth gate (purrhaps-game-generation skill) for every Ricochet board: the
- * queued daily ones and the playtest levels in content/playtest/ricochet.json.
+ * queued daily ones and the playtest levels in content/levels/ricochet.json.
  * Bots play the real rules with a lean copy of the physics (checked against
  * src/logic.ts below). Full numbers, with more runs, are in PLAYTEST.md.
  */
@@ -11,7 +11,7 @@ import { bounce, FRICTION, HIT_RADIUS, initial, SHOTS, WIN_AT } from "./logic";
 
 type Playtest = { game: string; levels: { name: string; puzzle: unknown }[] };
 const [playtest] = Object.values(
-  import.meta.glob<Playtest>("../../../content/playtest/ricochet.json", { eager: true, import: "default" }),
+  import.meta.glob<Playtest>("../../../content/levels/ricochet.json", { eager: true, import: "default" }),
 );
 const days = Object.values(
   import.meta.glob<{ puzzles: { game: string; puzzle: unknown }[] }>("../../../content/daily/*.json", { eager: true, import: "default" }),

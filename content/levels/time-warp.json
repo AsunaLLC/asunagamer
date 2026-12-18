@@ -2,6 +2,7 @@
   "game": "time-warp",
   "levels": [
     {
+      "id": "l1",
       "name": "Online firsts",
       "puzzle": {
         "entries": [
@@ -17,6 +18,7 @@
       }
     },
     {
+      "id": "l2",
       "name": "Space race",
       "puzzle": {
         "entries": [
@@ -32,6 +34,7 @@
       }
     },
     {
+      "id": "l3",
       "name": "Potter books and films",
       "puzzle": {
         "entries": [

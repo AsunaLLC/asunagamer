@@ -1,7 +1,7 @@
 # Catwalk playtest levels
 
-Three fresh walks for the local speedrun, in
-[`content/playtest/catwalk.json`](../../content/playtest/catwalk.json),
+Three fresh walks for the level library (random spin), in
+[`content/levels/catwalk.json`](../../content/levels/catwalk.json),
 spread approachable, typical and hard. None of them is the queued daily or the
 how-to-play demo. All three pass `parsePuzzle` and the queue's `findRepeats`
 rule, so any of them could later become a real day. `src/playtest.test.ts`

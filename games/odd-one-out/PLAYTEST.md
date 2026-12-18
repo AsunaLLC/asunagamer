@@ -1,7 +1,7 @@
 # Odd One Out playtest levels
 
-Three fresh levels for the local speedrun live in
-[`content/playtest/odd-one-out.json`](../../content/playtest/odd-one-out.json),
+Three fresh levels for the level library (random spin) live in
+[`content/levels/odd-one-out.json`](../../content/levels/odd-one-out.json),
 in the same payload shape as a daily puzzle. None of them is in the daily queue
 and they reuse no answer or item from it, or from each other, so any level could
 later become a real day (it would still go through the `mewtex-daily` skill).

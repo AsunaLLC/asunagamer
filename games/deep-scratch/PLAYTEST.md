@@ -1,6 +1,6 @@
 # Deep Scratch playtest levels
 
-Three fresh levels for the local speedrun, in `content/playtest/deep-scratch.json`
+Three fresh levels for the level library (random spin), in `content/levels/deep-scratch.json`
 (built by `scripts/build-playtest.ts` from `data/playtest-snapshot.json`). None
 is the queued daily ("Countries that drive on the left"), and none repeats its
 answer or content (`src/playtest.test.ts` checks this with `findRepeats`).

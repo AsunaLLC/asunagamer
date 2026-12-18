@@ -1,5 +1,5 @@
 /**
- * Difficulty simulation for the playtest levels (content/playtest/common-thread.json).
+ * Difficulty simulation for the playtest levels (content/levels/common-thread.json).
  *
  * Common Thread is content-bound: how hard a puzzle is depends on how readily
  * each clue brings the answer to mind. So each level carries a hand-ranked
@@ -115,7 +115,7 @@ interface Level {
   name: string;
   puzzle: Puzzle;
 }
-const file = import.meta.glob<{ game: string; levels: { name: string; puzzle: unknown }[] }>("../../../content/playtest/common-thread.json", {
+const file = import.meta.glob<{ game: string; levels: { name: string; puzzle: unknown }[] }>("../../../content/levels/common-thread.json", {
   eager: true,
   import: "default",
 });

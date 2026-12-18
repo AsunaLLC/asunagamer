@@ -8,13 +8,12 @@ import {
   manifestPath,
   parseCatalog,
   parseManifest,
-  parsePlaytestCatalog,
-  parsePlaytestManifest,
-  type PlaytestCatalog,
-  playtestCatalogPath,
-  type PlaytestLevel,
-  type PlaytestManifest,
-  playtestManifestPath,
+  type LevelCatalog,
+  levelCatalogPath,
+  type LevelManifest,
+  levelManifestPath,
+  parseLevelCatalog,
+  parseLevelManifest,
 } from "@purrhaps/core";
 import { CDN_BASE_URL } from "./config";
 
@@ -188,32 +187,29 @@ export function gameUrl(game: GameRef): string {
   return `${CDN_BASE_URL}/${gameEntryPath(game)}`;
 }
 
-const playtestNotFound = () => new PuzzleNotFoundError("No playtest levels are published.");
+const levelsNotFound = () => new PuzzleNotFoundError("No levels are published.");
 
-// Playtest files change with every local rebuild, so these always ask the network.
-
-/** The speedrun's games and levels (`pnpm assemble` writes it from content/playtest/). */
-export async function fetchPlaytestCatalog(): Promise<PlaytestCatalog> {
+/** Every game's levels, for the random spin (`pnpm assemble` writes it from content/levels/). */
+export async function fetchLevelCatalog(): Promise<LevelCatalog> {
   try {
-    return (await load(`${CDN_BASE_URL}/${playtestCatalogPath()}`, parsePlaytestCatalog, playtestNotFound, true)).value;
+    return (await load(`${CDN_BASE_URL}/${levelCatalogPath()}`, parseLevelCatalog, levelsNotFound)).value;
   } catch (err) {
     if (err instanceof PuzzleNotFoundError) throw err;
-    throw new Error(`Could not load the playtest levels (${err instanceof Error ? err.message : String(err)}).`);
+    throw new Error(`Could not load the levels (${err instanceof Error ? err.message : String(err)}).`);
   }
 }
 
-export async function fetchPlaytestManifest(level: PlaytestLevel): Promise<PlaytestManifest> {
+export async function fetchLevelManifest(game: string, level: string): Promise<LevelManifest> {
   const parse = (json: unknown) => {
-    const manifest = parsePlaytestManifest(json);
-    if (manifest.level.id !== level.id || manifest.level.puzzleNumber !== level.puzzleNumber) {
-      throw new Error("Level manifest does not match its level.");
-    }
+    const manifest = parseLevelManifest(json);
+    if (manifest.level.id !== level || manifest.puzzle.game.id !== game) throw new Error("Level manifest does not match its level.");
     return manifest;
   };
   try {
-    return (await load(`${CDN_BASE_URL}/${playtestManifestPath(level.puzzleNumber)}`, parse, playtestNotFound, true)).value;
+    return (await load(`${CDN_BASE_URL}/${levelManifestPath(game, level)}`, parse, () => new PuzzleNotFoundError("That level doesn't exist."))).value;
   } catch (err) {
-    throw new Error(`Could not load level "${level.name}" (${err instanceof Error ? err.message : String(err)}).`);
+    if (err instanceof PuzzleNotFoundError) throw err;
+    throw new Error(`Could not load that level (${err instanceof Error ? err.message : String(err)}).`);
   }
 }
 

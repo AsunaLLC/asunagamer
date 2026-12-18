@@ -2,6 +2,7 @@
   "game": "pecking-order",
   "levels": [
     {
+      "id": "l1",
       "name": "Approachable: Founders",
       "puzzle": {
         "prompt": "Sort these companies by the year they were founded.",
@@ -42,6 +43,7 @@
       }
     },
     {
+      "id": "l2",
       "name": "Typical: Peaks",
       "puzzle": {
         "prompt": "Sort these mountains by height, lowest first.",
@@ -77,6 +79,7 @@
       }
     },
     {
+      "id": "l3",
       "name": "Hard: Due north",
       "puzzle": {
         "prompt": "Sort these cities from south to north by latitude.",

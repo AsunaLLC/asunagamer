@@ -129,6 +129,7 @@ packages/theme      Purrhaps brand kit: design tokens, font, mascot, voice (host
 packages/game-kit   Game-side DOM helpers: how-to-play intro + demo player, lives, kit.css.
 games/*            One bundle per game (Vite → one self-contained index.html).
 content/daily/      The puzzle queue: one <queued>.json per day of three puzzles; numbered in order.
+content/levels/     Each game's level library (3+ levels) for the home page's random spin.
 scripts/            assemble-cdn.ts (validates content, publishes games + daily manifests),
                     mewtex.ts (status/check for the mewtex-daily skill),
                     serve-static.mjs (local GitHub Pages-like server).
@@ -249,7 +250,3 @@ Every game counts as a keep unless a tester flags it. The results screen has a
 small "Something off? Tell us" control; what testers flag arrives as prefilled GitHub
 issues, and `pnpm feedback` summarizes them per game. See
 [docs/playtest-feedback.md](docs/playtest-feedback.md).
-
-To judge every game in one sitting, `pnpm speedrun` serves `/speedrun/`: all
-games back to back on fresh levels from `content/playtest/`, with a quick
-Keep-by-default feedback step after each, saved to `.speedrun/feedback.json`.

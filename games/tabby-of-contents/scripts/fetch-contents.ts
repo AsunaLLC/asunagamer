@@ -15,7 +15,7 @@
  * day in content/daily/. Section headings are CC BY-SA 4.0; see SOURCES.md.
  *
  * With `--playtest "<level name>"` the puzzle is written as that level of
- * content/playtest/tabby-of-contents.json instead (replacing a level of the
+ * content/levels/tabby-of-contents.json instead (replacing a level of the
  * same name, else appended). See PLAYTEST.md.
  */
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
@@ -116,7 +116,7 @@ async function main() {
   if (!isValidPuzzle(puzzle)) throw new Error("The fetched articles don't make a valid puzzle. Check counts and lengths.");
 
   if (level) {
-    const file = join(dirname(fileURLToPath(import.meta.url)), "../../../content/playtest/tabby-of-contents.json");
+    const file = join(dirname(fileURLToPath(import.meta.url)), "../../../content/levels/tabby-of-contents.json");
     const current = existsSync(file)
       ? (JSON.parse(readFileSync(file, "utf8")) as { levels: { name: string; puzzle: Puzzle }[] })
       : { levels: [] };

@@ -9,7 +9,7 @@
 import { describe, expect, it } from "vitest";
 import { outOfPlace, pairs } from "@purrhaps/play/pairs";
 import { contentSeed, seededShuffle } from "@purrhaps/play/shuffle";
-import playtest from "../../../content/playtest/time-warp.json";
+import playtest from "../../../content/levels/time-warp.json";
 import { parsePuzzle, type Puzzle } from "./content";
 import { PASS_OUT_OF_PLACE, scoreOrder, SIZE } from "./logic";
 

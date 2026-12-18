@@ -242,7 +242,7 @@ describe("scheduled content", () => {
 });
 
 describe("playtest levels", () => {
-  const files = import.meta.glob<{ game: string; levels: { name: string; puzzle: unknown }[] }>("../../../content/playtest/fat-cat.json", {
+  const files = import.meta.glob<{ game: string; levels: { name: string; puzzle: unknown }[] }>("../../../content/levels/fat-cat.json", {
     eager: true,
     import: "default",
   });

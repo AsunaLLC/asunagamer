@@ -1,7 +1,7 @@
 # Purrtent Pending playtest levels
 
-Three fresh puzzles for the local speedrun, in
-[`content/playtest/purrtent-pending.json`](../../content/playtest/purrtent-pending.json),
+Three fresh puzzles for the level library (random spin), in
+[`content/levels/purrtent-pending.json`](../../content/levels/purrtent-pending.json),
 spread approachable, typical and hard. None of them reuses a machine (patent)
 from the queued daily or the how-to-play demo. All three pass `parsePuzzle` and
 the queue's `findRepeats` rule, so any of them could later become a real day.

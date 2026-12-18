@@ -21,7 +21,7 @@ const HUNCH_SD = 0.2;
 const WOBBLE_SD = 0.1;
 
 const levels = Object.values(
-  import.meta.glob<{ game: string; levels: { name: string; puzzle: Puzzle }[] }>("../../../content/playtest/pecking-order.json", {
+  import.meta.glob<{ game: string; levels: { name: string; puzzle: Puzzle }[] }>("../../../content/levels/pecking-order.json", {
     eager: true,
     import: "default",
   }),

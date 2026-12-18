@@ -1,6 +1,6 @@
 import { findRepeats } from "@purrhaps/core";
 import { describe, expect, it } from "vitest";
-import playtest from "../../../content/playtest/wiki-pulse.json";
+import playtest from "../../../content/levels/wiki-pulse.json";
 import { contentKeys, parsePuzzle } from "./content";
 import demo from "./demo-data.json";
 import {

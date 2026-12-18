@@ -2,6 +2,7 @@
   "game": "price-check",
   "levels": [
     {
+      "id": "l1",
       "name": "Shopping this month",
       "puzzle": {
         "market": "US city average · Nov 2026",
@@ -52,6 +53,7 @@
       }
     },
     {
+      "id": "l2",
       "name": "Before the price spike",
       "puzzle": {
         "market": "US city average · Dec 2019",
@@ -106,6 +108,7 @@
       }
     },
     {
+      "id": "l3",
       "name": "Back in 1995",
       "puzzle": {
         "market": "US city average · Dec 1995",

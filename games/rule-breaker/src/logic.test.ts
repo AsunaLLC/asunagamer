@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { findRepeats } from "@purrhaps/core";
-import playtest from "../../../content/playtest/rule-breaker.json";
+import playtest from "../../../content/levels/rule-breaker.json";
 import { contentKeys, parsePuzzle, qualityProblems } from "./content";
 import {
   type Action,

@@ -1,6 +1,6 @@
 # Ranked playtest levels
 
-Three fresh shelves for the local speedrun, in `content/playtest/ranked.json`.
+Three fresh shelves for the level library (random spin), in `content/levels/ranked.json`.
 None is a queued daily, and none repeats a queued
 answer or option set, so any of them could later be promoted to a real day.
 Each passes `parsePuzzle` (tested in `src/logic.test.ts`), and

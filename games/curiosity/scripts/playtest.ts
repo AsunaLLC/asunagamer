@@ -6,7 +6,7 @@
  *
  *   pnpm --filter @purrhaps/game-curiosity playtest
  *
- * Writes content/playtest/curiosity.json. Per-level bot numbers live in
+ * Writes content/levels/curiosity.json. Per-level bot numbers live in
  * PLAYTEST.md (from src/playtest.test.ts).
  */
 import { writeFileSync } from "node:fs";
@@ -148,7 +148,7 @@ async function level(spec: LevelSpec) {
 }
 
 async function main() {
-  const out = process.argv[2] ?? join(root, "../../content/playtest/curiosity.json");
+  const out = process.argv[2] ?? join(root, "../../content/levels/curiosity.json");
   const levels = [];
   for (const spec of LEVELS) {
     levels.push(await level(spec));

@@ -107,6 +107,11 @@ Before any UI:
 - Make sure Mewtex can write **many** good puzzles for it, not just one: if
   you can't sketch three more payloads with different answers, the game won't
   last.
+- **Ship three levels by default.** Write `content/levels/<id>.json` with at
+  least three fresh levels (`l1`, `l2`, `l3`: approachable, typical, hard)
+  for the home page's random spin. They pass `parsePuzzle`, the quality gate
+  and your difficulty sims, and share no answer or content with any daily
+  puzzle or each other (see "Levels" in `content/README.md`).
 - Facts must be **verifiable and stable**: cite a source in the payload where
   players will see it (Fat Cat shows NASA). Prefer quantities that don't
   change (opening years, distances) over ones that do (prices, populations).
@@ -139,7 +144,9 @@ Run everything in `references/testing.md` and keep the evidence:
 ### Phase 6: Register, schedule, hand off
 
 - `package.json` `purrhaps` block (`id`, `title`, `tagline` ≤ 140, `rules`, `maxTries`).
-- Ledger entry `testing` puts it in Mewtex's pool (`pnpm mewtex status`).
+- Ledger entry `testing` puts it in Mewtex's pool (`pnpm mewtex status`)
+  and the random spin; `pnpm mewtex check` fails unless its three levels are
+  in `content/levels/<id>.json`.
   Don't write a queue file by hand: to schedule its first puzzle, write a day
   with the `mewtex-daily` skill (three games from different families).
 - e2e specs find games through the catalog (`findGame()` / `serveAsToday()`

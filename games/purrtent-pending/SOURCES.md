@@ -5,7 +5,7 @@ patent. Each machine's facts (title, number, year, inventors, figure, the part
 you work, the chain of moving parts and the note shown in the review) are in
 [`tools/machines.json`](tools/machines.json) and were checked against the
 patent's own text. `tools/prepare-drawings.py` builds the payloads in
-`content/daily/` and `content/playtest/purrtent-pending.json` from that file.
+`content/daily/` and `content/levels/purrtent-pending.json` from that file.
 
 ## The patents
 

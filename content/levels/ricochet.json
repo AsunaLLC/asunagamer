@@ -2,6 +2,7 @@
   "game": "ricochet",
   "levels": [
     {
+      "id": "l1",
       "name": "Warm-up lap",
       "puzzle": {
         "start": {
@@ -80,6 +81,7 @@
       }
     },
     {
+      "id": "l2",
       "name": "Zigzag",
       "puzzle": {
         "start": {
@@ -158,6 +160,7 @@
       }
     },
     {
+      "id": "l3",
       "name": "Long way round",
       "puzzle": {
         "start": {

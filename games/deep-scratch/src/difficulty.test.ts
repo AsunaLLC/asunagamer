@@ -9,7 +9,7 @@
  * but ignores how obscure each answer is.
  */
 import { describe, expect, it } from "vitest";
-import playtest from "../../../content/playtest/deep-scratch.json";
+import playtest from "../../../content/levels/deep-scratch.json";
 import puzzleJson from "../data/puzzle.json";
 import { judge, buildLookup, pounceFor, type Puzzle, type State, statusOf, summarize } from "./logic";
 

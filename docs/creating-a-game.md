@@ -460,10 +460,15 @@ onUnitsChange((units) => redraw(units));
    day, from three different mechanic families). To try it in a specific
    day, write the day with that skill; don't add a game-specific queue file.
    See `content/README.md`.
-4. Test `parsePuzzle`, `contentKeys` and any `qualityProblems` in
+4. **Ship three levels.** Add `content/levels/<id>.json` with at least three
+   levels (ids `l1`, `l2`, `l3`, easiest first; see `content/README.md`),
+   each a fresh payload that shares no answer or content with any daily
+   puzzle. The random spin on the home page plays them, and
+   `pnpm mewtex check` fails for a testing, live or fix game without them.
+5. Test `parsePuzzle`, `contentKeys` and any `qualityProblems` in
    your tests (`src/*.test.ts`), and test your rules against every scheduled payload
    by globbing `content/daily/*.json` and picking the puzzles with your `game`
-   id, as existing games do. In e2e specs, find a game through the published
+   id, plus your `content/levels/<id>.json`, as existing games do. In e2e specs, find a game through the published
    catalog (`findGame` / `serveAsToday` in `apps/web/e2e/queue.ts`), never by
    a hard-coded day or slot.
 
@@ -487,5 +492,6 @@ Verify every item before publishing a new game or bumping an existing game's ver
 - [ ] **Sandbox, theme & 320×560 fit:** validates `init.puzzle` and `savedState`; no `<form>` submit or remote assets; `@purrhaps/theme` tokens + deterministic `pickLine()`; ≥ 44×44px touch targets; zero horizontal overflow at 320×560; respects `prefers-reduced-motion`.
 - [ ] **One scrolling page:** no `overflow: auto/scroll` containers, no fixed-height `html`/`body`/root (`100%`/`vh`/`dvh`; use `--pp-viewport-height`/`--pp-vh`), no fixed or sticky bars, scrolling only through `scrollPage`/`revealInPage`; at 320×560 the frame never scrolls inside (`e2e/page-scroll.spec.ts` shows how to check).
 - [ ] **Content contract:** `src/content.ts` exports `parsePuzzle` and `contentKeys` (plus `qualityProblems` if fairness needs simulation); copy is generic; `pnpm mewtex check` passes.
+- [ ] **Three levels:** `content/levels/<id>.json` has at least three fresh levels (stable ids `l1`–`l3`, easiest first) that pass `parsePuzzle`, the quality gate and the difficulty sims; the game plays from `/spin/?game=<id>&level=l1`.
 - [ ] **Tests & version bump:** DOM-free rules & scoring edge cases (threshold boundary, `perfect`, loss) tested in `src/logic.test.ts`; live game edits bump `package.json` `version`; `pnpm check` and `pnpm e2e` pass.
 - [ ] **Game ledger:** not a remake of a cut or rejected game in `docs/game-ledger.md`; its standing rules and lessons are applied; its `docs/game-ledger.json` entry is current (`pnpm ledger`).

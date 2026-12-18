@@ -45,7 +45,7 @@ English Wikipedia, `user` agent, 2019-12-30 to 2025-12-28 (313 weeks), fetched
 Notes and stories were checked against the series (each note sits on a visible
 bump; see the content tests) and against the events' dates.
 
-### Playtest levels (`content/playtest/wiki-pulse.json`)
+### Playtest levels (`content/levels/wiki-pulse.json`)
 
 Three more puzzles (approachable, typical, hard) with their sources, title
 checks and per-level simulations in [PLAYTEST.md](PLAYTEST.md).

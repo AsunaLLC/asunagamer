@@ -1,11 +1,11 @@
 /**
  * Difficulty simulation for the queued daily and the playtest levels
- * (content/playtest/rule-breaker.json). Bots from sim.ts play the real rules;
+ * (content/levels/rule-breaker.json). Bots from sim.ts play the real rules;
  * the targets are the purrhaps-game-generation skill's, plus "Purrfect is rare"
  * from the speedrun feedback. PLAYTEST.md records the numbers.
  */
 import { describe, expect, it } from "vitest";
-import playtest from "../../../content/playtest/rule-breaker.json";
+import playtest from "../../../content/levels/rule-breaker.json";
 import pkg from "../package.json";
 import { parsePuzzle, qualityProblems } from "./content";
 import { BOTS, simulate, type Summary } from "./sim";

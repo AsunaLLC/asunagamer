@@ -1,7 +1,7 @@
 # Playtest levels
 
-Three fresh puzzles for local speedrun testing, in
-`content/playtest/tabby-of-contents.json`. None of them is the queued daily,
+Three fresh puzzles for the level library (random spin), in
+`content/levels/tabby-of-contents.json`. None of them is the queued daily,
 and no article appears in the queue, the how-to-play demo or another level.
 Each one passes `parsePuzzle` and the queue's repeat check, so it could become
 a real day later. `src/playtest.test.ts` enforces all of this and reruns the

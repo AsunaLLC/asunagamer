@@ -1,12 +1,12 @@
 /**
- * Playtest levels (content/playtest/curiosity.json): fresh fact files for the
+ * Playtest levels (content/levels/curiosity.json): fresh fact files for the
  * local speedrun, never the queued daily. Each one must be a valid daily
  * payload that could later be promoted to a real day, and the bots in sim.ts
  * must rate it as fair and no easier than the average daily file.
  * Per-level numbers are recorded in PLAYTEST.md.
  */
 import { describe, expect, it } from "vitest";
-import playtest from "../../../content/playtest/curiosity.json";
+import playtest from "../../../content/levels/curiosity.json";
 import CANDIDATES from "./candidates.json";
 import { contentKeys, parsePuzzle } from "./content";
 import { isValidPuzzle, type Puzzle } from "./logic";

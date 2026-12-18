@@ -7,7 +7,7 @@ and signatures, crops the figures, encodes a 1-bit WebP and turns the part
 markers (authored in sheet pixels) into percentages of the final image. Then it
 writes the payloads:
 
-  - content/playtest/purrtent-pending.json  (the playtest levels)
+  - content/levels/purrtent-pending.json  (the playtest levels)
   - the purrtent-pending puzzle inside the daily file named in machines.json
 
 Not part of the build. Needs Python 3 with Pillow, NumPy and SciPy, plus

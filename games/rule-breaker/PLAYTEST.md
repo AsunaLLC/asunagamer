@@ -17,8 +17,8 @@ Speedrun feedback on 0.3.0, verdict Fix: "Not fun, Confusing rules, Too easy"
   Follows or Breaks; "Check sort" checks them. A "5 tries left" counter sits
   under the paw icons.
 
-Three fresh levels for the local speedrun are in
-`content/playtest/rule-breaker.json`. Each passes `parsePuzzle`,
+Three fresh levels for the level library (random spin) are in
+`content/levels/rule-breaker.json`. Each passes `parsePuzzle`,
 `qualityProblems` and `findRepeats` against the queue, so any of them could
 become a real day. The queued daily (day #4, slot 3) was replaced by a new
 puzzle under the same gates. Level names don't give the rule away (the rules

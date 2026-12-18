@@ -8,7 +8,7 @@ get to the last question due to using all guesses on previous questions. score
 should just be based on how well they do on each individual question").
 
 The three levels are in
-[`content/playtest/common-thread.json`](../../content/playtest/common-thread.json).
+[`content/levels/common-thread.json`](../../content/levels/common-thread.json).
 All nine words are new for 0.5.0, so the levels play fresh. The queued daily is
 in `content/daily/2026-12-16T00-04-00Z.json`. No word or clue set repeats
 anywhere in the queue or the levels, so any level could be promoted to a real

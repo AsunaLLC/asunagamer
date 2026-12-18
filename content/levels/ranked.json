@@ -2,6 +2,7 @@
   "game": "ranked",
   "levels": [
     {
+      "id": "l1",
       "name": "Room to roam",
       "puzzle": {
         "title": "Surface area: largest first",
@@ -20,6 +21,7 @@
       }
     },
     {
+      "id": "l2",
       "name": "Hot paws",
       "puzzle": {
         "title": "Melting point: highest first",
@@ -38,6 +40,7 @@
       }
     },
     {
+      "id": "l3",
       "name": "Moonstruck",
       "puzzle": {
         "title": "Mean diameter: largest first",

@@ -134,7 +134,7 @@ describe("scheduled content", () => {
 });
 
 describe("playtest levels", () => {
-  const files = import.meta.glob<{ game: string; levels: { name: string; puzzle: unknown }[] }>("../../../content/playtest/pecking-order.json", {
+  const files = import.meta.glob<{ game: string; levels: { name: string; puzzle: unknown }[] }>("../../../content/levels/pecking-order.json", {
     eager: true,
     import: "default",
   });

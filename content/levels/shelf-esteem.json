@@ -2,6 +2,7 @@
   "game": "shelf-esteem",
   "levels": [
     {
+      "id": "l1",
       "name": "Tidy shelf",
       "puzzle": {
         "seconds": 15,
@@ -14,6 +15,7 @@
       }
     },
     {
+      "id": "l2",
       "name": "Odd socks",
       "puzzle": {
         "seconds": 15,
@@ -26,6 +28,7 @@
       }
     },
     {
+      "id": "l3",
       "name": "Packed shelf",
       "puzzle": {
         "seconds": 20,

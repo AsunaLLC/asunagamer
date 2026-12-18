@@ -2,8 +2,8 @@
 
 Since 0.3.0 the game shows payload card C as a normal lap (tap the pad of the same colour) and F as a SWAP lap (tap the other pad).
 
-These are three fresh levels for the local speedrun, in
-[`content/playtest/biscuit-beat.json`](../../content/playtest/biscuit-beat.json).
+These are three fresh levels for the level library (random spin), in
+[`content/levels/biscuit-beat.json`](../../content/levels/biscuit-beat.json).
 None of them is the queued daily, and none reuses a daily's ring or tempo. All
 three pass `parsePuzzle` and the queue's `findRepeats` rule, so any of them
 could later become a real day. `src/playtest.test.ts` checks all of this and

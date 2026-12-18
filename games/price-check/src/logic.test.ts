@@ -104,7 +104,7 @@ describe("summarize", () => {
 
 describe("playtest levels", () => {
   const files = import.meta.glob<{ game: string; levels: { name: string; puzzle: unknown }[] }>(
-    "../../../content/playtest/price-check.json", { eager: true, import: "default" },
+    "../../../content/levels/price-check.json", { eager: true, import: "default" },
   );
   const days = import.meta.glob<{ puzzles: { game: string; puzzle: unknown }[] }>(
     "../../../content/daily/*.json", { eager: true, import: "default" },

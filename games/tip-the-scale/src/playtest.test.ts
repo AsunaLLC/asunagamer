@@ -1,5 +1,5 @@
 /**
- * Playtest levels (content/playtest/tip-the-scale.json): each must be a valid,
+ * Playtest levels (content/levels/tip-the-scale.json): each must be a valid,
  * unused puzzle, and bots must find them fair and increasingly hard.
  * Numbers are recorded in PLAYTEST.md; this keeps them honest.
  */
@@ -10,7 +10,7 @@ import { DEMO_WEIGHTS } from "./demo";
 
 type Level = { name: string; puzzle: unknown };
 const file = Object.values(
-  import.meta.glob<{ game: string; levels: Level[] }>("../../../content/playtest/tip-the-scale.json", { eager: true, import: "default" }),
+  import.meta.glob<{ game: string; levels: Level[] }>("../../../content/levels/tip-the-scale.json", { eager: true, import: "default" }),
 )[0]!;
 const days = import.meta.glob<{ puzzles: { game: string; puzzle: unknown }[] }>("../../../content/daily/*.json", { eager: true, import: "default" });
 const queued = Object.values(days).flatMap((d) => d.puzzles.filter((p) => p.game === "tip-the-scale").map((p) => contentKeys(parsePuzzle(p.puzzle)).answer));

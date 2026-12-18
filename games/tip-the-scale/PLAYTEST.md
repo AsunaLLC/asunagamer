@@ -1,6 +1,6 @@
 # Tip the Scale playtest levels
 
-Three fresh levels for the local speedrun, in `content/playtest/tip-the-scale.json`,
+Three fresh levels for the level library (random spin), in `content/levels/tip-the-scale.json`,
 ordered from easiest to hardest. They use the 0.4.0 rules and are different
 from every set played so far: the queued days (`51243` and `35124`), the
 intro demo (`31452`) and the 0.3.0 levels. `src/playtest.test.ts` checks validation,

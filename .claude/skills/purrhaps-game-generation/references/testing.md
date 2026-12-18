@@ -51,6 +51,10 @@ describe("scheduled content", () => {
 });
 ```
 
+Run the same checks, and the difficulty simulations, over the game's three
+levels in `content/levels/<id>.json` (import the file directly), and expect
+them to get harder in order.
+
 Beyond the validator, check the content by hand and write down what you did:
 
 - **Facts:** each value traced to a cited, authoritative source; the source

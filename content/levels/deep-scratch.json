@@ -2,6 +2,7 @@
   "game": "deep-scratch",
   "levels": [
     {
+      "id": "l1",
       "name": "Approachable: Shakespeare's plays",
       "puzzle": {
         "prompt": "Plays by William Shakespeare",
@@ -1566,6 +1567,7 @@
       }
     },
     {
+      "id": "l2",
       "name": "Typical: Landlocked countries",
       "puzzle": {
         "prompt": "Landlocked countries",
@@ -4105,6 +4107,7 @@
       }
     },
     {
+      "id": "l3",
       "name": "Hard: Countries that border China",
       "puzzle": {
         "prompt": "Countries that border China",

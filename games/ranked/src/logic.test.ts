@@ -1,7 +1,7 @@
 import { expect, it } from "vitest";
 import { findRepeats } from "@purrhaps/core";
 import { pairs } from "@purrhaps/play/pairs";
-import playtest from "../../../content/playtest/ranked.json";
+import playtest from "../../../content/levels/ranked.json";
 import pkg from "../package.json";
 import { INTRO } from "./demo";
 import { contentKeys, parsePuzzle } from "./content";

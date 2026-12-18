@@ -2,6 +2,7 @@
   "game": "odd-one-out",
   "levels": [
     {
+      "id": "l1",
       "name": "Approachable",
       "puzzle": {
         "rounds": [
@@ -45,6 +46,7 @@
       }
     },
     {
+      "id": "l2",
       "name": "Typical",
       "puzzle": {
         "rounds": [
@@ -88,6 +90,7 @@
       }
     },
     {
+      "id": "l3",
       "name": "Hard",
       "puzzle": {
         "rounds": [

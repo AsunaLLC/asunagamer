@@ -17,7 +17,7 @@
  * Runs on every scheduled Ranked day and every playtest level.
  */
 import { describe, expect, it } from "vitest";
-import playtest from "../../../content/playtest/ranked.json";
+import playtest from "../../../content/levels/ranked.json";
 import { type Puzzle, parsePuzzle } from "./content";
 import { PASS_OUT_OF_PLACE } from "./logic";
 import { outcomeOf } from "./score";

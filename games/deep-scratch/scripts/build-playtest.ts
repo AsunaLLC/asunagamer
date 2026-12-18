@@ -1,7 +1,7 @@
 /**
  * Build Deep Scratch's three playtest levels from data/playtest-snapshot.json
  * (see fetch-playtest.ts) and data/snapshot.json (the daily's country list),
- * and write content/playtest/deep-scratch.json:
+ * and write content/levels/deep-scratch.json:
  *
  *   1. Approachable: Shakespeare's plays. Everyone knows a few; the histories
  *      and late collaborations are the deep cuts.
@@ -177,7 +177,7 @@ function main() {
     { name: "Typical: Landlocked countries", puzzle: landlocked },
     { name: "Hard: Countries that border China", puzzle: china },
   ];
-  const file = join(here, "../../../content/playtest/deep-scratch.json");
+  const file = join(here, "../../../content/levels/deep-scratch.json");
   mkdirSync(dirname(file), { recursive: true });
   writeFileSync(file, JSON.stringify({ game: "deep-scratch", levels }, null, 2) + "\n");
   console.log(`\nWrote ${file}`);

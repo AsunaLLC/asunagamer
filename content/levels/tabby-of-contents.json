@@ -2,6 +2,7 @@
   "game": "tabby-of-contents",
   "levels": [
     {
+      "id": "l1",
       "name": "Liquid lunch",
       "puzzle": {
         "articles": [
@@ -181,6 +182,7 @@
       }
     },
     {
+      "id": "l2",
       "name": "Small claims",
       "puzzle": {
         "articles": [
@@ -412,6 +414,7 @@
       }
     },
     {
+      "id": "l3",
       "name": "Animal crew",
       "puzzle": {
         "articles": [

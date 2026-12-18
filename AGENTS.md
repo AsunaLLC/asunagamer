@@ -40,7 +40,6 @@ pnpm mewtex check    # every rule a day must pass (part of pnpm check)
 pnpm measure      # time landing → play and /games/ → game on a throttled phone (after `pnpm build`; `--url` for live)
 pnpm measure:cls  # layout shift (CLS) per page and the elements that moved, 390x844 and 320x560 (after `pnpm build`; `--url` for live)
 pnpm feedback     # per-game summary of negative playtest feedback; unflagged games are implicit keeps (needs gh)
-pnpm speedrun     # build (or reuse) and serve /speedrun/ on 0.0.0.0:3200: every game back to back on content/playtest/ levels; feedback to .speedrun/
 pnpm --filter <pkg> test   # one package, e.g. @purrhaps/core, @purrhaps/game-common-thread
 ```
 
@@ -58,7 +57,7 @@ Node 22+, pnpm 9. Package manager is **pnpm only**: never add npm or yarn lockfi
 | `packages/play` | Shared game engines/helpers (`orderGame`, `course`, `aim`, `motion`, `pairs`) with structured result builder hooks. |
 | `games/*` | Game bundles. Vite, single-file output. |
 | `content/daily/` | The puzzle queue: one `<queued>.json` per day, holding its three puzzles. See `content/README.md`. |
-| `content/playtest/` | Fresh levels for the local speedrun, one `<game-id>.json` each; never part of the queue. See `content/README.md`. |
+| `content/levels/` | Every game's level library for the random spin, one `<game-id>.json` each (3+ levels, stable ids); never part of the queue. See `content/README.md`. |
 | `supabase/migrations/` | Database schema for optional accounts (results table, merge and delete functions). |
 | `scripts/assemble-cdn.ts` | Numbers the queue into days, validates every payload and builds the `cdn/` tree; stand-in for the future AI pipeline. |
 | `scripts/mewtex.ts` | `pnpm mewtex status / check`: the tool behind the `mewtex-daily` skill. |
@@ -87,6 +86,14 @@ Workspace packages are consumed **as TypeScript source** (`exports` points at
   rejects repeats. Payloads are explicit: no built-in puzzle banks or seeds.
   Puzzle 2 unlocks when puzzle 1 is finished, and so on; a streak day needs
   all three finished. Days past the queue show "not ready yet".
+- **Every playable game has a level library of at least 3 levels**
+  (`content/levels/<game-id>.json`, stable ids like `fat-cat/l2`), and new
+  games ship with theirs. Levels never repeat a daily answer or each other.
+  The home page's **Random game** spin plays a random game and level (never
+  today's three puzzles); spin results live apart from daily results
+  (`apps/web/src/lib/spin.ts`) and never touch streaks, stats, tiers, the day
+  list or friends. `useSpinAllowance` is the one hook point for a future
+  free/paid spin cap.
   **Keep results and boards keyed by puzzle id** (`SlotSummary.puzzleId`): a
   game's first puzzle is its game id (so `dg:v2` and older `dg:v3` data stays
   attached), a returning game's puzzles are `<game-id>@<queued>`.

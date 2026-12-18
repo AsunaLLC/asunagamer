@@ -1,7 +1,7 @@
 # Pecking Order playtest levels
 
-Three fresh levels for the local speedrun live in
-[`content/playtest/pecking-order.json`](../../content/playtest/pecking-order.json).
+Three fresh levels for the level library (random spin) live in
+[`content/levels/pecking-order.json`](../../content/levels/pecking-order.json).
 None of them is the queued daily (landmarks by opening year), and each passes
 `parsePuzzle` and repeats no queued answer or item set (`src/logic.test.ts`),
 so any of them could later become a real day. In every level the starting

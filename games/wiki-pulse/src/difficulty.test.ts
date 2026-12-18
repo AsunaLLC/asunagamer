@@ -25,7 +25,7 @@
  * calls written per puzzle below; games/wiki-pulse/PLAYTEST.md explains them.
  */
 import { describe, expect, it } from "vitest";
-import playtest from "../../../content/playtest/wiki-pulse.json";
+import playtest from "../../../content/levels/wiki-pulse.json";
 import { type Answer, applyAnswer, canAnswer, currentGraph, decoyOf, fitsFor, GRAPHS, MAX_ANSWERS, MAX_POINTS, pointsOf, progressOf, type Puzzle, resultOf, SUBJECTS, type State } from "./logic";
 
 const scheduled = Object.values(

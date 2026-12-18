@@ -1,11 +1,11 @@
 /**
- * The playtest levels in content/playtest/shelf-esteem.json: fresh shelves for
+ * The playtest levels in content/levels/shelf-esteem.json: fresh shelves for
  * the local speedrun, held to the daily bar so any of them could be promoted
  * to a real day. Their sim numbers are recorded in PLAYTEST.md.
  */
 import { findRepeats, type KeyedPuzzle } from "@purrhaps/core";
 import { describe, expect, it } from "vitest";
-import playtest from "../../../content/playtest/shelf-esteem.json";
+import playtest from "../../../content/levels/shelf-esteem.json";
 import { contentKeys, parsePuzzle } from "./content";
 import { boardOf, parseThing, type Puzzle } from "./logic";
 import { gateFailures, profile, rows } from "./sim";

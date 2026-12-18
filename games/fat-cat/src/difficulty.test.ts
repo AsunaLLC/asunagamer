@@ -44,7 +44,7 @@ const MAX_TRIES = pkg.purrhaps.maxTries;
 const RUNS = 1000;
 
 const playtest = Object.values(
-  import.meta.glob<{ levels: { name: string; puzzle: Puzzle }[] }>("../../../content/playtest/fat-cat.json", { eager: true, import: "default" }),
+  import.meta.glob<{ levels: { name: string; puzzle: Puzzle }[] }>("../../../content/levels/fat-cat.json", { eager: true, import: "default" }),
 )[0]!.levels;
 const daily = Object.entries(
   import.meta.glob<{ puzzles: { game: string; puzzle: Puzzle }[] }>("../../../content/daily/*.json", { eager: true, import: "default" }),

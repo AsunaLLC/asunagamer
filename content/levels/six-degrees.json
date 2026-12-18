@@ -2,6 +2,7 @@
   "game": "six-degrees",
   "levels": [
     {
+      "id": "l1",
       "name": "Approachable: Home Alone to Iron Man",
       "puzzle": {
         "start": "Home Alone",
@@ -26,6 +27,7 @@
       }
     },
     {
+      "id": "l2",
       "name": "Typical: Mean Girls to The Dark Knight",
       "puzzle": {
         "start": "Mean Girls",
@@ -51,6 +53,7 @@
       }
     },
     {
+      "id": "l3",
       "name": "Hard: The Lion King to Titanic",
       "puzzle": {
         "start": "The Lion King",

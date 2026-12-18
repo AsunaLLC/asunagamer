@@ -2,6 +2,7 @@
   "game": "wiki-pulse",
   "levels": [
     {
+      "id": "l1",
       "name": "Approachable: holidays and headlines",
       "puzzle": {
         "source": {
@@ -164,6 +165,7 @@
       }
     },
     {
+      "id": "l2",
       "name": "Typical: farewells, finals and streaming",
       "puzzle": {
         "source": {
@@ -334,6 +336,7 @@
       }
     },
     {
+      "id": "l3",
       "name": "Hard: football legends and the sky",
       "puzzle": {
         "source": {

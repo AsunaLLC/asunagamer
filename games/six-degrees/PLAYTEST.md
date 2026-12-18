@@ -1,6 +1,6 @@
 # Reel Prowl playtest levels
 
-Three playtest levels for the local speedrun, in `content/playtest/six-degrees.json`.
+Three playtest levels for the level library (random spin), in `content/levels/six-degrees.json`.
 Each `puzzle` is a normal daily payload (`start`, `goal`, `cast`), so it could
 later become a real day. `src/playtest.test.ts` checks that every level passes
 `parsePuzzle`, repeats no queued answer or cast list, and meets the difficulty

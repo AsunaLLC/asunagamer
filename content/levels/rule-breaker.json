@@ -2,6 +2,7 @@
   "game": "rule-breaker",
   "levels": [
     {
+      "id": "l1",
       "name": "Warm-up",
       "puzzle": {
         "rule": {
@@ -32,6 +33,7 @@
       }
     },
     {
+      "id": "l2",
       "name": "Second look",
       "puzzle": {
         "rule": {
@@ -64,6 +66,7 @@
       }
     },
     {
+      "id": "l3",
       "name": "Sore loser",
       "puzzle": {
         "rule": {

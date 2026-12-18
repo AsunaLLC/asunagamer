@@ -1,6 +1,6 @@
 # Price Check playtest levels
 
-Three fresh levels in `content/playtest/price-check.json`, none of them the
+Three fresh levels in `content/levels/price-check.json`, none of them the
 queued daily (Dec 2024: ground beef, whole chicken, bacon, white flour,
 bananas). Each passes `parsePuzzle` and repeats no queued answer or content
 (`src/logic.test.ts`, "playtest levels"), so any of them can become a real day.

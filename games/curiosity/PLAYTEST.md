@@ -1,7 +1,7 @@
 # Purrsona playtest levels
 
-Three fresh fact files for the local speedrun, in
-`content/playtest/curiosity.json`. None is the queued daily (Freddie Mercury),
+Three fresh fact files for the level library (random spin), in
+`content/levels/curiosity.json`. None is the queued daily (Freddie Mercury),
 and each passes `parsePuzzle` with an answer and Wikidata item the queue hasn't
 used, so any of them could later become a real day.
 

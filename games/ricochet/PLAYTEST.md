@@ -18,7 +18,7 @@ boards.
 
 Boards: the queued daily (replaced, since the old one had no route and the
 rules changed) and three playtest levels in
-[`content/playtest/ricochet.json`](../../content/playtest/ricochet.json).
+[`content/levels/ricochet.json`](../../content/levels/ricochet.json).
 `src/difficulty.test.ts` re-runs a smaller version of these bots on every
 board.
 

@@ -2,6 +2,7 @@
   "game": "catwalk",
   "levels": [
     {
+      "id": "l1",
       "name": "Morning stroll",
       "puzzle": {
         "route": [
@@ -11,6 +12,7 @@
       }
     },
     {
+      "id": "l2",
       "name": "Afternoon prowl",
       "puzzle": {
         "route": [
@@ -20,6 +22,7 @@
       }
     },
     {
+      "id": "l3",
       "name": "Midnight patrol",
       "puzzle": {
         "route": [

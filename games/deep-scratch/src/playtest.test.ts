@@ -3,7 +3,7 @@ import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { findRepeats, type KeyedPuzzle } from "@purrhaps/core";
 import { describe, expect, it } from "vitest";
-import playtest from "../../../content/playtest/deep-scratch.json";
+import playtest from "../../../content/levels/deep-scratch.json";
 import { contentKeys, parsePuzzle } from "./content";
 import { buildLookup, isValidPuzzle, judge, type Puzzle, type Verdict } from "./logic";
 

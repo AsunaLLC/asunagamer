@@ -1,12 +1,12 @@
 /**
- * Playtest levels (content/playtest/catwalk.json): fresh, unseen walks for the
+ * Playtest levels (content/levels/catwalk.json): fresh, unseen walks for the
  * local speedrun, spread approachable → typical → hard. Every level must be a
  * valid day, differ from the queued dailies, and pass the same depth gates as
  * a daily, measured per level. Numbers go in PLAYTEST.md.
  */
 import { findRepeats } from "@purrhaps/core";
 import { describe, expect, it } from "vitest";
-import playtest from "../../../content/playtest/catwalk.json";
+import playtest from "../../../content/levels/catwalk.json";
 import { contentKeys, parsePuzzle } from "./content";
 import { boardOf, DEMO, type Puzzle, puzzleProblem } from "./logic";
 import { routesMatching } from "./solver";

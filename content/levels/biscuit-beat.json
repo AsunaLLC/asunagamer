@@ -2,6 +2,7 @@
   "game": "biscuit-beat",
   "levels": [
     {
+      "id": "l1",
       "name": "Slow Stretch",
       "puzzle": {
         "tempo": 84,
@@ -16,6 +17,7 @@
       }
     },
     {
+      "id": "l2",
       "name": "Afternoon Knead",
       "puzzle": {
         "tempo": 96,
@@ -32,6 +34,7 @@
       }
     },
     {
+      "id": "l3",
       "name": "Midnight Zoomies",
       "puzzle": {
         "tempo": 110,

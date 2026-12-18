@@ -7,7 +7,7 @@
  */
 import { findRepeats } from "@purrhaps/core";
 import { describe, expect, it } from "vitest";
-import playtest from "../../../content/playtest/purrtent-pending.json";
+import playtest from "../../../content/levels/purrtent-pending.json";
 import pkg from "../package.json";
 import { contentKeys, parsePuzzle } from "./content";
 import { pawsOf, type Puzzle, puzzleProblem } from "./logic";

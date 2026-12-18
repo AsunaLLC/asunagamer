@@ -1,7 +1,7 @@
 # Time Warp playtest
 
-Three fresh levels for the local speedrun live in
-[`content/playtest/time-warp.json`](../../content/playtest/time-warp.json).
+Three fresh levels for the level library (random spin) live in
+[`content/levels/time-warp.json`](../../content/levels/time-warp.json).
 None of them reuses a queued day's answer, content or any single milestone, so
 each could become a real day as is. `src/logic.test.ts` runs every level
 through `parsePuzzle` and checks that nothing repeats.

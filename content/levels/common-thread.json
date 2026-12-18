@@ -2,6 +2,7 @@
   "game": "common-thread",
   "levels": [
     {
+      "id": "l1",
       "name": "Loose knot",
       "puzzle": {
         "rounds": [
@@ -24,6 +25,7 @@
       }
     },
     {
+      "id": "l2",
       "name": "Double knot",
       "puzzle": {
         "rounds": [
@@ -46,6 +48,7 @@
       }
     },
     {
+      "id": "l3",
       "name": "Tangled yarn",
       "puzzle": {
         "rounds": [

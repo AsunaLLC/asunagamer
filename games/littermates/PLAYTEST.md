@@ -1,6 +1,6 @@
 # Littermates playtest levels
 
-Three fresh levels for the local speedrun, in `content/playtest/littermates.json`,
+Three fresh levels for the level library (random spin), in `content/levels/littermates.json`,
 played with the current rules: a miss says only "not the pair", every round
 has its own 3 tries (3, 2 or 1 points for a find on try 1, 2 or 3), and a
 score of 60 (11 of 18 points) wins. None is in the daily queue: they use no daily or demo species, and the

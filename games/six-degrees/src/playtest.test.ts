@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { findRepeats, type KeyedPuzzle } from "@purrhaps/core";
-import playtest from "../../../content/playtest/six-degrees.json";
+import playtest from "../../../content/levels/six-degrees.json";
 import pkg from "../package.json";
 import { contentKeys, parsePuzzle } from "./content";
 import { gateProblems, simulateAll } from "./sim";

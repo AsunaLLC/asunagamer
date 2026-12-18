@@ -76,7 +76,7 @@ for (const [name, phone] of Object.entries(PHONES)) {
       expect(await page.evaluate(() => getComputedStyle(document.documentElement).touchAction)).toBe("manipulation");
     });
 
-    test("landing, profile, all days, speedrun, legal and a challenge link", async ({ page, request }) => {
+    test("landing, profile, all days, legal and a challenge link", async ({ page, request }) => {
       await page.goto("/");
       await expect(page.locator("section.today")).toBeVisible();
       await expectMobileFriendly(page, "landing");
@@ -87,10 +87,6 @@ for (const [name, phone] of Object.entries(PHONES)) {
       await page.goto("/games/");
       await expect(page.getByRole("heading", { name: "All days" })).toBeVisible();
       await expectMobileFriendly(page, "all days");
-
-      await page.goto("/speedrun/");
-      await expect(page.getByRole("heading", { name: "Speedrun" })).toBeVisible();
-      await expectMobileFriendly(page, "speedrun");
 
       await page.goto("/privacy/");
       await expectMobileFriendly(page, "privacy");
