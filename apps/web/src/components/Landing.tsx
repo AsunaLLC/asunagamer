@@ -67,7 +67,7 @@ function entriesOf(progress: readonly SlotProgress[]) {
 }
 
 export function Landing() {
-  const { player, refresh } = usePlayer("landing");
+  const { player, refresh, total } = usePlayer("landing");
   const puzzleNumber = player?.today ?? null;
   const streak = player?.personal.stats.currentStreak ?? 0;
   const [today, setToday] = useState<Today>({ status: "loading" });
@@ -251,7 +251,11 @@ export function Landing() {
             <section className="personal" aria-labelledby="personal-title">
               <h2 id="personal-title"><Avatar player={player.profile} small />Stats &amp; history</h2>
               <div className="personal-body">
-                <StatsPanel stats={player.allStats} streak={false} />
+                <StatsPanel
+                  stats={player.allStats}
+                  streak={false}
+                  highlights={{ results: player.personal.history, today: player.today, ready: total !== null }}
+                />
                 <PersonalHistory history={player.history} stats={player.allStats} shownAbove={shownAbove} />
               </div>
             </section>

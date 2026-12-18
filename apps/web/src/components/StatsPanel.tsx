@@ -1,6 +1,7 @@
 import { normalizedScore, type PersonalStats, type PuzzleResult, puzzleIdOf, SCORE_TIERS, scoreTier, type ScoreTier, type Stats, TIER_LABELS } from "@purrhaps/core";
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { displayScore, tierLine, withoutEmoji } from "@/lib/format";
+import { CountUp, MeterTrend, PersonalBests, useSeen } from "./StatsHighlights";
 
 function gameName(gameId: string) {
   return gameId.split("-").map((part) => part.charAt(0).toUpperCase() + part.slice(1)).join(" ");
@@ -49,22 +50,37 @@ export const TIER_META: Record<ScoreTier, { label: string; range: string }> = {
   missed: { label: TIER_LABELS.missed, range: "missed" },
 };
 
+/** What the landing's Stats & history shows instead of the score tiers. */
+export interface StatsHighlightsInput {
+  /** Finished results placed on the current queue (`personal.history`). */
+  results: PuzzleResult[];
+  today: number;
+  /** The whole schedule has loaded, so `results` covers every day. */
+  ready: boolean;
+}
+
 /**
  * Totals and score tiers. `scope="game"` is one game's record (the results
- * sheet): no day streak, since days are all three games together.
+ * sheet): no day streak, since days are all three games together. With
+ * `highlights` (the landing), the totals count up as they come into view and
+ * the Purr Meter trend and personal bests replace the score tiers.
  */
 export function StatsPanel({
   stats,
   highlightTier,
   scope = "all",
   streak = true,
+  highlights,
 }: {
   stats: Stats;
   highlightTier?: ScoreTier;
   scope?: "all" | "game";
   /** Off where the page already shows the day streak (the landing's today card). */
   streak?: boolean;
+  highlights?: StatsHighlightsInput;
 }) {
+  const ref = useRef<HTMLElement>(null);
+  const seen = useSeen(ref, Boolean(highlights && stats.played));
   if (!stats.played) return <p className="muted">Finish a puzzle to start your history in this browser.</p>;
   const best = Math.max(1, ...SCORE_TIERS.map((tier) => stats.tiers[tier]));
   const tiles: [string, number, string][] = [
@@ -74,20 +90,32 @@ export function StatsPanel({
     ["Purrfects", stats.purrfects, "stat-purrfects"],
   ];
   return (
-    <section className="stats" aria-label="Statistics">
+    <section className="stats" aria-label="Statistics" ref={ref}>
       <div className="stats-block">
       {scope === "game" && <h3>This game</h3>}
       <div className="stat-row">
         {tiles.map(([label, value, id]) => (
           <div key={label} className="stat">
-            <span className="stat-value" data-testid={id}>
-              {value}
-            </span>
+            {highlights ? (
+              <span className="stat-value">
+                <CountUp value={value} run={seen} testId={id} />
+              </span>
+            ) : (
+              <span className="stat-value" data-testid={id}>
+                {value}
+              </span>
+            )}
             <span className="stat-label">{label}</span>
           </div>
         ))}
       </div>
       </div>
+      {highlights ? (
+        <>
+          <MeterTrend results={highlights.results} today={highlights.today} ready={highlights.ready} seen={seen} />
+          <PersonalBests results={highlights.results} ready={highlights.ready} seen={seen} />
+        </>
+      ) : (
       <div className="stats-block">
       <h3>Score tiers</h3>
       <ol className="distribution score-tiers">
@@ -119,6 +147,7 @@ export function StatsPanel({
         })}
       </ol>
       </div>
+      )}
     </section>
   );
 }
