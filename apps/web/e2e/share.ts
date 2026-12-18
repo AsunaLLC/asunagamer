@@ -2,7 +2,7 @@ import { type Page } from "@playwright/test";
 import { publicShareBody } from "../src/lib/share";
 
 /** Tap a share button with the share sheet stubbed, and return the text it would send. */
-export async function sharedText(page: Page, button = "Share all 3") {
+export async function sharedText(page: Page, button = "Share score") {
   await page.evaluate(() => {
     sessionStorage.removeItem("shared");
     Object.defineProperty(navigator, "share", {

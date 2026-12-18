@@ -3,11 +3,23 @@
 import { useState } from "react";
 import { SpinDialog } from "./SpinDialog";
 
+/** A pair of tumbling dice, drawn in the site's chunky outlined style. */
 function SpinIcon() {
   return (
-    <svg width="18" height="18" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-      <path d="M13.5 8A5.5 5.5 0 1 1 11.9 4.1" />
-      <path d="M13.5 2.5v3h-3" />
+    <svg className="spin-icon" width="22" height="22" viewBox="0 0 24 24" aria-hidden="true">
+      <g transform="rotate(-14 7.5 8)">
+        <rect x="1.75" y="2.25" width="11.5" height="11.5" rx="3" fill="var(--pp-paper)" stroke="var(--pp-ink)" strokeWidth="2" />
+        <circle cx="5" cy="5.5" r="1.25" fill="var(--pp-ink)" />
+        <circle cx="7.5" cy="8" r="1.25" fill="var(--pp-ink)" />
+      </g>
+      <g transform="rotate(10 16 16)">
+        <rect x="10" y="10" width="12" height="12" rx="3" fill="#fff" stroke="var(--pp-ink)" strokeWidth="2" />
+        <circle cx="13.3" cy="13.3" r="1.25" fill="var(--pp-ink)" />
+        <circle cx="18.7" cy="13.3" r="1.25" fill="var(--pp-ink)" />
+        <circle cx="16" cy="16" r="1.25" fill="var(--pp-ink)" />
+        <circle cx="13.3" cy="18.7" r="1.25" fill="var(--pp-ink)" />
+        <circle cx="18.7" cy="18.7" r="1.25" fill="var(--pp-ink)" />
+      </g>
     </svg>
   );
 }
@@ -23,7 +35,7 @@ export function SpinBanner({ variant = "banner" }: { variant?: "banner" | "next"
     <>
       {variant === "next" ? (
         <div className="spin-next">
-          <p className="spin-next-line">Played today&apos;s 3? Try a random game.</p>
+          <p className="spin-next-line">Want more?</p>
           <button type="button" className="primary-button spin-next-button" onClick={() => setOpen(true)} data-testid="random-game">
             <SpinIcon />
             Spin a random game

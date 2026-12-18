@@ -138,7 +138,7 @@ test("results dock under the game: collapse to see the review beside the score b
   await page.goto("/games/");
   await page.locator(`.game-row[data-puzzle-number="${TODAY}"]`).tap();
   await expect(page).toHaveURL(new RegExp(`/play/\\?n=${TODAY}&p=1$`));
-  await expect(sheet.getByRole("button", { name: "Share all 3" })).toBeVisible();
+  await expect(sheet.getByRole("button", { name: "Share score" })).toBeVisible();
   await expect(sheet).toContainText("Next puzzles in");
   await expect(sheet.locator(".day-list")).toHaveCount(0);
   await expect(sheet).toBeFocused();

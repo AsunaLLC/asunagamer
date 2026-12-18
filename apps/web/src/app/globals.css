@@ -892,6 +892,22 @@ button:disabled {
   cursor: pointer;
 }
 
+.spin-icon {
+  flex: none;
+  transition: transform 0.2s cubic-bezier(0.3, 1.6, 0.5, 1);
+}
+
+.spin-banner-cta .spin-icon {
+  width: 20px;
+  height: 20px;
+  margin-block: -3px;
+}
+
+.spin-banner:hover .spin-icon,
+.spin-next-button:hover .spin-icon {
+  transform: rotate(-12deg) scale(1.08);
+}
+
 .spin-banner-cta {
   display: inline-flex;
   align-items: center;
@@ -1883,7 +1899,7 @@ body:has(.shell > .topbar) {
   transform: none;
 }
 
-/* The day's next step: "Next" (title shrinks to fit) or "Share all 3". */
+/* The day's next step: "Next" (title shrinks to fit) or "Share score". */
 .results-action {
   flex: 0 1 auto;
   min-width: 0;

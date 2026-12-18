@@ -154,7 +154,7 @@ test("finishing all three keeps the streak and shares one card for the day", asy
   // The day's meter sits under the list, full of the three finished puzzles.
   await expect(today.getByTestId("purr-meter-total")).toContainText("/300");
   await expect(today.getByTestId("purr-meter").locator(".purr-meter-seg")).toHaveCount(3);
-  await today.getByRole("button", { name: "Share all 3" }).click();
+  await today.getByRole("button", { name: "Share score" }).click();
   await expect(today.getByRole("button", { name: "Copied!" })).toBeVisible();
   const text = await page.evaluate(() => navigator.clipboard.readText());
   const lines = text.split("\n");
@@ -179,7 +179,7 @@ test("finishing all three keeps the streak and shares one card for the day", asy
   // Its stats are this game's own: one played, and no day streak among them.
   await page.goto("/play/?p=3");
   const sheet = results(page);
-  await expect(sheet.getByRole("button", { name: "Share all 3" })).toBeVisible();
+  await expect(sheet.getByRole("button", { name: "Share score" })).toBeVisible();
   await expect(sheet.locator(".day-done-title")).toHaveText("All done for today");
   await expect(sheet).toContainText("Next puzzles in");
   await expect(sheet.getByTestId("day-streak")).toHaveText("1-day streak");

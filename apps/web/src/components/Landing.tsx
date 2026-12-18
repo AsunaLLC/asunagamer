@@ -76,7 +76,7 @@ export function Landing() {
   // The lullaby once today's three are done; the full theme otherwise.
   useMusicScene(today.status === "ready" && dayComplete(today.progress) ? "napping" : "full");
   const [catalogSummary, setCatalogSummary] = useState<CatalogSummary | null>(null);
-  const [shareLabel, setShareLabel] = useState(`Share all ${PUZZLES_PER_DAY}`);
+  const [shareLabel, setShareLabel] = useState("Share score");
 
   // Everything here depends on the clock or localStorage, so it runs after
   // hydration (the page itself is prerendered at build time).
@@ -121,7 +121,7 @@ export function Landing() {
     if (outcome === "copied") playHostSound("share");
     if (outcome !== "shared") {
       setShareLabel(outcome === "copied" ? "Copied!" : "Not shared");
-      setTimeout(() => setShareLabel(`Share all ${PUZZLES_PER_DAY}`), 2000);
+      setTimeout(() => setShareLabel("Share score"), 2000);
     }
   }
 

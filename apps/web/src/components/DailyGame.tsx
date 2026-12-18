@@ -403,7 +403,7 @@ export function DailyGame() {
               ) : (
                 complete && (
                   <button type="button" className="primary-button results-action" onClick={share}>
-                    <span className="results-action-label">{shareLabel || `Share all ${PUZZLES_PER_DAY}`}</span>
+                    <span className="results-action-label">{shareLabel || "Share score"}</span>
                   </button>
                 )
               )

@@ -96,7 +96,7 @@ behind the same interface; games still exchange state only through the SDK.
 
 ## Local challenges and groups
 
-After finishing all three of today's puzzles, **Share all 3** includes your
+After finishing all three of today's puzzles, **Share score** includes your
 scores and a challenge link carrying them. Emoji grids are only included in
 copied or shared results, not displayed in the app. Earlier days share without
 opening a daily challenge. Open a friend's link on the same puzzle day to save

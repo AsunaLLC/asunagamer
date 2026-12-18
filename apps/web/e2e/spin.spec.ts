@@ -135,7 +135,7 @@ test("once today's three are done, a random game is the next action right after 
   await expect(spin).toBeVisible();
   await expect(page.locator("button.spin-banner")).toHaveCount(0);
   // Directly under Share, full width of the card.
-  const share = await today.getByRole("button", { name: "Share all 3" }).boundingBox();
+  const share = await today.getByRole("button", { name: "Share score" }).boundingBox();
   const next = await spin.boundingBox();
   expect(next!.y).toBeGreaterThan(share!.y + share!.height);
   expect(next!.width).toBeGreaterThan(share!.width);

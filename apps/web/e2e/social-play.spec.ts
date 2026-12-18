@@ -26,7 +26,7 @@ async function setup(page: Page, name: string) {
 
 async function share(page: Page, invite = false) {
   await page.evaluate(() => sessionStorage.removeItem("shared"));
-  await page.getByRole("button", { name: invite ? "Share invite" : "Share all 3", exact: true }).tap();
+  await page.getByRole("button", { name: invite ? "Share invite" : "Share score", exact: true }).tap();
   const text = await page.evaluate(() => sessionStorage.getItem("shared"));
   if (!invite) expect(text).toContain("🟪");
   const link = text?.split("\n").at(-1);
@@ -78,7 +78,7 @@ test("custom cards reach the share sheet; rejected cards visibly fall back to th
       [slot.puzzleId, { ...result, shareBody }] as const,
     );
     await finishRest(page, rest);
-    await page.getByRole("button", { name: "Share all 3", exact: true }).waitFor();
+    await page.getByRole("button", { name: "Share score", exact: true }).waitFor();
   }
   await loadCard(result.shareBody);
   // Multi-paragraph cards survive whole inside the day card.
