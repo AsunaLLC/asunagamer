@@ -1,5 +1,6 @@
 import { createLives, el, introButton, onTap, showIntro } from "@purrhaps/game-kit";
 import "@purrhaps/game-kit/kit.css";
+import "@purrhaps/game-kit/verdict.css";
 import { connectToHost, type GameClient, revealInPage } from "@purrhaps/sdk/game";
 import "@purrhaps/theme/tokens.css";
 import { formatViews } from "./chart";
@@ -258,7 +259,8 @@ function start(puzzle: Puzzle, puzzleNumber: number, initial: State, client: Gam
       const who = row.appendChild(el("div", "review-who"));
       who.appendChild(el("b", "", subject?.name ?? ""));
       who.appendChild(el("span", "", subject?.kind ?? ""));
-      who.appendChild(el("span", `verdict ${v === "first" ? "hit" : v === "later" ? "near" : "miss"}`, verdict));
+      const pill = who.appendChild(el("span", `verdict ${v === "first" ? "hit" : v === "later" ? "near" : "miss"}`));
+      pill.append(markIcon(right ? "hit" : "miss"), el("span", "", verdict));
 
       const c = createChart("Review graph");
       c.show(i, g, source, { tone: right ? "hit" : "miss", markers: true });

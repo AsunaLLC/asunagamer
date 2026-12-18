@@ -107,11 +107,6 @@
   color: var(--pp-hit-text);
 }
 
-.step.shown {
-  background: var(--pp-miss);
-  color: var(--pp-miss-text);
-}
-
 .step.current {
   border-width: 3px;
   box-shadow: var(--pp-shadow-sm);
@@ -122,20 +117,33 @@
   background: var(--pp-tangerine);
 }
 
-.mark path {
-  fill: none;
-  stroke: var(--pp-ink);
-  stroke-width: 2.4;
-  stroke-linecap: round;
-  stroke-linejoin: round;
+/* Marks: a purple paw for right (the game's purple, not the kit's green) and the kit's red X for wrong. */
+.kit-mark.right {
+  background: var(--pp-hit);
+  color: var(--pp-hit-text);
 }
 
-.mark.miss {
-  background: var(--pp-miss);
+.kit-mark.right svg {
+  padding: 1px;
 }
 
-.mark.hit path {
-  stroke: var(--pp-purple-dark);
+/* In the progress row the settled step is the mark: paw on purple, X on red. */
+.step.shown {
+  background: var(--pp-wrong);
+  color: var(--pp-wrong-text);
+}
+
+.step .kit-mark {
+  width: 100%;
+  height: 100%;
+  padding: 3px;
+  border: 0;
+  background: transparent;
+  color: var(--pp-hit-text);
+}
+
+.step.shown .kit-mark {
+  color: var(--pp-wrong-text);
 }
 
 /* Graph card */
@@ -339,11 +347,9 @@
   gap: 4px 8px;
 }
 
-.reveal-name .mark {
-  width: 20px;
-  height: 20px;
-  border: 2px solid var(--pp-ink);
-  border-radius: 50%;
+.reveal-name .kit-mark {
+  width: 22px;
+  height: 22px;
 }
 
 .reveal-name b {
@@ -461,9 +467,9 @@
   font-weight: 900;
 }
 
-.subject-tag .mark {
-  width: 15px;
-  height: 15px;
+.subject-tag .kit-mark {
+  width: 18px;
+  height: 18px;
 }
 
 .subject:has(.subject-tag:not(:empty)) .subject-name {
@@ -564,6 +570,9 @@
 }
 
 .verdict {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
   align-self: flex-start;
   margin-top: 3px;
   font-size: 12px;
@@ -586,6 +595,12 @@
 .verdict.miss {
   background: var(--pp-miss);
   color: var(--pp-miss-text);
+}
+
+.verdict .kit-mark {
+  width: 16px;
+  height: 16px;
+  padding: 1px;
 }
 
 .verdict.none,

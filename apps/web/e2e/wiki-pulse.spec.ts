@@ -66,6 +66,8 @@ test("Wiki Pulse: five graphs in order, each with its own tries, a wrong answer 
   await answer(game, decoy);
   await expect(game.getByText("1 try left", { exact: true })).toBeVisible();
   await expect(game.getByRole("button", { name: `${decoy}: not graph A` })).toBeDisabled();
+  // Wrong is an obvious red X, not just a faded colour.
+  await expect(game.getByRole("button", { name: `${decoy}: not graph A` }).locator(".kit-mark.wrong svg")).toBeVisible();
   await expect(game.getByRole("button", { name: "Next graph" })).toBeHidden();
 
   await reloadAfterSave(page);
@@ -83,6 +85,9 @@ test("Wiki Pulse: five graphs in order, each with its own tries, a wrong answer 
     await expect(game.locator(".kit-message")).toHaveText(`Correct! Graph ${letter} is ${truth(g)}. +${g === 0 ? "1 point" : "2 points"}.`);
     // The answer and its story stay up until Next.
     await expect(game.locator(".reveal")).toContainText(truth(g));
+    // Right is a purple paw, on the answer and on its step in the progress row.
+    await expect(game.locator(".reveal .kit-mark.right")).toBeVisible();
+    await expect(game.locator(".steps .step.done .kit-mark.right")).toHaveCount(g + 1);
     if (g < 4) await game.getByRole("button", { name: "Next graph" }).tap();
   }
 
@@ -100,6 +105,7 @@ test("Wiki Pulse: five graphs in order, each with its own tries, a wrong answer 
   await expect(cards.first()).toContainText(truth(0));
   await expect(cards.first()).toContainText("Right on try 2 · 1 point");
   await expect(cards.nth(4)).toContainText("Right first try · 2 points");
+  await expect(cards.nth(4).locator(".verdict .kit-mark.right")).toBeVisible();
   await expect(cards.last()).toContainText(decoy);
   await expect(cards.last()).toContainText("You picked it for graph A.");
   await expect(review).toContainText("Wikimedia pageviews API");
@@ -126,6 +132,8 @@ test("Wiki Pulse: missing a graph shows its answer and moves on, so every graph 
   await answer(game, truth(1));
   await expect(game.locator(".kit-message")).toHaveText(`Not ${truth(1)}. Graph A was ${truth(0)}. No points.`);
   await expect(game.locator(".reveal")).toContainText(`The answer was${truth(0)}`);
+  await expect(game.locator(".reveal .kit-mark.wrong")).toBeVisible();
+  await expect(game.locator(".steps .step.shown .kit-mark.wrong")).toHaveCount(1);
   await expect(results(page)).toHaveCount(0);
   await next.tap();
 
@@ -152,6 +160,7 @@ test("Wiki Pulse: missing a graph shows its answer and moves on, so every graph 
   await expect(cards).toHaveCount(6);
   for (let g = 0; g < 5; g++) await expect(cards.nth(g)).toContainText(truth(g));
   await expect(cards.first()).toContainText("Answer shown · 0 points");
+  await expect(cards.first().locator(".verdict .kit-mark.wrong")).toBeVisible();
   await expect(cards.nth(2)).toContainText("Right first try · 2 points");
   await expect(cards.last()).toContainText("You picked it for graphs A and B.");
   await expect(game.getByRole("button", { name: /^Submit/ })).toBeHidden();
