@@ -1,0 +1,128 @@
+"use client";
+
+import { type DayMeter } from "@purrhaps/core";
+import { CHARACTER } from "@purrhaps/theme";
+import { type CSSProperties, useEffect, useState } from "react";
+import { Mascot, PawIcon } from "./Mascot";
+
+/** How long the newest segment takes to fill (ms); keep in step with `meter-grow` in globals.css. */
+const FILL_MS = 900;
+
+/** A fresh finish to animate: the slot that just finished and the total before it. */
+export interface MeterFill {
+  slot: number;
+  before: number;
+  crossed: boolean;
+}
+
+function statusOf(meter: DayMeter): string {
+  if (meter.purrfect) return "A Purrfect day";
+  if (meter.beat) return `Beat ${CHARACTER.name}`;
+  const gap = meter.target - meter.total;
+  if (meter.done) return `${gap} short of ${CHARACTER.name}`;
+  return meter.segments.length ? `${gap} to beat ${CHARACTER.name}` : `Reach ${meter.target} to beat ${CHARACTER.name}`;
+}
+
+/**
+ * The day's Purr Meter: one segment per finished puzzle in its tier colour,
+ * a tick halfway and Mewtex's line to beat. With `fill` it animates the newest
+ * segment, ticks the total up and, if that puzzle crossed the line, knocks
+ * Mewtex off it. Reduced motion shows the end state straight away.
+ */
+export function PurrMeter({ meter, fill, delayMs = 0, compact = false }: { meter: DayMeter; fill?: MeterFill | null; delayMs?: number; compact?: boolean }) {
+  const [shown, setShown] = useState(fill ? fill.before : meter.total);
+  const [landed, setLanded] = useState(!fill);
+
+  useEffect(() => {
+    if (!fill) {
+      setShown(meter.total);
+      setLanded(true);
+      return;
+    }
+    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
+      setShown(meter.total);
+      setLanded(true);
+      return;
+    }
+    setShown(fill.before);
+    setLanded(false);
+    let frame = 0;
+    const from = fill.before;
+    const to = meter.total;
+    const start = setTimeout(() => {
+      const t0 = performance.now();
+      const tick = (now: number) => {
+        const k = Math.min(1, (now - t0) / FILL_MS);
+        const eased = 1 - Math.pow(1 - k, 3);
+        setShown(Math.round(from + (to - from) * eased));
+        if (k < 1) frame = requestAnimationFrame(tick);
+        else setLanded(true);
+      };
+      frame = requestAnimationFrame(tick);
+    }, delayMs);
+    return () => {
+      clearTimeout(start);
+      cancelAnimationFrame(frame);
+    };
+  }, [fill, meter.total, delayMs]);
+
+  const pct = (n: number) => `${(n / meter.max) * 100}%`;
+  const style = { "--meter-delay": `${delayMs}ms` } as CSSProperties;
+  const freshSlot = fill?.slot;
+
+  return (
+    <div
+      className={`purr-meter${compact ? " purr-meter-compact" : ""}`}
+      style={style}
+      data-testid="purr-meter"
+      data-beat={(meter.beat && landed) || undefined}
+      data-purrfect={meter.purrfect || undefined}
+      data-crossed={(fill?.crossed && landed) || undefined}
+      data-overflow={(fill && meter.purrfect && landed) || undefined}
+    >
+      <div className="purr-meter-head">
+        <span className="purr-meter-title">Purr meter</span>
+      </div>
+      <div
+        className="purr-meter-track"
+        role="meter"
+        aria-label={`Purr meter: ${meter.total} of ${meter.max}, ${statusOf(meter)}`}
+        aria-valuemin={0}
+        aria-valuemax={meter.max}
+        aria-valuenow={meter.total}
+      >
+        <span className="purr-meter-fill">
+          {meter.segments.map((s) => (
+            <span
+              key={s.slot}
+              className="purr-meter-seg"
+              data-tier={s.tier}
+              data-fresh={s.slot === freshSlot || undefined}
+              style={{ width: pct(s.points) }}
+            />
+          ))}
+        </span>
+        <span className="purr-meter-mark purr-meter-half" style={{ left: pct(meter.halfway) }} aria-hidden="true" />
+        <span className="purr-meter-mark purr-meter-line" style={{ left: pct(meter.target) }} aria-hidden="true">
+          <Mascot mood={meter.beat && landed ? "won" : "smug"} className="purr-meter-face" />
+          {fill?.crossed && (
+            <span className="purr-meter-paws">
+              {Array.from({ length: 8 }, (_, i) => (
+                <span key={i} className="purr-meter-paw" style={{ "--a": `${i * 45 + 20}deg` } as CSSProperties}>
+                  <PawIcon />
+                </span>
+              ))}
+            </span>
+          )}
+        </span>
+        {fill && meter.purrfect && <span className="purr-meter-yarn" aria-hidden="true" />}
+      </div>
+      <p className="purr-meter-status">
+        <span className="purr-meter-total" data-testid="purr-meter-total">
+          <strong>{shown}</strong>/{meter.max}
+        </span>
+        <span data-testid="purr-meter-status">{statusOf(meter)}</span>
+      </p>
+    </div>
+  );
+}

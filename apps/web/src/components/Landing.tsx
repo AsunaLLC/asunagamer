@@ -1,6 +1,6 @@
 "use client";
 
-import { type DailyManifest, PUZZLES_PER_DAY } from "@purrhaps/core";
+import { type DailyManifest, dayMeter, PUZZLES_PER_DAY } from "@purrhaps/core";
 import { CHARACTER, type Mood, pickLine } from "@purrhaps/theme";
 import Link from "next/link";
 import { type ReactNode, useEffect, useState } from "react";
@@ -16,6 +16,7 @@ import { SocialPanel } from "@/social/SocialPanel";
 import { Countdown } from "./Countdown";
 import { DayList } from "./DayList";
 import { PawIcon } from "./Mascot";
+import { PurrMeter } from "./PurrMeter";
 import { MewtexSays } from "./MewtexSays";
 import { HeaderAccount } from "./HeaderAccount";
 import { PlayerProfile } from "./PlayerProfile";
@@ -66,6 +67,7 @@ export function Landing() {
   const { player, refresh } = usePlayer("landing");
   const puzzleNumber = player?.today ?? null;
   const streak = player?.personal.stats.currentStreak ?? 0;
+  const beatStreak = player?.personal.mewtex.current ?? 0;
   const [today, setToday] = useState<Today>({ status: "loading" });
   const [catalogSummary, setCatalogSummary] = useState<CatalogSummary | null>(null);
   const [shareLabel, setShareLabel] = useState(`Share all ${PUZZLES_PER_DAY}`);
@@ -123,9 +125,19 @@ export function Landing() {
 
   const reaction = puzzleNumber !== null ? reactionFor(today, puzzleNumber) : null;
   const streakLine =
-    streak > 0 ? (
+    streak > 0 || beatStreak > 0 ? (
       <>
-        <PawIcon /> {streak}-day streak
+        {streak > 0 && (
+          <>
+            <PawIcon /> {streak}-day streak
+          </>
+        )}
+        {streak > 0 && beatStreak > 0 && " · "}
+        {beatStreak > 0 && (
+          <span data-testid="landing-mewtex-streak">
+            Beat {CHARACTER.name} {beatStreak} {beatStreak === 1 ? "day" : "days"} running
+          </span>
+        )}
       </>
     ) : null;
 
@@ -326,6 +338,7 @@ function TodayCard({ today, meta }: { today: Extract<Today, { status: "ready" }>
         </div>
       )}
       <DayList progress={progress} current={upNext ?? undefined} />
+      <PurrMeter meter={dayMeter(progress.flatMap((p) => (p.result ? [p.result] : [])), progress.length)} compact />
       {!done && <p className="today-meta">{meta}</p>}
     </>
   );

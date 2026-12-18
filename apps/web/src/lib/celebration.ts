@@ -1,5 +1,5 @@
-import { PUZZLES_PER_DAY, type PuzzleResult, scoreTier } from "@purrhaps/core";
-import { type Celebration, celebrationFor, celebrationLine, type Mood, resultReaction } from "@purrhaps/theme";
+import { meterStep, PUZZLES_PER_DAY, type PuzzleResult, scoreTier } from "@purrhaps/core";
+import { type Celebration, celebrationFor, celebrationLine, type Mood, pickLine, resultReaction } from "@purrhaps/theme";
 import { useCallback, useEffect, useRef, useState } from "react";
 
 /** Mewtex's line for one puzzle of a day: varies by slot, the same for everyone. */
@@ -26,7 +26,13 @@ export function finishReaction(
   });
   const seed = lineSeed(result.puzzleNumber, slot);
   const base = resultReaction(scoreTier(result), seed);
-  const line = kind === "purrfect" || kind === "rare" || kind === "sweep" ? celebrationLine(kind, seed) : base.line;
+  // The day's Purr Meter speaks over the puzzle's own line when it matters:
+  // the puzzle that carries it over Mewtex's line, or a day that ends short.
+  const step = meterStep(dayResults, slot, puzzlesPerDay);
+  if (kind === "sweep") return { kind, mood: "won", line: pickLine("meterPurrfect", seed) };
+  if (step.crossed) return { kind, mood: "won", line: pickLine("meterBeat", seed) };
+  if (step.after.done && !step.after.beat) return { kind, mood: kind === "missed" ? "lost" : "smug", line: pickLine("meterShort", seed) };
+  const line = kind === "purrfect" || kind === "rare" ? celebrationLine(kind, seed) : base.line;
   return { kind, mood: base.mood, line };
 }
 

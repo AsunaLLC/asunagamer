@@ -1,4 +1,4 @@
-import { buildDayShareText, type DayShareEntry, type PuzzleResult } from "@purrhaps/core";
+import { buildDayShareText, type DayShareEntry, dayMeter, meterShareLine, PUZZLES_PER_DAY, type PuzzleResult } from "@purrhaps/core";
 import { MAX_SHARE_BODY_LENGTH } from "@purrhaps/sdk";
 import { containsLink, encodeLink, type Group, type Player, type SocialLink } from "../social/links";
 import { BASE_PATH, SITE_NAME } from "./config";
@@ -50,6 +50,7 @@ export function shareDay(puzzleNumber: number, entries: readonly DayShareEntry[]
       const { title, result } = shareCard(e.title, e.result);
       return { title, result };
     }),
+    meterLine: meterShareLine(dayMeter(entries.map((e) => e.result), PUZZLES_PER_DAY)),
     url: landingUrl(profile && { kind: "challenge", player: profile, scores: entries.map((e) => e.result) }),
   }));
 }

@@ -146,11 +146,16 @@ test("finishing all three keeps the streak and shares one card for the day", asy
   await expect(today.locator(".today-done-meta")).toContainText("1-day streak");
   await expect(today.locator(".today-done-meta")).toContainText("Next puzzles in");
   await expect(today).not.toContainText(/beaten|2 of 3/);
+  // The day's meter sits under the list, full of the three finished puzzles.
+  await expect(today.getByTestId("purr-meter-total")).toContainText("/300");
+  await expect(today.getByTestId("purr-meter").locator(".purr-meter-seg")).toHaveCount(3);
   await today.getByRole("button", { name: "Share all 3" }).click();
   await expect(today.getByRole("button", { name: "Copied!" })).toBeVisible();
   const text = await page.evaluate(() => navigator.clipboard.readText());
   const lines = text.split("\n");
-  expect(lines.slice(0, -1)).toEqual([
+  // The Purr Meter line: the day's points out of 300 and how it went against Mewtex.
+  expect(lines[1]).toMatch(/^Purr meter \d+\/300 · (beat Mewtex|\d+ short of Mewtex|a Purrfect day)$/);
+  expect([lines[0], ...lines.slice(2, -1)]).toEqual([
     `Purrhaps #${TODAY} · 2/3 beaten`,
     "",
     `1. ${a!.title} · 22/28 pairs`,
