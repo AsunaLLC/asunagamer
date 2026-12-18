@@ -13,7 +13,7 @@ export function parsePuzzle(raw: unknown): Puzzle {
 
 /**
  * The questions are the content. The answer key is all three in order, so the same set never repeats;
- * src/logic.test.ts also checks that no single question comes back on another day or playtest level.
+ * src/logic.test.ts also checks that no single question comes back on another day or level.
  */
 export function contentKeys(p: Puzzle): ContentKeys {
   const questions = p.questions.map((q) => q.question);
