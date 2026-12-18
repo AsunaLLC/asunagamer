@@ -97,15 +97,17 @@ export function rangeRow(range: Range, answer: number, m: Measure, tryNumber?: n
  */
 export function summary(q: Question, m: Measure, guesses: readonly Range[], label: string, full = false): HTMLElement {
   const card = el("section", "reveal");
-  card.appendChild(el("p", "answer-label", label));
-  if (full) card.appendChild(el("p", "review-question", m.text));
-  card.appendChild(el("p", "answer", withUnit(m.answer, m.unit, true)));
+  // The label, question, answer and verdict read as one idea, closer together than the card's blocks.
+  const head = card.appendChild(el("div", "reveal-head"));
+  head.appendChild(el("p", "answer-label", label));
+  if (full) head.appendChild(el("p", "review-question", m.text));
+  head.appendChild(el("p", "answer", withUnit(m.answer, m.unit, true)));
   const hit = guesses.find((g) => catches(g, q.answer));
   const n = guesses.length;
   const verdict = hit
     ? `Caught with ${rangeText(hit, m)} on try ${n}: ${catchPoints(hit, n - 1)} points.`
     : `Not caught in ${n} ${n === 1 ? "try" : "tries"}: 0 points.`;
-  card.appendChild(el("p", "verdict", verdict));
+  head.appendChild(el("p", "verdict", verdict));
   if (n) card.appendChild(numberLine(shownMarks(m, { crossed: guesses.filter((g) => g !== hit), caught: hit ?? null, answer: q.answer })));
   if (q.source) card.appendChild(el("p", "source", `Source: ${q.source}`));
   if (full && n) {
