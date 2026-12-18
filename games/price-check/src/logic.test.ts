@@ -102,20 +102,20 @@ describe("summarize", () => {
   });
 });
 
-describe("playtest levels", () => {
-  const files = import.meta.glob<{ game: string; levels: { name: string; puzzle: unknown }[] }>(
+describe("levels", () => {
+  const files = import.meta.glob<{ game: string; levels: { id: string; name: string; puzzle: unknown }[] }>(
     "../../../content/levels/price-check.json", { eager: true, import: "default" },
   );
   const days = import.meta.glob<{ puzzles: { game: string; puzzle: unknown }[] }>(
     "../../../content/daily/*.json", { eager: true, import: "default" },
   );
-  const playtest = Object.values(files)[0]!;
-  const levels = playtest.levels.map((l) => [l.name, l.puzzle] as const);
+  const file = Object.values(files)[0]!;
+  const levels = file.levels.map((l) => [`${l.id} (${l.name})`, l.puzzle] as const);
 
-  it("are three named Price Check levels", () => {
-    expect(playtest.game).toBe("price-check");
-    expect(levels).toHaveLength(3);
-    expect(new Set(levels.map(([name]) => name)).size).toBe(3);
+  it("are three Price Check levels, l1 to l3", () => {
+    expect(file.game).toBe("price-check");
+    expect(file.levels.map((l) => l.id)).toEqual(["l1", "l2", "l3"]);
+    expect(new Set(file.levels.map((l) => l.name)).size).toBe(3);
   });
   it.each(levels)("%s is a valid puzzle", (_, puzzle) => expect(() => parsePuzzle(puzzle)).not.toThrow());
   it("repeat nothing already queued, or each other, so any level can become a real day", () => {
