@@ -31,7 +31,7 @@ const SCHEDULABLE = new Set(["testing", "live", "fix"]);
  * game from here in the change that adds its content/levels/<id>.json; new
  * games never go on this list.
  */
-export const LEVELS_PENDING: ReadonlySet<string> = new Set(["purrjury", "purrojection"]);
+export const LEVELS_PENDING: ReadonlySet<string> = new Set(["purrjury"]);
 
 interface LedgerEntry {
   id: string;
