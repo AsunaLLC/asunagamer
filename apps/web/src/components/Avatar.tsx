@@ -61,14 +61,14 @@ function Eye({ closed, iris }: { closed: boolean; iris?: string }) {
   );
 }
 
-export function Avatar({ player, small = false }: { player: Pick<Player, "id" | "color" | "avatar">; small?: boolean }) {
+export function Avatar({ player, small = false }: { player: Pick<Player, "id" | "avatar">; small?: boolean }) {
   const id = player.avatar ?? defaultAvatar(player.id);
   const { fur, eyes, iris, markings, bib } = coats[id];
   const point = id === "siamese" || id === "seal";
   const light = point || id === "black" || id === "tortie";
   const face = "M5 19Q4 3 8 4Q11 4 17 10Q24 8 31 10Q37 4 40 4Q44 3 43 19C50 34 40 43 24 43S-2 34 5 19Z";
   return (
-    <span aria-hidden="true" className={small ? "avatar avatar-small" : "avatar"} data-avatar={id} style={{ backgroundColor: player.color }}>
+    <span aria-hidden="true" className={small ? "avatar avatar-small" : "avatar"} data-avatar={id}>
       <svg viewBox="0 0 48 48" strokeLinecap="round" strokeLinejoin="round">
         <path d={face} fill={fur} />
         {point && <path fill={markings} d="M5 19L6 5L9 4L17 10Q10 13 5 19M43 19L42 5L39 4L31 10Q38 13 43 19" />}

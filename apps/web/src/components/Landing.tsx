@@ -161,7 +161,7 @@ export function Landing() {
     // While today's card loads, what follows it stays hidden (globals.css), so
     // the card can take its real height without pushing anything on screen.
     <div className="page" data-loading={loading || undefined}>
-      <header className="site-header">
+      <header className="site-header landing-header">
         <div>
           <span className="wordmark"><Wordmark /></span>
           {/* The line is there from the first paint, so the date filling it in moves nothing. */}
@@ -170,7 +170,7 @@ export function Landing() {
         {/* Sign in and the profile arrive together, so neither nudges the other. */}
         <div className="header-end">
           {player && <HeaderAccount />}
-          {player && <PlayerProfile profile={player.profile} results={player.history} refresh={refresh} />}
+          {player && <PlayerProfile profile={player.profile} refresh={refresh} />}
           <SoundButton />
         </div>
       </header>

@@ -66,18 +66,6 @@ describe("ResultStore", () => {
     expect(store.loadGameState("common-thread")).toEqual({ guesses: ["crane"] });
   });
 
-  it("imports missing results without changing completed or unfinished puzzles", () => {
-    const store = new ResultStore(new MemoryStore());
-    store.record(result(3, "lost", 6));
-    store.saveGameState("time-warp", { order: [1, 0] });
-    const added = result(3, "won", 1, { gameId: "price-check" });
-    const backup = [added, result(1, "won"), result(4, "won", 1, { gameId: "time-warp" })];
-    expect(store.importMissing(backup)).toBe(1);
-    expect(store.importMissing(backup)).toBe(0);
-    expect(store.all()).toEqual([result(3, "lost", 6), added]);
-    expect(store.status("time-warp")).toBe("in-progress");
-  });
-
   it("reports per-puzzle status", () => {
     const store = new ResultStore(new MemoryStore());
     expect(store.status("common-thread")).toBe("unplayed");

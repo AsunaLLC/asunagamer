@@ -2,13 +2,6 @@ import { systemOf, type UnitPrefs, type UnitSystem } from "@purrhaps/sdk/units";
 import { useEffect, useState } from "react";
 import { getUnitChoice, onUnitPrefsChange, regionUnitPrefs, setUnitChoice } from "@/lib/units";
 
-function describe(prefs: UnitPrefs): string {
-  const system = systemOf(prefs);
-  if (system === "metric") return "metric";
-  if (system === "imperial") return "imperial";
-  return "metric, with miles for distances and speeds";
-}
-
 /** Metric / Imperial for measurements in games. Saved in this browser; no account needed. */
 export function UnitsSetting() {
   const [choice, setChoice] = useState<UnitSystem | null>(null);
@@ -43,11 +36,6 @@ export function UnitsSetting() {
           </button>
         ))}
       </div>
-      <p className="muted">
-        {choice
-          ? `Measurements in games show in ${choice} units. Scores are the same either way.`
-          : `Matching your region: ${describe(region)}. Scores are the same either way.`}
-      </p>
       {choice && (
         <button type="button" className="text-button" onClick={() => pick(null)}>Match my region</button>
       )}

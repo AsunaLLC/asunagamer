@@ -1,5 +1,6 @@
 import { expect, test } from "./fixtures";
 import { publicShareBody } from "../src/lib/share";
+import { playerName } from "../src/lib/format";
 import { recordChallenge } from "../src/social/book";
 import { decodeLink, encodeLink, isGroup, isPlayer, isScore, type Score } from "../src/social/links";
 
@@ -59,6 +60,18 @@ test("challenge and invite share only public fields, including Unicode names", (
   expect(day).toBe(fragment(JSON.stringify({ v: 2, player, scores: [score, second] })));
   expect(decodeLink(day)).toEqual({ kind: "challenge", player, scores: [score, second] });
   expect(decodeLink(invite)).toEqual({ kind: "invite", player, group });
+});
+
+test("old links show the same cat name as a new link without a color", () => {
+  const legacy = { ...player, displayName: "Guest 9443" };
+  const current = { id: legacy.id, displayName: playerName(legacy), avatar: "snow" } as const;
+  expect(current.displayName).not.toBe(legacy.displayName);
+  expect(playerName({ ...legacy, displayName: "Guest 9444" })).toBe("Guest 9444");
+  for (const sender of [legacy, current]) {
+    const link = decodeLink(encodeLink({ kind: "challenge", player: sender, scores: [score] }));
+    expect(link?.player).toEqual(sender);
+    expect(playerName(link!.player)).toBe(current.displayName);
+  }
 });
 
 test("challenge and invite names cannot smuggle links into the fragment", () => {

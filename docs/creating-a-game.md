@@ -17,8 +17,8 @@ A game is a folder under `games/` that builds to **one self-contained
 **Never stack modals.** Show only one dialog at a time, with one close button
 and one backdrop. Use an inline disclosure or replace the content with a step
 and a Back control. Preserve any unfinished edits when the player goes back.
-In the host, use `Dialog` (`DialogWithAccount` for account steps); keep results,
-feedback and backup controls in the page or current dialog. In a game, dismiss
+In the host, use `Dialog` (`DialogWithAccount` for account steps); keep results
+and feedback controls in the page or current dialog. In a game, dismiss
 or replace an intro or zoom before showing another overlay.
 
 ## Check the game ledger first

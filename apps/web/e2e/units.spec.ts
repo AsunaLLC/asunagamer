@@ -63,8 +63,12 @@ test.describe("region default", () => {
     await serveAsToday(page, request, "ranked");
     await page.goto("/");
     await page.getByRole("button", { name: /Profile$/ }).click();
-    await expect(page.getByText("Matching your region: metric, with miles for distances and speeds.")).toBeVisible();
-    await expect(page.getByRole("group", { name: "Units" }).getByRole("button", { name: /Metric|Imperial/, pressed: true })).toHaveCount(0);
+    const units = page.getByRole("group", { name: "Units" });
+    await expect(units.getByRole("button")).toHaveCount(2);
+    await expect(units.getByRole("button", { pressed: true })).toHaveCount(0);
+    await units.getByRole("button", { name: "Metric" }).tap();
+    await page.getByRole("button", { name: "Match my region" }).tap();
+    await expect(units.getByRole("button", { pressed: true })).toHaveCount(0);
   });
 });
 
@@ -87,7 +91,7 @@ test.describe("region default, then a choice", () => {
     await page.getByRole("button", { name: /Profile$/ }).click();
     const units = page.getByRole("group", { name: "Units" });
     await expect(units.getByRole("button", { name: "Imperial" })).toHaveAttribute("aria-pressed", "true");
-    await expect(page.getByText("Matching your region: imperial.")).toBeVisible();
+    await expect(page.getByRole("button", { name: "Match my region" })).toHaveCount(0);
     await page.keyboard.press("Escape");
     await pickUnits(page, "Metric");
     expect(await page.evaluate(() => localStorage.getItem("dg:v2:units"))).toBe("metric");

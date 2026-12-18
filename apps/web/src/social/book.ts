@@ -98,7 +98,7 @@ export function recordChallenge(
     return !prior || (games !== undefined && !compatible(prior, score));
   });
   // A re-shared challenge can update the portrait without replacing the first scores.
-  const changed = player.avatar && (previous?.player.avatar !== player.avatar || previous.player.color !== player.color);
+  const changed = player.avatar && previous?.player.avatar !== player.avatar;
   return added.length || changed ? upsert(book, player, added) : book;
 }
 

@@ -19,11 +19,11 @@ export default function PrivacyPage() {
 
       <h2>Playing without an account</h2>
       <p>
-        Your results, boards in progress, profile name, cat avatar and color, friends and groups are saved in your browser’s
+        Your results, boards in progress, profile name, cat avatar, friends and groups are saved in your browser’s
         local storage on your device. They are not sent to us. Clearing your browser’s site data deletes them.
       </p>
       <p>
-        Challenge and group invite links include your profile name, cat avatar, color and random profile ID.
+        Challenge and group invite links include your profile name, cat avatar and random profile ID.
         Challenges also include scores, and invites include the group name and ID. Anyone with the link can read it.
       </p>
 
