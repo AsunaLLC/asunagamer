@@ -503,6 +503,20 @@
       "feedback": null,
       "lessons": [],
       "notes": "Built from a five-idea pitch. Prior art: Whodunnit Daily (the culprit lies), Clues by Sam, LogicPuzzleDaily, Murdle, a Devpost 'Alibi' daily; knights-and-knaves logic is public domain (Smullyan). Borderline on the genre: flagged in the hand-off. Title: 'Alibi' is taken, Purrjury has no hits. USPTO TESS was not queried directly (only trademark aggregators): get attorney clearance before a real launch. Every case: the statements alone leave at least 4 answers, all clues sniffed leave one, and par leaves at least two clues unsniffed. Bot simulation: random 0.6%, never sniffs 28%, sniffs everything 100% but 0% Purrfect, sniffs at random until sure 100% (Purrfect 36 / Great 38 / Good 27), strong 100% Purrfect. Made harder (v0.2.0, 2026-12-17): paws are par + 2, so sniffs stop at par + 1; the spare sniff scores 65 (Good). Verdict lands cat by cat. Sim: random 1.6%, never sniffs 27%, sniffs everything 88% (all Good), sniffs at random until sure 83% (Purrfect 38%), strong 100% Purrfect."
+    },
+    {
+      "id": "tallywhisker",
+      "name": "Tallywhisker",
+      "aka": [
+        "Purramid"
+      ],
+      "concept": "Eight real things with secret sizes; put some on a stack so the total matches Mewtex's target. Each Measure reveals only the stack's total, so you combine what you know with what the totals tell you.",
+      "mechanic": "estimation",
+      "status": "testing",
+      "verdictDate": null,
+      "feedback": null,
+      "lessons": [],
+      "notes": "Building from the 'Purramid' brief (renamed: the judge flagged collisions with the Pyramid game show and solitaire). Score ladder: a hit within 2% in 5 tries clears it (par 2 Purrfect, then 80/60/40); every miss scores 0 (a near miss used to earn up to 20). Random stacks are Knocked off in 286 of 300 runs on the levels (95%); generated pool win rates: random 3%, naive 31%, skipper 61%, typical 70%, strong 99%."
     }
   ]
 }
