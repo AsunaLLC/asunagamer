@@ -104,26 +104,31 @@ button.letter:active:not(:disabled) {
   touch-action: manipulation;
 }
 
-.rung.selected {
-  outline: 3px solid var(--pp-purple);
-  outline-offset: 1px;
-  background: var(--pp-cream);
-}
-
-/* Solved and missed rungs take the verdict kit's colours (markAnswer); keep the rung's own layout. */
+/* The right/wrong mark sits in the rung's corner, off the letters. */
 .rung {
   position: relative;
-}
-
-.rung.kit-answer {
-  display: grid;
-  gap: 4px;
 }
 
 .rung > .kit-mark {
   position: absolute;
   top: 8px;
   left: 8px;
+}
+
+.rung.selected {
+  outline: 3px solid var(--pp-purple);
+  outline-offset: 1px;
+  background: var(--pp-cream);
+}
+
+.rung.solved {
+  background: var(--pp-hit);
+  color: var(--pp-hit-text);
+}
+
+.rung.missed {
+  background: var(--pp-miss);
+  color: var(--pp-miss-text);
 }
 
 .slots {
@@ -171,15 +176,8 @@ button.letter:active:not(:disabled) {
   height: 16px;
 }
 
-.rung.kit-answer .slips {
+.rung.solved .slips {
   color: inherit;
-}
-
-/* A slipped word keeps its red X even on a solved rung. */
-.rung .slips .kit-mark {
-  background: var(--pp-wrong);
-  color: var(--pp-wrong-text);
-  border-color: var(--pp-ink);
 }
 
 .shed {

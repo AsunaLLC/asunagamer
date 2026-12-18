@@ -1,5 +1,5 @@
 /** Drawing the fur ball and the ladder. Used by the game and by the how-to-play demo. */
-import { el, markAnswer, verdictMark } from "@purrhaps/game-kit";
+import { el, verdictMark } from "@purrhaps/game-kit";
 import { furBall, type Puzzle, shedLetter } from "./logic";
 
 export interface LadderView {
@@ -58,10 +58,9 @@ export function createLadder(p: Puzzle, onPick?: (i: number) => void): Ladder {
       b.appendChild(el("span", "clue", r.clue));
       const slips = v.slips[i] ?? [];
       if (slips.length) b.appendChild(el("span", "slips")).append(verdictMark("wrong"), el("span", "", `Not ${slips.join(", ")}`));
+      if (v.solved[i] || v.reveal) b.prepend(verdictMark(v.solved[i] ? "right" : "wrong"));
       const state = v.solved[i] ? `Right, solved: ${r.word}` : v.reveal ? `Wrong, it was ${r.word}` : "not solved yet";
       b.setAttribute("aria-label", `Rung ${i + 1}, ${r.word.length} letters. Clue: ${r.clue}. ${state}.${slips.length ? ` Not ${slips.join(", ")}.` : ""}`);
-      if (v.solved[i]) markAnswer(b, "right");
-      else if (v.reveal) markAnswer(b, "wrong");
       // The shed letter, between two solved rungs.
       const li = b.parentElement!;
       li.querySelector(".shed")?.remove();
