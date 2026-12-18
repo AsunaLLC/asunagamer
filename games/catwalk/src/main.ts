@@ -79,7 +79,9 @@ function start(puzzle: Puzzle, puzzleNumber: number, maxTries: number, state: St
   const log = el("ol", "log");
   log.setAttribute("aria-label", "Your tries");
 
-  app.replaceChildren(top, meter, garden.node, buttons, counter, log);
+  const play = el("div", "board");
+  play.append(top, meter, garden.node, buttons, counter);
+  app.replaceChildren(play, log);
 
   const over = () => statusOf(state, board, maxTries) !== "playing";
 
