@@ -1,0 +1,44 @@
+{
+  "game": "shedding-season",
+  "levels": [
+    {
+      "id": "l1",
+      "name": "Light trim",
+      "puzzle": {
+        "rungs": [
+          { "word": "CANDLE", "clue": "It glows on a birthday cake" },
+          { "word": "CLEAN", "clue": "Freshly washed" },
+          { "word": "LANE", "clue": "Bowling-alley strip" },
+          { "word": "ALE", "clue": "Pint at the pub" }
+        ]
+      }
+    },
+    {
+      "id": "l2",
+      "name": "Spring moult",
+      "puzzle": {
+        "rungs": [
+          { "word": "PAINTER", "clue": "Artist at an easel" },
+          { "word": "PIRATE", "clue": "Sailor under the Jolly Roger" },
+          { "word": "IRATE", "clue": "Hopping mad" },
+          { "word": "TIRE", "clue": "Run out of steam" },
+          { "word": "TIE", "clue": "Knot under a collar" }
+        ]
+      }
+    },
+    {
+      "id": "l3",
+      "name": "Full coat blowout",
+      "puzzle": {
+        "rungs": [
+          { "word": "CATERING", "clue": "Food laid on for a wedding" },
+          { "word": "CERTAIN", "clue": "Not in any doubt" },
+          { "word": "RETINA", "clue": "It lines the back of your eye" },
+          { "word": "TRAIN", "clue": "Get in shape for a race" },
+          { "word": "RANT", "clue": "Go off on one" },
+          { "word": "TAN", "clue": "Souvenir of a beach holiday" }
+        ]
+      }
+    }
+  ]
+}
