@@ -144,21 +144,25 @@
   border-radius: var(--pp-radius-sm);
   font-weight: 800;
   font-size: 14px;
-  display: flex;
-  align-items: center;
-  gap: 6px;
-  border: 2px solid var(--pp-ink);
-  background: var(--pp-right-soft);
+  background: var(--pp-hit);
+  color: var(--pp-hit-text);
 }
 
 .verdict.wrong {
-  background: var(--pp-wrong-soft);
+  background: var(--pp-miss);
+  color: var(--pp-miss-text);
 }
 
+/* A paw (white on purple) when you had the cat right, a red X when not. */
 .verdict .kit-mark {
-  width: 20px;
-  height: 20px;
-  padding: 1px;
+  width: 16px;
+  height: 16px;
+  margin-right: 5px;
+  vertical-align: -3px;
+}
+
+.verdict.ok .kit-mark {
+  color: inherit;
 }
 
 .section {
