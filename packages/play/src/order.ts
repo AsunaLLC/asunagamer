@@ -1,4 +1,4 @@
-import type { IntroOptions } from "@purrhaps/game-kit";
+import { type IntroOptions, type Verdict, verdictMark } from "@purrhaps/game-kit";
 import type { CompleteResult, UnitPrefs } from "@purrhaps/sdk";
 import { onUnitsChange } from "@purrhaps/sdk/game";
 import { element, lives, type ParsePuzzle, record, start } from "./game";
@@ -10,6 +10,17 @@ import "./order.css";
 export type { IntroOptions, SortableList, SortableOptions };
 export { sortableList };
 export type OrderResult = Omit<CompleteResult, "tries">;
+
+/** A pick's place against the true order: on it, one spot off, or further. */
+export type PlaceMark = "hit" | "near" | "miss";
+
+/** Every ordering game marks places the same way: a purple paw, an amber ~ (one spot off) or a red X. */
+export const PLACE_VERDICT: Readonly<Record<PlaceMark, Verdict>> = { hit: "right", near: "close", miss: "wrong" };
+
+/** The verdict for a pick `off` places from where it belongs. */
+export function placeVerdict(off: number): Verdict {
+  return off === 0 ? "right" : Math.abs(off) === 1 ? "close" : "wrong";
+}
 
 export interface OrderSummary {
   order: readonly number[];
@@ -46,6 +57,15 @@ export interface OrderGameOptions {
    * (same labels, same order). The answer list and review redraw; nothing is rescored.
    */
   relabel?: (units: UnitPrefs) => Entry[];
+}
+
+/** The review's pick pill: a paw when exact, otherwise ~ or X and where the player put it. */
+function pickBadge(position: number, truth: number): HTMLElement {
+  const exact = position === truth;
+  const pill = element("span", "", exact ? "pick exact" : "pick off");
+  pill.append(verdictMark(placeVerdict(position - truth)));
+  if (!exact) pill.append(`You #${position + 1}`);
+  return pill;
 }
 
 export function summarizeOrder(
@@ -143,7 +163,7 @@ export function orderGame(
             element("span", `#${i + 1}`, "rank"),
             element("strong", entry.label),
             element("span", entry.value, "good"),
-            element("span", exact ? "✓" : `You #${position + 1}`, exact ? "pick exact" : "pick off"),
+            pickBadge(position, i),
           );
           list.append(li);
         });

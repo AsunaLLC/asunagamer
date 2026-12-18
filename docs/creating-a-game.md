@@ -138,6 +138,9 @@ the helpers from `@purrhaps/game-kit`:
   timing that's good but not perfect. If a game only scores right or wrong,
   it has no close. Close is amber and darker than the tangerine of the Good
   tier, so it never reads as a score tier.
+- **Ordering games** mark each place with `placeVerdict(off)` /
+  `PLACE_VERDICT` from `@purrhaps/play/order`: the right spot is a paw, one
+  spot off is a ~, further off is an X (orderGame's default review does this).
 - **Round tracker:** `verdictTracker(results, total)` draws one mark per round,
   paws and Xs (and ~s) for played rounds and a faint ring for rounds to come,
   and reads itself aloud as "3 right, 2 close, 1 wrong, 1 to go".

@@ -1,3 +1,4 @@
+@import "@purrhaps/game-kit/verdict.css";
 .ordering { gap: clamp(var(--pp-space-2), calc(1.5 * var(--pp-vh, 1vh)), var(--pp-space-4)); }
 .ordering ol { display: grid; gap: clamp(var(--pp-space-1), calc(0.9 * var(--pp-vh, 1vh)), var(--pp-space-2)); padding: 0; list-style: none; }
 .ordering li { min-width: 0; }
@@ -118,6 +119,9 @@ main .order-move {
   background: var(--pp-near);
   color: var(--pp-near-text);
 }
+/* On a pill the mark takes the pill's text colour. */
+.answer .pick .kit-mark { width: 12px; height: 12px; margin-right: var(--pp-space-inline); vertical-align: -1px; color: inherit; }
+.answer .pick.exact .kit-mark { margin-right: 0; }
 /* Short screens (whenShortScreen in sortable.ts), not a height media query: the frame grows with the game. */
 :where(.order-short-screen) .ordering { gap: var(--pp-space-1); padding-block: var(--pp-space-2); }
 :where(.order-short-screen) .ordering p { font-size: 13px; }
