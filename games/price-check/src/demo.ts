@@ -15,8 +15,8 @@ function scene(stage: HTMLElement, ...nodes: Node[]) {
   stage.append(wrap);
 }
 
-// Five demo estimates averaging 82.4%: two spot on, three close.
-const RUN = { guesses: [288, 336, 327, 180, 369], prices: [300, 300, 300, 300, 300] };
+// Five demo estimates averaging 80.0%, a clear pass: two spot on, two close, one off.
+export const RUN = { guesses: [291, 330, 306, 255, 360], prices: [300, 300, 300, 300, 300] };
 
 export const INTRO: IntroOptions = {
   title: "Price Check",

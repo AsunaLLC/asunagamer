@@ -3,7 +3,7 @@ import { PAW, SHARE_EMOJI } from "@purrhaps/theme";
 import { describe, expect, it } from "vitest";
 import { IMPERIAL, METRIC } from "@purrhaps/sdk/units";
 import { contentKeys, itemLabel, parsePuzzle } from "./content";
-import { accuracy, band, meanAccuracy, parsePrice, rounds, summarize } from "./logic";
+import { accuracy, band, meanAccuracy, PASS_ACCURACY, parsePrice, rounds, summarize } from "./logic";
 
 const PUZZLE = parsePuzzle({
   market: "US city average · Dec 2024",
@@ -124,4 +124,12 @@ describe("levels", () => {
       .map((p, i) => ({ puzzleNumber: i + 1, slot: 1, game: "price-check", keys: contentKeys(parsePuzzle(p)) }));
     expect(findRepeats(keyed)).toEqual([]);
   });
+});
+
+it("the how-to-play demo run clearly passes and shows every band", async () => {
+  const { RUN } = await import("./demo");
+  const { outcome, mean } = summarize(RUN.guesses, RUN.prices);
+  expect(outcome).toBe("won");
+  expect(mean).toBeGreaterThanOrEqual(PASS_ACCURACY + 10);
+  expect(new Set(RUN.guesses.map((g, i) => band(accuracy(g, RUN.prices[i]!))))).toEqual(new Set(["spot", "close", "off"]));
 });
