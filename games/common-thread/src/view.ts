@@ -6,8 +6,9 @@ import { type Hints, splitLink } from "./logic";
  * The clue words around a knot that shows what's known about the answer.
  * Clues from index `freshFrom` on animate in; earlier ones are already on screen.
  * With the answer and `links`, each clue also shows the phrase it makes with the answer.
+ * `missed` shows the answer as revealed rather than found.
  */
-export function threadBoard(h: Hints, answer?: string, freshFrom = 0, links?: string[]): HTMLElement {
+export function threadBoard(h: Hints, answer?: string, freshFrom = 0, links?: string[], missed = false): HTMLElement {
   const board = el("div", "thread");
   const clues = board.appendChild(el("ul", "clues"));
   clues.setAttribute("aria-label", "Clues");
@@ -21,7 +22,7 @@ export function threadBoard(h: Hints, answer?: string, freshFrom = 0, links?: st
     const phrase = clue.appendChild(el("span", "clue-link"));
     phrase.append(before, el("b", "", match), after);
   });
-  const knot = board.appendChild(el("div", `knot${answer ? " solved" : ""}`));
+  const knot = board.appendChild(el("div", `knot${answer ? (missed ? " revealed" : " solved") : ""}`));
   if (answer) knot.appendChild(el("span", "knot-word", answer.toUpperCase()));
   else if (h.length !== null) {
     const blanks = knot.appendChild(el("span", "blanks"));

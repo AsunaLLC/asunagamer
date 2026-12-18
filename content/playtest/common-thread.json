@@ -6,19 +6,19 @@
       "puzzle": {
         "rounds": [
           {
-            "clues": ["CAT", "GOLD", "SWORD", "JELLY"],
-            "answer": "FISH",
-            "links": ["catfish", "goldfish", "swordfish", "jellyfish"]
+            "clues": ["FOOT", "BASKET", "SNOW", "EYE"],
+            "answer": "BALL",
+            "links": ["football", "basketball", "snowball", "eyeball"]
           },
           {
-            "clues": ["FLASH", "SPOT", "MOON", "HOUSE"],
-            "answer": "LIGHT",
-            "links": ["flashlight", "spotlight", "moonlight", "lighthouse"]
+            "clues": ["NOTE", "COOK", "TEXT", "SCRAP"],
+            "answer": "BOOK",
+            "links": ["notebook", "cookbook", "textbook", "scrapbook"]
           },
           {
-            "clues": ["SAND", "WALL", "WEIGHT", "NEWS"],
-            "answer": "PAPER",
-            "links": ["sandpaper", "wallpaper", "paperweight", "newspaper"]
+            "clues": ["FALL", "MELON", "PROOF", "SALT"],
+            "answer": "WATER",
+            "links": ["waterfall", "watermelon", "waterproof", "salt water"]
           }
         ]
       }
@@ -28,19 +28,19 @@
       "puzzle": {
         "rounds": [
           {
-            "clues": ["TIME", "COFFEE", "TURN", "TENNIS"],
-            "answer": "TABLE",
-            "links": ["timetable", "coffee table", "turntable", "table tennis"]
+            "clues": ["SHOE", "MAIL", "TOOL", "JUKE"],
+            "answer": "BOX",
+            "links": ["shoebox", "mailbox", "toolbox", "jukebox"]
           },
           {
-            "clues": ["FRIEND", "WAR", "SPACE", "WRECK"],
-            "answer": "SHIP",
-            "links": ["friendship", "warship", "spaceship", "shipwreck"]
+            "clues": ["LAND", "BENCH", "BIRTH", "QUESTION"],
+            "answer": "MARK",
+            "links": ["landmark", "benchmark", "birthmark", "question mark"]
           },
           {
-            "clues": ["MILE", "CORNER", "LIME", "KIDNEY"],
-            "answer": "STONE",
-            "links": ["milestone", "cornerstone", "limestone", "kidney stone"]
+            "clues": ["RUBBER", "HEAD", "WRIST", "BOY"],
+            "answer": "BAND",
+            "links": ["rubber band", "headband", "wristband", "boy band"]
           }
         ]
       }
@@ -50,20 +50,19 @@
       "puzzle": {
         "rounds": [
           {
-            "clues": ["DARK", "POWER", "SEA", "SHOE"],
-            "answer": "HORSE",
-            "links": ["dark horse", "horsepower", "seahorse", "horseshoe"]
+            "clues": ["NIGHT", "ICE", "SWIM", "KNEE"],
+            "answer": "CAP",
+            "links": ["nightcap", "ice cap", "swim cap", "kneecap"]
           },
           {
-            "clues": ["BOOK", "EAR", "TAPE", "SILK"],
-            "answer": "WORM",
-            "links": ["bookworm", "earworm", "tapeworm", "silkworm"]
+            "clues": ["BAG", "DREAM", "TAIL", "DRAIN"],
+            "answer": "PIPE",
+            "links": ["bagpipe", "pipe dream", "tailpipe", "drainpipe"]
           },
           {
-            "clues": ["HEART", "DRAW", "BOW", "HAM"],
-            "answer": "STRING",
-            "accept": ["strings"],
-            "links": ["heartstrings", "drawstring", "bowstring", "hamstring"]
+            "clues": ["BLUE", "FINE", "SCREEN", "FINGER"],
+            "answer": "PRINT",
+            "links": ["blueprint", "fine print", "screen print", "fingerprint"]
           }
         ]
       }

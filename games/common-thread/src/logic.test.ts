@@ -15,6 +15,9 @@ import {
   shareBody,
   splitLink,
   statusOf,
+  triesLeft,
+  triesPerWord,
+  wordScore,
 } from "./logic";
 
 const cheese: Round = {
@@ -25,7 +28,7 @@ const cheese: Round = {
 const fish: Round = { clues: ["CAT", "GOLD", "SWORD", "JELLY"], answer: "FISH", links: ["catfish", "goldfish", "swordfish", "jellyfish"] };
 const line: Round = { clues: ["DEAD", "HEAD", "SKY", "LIFE"], answer: "LINE", links: ["deadline", "headline", "skyline", "lifeline"] };
 const puzzle: Puzzle = { rounds: [cheese, fish, line] };
-const MAX = 8;
+const MAX = 12; // 4 tries per word
 
 describe("validation", () => {
   it("accepts three rounds whose links contain clue and answer", () => {
@@ -66,26 +69,45 @@ describe("guessing", () => {
     expect(hints(cheese, 2)).toMatchObject({ length: 6, first: null });
     expect(hints(cheese, 3)).toMatchObject({ length: 6, first: "C" });
   });
-  it("moves to the next word after each correct guess, with fresh hints", () => {
+  it("splits the manifest's tries evenly across the three words", () => {
+    expect(triesPerWord(12)).toBe(4);
+    expect(triesPerWord(15)).toBe(5);
+    expect(triesPerWord(2)).toBe(1);
+  });
+  it("moves to the next word after each correct guess, with fresh hints and tries", () => {
     const state = { guesses: ["bread", "milk", "cheese", "tuna"] };
-    const played = roundsPlayed(state, puzzle);
-    expect(played.map((r) => [r.round.answer, r.guesses, r.solved])).toEqual([
-      ["CHEESE", ["bread", "milk", "cheese"], true],
-      ["FISH", ["tuna"], false],
+    const played = roundsPlayed(state, puzzle, MAX);
+    expect(played.map((r) => [r.round.answer, r.guesses, r.solved, r.ended])).toEqual([
+      ["CHEESE", ["bread", "milk", "cheese"], true, true],
+      ["FISH", ["tuna"], false, false],
     ]);
-    expect(currentRound(state, puzzle).round).toBe(fish);
-    expect(currentRound({ guesses: [] }, puzzle)).toEqual({ round: cheese, guesses: [], solved: false });
-    // Solving a round opens the next one straight away.
-    expect(currentRound({ guesses: ["cheese"] }, puzzle)).toEqual({ round: fish, guesses: [], solved: false });
+    expect(currentRound(state, puzzle, MAX).round).toBe(fish);
+    expect(triesLeft(state, puzzle, MAX)).toBe(3);
+    expect(currentRound({ guesses: [] }, puzzle, MAX)).toEqual({ round: cheese, guesses: [], solved: false, ended: false });
+    // Solving a round opens the next one straight away, with all its tries.
+    expect(currentRound({ guesses: ["cheese"] }, puzzle, MAX)).toEqual({ round: fish, guesses: [], solved: false, ended: false });
+    expect(triesLeft({ guesses: ["cheese"] }, puzzle, MAX)).toBe(4);
+  });
+  it("ends a word on its last try and moves on, so every word is reached", () => {
+    const state = { guesses: ["a", "b", "c", "d", "tuna"] };
+    const played = roundsPlayed(state, puzzle, MAX);
+    expect(played.map((r) => [r.round.answer, r.solved, r.ended])).toEqual([
+      ["CHEESE", false, true],
+      ["FISH", false, false],
+    ]);
+    expect(triesLeft(state, puzzle, MAX)).toBe(3);
+    expect(statusOf(state, puzzle, MAX)).toBe("playing");
   });
   it("counts a later round's answer as a miss until that round", () => {
-    expect(roundsPlayed({ guesses: ["fish", "cheese"] }, puzzle)[0]!.guesses).toEqual(["fish", "cheese"]);
+    expect(roundsPlayed({ guesses: ["fish", "cheese"] }, puzzle, MAX)[0]!.guesses).toEqual(["fish", "cheese"]);
   });
-  it("wins only when all three are found, and loses when the shared tries run out", () => {
+  it("finishes once all three words have ended, won or lost by the averaged score", () => {
     expect(statusOf({ guesses: ["cheese", "fish"] }, puzzle, MAX)).toBe("playing");
     expect(statusOf({ guesses: ["cheese", "fish", "line"] }, puzzle, MAX)).toBe("won");
-    expect(statusOf({ guesses: ["x", "cheese", "y", "fish", "line"] }, puzzle, 5)).toBe("won");
-    expect(statusOf({ guesses: ["x", "cheese", "y", "fish", "z"] }, puzzle, 5)).toBe("lost");
+    // One word missed, two found on the first try: (100 + 0 + 100) / 3 = 67.
+    expect(statusOf({ guesses: ["cheese", "a", "b", "c", "d", "line"] }, puzzle, MAX)).toBe("won");
+    // Only one word found: 33, under the pass mark.
+    expect(statusOf({ guesses: ["cheese", "a", "b", "c", "d", "e", "f", "g", "h"] }, puzzle, MAX)).toBe("lost");
   });
   it("restores only sensible guesses", () => {
     expect(restoreState({ guesses: ["bread", 3, "", "!!", "cheese"] }, 5).guesses).toEqual(["bread", "cheese"]);
@@ -95,36 +117,33 @@ describe("guessing", () => {
 });
 
 describe("scoring", () => {
-  /** Find each word on the given try within its round. */
+  const miss = (i: number, n: number) => Array.from({ length: n }, (_, j) => `miss${i}x${j}`);
+  /** Find each word on the given try within its round; 0 means it got away after every try. */
   const play = (...tries: number[]) => ({
-    guesses: [cheese, fish, line].flatMap((r, i) => [...Array((tries[i] ?? 1) - 1).fill(`miss${i}`).map((m, j) => `${m}x${j}`), r.answer]),
+    guesses: [cheese, fish, line].flatMap((r, i) => (tries[i] === 0 ? miss(i, 4) : [...miss(i, (tries[i] ?? 1) - 1), r.answer])),
   });
-  it("steps from Purrfect at three guesses down to a pass on the last try", () => {
-    expect([3, 4, 5, 6, 7, 8].map((used) => scoreOf(play(1, 1, used - 2), puzzle, MAX).score)).toEqual([100, 88, 76, 64, 52, 40]);
-    expect(scoreOf(play(1, 1, 1), puzzle, MAX)).toEqual({ score: 100, perfect: true, scoreLabel: "Solved in 3/8" });
-    expect(scoreOf(play(2, 1, 2), puzzle, MAX)).toEqual({ score: 76, perfect: false, scoreLabel: "Solved in 5/8" });
+  it("scores each word on its own: 100, 80, 60, 40 by try, 0 when it got away", () => {
+    const words = (state: { guesses: string[] }) => roundsPlayed(state, puzzle, MAX).map((r) => wordScore(r, MAX));
+    expect(words(play(1, 2, 3))).toEqual([100, 80, 60]);
+    expect(words(play(4, 0, 1))).toEqual([40, 0, 100]);
+    expect(wordScore({ round: cheese, guesses: ["cheese"], solved: true, ended: true }, 3)).toBe(100);
   });
-  it("lands on each Score tier boundary", () => {
-    expect(scoreOf(play(2, 1, 1), puzzle, MAX).score).toBeGreaterThanOrEqual(80);
-    expect(scoreOf(play(2, 2, 1), puzzle, MAX).score).toBeLessThan(80);
-    expect(scoreOf(play(2, 2, 2), puzzle, MAX).score).toBeGreaterThanOrEqual(60);
-    expect(scoreOf(play(3, 2, 2), puzzle, MAX).score).toBeLessThan(60);
+  it("adds the three words into the result line and averages them into the score", () => {
+    expect(scoreOf(play(1, 1, 1), puzzle, MAX)).toEqual({ score: 100, perfect: true, scoreLabel: "300/300 points" });
+    expect(scoreOf(play(1, 2, 3), puzzle, MAX)).toEqual({ score: 80, perfect: false, scoreLabel: "240/300 points" });
+    expect(scoreOf(play(2, 2, 3), puzzle, MAX).score).toBe(73);
+    expect(scoreOf(play(4, 4, 4), puzzle, MAX).score).toBe(40);
   });
-  it("scores a loss as zero, even with words found", () => {
-    const lost = { guesses: ["cheese", "fish", "a", "b", "c", "d", "e", "f"] };
-    expect(resultOf(lost, puzzle, MAX)).toEqual({
-      outcome: "lost",
-      tries: 8,
-      shareBody: "🟪\n🟪\n⬛⬛⬛⬛⬛⬛\n😿",
-      score: 0,
-      perfect: false,
-      scoreLabel: "Out of tries",
-    });
+  it("passes at an average of 40 and keeps the earned score on a loss", () => {
+    expect(resultOf(play(4, 4, 4), puzzle, MAX)).toMatchObject({ outcome: "won", score: 40 });
+    expect(resultOf(play(1, 4, 0), puzzle, MAX)).toMatchObject({ outcome: "won", score: 47 });
+    expect(resultOf(play(3, 4, 0), puzzle, MAX)).toMatchObject({ outcome: "lost", score: 33, scoreLabel: "100/300 points" });
+    expect(resultOf(play(0, 0, 0), puzzle, MAX)).toMatchObject({ outcome: "lost", tries: 12, score: 0, perfect: false });
   });
-  it("shares one row per word and the tries left, without any answer or guess", () => {
-    const won = resultOf(play(1, 3, 2), puzzle, MAX);
-    expect(won).toMatchObject({ outcome: "won", tries: 6, score: 64, perfect: false });
-    expect(won.shareBody).toBe("🟪\n⬛⬛🟪\n⬛🟪\n🐾🐾");
+  it("shares one row per word, a sad cat on a word that got away, and no answer or guess", () => {
+    const won = resultOf(play(1, 3, 0), puzzle, MAX);
+    expect(won).toMatchObject({ outcome: "won", tries: 8, score: 53, perfect: false });
+    expect(won.shareBody).toBe("🟪\n⬛⬛🟪\n⬛⬛⬛⬛ 😿");
     expect(resultOf(play(2, 2, 4), puzzle, MAX).shareBody).toBe("⬛🟪\n⬛🟪\n⬛⬛⬛🟪");
     const text = `${won.scoreLabel} ${won.shareBody}`.toLowerCase();
     for (const word of ["cheese", "fish", "line", "miss"]) expect(text).not.toContain(word);

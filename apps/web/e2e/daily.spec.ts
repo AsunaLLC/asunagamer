@@ -47,7 +47,6 @@ test("landing → play → solve → the next puzzle unlocks", async ({ page, re
   // Drive one known game through the daily flow, wherever the queue put it.
   const slot = await serveAsToday(page, request, "common-thread");
   const answers = (slot.puzzle as { rounds: { answer: string }[] }).rounds.map((r) => r.answer);
-  const max = slot.maxTries;
 
   await page.goto("/");
   const today = page.locator("section.today");
@@ -73,11 +72,12 @@ test("landing → play → solve → the next puzzle unlocks", async ({ page, re
   await expect(resumed.getByRole("dialog")).toHaveCount(0);
 
   await solveThreads(resumed, answers);
+  // Word 1 on its second try (80), words 2 and 3 on their first (100): an average of 93.
   // The bar is the result: tier and score once, with the next puzzle as the one action.
   const sheet = results(page);
-  await expect(sheet.getByRole("button", { name: `Hide results: Great Solved in 4/${max}` })).toBeVisible();
+  await expect(sheet.getByRole("button", { name: "Hide results: Great 280/300 points" })).toBeVisible();
   await expect(sheet.locator(".day-list")).toHaveCount(0);
-  await expect(sheet.getByText(`Solved in 4/${max}`)).toHaveCount(1);
+  await expect(sheet.getByText("280/300 points")).toHaveCount(1);
   await expect(sheet.getByText(/next/i)).toHaveCount(1);
   await expect(sheet.getByTestId("stat-played")).toHaveText("1");
   await expect(sheet.getByTestId("tier-great")).toHaveClass(/\bcurrent\b/);
@@ -87,14 +87,14 @@ test("landing → play → solve → the next puzzle unlocks", async ({ page, re
   await expect(next).toBeVisible();
 
   await page.goto("/");
-  await expect(today.locator(".day-list li").first()).toContainText(`Won · Solved in 4/${max}`);
+  await expect(today.locator(".day-list li").first()).toContainText("Won · 280/300 points");
   await expect(today.getByRole("heading", { name: /^Puzzle 2 of 3: / })).toBeVisible();
   await expect(today.getByRole("link", { name: "Play next" })).toBeVisible();
 
   // The result survives a reload, and the list reopens the finished board.
   await page.reload();
   await today.getByRole("link", { name: /^Puzzle 1: Common Thread/ }).click();
-  await expect(results(page).filter({ hasText: `4/${max}` })).toBeVisible();
+  await expect(results(page).filter({ hasText: "280/300 points" })).toBeVisible();
   const board = page.frameLocator('iframe[title="Daily puzzle"]').locator("body");
   await expect(board).toContainText("WHISKERS");
   for (const answer of answers) await expect(board).toContainText(answer.toUpperCase());

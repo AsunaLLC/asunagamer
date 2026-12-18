@@ -19,19 +19,23 @@ import {
   roundsPlayed,
   type State,
   statusOf,
+  triesLeft,
+  triesPerWord,
+  wordScore,
 } from "./logic";
 import "./style.css";
 import { threadBoard } from "./view";
 
 const app = document.getElementById("app")!;
 
-const triesLeft = (n: number) => `${n} ${n === 1 ? "try" : "tries"} left`;
+const triesText = (n: number) => `${n} ${n === 1 ? "try" : "tries"} left for this word`;
 
 function start(puzzle: Puzzle, puzzleNumber: number, maxTries: number, state: State, client: GameClient<State>) {
   const total = puzzle.rounds.length;
+  const perWord = triesPerWord(maxTries);
   let cluesShown = 0; // so only newly revealed clues animate
   let shownRound = -1;
-  /** A round just solved stays on screen, with its links, until the player taps Next word. */
+  /** A round that just ended (found, or out of tries) stays on screen, with its links, until the player taps Next word. */
   let pausedOn: number | null = null;
 
   const top = el("div", "top");
@@ -61,7 +65,7 @@ function start(puzzle: Puzzle, puzzleNumber: number, maxTries: number, state: St
   const next = onTap("Next word", "kit-btn primary next", () => advance());
 
   // The text is the counter; the paws are decoration.
-  const lives = createLives(maxTries);
+  const lives = createLives(perWord);
   lives.node.setAttribute("aria-hidden", "true");
   const left = el("p", "tries-left");
   const counter = el("div", "counter");
@@ -80,21 +84,25 @@ function start(puzzle: Puzzle, puzzleNumber: number, maxTries: number, state: St
   function submit() {
     if (statusOf(state, puzzle, maxTries) !== "playing" || pausedOn !== null) return;
     const guess = input.value.trim();
-    const play = currentRound(state, puzzle);
+    const index = roundsPlayed(state, puzzle, maxTries).length - 1;
+    const play = currentRound(state, puzzle, maxTries);
     if (!normalize(guess)) return flash("Type a word first.");
     if (play.guesses.some((g) => normalize(g) === normalize(guess))) return flash("You already tried that one.");
     state.guesses.push(guess);
     input.value = "";
     client.saveState(state);
-    client.reportGuess(state.guesses.length);
     const status = statusOf(state, puzzle, maxTries);
-    const hit = isCorrect(guess, play.round);
-    if (hit && status === "playing") pausedOn = roundsPlayed(state, puzzle).length - 2;
+    client.reportGuess(state.guesses.length, { livesLeft: status === "playing" ? triesLeft(state, puzzle, maxTries) : 0 });
+    const ended = roundsPlayed(state, puzzle, maxTries)[index]!;
+    if (ended.ended && status === "playing") pausedOn = index;
     render();
-    if (hit && status === "playing") {
-      message.textContent = `Got it: ${play.round.answer.toUpperCase()}. On to word ${pausedOn! + 2} of ${total}.`;
+    const word = play.round.answer.toUpperCase();
+    if (ended.ended && status === "playing") {
+      message.textContent = ended.solved
+        ? `Got it: ${word}. On to word ${index + 2} of ${total}.`
+        : `Out of tries for this word. It was ${word}. On to word ${index + 2} of ${total}.`;
       next.focus({ preventScroll: true });
-    } else if (!hit && status === "playing") flash("Nope. Here's a hint.", false);
+    } else if (status === "playing") flash("Nope. Here's a hint.", false);
     if (status !== "playing") setTimeout(() => client.complete(resultOf(state, puzzle, maxTries)), 900);
   }
 
@@ -124,13 +132,14 @@ function start(puzzle: Puzzle, puzzleNumber: number, maxTries: number, state: St
   function render() {
     const status = statusOf(state, puzzle, maxTries);
     const over = status !== "playing";
-    const played = roundsPlayed(state, puzzle);
+    const played = roundsPlayed(state, puzzle, maxTries);
     const index = pausedOn ?? played.length - 1;
     const play = played[index]!;
     const solvedCount = played.filter((r) => r.solved).length;
 
     dots.forEach((dot, i) => {
-      dot.className = `step${i < solvedCount ? " done" : ""}${!over && i === index ? " current" : ""}`;
+      const r = played[i];
+      dot.className = `step${r?.solved ? " done" : r?.ended ? " missed" : ""}${!over && i === index ? " current" : ""}`;
     });
     roundLabel.textContent = over ? `${solvedCount} of ${total} words found` : `Word ${index + 1} of ${total}`;
     progress.setAttribute("aria-label", roundLabel.textContent);
@@ -140,9 +149,9 @@ function start(puzzle: Puzzle, puzzleNumber: number, maxTries: number, state: St
       if (index !== shownRound) cluesShown = 0;
       shownRound = index;
       const h = hints(play.round, misses(play));
-      // A solved round shows every clue, the answer and the phrase it makes with each clue.
-      const shown = play.solved ? { ...h, clues: play.round.clues } : h;
-      board.replaceChildren(threadBoard(shown, play.solved ? play.round.answer : undefined, cluesShown, play.round.links));
+      // A round that ended shows every clue, the answer and the phrase it makes with each clue.
+      const shown = play.ended ? { ...h, clues: play.round.clues } : h;
+      board.replaceChildren(threadBoard(shown, play.ended ? play.round.answer : undefined, cluesShown, play.round.links, play.ended && !play.solved));
       cluesShown = shown.clues.length;
     }
 
@@ -151,8 +160,9 @@ function start(puzzle: Puzzle, puzzleNumber: number, maxTries: number, state: St
     button.disabled = over;
     next.hidden = over || pausedOn === null;
     counter.hidden = over;
-    lives.update(maxTries - state.guesses.length);
-    left.textContent = triesLeft(maxTries - state.guesses.length);
+    const leftOnWord = play.ended ? perWord - play.guesses.length : triesLeft(state, puzzle, maxTries);
+    lives.update(leftOnWord);
+    left.textContent = triesText(leftOnWord);
     list.hidden = over;
     list.replaceChildren(...guessChips(play.guesses.filter((g) => !isCorrect(g, play.round)), play.round, false));
 
@@ -164,14 +174,16 @@ function start(puzzle: Puzzle, puzzleNumber: number, maxTries: number, state: St
     if (over) review.replaceChildren(...puzzle.rounds.map((round, i) => reviewRound(round, i, played[i])));
   }
 
-  /** One finished round: its answer, how it links each clue, and the guesses made on it. */
+  /** One finished round: its answer, how it links each clue, the guesses made on it and what it scored. */
   function reviewRound(round: Round, i: number, play: RoundPlay | undefined): HTMLElement {
     const section = el("section", "review-round");
     const heading = section.appendChild(el("h2", "review-head", `Word ${i + 1}`));
-    const status = !play || play.guesses.length === 0 ? "not reached" : play.solved ? `${play.guesses.length} ${play.guesses.length === 1 ? "guess" : "guesses"}` : "missed";
+    const points = play ? wordScore(play, maxTries) : 0;
+    const n = play?.guesses.length ?? 0;
+    const status = play?.solved ? `${n} ${n === 1 ? "guess" : "guesses"} · ${points} points` : `Not found · 0 points`;
     heading.appendChild(el("span", `review-status${play?.solved ? " solved" : ""}`, status));
     section.setAttribute("aria-label", `Word ${i + 1}: ${round.answer.toUpperCase()}, ${status}`);
-    section.appendChild(threadBoard({ clues: round.clues, length: null, first: null }, round.answer, CLUE_COUNT, round.links));
+    section.appendChild(threadBoard({ clues: round.clues, length: null, first: null }, round.answer, CLUE_COUNT, round.links, !play?.solved));
     if (play && play.guesses.length > 0) {
       const chips = section.appendChild(el("ul", "misses"));
       chips.setAttribute("aria-label", `Your guesses for word ${i + 1}`);

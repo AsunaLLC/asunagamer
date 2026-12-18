@@ -247,14 +247,15 @@ _None._
 
 #### Common Thread (`common-thread`)
 
-- **Concept:** Three hidden words in a row; each forms a compound word or phrase with all four of its clues, and the three share one set of tries.
+- **Concept:** Three hidden words in a row; each forms a compound word or phrase with all four of its clues. Each word has its own tries and scores on its own; the puzzle scores their average.
 - **Mechanic:** word
 - **Verdict:** testing on 2026-12-17
-- **Feedback:** Speedrun playtest, 2026-12-17: verdict Fix. Note: "3 rounds instead of 1". Fixed in 0.4.0 (back to testing): a puzzle is three words in a row sharing 7 tries, scored together (Solved in N/7, 100 at three first-guess finds). Plain-language pass in the same version, after "i'm fine with cat themed games but I don't want the cat theme to make the gameplay more difficult to understand you know like does the submit button really need to be called pounce.": the button is Guess, a "5 tries left" counter sits beside the paw icons, and rules and intro count tries, not paws.
+- **Feedback:** Speedrun playtest, 2026-12-17: verdict Fix. Note: "3 rounds instead of 1". Fixed in 0.4.0 (back to testing): a puzzle is three words in a row sharing 7 tries, scored together (Solved in N/7, 100 at three first-guess finds). Plain-language pass in the same version, after "i'm fine with cat themed games but I don't want the cat theme to make the gameplay more difficult to understand you know like does the submit button really need to be called pounce.": the button is Guess, a "5 tries left" counter sits beside the paw icons, and rules and intro count tries, not paws. User, 2026-12-18 (for games like Fat Cat): "guesses should be per question, they shouldn't be unable to get to the last question due to using all guesses on previous questions. score should just be based on how well they do on each individual question". Fixed in 0.5.0: each word gets its own 4 tries, running out shows the word and moves on, each word scores 100/80/60/40 by try (0 if missed) and the puzzle scores their average (a pass at 40).
 - **Lessons:**
   - One association puzzle is over in a minute: a found word feels good, but a day needs a short run of them. Three words that share one budget of tries give pacing, a comeback after a slow word and a spread of scores.
   - When rounds share tries, give each round its own hint ladder and let the solved board sit until the player taps Next, so every find gets its moment.
-- **Notes:** 0.4.0 payload: { rounds: [3 x { clues, answer, accept?, links }] }. contentKeys answer is the three words sorted; logic.test.ts also rejects any single word or clue set that comes back. maxTries 7 from the sim sweep (strong 3 + 4; typical wins 97-100% on every level). Numbers in games/common-thread/PLAYTEST.md.
+  - Multi-question puzzles give each question its own tries and score: a slow first question must never lock the player out of the last one. Score the average of the per-question scores, and let the review show what each question earned.
+- **Notes:** 0.5.0 payload: { rounds: [3 x { clues, answer, accept?, links }] }. contentKeys answer is the three words sorted; logic.test.ts also rejects any single word or clue set that comes back. maxTries 12 = 3 words x 4 tries (the hint ladder needs 3 misses, then a last guess). Result line countLabel (N/300 points), score = their average, pass at 40. Numbers in games/common-thread/PLAYTEST.md.
 
 #### Fat Cat (`fat-cat`)
 

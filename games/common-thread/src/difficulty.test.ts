@@ -10,7 +10,7 @@
  */
 import { describe, expect, it } from "vitest";
 import { parsePuzzle } from "./content";
-import { hints, normalize, type Puzzle, resultOf, type Round, type RoundPlay, roundsPlayed, type State, statusOf } from "./logic";
+import { hints, normalize, type Puzzle, resultOf, type Round, type RoundPlay, roundsPlayed, type State, statusOf, triesPerWord } from "./logic";
 
 const pkg = import.meta.glob<{ purrhaps: { maxTries: number } }>("../package.json", { eager: true, import: "default" });
 const MAX_TRIES = Object.values(pkg)[0]!.purrhaps.maxTries;
@@ -38,61 +38,61 @@ const LEXICON: Record<string, Record<string, string[]>> = {
     elbow: ["room", "grease", "pad", "joint"],
   },
   // Loose knot
-  fish: {
-    cat: ["walk", "nap", "food", "fish", "fight", "call", "tom", "wild", "bob", "copy", "alley", "nip", "flap"],
-    gold: ["fish", "mine", "medal", "rush", "smith", "bar", "coin", "digger", "finger", "dust", "leaf"],
-    sword: ["fight", "fish", "play", "smith", "broad"],
-    jelly: ["bean", "fish", "roll", "royal", "belly"],
+  ball: {
+    foot: ["ball", "print", "step", "note", "path", "wear", "work", "hold", "bridge", "stool", "man", "locker"],
+    basket: ["ball", "case", "weave", "picnic", "laundry", "gift", "fruit", "shopping"],
+    snow: ["man", "ball", "flake", "storm", "board", "fall", "plow", "drift", "angel", "globe", "shoe", "white"],
+    eye: ["brow", "lash", "ball", "sight", "lid", "shadow", "witness", "liner", "glass", "drop", "contact", "sore"],
   },
-  light: {
-    flash: ["light", "back", "card", "point", "drive", "flood", "mob", "news", "bang", "forward"],
-    spot: ["light", "check", "less", "hot", "blind", "sun", "beauty", "parking", "weather", "soft"],
-    moon: ["light", "walk", "shine", "beam", "full", "honey", "stone", "half", "blue", "new", "shot"],
-    house: ["hold", "work", "boat", "plant", "light", "fly", "green", "ware", "warming", "guest", "dog", "keeper", "party", "tree", "full"],
+  book: {
+    note: ["book", "pad", "worthy", "paper", "card", "foot", "sticky", "love", "key", "sick", "bank"],
+    cook: ["book", "out", "ware", "top", "off", "pot", "chief", "house", "pressure"],
+    text: ["message", "book", "box", "file", "editor", "plain", "sub"],
+    scrap: ["book", "yard", "metal", "paper", "heap", "iron", "dealer"],
   },
-  paper: {
-    sand: ["castle", "box", "paper", "stone", "bag", "storm", "quick", "bank", "dune", "pit", "bar", "dollar", "board"],
-    wall: ["paper", "fire", "flower", "stone", "dry", "sea", "pay", "brick", "street", "great", "board", "ball"],
-    weight: ["light", "heavy", "over", "dead", "body", "feather", "paper", "counter", "under", "middle", "welter", "net"],
-    news: ["paper", "letter", "room", "cast", "flash", "anchor", "feed", "stand", "reel", "agent", "fake", "good"],
+  water: {
+    fall: ["out", "down", "rain", "water", "snow", "land", "night", "short", "free", "pit", "guy", "back", "foot"],
+    melon: ["water", "musk", "honey", "ball", "seed", "head", "bitter"],
+    proof: ["water", "fire", "bullet", "fool", "sound", "child", "read", "shatter", "rust", "rain"],
+    salt: ["pepper", "shaker", "water", "sea", "rock", "table", "mine", "marsh", "lick", "flat", "bath"],
   },
   // Double knot
-  table: {
-    time: ["line", "zone", "out", "table", "frame", "machine", "bomb", "keeper", "piece", "lapse", "over", "travel", "night", "half"],
-    coffee: ["shop", "cup", "table", "bean", "break", "maker", "mug", "pot", "house", "cake", "black", "iced"],
-    turn: ["over", "around", "table", "off", "key", "coat", "out", "pike", "stile", "back", "down", "signal"],
-    tennis: ["court", "ball", "table", "racket", "lawn", "elbow", "player", "shoes", "match"],
+  box: {
+    shoe: ["lace", "horn", "box", "shop", "polish", "string", "tree", "store", "maker", "snow", "horse", "bag"],
+    mail: ["man", "box", "bag", "order", "room", "chain", "black", "junk", "carrier", "slot"],
+    tool: ["box", "kit", "shed", "belt", "bar", "bag", "chest", "power", "set", "tip"],
+    juke: ["box", "joint"],
   },
-  ship: {
-    friend: ["boy", "girl", "best", "ship", "zone", "request", "pen", "school", "fair"],
-    war: ["time", "fare", "zone", "lord", "ship", "head", "path", "paint", "crime", "star", "cold", "world", "craft"],
-    space: ["ship", "craft", "bar", "suit", "station", "age", "out", "man", "time", "outer", "parking", "head"],
-    wreck: ["ship", "train", "car", "age"],
+  mark: {
+    land: ["lord", "slide", "scape", "mark", "fill", "line", "lady", "locked", "mine", "main", "waste", "fall", "home", "wonder", "border"],
+    bench: ["press", "mark", "warmer", "seat", "park", "test", "top", "work"],
+    birth: ["day", "place", "mark", "rate", "stone", "right", "control", "certificate", "date"],
+    question: ["mark", "time", "master", "answer", "trick", "leading"],
   },
-  stone: {
-    mile: ["stone", "age", "post", "marker", "square", "high", "extra"],
-    corner: ["shop", "stone", "kick", "store", "back", "office", "street", "blind", "cut"],
-    lime: ["light", "stone", "juice", "green", "key", "wedge", "scale", "soda"],
-    kidney: ["bean", "stone", "pie", "failure", "transplant"],
+  band: {
+    rubber: ["band", "duck", "boots", "stamp", "ball", "glove", "tree", "neck", "tire", "plant"],
+    head: ["ache", "phone", "line", "light", "band", "quarters", "master", "start", "set", "rest", "board", "dress", "stone", "lock"],
+    wrist: ["watch", "band", "rest", "strap", "bone", "guard", "let"],
+    boy: ["friend", "hood", "band", "scout", "toy", "wonder", "cow", "school"],
   },
   // Tangled yarn
-  horse: {
-    dark: ["chocolate", "matter", "side", "room", "night", "ages", "web", "horse", "knight", "star", "mode"],
-    power: ["point", "plant", "house", "nap", "outage", "line", "super", "will", "horse", "man", "fire", "brain", "flower", "over", "ball"],
-    sea: ["food", "side", "shell", "weed", "gull", "horse", "lion", "level", "salt", "star", "sick", "breeze", "bed", "over"],
-    shoe: ["lace", "box", "horse", "snow", "string", "horn", "tree", "shop", "polish", "over"],
+  cap: {
+    night: ["mare", "time", "club", "fall", "gown", "light", "shift", "life", "wear", "owl", "stand", "cap", "shade", "watch", "school", "cream"],
+    ice: ["cream", "cube", "berg", "skating", "age", "land", "box", "rink", "pick", "breaker", "tea", "cap", "storm", "pack", "hockey", "cold"],
+    swim: ["suit", "team", "meet", "wear", "cap", "trunks", "lane", "club", "goggles"],
+    knee: ["pad", "cap", "jerk", "deep", "high", "brace", "socks", "bone", "length"],
   },
-  worm: {
-    book: ["case", "shelf", "mark", "store", "worm", "end", "keeper", "club", "note", "text", "face", "cook", "let"],
-    ear: ["ring", "phone", "plug", "drum", "lobe", "wax", "mark", "shot", "worm", "ache", "muff", "bud"],
-    tape: ["measure", "recorder", "duct", "red", "masking", "worm", "deck", "scotch", "video"],
-    silk: ["worm", "road", "screen", "scarf", "tie"],
+  pipe: {
+    bag: ["pack", "hand", "sand", "tea", "sleeping", "golf", "shopping", "pipe", "lady", "man", "punch", "grab"],
+    dream: ["day", "land", "catcher", "team", "boat", "job", "pipe", "world", "house", "wedding", "fever"],
+    tail: ["gate", "light", "bone", "spin", "wind", "pony", "coat", "pipe", "feather", "fish"],
+    drain: ["pipe", "board", "cover", "plug", "brain", "trap", "storm"],
   },
-  string: {
-    heart: ["break", "beat", "burn", "attack", "land", "felt", "ache", "warming", "string", "throb", "sweet"],
-    draw: ["back", "bridge", "string", "er"],
-    bow: ["tie", "rain", "el", "string", "legged", "man", "line"],
-    ham: ["burger", "let", "string", "mer", "ster", "sandwich"],
+  print: {
+    blue: ["berry", "bird", "jay", "cheese", "print", "tooth", "grass", "moon", "whale", "collar", "ribbon", "sky", "navy", "green", "black"],
+    fine: ["art", "line", "dining", "tune", "print", "tooth", "wine", "grain"],
+    screen: ["shot", "play", "saver", "writer", "door", "test", "print", "time", "name", "star"],
+    finger: ["print", "nail", "tip", "food", "paint", "board", "snap"],
   },
 };
 
@@ -234,12 +234,12 @@ function simulate(level: Level, name: keyof typeof bots, seed: number, maxTries 
     const minds = level.puzzle.rounds.map((round) => mind(lexOf(round), skill, r));
     const state: State = { guesses: [] };
     while (statusOf(state, level.puzzle, maxTries) === "playing") {
-      const played = roundsPlayed(state, level.puzzle);
+      const played = roundsPlayed(state, level.puzzle, maxTries);
       const play = played.at(-1)!;
       state.guesses.push(bot(play.round, play, minds[played.length - 1]!, r));
     }
     const res = resultOf(state, level.puzzle, maxTries);
-    const found = roundsPlayed(state, level.puzzle).filter((x) => x.solved).length;
+    const found = roundsPlayed(state, level.puzzle, maxTries).filter((x) => x.solved).length;
     return { won: res.outcome === "won", tries: res.tries, score: res.score ?? 0, found };
   });
   const sorted = (xs: number[]) => [...xs].sort((a, b) => a - b);
@@ -272,16 +272,16 @@ describe("playtest difficulty", () => {
 
   const label = (l: Level) => `${l.name} (${l.puzzle.rounds.map((r) => r.answer).join(", ")})`;
 
-  // How the typical player fares at each try budget, which is how maxTries was chosen.
-  console.log("\nTypical player by try budget (win rate / mean score)");
+  // How the typical player fares with each number of tries per word, which is how maxTries (3 x tries per word) was chosen.
+  console.log("\nTypical player by tries per word (win rate / mean score / words found)");
   console.table(
     Object.fromEntries(
       LEVELS.map((level, i) => [
         label(level),
         Object.fromEntries(
-          [6, 7, 8, 9, 10].map((max) => {
-            const s = simulate(level, "typical", 400 + i, max);
-            return [`${max} tries`, `${Math.round(s.winRate * 100)}% / ${s.meanScore}`];
+          [3, 4, 5].map((perWord) => {
+            const s = simulate(level, "typical", 400 + i, perWord * level.puzzle.rounds.length);
+            return [`${perWord} per word`, `${Math.round(s.winRate * 100)}% / ${s.meanScore} / ${s.meanWordsFound}`];
           }),
         ),
       ]),
@@ -297,7 +297,7 @@ describe("playtest difficulty", () => {
     strong: simulate(level, "strong", 500 + i),
   }));
   for (const row of table) {
-    console.log(`\n${label(row.level)} at ${MAX_TRIES} tries`);
+    console.log(`\n${label(row.level)} at ${triesPerWord(MAX_TRIES)} tries per word`);
     console.table(
       Object.fromEntries(
         (["random", "naive", "skipper", "typical", "strong"] as const).map((k) => {
@@ -308,21 +308,28 @@ describe("playtest difficulty", () => {
     );
   }
 
-  it.each(table)("$level.name: random play rarely wins", ({ random }) => expect(random.winRate).toBeLessThanOrEqual(0.05));
-  it.each(table)("$level.name: a strong player wins with tries to spare", ({ strong }) => {
+  // Every player reaches all three words now, so most bots "win"; the averaged score is what tells them apart.
+  it.each(table)("$level.name: random play rarely wins or scores", ({ random }) => {
+    expect(random.winRate).toBeLessThanOrEqual(0.05);
+    expect(random.meanScore).toBeLessThanOrEqual(10);
+  });
+  it.each(table)("$level.name: a strong player gets every word first time, with tries to spare", ({ strong }) => {
     expect(strong.winRate).toBe(1);
-    expect(MAX_TRIES - strong.medianTriesWhenWon!).toBeGreaterThanOrEqual(2);
+    expect(strong.meanScore).toBe(100);
+    expect(triesPerWord(MAX_TRIES) - 1).toBeGreaterThanOrEqual(2);
   });
   it.each(table)("$level.name: a typical player usually gets there (fair)", ({ typical }) => expect(typical.winRate).toBeGreaterThanOrEqual(0.85));
-  it.each(table)("$level.name: the common thread is necessary (one clue at a time does far worse)", ({ naive, strong }) => {
-    expect(strong.winRate - naive.winRate).toBeGreaterThanOrEqual(0.25);
+  it("the common thread is necessary: one clue at a time scores Cleared at best and far below a solver, except on the approachable level", () => {
+    for (const { level, naive, strong } of table.slice(1)) {
+      expect(naive.meanScore, level.name).toBeLessThan(60);
+      expect(strong.meanScore - naive.meanScore, level.name).toBeGreaterThanOrEqual(25);
+    }
   });
-  it("one-clue-at-a-time guessing often fails, except on the approachable level", () => {
-    for (const row of table.slice(1)) expect(row.naive.winRate, row.level.name).toBeLessThanOrEqual(0.4);
-  });
-  it("the hints never hurt, and clearly help on the hard level and the daily", () => {
-    for (const { skipper, typical } of table) expect(typical.winRate).toBeGreaterThanOrEqual(skipper.winRate);
-    for (const { skipper, typical } of [table[2]!, table[3]!]) expect(typical.winRate - skipper.winRate).toBeGreaterThanOrEqual(0.1);
+  it("the hints never hurt, and save words on the hard level and the daily", () => {
+    for (const { skipper, typical } of table) expect(typical.meanScore).toBeGreaterThanOrEqual(skipper.meanScore);
+    for (const { level, skipper, typical } of [table[2]!, table[3]!]) {
+      expect(typical.meanWordsFound - skipper.meanWordsFound, level.name).toBeGreaterThanOrEqual(0.2);
+    }
   });
   it("playtest levels get harder in order, and typical results spread over at least three tiers", () => {
     const means = table.slice(0, 3).map((row) => row.typical.meanScore);

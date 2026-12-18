@@ -1,7 +1,7 @@
 /** Pure rules for Common Thread. No DOM here, so it is easy to test. */
-import { OUT_OF_TRIES, triesLabel } from "@purrhaps/play/labels";
+import { countLabel } from "@purrhaps/play/labels";
 import type { CompleteResult } from "@purrhaps/sdk";
-import { PAW, SHARE_EMOJI } from "@purrhaps/theme";
+import { SHARE_EMOJI } from "@purrhaps/theme";
 
 export type Status = "playing" | "won" | "lost";
 
@@ -17,12 +17,12 @@ export interface Round {
   links: string[];
 }
 
-/** A day's puzzle: three rounds in a row, sharing one set of tries. */
+/** A day's puzzle: three rounds in a row. Each word has its own tries, so every player reaches all three. */
 export interface Puzzle {
   rounds: Round[];
 }
 
-/** Every guess in order. A correct guess ends its round, so the rounds can be read back from this list. */
+/** Every guess in order. A correct guess, or a word's last try, ends its round, so the rounds can be read back from this list. */
 export interface State {
   guesses: string[];
 }
@@ -30,6 +30,13 @@ export interface State {
 export const ROUNDS = 3;
 export const CLUE_COUNT = 4;
 export const START_CLUES = 3;
+/** The averaged score a puzzle needs to count as a win: e.g. all three words on their last try, or two found early. */
+export const PASS_SCORE = 40;
+
+/** Each word's tries: the manifest's `maxTries` covers all three words. */
+export function triesPerWord(maxTries: number): number {
+  return Math.max(1, Math.floor(maxTries / ROUNDS));
+}
 
 /** Lowercase letters only: "Fire!" → "fire". */
 export function normalize(s: string): string {
@@ -72,33 +79,43 @@ export interface RoundPlay {
   /** Guesses made in this round, in order; the last one is correct when `solved`. */
   guesses: string[];
   solved: boolean;
+  /** Solved, or out of tries: the word is shown and play moves on. */
+  ended: boolean;
 }
 
-/** The rounds reached so far, with each one's guesses. The last entry is the current round unless all are solved. */
-export function roundsPlayed(state: State, puzzle: Puzzle): RoundPlay[] {
+/** The rounds reached so far, with each one's guesses. The last entry is the current round until all three have ended. */
+export function roundsPlayed(state: State, puzzle: Puzzle, maxTries: number): RoundPlay[] {
+  const perWord = triesPerWord(maxTries);
   const out: RoundPlay[] = [];
   let i = 0;
   let current: RoundPlay | undefined;
   for (const g of state.guesses) {
     if (i >= puzzle.rounds.length) break;
     if (!current) {
-      current = { round: puzzle.rounds[i]!, guesses: [], solved: false };
+      current = { round: puzzle.rounds[i]!, guesses: [], solved: false, ended: false };
       out.push(current);
     }
     current.guesses.push(g);
-    if (isCorrect(g, current.round)) {
-      current.solved = true;
+    current.solved = isCorrect(g, current.round);
+    current.ended = current.solved || current.guesses.length >= perWord;
+    if (current.ended) {
       current = undefined;
       i++;
     }
   }
-  if (!current && i < puzzle.rounds.length) out.push({ round: puzzle.rounds[i]!, guesses: [], solved: false });
+  if (!current && i < puzzle.rounds.length) out.push({ round: puzzle.rounds[i]!, guesses: [], solved: false, ended: false });
   return out;
 }
 
 /** The round being played (or the last one, once it's over). */
-export function currentRound(state: State, puzzle: Puzzle): RoundPlay {
-  return roundsPlayed(state, puzzle).at(-1)!;
+export function currentRound(state: State, puzzle: Puzzle, maxTries: number): RoundPlay {
+  return roundsPlayed(state, puzzle, maxTries).at(-1)!;
+}
+
+/** Tries left on the word being played. */
+export function triesLeft(state: State, puzzle: Puzzle, maxTries: number): number {
+  const play = currentRound(state, puzzle, maxTries);
+  return play.ended ? 0 : triesPerWord(maxTries) - play.guesses.length;
 }
 
 /** Wrong guesses in a round. */
@@ -148,41 +165,58 @@ export function splitLink(link: string, clue: string, answer: string): [string, 
   return [link.slice(0, start), link.slice(start, end), link.slice(end)];
 }
 
+/**
+ * One word's score, 0..100: found on the first try is 100, stepping down evenly to 40 on its last try; not found is 0.
+ * With 4 tries a word that's found scores 100, 80, 60 or 40.
+ */
+export function wordScore(play: RoundPlay, maxTries: number): number {
+  if (!play.solved) return 0;
+  const perWord = triesPerWord(maxTries);
+  if (perWord <= 1) return 100;
+  return Math.round(40 + (60 * (perWord - play.guesses.length)) / (perWord - 1));
+}
+
+function allEnded(played: RoundPlay[], puzzle: Puzzle): boolean {
+  return played.length === puzzle.rounds.length && played.every((r) => r.ended);
+}
+
 export function statusOf(state: State, puzzle: Puzzle, maxTries: number): Status {
-  const played = roundsPlayed(state, puzzle);
-  if (played.length === puzzle.rounds.length && played.every((r) => r.solved)) return "won";
-  return state.guesses.length >= maxTries ? "lost" : "playing";
+  const played = roundsPlayed(state, puzzle, maxTries);
+  if (!allEnded(played, puzzle)) return "playing";
+  return scoreOf(state, puzzle, maxTries).score >= PASS_SCORE ? "won" : "lost";
 }
 
 /**
- * Cat-themed and spoiler-free: one row of squares per round reached, then the tries left as paws, or a sad cat if a
- * word got away. "🟪 / ⬛⬛🟪 / ⬛🟪" (three rows) found all three words in six guesses.
+ * Cat-themed and spoiler-free: one row of squares per word, with a sad cat on any word that got away.
+ * "🟪 / ⬛⬛🟪 / ⬛⬛⬛⬛ 😿" found two words and missed the third.
  */
 export function shareBody(state: State, puzzle: Puzzle, maxTries: number): string {
-  const rows = roundsPlayed(state, puzzle)
+  return roundsPlayed(state, puzzle, maxTries)
     .filter((r) => r.guesses.length > 0)
-    .map((r) => r.guesses.map((g) => (isCorrect(g, r.round) ? SHARE_EMOJI.hit : SHARE_EMOJI.miss)).join(""));
-  if (statusOf(state, puzzle, maxTries) !== "won") return [...rows, "😿"].join("\n");
-  const left = maxTries - state.guesses.length;
-  return [...rows, ...(left > 0 ? [PAW.repeat(left)] : [])].join("\n");
+    .map((r) => {
+      const row = r.guesses.map((g) => (isCorrect(g, r.round) ? SHARE_EMOJI.hit : SHARE_EMOJI.miss)).join("");
+      return r.solved ? row : `${row} 😿`;
+    })
+    .join("\n");
 }
 
 export interface Score {
-  /** 0..100: all three words on their first guess is 100, stepping down to 40 when the last try finds the last word. */
+  /** 0..100: the average of the three word scores. */
   score: number;
   /** Every word found on its first guess, before any hint. */
   perfect: boolean;
-  /** The standard tries line, e.g. "Solved in 5/8". */
+  /** The standard count line: the three words' points out of 300, e.g. "260/300 points". */
   scoreLabel: string;
 }
 
-/** Attempts model from the Purrhaps Game Standard: fewer guesses for all three words is better. Finding all three is a pass. */
+/** Points model: each word scores on its own (`wordScore`), and the puzzle scores their average. */
 export function scoreOf(state: State, puzzle: Puzzle, maxTries: number): Score {
-  if (statusOf(state, puzzle, maxTries) !== "won") return { score: 0, perfect: false, scoreLabel: OUT_OF_TRIES };
-  const used = state.guesses.length;
-  const least = puzzle.rounds.length;
-  const score = maxTries <= least ? 100 : Math.round(40 + (60 * (maxTries - used)) / (maxTries - least));
-  return { score, perfect: used === least, scoreLabel: triesLabel(used, maxTries) };
+  const played = roundsPlayed(state, puzzle, maxTries);
+  const total = puzzle.rounds.reduce((sum, _, i) => sum + (played[i] ? wordScore(played[i]!, maxTries) : 0), 0);
+  const best = 100 * puzzle.rounds.length;
+  const score = Math.round((100 * total) / best);
+  const perfect = allEnded(played, puzzle) && played.every((r) => r.solved && r.guesses.length === 1);
+  return { score, perfect, scoreLabel: countLabel(total, best, "points") };
 }
 
 /** Everything the host needs once the game is over. */

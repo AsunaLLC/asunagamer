@@ -59,6 +59,10 @@
   background: var(--pp-purple);
 }
 
+.step.missed {
+  background: var(--pp-lilac);
+}
+
 .next {
   min-height: 48px;
   min-width: 160px;
@@ -203,6 +207,13 @@
 .knot.solved {
   background: var(--pp-purple);
   color: #fff;
+  animation: clue-in 0.4s;
+}
+
+/* Out of tries: the word is shown, but not as a find. */
+.knot.revealed {
+  background: var(--pp-miss);
+  color: var(--pp-miss-text);
   animation: clue-in 0.4s;
 }
 
