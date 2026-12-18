@@ -22,8 +22,17 @@ const HUNCH_SD = 0.2;
 const WOBBLE_SD = 0.1;
 /** A typical player's hunch is rougher than Strong's (like Ranked's typical bot, ±35% against ±10%). */
 const TYPICAL_SD = 0.3;
-/** The first level is the approachable warm-up: Typical may win a little more often there than on a daily. */
-const TYPICAL_MAX_WIN = [0.8, 0.7, 0.7];
+/**
+ * Typical's win band per level, easiest first. l1 is a true warm-up (about 85%)
+ * and l2 sits between it and the daily band (40-70%) that l3 meets.
+ */
+const TYPICAL_WIN: readonly (readonly [number, number])[] = [
+  [0.75, 0.95],
+  [0.65, 0.82],
+  [0.4, 0.7],
+];
+/** Blind's ceiling per level. Five items are few enough that careful elimination alone often wins the warm-up. */
+const BLIND_MAX = [0.6, 0.3, 0.3];
 
 const levels = Object.values(
   import.meta.glob<{ game: string; levels: { id: string; name: string; puzzle: Puzzle }[] }>("../../../content/levels/pecking-order.json", {
@@ -280,11 +289,12 @@ describe.each(levels.map((l, i) => [l.name, l.puzzle, i] as const))("difficulty:
     expect(sim.strong.winRate).toBeGreaterThanOrEqual(0.95);
     expect(MAX_TRIES - sim.strong.medianTries).toBeGreaterThanOrEqual(1);
     expect(sim.strong.tiers.purrfect ?? 0).toBeGreaterThan(0);
-    expect(sim.blind.winRate).toBeLessThanOrEqual(0.3);
+    expect(sim.blind.winRate).toBeLessThanOrEqual(BLIND_MAX[i] ?? 0.3);
   });
-  it("a typical player wins about half the time and rarely perfectly", () => {
-    expect(sim.typical.winRate).toBeGreaterThanOrEqual(0.4);
-    expect(sim.typical.winRate).toBeLessThanOrEqual(TYPICAL_MAX_WIN[i] ?? 0.7);
+  it("a typical player wins within the level's band and rarely perfectly", () => {
+    const [min, max] = TYPICAL_WIN[i] ?? [0.4, 0.7];
+    expect(sim.typical.winRate).toBeGreaterThanOrEqual(min);
+    expect(sim.typical.winRate).toBeLessThanOrEqual(max);
     // Purrfect (sorted on the first try) is well under a quarter of its wins.
     expect((sim.typical.tiers.purrfect ?? 0) / RUNS).toBeLessThan(sim.typical.winRate / 4);
   });

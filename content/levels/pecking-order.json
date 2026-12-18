@@ -10,24 +10,9 @@
         "bottom": "Newest",
         "items": [
           {
-            "label": "Sony",
-            "value": 1946,
-            "display": "1946"
-          },
-          {
-            "label": "LEGO",
-            "value": 1932,
-            "display": "1932"
-          },
-          {
-            "label": "Google",
-            "value": 1998,
-            "display": "1998"
-          },
-          {
-            "label": "Ford Motor Company",
-            "value": 1903,
-            "display": "1903"
+            "label": "IKEA",
+            "value": 1943,
+            "display": "1943"
           },
           {
             "label": "Nintendo",
@@ -35,9 +20,19 @@
             "display": "1889"
           },
           {
-            "label": "IKEA",
-            "value": 1943,
-            "display": "1943"
+            "label": "Google",
+            "value": 1998,
+            "display": "1998"
+          },
+          {
+            "label": "LEGO",
+            "value": 1932,
+            "display": "1932"
+          },
+          {
+            "label": "Apple",
+            "value": 1976,
+            "display": "1976"
           }
         ]
       }
@@ -55,24 +50,20 @@
             "value": 4478
           },
           {
-            "label": "Aconcagua",
-            "value": 6961
-          },
-          {
-            "label": "Mount Olympus",
-            "value": 2918
-          },
-          {
-            "label": "Mount Everest",
-            "value": 8849
+            "label": "Mount Fuji",
+            "value": 3776
           },
           {
             "label": "Ben Nevis",
             "value": 1345
           },
           {
-            "label": "Mount Fuji",
-            "value": 3776
+            "label": "Mount Everest",
+            "value": 8849
+          },
+          {
+            "label": "Mount Olympus",
+            "value": 2918
           },
           {
             "label": "Kilimanjaro",
