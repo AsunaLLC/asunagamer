@@ -1,6 +1,6 @@
 /**
  * Bot players for Shelf Esteem's difficulty simulations (difficulty.test.ts
- * for generated daily shelves, playtest.test.ts for the playtest levels).
+ * for generated daily shelves, levels.test.ts for the level library).
  * DOM-free and never bundled into the game.
  *
  * A memory game's bots differ in what they remember from the one look,
@@ -350,7 +350,7 @@ export function gateFailures(p: Profile): string[] {
   return out;
 }
 
-/** A compact table row for console output and PLAYTEST.md. */
+/** A compact table row for console output and LEVELS.md. */
 export function rows(p: Profile) {
   return Object.fromEntries(
     Object.entries(p).map(([k, s]) => [
