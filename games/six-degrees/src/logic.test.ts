@@ -86,6 +86,14 @@ describe("recovering from a wrong turn", () => {
     expect(status(P, out)).toBe("lost");
   });
 
+  it("opens a board saved under the old seven-pick limit, ending it at today's limit", () => {
+    const old: Move[] = ["Catch Me If You Can", null, "Ghostbusters", null, "The Green Mile", null, "Galaxy Quest", "Die Hard", null, "Sense and Sensibility", "Love Actually"];
+    const play = restore(P, old);
+    expect(play.picks).toBe(limit);
+    expect(status(P, play)).toBe("lost");
+    expect(restore(P, [...old, null, "Mean Girls", null, "Ex Machina"]).picks).toBe(limit);
+  });
+
   it("restores saved moves, including undos and older plain trails", () => {
     const moves: Move[] = ["Catch Me If You Can", null, "Galaxy Quest"];
     expect(restore(P, moves)).toEqual(playOf(moves));

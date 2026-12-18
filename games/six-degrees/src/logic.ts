@@ -60,12 +60,17 @@ export function apply(p: Puzzle, play: Play, move: Move): Play {
   return { moves: [...play.moves, move], trail: [...play.trail, move], picks: play.picks + 1 };
 }
 
-/** Rebuild a game from saved moves (a plain list of picks from older versions also works). */
+/**
+ * Rebuild a game from saved moves (a plain list of picks from older versions also works).
+ * Replaying stops where the game ends: a board saved under a looser pick limit
+ * (7 before 0.7.0) ends at today's limit instead of failing to open.
+ */
 export function restore(p: Puzzle, value: unknown): Play {
   let play = fresh();
   if (value === null) return play;
-  if (!Array.isArray(value) || value.length > limit * 2) throw new Error("Invalid saved trail.");
+  if (!Array.isArray(value) || value.length > 64) throw new Error("Invalid saved trail.");
   for (const move of value) {
+    if (status(p, play) !== "playing") break;
     if (move !== null && typeof move !== "string") throw new Error("Invalid saved move.");
     play = apply(p, play, move);
   }
