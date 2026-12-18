@@ -25,7 +25,8 @@ function cell(label: string, value: string, className: string, badge?: HTMLEleme
 
 export function reviewTable(rows: ReviewRow[]): HTMLTableElement {
   const table = el("table", "review-table");
-  table.appendChild(el("caption", "review-sr", "Your order beside the real order"));
+  // A label, not a hidden <caption>: a caption still takes a border-spacing row.
+  table.setAttribute("aria-label", "Your order beside the real order");
   const head = table.appendChild(el("thead")).appendChild(el("tr"));
   for (const [text, label] of [["#", "Rank"], ["Your order", "Your order"], ["Real order", "Real order"]] as const) {
     const th = head.appendChild(el("th", "", text));
