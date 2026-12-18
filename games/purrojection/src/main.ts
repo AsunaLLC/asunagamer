@@ -1,5 +1,6 @@
-import { createLives, el, introButton, land, landInTurn, onTap, showIntro } from "@purrhaps/game-kit";
+import { createLives, el, introButton, land, landInTurn, onTap, showIntro, verdictOf } from "@purrhaps/game-kit";
 import "@purrhaps/game-kit/kit.css";
+import "@purrhaps/game-kit/verdict.css";
 import { connectToHost, type GameClient } from "@purrhaps/sdk/game";
 import "@purrhaps/theme/tokens.css";
 import { INTRO } from "./demo";
@@ -28,7 +29,7 @@ import {
   views,
 } from "./logic";
 import "./style.css";
-import { createFort, lineName, totalNote } from "./view";
+import { createFort, lineName, mark, totalNote } from "./view";
 
 const app = document.getElementById("app")!;
 
@@ -232,7 +233,7 @@ function start(board: Board, puzzleNumber: number, maxTries: number, initial: St
     });
     for (const b of fort.lamps) b.disabled = done;
     fort.node.classList.toggle("done", done);
-    total.replaceChildren(totalNote(views(shown).total, board.total));
+    total.replaceChildren(totalNote(views(shown).total, board.total, shown.every((h, i) => !board.footprint[i] || h > 0)));
     actions.hidden = done;
     const locked = selected !== null && known.has(selected);
     heightButtons.forEach((b, i) => {
@@ -249,7 +250,7 @@ function start(board: Board, puzzleNumber: number, maxTries: number, initial: St
           if ("peek" in m) li.append(` Lamp along ${lineName(m.peek)}`);
           else {
             const right = m.build.every((h, k) => h === board.heights[k]);
-            li.append(right ? " Built it: that's the fort!" : " Built a fort: wrong");
+            li.append(" ", mark(verdictOf(right)), " ", right ? "Built it: that's the fort!" : "Built a fort: wrong");
             li.classList.add(right ? "right" : "wrong");
           }
           return li;

@@ -187,6 +187,39 @@
   border-style: dashed;
 }
 
+/* Right is Purrojection's purple paw; wrong keeps the kit's red X. */
+.kit-mark.right {
+  background: var(--pp-purple);
+  color: var(--pp-paper);
+}
+
+.total > .kit-mark {
+  margin-right: 6px;
+}
+
+/* The bar's paw or X sits on its outer corner, clear of the shades. */
+.shadow {
+  position: relative;
+}
+
+.shadow > .kit-mark {
+  position: absolute;
+  width: 16px;
+  height: 16px;
+  padding: 1px;
+  border-width: 1.5px;
+}
+
+.shadow.side > .kit-mark {
+  top: -6px;
+  right: -6px;
+}
+
+.shadow.front > .kit-mark {
+  bottom: -6px;
+  right: -6px;
+}
+
 .total-wrap .total {
   margin: 0;
   font-weight: 800;
@@ -290,6 +323,13 @@
   border-width: 1.5px;
   border-radius: 6px;
   cursor: default;
+}
+
+.demo-fort .shadow > .kit-mark {
+  width: 11px;
+  height: 11px;
+  padding: 0;
+  border-width: 1px;
 }
 
 .demo-fort .count {

@@ -15,7 +15,8 @@ function rug(view: Partial<FortView>, note?: number) {
     const f = createFort(false);
     wrap.appendChild(f.node);
     f.set({ ...board, heights: blank, seen: new Set(), lit: new Set(), selected: null, armed: null, compare: true, ...view });
-    if (note !== undefined) wrap.appendChild(totalNote(note, board.total));
+    const heights = view.heights ?? blank;
+    if (note !== undefined) wrap.appendChild(totalNote(note, board.total, heights.every((h, i) => !board.footprint[i] || h > 0)));
   };
 }
 
@@ -50,7 +51,7 @@ export const INTRO: IntroOptions = {
   ],
   demo: [
     { caption: "Boxes stand on the purple squares. The bars are the fort's shadows from the front and the side.", render: rug({}, 0) },
-    { caption: "Set each stack's height. Shadow bars turn purple when your fort casts the same shadow.", duration: 4200, render: filling(wrong) },
+    { caption: "Set each stack's height. Shadow bars turn purple with a paw when your fort casts the same shadow, and get a red X when they can't.", duration: 4200, render: filling(wrong) },
     { caption: "Every shadow matches, but it's not Mewtex's fort. A wrong build costs a paw.", render: rug({ heights: wrong }, board.total) },
     {
       caption: "Tap a lamp twice to light a row or column, for a paw. Now you know those stacks.",
