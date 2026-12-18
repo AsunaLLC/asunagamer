@@ -1,13 +1,13 @@
 {
   "name": "@purrhaps/game-odd-one-out",
-  "version": "0.6.6",
+  "version": "0.7.0",
   "private": true,
   "type": "module",
   "purrhaps": {
     "id": "odd-one-out",
     "title": "Odd One Out",
     "tagline": "Three of four items share a connection. Find the odd one out in each of six rounds.",
-    "rules": "Each round shows four items, and three of them share a hidden connection. Tap the one that doesn't belong, then press Lock in. You get one pick per round, then see the answer and the connection. Get 4 of the 6 rounds right to win, all 6 for a perfect score.",
+    "rules": "Each round shows four items, and three of them share a hidden connection. Tap the one that doesn't belong, then press Lock in. You get one pick per round, then see the answer and the connection. Get 4 of the 6 rounds right to clear it (random picks rarely do), all 6 for a perfect score.",
     "maxTries": 6,
     "lives": false
   },

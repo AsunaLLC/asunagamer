@@ -52,7 +52,7 @@ function icon(svg: string, className: string) {
 
 /** Which shared score-tier colour a won/lost score shows in, for the meter. */
 function tierOf(score: number): Tier {
-  return score === 100 ? "purrfect" : score >= 80 ? "great" : score >= PASS_SCORE ? "good" : "missed";
+  return score === 100 ? "purrfect" : score >= 80 ? "great" : score >= 60 ? "good" : score >= PASS_SCORE ? "cleared" : "missed";
 }
 
 export const INTRO: IntroOptions = {
@@ -62,7 +62,7 @@ export const INTRO: IntroOptions = {
     "Put eight things in order by the measure shown at the top of the list.",
     "Drag a row up or down, or use its arrow buttons.",
     "Lock in when you're done. You get one try.",
-    `The closer your order is to the real one, the higher your score. A perfect order scores 100; ${PASS_SCORE} or more beats Mewtex.`,
+    `The closer your order is to the real one, the higher your score. A perfect order scores 100; ${PASS_SCORE} or more clears it.`,
   ],
   demo: [
     {
@@ -113,12 +113,12 @@ export const INTRO: IntroOptions = {
       },
     },
     {
-      caption: `The closer to the real order, the higher your score. ${PASS_SCORE} or more beats Mewtex. A perfect order scores 100.`,
+      caption: `The closer to the real order, the higher your score. ${PASS_SCORE} or more clears it. A perfect order scores 100.`,
       duration: 4200,
       render(stage) {
         const meter = stage.appendChild(el("div", "demo-meter"));
         const pass = meter.appendChild(el("span", "demo-pass"));
-        pass.append(icon(mascotSvg("won"), "demo-icon"), `${PASS_SCORE}+ beats Mewtex`);
+        pass.append(icon(mascotSvg("won"), "demo-icon"), `${PASS_SCORE}+ clears it`);
         pass.style.setProperty("--at", String((PASS_SCORE - 10) / 100));
         const pips = meter.appendChild(el("div", "demo-pips"));
         // One pip per 10 points, coloured like the score tiers the results show.

@@ -102,18 +102,20 @@ describe("difficulty", () => {
           purrfect: pct(results.filter((x) => x.perfect).length),
           great: pct(results.filter((x) => x.outcome === "won" && x.score! >= 80 && !x.perfect).length),
           good: pct(results.filter((x) => x.outcome === "won" && x.score! >= 60 && x.score! < 80).length),
+          full: pct(results.filter((x) => x.scoreLabel!.startsWith("Solved")).length),
         },
       ];
     }),
   );
   console.table(table);
 
-  it("random letters never win", () => expect(table.random!.win).toBeLessThanOrEqual(5));
-  it("ignoring the clues mostly fails", () => expect(table.clueless!.win).toBeLessThanOrEqual(40));
+  it("random letters are Knocked off at least 90% of the time", () => expect(table.random!.win).toBeLessThanOrEqual(10));
+  // Any rung solved clears it, so a word-hunter who ignores the clues scrapes a clear.
+  it("ignoring the clues rarely solves the whole ladder", () => expect(table.clueless!.full).toBeLessThanOrEqual(10));
   it("a typical solver's results spread across the tiers", () => {
     const t = table.typical!;
     expect([t.purrfect, t.great, t.good].filter((x) => x >= 5).length).toBeGreaterThanOrEqual(3);
-    expect(t.win).toBeLessThan(90);
+    expect(t.full).toBeLessThan(90);
   });
   it("understanding every clue always wins without a slip", () => expect(table.strong!.purrfect).toBe(100));
 });

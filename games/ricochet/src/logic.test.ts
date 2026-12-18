@@ -80,17 +80,18 @@ describe("the rules", () => {
 });
 
 describe("scoreOf", () => {
-  it("scores the share of prints lit and wins from seven", () => {
+  it("scores the prints lit above the chance line and clears from four", () => {
     expect(scoreOf(12, 12)).toMatchObject({ outcome: "won", score: 100, perfect: true, scoreLabel: "12/12 paw prints" });
-    expect(scoreOf(11, 12)).toMatchObject({ outcome: "won", score: 92, perfect: false });
-    expect(scoreOf(WIN_AT, 12)).toMatchObject({ outcome: "won", score: 58, scoreLabel: "7/12 paw prints" });
-    expect(scoreOf(WIN_AT - 1, 12)).toMatchObject({ outcome: "lost", score: 50 });
+    expect(scoreOf(11, 12)).toMatchObject({ outcome: "won", score: 89, perfect: false });
+    expect(scoreOf(7, 12)).toMatchObject({ outcome: "won", score: 44, scoreLabel: "7/12 paw prints" });
+    expect(scoreOf(WIN_AT, 12)).toMatchObject({ outcome: "won", score: 11, scoreLabel: "4/12 paw prints" });
+    expect(scoreOf(WIN_AT - 1, 12)).toMatchObject({ outcome: "lost", score: 0 });
     expect(scoreOf(0, 12)).toMatchObject({ outcome: "lost", score: 0, perfect: false });
   });
 
   it("shares prints per shot without revealing which prints or the shots", () => {
     expect(scoreOf(7, 12, [3, 0, 2, 2]).shareBody).toBe("🟪🟪🟪 · ⬜ · 🟪🟪 · 🟪🟪\n🧶 Banked it past Mewtex. 🐾");
-    expect(scoreOf(4, 12, [1, 3]).shareBody).toBe("🟪 · 🟪🟪🟪\n🧶 Mewtex keeps the yarn. 😼");
+    expect(scoreOf(3, 12, [1, 2]).shareBody).toBe("🟪 · 🟪🟪\n🧶 Mewtex keeps the yarn. 😼");
     expect(scoreOf(12, 12, [4, 4, 4]).shareBody).toMatch(/^(🟪{4} · ){2}🟪{4}\n🧶 Every paw print, in order/u);
   });
 });

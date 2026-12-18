@@ -66,14 +66,14 @@ describe("difficulty", () => {
     expect(random.winRate).toBeLessThanOrEqual(0.1);
   });
   it("kneading every beat without reading the prints fails", () => {
-    expect(naive.winRate).toBeLessThanOrEqual(0.4);
+    expect(naive.winRate).toBeLessThanOrEqual(0.1);
     expect(naive.medianScore).toBeLessThan(60);
   });
   it("mashing both paws is punished", () => {
     expect(masher.winRate).toBeLessThanOrEqual(0.05);
   });
   it("FLIP is necessary: ignoring it is far worse than playing it", () => {
-    expect(strong.winRate - flipSkipper.winRate).toBeGreaterThanOrEqual(0.25);
+    expect(strong.goodRate - flipSkipper.goodRate).toBeGreaterThanOrEqual(0.25);
     expect(strong.medianScore - flipSkipper.medianScore).toBeGreaterThanOrEqual(25);
   });
   it("a strong player always clears and sometimes goes purrfect", () => {

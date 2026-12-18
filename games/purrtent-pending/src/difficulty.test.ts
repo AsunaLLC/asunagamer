@@ -86,8 +86,9 @@ describe("difficulty", { timeout: 120_000 }, () => {
   describe.each(results)(
     "$name",
     ({ random, naive, skipper, typical, sharp, solver, paws }) => {
-      it("random play rarely wins", () => expect(random.winRate).toBeLessThanOrEqual(0.05));
-      it("following the drawing by proximity often fails", () => expect(naive.winRate).toBeLessThanOrEqual(0.4));
+      it("random play is Knocked off at least 90% of the time", () => expect(random.winRate).toBeLessThanOrEqual(0.1));
+      // More than half the machines working clears it, so proximity scrapes a clear more often than it used to.
+      it("following the drawing by proximity often fails", () => expect(naive.winRate).toBeLessThanOrEqual(0.5));
       it("reading the drawing is necessary: brute force from the jams is far worse", () => {
         expect(solver.winRate - skipper.winRate).toBeGreaterThanOrEqual(0.25);
         expect(sharp.winRate - skipper.winRate).toBeGreaterThanOrEqual(0.25);

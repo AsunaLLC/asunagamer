@@ -1,10 +1,11 @@
+import { grade } from "@purrhaps/play/grade";
 import "@purrhaps/play/style.css";
 import "./style.css";
 import { element, start } from "@purrhaps/play";
 import { currentUnits, onUnitsChange } from "@purrhaps/sdk/game";
 import { INTRO } from "./demo";
 import { itemLabel, parsePuzzle } from "./content";
-import { PASS_ACCURACY, parsePrice, rounds, summarize } from "./logic";
+import { CHANCE_ACCURACY, parsePrice, rounds, summarize } from "./logic";
 import { itemCard, priceField, receipt, reviewHeading } from "./view";
 
 start(rounds, parsePuzzle, (puzzle, saved, client, { introButton }) => {
@@ -43,8 +44,8 @@ start(rounds, parsePuzzle, (puzzle, saved, client, { introButton }) => {
   });
 
   function finish() {
-    const { outcome, tries, score, perfect, scoreLabel, shareBody } = summarize(guesses, prices);
-    client.complete({ outcome, tries, score, perfect, scoreLabel, shareBody });
+    const s = summarize(guesses, prices);
+    client.complete({ ...grade(s), tries: s.tries, scoreLabel: s.scoreLabel, shareBody: s.shareBody });
   }
 
   function render() {
@@ -62,7 +63,7 @@ start(rounds, parsePuzzle, (puzzle, saved, client, { introButton }) => {
     }
     bill.replaceChildren();
     if (!guesses.length) {
-      bill.append(element("p", `Each item scores 100% minus how far off you are. Average ${PASS_ACCURACY}% or better to win.`));
+      bill.append(element("p", `Each item scores 100% minus how far off you are. Average over ${CHANCE_ACCURACY}% to clear it.`));
       return;
     }
     bill.append(receipt(guesses.map((guess, i) => ({ name: items[i]!.name, guess, price: prices[i]! }))));

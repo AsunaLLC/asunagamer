@@ -91,7 +91,7 @@ export const INTRO: IntroOptions = {
     "Each machine is a real patent drawing. You work the part with the hand.",
     "Drag from the hand through the parts in the order the motion goes, or tap them in order. Some parts never move.",
     "Tap Run: the motion turns every right part, then jams at the first wrong one.",
-    "Each run uses a try. You get three tries per machine, shared across the puzzle. Solve each machine on its first run for a perfect score.",
+    "Each run uses a try. You get three tries per machine, shared across the puzzle. Get more than half the machines working to clear it; solve each on its first run for a perfect score.",
   ],
   demo: [
     {

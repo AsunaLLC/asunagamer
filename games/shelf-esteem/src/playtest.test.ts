@@ -62,7 +62,7 @@ describe("playtest levels", () => {
   });
 
   it("run from approachable to hard", () => {
-    const typical = results.map((r) => r.typical.winRate);
+    const typical = results.map((r) => r.typical.goodRate);
     const strongPurrfect = results.map((r) => r.strong.perfect);
     expect(typical[0]!).toBeGreaterThan(typical[1]!);
     expect(typical[1]!).toBeGreaterThan(typical[2]!);

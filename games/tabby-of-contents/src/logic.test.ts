@@ -106,7 +106,8 @@ describe("pouncing", () => {
   it("wins on a full match; after the last check, one swapped pair still passes", () => {
     expect(statusOf(play([1, 0, 2, 3, 4, 5], SOLVED), MAX)).toBe("won");
     expect(statusOf(play([1, 0, 2, 3, 4, 5]), 1)).toBe("won");
-    const lost = play([1, 0, 3, 2, 4, 5], [0, 2, 1, 4, 3, 5], [5, 4, 3, 2, 1, 0], [1, 2, 0, 3, 4, 5]);
+    // Two right at best is the chance line: Knocked off.
+    const lost = play([1, 0, 3, 2, 4, 5], [0, 2, 1, 4, 3, 5], [5, 4, 3, 2, 1, 0], [1, 2, 0, 4, 3, 5]);
     expect(statusOf(lost, MAX)).toBe("lost");
     expect(place(lost, MAX, 0, 1)).toBe(lost);
   });
@@ -125,17 +126,18 @@ describe("scoring", () => {
     expect(resultOf(s, 1)).toMatchObject({ outcome: "won", tries: 1, shareBody: "🟪🟪🟪🟪🟪🟪 🐾" });
   });
 
-  it("one swapped pair passes as Good; worse loses with a little credit", () => {
+  it("one swapped pair is Good, three right Cleared, two or fewer Knocked off", () => {
     expect(resultOf(play([1, 0, 2, 3, 4, 5]), 1)).toMatchObject({ outcome: "won", score: 70, perfect: false, scoreLabel: "4/6 cards" });
-    expect(resultOf(play([1, 2, 0, 3, 4, 5]), 1)).toEqual({
+    expect(resultOf(play([1, 2, 0, 3, 4, 5]), 1)).toMatchObject({ outcome: "won", score: 30, perfect: false, scoreLabel: "3/6 cards" });
+    expect(resultOf(play([1, 2, 0, 4, 3, 5]), 1)).toEqual({
       outcome: "lost",
       tries: 1,
-      score: 25,
+      score: 0,
       perfect: false,
-      scoreLabel: "3/6 cards",
-      shareBody: "🟪🟪🟪⬛⬛⬛ 😿",
+      scoreLabel: "1/6 cards",
+      shareBody: "🟪⬛⬛⬛⬛⬛ 😿",
     });
-    expect([0, 1, 2, 3, 4, 6].map((n) => scoreFor(n))).toEqual([0, 8, 17, 25, 70, 100]);
+    expect([0, 1, 2, 3, 4, 6].map((n) => scoreFor(n))).toEqual([0, 0, 0, 30, 70, 100]);
   });
 
   it("extra checks, where a day allows them, cost 15 each", () => {

@@ -18,6 +18,7 @@
  * (`parOf`, a minimax over peeks). The player gets exactly par to spend
  * (`pawsFor`), so lamps must be chosen, not lit at random.
  */
+import { grade, SLOWEST_SOLVE } from "@purrhaps/play/grade";
 import { OUT_OF_PAWS, parLabel } from "@purrhaps/play/labels";
 import { PAW, SHARE_EMOJI } from "@purrhaps/theme";
 import type { CompleteResult } from "@purrhaps/sdk";
@@ -226,12 +227,12 @@ export function pawsSpent(state: State, board: Board): number {
 }
 
 /**
- * Paws for this fort: Mewtex's par, plus the one the winning build stands on
- * (a right build is free, so spending par + 1 is the loss). No slack: lamps lit
- * at random run out. Never more than the game's maximum.
+ * Paws for this fort: Mewtex's par, one spare, plus the one the winning build
+ * stands on (a right build is free, so spending par + 2 is the loss). Solving
+ * on the spare paw is Cleared. Never more than the game's maximum.
  */
 export function pawsFor(board: Board, maxTries: number): number {
-  return Math.min(maxTries, board.par + 1);
+  return Math.min(maxTries, board.par + 2);
 }
 
 export function statusOf(state: State, board: Board, maxTries: number): Status {
@@ -273,9 +274,9 @@ export function apply(state: State, board: Board, maxTries: number, move: Move):
   return { moves: [...state.moves.map((m) => ("peek" in m ? { ...m } : { build: [...m.build] })), copy] };
 }
 
-/** Attempts model: par paws or fewer is Purrfect; the spare paw drops it to Good. */
+/** Attempts model: par paws or fewer is Purrfect; solving on the spare paw is Cleared (40). */
 export function scoreFor(spent: number, par: number): number {
-  return Math.max(40, 100 - 35 * Math.max(0, spent - par));
+  return spent <= par ? 100 : SLOWEST_SOLVE;
 }
 
 export function shareBody(state: State, board: Board): string {
@@ -289,19 +290,13 @@ export function shareBody(state: State, board: Board): string {
 }
 
 export function resultOf(state: State, board: Board, maxTries: number): CompleteResult | null {
-  const outcome = statusOf(state, board, maxTries);
-  if (outcome === "playing") return null;
+  const status = statusOf(state, board, maxTries);
+  if (status === "playing") return null;
   const spent = pawsSpent(state, board);
   const shareText = shareBody(state, board);
-  if (outcome === "lost") {
-    const stacks = board.heights.filter((h) => h > 0).length;
-    const best = Math.max(0, ...state.moves.map((m) => ("build" in m ? rightStacks(m.build, board.heights) : 0)));
-    return { outcome, tries: Math.min(maxTries, spent), shareBody: shareText, scoreLabel: OUT_OF_PAWS, score: 0, perfect: false };
-  }
-  const score = scoreFor(spent, board.par);
-  const perfect = score === 100;
+  if (status === "lost") return { ...grade({ score: 0 }), tries: Math.min(maxTries, spent), shareBody: shareText, scoreLabel: OUT_OF_PAWS };
   const scoreLabel = parLabel(spent, ["paw", "paws"], board.par);
-  return { outcome, tries: Math.min(maxTries, spent + 1), shareBody: shareText, scoreLabel, score, perfect };
+  return { ...grade({ score: scoreFor(spent, board.par) }), tries: Math.min(maxTries, spent + 1), shareBody: shareText, scoreLabel };
 }
 
 export function restoreState(saved: unknown, board: Board, maxTries: number): State {

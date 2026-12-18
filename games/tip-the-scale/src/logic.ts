@@ -1,4 +1,5 @@
 /** Pure rules for Tip the Scale. No DOM here, so it is easy to test. */
+import { grade } from "@purrhaps/play/grade";
 import { OUT_OF_TRIES, parLabel } from "@purrhaps/play/labels";
 import type { CompleteResult } from "@purrhaps/sdk";
 import { SHARE_EMOJI } from "@purrhaps/theme";
@@ -180,15 +181,12 @@ export function scoreFor(tries: number, maxTries: number): number {
 
 /** The result to report once the game is over, or null while it's still being played. */
 export function resultOf(state: State, puzzle: Puzzle, maxTries: number): CompleteResult | null {
-  const { status: outcome, used: tries, played } = progress(state, puzzle, maxTries);
-  if (outcome === "playing") return null;
+  const { status, used: tries, played } = progress(state, puzzle, maxTries);
+  if (status === "playing") return null;
   const share = shareBody({ actions: state.actions.slice(0, played) }, puzzle);
-  if (outcome === "lost") {
-    return { outcome, tries, shareBody: share, scoreLabel: OUT_OF_TRIES, score: 0, perfect: false };
-  }
-  const score = scoreFor(tries, maxTries);
-  const scoreLabel = parLabel(tries, ["try", "tries"], PAR);
-  return { outcome, tries, shareBody: share, scoreLabel, score, perfect: score === 100 };
+  const graded = grade({ score: status === "won" ? scoreFor(tries, maxTries) : 0 });
+  const scoreLabel = graded.outcome === "won" ? parLabel(tries, ["try", "tries"], PAR) : OUT_OF_TRIES;
+  return { ...graded, tries, shareBody: share, scoreLabel };
 }
 
 /** Sanitize state restored from the host (it round-trips through storage). */

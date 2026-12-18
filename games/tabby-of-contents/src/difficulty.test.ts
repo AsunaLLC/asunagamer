@@ -81,17 +81,17 @@ describe("difficulty", () => {
   const careful = summarize(Array.from({ length: RUNS }, () => play(strongBot, pairReading(0.75, r), r, MAX_TRIES)), MAX_TRIES);
   console.table({ random, naive, skipper, strong, "today: spots pairs, coin flip within": pairsOnly, "today: spots pairs, leans right": careful });
 
-  it("random play rarely wins", () => {
-    expect(random.winRate).toBeLessThanOrEqual(0.05);
+  it("random play sits at the chance line: Knocked off at least 9 times in 10", () => {
+    expect(random.winRate).toBeLessThanOrEqual(0.1);
   });
 
-  it("skimming the contents fails more often than not", () => {
-    expect(naive.winRate).toBeLessThanOrEqual(0.5);
+  it("skimming the contents is Good or better less often than not", () => {
+    expect(naive.goodRate).toBeLessThanOrEqual(0.5);
   });
 
   it("reading the contents is necessary: ignoring them is clearly worse", () => {
-    expect(skipper.winRate).toBeLessThanOrEqual(0.05);
-    expect(strong.winRate - skipper.winRate).toBeGreaterThanOrEqual(0.6);
+    expect(skipper.winRate).toBeLessThanOrEqual(0.1);
+    expect(strong.goodRate - skipper.goodRate).toBeGreaterThanOrEqual(0.6);
   });
 
   it("a strong reader usually passes, often perfectly", () => {
@@ -99,12 +99,12 @@ describe("difficulty", () => {
     expect(strong.perfectRate).toBeGreaterThanOrEqual(0.5);
   });
 
-  it("today's puzzle: spotting the pairs and coin-flipping within them is a typical player's 40-70%", () => {
-    expect(pairsOnly.winRate).toBeGreaterThanOrEqual(0.4);
-    expect(pairsOnly.winRate).toBeLessThanOrEqual(0.7);
+  it("today's puzzle: spotting the pairs and coin-flipping within them is Good or better 40-70% of the time", () => {
+    expect(pairsOnly.goodRate).toBeGreaterThanOrEqual(0.4);
+    expect(pairsOnly.goodRate).toBeLessThanOrEqual(0.7);
     expect(pairsOnly.perfectRate).toBeLessThan(0.2);
-    // Reading the headings closely enough to lean the right way within each pair mostly passes.
-    expect(careful.winRate).toBeGreaterThanOrEqual(0.75);
+    // Reading the headings closely enough to lean the right way within each pair is mostly Good or better.
+    expect(careful.goodRate).toBeGreaterThanOrEqual(0.75);
   });
 
   it("results spread across at least three Score tiers", () => {

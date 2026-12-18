@@ -2,7 +2,7 @@
 import { createLives, el, type IntroOptions } from "@purrhaps/game-kit";
 import { currentUnits } from "@purrhaps/sdk/game";
 import type { UnitPrefs } from "@purrhaps/sdk/units";
-import { catchPoints, formatNumber, MISS_COST, PASS_SCORE, QUESTIONS, type Range, triesPerQuestion } from "./logic";
+import { catchPoints, formatNumber, MISS_COST, CATCHES_TO_CLEAR, QUESTIONS, type Range, triesPerQuestion } from "./logic";
 import { type Measure, measureOf } from "./units";
 import { numberLine, questionCard, rangeRow, shownMarks, summary, triesLeft } from "./view";
 
@@ -61,7 +61,7 @@ export function intro(maxTries: number): IntroOptions {
       "For each, type a range: the lowest and highest you think the answer could be.",
       "If the answer is in it, you catch it: up to 100 points, more for a narrower range. To can be at most 10 times From.",
       `If not, that range is crossed out. Each question has ${tries} tries, and each miss costs ${MISS_COST} points.`,
-      `Your score is the average of the three questions. Average ${PASS_SCORE} or more to clear it.`,
+      `Your score is the average of the three questions. Catch at least ${CATCHES_TO_CLEAR} of the 3 answers to clear it.`,
     ],
     demo: [
       { caption: "Three questions, one number each.", render: scene(m, [], null) },

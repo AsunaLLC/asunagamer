@@ -92,6 +92,8 @@ export function summarize(runs: Run[], maxTries: number) {
   for (const x of runs) tiers[tier(x)] = (tiers[tier(x)] ?? 0) + 1;
   return {
     winRate: runs.filter((x) => x.won).length / runs.length,
+    /** Good or better: a score of 60 or more. */
+    goodRate: runs.filter((x) => x.won && x.score >= 60).length / runs.length,
     // A loss counts as one more pounce than allowed.
     medianTries: median(runs.map((x) => (x.won ? x.tries : maxTries + 1))),
     medianScore: median(runs.map((x) => x.score)),

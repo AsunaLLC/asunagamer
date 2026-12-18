@@ -131,6 +131,8 @@ const tier = (x: Run) =>
 
 export interface Stats {
   winRate: number;
+  /** Good or better: a score of 60 or more. */
+  goodRate: number;
   perfectRate: number;
   medianScore: number;
   tiers: string;
@@ -142,6 +144,7 @@ export function summarizeRuns(runs: Run[]): Stats {
   for (const x of runs) tiers[tier(x)] = (tiers[tier(x)] ?? 0) + 1;
   return {
     winRate: runs.filter((x) => x.won).length / runs.length,
+    goodRate: runs.filter((x) => x.won && x.score >= 60).length / runs.length,
     perfectRate: runs.filter((x) => x.perfect).length / runs.length,
     medianScore: scores[Math.floor(scores.length / 2)]!,
     tiers: JSON.stringify(tiers),

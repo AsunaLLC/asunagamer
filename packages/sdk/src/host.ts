@@ -67,8 +67,17 @@ export function parseGuess(
   return { tries, meta: { livesLeft: livesLeft === 0 ? 0 : livesLeft } };
 }
 
+export interface CompleteRules {
+  /**
+   * Enforce the score ladder (docs/creating-a-game.md): a loss scores 0 and is
+   * never perfect, and a scored win scores at least 1. Live games must; saved
+   * results from before the ladder (profile imports) need not.
+   */
+  ladder?: boolean;
+}
+
 /** Validate an untrusted `complete` message against the puzzle's rules. */
-export function parseCompleteResult(msg: Record<string, unknown>, maxTries: number): CompleteResult | null {
+export function parseCompleteResult(msg: Record<string, unknown>, maxTries: number, rules: CompleteRules = {}): CompleteResult | null {
   const { outcome, tries, shareBody, scoreLabel, score, perfect } = msg;
   if (outcome !== "won" && outcome !== "lost") return null;
   if (!Number.isInteger(tries) || (tries as number) < 1 || (tries as number) > maxTries) return null;
@@ -100,6 +109,11 @@ export function parseCompleteResult(msg: Record<string, unknown>, maxTries: numb
   if (perfect !== undefined) {
     if (typeof perfect !== "boolean") return null;
     result.perfect = perfect;
+  }
+
+  if (rules.ladder) {
+    if (outcome === "lost" && ((result.score ?? 0) !== 0 || result.perfect)) return null;
+    if (outcome === "won" && result.score === 0) return null;
   }
 
   return result;
@@ -168,7 +182,7 @@ export function attachGame(
       }
       case "complete": {
         if (completed || maxTries === null) return;
-        const result = parseCompleteResult(msg, maxTries);
+        const result = parseCompleteResult(msg, maxTries, { ladder: true });
         if (!result) {
           handlers.onError?.("Game sent an invalid result.");
           return;

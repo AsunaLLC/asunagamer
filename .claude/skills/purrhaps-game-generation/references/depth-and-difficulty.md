@@ -29,10 +29,10 @@ Write at least these bots:
 
 | Bot | Plays like | Must… |
 | --- | --- | --- |
-| **Random** | Legal moves chosen uniformly | Win ≤ 5% (≤ 10% for points/accuracy games' pass bar) |
-| **Naive** | The obvious heuristic with no inference (aim at the target, pick the most familiar answer, bisect blindly) | Win ≤ 40%; median score in `Cleared`/`Knocked off` |
+| **Random** | Legal moves chosen uniformly | Knocked off ≥ 90% (this is the chance line: set the clear line just above what it scores) |
+| **Naive** | The obvious heuristic with no inference (aim at the target, pick the most familiar answer, bisect blindly) | Good or better ≤ 40%; median score in `Cleared`/`Knocked off` |
 | **Mechanic-skipper** | Plays well but never uses the core mechanic | Do clearly worse than Strong: ≥ 25 points lower win rate, or ≥ 2 more tries at the median |
-| **Typical** | A decent person: uses the core mechanic, guesses sometimes, doesn't search exhaustively | Win 40–70%; Purrfect on well under half of its wins (see "The difficulty gate") |
+| **Typical** | A decent person: uses the core mechanic, guesses sometimes, doesn't search exhaustively | Knocked off ≤ 10%; full solves (or Good or better) 40–70%; Purrfect under 40% (see "The difficulty gate") |
 | **Strong** | A solver or near-optimal strategy | Win ≥ 95% of puzzles and reach `perfect` on most |
 
 Then check the **spread**: across Naive → Strong, the scores should cover at
@@ -65,10 +65,10 @@ Levers that worked when every game was made harder (December 2026):
 
 - **One graded submission** instead of trying until right (Tabby of Contents,
   Purrlap, Rule Breaker's sort): edits are free, the answer is graded once,
-  and a pass bar (4 of 6, 21 of 24) decides the win. Confirm the final
+  and the chance line (3 of 6, 16 of 24) decides the win. Confirm the final
   submission with a second tap.
 - **Tight budgets from par.** Give par plus at most one spare (Purrjury,
-  Purrojection), and score the spare as Good, not Great.
+  Purrojection), and score the spare as Good or Cleared, not Great.
 - **Fewer free hints.** Start with less shown and make more cost a try
   (Common Thread starts with two clues; a skip reveals the next).
 

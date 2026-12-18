@@ -118,7 +118,8 @@ describe("feedback and status", () => {
 
 describe("scoring", () => {
   it("maps tries to the Purrhaps tiers", () => {
-    expect([1, 2, 3, 4, 5].map(scoreFor)).toEqual([100, 100, 85, 70, 55]);
+    expect([1, 2, 3, 4, 5].map((t) => scoreFor(t, 5))).toEqual([100, 100, 80, 60, 40]);
+    expect([1, 2, 3, 4].map((t) => scoreFor(t, 4))).toEqual([100, 100, 70, 40]);
   });
   it("reports a Purrfect win", () => {
     const r = resultOf({ guesses: [other, truth] }, B, MAX)!;
@@ -126,7 +127,7 @@ describe("scoring", () => {
   });
   it("reports a plain win", () => {
     const r = resultOf({ guesses: [other, other, other, truth] }, B, MAX)!;
-    expect(r).toMatchObject({ outcome: "won", tries: 4, score: 70, perfect: false, scoreLabel: "Solved in 4/5" });
+    expect(r).toMatchObject({ outcome: "won", tries: 4, score: 60, perfect: false, scoreLabel: "Solved in 4/5" });
   });
   it("reports a loss with the best try", () => {
     const r = resultOf({ guesses: Array(MAX).fill(other) }, B, MAX)!;

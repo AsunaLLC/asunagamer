@@ -1,13 +1,13 @@
 {
   "name": "@purrhaps/game-purrtent-pending",
-  "version": "0.4.8",
+  "version": "0.5.0",
   "private": true,
   "type": "module",
   "purrhaps": {
     "id": "purrtent-pending",
     "title": "Purrtent Pending",
     "tagline": "Three machines from old US patents. Read each drawing and trace the motion from handle to job.",
-    "rules": "Mewtex dug some machines out of expired US patents. For each one, you work the part marked with the hand. Drag from the hand through the lettered parts in the order the motion passes through them (or tap them in order), then tap Run. Some parts are decoys that never move, like frames, stands and fixed racks. A run shows how far the motion got: it turns every part up to the first wrong one, then jams there. Each run uses a try, and you get three tries per machine, shared across the puzzle. Get every machine working to win; solve each one on its first run for a perfect score.",
+    "rules": "Mewtex dug some machines out of expired US patents. For each one, you work the part marked with the hand. Drag from the hand through the lettered parts in the order the motion passes through them (or tap them in order), then tap Run. Some parts are decoys that never move, like frames, stands and fixed racks. A run shows how far the motion got: it turns every part up to the first wrong one, then jams there. Each run uses a try, and you get three tries per machine, shared across the puzzle. Get more than half the machines working to clear it, and every machine working for a full score; solve each one on its first run for a perfect score.",
     "maxTries": 9
   },
   "scripts": {

@@ -12,6 +12,8 @@
     "./order": "./src/order.ts",
     "./pairs": "./src/pairs.ts",
     "./labels": "./src/labels.ts",
+    "./grade": "./src/grade.ts",
+    "./testing": "./src/testing.ts",
     "./style.css": "./src/style.css",
     "./vite": "./vite.config.ts",
     "./screen": "./src/screen.ts"

@@ -4,6 +4,7 @@ import pkg from "../package.json";
 import { contentKeys, parsePuzzle } from "./content";
 import {
   choicesOf,
+  clearLine,
   decoysOf,
   isValidRun,
   isWasted,
@@ -14,6 +15,7 @@ import {
   type Puzzle,
   reach,
   restoreState,
+  scoreOf,
   resultOf,
   type Run,
   startingDraft,
@@ -235,12 +237,19 @@ describe("results", () => {
     expect(last.shareBody.split("\n").at(-1)).toBe("🙀");
   });
 
-  it("is lost when the paws run out, with partial credit for running machines", () => {
+  it("clears with more than half the machines working, scoring below 40", () => {
+    expect([1, 2, 3].map((solved) => scoreOf(9, 9, solved, 3))).toEqual([0, 20, 40]);
+    expect([1, 2, 3].map(clearLine)).toEqual([1, 2, 2]);
+    expect(scoreOf(8, 8, 3, 4)).toBe(20);
+    expect(scoreOf(8, 8, 1, 2)).toBe(0);
+  });
+
+  it("is lost when the paws run out with half the machines or fewer working", () => {
     expect(statusOf(play(RIGHT0, ...MISSES.slice(0, PAWS - 2)), puzzle, MAX)).toBe("playing");
     const state = play(RIGHT0, ...MISSES.slice(0, PAWS - 1));
     expect(statusOf(state, puzzle, MAX)).toBe("lost");
     const result = resultOf(state, puzzle, MAX)!;
-    expect(result).toMatchObject({ outcome: "lost", tries: PAWS, score: 15, perfect: false, scoreLabel: "Out of tries" });
+    expect(result).toMatchObject({ outcome: "lost", tries: PAWS, score: 0, perfect: false, scoreLabel: "Out of tries" });
     expect(result.shareBody).toBe(`⚙️🟪\n⚙️${"⬛".repeat(PAWS - 1)}\n😼`);
   });
 

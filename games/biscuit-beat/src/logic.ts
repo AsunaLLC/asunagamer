@@ -10,6 +10,7 @@
  * Times are milliseconds. Tap times are stored relative to the start of the
  * section's first judged lap, already corrected by the player's calibration.
  */
+import { aboveChance, grade } from "@purrhaps/play/grade";
 import { percentLabel } from "@purrhaps/play/labels";
 import type { CompleteResult } from "@purrhaps/sdk";
 import { PAW, SHARE_EMOJI } from "@purrhaps/theme";
@@ -30,7 +31,13 @@ export const WINDOW_MS = { purrfect: 40, good: 80, sloppy: 130 } as const;
 export const CREDIT = { purrfect: 1, good: 0.6, sloppy: 0.25, miss: 0 } as const;
 /** Each wrong-paw or stray tap costs this much credit (a section can't go below zero). */
 export const EXTRA_TAP_COST = 0.5;
-export const PASS_SCORE = 60;
+/**
+ * The chance line, in % on the beat: blind play (random taps, kneading every beat, mashing both paws)
+ * stays at or under 20% in 9 games of 10. That much is Knocked off; the score rescales the % above it.
+ */
+export const CHANCE_PCT = 20;
+/** A lap or section this good or better is "near" on the share card. */
+export const NEAR_PCT = 60;
 /** Taps this long before a section's first judged lap count toward it; so do taps until this long before the next section. */
 export const SPAN_PAD_MS = 150;
 export const MAX_TAPS_PER_SECTION = 400;
@@ -260,6 +267,9 @@ export interface Summary {
   sections: SectionResult[];
   beats: number;
   credit: number;
+  /** % on the beat, 0..100 (99 at most unless perfect): the result line. */
+  pct: number;
+  /** 0..100: the % on the beat above the chance line. */
   score: number;
   perfect: boolean;
   won: boolean;
@@ -298,14 +308,16 @@ export function summarize(puzzle: Puzzle, state: State): Summary {
   }
   const played = state.sections.length >= puzzle.sections.length;
   const perfect = played && counts.purrfect === beats && extra === 0;
-  const score = perfect ? 100 : Math.min(99, Math.round((100 * credit) / beats));
+  const pct = perfect ? 100 : Math.min(99, Math.round((100 * credit) / beats));
+  const graded = grade({ score: aboveChance(pct, CHANCE_PCT, 100), perfect });
   return {
     sections,
     beats,
     credit,
-    score,
+    pct,
+    score: graded.score,
     perfect,
-    won: score >= PASS_SCORE,
+    won: graded.outcome === "won",
     counts,
     extra,
     flips,
@@ -317,18 +329,19 @@ export type Status = "playing" | "won" | "lost";
 
 export function statusOf(puzzle: Puzzle, state: State): Status {
   if (state.sections.length < puzzle.sections.length) return "playing";
-  return summarize(puzzle, state).won ? "won" : "lost";
+  const { score, perfect } = summarize(puzzle, state);
+  return grade({ score, perfect }).outcome;
 }
 
-/** Mark for a lap or section: 90%+ is a hit, 60%+ near, else a miss. */
+/** Mark for a lap or section: 90%+ is a hit, NEAR_PCT+ near, else a miss. */
 export function markOf(credit: number, beats: number): "hit" | "near" | "miss" {
   // Rounded like the shown percentages (and so 3 x 0.6 doesn't land a hair under 60).
   const pct = beats ? Math.round((100 * credit) / beats) : 0;
-  return pct >= 90 ? "hit" : pct >= PASS_SCORE ? "near" : "miss";
+  return pct >= 90 ? "hit" : pct >= NEAR_PCT ? "near" : "miss";
 }
 
 export function scoreLabel(s: Summary): string {
-  return percentLabel(s.score, "on the beat");
+  return percentLabel(s.pct, "on the beat");
 }
 
 /**
@@ -344,12 +357,10 @@ export function resultOf(puzzle: Puzzle, state: State): CompleteResult | null {
   if (statusOf(puzzle, state) === "playing") return null;
   const s = summarize(puzzle, state);
   return {
-    outcome: s.won ? "won" : "lost",
+    ...grade({ score: s.score, perfect: s.perfect }),
     tries: 1,
     shareBody: shareBody(s),
     scoreLabel: scoreLabel(s),
-    score: s.score,
-    perfect: s.perfect,
   };
 }
 

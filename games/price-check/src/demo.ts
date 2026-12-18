@@ -2,7 +2,7 @@
 import { element, type IntroOptions } from "@purrhaps/play";
 import { currentUnits } from "@purrhaps/sdk/game";
 import { itemLabel } from "./content";
-import { accuracy, band, PASS_ACCURACY, summarize } from "./logic";
+import { accuracy, band, CHANCE_ACCURACY, summarize } from "./logic";
 import { itemCard, priceField, receipt } from "./view";
 
 // A made-up item and price, so the demo never gives away a real answer.
@@ -24,7 +24,7 @@ export const INTRO: IntroOptions = {
   rules: [
     "Guess the price of five items, one at a time. The place and month the prices are from are shown at the top.",
     "Each item scores 100% minus how far off you were, as a share of the real price. Too high and too low count the same.",
-    `Your score is the average of all five. ${PASS_ACCURACY}% or better wins.`,
+    `Your accuracy is the average of all five. Over ${CHANCE_ACCURACY}% clears it.`,
     "After each guess you see the real price. The source is shown at the bottom.",
   ],
   demo: [
@@ -65,7 +65,7 @@ export const INTRO: IntroOptions = {
       },
     },
     {
-      caption: `Your score is the average of all five. ${PASS_ACCURACY}% or better wins.`,
+      caption: `Your accuracy is the average of all five. Over ${CHANCE_ACCURACY}% clears it.`,
       duration: 3600,
       render(stage) {
         const { scoreLabel } = summarize(RUN.guesses, RUN.prices);

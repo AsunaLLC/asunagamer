@@ -75,14 +75,16 @@ describe("summarize", () => {
     const result = summarize(close, prices);
     expect(result.outcome).toBe("won");
     expect(result.perfect).toBe(false);
-    expect(result.score).toBe(90);
+    expect(result.score).toBe(88);
     expect(result.scoreLabel).toMatch(/^(89|90)\.\d% accuracy$/);
   });
 
-  it("passes at a 65% average and loses just below it, still reporting the earned score", () => {
+  it("clears above the 30% chance line, and 65% is Good", () => {
     const at = (factor: number) => summarize(prices.map(() => 1000 * factor), prices.map(() => 1000));
-    expect(at(0.825)).toMatchObject({ outcome: "won", score: 65, perfect: false, scoreLabel: "65.0% accuracy" });
-    expect(at(0.8245)).toMatchObject({ outcome: "lost", score: 65, perfect: false, scoreLabel: "64.9% accuracy" });
+    expect(at(0.825)).toMatchObject({ outcome: "won", score: 60, perfect: false, scoreLabel: "65.0% accuracy" });
+    expect(at(0.8245)).toMatchObject({ outcome: "won", score: 59, scoreLabel: "64.9% accuracy" });
+    expect(at(0.651)).toMatchObject({ outcome: "won", score: 1, scoreLabel: "30.2% accuracy" });
+    expect(at(0.65)).toMatchObject({ outcome: "lost", score: 0, perfect: false, scoreLabel: "30.0% accuracy" });
     expect(at(0)).toMatchObject({ outcome: "lost", score: 0, tries: rounds });
   });
 

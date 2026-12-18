@@ -53,23 +53,23 @@ describe("scoreOrder", () => {
     expect(scoreOrder(identity)).toEqual({
       misplaced: 0, score: 100, perfect: true, outcome: "won", scoreLabel: "Score 100",
     });
-    expect(scoreOrder([...identity].reverse())).toMatchObject({ misplaced: 7, score: 10, perfect: false, outcome: "lost" });
-    expect(scoreOrder([0, 1, 2, 3, 4, 5, 7, 6])).toMatchObject({ misplaced: 1, score: 85, outcome: "won", scoreLabel: "Score 85" });
+    expect(scoreOrder([...identity].reverse())).toMatchObject({ misplaced: 7, score: 0, perfect: false, outcome: "lost" });
+    expect(scoreOrder([0, 1, 2, 3, 4, 5, 7, 6])).toMatchObject({ misplaced: 1, score: 80, outcome: "won", scoreLabel: "Score 80" });
     // One milestone dropped in early pushes the rest along but is still one to move.
-    expect(scoreOrder([7, 0, 1, 2, 3, 4, 5, 6])).toMatchObject({ misplaced: 1, score: 85 });
+    expect(scoreOrder([7, 0, 1, 2, 3, 4, 5, 6])).toMatchObject({ misplaced: 1, score: 80 });
   });
 
-  it("beats Mewtex with 2 or fewer out of place, which players see as a score of 65 or more", () => {
+  it("clears it with 2 or fewer out of place, which players see as a score of 40 or more", () => {
     expect(PASS_OUT_OF_PLACE).toBe(2);
-    expect(PASS_SCORE).toBe(65);
-    expect(scoreOrder([1, 0, 2, 4, 3, 5, 6, 7])).toMatchObject({ misplaced: 2, score: 65, outcome: "won", scoreLabel: "Score 65" });
-    expect(scoreOrder([2, 1, 0, 4, 3, 5, 6, 7])).toMatchObject({ misplaced: 3, score: 30, outcome: "lost", scoreLabel: "Score 30" });
-    expect(scoreOrder([4, 3, 2, 1, 0, 5, 6, 7])).toMatchObject({ misplaced: 4, score: 20, outcome: "lost", scoreLabel: "Score 20" });
+    expect(PASS_SCORE).toBe(40);
+    expect(scoreOrder([1, 0, 2, 4, 3, 5, 6, 7])).toMatchObject({ misplaced: 2, score: 40, outcome: "won", scoreLabel: "Score 40" });
+    expect(scoreOrder([2, 1, 0, 4, 3, 5, 6, 7])).toMatchObject({ misplaced: 3, score: 0, outcome: "lost", scoreLabel: "Score 0" });
+    expect(scoreOrder([4, 3, 2, 1, 0, 5, 6, 7])).toMatchObject({ misplaced: 4, score: 0, outcome: "lost", scoreLabel: "Score 0" });
   });
 
   it("explains the score plainly, with the real pass line", () => {
     const copy = [pkg.purrhaps.rules, ...INTRO.rules, ...INTRO.demo.map((d) => d.caption)].join(" ");
-    expect(pkg.purrhaps.rules).toContain(`${PASS_SCORE} or more beats Mewtex`);
+    expect(pkg.purrhaps.rules).toContain(`${PASS_SCORE} or more clears it`);
     expect(copy).toContain("perfect order scores 100");
     expect(copy).not.toMatch(/pairs?\b|out of place|pounce|purrfect/i);
   });
@@ -97,7 +97,7 @@ describe("review", () => {
 
   it("reports the full result payload", () => {
     expect(orderResult(order)).toEqual({
-      outcome: "won", scoreLabel: "Score 65", score: 65, perfect: false,
+      outcome: "won", scoreLabel: "Score 40", score: 40, perfect: false,
       shareBody: "🕰️ 🟧🟧🟪🟪⬛🟧🟧🟧 🐾",
     });
   });

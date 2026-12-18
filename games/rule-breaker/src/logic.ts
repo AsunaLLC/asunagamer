@@ -1,4 +1,5 @@
 /** Pure rules for Rule Breaker. No DOM here, so it is easy to test. */
+import { grade } from "@purrhaps/play/grade";
 import { OUT_OF_TRIES, parLabel } from "@purrhaps/play/labels";
 import type { CompleteResult } from "@purrhaps/sdk";
 import { PAW, SHARE_EMOJI } from "@purrhaps/theme";
@@ -208,12 +209,10 @@ export const PAR = PERFECT_TESTS + 1;
 /**
  * Par scoring. A test or the winning sort uses a try, a wrong sort three; a
  * win within par is 100, minus 10 per try over par, never below 40 (so 10 per
- * extra test, 30 per wrong sort). A loss earns 5 per tile right in the best
- * sort, so at most 25.
+ * extra test, 30 per wrong sort). A loss scores 0: the rule wasn't cracked.
  */
 export function scoreOf(state: State, puzzle: Puzzle, maxTries: number): { score: number; perfect: boolean } {
-  const { sorts } = review(state, puzzle);
-  if (statusOf(state, puzzle, maxTries) !== "won") return { score: 5 * Math.max(0, ...sorts), perfect: false };
+  if (statusOf(state, puzzle, maxTries) !== "won") return { score: 0, perfect: false };
   const over = Math.max(0, triesUsed(state, puzzle) - PAR);
   return { score: Math.max(MIN_WIN_SCORE, 100 - 10 * over), perfect: over === 0 };
 }
@@ -226,13 +225,11 @@ export function scoreLabel(state: State, puzzle: Puzzle, maxTries: number): stri
 
 /** Everything the host needs once the puzzle is over. */
 export function resultOf(state: State, puzzle: Puzzle, maxTries: number): CompleteResult {
-  const status = statusOf(state, puzzle, maxTries);
   return {
-    outcome: status === "won" ? "won" : "lost",
+    ...grade(scoreOf(state, puzzle, maxTries)),
     tries: Math.max(1, Math.min(maxTries, triesUsed(state, puzzle))),
     shareBody: shareBody(state, puzzle, maxTries),
     scoreLabel: scoreLabel(state, puzzle, maxTries),
-    ...scoreOf(state, puzzle, maxTries),
   };
 }
 

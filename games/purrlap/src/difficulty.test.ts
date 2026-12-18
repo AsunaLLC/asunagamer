@@ -112,11 +112,15 @@ describe("difficulty", () => {
   );
   console.table(table);
 
-  it("random sorting never wins", () => expect(table.random!.win).toBeLessThanOrEqual(2));
-  it("knowing half the facts mostly fails", () => expect(table.casual!.win).toBeLessThanOrEqual(25));
-  it("a typical player (three facts in four) passes most days but rarely Purrfectly", () => {
-    expect(table.typical!.win).toBeGreaterThanOrEqual(40);
-    expect(table.typical!.win).toBeLessThanOrEqual(75);
+  // The score ladder: random sorting sits at the chance line, half the facts only scrapes Cleared,
+  // three facts in four is Good or better on most days but rarely Purrfect.
+  const goodPlus = (row: { purrfect: number; great: number; good: number }) => row.purrfect + row.great + row.good;
+  it("random sorting is Knocked off at least 9 times in 10", () => expect(table.random!.win).toBeLessThanOrEqual(10));
+  it("knowing half the facts is rarely better than Cleared", () => expect(goodPlus(table.casual!)).toBeLessThanOrEqual(25));
+  it("a typical player (three facts in four) is Good or better most days but rarely Purrfect", () => {
+    expect(table.typical!.win).toBeGreaterThanOrEqual(90);
+    expect(goodPlus(table.typical!)).toBeGreaterThanOrEqual(40);
+    expect(goodPlus(table.typical!)).toBeLessThanOrEqual(75);
     expect(table.typical!.purrfect).toBeLessThanOrEqual(10);
   });
   it("an expert nearly always passes, and often Purrfectly", () => {

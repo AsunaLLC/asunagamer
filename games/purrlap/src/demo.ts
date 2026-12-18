@@ -46,7 +46,7 @@ export const INTRO: IntroOptions = {
     "Each loop is a fact. Put every thing inside the loops whose facts are true for it.",
     "Tap A, B or C on a thing's row to put it in or take it out of that loop; None leaves it outside all three.",
     "Then check, once. Each thing is right or wrong for each loop: 24 placements.",
-    "All 24 is Purrfect; 21 or more passes. Then each thing shows your pick next to the answer.",
+    "All 24 is Purrfect; 16 or more clears it (random placing rarely does). Then each thing shows your pick next to the answer.",
   ],
   demo: [
     { caption: "Three facts, eight animals. Where does each one go?", render: scene(unsorted, false) },

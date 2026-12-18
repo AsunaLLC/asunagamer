@@ -6,6 +6,7 @@ import {
   displayOf,
   isValidPuzzle,
   markOrder,
+  NEAR_SCORE,
   type Puzzle,
   restoreState,
   resultOf,
@@ -108,12 +109,14 @@ describe("scoring", () => {
     expect([2, 3, 4].map((m) => scoreOf(won(m), puzzle, 5).score)).toEqual([70, 55, 40]);
     expect(resultOf(won(4), puzzle, 5)).toMatchObject({ outcome: "won", tries: 5, perfect: false, scoreLabel: "Solved in 5/5" });
   });
-  it("gives a loss a little credit for cards in place, always below the slowest clear", () => {
-    const lost = { guesses: [miss, miss, miss, miss, [3, 1, 5, 4, 2, 0]] }; // last try: 4 of 6 in place
-    const result = resultOf(lost, puzzle, 5);
-    expect(result).toMatchObject({ outcome: "lost", tries: 5, perfect: false, scoreLabel: "Out of tries" });
-    expect(result.score).toBe(26);
-    expect(result.score).toBeLessThan(40);
+  it("clears out of lives when the last try is nearly sorted, below the slowest sort", () => {
+    const near = { guesses: [miss, miss, miss, miss, [3, 1, 5, 4, 2, 0]] }; // last try: 4 of 6 in place
+    expect(resultOf(near, puzzle, 5)).toMatchObject({ outcome: "won", tries: 5, score: NEAR_SCORE, perfect: false, scoreLabel: "4/6 in place" });
+    expect(NEAR_SCORE).toBeLessThan(40);
+  });
+  it("is Knocked off when the last try has three or more out of place", () => {
+    const lost = { guesses: [miss, miss, miss, miss, miss] };
+    expect(resultOf(lost, puzzle, 5)).toMatchObject({ outcome: "lost", tries: 5, score: 0, perfect: false, scoreLabel: "Out of tries" });
   });
   it("shares squares and paws, never the items", () => {
     expect(shareBody(won(1), puzzle, 5)).toBe("⬛🟪⬛⬛⬛⬛\n🟪🟪🟪🟪🟪🟪\n🐾🐾🐾");

@@ -170,9 +170,9 @@ describe("scoring", () => {
     expect(MIN_WIN_SCORE).toBeLessThanOrEqual(50);
   });
 
-  it("gives a loss partial credit from the best sort, always below any win", () => {
+  it("scores a loss 0, however close the best sort was", () => {
     const lost = resultOf(play(5, 1, false), puzzle, 8);
-    expect(lost).toMatchObject({ outcome: "lost", tries: 8, score: 25, perfect: false, scoreLabel: "Out of tries" });
+    expect(lost).toMatchObject({ outcome: "lost", tries: 8, score: 0, perfect: false, scoreLabel: "Out of tries" });
     expect(resultOf(play(8, 0, false), puzzle, 8)).toMatchObject({ score: 0, scoreLabel: "Out of tries" });
     expect(lost.shareBody).toBe("🔬 5 tests · 🐾 0 left\n🔬🔬🔬🔬🔬⬛");
   });

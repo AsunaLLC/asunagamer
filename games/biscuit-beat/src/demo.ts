@@ -107,7 +107,7 @@ export const INTRO: IntroOptions = {
     "When the tail reaches a paw print, tap the pad of the same colour: pink or dark.",
     "On SWAP laps, tap the other pad instead. The middle of the ring warns you a lap ahead.",
     "Each new pattern starts with a lap you just watch. One take, no pausing.",
-    "Taps are graded Perfect, Good, OK or Miss. Wrong or extra taps lose points. Score 60% to pass.",
+    "Taps are graded Perfect, Good, OK or Miss. Wrong or extra taps lose points. Score over 20% to clear it.",
   ],
   demo: [
     {
@@ -166,12 +166,12 @@ export const INTRO: IntroOptions = {
       },
     },
     {
-      caption: "Score 60% to pass. Afterwards, a chart shows every tap: early, late or missed.",
+      caption: "Score over 20% to clear it. Afterwards, a chart shows every tap: early, late or missed.",
       duration: 4000,
       render(stage) {
         const wrap = stage.appendChild(el("div", "demo demo-score"));
         const summary = demoSummary();
-        wrap.appendChild(el("p", "demo-big", `${summary.score}% on the beat`));
+        wrap.appendChild(el("p", "demo-big", `${summary.pct}% on the beat`));
         wrap.appendChild(timingChart(summary));
       },
     },

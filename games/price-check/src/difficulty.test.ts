@@ -11,7 +11,7 @@
  */
 import { describe, expect, it } from "vitest";
 import { parsePuzzle, type Puzzle } from "./content";
-import { PASS_ACCURACY, summarize } from "./logic";
+import { summarize } from "./logic";
 
 const RUNS = 500;
 
@@ -109,6 +109,8 @@ function simulate(puzzle: Puzzle, bot: Bot, seed: number) {
   }
   return {
     winRate: runs.filter((x) => x.outcome === "won").length / RUNS,
+    /** Good or better: a score of 60 or more. */
+    goodRate: runs.filter((x) => x.outcome === "won" && x.score >= 60).length / RUNS,
     medianAccuracy: means[Math.floor(RUNS / 2)]!,
     perfects: runs.filter((x) => x.perfect).length,
     tiers,
@@ -137,19 +139,20 @@ describe.each(levels)("difficulty of %s", (name, puzzle) => {
   it("every shopper has a known price for every item", () => {
     for (const item of puzzle.items) expect(NOW[item.name], item.name).toBeGreaterThan(0);
   });
-  it("random play rarely wins", () => expect(random!.winRate).toBeLessThanOrEqual(0.1));
-  it("a flat $3.50 guess loses", () => expect(naive!.winRate).toBeLessThanOrEqual(0.4));
-  it("a shopper who really knows prices beats the bar", () => {
+  it("random play sits at the chance line: Knocked off at least 9 times in 10", () => expect(random!.winRate).toBeLessThanOrEqual(0.1));
+  it("a flat $3.50 guess is never better than Cleared", () => expect(naive!.goodRate).toBe(0));
+  it("a shopper who really knows prices is Good or better", () => {
     // Old markets: one item's price moves differently from the rest, so even an expert slips sometimes.
-    expect(strong!.winRate).toBeGreaterThanOrEqual(0.75);
-    expect(strong!.medianAccuracy).toBeGreaterThan(PASS_ACCURACY + 5);
+    expect(strong!.goodRate).toBeGreaterThanOrEqual(0.75);
+    expect(strong!.medianAccuracy).toBeGreaterThan(70);
   });
-  it("a typical shopper wins some and loses some", () => {
-    expect(typical!.winRate).toBeGreaterThanOrEqual(0.25);
-    expect(typical!.winRate).toBeLessThanOrEqual(0.9);
+  it("a typical shopper is Good or better some days and not others", () => {
+    expect(typical!.winRate).toBeGreaterThanOrEqual(0.9);
+    expect(typical!.goodRate).toBeGreaterThanOrEqual(0.25);
+    expect(typical!.goodRate).toBeLessThanOrEqual(0.9);
   });
   it.runIf(level(puzzle) < 0.9)("an older market punishes ignoring the date and the receipt", () => {
-    const fewerWins = strong!.winRate - skipper!.winRate >= 0.25;
+    const fewerWins = strong!.goodRate - skipper!.goodRate >= 0.25;
     const lowerScore = strong!.medianAccuracy - skipper!.medianAccuracy >= 15;
     expect(fewerWins || lowerScore).toBe(true);
   });

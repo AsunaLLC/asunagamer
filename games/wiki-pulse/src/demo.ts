@@ -81,7 +81,7 @@ export const INTRO: IntroOptions = {
     "Five graphs, one at a time. Each shows a few years of Wikipedia views for one of six names. One name is a decoy with no graph.",
     "Drag across a graph to read the dates. Spikes are when the world got curious.",
     "Each graph has two tries: right first time scores 2 points, right on the second 1. A wrong answer crosses that name off.",
-    "Miss twice (or leave only one name) and the answer is shown for 0. Tap Next for the next graph. Score 7 of 10 points to win.",
+    "Miss twice (or leave only one name) and the answer is shown for 0. Tap Next for the next graph. Score 7 of 10 points to clear it.",
   ],
   demo: [
     {
@@ -139,7 +139,7 @@ export const INTRO: IntroOptions = {
       },
     },
     {
-      caption: "2 points for a first-try answer, 1 for a second. Score 7 of 10 to win. One name is a decoy.",
+      caption: "2 points for a first-try answer, 1 for a second. Score 7 of 10 to clear it. One name is a decoy.",
       duration: 3800,
       render(stage) {
         const col = stage.appendChild(el("div", "demo-col"));

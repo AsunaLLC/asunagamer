@@ -22,6 +22,9 @@ const boards: [string, Puzzle][] = [
   ...(playtest?.levels ?? []).map((l): [string, Puzzle] => [`playtest "${l.name}"`, parsePuzzle(l.puzzle)]),
 ];
 
+/** The depth gate's skill bar: 7 of 12, the old pass line, which takes banking. */
+const SKILL_BAR = 7;
+
 function rng(seed: number) {
   let a = seed >>> 0;
   return () => {
@@ -115,14 +118,15 @@ describe.each(boards)("%s", (name, p) => {
   // A few thousand simulated shots; CI runs every package's tests at once.
   it("passes the depth gate", { timeout: 120_000 }, () => {
     const r = rng(11);
-    expect(rate(Array.from({ length: 300 }, () => randomBot(p, r)), (n) => n >= WIN_AT)).toBeLessThanOrEqual(0.05);
-    expect(rate(Array.from({ length: 300 }, () => naiveBot(p, r)), (n) => n >= WIN_AT)).toBeLessThanOrEqual(0.4);
-    // Banking is necessary: without it you can't reach the win bar.
-    expect(straightBot(p)).toBeLessThan(WIN_AT);
-    // Fair but hard (win at 7, Dec 2026): a thoughtful player wins often, not always, and almost never clears all twelve.
+    // Random shots stay at the chance line: Knocked off at least 9 times in 10.
+    expect(rate(Array.from({ length: 300 }, () => randomBot(p, r)), (n) => n >= WIN_AT)).toBeLessThanOrEqual(0.1);
+    expect(rate(Array.from({ length: 300 }, () => naiveBot(p, r)), (n) => n >= SKILL_BAR)).toBeLessThanOrEqual(0.4);
+    // Banking is necessary: without it you can't reach the skill bar.
+    expect(straightBot(p)).toBeLessThan(SKILL_BAR);
+    // Fair but hard (Dec 2026): a thoughtful player reaches 7 often, not always, and almost never clears all twelve.
     const planned = Array.from({ length: 40 }, () => plannerBot(p, r));
-    if (process.env.SIM_TABLE) console.log(name, rate(planned, (n) => n >= WIN_AT));
-    expect(rate(planned, (n) => n >= WIN_AT)).toBeGreaterThanOrEqual(0.3);
+    if (process.env.SIM_TABLE) console.log(name, rate(planned, (n) => n >= SKILL_BAR));
+    expect(rate(planned, (n) => n >= SKILL_BAR)).toBeGreaterThanOrEqual(0.3);
     expect(rate(planned, (n) => n === 12)).toBeLessThanOrEqual(0.1);
   });
 });

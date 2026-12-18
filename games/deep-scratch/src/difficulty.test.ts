@@ -80,6 +80,8 @@ type Bot = (puzzle: Puzzle, r: Rand) => (state: State) => string;
 
 interface Run {
   won: boolean;
+  /** Named every answer asked for. */
+  complete: boolean;
   tries: number;
   score: number;
   perfect: boolean;
@@ -93,7 +95,7 @@ function play(puzzle: Puzzle, next: (state: State) => string): Run {
     if (p) state.pounces.push(p);
   }
   const s = summarize(state, puzzle, MAX_TRIES);
-  return { won: s.status === "won", tries: state.pounces.length, score: s.score, perfect: s.perfect };
+  return { won: s.status === "won", complete: s.found >= puzzle.picks, tries: state.pounces.length, score: s.score, perfect: s.perfect };
 }
 
 const tierOf = (x: Run) =>
@@ -107,6 +109,9 @@ function simulate(base: Puzzle, bot: Bot, seed: number) {
   for (const x of runs) tiers[tierOf(x)] = (tiers[tierOf(x)] ?? 0) + 1;
   return {
     winRate: runs.filter((x) => x.won).length / runs.length,
+    completeRate: runs.filter((x) => x.complete).length / runs.length,
+    /** Good or better. */
+    goodRate: runs.filter((x) => x.won && x.score >= 60).length / runs.length,
     medianTries: median(runs.map((x) => x.tries)),
     medianScore: median(runs.map((x) => x.score)),
     perfects: runs.filter((x) => x.perfect).length,
@@ -214,11 +219,13 @@ describe.each(results)("difficulty: $level.name", ({ level, bots }) => {
   console.log(level.name);
   console.table(bots);
 
-  it("random play rarely clears it", () => {
-    expect(random.winRate).toBeLessThanOrEqual(0.1);
+  // Any answer named clears it (typing blind never names one: see ladder.test.ts),
+  // so these bots, which only say names the game recognizes, mostly scrape a clear.
+  it("naming recognized names at random rarely reaches Good", () => {
+    expect(random.goodRate).toBeLessThanOrEqual(0.1);
   });
-  it("half-knowing the rule often fails", () => {
-    expect(naive.winRate).toBeLessThanOrEqual(0.4);
+  it("half-knowing the rule never reaches Good", () => {
+    expect(naive.goodRate).toBe(0);
   });
   it("obvious answers clear it, but only just", () => {
     expect(obvious.winRate).toBe(1);
@@ -245,10 +252,10 @@ describe.each(results)("difficulty: $level.name", ({ level, bots }) => {
 describe("playtest levels get harder", () => {
   // Small lists score densely (each answer ranks high), so the hard level is
   // harder to clear and costs more paws, not harder to score.
-  it("a casual player clears the approachable level more often, with fewer paws, than the hard one", () => {
+  it("a casual player finishes the approachable list more often, with fewer paws, than the hard one", () => {
     const casual = results.slice(1).map((x) => x.bots.casual);
-    expect(casual[0]!.winRate).toBeGreaterThan(casual[1]!.winRate - 0.05);
-    expect(casual[0]!.winRate).toBeGreaterThan(casual[2]!.winRate);
+    expect(casual[0]!.completeRate).toBeGreaterThan(casual[1]!.completeRate - 0.05);
+    expect(casual[0]!.completeRate).toBeGreaterThan(casual[2]!.completeRate);
     expect(casual[2]!.medianTries).toBeGreaterThan(casual[0]!.medianTries);
   });
 });

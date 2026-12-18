@@ -1,5 +1,7 @@
 /** Pure rules for Purrecedence. No DOM here, so it is easy to test. */
-import { OUT_OF_TRIES, triesLabel } from "@purrhaps/play/labels";
+import { grade } from "@purrhaps/play/grade";
+import { countLabel, OUT_OF_TRIES, triesLabel } from "@purrhaps/play/labels";
+import { OUT_OF_PLACE_PASS } from "@purrhaps/play/pairs";
 import type { CompleteResult } from "@purrhaps/sdk";
 import { formatQuantity, METRIC, type UnitPrefs } from "@purrhaps/sdk/units";
 import { PAW, SHARE_EMOJI } from "@purrhaps/theme";
@@ -138,14 +140,18 @@ export interface Score {
   scoreLabel: string;
 }
 
-/** A loss never outscores the slowest clear, which is worth 40. */
-const LOSS_CEILING = 39;
+/**
+ * Out of lives with the last submission nearly sorted (no more than
+ * OUT_OF_PLACE_PASS slots wrong) clears it. A random order of six is that
+ * close 2% of the time.
+ */
+export const NEAR_SCORE = 20;
 
 /**
  * Attempts model from the Purrhaps Game Standard. Any full sort within the
  * lives is a pass: every submission marks every slot, so five is plenty for a
  * careful player. A first-try sort is 100, stepping down to 40 on the last
- * life; running out still earns a little for the cards left in place.
+ * life; running out nearly sorted is Cleared, and otherwise 0.
  */
 export function scoreOf(state: State, puzzle: Puzzle, maxTries: number): Score {
   const n = puzzle.items.length;
@@ -153,7 +159,8 @@ export function scoreOf(state: State, puzzle: Puzzle, maxTries: number): Score {
   if (at === -1) {
     const last = state.guesses.at(-1);
     const hits = last ? markOrder(last, puzzle).filter((m) => m === "hit").length : 0;
-    return { score: Math.round((LOSS_CEILING * hits) / n), perfect: false, scoreLabel: OUT_OF_TRIES };
+    if (n - hits > OUT_OF_PLACE_PASS) return { score: 0, perfect: false, scoreLabel: OUT_OF_TRIES };
+    return { score: NEAR_SCORE, perfect: false, scoreLabel: countLabel(hits, n, "in place") };
   }
   const score = maxTries <= 1 ? 100 : Math.round(40 + (60 * (maxTries - 1 - at)) / (maxTries - 1));
   return { score, perfect: at === 0, scoreLabel: triesLabel(at + 1, maxTries) };
@@ -161,12 +168,8 @@ export function scoreOf(state: State, puzzle: Puzzle, maxTries: number): Score {
 
 /** Everything the host needs once the game is over. */
 export function resultOf(state: State, puzzle: Puzzle, maxTries: number): CompleteResult {
-  return {
-    outcome: statusOf(state, puzzle, maxTries) === "won" ? "won" : "lost",
-    tries: state.guesses.length,
-    shareBody: shareBody(state, puzzle, maxTries),
-    ...scoreOf(state, puzzle, maxTries),
-  };
+  const { score, perfect, scoreLabel } = scoreOf(state, puzzle, maxTries);
+  return { ...grade({ score, perfect }), tries: state.guesses.length, shareBody: shareBody(state, puzzle, maxTries), scoreLabel };
 }
 
 export function restoreState(saved: unknown, puzzle: Puzzle, maxTries: number): State {

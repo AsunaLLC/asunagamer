@@ -15,7 +15,8 @@
  * one answer (`parOf`), must leave at least two clues unsniffed, so choosing
  * what to sniff matters.
  */
-import { OUT_OF_PAWS, parLabel } from "@purrhaps/play/labels";
+import { grade } from "@purrhaps/play/grade";
+import { countLabel, OUT_OF_PAWS, parLabel } from "@purrhaps/play/labels";
 import { PAW, SHARE_EMOJI } from "@purrhaps/theme";
 import type { CompleteResult } from "@purrhaps/sdk";
 
@@ -215,10 +216,29 @@ export function isValidPuzzle(p: unknown): p is Puzzle {
 
 export const answerOf = (p: Puzzle): Answer => ({ culprit: p.culprit, liars: p.liars.reduce((m, i) => m | (1 << i), 0) });
 
+/** Cats whose truthfulness the accusation got right. */
+export function judgedRight(accusation: Answer, p: Puzzle): number {
+  const wrong = accusation.liars ^ answerOf(p).liars;
+  return p.cats.filter((_, i) => ((wrong >> i) & 1) === 0).length;
+}
+
+/**
+ * The right culprit and every liar wins outright. The right culprit with one
+ * cat misjudged is close: it clears the case, Cleared. Random verdicts are close
+ * or right about 4% of the time; the right culprit alone, 20%, so that isn't enough.
+ */
+export function verdictOf(accusation: Answer, p: Puzzle): "right" | "close" | "wrong" {
+  if (accusation.culprit !== answerOf(p).culprit) return "wrong";
+  const right = judgedRight(accusation, p);
+  return right === p.cats.length ? "right" : right === p.cats.length - 1 ? "close" : "wrong";
+}
+
+/** The score for a close verdict: Cleared. */
+export const CLOSE_SCORE = 20;
+
 export function statusOf(state: State, p: Puzzle): Status {
   if (!state.accusation) return "playing";
-  const a = answerOf(p);
-  return state.accusation.culprit === a.culprit && state.accusation.liars === a.liars ? "won" : "lost";
+  return verdictOf(state.accusation, p) === "wrong" ? "lost" : "won";
 }
 
 export type SniffProblem = "over" | "clue" | "sniffed" | "paws" | null;
@@ -250,22 +270,25 @@ export function scoreFor(sniffs: number, par: number): number {
 }
 
 export function shareBody(state: State, p: Puzzle): string {
-  const won = statusOf(state, p) === "won";
+  const verdict = state.accusation ? verdictOf(state.accusation, p) : "wrong";
   const sniffs = state.sniffs.map(() => SHARE_EMOJI.near).join("");
-  return `${PAW} ${p.cats.length} suspects, par ${parOf(p)} sniffs\n${sniffs}${won ? SHARE_EMOJI.hit : SHARE_EMOJI.miss}`;
+  const mark = verdict === "right" ? SHARE_EMOJI.hit : verdict === "close" ? SHARE_EMOJI.near : SHARE_EMOJI.miss;
+  return `${PAW} ${p.cats.length} suspects, par ${parOf(p)} sniffs\n${sniffs}${mark}`;
 }
 
 export function resultOf(state: State, p: Puzzle, maxTries: number): CompleteResult | null {
-  const outcome = statusOf(state, p);
-  if (outcome === "playing") return null;
+  if (!state.accusation) return null;
   const n = state.sniffs.length;
   const tries = Math.min(maxTries, n + 1);
   const share = shareBody(state, p);
-  if (outcome === "lost") return { outcome, tries, shareBody: share, scoreLabel: OUT_OF_PAWS, score: 0, perfect: false };
+  const verdict = verdictOf(state.accusation, p);
+  if (verdict === "wrong") return { ...grade({ score: 0 }), tries, shareBody: share, scoreLabel: OUT_OF_PAWS };
+  // A close verdict scores from the cats judged right; a right one from the sniffs.
+  if (verdict === "close") {
+    return { ...grade({ score: CLOSE_SCORE }), tries, shareBody: share, scoreLabel: countLabel(judgedRight(state.accusation, p), p.cats.length, "cats right") };
+  }
   const par = parOf(p);
-  const score = scoreFor(n, par);
-  const perfect = score === 100;
-  return { outcome, tries, shareBody: share, scoreLabel: parLabel(n, ["sniff", "sniffs"], par), score, perfect };
+  return { ...grade({ score: scoreFor(n, par) }), tries, shareBody: share, scoreLabel: parLabel(n, ["sniff", "sniffs"], par) };
 }
 
 export function restoreState(saved: unknown, p: Puzzle, maxTries: number): State {

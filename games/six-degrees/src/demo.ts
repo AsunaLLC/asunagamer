@@ -88,7 +88,7 @@ export const INTRO: IntroOptions = {
     {
       caption: "Then compare with the shortest trail. Each extra pick costs 15 points.",
       duration: 3800,
-      render: scene(() => [compare("You", 5, "5 picks · score 85"), later(compare("Shortest", 4, "4 picks · score 100"), 600)]),
+      render: scene(() => [compare("You", 5, "5 picks · score 40"), later(compare("Shortest", 4, "4 picks · score 100"), 600)]),
     },
   ],
 };

@@ -54,7 +54,7 @@ export const INTRO: IntroOptions = {
     "Sort eight milestones from earliest at the top to latest at the bottom.",
     "Drag a card to move it, or use its arrow buttons.",
     "Lock in when you're done. You get one try.",
-    `The closer your order is to the real one, the higher your score. A perfect order scores 100; ${PASS_SCORE} or more beats Mewtex.`,
+    `The closer your order is to the real one, the higher your score. A perfect order scores 100; ${PASS_SCORE} or more clears it.`,
     "Then see the real dates and where each one belonged.",
   ],
   demo: [
@@ -105,7 +105,7 @@ export const INTRO: IntroOptions = {
       },
     },
     {
-      caption: `The closer to the real order, the higher your score. ${PASS_SCORE} or more beats Mewtex. A perfect order scores 100.`,
+      caption: `The closer to the real order, the higher your score. ${PASS_SCORE} or more clears it. A perfect order scores 100.`,
       duration: 3800,
       render(stage) {
         const col = stage.appendChild(el("div", "tw-demo-col"));
@@ -114,7 +114,7 @@ export const INTRO: IntroOptions = {
         const meter = col.appendChild(el("div", "tw-meter"));
         meter.appendChild(el("i", "tw-meter-fill")).style.width = "80%";
         const scale = col.appendChild(el("div", "tw-meter-scale"));
-        scale.append(el("span", "", "0"), el("span", "tw-pass", `${PASS_SCORE}+ beats Mewtex`), el("span", "", "100"));
+        scale.append(el("span", "", "0"), el("span", "tw-pass", `${PASS_SCORE}+ clears it`), el("span", "", "100"));
       },
     },
   ],

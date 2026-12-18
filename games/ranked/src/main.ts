@@ -1,3 +1,4 @@
+import { grade } from "@purrhaps/play/grade";
 import "@purrhaps/play/style.css";
 import { element } from "@purrhaps/play";
 import { currentUnits } from "@purrhaps/sdk/game";
@@ -26,8 +27,8 @@ orderGame(
     intro: INTRO,
     relabel: (units) => shelf(puzzle!, units).entries,
     result({ order }) {
-      const { outcome, score, perfect, scoreLabel, shareBody } = outcomeOf(order, PASS_OUT_OF_PLACE);
-      return { outcome, score, perfect, scoreLabel, shareBody };
+      const r = outcomeOf(order, PASS_OUT_OF_PLACE);
+      return { ...grade(r), scoreLabel: r.scoreLabel, shareBody: r.shareBody };
     },
     // The results sheet already shows the score, tier and Mewtex: the review is only the shelf.
     review(container, { order, entries }) {

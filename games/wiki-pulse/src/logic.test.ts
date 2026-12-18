@@ -145,19 +145,18 @@ describe("results", () => {
     ["every graph right first try", allFirst, "won", 10, 5, true],
     ["one graph right on the second try", [miss(0), ...allFirst], "won", 9, 6, false],
     ["7 points, the pass bar", [miss(0), wrongLater(0), miss(1), hit(1), hit(2), hit(3), hit(4)], "won", 7, 7, false],
-    ["6 points, just under it", [miss(0), wrongLater(0), miss(1), wrongLater(1), hit(2), hit(3), hit(4)], "lost", 6, 7, false],
+    ["6 points, the chance line", [miss(0), wrongLater(0), miss(1), wrongLater(1), hit(2), hit(3), hit(4)], "lost", 6, 7, false],
     ["every answer shown", [0, 1, 2, 3].flatMap((g) => [miss(g), wrongLater(g)]).concat([miss(4)]), "lost", 0, 9, false],
   ] as const)("%s", (_, answers, outcome, points, tries, perfect) => {
     const r = resultOf(progressOf(play([...answers]), puzzle))!;
     expect(PASS_POINTS).toBe(7);
-    expect(r).toMatchObject({ outcome, score: points * 10, tries, perfect, scoreLabel: `${points}/${MAX_POINTS} points` });
+    expect(r).toMatchObject({ outcome, score: Math.max(0, points - 6) * 25, tries, perfect, scoreLabel: `${points}/${MAX_POINTS} points` });
   });
 
-  it("scores the average of the five graphs, each 100, 50 or 0", () => {
+  it("scores each graph 2, 1 or 0 points and rescales the points above the chance line", () => {
     const p = progressOf(play([miss(0), hit(0), miss(1), wrongLater(1), hit(2), hit(3), hit(4)]), puzzle);
-    const perGraph = p.verdicts.map((v) => (graphPoints(v) / POINTS_PER_GRAPH) * 100);
-    expect(perGraph).toEqual([50, 0, 100, 100, 100]);
-    expect(resultOf(p)!.score).toBe(perGraph.reduce((a, b) => a + b, 0) / perGraph.length);
+    expect(p.verdicts.map(graphPoints)).toEqual([1, 0, 2, 2, 2]);
+    expect(resultOf(p)!.score).toBe(25);
   });
 
   it("is null while playing", () => {

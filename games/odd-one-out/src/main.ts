@@ -60,7 +60,7 @@ start(count, parsePuzzle, (puzzle, saved, client, { introButton }) => {
     const heading = element("div", "", "row");
     heading.append(element("strong", `Round ${i + 1} of ${count}`), roundTracker(results, count));
     const title = element("h2", "Which one doesn’t belong?");
-    const need = `You need ${WIN_AT} of ${count} right to win.`;
+    const need = `You need ${WIN_AT} of ${count} right to clear it.`;
     const feedback = element("p", picks.length ? `${points} of ${picks.length} right so far. ${need}` : `Tap an item, then press Lock in. ${need}`);
     feedback.setAttribute("role", "status");
     const action = element("button", "Lock in", "primary");

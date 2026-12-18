@@ -221,11 +221,15 @@ describe("scoring (points model, averaged over the questions)", () => {
     expect(averageScore(state, P)).toBe(Math.round((50 + 52 + 0) / 3));
     expect(resultOf(state, P, MAX)).toMatchObject({ outcome: "won", tries: 6, perfect: false, scoreLabel: "102/300 points", score: 34 });
   });
-  it("is Knocked off below an average of 20, with the same result line", () => {
+  it("clears with two catches, however loose", () => {
     const low = resultOf(play([[[50, 500]], [[1, 2], [3, 4], [5, 6]], [[1, 10]]]), P, MAX)!;
-    expect(low).toMatchObject({ outcome: "lost", perfect: false, scoreLabel: "20/300 points", score: 7 });
-    const edge = resultOf(play([[[100, 100]], [[1, 2], [3, 4], [5, 6]], [[1, 2], [3, 4], [5, 6]]]), P, MAX)!;
-    expect(edge).toMatchObject({ outcome: "won", scoreLabel: "100/300 points", score: 33 });
+    expect(low).toMatchObject({ outcome: "won", perfect: false, scoreLabel: "20/300 points", score: 7 });
+    const loose = resultOf(play([[[50, 500]], [[500, 5000]], [[1, 10]]]), P, MAX)!;
+    expect(loose).toMatchObject({ outcome: "won", scoreLabel: "30/300 points", score: 10 });
+  });
+  it("is Knocked off with one catch, however tight, with the same result line", () => {
+    const one = resultOf(play([[[100, 100]], [[1, 2], [3, 4], [5, 6]], [[1, 2], [3, 4], [5, 6]]]), P, MAX)!;
+    expect(one).toMatchObject({ outcome: "lost", perfect: false, scoreLabel: "100/300 points", score: 0 });
   });
   it("keeps the label short", () => {
     expect(resultOf(play([[[100, 100]], [[1000, 1000]], [[10, 10]]]), P, MAX)!.scoreLabel.length).toBeLessThanOrEqual(80);

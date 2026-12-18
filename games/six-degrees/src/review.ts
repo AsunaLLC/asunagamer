@@ -1,6 +1,6 @@
 /** The finished-puzzle view: the player's trail beside the shortest one. */
 import { element } from "@purrhaps/play";
-import { EXTRA_COST, type Play, type Puzzle, scoreOf, shortest, status, steps, undone } from "./logic";
+import { type Play, type Puzzle, scoreOf, shortest, status, steps, undone } from "./logic";
 import { trailList } from "./view";
 
 function block(p: Puzzle, heading: string, trail: string[], className: string) {
@@ -16,7 +16,7 @@ function verdict(p: Puzzle, play: Play) {
   if (status(p, play) !== "won") return `Out of picks before reaching ${p.goal}.`;
   const { extra, perfect } = scoreOf(p, play);
   if (perfect) return "That’s the shortest trail there is, with no extra picks.";
-  return `${plural(extra, "extra pick", "extra picks")} over the shortest trail, at ${EXTRA_COST} points each.`;
+  return `${plural(extra, "extra pick", "extra picks")} over the shortest trail.`;
 }
 
 export function review(p: Puzzle, play: Play) {

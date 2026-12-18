@@ -33,7 +33,7 @@ describe("outOfPlace", () => {
 
 describe("outOfPlaceScore", () => {
   it("is Purrfect at 0, Great at 1-2, Good at the pass line and Knocked off beyond it", () => {
-    expect([0, 1, 2, 3, 4, 5, 6, 7].map(outOfPlaceScore)).toEqual([100, 85, 65, 30, 20, 10, 10, 10]);
+    expect([0, 1, 2, 3, 4, 5, 6, 7].map(outOfPlaceScore)).toEqual([100, 80, 40, 0, 0, 0, 0, 0]);
     expect(OUT_OF_PLACE_PASS).toBe(2);
   });
 });

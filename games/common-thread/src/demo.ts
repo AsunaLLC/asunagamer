@@ -45,7 +45,7 @@ export const INTRO: IntroOptions = {
     "It can go before or after each clue: CAKE + CHEESE is cheesecake, SWISS + CHEESE is Swiss cheese.",
     "Each word gets 4 tries. A wrong guess gives a hint: a fourth clue, then the word's length, then its first letter.",
     "Run out of tries and the word is shown, then you move on. You always play all three words.",
-    "Each word scores 100, 80, 60 or 40 for finding it on try 1, 2, 3 or 4, and 0 if it got away. Your score is the average of the three: average 40 or more to clear it.",
+    "Each word scores 100, 80, 60 or 40 for finding it on try 1, 2, 3 or 4, and 0 if it got away. Your score is the average of the three: find at least one word to clear it.",
   ],
   demo: [
     { caption: "Three clues, one hidden word that goes with all of them.", render: scene(0) },

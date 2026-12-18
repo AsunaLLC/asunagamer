@@ -12,8 +12,9 @@ export const DAY_HALFWAY = 100;
 /** Points a puzzle is worth at most. */
 export const PUZZLE_POINTS = 100;
 /**
- * A loss counts for at most this much, so a win always beats a loss while
- * partial credit still counts (games score losses differently: 0 to 64).
+ * A loss counts for at most this much. Under the score ladder every loss
+ * scores 0; this only caps results saved before it, when games gave losses
+ * partial credit (0 to 64).
  */
 export const LOSS_CAP = 30;
 

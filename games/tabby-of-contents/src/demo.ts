@@ -53,7 +53,7 @@ export const INTRO: IntroOptions = {
     "Each card is the real table of contents of a Wikipedia article.",
     "Drag each title onto the card it belongs to, or tap a title and then a card. Moving titles is free.",
     "When every card has a title, press Check. You only get one check.",
-    "You're scored by cards right: all six is Purrfect, four (one pair swapped) still passes.",
+    "You're scored by cards right: all six is Purrfect, four (one pair swapped) is Good, and three clears it.",
   ],
   demo: [
     {

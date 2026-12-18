@@ -34,6 +34,7 @@ pnpm check        # typecheck + unit tests + full build. Run before you finish.
 pnpm e2e          # Playwright against apps/web/out (needs `pnpm build` first)
 pnpm start        # production-like local deploy on :3000
 pnpm assemble     # regenerate apps/web/public/cdn/ (games + daily manifests)
+pnpm lint:scoring # every game grades through @purrhaps/play/grade and has a ladder test (part of pnpm check)
 pnpm ledger       # validate docs/game-ledger.json and regenerate docs/game-ledger.md
 pnpm mewtex status   # next day to write, eligible games, answers already used
 pnpm mewtex check    # every rule a day must pass (part of pnpm check)
@@ -177,8 +178,14 @@ Workspace packages are consumed **as TypeScript source** (`exports` points at
   `@purrhaps/play/labels`, and the score comes only from that number: no
   suffixes, "Out of tries" (`OUT_OF_TRIES`) on a tries/par loss
   (`pnpm lint:labels`).
-  Partial-credit games must use fair pass thresholds — never exact-penny or
-  all-or-nothing traps. See `docs/creating-a-game.md` for the full standard and
+  **The score ladder:** the score decides the outcome (0 is Knocked off, 1 or
+  more is a win) through `grade()` from `@purrhaps/play/grade`; every loss
+  scores 0; Knocked off means no better than random guessing (at least 90% of
+  random-bot runs), and anything above that chance line is at least Cleared.
+  Every game has a `src/ladder.test.ts` (`describeLadder` from
+  `@purrhaps/play/testing`); `pnpm lint:scoring` enforces it and the host
+  rejects results that break it. Never exact-penny or all-or-nothing traps.
+  See `docs/creating-a-game.md` ("The score ladder") for the full standard and
   QA checklist.
 - **TEMPORARY "Browse all games" page:** `/all-games/` (`apps/web/src/app/all-games/`,
   `GameIndex.tsx`) lists every game with a link to each of its puzzles, which

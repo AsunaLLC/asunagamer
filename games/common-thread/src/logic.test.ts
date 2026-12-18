@@ -106,8 +106,9 @@ describe("guessing", () => {
     expect(statusOf({ guesses: ["cheese", "fish", "line"] }, puzzle, MAX)).toBe("won");
     // One word missed, two found on the first try: (100 + 0 + 100) / 3 = 67.
     expect(statusOf({ guesses: ["cheese", "a", "b", "c", "d", "line"] }, puzzle, MAX)).toBe("won");
-    // Only one word found: 33, under the pass mark.
-    expect(statusOf({ guesses: ["cheese", "a", "b", "c", "d", "e", "f", "g", "h"] }, puzzle, MAX)).toBe("lost");
+    // Only one word found: 33, still Cleared. No word found is Knocked off.
+    expect(statusOf({ guesses: ["cheese", "a", "b", "c", "d", "e", "f", "g", "h"] }, puzzle, MAX)).toBe("won");
+    expect(statusOf({ guesses: ["a", "b", "c", "d", "e", "f", "g", "h", "i", "j", "k", "l"] }, puzzle, MAX)).toBe("lost");
   });
   it("restores only sensible guesses", () => {
     expect(restoreState({ guesses: ["bread", 3, "", "!!", "cheese"] }, 5).guesses).toEqual(["bread", "cheese"]);
@@ -134,10 +135,11 @@ describe("scoring", () => {
     expect(scoreOf(play(2, 2, 3), puzzle, MAX).score).toBe(73);
     expect(scoreOf(play(4, 4, 4), puzzle, MAX).score).toBe(40);
   });
-  it("passes at an average of 40 and keeps the earned score on a loss", () => {
+  it("clears with any word found and is Knocked off only with none", () => {
     expect(resultOf(play(4, 4, 4), puzzle, MAX)).toMatchObject({ outcome: "won", score: 40 });
     expect(resultOf(play(1, 4, 0), puzzle, MAX)).toMatchObject({ outcome: "won", score: 47 });
-    expect(resultOf(play(3, 4, 0), puzzle, MAX)).toMatchObject({ outcome: "lost", score: 33, scoreLabel: "100/300 points" });
+    expect(resultOf(play(3, 4, 0), puzzle, MAX)).toMatchObject({ outcome: "won", score: 33, scoreLabel: "100/300 points" });
+    expect(resultOf(play(4, 0, 0), puzzle, MAX)).toMatchObject({ outcome: "won", score: 13 });
     expect(resultOf(play(0, 0, 0), puzzle, MAX)).toMatchObject({ outcome: "lost", tries: 12, score: 0, perfect: false });
   });
   it("shares one row per word, a sad cat on a word that got away, and no answer or guess", () => {

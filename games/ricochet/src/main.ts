@@ -24,7 +24,7 @@ course(SHOTS, parsePuzzle, (puzzle): Course<Ball> => {
     initial: () => initial(board),
     simulate: (ball, shot, capture) => bounce(ball, shot, capture, board),
     title: (_ball, used) => `${SHOTS - used} ${SHOTS - used === 1 ? "shot" : "shots"} left`,
-    hint: `Hit the prints in number order. ${WIN_AT} wins.`,
+    hint: `Hit the prints in number order. ${WIN_AT} clears it.`,
     // Ends the game early: every print is lit. Win or loss comes from `result`.
     won: (ball) => ball.lit === total,
     result: (ball) => scoreOf(ball.lit, total, ball.perShot),

@@ -1,3 +1,4 @@
+import { grade } from "@purrhaps/play/grade";
 import { createLives, el, introButton, showIntro } from "@purrhaps/game-kit";
 import "@purrhaps/game-kit/kit.css";
 import { connectToHost, type GameClient } from "@purrhaps/sdk/game";
@@ -133,12 +134,10 @@ function start(puzzle: Puzzle, puzzleNumber: number, maxTries: number, state: St
     const summary = summarize(state, puzzle, maxTries);
     if (summary.status === "playing") return;
     client.complete({
-      outcome: summary.status,
+      ...grade({ score: summary.score, perfect: summary.perfect }),
       tries: state.pounces.length,
       shareBody: shareBody(state, puzzle, maxTries),
       scoreLabel: scoreLabel(summary),
-      score: summary.score,
-      perfect: summary.perfect,
     });
   }
 

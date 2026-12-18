@@ -4,9 +4,9 @@ import type { Ranked } from "./score";
 
 import { OUT_OF_PLACE_PASS, outOfPlaceScore } from "@purrhaps/play/pairs";
 
-/** Beat Mewtex with this many entries or fewer out of place. */
+/** Clear it with this many entries or fewer out of place: the chance line (2% of random shuffles manage it). */
 export const PASS_OUT_OF_PLACE = OUT_OF_PLACE_PASS;
-/** The same pass line as players see it: this score or higher wins. */
+/** The same pass line as players see it: this score or higher clears it. */
 export const PASS_SCORE = outOfPlaceScore(PASS_OUT_OF_PLACE);
 
 /**

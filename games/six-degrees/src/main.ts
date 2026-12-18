@@ -4,6 +4,7 @@ import { element, start } from "@purrhaps/play";
 import { seededShuffle } from "@purrhaps/play/shuffle";
 import { parsePuzzle } from "./content";
 import { INTRO } from "./demo";
+import { grade } from "@purrhaps/play/grade";
 import { apply, canUndo, distance, limit, link, type Move, options, type Play, restore, scoreOf, shareBody, status, steps } from "./logic";
 import { review } from "./review";
 import { choice, distanceLine, linksAway, progress, title, trailList, undoControl } from "./view";
@@ -32,11 +33,9 @@ start(limit, parsePuzzle, (puzzle, saved, client, { introButton, seed }) => {
   }
 
   function finish(fresh: boolean) {
-    const outcome = status(puzzle, play) === "won" ? "won" : "lost";
     main.replaceChildren(...header(true), review(puzzle, play));
     const { scoreLabel, score, perfect } = scoreOf(puzzle, play);
-    const complete = () =>
-      client.complete({ outcome, tries: play.picks, shareBody: shareBody(puzzle, play), scoreLabel, score, perfect });
+    const complete = () => client.complete({ ...grade({ score, perfect }), tries: play.picks, shareBody: shareBody(puzzle, play), scoreLabel });
     // Let the last link land before the host's results sheet covers it.
     if (fresh) setTimeout(complete, 700);
     else complete();

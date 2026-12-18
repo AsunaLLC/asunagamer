@@ -36,19 +36,19 @@ it("shows a plain score from planets out of place: 100 at none, passing at 2 or 
   });
   // Both classic mix-ups: Uranus/Neptune and Earth/Venus.
   const close = ids(["Jupiter", "Saturn", "Neptune", "Uranus", "Venus", "Earth", "Mars", "Mercury"]);
-  expect(outcomeOf(close, PASS_OUT_OF_PLACE)).toMatchObject({ outcome: "won", perfect: false, misplaced: 2, score: 65, scoreLabel: "Score 65" });
-  expect(outcomeOf([0, 1, 2, 3, 7, 6, 5, 4], PASS_OUT_OF_PLACE)).toMatchObject({ outcome: "lost", misplaced: 3, score: 30 });
-  expect(outcomeOf([7, 6, 5, 4, 3, 2, 1, 0], PASS_OUT_OF_PLACE)).toMatchObject({ outcome: "lost", misplaced: 7, score: 10, scoreLabel: "Score 10" });
-  expect(outcomeOf(ids(FROM_SUN), PASS_OUT_OF_PLACE)).toMatchObject({ outcome: "lost", misplaced: 4, score: 20 });
+  expect(outcomeOf(close, PASS_OUT_OF_PLACE)).toMatchObject({ outcome: "won", perfect: false, misplaced: 2, score: 40, scoreLabel: "Score 40" });
+  expect(outcomeOf([0, 1, 2, 3, 7, 6, 5, 4], PASS_OUT_OF_PLACE)).toMatchObject({ outcome: "lost", misplaced: 3, score: 0 });
+  expect(outcomeOf([7, 6, 5, 4, 3, 2, 1, 0], PASS_OUT_OF_PLACE)).toMatchObject({ outcome: "lost", misplaced: 7, score: 0, scoreLabel: "Score 0" });
+  expect(outcomeOf(ids(FROM_SUN), PASS_OUT_OF_PLACE)).toMatchObject({ outcome: "lost", misplaced: 4, score: 0 });
 });
 
 it("draws the pass line between 2 and 3 out of place", () => {
   // Jupiter dropped to the end is one to move, however far it pushes the rest.
-  expect(outcomeOf([1, 2, 3, 4, 5, 6, 7, 0], PASS_OUT_OF_PLACE)).toMatchObject({ outcome: "won", misplaced: 1, score: 85 });
+  expect(outcomeOf([1, 2, 3, 4, 5, 6, 7, 0], PASS_OUT_OF_PLACE)).toMatchObject({ outcome: "won", misplaced: 1, score: 80 });
   expect(outcomeOf([2, 1, 0, 3, 4, 5, 6, 7], PASS_OUT_OF_PLACE)).toMatchObject({ outcome: "won", misplaced: 2 });
   expect(outcomeOf([3, 2, 1, 0, 4, 5, 6, 7], PASS_OUT_OF_PLACE)).toMatchObject({ outcome: "lost", misplaced: 3 });
   // Players see the same line as a score.
-  expect(PASS_SCORE).toBe(65);
+  expect(PASS_SCORE).toBe(40);
   expect(outcomeOf([2, 1, 0, 3, 4, 5, 6, 7], PASS_OUT_OF_PLACE).score).toBe(PASS_SCORE);
 });
 
@@ -131,6 +131,6 @@ it("tells players their score plainly: no pairs, no out-of-place counts", () => 
   const rules = [...INTRO.rules, pkg.purrhaps.rules].join(" ");
   expect(rules).toContain("closer your order is to the real one, the higher your score");
   expect(rules).toContain("scores 100");
-  expect(rules).toContain(`${PASS_SCORE} or more beats Mewtex`);
-  expect(pkg.purrhaps.rules).toContain(`${PASS_SCORE} or more beats Mewtex`);
+  expect(rules).toContain(`${PASS_SCORE} or more clears it`);
+  expect(pkg.purrhaps.rules).toContain(`${PASS_SCORE} or more clears it`);
 });

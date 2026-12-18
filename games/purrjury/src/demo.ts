@@ -27,7 +27,7 @@ export const INTRO: IntroOptions = {
     "Exactly one cat did it. Each cat says two things.",
     "A truthful cat's two statements are both true. A liar's are both false.",
     "Sniff a clue to learn whether it's really there. Each sniff costs a paw, and you only get par plus one.",
-    "Mark every cat Truthful or Lying, pick who did it, and accuse. You get one verdict.",
+    "Mark every cat Truthful or Lying, pick who did it, and accuse. You get one verdict: the right culprit with one cat misjudged just clears it.",
   ],
   demo: [
     { caption: "Someone knocked the plant pot off the shelf. Four suspects, two statements each.", render: scene(blank, [], [0, 1]) },

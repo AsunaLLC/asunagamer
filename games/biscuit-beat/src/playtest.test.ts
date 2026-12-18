@@ -92,12 +92,12 @@ describe("playtest difficulty", () => {
   describe.each(results)("$name", ({ bots, ladder }) => {
     it("random, every-beat and mashing bots don't clear", () => {
       expect(bots.random!.winRate).toBeLessThanOrEqual(0.1);
-      expect(bots.naive!.winRate).toBeLessThanOrEqual(0.4);
+      expect(bots.naive!.winRate).toBeLessThanOrEqual(0.1);
       expect(bots.naive!.medianScore).toBeLessThan(60);
       expect(bots.masher!.winRate).toBeLessThanOrEqual(0.05);
     });
     it("FLIP is necessary", () => {
-      expect(bots.strong!.winRate - bots.flipSkipper!.winRate).toBeGreaterThanOrEqual(0.25);
+      expect(bots.strong!.goodRate - bots.flipSkipper!.goodRate).toBeGreaterThanOrEqual(0.25);
       expect(bots.strong!.medianScore - bots.flipSkipper!.medianScore).toBeGreaterThanOrEqual(25);
     });
     it("is fair: a strong player always clears and sometimes goes purrfect", () => {

@@ -9,7 +9,8 @@
  * A wrong word costs a paw. Words that can't fit (wrong letters, or not one
  * letter off a solved neighbour) are refused for free.
  */
-import { OUT_OF_PAWS, triesLabel } from "@purrhaps/play/labels";
+import { grade, SLOWEST_SOLVE } from "@purrhaps/play/grade";
+import { countLabel, OUT_OF_PAWS, triesLabel } from "@purrhaps/play/labels";
 import { PAW, SHARE_EMOJI } from "@purrhaps/theme";
 import type { CompleteResult } from "@purrhaps/sdk";
 
@@ -113,9 +114,12 @@ export function misses(state: State, p: Puzzle): number {
   return state.pounces.filter(([i, w]) => p.rungs[i]?.word !== w).length;
 }
 
+/** Every rung solved ends it; out of paws, any rung solved clears it (random letters almost never solve one). */
 export function statusOf(state: State, p: Puzzle, maxTries: number): Status {
-  if (solved(state, p).every(Boolean)) return "won";
-  return misses(state, p) >= maxTries ? "lost" : "playing";
+  const done = solved(state, p);
+  if (done.every(Boolean)) return "won";
+  if (misses(state, p) < maxTries) return "playing";
+  return done.some(Boolean) ? "won" : "lost";
 }
 
 export type PounceProblem = "over" | "solved" | "length" | "letters" | "above" | "below" | "again" | null;
@@ -140,9 +144,14 @@ export function pounce(state: State, p: Puzzle, maxTries: number, rung: number, 
   return { pounces: [...state.pounces.map((x) => [...x] as [number, string]), [rung, normalize(raw)]] };
 }
 
-/** Attempts model: no slips is purrfect. */
+/** The whole ladder: no slips is Purrfect, 15 less per slip. */
 export function scoreFor(slips: number): number {
-  return [100, 85, 70, 55][slips] ?? 40;
+  return [100, 85, 70, 55][slips] ?? SLOWEST_SOLVE;
+}
+
+/** Out of paws partway down: Cleared, more for more rungs. */
+export function partScore(got: number, total: number): number {
+  return got === 0 ? 0 : Math.max(1, Math.round(((SLOWEST_SOLVE - 1) * got) / total));
 }
 
 export function shareBody(state: State, p: Puzzle): string {
@@ -159,20 +168,18 @@ export function shareBody(state: State, p: Puzzle): string {
 }
 
 export function resultOf(state: State, p: Puzzle, maxTries: number): CompleteResult | null {
-  const outcome = statusOf(state, p, maxTries);
-  if (outcome === "playing") return null;
+  const status = statusOf(state, p, maxTries);
+  if (status === "playing") return null;
   const slips = misses(state, p);
   const shareText = shareBody(state, p);
   const total = p.rungs.length;
-  if (outcome === "lost") {
-    const got = solved(state, p).filter(Boolean).length;
-    return { outcome, tries: maxTries, shareBody: shareText, scoreLabel: OUT_OF_PAWS, score: 0, perfect: false };
+  const got = solved(state, p).filter(Boolean).length;
+  if (got < total) {
+    const scoreLabel = got ? countLabel(got, total, "rungs") : OUT_OF_PAWS;
+    return { ...grade({ score: partScore(got, total) }), tries: maxTries, shareBody: shareText, scoreLabel };
   }
-  const score = scoreFor(slips);
-  const perfect = slips === 0;
   const tries = Math.min(maxTries, slips + 1);
-  const scoreLabel = triesLabel(tries, maxTries);
-  return { outcome, tries, shareBody: shareText, scoreLabel, score, perfect };
+  return { ...grade({ score: scoreFor(slips), perfect: slips === 0 }), tries, shareBody: shareText, scoreLabel: triesLabel(tries, maxTries) };
 }
 
 export function restoreState(saved: unknown, p: Puzzle, maxTries: number): State {

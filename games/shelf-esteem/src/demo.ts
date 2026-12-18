@@ -77,7 +77,7 @@ export const INTRO: IntroOptions = {
     "You get one timed look at the shelf. Remember where each thing goes.",
     "Then the cat knocks it all onto the floor, mixed with things that were never on the shelf. Drag the right things back.",
     "Press Check. Purple: right spot. Orange: right shelf, wrong spot. Lilac: wrong (another shelf, or never on the shelf).",
-    "Get the whole shelf right within 4 checks. Things right on the first check count most.",
+    "Get the whole shelf right within 4 checks. Things right on the first check count most; over 33% accuracy clears it.",
   ],
   demo: [
     {

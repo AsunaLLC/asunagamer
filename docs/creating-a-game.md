@@ -218,26 +218,81 @@ Every surface that displays a score tier (host or in-game review) must use the
 `@purrhaps/theme` for canvas/SVG/TS callers) so every tier looks identical
 everywhere and meets WCAG AA contrast.
 
+#### The score ladder
+
+The tiers only mean something if every game climbs them the same way.
+**Knocked off is a complete failure: no better than guessing. Barely making it
+is Cleared.** Three rules, for every game:
+
+1. **The score decides the outcome.** `score` 0 is a loss; any score of 1 or
+   more is a win. Never set `outcome` yourself: spread
+   `grade({ score, perfect })` from `@purrhaps/play/grade` into the result.
+   `pnpm lint:scoring` fails on a game that writes `outcome`, never imports
+   `@purrhaps/play/grade`, or has no `src/ladder.test.ts`; the host
+   (`attachGame`) rejects a loss that scores above 0 or a win that scores 0.
+2. **Every loss scores 0.** No partial credit on a loss. If a run earned
+   credit worth keeping, it isn't a loss: it is Cleared.
+3. **The chance line.** Measure what a player who knows nothing scores (a
+   random bot: random picks, random orders, typing blind). At least 90% of
+   those runs must be Knocked off, and anything better is a win. Set the
+   clear line just above it and state it in the rules ("Hit 4 of the 12
+   prints to clear it (random shots rarely do)").
+
+Helpers in `@purrhaps/play/grade`:
+
+| Helper | Use |
+| --- | --- |
+| `grade({ score, perfect })` | The outcome, clamped score and `perfect` for the result. |
+| `aboveChance(raw, chance, max)` | Rescale a raw measure: 0 at or below chance, 100 at max, at least 1 above chance. |
+| `bandScore(raw, chance, good, max?)` | Like `aboveChance`, bent so `good` lands on 60: for accuracy measures where a straight line leaves solid play Cleared (Price Check, Shelf Esteem). |
+| `averageParts(parts)` | Average per-question scores; at least 1 when any part scored. |
+| `solveScore(solved, used, best, worst)` | One-answer games: 100 at `best`, down to 40 (`SLOWEST_SOLVE`) at `worst`, 0 unsolved. |
+
+Partial success is the usual source of a wrong Knocked off. When a game has
+parts (machines, rungs, picks, catches), ask what a player who got some of
+them right has earned. If random play can't do it, it is a Cleared: more than
+half the machines working (Purrtent Pending), any rung solved (Shedding
+Season), any answer named (Deep Scratch), the right culprit with one cat
+misjudged (Purrjury), a last order nearly sorted (Pecking Order).
+
+**The ladder test.** Every game has a `src/ladder.test.ts` built on
+`describeLadder` from `@purrhaps/play/testing`. It plays scripted runs through
+the real rules and checks:
+
+| Run | Must be |
+| --- | --- |
+| `blank`: nothing right | Knocked off |
+| `chance`: 100+ random-bot runs (`botRuns`) | Knocked off at least 90% of the time |
+| `scrape`: just over the clear line | Cleared |
+| `solid`: a good but imperfect run | Good or better |
+| `perfect`: the best play | Purrfect |
+| `steps`: runs from worst to best | Scores never go down |
+
+and that every result obeys the ladder (a loss is 0 and not perfect; a win
+scores 1 to 100). Difficulty sims keep their own targets, stated in ladder
+terms: the casual bot is Knocked off at most 10% of the time, and the strong
+bot is Purrfect under 40% of the time where the game allows it.
+
 #### The 3 scoring models
 
 Pick the model that naturally matches your game's rules:
 
 1. **Attempts** (deduction guessers, physics/course clears, shortest-path games):
    the player aims to finish in as few tries/shots/links as possible within `maxTries`.
-   - `score`: `100` (`perfect: true`) for the optimal or par-beating finish, stepped down cleanly across slower clears (e.g. `40..99`), `0` (or partial progress) when missed.
+   - `score`: `100` (`perfect: true`) for the optimal or par-beating finish, stepped down cleanly to `40` for the slowest clear (`solveScore`), `0` when missed. If a miss can still have earned something (parts solved), that is a Cleared below 40, not a loss.
    - `scoreLabel`: `triesLabel` (`"Solved in 2/6"`) or, when the game has a par, `parLabel` (`"4 links · par 3"`).
 2. **Points** (multi-round quizzes, target-hit challenges):
    the player collects discrete points out of a fixed maximum.
-   - `score`: `Math.round((earned / maxPoints) * 100)`.
+   - `score`: `aboveChance(earned, chancePoints, maxPoints)`: points at the chance line or below score 0, and the rest rescale onto 1..100.
    - `perfect`: `earned === maxPoints`.
    - `scoreLabel`: `countLabel`, e.g. `"5/6 misfits"`, `"9/12 paw prints"` (only use cat nouns like `"paw prints"` when they name a real on-screen object).
-   - Pass threshold: state a fair win bar in the rules (e.g. ≥ 4/6 rounds or ≥ 5/12 targets); never demand every point just to clear.
+   - Clear line: one point above the chance line, stated in the rules (e.g. 4/6 rounds, 4/12 targets); never demand every point just to clear.
 3. **Accuracy / Partial-credit ordering** (price/number estimation, timeline/ranking games):
    the player submits a continuous estimate or full ranking scored for closeness.
-   - `score`: rounded integer `0..100`. Estimates use mean accuracy; orderings use `outOfPlaceScore` on the number of items out of place (`outOfPlace`, from `@purrhaps/play/pairs`): 0 → 100, 1 → 90, 2 → 80, 3 → 60 (the pass line), then 30, 20, 10.
+   - `score`: rounded integer `0..100`. Estimates rescale mean accuracy above the chance line (`bandScore`); orderings use `outOfPlaceScore` on the number of items out of place (`outOfPlace`, from `@purrhaps/play/pairs`): 0 → 100, 1 → 80, 2 → 40 (the clear line, `OUT_OF_PLACE_PASS`), then 0. A random order of eight is within 2 of sorted 2% of the time.
    - `perfect`: `score === 100` (or every item in place).
    - `scoreLabel`: `percentLabel` (`"91.4% accuracy"`) or, for ordering/ranking games, `scoreOnlyLabel` (`"Score 80"`, `"Score 100"`). Never pair counts: "24/28 pairs" means nothing to a player who sorted 8 cards.
-   - **Fair pass thresholds (required):** never use exact-penny or all-or-nothing win traps on partial-credit games. Award `outcome: "won"` at a fair, transparent bar (typically `score >= 60` or an equivalent rule-stated threshold) so good runs earn `Cleared`/`Good`/`Great`, and reserve `perfect: true` / `Purrfect` for true mastery.
+   - **The chance line, not a pass mark (required):** never use exact-penny or all-or-nothing win traps on partial-credit games, and never a pass mark above what guessing gets: anything better than chance is a win, so good runs earn `Cleared`/`Good`/`Great`. Reserve `perfect: true` / `Purrfect` for true mastery.
 
 #### Multi-question games
 
@@ -253,9 +308,10 @@ should just be based on how well they do on each individual question"):
 - **The score averages the questions.** Score each question `0..100` on how
   well it went (for example tightness and tries used), and make the game's
   `score` their average. A Purrfect needs every question done well.
-- **Cleared or Knocked off follows that average:** state a fair pass bar on the
-  averaged score in the rules (Fat Cat: an average of 20 or more), not "ran out
-  of tries".
+- **Cleared or Knocked off follows the chance line:** state the clear line in
+  the rules in the player's terms (Fat Cat: catch at least 2 of the 3
+  answers), not "ran out of tries". `averageParts` keeps any scored question
+  at least Cleared; use a stricter line when random play would clear it.
 
 #### Result lines
 
@@ -284,7 +340,7 @@ bundles that omit the optional fields continue to work via host fallbacks):
 
 - **`scoreLabel`** (one of the result-line formats above; single line, non-empty, ≤ 80 chars, no `\r`/`\n`, **no emoji**): shown in the results sheet (its bar, and `#N · <scoreLabel>`), the share header (`Purrhaps #N · Title · <scoreLabel>`), the landing page, and the `/games/` browser pill. Keep it concise and do **not** repeat the site name, puzzle number, or game title.
 - **`shareBody`** (nonblank, ≤ 600 UTF-16 code units): your game owns the cat-themed card. Write plain text, multiple paragraphs, a grid using `SHARE_EMOJI` (`🟪` hit, `🟧` close, `⬛` miss), or a mix. No host registration is needed. Do not repeat the host header, include links, or reveal answers, guesses or private data. Only the game knows what would spoil its puzzle.
-- **`score`** (integer `0..100`): normalized performance score. Even on a loss, partial-credit games may report their actual earned `0..100` score (the host still classifies `outcome: "lost"` as **Knocked off**).
+- **`score`** (integer `0..100`): normalized performance score, and the only thing that decides the outcome (see "The score ladder"): 0 on every loss, 1 or more on every win.
 - **`perfect`** (boolean): `true` only when `outcome === "won"` and the player achieved the top mastery bar.
 
 The host normalizes line breaks and strips control and bidi characters before sharing.
@@ -486,7 +542,7 @@ Verify every item before publishing a new game or bumping an existing game's ver
 - [ ] **Standard interactions:** ordering/ranking uses drag-to-reorder with live reflow (no tap-to-swap) plus 44px up/down or keyboard fallback; aim/physics uses drag-to-aim + fine-tune controls; picks use single tap with clear selected state; one-tap submit (confirm only if irreversible).
 - [ ] **Results review:** after finishing and when reopening a finished puzzle, the game displays the player's answers vs. the correct answers/outcomes (where relevant).
 - [ ] **Complete scoring payload:** `client.complete()` sends `outcome`, `tries` (`1..maxTries`), a one-number `scoreLabel` from `@purrhaps/play/labels` (≤ 80 chars, no puzzle number or title), integer `score` (`0..100`), `perfect` boolean, and a cat-themed, spoiler-free `shareBody` (≤ 600 chars).
-- [ ] **Fair win threshold:** pass/fail matches the stated rules; partial-credit, estimation, and ordering games award `"won"` at a fair threshold (no exact-penny or all-or-nothing traps), reserving `perfect: true` for top mastery.
+- [ ] **Score ladder:** the result comes from `grade()`; every loss scores 0; the clear line sits just above the chance line and the rules state it; `src/ladder.test.ts` passes (`describeLadder`); `pnpm lint:scoring` passes. Partial success that random play can't reach is Cleared, never Knocked off.
 - [ ] **Copyable share card:** `Purrhaps #N · <Title> · <scoreLabel>` + `shareBody` reads cleanly on its own, reveals no answers, and has no awkward `X/1` or duplicated headers.
 - [ ] **Reload & state safety:** `saveState()` runs after every meaningful move with cloned arrays; mid-game reload resumes cleanly; post-completion reload restores the review view and calls `complete()` again.
 - [ ] **Sandbox, theme & 320×560 fit:** validates `init.puzzle` and `savedState`; no `<form>` submit or remote assets; `@purrhaps/theme` tokens + deterministic `pickLine()`; ≥ 44×44px touch targets; zero horizontal overflow at 320×560; respects `prefers-reduced-motion`.

@@ -1,11 +1,25 @@
+import { bandScore, grade } from "@purrhaps/play/grade";
 import { percentLabel } from "@purrhaps/play/labels";
 import { PAW, SHARE_EMOJI } from "@purrhaps/theme";
 
 export type { Item } from "./content";
 
 export const rounds = 5;
-/** Average accuracy needed to beat Mewtex. */
-export const PASS_ACCURACY = 65;
+/**
+ * The chance line: random prices from 25 cents to $25 average 30% accuracy or less in 9 games of 10.
+ * That much is Knocked off.
+ */
+export const CHANCE_ACCURACY = 30;
+/** An average this accurate (17.5% off) is Good, and an item this accurate counts as close on the share card. */
+export const CLOSE_ACCURACY = 65;
+
+/**
+ * The 0..100 score for a mean accuracy: 0 at the chance line or under, rising to 60 (Good) at
+ * CLOSE_ACCURACY and on to 100 at 100%. Anything above chance is at least 1.
+ */
+export function accuracyScore(mean: number): number {
+  return bandScore(Math.round(mean) === 100 ? 100 : mean, CHANCE_ACCURACY, CLOSE_ACCURACY);
+}
 /** An item this accurate or better (5% off) counts as spot on. */
 export const SPOT_ACCURACY = 90;
 /** Each 1% off costs this much accuracy: 10% off scores 80, 50% off scores 0. */
@@ -29,7 +43,7 @@ const raw = (guess: number, actual: number) => 100 * Math.max(0, 1 - (PENALTY * 
 
 export type Band = "spot" | "close" | "off";
 export function band(itemAccuracy: number): Band {
-  return itemAccuracy >= SPOT_ACCURACY ? "spot" : itemAccuracy >= PASS_ACCURACY ? "close" : "off";
+  return itemAccuracy >= SPOT_ACCURACY ? "spot" : itemAccuracy >= CLOSE_ACCURACY ? "close" : "off";
 }
 const BAND_MARK: Record<Band, string> = { spot: SHARE_EMOJI.hit, close: SHARE_EMOJI.near, off: SHARE_EMOJI.miss };
 
@@ -42,14 +56,11 @@ export function meanAccuracy(guesses: number[], prices: number[]) {
 /** The finished run as the host's result: label, 0..100 score, pass and a spoiler-free share card. */
 export function summarize(guesses: number[], prices: number[]) {
   const mean = meanAccuracy(guesses, prices);
-  const score = Math.round(mean);
   return {
     mean,
-    outcome: mean >= PASS_ACCURACY ? "won" as const : "lost" as const,
+    // A mean of 99.5% or more is effectively exact (a cent or two off in total): 100, Purrfect.
+    ...grade({ score: accuracyScore(mean) }),
     tries: guesses.length,
-    score,
-    // A mean of 99.5% or more is effectively exact (a cent or two off in total).
-    perfect: score === 100,
     scoreLabel: percentLabel(mean, "accuracy", 1),
     shareBody: `${PAW} ${guesses.map((g, i) => BAND_MARK[band(accuracy(g, prices[i]!))]).join("")}`,
   };

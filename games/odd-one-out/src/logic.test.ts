@@ -137,9 +137,9 @@ describe("restoreState", () => {
 describe("summarize", () => {
   it.each([
     [6, "won", 100, true],
-    [5, "won", 83, false],
-    [4, "won", 67, false],
-    [3, "lost", 50, false],
+    [5, "won", 67, false],
+    [4, "won", 33, false],
+    [3, "lost", 0, false],
     [0, "lost", 0, false],
   ] as const)("%i caught: %s with score %i", (hits, outcome, score, perfect) => {
     const s = summarize(PUZZLE, play(hits));

@@ -1,3 +1,4 @@
+import { bandScore } from "@purrhaps/play/grade";
 import { describe, expect, it } from "vitest";
 import {
   boardOf,
@@ -5,6 +6,7 @@ import {
   checkProblem,
   cluesOf,
   CUBBIES,
+  rowOf,
   DEMO_PUZZLE,
   emptyLayout,
   foundAt,
@@ -24,6 +26,9 @@ import {
   resultOf,
   ruledOut,
   scoreOf,
+  accuracyOf,
+  CHANCE_ACCURACY,
+  GOOD_ACCURACY,
   shareBody,
   type State,
   statusOf,
@@ -189,7 +194,7 @@ describe("status and scoring", () => {
   it("scores each thing by the check it landed on", () => {
     const r = resultOf(state([wrongFirst, TRUTH]), B, MAX)!;
     expect(fromMemory(state([wrongFirst, TRUTH]).checks, B)).toBe(6);
-    expect(r).toMatchObject({ outcome: "won", tries: 2, score: 88, perfect: false, scoreLabel: "88% accuracy" });
+    expect(r).toMatchObject({ outcome: "won", tries: 2, score: 86, perfect: false, scoreLabel: "88% accuracy" });
   });
 
   it("tiers: Great, Good and Cleared wins", () => {
@@ -216,22 +221,37 @@ describe("status and scoring", () => {
       checks.push(TRUTH);
       return resultOf(state(checks), B, MAX)!;
     };
-    expect(run(real.slice(0, 7)).score).toBe(94); // (7 + 0.5) / 8
-    expect(run(real.slice(0, 4), real.slice(4, 7)).score).toBe(72); // (4 + 1.5 + 0.25) / 8
+    expect(run(real.slice(0, 7))).toMatchObject({ score: 93, scoreLabel: "94% accuracy" }); // (7 + 0.5) / 8
+    expect(run(real.slice(0, 4), real.slice(4, 7))).toMatchObject({ score: 68, scoreLabel: "72% accuracy" }); // (4 + 1.5 + 0.25) / 8
     const cleared = run(real.slice(0, 2), real.slice(2, 4), real.slice(4, 6)); // (2 + 1 + 0.5 + 0.2) / 8
-    expect(cleared).toMatchObject({ outcome: "won", tries: 4, score: 46, scoreLabel: "46% accuracy" });
+    expect(cleared).toMatchObject({ outcome: "won", tries: 4, score: 24, scoreLabel: "46% accuracy" });
   });
 
-  it("reports a loss with what got back and the partial score", () => {
+  it("clears an unfinished shelf over 33% accuracy, scoring from the accuracy", () => {
     // Book on the top shelf, the wrong mug and a decoy: five of eight right.
     const checks = [truthWith({ 0: "bowl-tangerine", 5: "mug-pink", 6: "bell-tangerine" })];
     expect(statusOf(state(checks), B, 1)).toBe("lost");
     const r = resultOf(state(checks), B, 1)!;
-    expect(r.outcome).toBe("lost");
-    expect(r.perfect).toBe(false);
+    expect(accuracyOf(checks, B)).toBe(63);
+    expect(r).toMatchObject({ outcome: "won", score: scoreOf(checks, B), perfect: false, scoreLabel: "63% accuracy" });
     expect(r.score).toBe(scoreOf(checks, B));
-    expect(r.scoreLabel).toBe(`${r.score}% accuracy`);
     expect(r.shareBody).toBe("🟪🟪🟪🟪🟪⬛⬛⬛\n😿");
+  });
+
+  it("is Knocked off at 33% accuracy or under", () => {
+    expect([0, 33, 34, 65, 100].map((a) => bandScore(a, CHANCE_ACCURACY, GOOD_ACCURACY))).toEqual([0, 0, 2, 60, 100]);
+    // Nothing ever in its own cubby: decoys and misplaced things only.
+    const allWrong = TRUTH.map((): string | null => null);
+    const spare = [...B.floor];
+    for (let c = 0; c < CUBBIES && allWrong.filter((x) => x !== null).length < B.things; c++) {
+      const id = spare.find((x) => B.home.get(x) !== c && B.home.get(x) !== undefined && rowOf(B.home.get(x)!) !== rowOf(c)) ?? spare.find((x) => B.home.get(x) === undefined);
+      if (!id) continue;
+      spare.splice(spare.indexOf(id), 1);
+      allWrong[c] = id;
+    }
+    const r = resultOf(state([allWrong, allWrong, allWrong, allWrong]), B, MAX)!;
+    expect(accuracyOf(state([allWrong]).checks, B)).toBe(0);
+    expect(r).toMatchObject({ outcome: "lost", score: 0, perfect: false });
   });
 
   it("keeps labels single-line and emoji-free and the share card spoiler-free", () => {

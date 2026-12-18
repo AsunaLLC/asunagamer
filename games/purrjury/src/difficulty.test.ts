@@ -78,6 +78,8 @@ describe("difficulty", () => {
         name,
         {
           win: pct(won.length),
+          /** The culprit and every liar right. */
+          right: pct(won.filter((x) => x.score! >= 60).length),
           purrfect: pct(won.filter((x) => x.perfect).length),
           great: pct(won.filter((x) => !x.perfect && x.score! >= 80).length),
           good: pct(won.filter((x) => x.score! >= 60 && x.score! < 80).length),
@@ -88,11 +90,12 @@ describe("difficulty", () => {
   );
   console.table(table);
 
-  it("random verdicts never win", () => expect(table.random!.win).toBeLessThanOrEqual(5));
-  it("guessing from the statements alone mostly fails", () => expect(table.naive!.win).toBeLessThanOrEqual(40));
-  it("sniffing in order can't brute-force the case", () => expect(table.sniffer!.win).toBeLessThanOrEqual(90));
+  it("random verdicts are Knocked off at least 90% of the time", () => expect(table.random!.win).toBeLessThanOrEqual(10));
+  // One cat misjudged with the right culprit clears it, so these count verdicts fully right.
+  it("guessing from the statements alone is mostly wrong", () => expect(table.naive!.right).toBeLessThanOrEqual(40));
+  it("sniffing in order can't brute-force the case", () => expect(table.sniffer!.right).toBeLessThanOrEqual(90));
   it("sniffing without a plan rarely gets Purrfect", () => expect(table.hunch!.purrfect).toBeLessThanOrEqual(45));
-  it("sniffing without a plan loses sometimes", () => expect(table.hunch!.win).toBeLessThanOrEqual(88));
+  it("sniffing without a plan is sometimes wrong", () => expect(table.hunch!.right).toBeLessThanOrEqual(88));
   it("the strong player always wins purrfectly", () => expect(table.strong!.purrfect).toBe(100));
   it("the demo case is consistent", () => expect(worldsFitting(DEMO, knownClues(DEMO, [0, 1, 2]))).toHaveLength(1));
 });

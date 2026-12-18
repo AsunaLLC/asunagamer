@@ -1,3 +1,4 @@
+import { aboveChance, grade, type Graded } from "@purrhaps/play/grade";
 import { countLabel } from "@purrhaps/play/labels";
 import { type Body, distance, launch, type Point, rails, roll, type Shot } from "@purrhaps/play/motion";
 import { SHARE_EMOJI } from "@purrhaps/theme";
@@ -14,8 +15,13 @@ export interface Layout {
 
 /** Shots per puzzle; keep in step with package.json `maxTries`. */
 export const SHOTS = 4;
-/** Prints lit (in order) needed to win. */
-export const WIN_AT = 7;
+/**
+ * The chance line: random aim and power light 3 prints or fewer in 95 of 100 games. That many is
+ * Knocked off; the score rescales the prints above it.
+ */
+export const CHANCE_PRINTS = 3;
+/** Prints lit (in order) needed to clear the table. */
+export const WIN_AT = CHANCE_PRINTS + 1;
 /** The standard felt. */
 export const FRICTION = 132;
 export const BALL_RADIUS = 10;
@@ -77,10 +83,10 @@ export function playAll(layout: Layout, shots: readonly Shot[]): Ball {
 }
 
 export interface Score {
-  outcome: "won" | "lost";
+  outcome: Graded["outcome"];
   /** Result line from @purrhaps/play/labels, e.g. "7/12 paw prints". */
   scoreLabel: string;
-  /** 0..100: the share of paw prints lit. A full clear is always possible (the payload carries one). */
+  /** 0..100: the prints lit above the chance line. A full clear is always possible (the payload carries one). */
   score: number;
   perfect: boolean;
   /** Spoiler-free: how many prints each shot lit, and Mewtex's reaction. */
@@ -88,17 +94,15 @@ export interface Score {
 }
 
 export function scoreOf(lit: number, total: number, perShot: readonly number[] = []): Score {
-  const perfect = lit === total;
-  const outcome = lit >= WIN_AT ? "won" : "lost";
+  const graded = grade({ score: aboveChance(lit, CHANCE_PRINTS, total), perfect: lit === total });
+  const { outcome, perfect } = graded;
   const shots = perShot.map((n) => (n ? SHARE_EMOJI.hit.repeat(n) : "⬜")).join(" · ");
   const line = perfect
     ? "🧶 Every paw print, in order. Mewtex is filing a bug report."
     : outcome === "won" ? "🧶 Banked it past Mewtex. 🐾" : "🧶 Mewtex keeps the yarn. 😼";
   return {
-    outcome,
+    ...graded,
     scoreLabel: countLabel(lit, total, "paw prints"),
-    score: Math.round((lit / total) * 100),
-    perfect,
     shareBody: shots ? `${shots}\n${line}` : line,
   };
 }

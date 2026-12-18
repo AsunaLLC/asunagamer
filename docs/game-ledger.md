@@ -111,6 +111,7 @@ _Generated from [`game-ledger.json`](game-ledger.json) by `pnpm ledger`. Edit th
 3. No direct clones of a well-known daily game's core mechanic, even renamed and re-themed. The core loop has to be our own. User, 2026-12-16: "pounce is just a wordle clone so can't do that."
 4. Physics games need a high-quality simulation, an intuitive and well-balanced power curve, and the controls the real sport relies on (for example spin in pool). User, 2026-12-16: "the game physics were too low quality and power was not intuitively balanced and I wanted spin also on the ball to matter but that wasn't included."
 5. Before building, every game must clear a legal-risk check: a web search for existing daily games with the same core loop (if one matches, rework or drop the idea), and a trademark and game-title search on its name. Never match a specific existing game's rules, name or look. User, 2026-12-16: "We cannot generate games that will get us sued. Word Hunt should have been blocked since NYT would have sued us ... I am mostly worried about being sued."
+6. The score ladder: Knocked off means no better than random guessing, and barely making it is Cleared. The score decides the outcome through grade() (0 is a loss, 1 or more a win), every loss scores 0, the clear line sits just above what a random bot gets, and every game has a ladder test. User, 2026-12-18: "Knocked Off should be a complete failure, if user barely makes it its "Cleared", etc..."
 
 ### Cut (never remake)
 
@@ -270,6 +271,7 @@ _None._
   - Estimation games have few loops (directional feedback, one-shot closeness, ranges scored by tightness, closest without going over, betting). A new estimation game needs a twist on top of one of them, and the user decides whether the overlap is acceptable.
   - Feedback that only says 'not here' (no direction) makes knowledge matter, but demanding a precise answer from it turns into a lottery: let the player choose the precision (a range) instead of fixing it (a digit or band).
   - In a multi-question game, give each question its own tries and average the per-question scores: a shared pool of tries can lock players out of later questions, and a total that only counts catches makes misses free (bold play beat careful play in the 0.6 sims).
+  - Catching all three answers still showed Knocked off: the win bar was an average score of 20 while one loose catch scored 10. Partial success must never read as a total failure; the ladder rebalance (0.8.0) clears it at two catches.
 - **Notes:** 0.7.0: typed From/To ranges (no sliders), up to 10 times wide; a catch scores 100 x (1 - log10(To/From)) less 20 per earlier miss (min 10); 3 tries per question, out of tries scores 0 and moves on; result line is points out of 300 (the average of the three); an average under 20 is Knocked off. Accepted prior-art risk: RangeGuess, Range Squeeze, Best Guess, Interval, The Range, Estimathon.
 
 #### Purrecedence (`pecking-order`)

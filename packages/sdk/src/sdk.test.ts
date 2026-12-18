@@ -134,6 +134,20 @@ describe("host <-> game handshake", () => {
     expect(onError).toHaveBeenCalledWith("Game sent an invalid result.");
   });
 
+  it("rejects a result that breaks the score ladder (a loss scoring above 0)", async () => {
+    const { host, game } = fakeWindows();
+    const onComplete = vi.fn();
+    const onError = vi.fn();
+    attachGame({ contentWindow: game as unknown as Window }, init, { onComplete, onError }, host);
+
+    const { client } = await connectToHost(game as unknown as Window);
+    client.complete({ outcome: "lost", tries: 1, shareBody: "", score: 25 });
+    await new Promise((r) => setTimeout(r, 0));
+
+    expect(onComplete).not.toHaveBeenCalled();
+    expect(onError).toHaveBeenCalledWith("Game sent an invalid result.");
+  });
+
   it("waits for a pending init and ignores results that arrive before it", async () => {
     const { host, game } = fakeWindows();
     const onComplete = vi.fn();
@@ -303,6 +317,20 @@ describe("host <-> game handshake", () => {
 });
 
 describe("parseCompleteResult", () => {
+  it("enforces the score ladder when asked: a loss is 0, a scored win is 1 or more", () => {
+    const ladder = { ladder: true };
+    const lost = { outcome: "lost", tries: 6, shareBody: "" };
+    const won = { outcome: "won", tries: 3, shareBody: "" };
+    expect(parseCompleteResult({ ...lost, score: 0, perfect: false }, 6, ladder)).toEqual({ ...lost, score: 0, perfect: false });
+    expect(parseCompleteResult({ ...lost, score: 25 }, 6, ladder)).toBeNull();
+    expect(parseCompleteResult({ ...lost, score: 0, perfect: true }, 6, ladder)).toBeNull();
+    expect(parseCompleteResult({ ...won, score: 0 }, 6, ladder)).toBeNull();
+    expect(parseCompleteResult({ ...won, score: 1 }, 6, ladder)).toEqual({ ...won, score: 1 });
+    expect(parseCompleteResult(won, 6, ladder)).toEqual(won);
+    // Saved results from before the ladder still load.
+    expect(parseCompleteResult({ ...lost, score: 25 }, 6)).toEqual({ ...lost, score: 25 });
+  });
+
   it("validates outcome, tries and share body (legacy v1 payloads)", () => {
     expect(parseCompleteResult({ outcome: "won", tries: 3, shareBody: "" }, 6)).toEqual({
       outcome: "won",

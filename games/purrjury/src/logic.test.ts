@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import { contentKeys, parsePuzzle } from "./content";
 import {
   accuse,
+  CLOSE_SCORE,
   answerOf,
   DEMO,
   holds,
@@ -95,10 +96,16 @@ describe("playing", () => {
     expect(statusOf(s, P)).toBe("won");
     expect(resultOf(s, P, MAX)).toMatchObject({ outcome: "won", tries: 3, score: 100, perfect: true, scoreLabel: "2 sniffs · par 2" });
   });
-  it("one wrong liar loses", () => {
+  it("the right culprit with one cat misjudged is close: Cleared", () => {
     const s = accuse(fresh(), P, { culprit: right.culprit, liars: right.liars ^ 1 });
-    expect(statusOf(s, P)).toBe("lost");
-    expect(resultOf(s, P, MAX)).toMatchObject({ outcome: "lost", tries: 1, score: 0, scoreLabel: "Out of tries" });
+    expect(statusOf(s, P)).toBe("won");
+    expect(resultOf(s, P, MAX)).toMatchObject({ outcome: "won", tries: 1, score: CLOSE_SCORE, perfect: false, scoreLabel: `${P.cats.length - 1}/${P.cats.length} cats right` });
+  });
+  it("two cats misjudged, or the wrong culprit, loses", () => {
+    const two = accuse(fresh(), P, { culprit: right.culprit, liars: right.liars ^ 3 });
+    expect(resultOf(two, P, MAX)).toMatchObject({ outcome: "lost", tries: 1, score: 0, scoreLabel: "Out of tries" });
+    const culprit = accuse(fresh(), P, { culprit: (right.culprit + 1) % P.cats.length, liars: right.liars });
+    expect(resultOf(culprit, P, MAX)).toMatchObject({ outcome: "lost", score: 0 });
   });
   it("no moves after the verdict", () => {
     const s = accuse(fresh(), P, right);

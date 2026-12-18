@@ -1,3 +1,4 @@
+import { solveScore } from "@purrhaps/play/grade";
 import { OUT_OF_TRIES, parLabel } from "@purrhaps/play/labels";
 import type { Puzzle } from "./content";
 
@@ -149,13 +150,11 @@ export interface Score {
   scoreLabel: string;
 }
 
-/** Points lost per pick beyond the shortest trail (an undone pick counts too). */
-export const EXTRA_COST = 15;
-
 /**
  * Score a finished game against the shortest trail ("par", always 4 links).
- * Matching it scores 100 (Purrfect); each extra pick costs 15 points, so with
- * seven picks: 4 → 100, 5 → 85, 6 → 70, 7 → 55. Running out of picks scores 0.
+ * Matching it scores 100 (Purrfect), stepping down to 40 (Cleared) for a
+ * trail that uses the last pick: with five picks, 4 → 100, 5 → 40. Running
+ * out of picks scores 0.
  */
 export function scoreOf(p: Puzzle, play: Play): Score {
   const { picks } = play;
@@ -165,7 +164,7 @@ export function scoreOf(p: Puzzle, play: Play): Score {
   return {
     picks,
     extra,
-    score: Math.max(1, 100 - EXTRA_COST * extra),
+    score: solveScore(true, picks, par, limit),
     perfect: extra === 0,
     scoreLabel: parLabel(picks, ["pick", "picks"], par),
   };

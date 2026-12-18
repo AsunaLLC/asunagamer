@@ -1,3 +1,4 @@
+import { grade } from "@purrhaps/play/grade";
 import { scoreOnlyLabel } from "@purrhaps/play/labels";
 import { OUT_OF_PLACE_PASS, outOfPlace, outOfPlaceScore } from "@purrhaps/play/pairs";
 import { SHARE_EMOJI } from "@purrhaps/theme";
@@ -5,7 +6,7 @@ import type { Puzzle } from "./content";
 
 export { SIZE } from "./content";
 import { SIZE } from "./content";
-/** Beat Mewtex with this many milestones or fewer out of place (17% of random shuffles manage it). */
+/** Clear it with this many milestones or fewer out of place: the chance line (2% of random shuffles manage it). */
 export const PASS_OUT_OF_PLACE = OUT_OF_PLACE_PASS;
 /** The same pass line as players see it: the score it earns. */
 export const PASS_SCORE = outOfPlaceScore(PASS_OUT_OF_PLACE);
@@ -49,13 +50,11 @@ type Shown = Readonly<{ label: string; value: string }>;
  */
 export function scoreOrder(order: readonly number[]) {
   const misplaced = outOfPlace(order);
-  const score = outOfPlaceScore(misplaced);
+  const graded = grade({ score: misplaced <= PASS_OUT_OF_PLACE ? outOfPlaceScore(misplaced) : 0, perfect: misplaced === 0 });
   return {
     misplaced,
-    score,
-    perfect: misplaced === 0,
-    outcome: misplaced <= PASS_OUT_OF_PLACE ? "won" as const : "lost" as const,
-    scoreLabel: scoreOnlyLabel(score),
+    ...graded,
+    scoreLabel: scoreOnlyLabel(graded.score),
   };
 }
 
@@ -66,8 +65,8 @@ export function shareBody(order: readonly number[]) {
 
 /** Everything the host needs from a locked-in order. */
 export function orderResult(order: readonly number[]) {
-  const { outcome, scoreLabel, score, perfect } = scoreOrder(order);
-  return { outcome, scoreLabel, score, perfect, shareBody: shareBody(order) };
+  const r = scoreOrder(order);
+  return { ...grade(r), scoreLabel: r.scoreLabel, shareBody: shareBody(order) };
 }
 
 export interface ReviewRow {

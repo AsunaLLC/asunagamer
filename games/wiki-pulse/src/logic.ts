@@ -1,4 +1,5 @@
 /** Pure rules for Wiki Pulse. No DOM here, so it is easy to test. */
+import { aboveChance, grade, type Graded } from "@purrhaps/play/grade";
 import { countLabel } from "@purrhaps/play/labels";
 import { PAW, SHARE_EMOJI } from "@purrhaps/theme";
 import { addDays, isIsoDate } from "./dates";
@@ -18,11 +19,17 @@ export const MAX_ANSWERS = GRAPHS * TRIES_PER_GRAPH;
 export const POINTS_PER_GRAPH = TRIES_PER_GRAPH;
 export const MAX_POINTS = GRAPHS * POINTS_PER_GRAPH;
 /**
- * The pass bar, stated in the rules: 7 of 10 points (a score of 70). The score
- * is the average of the five graphs' scores (100, 50 or 0 each). Random
- * answers reach it 8.3% of the time (exact, the same for every puzzle).
+ * The pass bar, stated in the rules: 7 of 10 points. Random answers reach it
+ * 8.3% of the time (exact, the same for every puzzle), so it is the chance line.
  */
 export const PASS_POINTS = 7;
+/** The chance line: one point under the pass bar. That many points is Knocked off; the score rescales the points above it. */
+export const CHANCE_POINTS = PASS_POINTS - 1;
+
+/** The 0..100 score: points above the chance line (7 is 25, Cleared; 9 is 75, Good; 10 is 100). */
+export function ladderScore(points: number): number {
+  return aboveChance(points, CHANCE_POINTS, MAX_POINTS);
+}
 export const LETTERS = ["A", "B", "C", "D", "E"] as const;
 
 export interface Note {
@@ -239,7 +246,7 @@ export function progressOf(state: State, puzzle: Puzzle): Progress {
         p.verdicts[g] = "revealed";
       }
     }
-    if (p.matched.every((m) => m !== null)) p.status = pointsOf(p) >= PASS_POINTS ? "won" : "lost";
+    if (p.matched.every((m) => m !== null)) p.status = grade({ score: ladderScore(pointsOf(p)) }).outcome;
   }
   return p;
 }
@@ -275,7 +282,7 @@ export function pointsOf(p: Pick<Progress, "verdicts">): number {
 }
 
 export interface Result {
-  outcome: "won" | "lost";
+  outcome: Graded["outcome"];
   tries: number;
   score: number;
   perfect: boolean;
@@ -284,18 +291,16 @@ export interface Result {
 }
 
 /**
- * Points model: each graph scores 0, 50 or 100 and the game's score is their
- * average (points out of 10, times 10). Null while still playing.
+ * Points model: each graph scores 0, 1 or 2 points out of 10, and the score
+ * rescales the points above the chance line. Null while still playing.
  */
 export function resultOf(p: Progress): Result | null {
   if (p.status === "playing") return null;
   const points = pointsOf(p);
   const answers = p.attempts.reduce((n, a) => n + a.length, 0);
   return {
-    outcome: p.status,
+    ...grade({ score: ladderScore(points), perfect: points === MAX_POINTS }),
     tries: Math.min(MAX_ANSWERS, Math.max(1, answers)),
-    score: Math.round((points / MAX_POINTS) * 100),
-    perfect: p.status === "won" && points === MAX_POINTS,
     scoreLabel: countLabel(points, MAX_POINTS, "points"),
     shareBody: shareBody(p),
   };

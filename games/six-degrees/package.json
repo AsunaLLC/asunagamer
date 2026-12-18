@@ -1,13 +1,13 @@
 {
   "name": "@purrhaps/game-six-degrees",
-  "version": "0.7.1",
+  "version": "0.8.0",
   "private": true,
   "type": "module",
   "purrhaps": {
     "id": "six-degrees",
     "title": "Reel Prowl",
     "tagline": "Two movies, one cast list. Find the shortest trail of shared actors between them.",
-    "rules": "Get from the first movie to the last through shared actors. Tap a movie that shares a featured actor with the last movie in your trail. After each pick you see how many links away the goal is; the shortest trail is always 4 links. Took a wrong turn? Undo it. You have 5 picks, one more than the shortest trail, and an undone pick still counts. Match the shortest trail to score 100; each extra pick costs 15 points.",
+    "rules": "Get from the first movie to the last through shared actors. Tap a movie that shares a featured actor with the last movie in your trail. After each pick you see how many links away the goal is; the shortest trail is always 4 links. Took a wrong turn? Undo it. You have 5 picks, one more than the shortest trail, and an undone pick still counts. Match the shortest trail to score 100; using the spare pick scores 40.",
     "maxTries": 5
   },
   "scripts": {

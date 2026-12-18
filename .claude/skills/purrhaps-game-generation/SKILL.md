@@ -73,7 +73,7 @@ concepts, then score each against the gates:
 | **Depth** | Core loop involves inference or planning; ≥ 4 meaningful decisions; target 2–6 minutes; core mechanic is *necessary* (a bot that ignores it must do much worse). | depth-and-difficulty |
 | **Interaction** | Every action is one gesture that matches the mental model (drag things to places, tap to pick, type only for words/numbers). No mode cycling. | interaction |
 | **Daily fit** | Puzzle content lives in the payload and can be validated; one day = one complete puzzle; spoiler-free share card possible. | build |
-| **Scoring** | Maps cleanly onto one of the three scoring models with a fair pass bar. | `docs/creating-a-game.md` |
+| **Scoring** | Maps cleanly onto one of the three scoring models and the score ladder: Knocked off only at or below the chance line (what random play gets), partial success above it Cleared. | `docs/creating-a-game.md` ("The score ladder") |
 
 Present the briefs to the user and get a pick (or approval) before building,
 unless they've told you to proceed. Say which gates are borderline and why.
@@ -84,12 +84,16 @@ Before any UI:
 
 1. Write the DOM-free rules in `games/<id>/src/logic.ts`: puzzle type +
    validator, state type + `restoreState`, move application, status, scoring
-   (`scoreLabel`/`score`/`perfect`/`shareBody`).
+   (`scoreLabel`/`score`/`perfect`/`shareBody`). The result spreads
+   `grade({ score, perfect })` from `@purrhaps/play/grade`: never set
+   `outcome` yourself, and every loss scores 0.
 2. Write a **solver** (or optimal/greedy strategy) and **bots**:
    random, naive, "ignores the core mechanic", and strong.
    Use `templates/difficulty.sim.test.ts`.
-3. **Gate on the numbers** (targets in depth-and-difficulty): random bot rarely
-   wins, naive bot often fails, mechanic-ignoring bot is clearly worse than the
+3. **Gate on the numbers** (targets in depth-and-difficulty): random bot is
+   Knocked off at least 90% of the time (measure what it scores: that is the
+   chance line, and the clear line goes just above it), naive bot rarely
+   reaches Good, mechanic-ignoring bot is clearly worse than the
    strong bot, strong bot wins with lives to spare (fair), and there's a wide
    spread of outcomes between them (rankable).
 4. If a target fails, change the rules (feedback richness, lives, puzzle
@@ -133,6 +137,8 @@ Follow `references/build.md`:
 
 Run everything in `references/testing.md` and keep the evidence:
 - unit tests for rules and scoring boundaries; content-file test
+- `src/ladder.test.ts` with `describeLadder` from `@purrhaps/play/testing`
+  (blank, chance, scrape, solid, perfect, steps); `pnpm lint:scoring` passes
 - difficulty simulation test (committed, so a rules change can't silently
   break the difficulty)
 - e2e in `apps/web/e2e/`: intro → win, intro → loss, mid-game reload resumes

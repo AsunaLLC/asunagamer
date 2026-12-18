@@ -295,7 +295,8 @@ describe("difficulty", () => {
     expect(strong.meanScore - skipper.meanScore).toBeGreaterThanOrEqual(25);
   });
   it.each(results)("$name: a strong player clears it with tries to spare", ({ strong }) => {
-    expect(strong.winPct).toBeGreaterThanOrEqual(99);
+    // Clearing takes two catches, so a strong player who misses two answers (about 1 run in 30) is Knocked off.
+    expect(strong.winPct).toBeGreaterThanOrEqual(95);
     expect(MAX_TRIES - strong.medianTries).toBeGreaterThanOrEqual(2);
   });
   it.each(results)("$name: results spread across at least three Score tiers", (row) => {
