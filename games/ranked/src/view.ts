@@ -1,13 +1,17 @@
 /** The finished-puzzle review: your ranking beside the answer. */
-import { el } from "@purrhaps/game-kit";
+import { el, verdictMark } from "@purrhaps/game-kit";
+import { PLACE_VERDICT } from "@purrhaps/play/order";
 import type { Mark, ReviewRow } from "./score";
 
 const SPOKEN: Record<Mark, string> = { hit: "right spot", near: "one spot off", miss: "further off" };
 const KEY: Record<Mark, string> = { hit: "Right spot", near: "One spot off", miss: "Further off" };
 
-/** ✓, or where to move the pick: "↓ #5" when it belongs lower down the list. */
-function badge(rank: number, off: number) {
-  return off === 0 ? "✓" : `${off > 0 ? "↓" : "↑"} #${rank + off}`;
+/** A paw, or ~ / X and where to move the pick: "↓ #5" when it belongs lower down the list. */
+function badge(rank: number, off: number, mark: Mark) {
+  const node = el("span", "review-badge");
+  node.append(verdictMark(PLACE_VERDICT[mark]));
+  if (off !== 0) node.append(`${off > 0 ? "↓" : "↑"} #${rank + off}`);
+  return node;
 }
 
 function cell(label: string, value: string, className: string, badge?: HTMLElement) {
@@ -33,7 +37,7 @@ export function reviewTable(rows: ReviewRow[]): HTMLTableElement {
     const tr = body.appendChild(el("tr"));
     const th = tr.appendChild(el("th", "review-rank", String(rank)));
     th.scope = "row";
-    const mark = el("span", "review-badge", badge(rank, yours.off));
+    const mark = badge(rank, yours.off, yours.mark);
     mark.setAttribute("aria-hidden", "true");
     const pick = tr.appendChild(cell(yours.label, yours.value, `review-pick ${yours.mark}`, mark));
     const spoken = yours.off === 0 ? SPOKEN.hit : `${SPOKEN[yours.mark]}, move it to ${rank + yours.off}`;
@@ -54,7 +58,7 @@ export function reviewKey(): HTMLElement {
   key.setAttribute("aria-hidden", "true");
   for (const mark of ["hit", "near", "miss"] as const) {
     const item = key.appendChild(el("span", "review-key-item"));
-    item.append(el("i", `review-swatch ${mark}`), KEY[mark]);
+    item.append(el("i", `review-swatch ${mark}`), verdictMark(PLACE_VERDICT[mark]), KEY[mark]);
   }
   const arrow = key.appendChild(el("span", "review-key-item"));
   arrow.append(el("b", "", "↓ #5"), "move to #5");
