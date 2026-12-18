@@ -5,7 +5,7 @@
  */
 import { describe, expect, it } from "vitest";
 import { contentKeys, parsePuzzle } from "./content";
-import { BOTS, MAX_TRIES, simulate } from "./bots";
+import { BOTS, simulate } from "./bots";
 import { DEMO_WEIGHTS } from "./demo";
 
 type Level = { id: string; name: string; puzzle: unknown };
@@ -42,26 +42,21 @@ describe("level difficulty", () => {
       name: l.name,
       strong: simulate(puzzle, BOTS.strong, 1),
       careful: simulate(puzzle, BOTS.careful, 1),
-      pairwise: simulate(puzzle, BOTS.pairwise, 1),
-      gambler: simulate(puzzle, BOTS.gambler, 40),
+      typical: simulate(puzzle, BOTS.typical, 300),
     };
   });
 
   it.each(levels.map((l) => [l.name, l] as const))("%s: careful weighers always win", (_, l) => {
-    // 7 tries (Dec 2026): the best weighings need up to 6. Weighing one shape
-    // against one shape is too slow on most puzzles (7% win across all 120).
-    for (const s of [l.strong, l.careful]) {
-      expect(s.winRate).toBe(1);
-      expect(MAX_TRIES - s.worstWin).toBeGreaterThanOrEqual(1);
-    }
+    // 7 tries (Dec 2026), 5 on Heavyweight: the best weighings always fit.
+    for (const s of [l.strong, l.careful]) expect(s.winRate).toBe(1);
   });
 
-  it("get harder in order: more weighings needed, then a forced 50/50", () => {
-    // l1: the best route needs 5 and even one-against-one weighing wins.
-    expect(levels.map((l) => l.strong.meanTries)).toEqual([5, 6, 6]);
-    expect(levels.map((l) => l.pairwise.winRate)).toEqual([1, 0, 0]);
-    // l2 never leaves a 50/50 for a player who guesses early; l3 does.
-    expect(levels[1]!.gambler.winRate).toBe(1);
-    expect(levels[2]!.gambler.winRate).toBeLessThan(0.75);
+  it("step up for a typical player: about 88%, 73%, then 50%", () => {
+    const wins = levels.map((l) => l.typical.winRate);
+    expect(wins[0]).toBeGreaterThanOrEqual(0.82);
+    expect(wins[1]).toBeGreaterThanOrEqual(0.65);
+    expect(wins[1]).toBeLessThanOrEqual(0.8);
+    expect(wins[2]).toBeGreaterThanOrEqual(0.42);
+    expect(wins[2]).toBeLessThanOrEqual(0.58);
   });
 });

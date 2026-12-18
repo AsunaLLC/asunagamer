@@ -228,6 +228,16 @@
   justify-content: center;
 }
 
+.log-row.clue {
+  border-style: dashed;
+  background: var(--pp-cream);
+}
+
+.log-row.clue .log-n {
+  width: auto;
+  color: var(--pp-purple);
+}
+
 .log-sign {
   font-weight: 900;
   font-size: 20px;

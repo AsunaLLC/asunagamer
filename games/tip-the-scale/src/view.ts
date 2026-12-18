@@ -134,9 +134,17 @@ export function tabIcon(kind: keyof typeof TAB_ICONS): HTMLElement {
   return span;
 }
 
+/** A weighing in words: "circle + triangle is heavier than square". */
+export function weighingText(left: number[], right: number[], tilt: Tilt): string {
+  const names = (xs: number[]) => xs.map(shapeName).join(" + ");
+  if (tilt === "level") return `${names(left)} balances ${names(right)}`;
+  const [heavy, light] = tilt === "left" ? [left, right] : [right, left];
+  return `${names(heavy)} ${heavy.length > 1 ? "are" : "is"} heavier than ${names(light)}`;
+}
+
 /** One line of the weighing log: left shapes, a tilt sign, right shapes. */
-export function weighingRow(left: number[], right: number[], tilt: Tilt, n: number): HTMLElement {
-  const row = el("li", "log-row");
+export function weighingRow(left: number[], right: number[], tilt: Tilt, n: number | "Clue"): HTMLElement {
+  const row = el("li", n === "Clue" ? "log-row clue" : "log-row");
   row.appendChild(el("span", "log-n", `${n}`));
   const l = row.appendChild(el("span", "log-pan"));
   for (const s of left) l.appendChild(shapeIcon(s, "shape sm"));
@@ -144,7 +152,8 @@ export function weighingRow(left: number[], right: number[], tilt: Tilt, n: numb
   const r = row.appendChild(el("span", "log-pan"));
   for (const s of right) r.appendChild(shapeIcon(s, "shape sm"));
   const names = (xs: number[]) => xs.map(shapeName).join(" + ");
-  row.setAttribute("aria-label", `Weighing ${n}: ${names(left)} against ${names(right)}: ${tiltText(tilt)}`);
+  const what = n === "Clue" ? "Free clue" : `Weighing ${n}`;
+  row.setAttribute("aria-label", `${what}: ${names(left)} against ${names(right)}: ${tiltText(tilt)}`);
   return row;
 }
 

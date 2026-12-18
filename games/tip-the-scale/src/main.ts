@@ -2,13 +2,14 @@ import { createLives, el, introButton, onTap, showIntro } from "@purrhaps/game-k
 import "@purrhaps/game-kit/kit.css";
 import { connectToHost, type GameClient } from "@purrhaps/sdk/game";
 import "@purrhaps/theme/tokens.css";
-import { INTRO } from "./demo";
+import { introFor } from "./demo";
 import {
   isCorrect,
   isValidAnswer,
   isValidPuzzle,
   isValidWeighing,
   lastAnswer,
+  triesFor,
   MAX_WEIGHT,
   progress,
   type Puzzle,
@@ -21,7 +22,7 @@ import {
   WRONG_ANSWER_COST,
 } from "./logic";
 import "./style.css";
-import { answerRow, createScale, revealCard, shapeIcon, shapeName, tabIcon, tiltText, weighingRow } from "./view";
+import { answerRow, createScale, revealCard, shapeIcon, shapeName, tabIcon, tiltText, weighingRow, weighingText } from "./view";
 
 type Place = "off" | "left" | "right";
 
@@ -29,12 +30,15 @@ const app = document.getElementById("app")!;
 
 function start(puzzle: Puzzle, puzzleNumber: number, maxTries: number, state: State, client: GameClient<State>) {
   const { weights } = puzzle;
+  const clues = puzzle.clues ?? [];
+  // Easier levels show free clue weighings; harder ones give fewer tries.
+  const limit = triesFor(puzzle, maxTries);
   let places: Place[] = Array(SHAPE_COUNT).fill("off");
   let picks: (number | null)[] = Array(SHAPE_COUNT).fill(null);
   let mode: "weigh" | "answer" = "weigh";
 
   const top = el("div", "top");
-  top.appendChild(introButton({ ...INTRO, puzzleNumber }));
+  top.appendChild(introButton({ ...introFor(limit), puzzleNumber }));
   const message = top.appendChild(el("p", "kit-message"));
   message.setAttribute("aria-live", "polite");
 
@@ -83,7 +87,7 @@ function start(puzzle: Puzzle, puzzleNumber: number, maxTries: number, state: St
     onTap("Submit answer", "kit-btn primary", doAnswer),
   );
 
-  const lives = createLives(maxTries);
+  const lives = createLives(limit);
   // The text is the counter; the paws are decoration.
   lives.node.setAttribute("aria-hidden", "true");
   const left = el("p", "tries-left");
@@ -115,7 +119,8 @@ function start(puzzle: Puzzle, puzzleNumber: number, maxTries: number, state: St
   function act(action: State["actions"][number]) {
     state.actions.push(action);
     client.saveState(state);
-    client.reportGuess(progress(state, puzzle, maxTries).used);
+    const { used } = progress(state, puzzle, maxTries);
+    client.reportGuess(used, { livesLeft: limit - used });
     render();
     const result = resultOf(state, puzzle, maxTries);
     if (result) setTimeout(() => client.complete(result), 900);
@@ -143,8 +148,9 @@ function start(puzzle: Puzzle, puzzleNumber: number, maxTries: number, state: St
   }
 
   function lastWeighing(): { left: number[]; right: number[]; tilt: Tilt } | null {
-    for (let i = state.actions.length - 1; i >= 0; i--) {
-      const a = state.actions[i];
+    const seen = [...clues.map((c) => ({ kind: "weigh" as const, ...c })), ...state.actions];
+    for (let i = seen.length - 1; i >= 0; i--) {
+      const a = seen[i];
       if (a?.kind === "weigh") return { left: a.left, right: a.right, tilt: weigh(weights, a.left, a.right) };
     }
     return null;
@@ -192,8 +198,8 @@ function start(puzzle: Puzzle, puzzleNumber: number, maxTries: number, state: St
     answerPanel.hidden = mode !== "answer" || over;
     tabs.hidden = over;
 
-    lives.update(maxTries - used);
-    const remaining = maxTries - used;
+    lives.update(limit - used);
+    const remaining = limit - used;
     left.textContent = `${remaining} ${remaining === 1 ? "try" : "tries"} left`;
     left.hidden = over;
 
@@ -205,18 +211,28 @@ function start(puzzle: Puzzle, puzzleNumber: number, maxTries: number, state: St
             : answerRow(a.weights, isCorrect(a.weights, weights), n + 1),
         )
         .reverse(),
+      ...clues.map((c) => weighingRow(c.left, c.right, weigh(weights, c.left, c.right), "Clue")).reverse(),
     );
 
     // Once it's over, the host's results sheet speaks for Mewtex.
     message.hidden = over;
     if (over) message.textContent = "";
     else if (building) message.textContent = "Tap shapes to move them between pans.";
-    else if (mode === "answer" && maxTries - used <= WRONG_ANSWER_COST) {
+    else if (mode === "answer" && remaining <= WRONG_ANSWER_COST) {
       message.textContent = "Careful: a wrong answer now uses up your last tries.";
     } else if (last?.kind === "weigh") message.textContent = `Weighed: ${tiltText(weigh(weights, last.left, last.right))}.`;
     else if (last?.kind === "answer") {
       message.textContent = `Wrong: at least one weight is off. That cost ${WRONG_ANSWER_COST} tries.`;
-    } else message.textContent = "Tap a shape to put it on a pan.";
+    } else {
+      const opening: string[] = [];
+      if (clues.length > 0) {
+        const what = clues.map((c) => weighingText(c.left, c.right, weigh(weights, c.left, c.right))).join("; ");
+        opening.push(`Free clue from Mewtex: ${what}.`);
+      }
+      if (limit < maxTries) opening.push(`This level gives you ${limit} tries.`);
+      opening.push("Tap a shape to put it on a pan.");
+      message.textContent = opening.join(" ");
+    }
 
     reveal.hidden = !over;
     if (over) {
@@ -245,7 +261,9 @@ connectToHost<unknown, State>()
     const state = restoreState(init.savedState, init.maxTries);
     // Anything saved after the game ended doesn't count.
     state.actions = state.actions.slice(0, progress(state, init.puzzle, init.maxTries).played);
-    if (state.actions.length === 0) await showIntro({ ...INTRO, puzzleNumber: init.puzzleNumber });
+    if (state.actions.length === 0) {
+      await showIntro({ ...introFor(triesFor(init.puzzle, init.maxTries)), puzzleNumber: init.puzzleNumber });
+    }
     start(init.puzzle, init.puzzleNumber, init.maxTries, state, client);
   })
   .catch((err: Error) => {
