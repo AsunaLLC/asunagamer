@@ -1,4 +1,4 @@
-import { createLives, el, introButton, landInTurn, onTap, showIntro, verdictMark } from "@purrhaps/game-kit";
+import { createLives, el, introButton, landInTurn, onTap, showIntro } from "@purrhaps/game-kit";
 import "@purrhaps/game-kit/kit.css";
 import "@purrhaps/game-kit/verdict.css";
 import { connectToHost, type GameClient } from "@purrhaps/sdk/game";
@@ -107,7 +107,6 @@ function start(p: Puzzle, puzzleNumber: number, maxTries: number, initial: State
         .map((x) => {
           const e = errors(x, p);
           const li = el("li", `pounce${e.every((n) => n === 0) ? " right" : ""}`);
-          if (e.every((n) => n === 0)) li.append(verdictMark("right"), " ");
           li.append(el("b", "", `${rightCount(x, p)}/${PLACEMENTS} right`), ` · ${e.map((n, r) => `${LOOP_NAMES[r]} ${n}`).join(" · ")} on the wrong side`);
           return li;
         })

@@ -1,5 +1,5 @@
 /** Drawing the loops and the sorting rows. Used by the game and by the how-to-play demo. */
-import { el, verdictList, verdictMark, verdictOf, verdictRow } from "@purrhaps/game-kit";
+import { el, verdictMark, verdictOf } from "@purrhaps/game-kit";
 import { PALETTE } from "@purrhaps/theme";
 import { LOOP_LETTERS, type Puzzle, regionName, RINGS, wrongLoops } from "./logic";
 
@@ -7,6 +7,10 @@ const SVG = "http://www.w3.org/2000/svg";
 export const LOOP_COLORS = [PALETTE.purple, PALETTE.tangerine, PALETTE.pink] as const;
 export const LOOP_NAMES = LOOP_LETTERS;
 
+/** A purple paw or a red X, so right and wrong never rest on colour alone. */
+function mark(right: boolean): HTMLElement {
+  return verdictMark(verdictOf(right));
+}
 const CIRCLES: [number, number][] = [
   [112, 104],
   [188, 104],
@@ -81,7 +85,7 @@ export function createDiagram(): Diagram {
       if (errors) {
         const n = errors[r]!;
         const off = li.appendChild(el("span", `off${n ? "" : " zero"}`));
-        off.append(verdictMark(verdictOf(n === 0)), `${n} on wrong side`);
+        off.append(mark(n === 0), `${n} on wrong side`);
       }
     });
   }
@@ -132,16 +136,16 @@ export function createRows(p: Puzzle, onToggle?: (item: number, loop: number | "
 export function createReview(p: Puzzle, picks: readonly number[], truth: readonly number[], title: string): { node: HTMLElement; rows: HTMLElement[] } {
   const node = el("section", "review");
   node.appendChild(el("p", "review-title", title));
-  const list = node.appendChild(verdictList());
+  const list = node.appendChild(el("ol", "verdicts"));
   const rows = p.items.map((item, i) => {
     const off = wrongLoops(picks[i]!, truth[i]!);
-    return list.appendChild(verdictRow({
-      verdict: verdictOf(off === 0),
-      title: item.label,
-      word: off === 0 ? undefined : `${off} ${off === 1 ? "loop" : "loops"} wrong`,
-      pick: regionName(picks[i]!),
-      answer: regionName(truth[i]!),
-    }));
+    const li = list.appendChild(el("li", `verdict ${off === 0 ? "right" : "wrong"}`));
+    li.appendChild(mark(off === 0));
+    const text = li.appendChild(el("span", "verdict-text"));
+    const head = text.appendChild(el("span", "verdict-head"));
+    head.append(el("b", "", item.label), el("span", "verdict-word", off === 0 ? "Right" : `${off} ${off === 1 ? "loop" : "loops"} wrong`));
+    text.appendChild(el("span", "verdict-detail", `Your pick: ${regionName(picks[i]!)} · Answer: ${regionName(truth[i]!)}`));
+    return li;
   });
   return { node, rows };
 }

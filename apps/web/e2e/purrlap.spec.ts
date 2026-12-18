@@ -76,8 +76,8 @@ test("Purrlap: tap things into loops, resume, and check once (confirming) to be 
   await expect(game.locator(".diagram-title")).toHaveText("The answer");
   await expect(game.locator(".diagram .off")).toHaveCount(0);
   await expect(game.locator(".rows")).toBeHidden();
-  await expect(game.locator(".kit-verdict.right")).toHaveCount(7);
-  const wrong = game.locator(".kit-verdict.wrong");
+  await expect(game.locator(".verdict.right")).toHaveCount(7);
+  const wrong = game.locator(".verdict.wrong");
   await expect(wrong).toHaveCount(1);
   await expect(wrong).toContainText(puzzle.items[0]!.label);
   await expect(wrong).toContainText("1 loop wrong");
@@ -105,6 +105,6 @@ test("Purrlap is lost with four slips", async ({ page, request }) => {
   expect(await sharedBody(page)).toBe(expected.shareBody);
   await collapseResults(page);
   await expect(game.locator(".diagram-title")).toHaveText("The answer");
-  await expect(game.locator(".kit-verdict.wrong")).toHaveCount(4);
-  await expect(game.locator(".kit-verdict.right")).toHaveCount(4);
+  await expect(game.locator(".verdict.wrong")).toHaveCount(4);
+  await expect(game.locator(".verdict.right")).toHaveCount(4);
 });

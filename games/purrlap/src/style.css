@@ -118,15 +118,15 @@
 }
 
 .off.zero {
-  background: var(--pp-right-soft);
-  color: var(--pp-ink);
+  background: var(--pp-hit);
+  color: var(--pp-hit-text);
 }
 
+/* On a loop's count pill the mark takes the pill's text colour. */
 .off .kit-mark {
   width: 16px;
   height: 16px;
-  padding: 1px;
-  border-width: 1.5px;
+  color: inherit;
 }
 
 /* The finished review: each thing's last pick against the answer. */
@@ -147,6 +147,65 @@
   font-weight: 800;
   color: var(--pp-muted);
   text-align: center;
+}
+
+.verdicts {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 4px;
+}
+
+.verdict {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 10px;
+  border: 2px solid var(--pp-ink);
+  border-radius: var(--pp-radius-sm);
+  background: var(--pp-paper);
+}
+
+.verdict.wrong {
+  background: color-mix(in srgb, var(--pp-pink) 22%, var(--pp-paper));
+}
+
+.verdict .kit-mark {
+  width: 28px;
+  height: 28px;
+}
+
+.verdict-text {
+  flex: 1;
+  min-width: 0;
+  display: grid;
+}
+
+/* The word sits by the name: a landed hit's paw seal takes the top-right corner. */
+.verdict-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  column-gap: 8px;
+}
+
+.verdict-head b {
+  overflow-wrap: anywhere;
+}
+
+.verdict-word {
+  font-size: 13px;
+  font-weight: 900;
+}
+
+.verdict.right .verdict-word {
+  color: var(--pp-purple-dark);
+}
+
+.verdict-detail {
+  font-size: 13px;
+  color: var(--pp-ink);
 }
 
 /* One row per thing. */
@@ -237,13 +296,8 @@
 }
 
 .log .pounce.right {
-  background: var(--pp-right-soft);
-}
-
-.log .pounce .kit-mark {
-  width: 18px;
-  height: 18px;
-  padding: 1px;
+  background: var(--pp-hit);
+  color: var(--pp-hit-text);
 }
 
 .source {
@@ -310,8 +364,6 @@
 .demo-purrlap .off .kit-mark {
   width: 11px;
   height: 11px;
-  padding: 0;
-  border-width: 1px;
 }
 
 .demo-purrlap .token {
