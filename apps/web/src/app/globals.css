@@ -844,14 +844,19 @@ button:disabled {
 
 .spin-line {
   margin: 0;
-  /* Two lines held from the start, so the landing message moves nothing. */
-  min-height: 2.8em;
+  min-height: 1.4em;
   font-weight: 700;
   color: var(--muted);
 }
 
 .spin-actions {
   margin: 0;
+}
+
+.spin-fallback {
+  margin: 0;
+  min-height: 1.5em;
+  font-size: 14px;
 }
 
 .spin-done {

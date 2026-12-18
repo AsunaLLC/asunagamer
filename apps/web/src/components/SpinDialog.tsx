@@ -13,13 +13,15 @@ const FRAMES = 16;
 const FIRST_MS = 55;
 const LAST_MS = 320;
 /** How long the pick shows before its game opens (ms). */
-const LANDED_MS = 900;
+const LANDED_MS = 1000;
+/** Still here this long after landing (navigation stalled): offer a quiet link (ms). */
+const FALLBACK_MS = 3500;
 
 type Phase =
   | { status: "loading" }
   | { status: "error"; message: string }
   | { status: "spinning"; pick: SpinPick; title: string; frame: number }
-  | { status: "landed"; pick: SpinPick; href: string };
+  | { status: "landed"; pick: SpinPick; href: string; stalled: boolean };
 
 function reducedMotion(): boolean {
   return window.matchMedia("(prefers-reduced-motion: reduce)").matches;
@@ -45,8 +47,9 @@ function frameDelay(frame: number): number {
 
 /**
  * The random spin: a short reel of game names that slows and lands on a
- * random game and level (`pickSpin`), then opens it on the spin page. It is
- * the only dialog it shows; reduced motion lands straight away.
+ * random game and level (`pickSpin`), holds the pick for a moment and opens
+ * it on the spin page by itself. It is the only dialog it shows; reduced
+ * motion skips the reel and shows the pick straight away.
  */
 export function SpinDialog({ open, onClose }: { open: boolean; onClose(): void }) {
   const [phase, setPhase] = useState<Phase>({ status: "loading" });
@@ -82,8 +85,9 @@ export function SpinDialog({ open, onClose }: { open: boolean; onClose(): void }
         prefetchGame(pick.game.game, "high");
         fetchLevelManifest(pick.game.game.id, pick.level).catch(() => {});
         const land = () => {
-          setPhase({ status: "landed", pick, href });
+          setPhase({ status: "landed", pick, href, stalled: false });
           later(LANDED_MS, () => window.location.assign(href));
+          later(FALLBACK_MS, () => setPhase({ status: "landed", pick, href, stalled: true }));
         };
         if (reducedMotion()) {
           land();
@@ -123,31 +127,30 @@ export function SpinDialog({ open, onClose }: { open: boolean; onClose(): void }
           </span>
         </div>
         <p className="spin-line" role="status" aria-live="polite">
-          {phase.status === "error"
-            ? phase.message
-            : landed
-              ? `Level ${landed.pick.levelNumber}. Opening it now.`
-              : "Picking a game and a level…"}
-        </p>
-        <div className="button-row spin-actions">
           {phase.status === "error" ? (
+            phase.message
+          ) : landed ? (
+            <>
+              <span className="visually-hidden">{landed.pick.game.title}. </span>Opening it now…
+            </>
+          ) : (
+            "Picking a game…"
+          )}
+        </p>
+        {phase.status === "error" ? (
+          <div className="button-row spin-actions">
             <button type="button" className="primary-button" onClick={() => setAttempt((n) => n + 1)}>
               Try again
             </button>
-          ) : (
-            // Kept in the layout while the reel turns, so landing moves nothing.
-            <a
-              className="primary-button"
-              href={landed?.href ?? "#"}
-              data-testid="spin-play"
-              aria-hidden={!landed}
-              tabIndex={landed ? undefined : -1}
-              style={landed ? undefined : { visibility: "hidden" }}
-            >
-              Play
+          </div>
+        ) : (
+          // Held in the layout, and shown only if the game hasn't opened after a few seconds.
+          <p className="spin-fallback" style={landed?.stalled ? undefined : { visibility: "hidden" }} aria-hidden={!landed?.stalled}>
+            <a className="text-button" href={landed?.href ?? "#"} tabIndex={landed?.stalled ? undefined : -1}>
+              Not opening? Go to {landed?.pick.game.title ?? "the game"}
             </a>
-          )}
-        </div>
+          </p>
+        )}
       </div>
     </Dialog>
   );

@@ -20,9 +20,12 @@ test("Random game spins to a level, plays it apart from the daily, and offers Sp
   await page.getByRole("button", { name: /^Random game/ }).tap();
   const dialog = page.getByRole("dialog", { name: "Random game" });
   await expect(dialog).toBeVisible();
-  await expect(dialog.getByRole("status")).toHaveText("Picking a game and a level…");
+  await expect(dialog.getByRole("status")).toHaveText("Picking a game…");
   await expect(dialog.getByTestId("spin-reel")).toHaveAttribute("data-landed", "true", { timeout: 5000 });
-  await expect(dialog.getByRole("status")).toHaveText(/^Level [1-3]\. Opening it now\.$/);
+  // It opens by itself: no Play button, and no level number to puzzle over.
+  await expect(dialog.getByRole("status")).toHaveText("Time Warp. Opening it now…");
+  await expect(dialog.getByText("Play", { exact: true })).toHaveCount(0);
+  await expect(dialog).not.toContainText("Level");
   await expect(page.locator("dialog[open]")).toHaveCount(1);
   await page.waitForURL(/\/spin\/\?game=time-warp&level=l[1-3]$/);
   const first = new URL(page.url()).searchParams.get("level")!;
