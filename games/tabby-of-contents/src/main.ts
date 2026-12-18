@@ -83,7 +83,10 @@ function start(puzzle: Puzzle, puzzleNumber: number, maxTries: number, initial: 
   const credits = el("p", "credits");
   credits.textContent = `Headings from English Wikipedia articles, available under ${LICENSE}. Each card names the revision it was read from. Reference sections such as "References" and "External links" are left out.`;
 
-  app.replaceChildren(top, cards, dock, credits);
+  // The status row, cards and tray are one board; the credits are a section below it.
+  const board = el("div", "board");
+  board.append(top, cards, dock);
+  app.replaceChildren(board, credits);
 
   const placer = placeable({
     root: app,
