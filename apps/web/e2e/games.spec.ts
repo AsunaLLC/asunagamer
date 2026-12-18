@@ -1,4 +1,5 @@
-import { expect, type Page, test } from "@playwright/test";
+import { type Page } from "@playwright/test";
+import { expect, test } from "./fixtures";
 import { boardOf, type Puzzle } from "../../../games/catwalk/src/logic";
 import { routesMatching } from "../../../games/catwalk/src/solver";
 import { sharedBody } from "./share";

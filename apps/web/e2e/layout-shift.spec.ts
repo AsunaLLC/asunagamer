@@ -1,5 +1,6 @@
 import { catalogPath, manifestPath } from "@purrhaps/core";
-import { expect, type Page, test } from "@playwright/test";
+import { type Page } from "@playwright/test";
+import { expect, test } from "./fixtures";
 import { FROZEN_NOW, serveAsToday, TODAY } from "./queue";
 import { results } from "./results";
 import { spinOnly } from "./spin";

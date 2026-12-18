@@ -1,4 +1,5 @@
-import { expect, type FrameLocator, test } from "@playwright/test";
+import { type FrameLocator } from "@playwright/test";
+import { expect, test } from "./fixtures";
 import { catalog, findGame, finished, FROZEN_NOW, queuedDayFiles, seedResults, serveAsToday, TODAY } from "./queue";
 import { results } from "./results";
 

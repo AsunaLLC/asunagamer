@@ -1,4 +1,5 @@
-import { expect, type Frame, type Page, test } from "@playwright/test";
+import { type Frame, type Page } from "@playwright/test";
+import { expect, test } from "./fixtures";
 import {
   CALIBRATION_BEAT_MS,
   judgedStartMs,

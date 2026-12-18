@@ -1,4 +1,5 @@
-import { expect, type FrameLocator, type Page, test } from "@playwright/test";
+import { type FrameLocator, type Page } from "@playwright/test";
+import { expect, test } from "./fixtures";
 import { matches, type Puzzle, resultOf, type State } from "../../../games/rule-breaker/src/logic";
 import { settled } from "./layout";
 import { FROZEN_NOW, serveAsToday } from "./queue";

@@ -1,4 +1,4 @@
-import { expect, test } from "@playwright/test";
+import { expect, test } from "./fixtures";
 import { publicShareBody } from "../src/lib/share";
 import { decodeLink, encodeLink, isGroup, isPlayer, isScore, type Score } from "../src/social/links";
 

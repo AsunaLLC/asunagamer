@@ -6,11 +6,10 @@ export default defineConfig({
   timeout: 30_000,
   use: {
     baseURL: "http://localhost:3100",
-    // Desktop Chrome says en-US, whose region default is imperial; specs read metric values unless
-    // they opt out (units.spec.ts clears this to test the region default).
-    storageState: { cookies: [], origins: [{ origin: "http://localhost:3100", localStorage: [{ name: "dg:v2:units", value: "metric" }] }] },
   },
-  projects: [{ name: "chromium", use: { ...devices["Desktop Chrome"] } }],
+  // A fixed locale, not the machine's: dates and the units region default must not vary. Specs
+  // also save a units choice (metric) through e2e/fixtures.ts; units.spec.ts covers both systems.
+  projects: [{ name: "chromium", use: { ...devices["Desktop Chrome"], locale: "en-US" } }],
   webServer: {
     command: "node ../../scripts/serve-static.mjs out --port 3100",
     url: "http://localhost:3100",

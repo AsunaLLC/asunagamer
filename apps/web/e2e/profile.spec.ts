@@ -1,4 +1,4 @@
-import { expect, test } from "@playwright/test";
+import { expect, test } from "./fixtures";
 import { FROZEN_NOW, serveAsToday } from "./queue";
 import { results } from "./results";
 

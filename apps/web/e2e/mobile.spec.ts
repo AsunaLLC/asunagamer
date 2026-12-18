@@ -1,6 +1,7 @@
 import { readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
-import { expect, type Page, test } from "@playwright/test";
+import { type Page } from "@playwright/test";
+import { expect, test } from "./fixtures";
 import { PROTOCOL, PROTOCOL_VERSION } from "@purrhaps/sdk";
 import { encodeLink } from "../src/social/links";
 import { FINISHED_BOARDS } from "./mobile-finish";

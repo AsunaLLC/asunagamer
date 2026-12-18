@@ -1,5 +1,5 @@
 import { MemoryStore } from "@purrhaps/core";
-import { expect, test } from "@playwright/test";
+import { expect, test } from "./fixtures";
 import {
   bookKey, history, joinGroup, readBook, recordChallenge, setFriend, setMember, standings, type Book,
 } from "../src/social/book";

@@ -1,4 +1,5 @@
-import { expect, type Page, test } from "@playwright/test";
+import { type Page } from "@playwright/test";
+import { expect, test } from "./fixtures";
 import type { SlotManifest } from "@purrhaps/core";
 import { manifest, serveAsToday, TODAY } from "./queue";
 import { results } from "./results";
