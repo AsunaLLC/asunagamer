@@ -10,14 +10,15 @@
  * impossible.
  *
  * Gated: random and proxy play lose, sharp knowledge wins and can go purrfect,
- * results spread over three tiers. Reported, not gated: rough knowledge
- * (within a factor of 3). With the 20/28 bar it clears any shelf whose values
- * are spread out, so how close the values sit sets the difficulty.
+ * results spread over three tiers, and the levels get harder in order.
+ * Reported, not gated: rough knowledge (within a factor of 3), which clears
+ * shelves whose values are spread out, so how close the values sit sets the
+ * difficulty.
  *
- * Runs on every scheduled Ranked day and every playtest level.
+ * Runs on every scheduled Ranked day and every level in content/levels.
  */
 import { describe, expect, it } from "vitest";
-import playtest from "../../../content/levels/ranked.json";
+import library from "../../../content/levels/ranked.json";
 import { type Puzzle, parsePuzzle } from "./content";
 import { PASS_OUT_OF_PLACE } from "./logic";
 import { outcomeOf } from "./score";
@@ -38,13 +39,13 @@ const normal = (r: Rand) => Math.sqrt(-2 * Math.log(r() + 1e-12)) * Math.cos(2 *
 
 /**
  * The proxy a player might sort by instead, most-first, per puzzle title.
- * Planets: the rote order from the Sun. Countries: population.
+ * Planets: the rote order from the Sun. Countries by area: population.
  * Metals: density ("heavy means hard to melt"). Moons: size of the host planet.
  * Highest points: the country's land area ("big country, big mountain").
  */
 const PROXIES: Record<string, string[]> = {
   "Equatorial diameter: largest first": ["Mercury", "Venus", "Earth", "Mars", "Jupiter", "Saturn", "Uranus", "Neptune"],
-  "Surface area: largest first": ["India", "Japan", "Egypt", "United Kingdom", "Canada", "Australia", "Jamaica", "Iceland"],
+  "Surface area: largest first": ["India", "Mexico", "Japan", "Egypt", "United Kingdom", "Argentina", "Canada", "Australia"],
   "Melting point: highest first": ["Gold", "Tungsten", "Lead", "Silver", "Copper", "Iron", "Tin", "Aluminum"],
   "Mean diameter: largest first": ["Ganymede", "Io", "Europa", "Titan", "Rhea", "Titania", "Triton", "The Moon"],
   "Each country's highest point: tallest first": ["United States", "Brazil", "Argentina", "Tanzania", "Japan", "United Kingdom", "Nepal", "Switzerland"],
@@ -111,7 +112,7 @@ const days = Object.values(
   }),
 ).flatMap((d) => d.puzzles.filter((x) => x.game === "ranked").map((x) => ({ name: "daily", puzzle: x.puzzle })));
 
-const cases = [...days, ...playtest.levels].map(({ name, puzzle }) => ({ name, puzzle: parsePuzzle(puzzle) }));
+const cases = [...days, ...library.levels].map(({ name, puzzle }) => ({ name, puzzle: parsePuzzle(puzzle) }));
 
 describe.each(cases)("$name: $puzzle.title", ({ puzzle }) => {
   const rand = simulate(puzzle, random, 11);
@@ -141,5 +142,15 @@ describe.each(cases)("$name: $puzzle.title", ({ puzzle }) => {
   it("results spread across at least three Score tiers", () => {
     const seen = new Set([rand, naive, rough, typical, strong].flatMap((s) => Object.keys(s.tiers)));
     expect(seen.size).toBeGreaterThanOrEqual(3);
+  });
+});
+
+describe("levels", () => {
+  // The typical player (values within about ±35%) wins less often at each level.
+  const typical = library.levels.map(({ puzzle }, i) => simulate(parsePuzzle(puzzle), remembers(0.35), 20 + i).winRate);
+  it("get harder in order, from approachable to hard", () => {
+    expect(library.levels.map((l) => l.id)).toEqual(["l1", "l2", "l3"]);
+    for (let i = 1; i < typical.length; i++) expect(typical[i]!).toBeLessThan(typical[i - 1]! - 0.05);
+    expect(typical[0]!).toBeGreaterThanOrEqual(0.85);
   });
 });
