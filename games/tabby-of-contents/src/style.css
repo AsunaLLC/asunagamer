@@ -39,6 +39,11 @@
   height: 100%;
 }
 
+/* A right mark on a purple fill takes the white text colour; a wrong one stays a red X. */
+:is(.card.matched .card-head, .tried li.hit) .kit-mark.right {
+  color: inherit;
+}
+
 /* Pounce log: how many were right each time */
 
 .pounce-log {
@@ -74,8 +79,8 @@
 }
 
 .pounce-chip.hit {
-  background: var(--pp-right);
-  color: var(--pp-right-text);
+  background: var(--pp-hit);
+  color: var(--pp-hit-text);
 }
 
 /* Title tags: the things you drag */
@@ -186,13 +191,13 @@
 }
 
 .card.matched .card-head {
-  background: var(--pp-right);
-  color: var(--pp-right-text);
+  background: var(--pp-hit);
+  color: var(--pp-hit-text);
 }
 
 .card.missed .card-head {
-  background: var(--pp-wrong);
-  color: var(--pp-wrong-text);
+  background: var(--pp-miss);
+  color: var(--pp-miss-text);
 }
 
 .card.matched .card-letter,
@@ -373,13 +378,13 @@
 }
 
 .tried li.hit {
-  background: var(--pp-right);
-  color: var(--pp-right-text);
+  background: var(--pp-hit);
+  color: var(--pp-hit-text);
 }
 
 .tried li.miss {
-  background: var(--pp-wrong);
-  color: var(--pp-wrong-text);
+  background: var(--pp-miss);
+  color: var(--pp-miss-text);
 }
 
 .tried li.hit b,
@@ -498,24 +503,14 @@
   font-weight: 800;
 }
 
-.verdict {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-}
-
-.verdict .kit-mark {
-  width: 18px;
-  height: 18px;
-  padding: 1px;
-}
-
 .verdict.hit {
-  background: var(--pp-right-soft);
+  background: var(--pp-hit);
+  color: var(--pp-hit-text);
 }
 
 .verdict.miss {
-  background: var(--pp-wrong-soft);
+  background: var(--pp-miss);
+  color: var(--pp-miss-text);
 }
 
 .credit,
