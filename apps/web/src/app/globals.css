@@ -945,6 +945,31 @@ button:disabled {
   background: var(--pp-pink);
 }
 
+/* All done for today: the spin is the next step, under Share. */
+.spin-next {
+  display: grid;
+  gap: var(--pp-space-related);
+  padding-top: var(--pp-space-section);
+  border-top: 2px dashed var(--pp-faint);
+}
+
+.spin-next-line {
+  margin: 0;
+  font-weight: 800;
+}
+
+.spin-next-button {
+  width: 100%;
+  gap: var(--pp-space-related);
+  background: var(--pp-pink);
+  color: var(--pp-ink);
+}
+
+.spin-next-button:hover {
+  background: var(--pp-pink);
+  filter: brightness(1.04);
+}
+
 .spin {
   display: grid;
   gap: var(--pp-space-group);

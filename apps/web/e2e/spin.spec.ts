@@ -1,5 +1,5 @@
 import { expect, test } from "./fixtures";
-import { FROZEN_NOW, TODAY } from "./queue";
+import { FROZEN_NOW, finished, manifest, seedResults, TODAY } from "./queue";
 import { results } from "./results";
 import { sharedText } from "./share";
 import { spinOnly } from "./spin";
@@ -118,4 +118,28 @@ test("a finished spin offers the same feedback control, filed against the game a
   await page.reload();
   await results(page).getByRole("button", { name: "Something off? Tell us" }).tap();
   await expect(results(page).getByRole("checkbox", { name: "Too hard" })).toBeChecked();
+});
+
+test("once today's three are done, a random game is the next action right after Share", async ({ page, request }) => {
+  await spinOnly(page, request, "time-warp");
+  await page.goto("/");
+  // Mid-day it stays the quiet card below today's puzzles.
+  const today = page.locator("section.today");
+  await expect(page.locator("button.spin-banner")).toBeVisible();
+  await expect(today.getByRole("button", { name: "Spin a random game" })).toHaveCount(0);
+
+  const puzzles = (await manifest(request, TODAY)).puzzles;
+  await seedResults(page, puzzles.map((p) => finished(TODAY, p.slot, p.game.id, { puzzleId: p.puzzleId })));
+  await expect(today.getByRole("heading", { name: "All done for today" })).toBeVisible();
+  const spin = today.getByRole("button", { name: "Spin a random game" });
+  await expect(spin).toBeVisible();
+  await expect(page.locator("button.spin-banner")).toHaveCount(0);
+  // Directly under Share, full width of the card.
+  const share = await today.getByRole("button", { name: "Share all 3" }).boundingBox();
+  const next = await spin.boundingBox();
+  expect(next!.y).toBeGreaterThan(share!.y + share!.height);
+  expect(next!.width).toBeGreaterThan(share!.width);
+  await spin.tap();
+  await expect(page.locator("dialog[open]")).toHaveCount(1);
+  await page.waitForURL(/\/spin\/\?game=time-warp&level=l[1-3]$/);
 });
