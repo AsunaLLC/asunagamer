@@ -1,4 +1,4 @@
-import { createLives, el, introButton, markAnswer, onTap, showIntro } from "@purrhaps/game-kit";
+import { createLives, el, introButton, onTap, showIntro, verdictMark } from "@purrhaps/game-kit";
 import "@purrhaps/game-kit/kit.css";
 import "@purrhaps/game-kit/verdict.css";
 import { connectToHost, type GameClient } from "@purrhaps/sdk/game";
@@ -25,7 +25,7 @@ import {
   wordScore,
 } from "./logic";
 import "./style.css";
-import { step, threadBoard } from "./view";
+import { threadBoard } from "./view";
 
 const app = document.getElementById("app")!;
 
@@ -48,6 +48,7 @@ function start(puzzle: Puzzle, puzzleNumber: number, maxTries: number, state: St
   const roundLabel = progress.appendChild(el("p", "round-label"));
   const steps = progress.appendChild(el("ol", "steps"));
   steps.setAttribute("aria-hidden", "true");
+  const dots = puzzle.rounds.map(() => steps.appendChild(el("li", "step")));
 
   const board = el("div", "board-slot");
 
@@ -137,10 +138,11 @@ function start(puzzle: Puzzle, puzzleNumber: number, maxTries: number, state: St
     const play = played[index]!;
     const solvedCount = played.filter((r) => r.solved).length;
 
-    steps.replaceChildren(...puzzle.rounds.map((_, i) => {
+    dots.forEach((dot, i) => {
       const r = played[i];
-      return step(r?.solved ? "right" : r?.ended ? "wrong" : undefined, !over && i === index);
-    }));
+      dot.className = `step${r?.solved ? " done" : r?.ended ? " missed" : ""}${!over && i === index ? " current" : ""}`;
+      dot.replaceChildren(...(r?.solved ? [verdictMark("right")] : r?.ended ? [verdictMark("wrong")] : []));
+    });
     roundLabel.textContent = over ? `${solvedCount} of ${total} words found` : `Word ${index + 1} of ${total}`;
     progress.setAttribute("aria-label", roundLabel.textContent);
 
@@ -181,7 +183,7 @@ function start(puzzle: Puzzle, puzzleNumber: number, maxTries: number, state: St
     const points = play ? wordScore(play, maxTries) : 0;
     const n = play?.guesses.length ?? 0;
     const status = play?.solved ? `${n} ${n === 1 ? "guess" : "guesses"} · ${points} points` : `Not found · 0 points`;
-    heading.appendChild(markAnswer(el("span", "review-status", status), play?.solved ? "right" : "wrong"));
+    heading.appendChild(el("span", `review-status${play?.solved ? " solved" : ""}`, status));
     section.setAttribute("aria-label", `Word ${i + 1}: ${round.answer.toUpperCase()}, ${status}`);
     section.appendChild(threadBoard({ clues: round.clues, length: null, first: null }, round.answer, CLUE_COUNT, round.links, !play?.solved));
     if (play && play.guesses.length > 0) {

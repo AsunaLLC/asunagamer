@@ -44,15 +44,31 @@
 }
 
 .step {
-  display: flex;
+  width: 14px;
+  height: 14px;
+  border: 2px solid var(--pp-ink);
+  border-radius: 999px;
+  background: var(--pp-paper);
 }
 
-/* The word in play: a solid pink ring, not yet a verdict. */
-.step.current .kit-mark {
-  border-style: solid;
-  border-color: var(--pp-ink);
+.step.current {
   background: var(--pp-pink);
-  opacity: 1;
+}
+
+/* A finished word is its mark: a purple paw if found, a red X if missed. */
+.step.done,
+.step.missed {
+  display: grid;
+  place-items: center;
+  width: 16px;
+  height: 16px;
+  border: 0;
+  background: none;
+}
+
+.step .kit-mark {
+  width: 16px;
+  height: 16px;
 }
 
 .next {
@@ -103,17 +119,19 @@
 }
 
 .review-status {
-  padding: 1px 8px 1px 3px;
-  border: 2px solid var(--pp-ink);
+  padding: 1px 8px;
+  border: 2px solid var(--pp-lilac-ink);
   border-radius: 999px;
+  background: var(--pp-miss);
+  color: var(--pp-miss-text);
   font-size: 12px;
   font-weight: 800;
 }
 
-.review-status .kit-mark {
-  width: 16px;
-  height: 16px;
-  padding: 1px;
+.review-status.solved {
+  border-color: var(--pp-ink);
+  background: var(--pp-hit);
+  color: var(--pp-hit-text);
 }
 
 .thread {

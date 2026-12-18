@@ -1,5 +1,5 @@
 /** Drawing helpers shared by the game and its how-to-play demo. */
-import { el, type Verdict, verdictMark } from "@purrhaps/game-kit";
+import { el } from "@purrhaps/game-kit";
 import { type Hints, splitLink } from "./logic";
 
 /**
@@ -30,11 +30,4 @@ export function threadBoard(h: Hints, answer?: string, freshFrom = 0, links?: st
     for (let i = 0; i < h.length; i++) blanks.appendChild(el("span", "blank", i === 0 && h.first ? h.first : ""));
   } else knot.appendChild(el("span", "knot-word", "?"));
   return board;
-}
-
-/** One word's step in the strip: a check when found, an X when missed, an empty ring to come; `current` rings the word in play. */
-export function step(verdict: Verdict | undefined, current: boolean): HTMLLIElement {
-  const li = el("li", `step${current ? " current" : ""}`);
-  li.append(verdictMark(verdict));
-  return li;
 }

@@ -1,7 +1,7 @@
 /** The how-to-play walkthrough, drawn with the game's own pieces. */
-import { createLives, el, type IntroOptions } from "@purrhaps/game-kit";
+import { createLives, el, type IntroOptions, verdictMark } from "@purrhaps/game-kit";
 import { hints, type Round } from "./logic";
-import { step, threadBoard } from "./view";
+import { threadBoard } from "./view";
 
 // Demo puzzle, not today's.
 const DEMO: Round = {
@@ -29,7 +29,10 @@ function progress(at: number, done: number) {
     const strip = wrap.appendChild(el("div", "progress"));
     strip.appendChild(el("p", "round-label", `Word ${at + 1} of 3`));
     const steps = strip.appendChild(el("ol", "steps"));
-    for (let i = 0; i < 3; i++) steps.appendChild(step(i < done ? "right" : undefined, i === at)).classList.toggle("kit-pop", i < done);
+    for (let i = 0; i < 3; i++) {
+      const step = steps.appendChild(el("li", `step${i < done ? " done kit-pop" : ""}${i === at ? " current" : ""}`));
+      if (i < done) step.append(verdictMark("right"));
+    }
     const lives = createLives(4);
     lives.update(4);
     wrap.appendChild(lives.node).classList.add("demo-lives");
