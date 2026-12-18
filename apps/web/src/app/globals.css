@@ -2341,6 +2341,11 @@ body:has(.dialog[open]) .game-slot iframe {
   color: var(--pp-ink);
 }
 
+/* Holds the final total's unused digit places while it counts up (see Odometer in PurrMeter.tsx). */
+.purr-meter-pad {
+  visibility: hidden;
+}
+
 .purr-meter-track {
   position: relative;
   display: block;
