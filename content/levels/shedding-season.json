@@ -2,27 +2,27 @@
   "game": "shedding-season",
   "levels": [
     {
-      "id": "l1",
-      "name": "Light trim",
+      "id": "l4",
+      "name": "Light brushing",
       "puzzle": {
         "rungs": [
-          { "word": "CANDLE", "clue": "It glows on a birthday cake" },
-          { "word": "CLEAN", "clue": "Freshly washed" },
-          { "word": "LANE", "clue": "Bowling-alley strip" },
-          { "word": "ALE", "clue": "Pint at the pub" }
+          { "word": "SPRINT", "clue": "Short race run flat out" },
+          { "word": "PRINT", "clue": "Put a copy on paper" },
+          { "word": "PINT", "clue": "Pub glass" },
+          { "word": "TIP", "clue": "Extra cash for the waiter" }
         ]
       }
     },
     {
-      "id": "l2",
-      "name": "Spring moult",
+      "id": "l5",
+      "name": "Tabby stripes",
       "puzzle": {
         "rungs": [
-          { "word": "PAINTER", "clue": "Artist at an easel" },
-          { "word": "PIRATE", "clue": "Sailor under the Jolly Roger" },
-          { "word": "IRATE", "clue": "Hopping mad" },
-          { "word": "TIRE", "clue": "Run out of steam" },
-          { "word": "TIE", "clue": "Knot under a collar" }
+          { "word": "STRIPED", "clue": "Like a tabby's coat" },
+          { "word": "SPIDER", "clue": "Eight-legged web spinner" },
+          { "word": "PRIDE", "clue": "A group of lions" },
+          { "word": "RIDE", "clue": "Trip on a bike or a horse" },
+          { "word": "RID", "clue": "Get ___ of: throw out" }
         ]
       }
     },
