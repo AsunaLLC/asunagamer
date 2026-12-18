@@ -1,5 +1,5 @@
 /** Drawing helpers shared by the game and its how-to-play demo. */
-import { el, onTap } from "@purrhaps/game-kit";
+import { el, onTap, type Verdict, verdictList, verdictMark, verdictRow, verdictTag } from "@purrhaps/game-kit";
 import { pageView, revealInPage } from "@purrhaps/sdk/game";
 import { choicesOf, decoysOf, type Machine, partOf, reach } from "./logic";
 
@@ -16,6 +16,15 @@ export function drawingImage(src: string, alt: string, className = "drawing-img"
 }
 
 export type BadgeState = "idle" | "start" | "placed" | "confirmed" | "turning" | "jammed" | "decoy";
+
+/** Which badge states are a verdict on a part: it turned (right) or jammed (wrong). */
+const BADGE_VERDICT: Partial<Record<BadgeState, Verdict>> = { confirmed: "right", turning: "right", jammed: "wrong" };
+
+/** A small check or X on a part's corner (badge, part button, layout slot, run box), so a verdict is never colour alone. */
+function cornerMark(node: HTMLElement, verdict: Verdict | undefined): void {
+  node.querySelector(":scope > .corner")?.remove();
+  if (verdict) node.appendChild(verdictMark(verdict)).classList.add("corner");
+}
 
 /**
  * The drawing with a lettered badge on every part. With `onPart`, a tap picks
@@ -100,6 +109,7 @@ export function createBoard(opts: { onPart?: (id: string) => void; onZoom?: () =
       if (!b) return;
       b.className = `badge ${state}`;
       b.dataset.order = order ? String(order) : "";
+      cornerMark(b, BADGE_VERDICT[state]);
     },
   };
 }
@@ -169,7 +179,8 @@ export function chainRow(machine: Machine, draft: readonly string[], locked: num
     const body = onSlot && part && i >= locked ? li.appendChild(onTap("", "slot-btn", () => onSlot(part.id))) : li;
     body.appendChild(el("b", "", part ? part.id : String(i + 1)));
     body.appendChild(el("span", "slot-name", part ? part.name : "?"));
-    li.setAttribute("aria-label", part ? `Part ${i + 1}: ${part.id}, ${part.name}${i < locked ? ", confirmed" : ""}` : `Part ${i + 1}: empty`);
+    if (part && i < locked) cornerMark(li, "right");
+    li.setAttribute("aria-label", part ? `Part ${i + 1}: ${part.id}, ${part.name}${i < locked ? ", right" : ""}` : `Part ${i + 1}: empty`);
     if (body !== li) body.setAttribute("aria-label", `Take ${part!.name} out of the layout`);
   });
   return row;
@@ -203,11 +214,12 @@ export function partChips(machine: Machine, onPart?: (id: string) => void): { no
       b.querySelector(".chip-order")!.textContent = order ? String(order) : "";
       b.setAttribute("aria-pressed", String(state === "used" || state === "confirmed"));
       b.disabled = state === "confirmed";
+      cornerMark(b, state === "confirmed" ? "right" : state === "jammed" ? "wrong" : undefined);
       const notes: Record<ChipState, string> = {
         free: "",
         used: `, part ${order} of your layout`,
-        jammed: ", already jammed in the next spot",
-        confirmed: `, confirmed as part ${order}`,
+        jammed: ", wrong: it already jammed in the next spot",
+        confirmed: `, right: part ${order}`,
       };
       b.setAttribute("aria-label", `${part.id}, ${part.name}${notes[state]}`);
     },
@@ -229,9 +241,10 @@ export function runRow(machine: Machine, links: readonly string[], n: number): H
   seq.appendChild(el("span", "run-part start", machine.start));
   links.forEach((id, i) => {
     const state = i < r ? "hit" : i === r ? "miss" : "unknown";
-    seq.appendChild(el("span", `run-part ${state}`, id));
+    const box = seq.appendChild(el("span", `run-part ${state}`, id));
+    cornerMark(box, i < r ? "right" : i === r ? "wrong" : undefined);
   });
-  row.appendChild(el("span", "run-verdict", ok ? "Works" : `Jammed at ${r + 1}`));
+  row.appendChild(verdictTag(ok ? "right" : "wrong", ok ? "Works" : `Jammed at ${r + 1}`)).classList.add("run-verdict");
   const names = links.map((id) => partOf(machine, id)?.name ?? id);
   row.setAttribute(
     "aria-label",
@@ -244,18 +257,22 @@ export interface ReviewEntry {
   machine: Machine;
   runs: number;
   solved: boolean;
+  /** The player's last layout for this machine (its furthest run), if they ran it. */
+  last?: readonly string[];
 }
 
-/** Results review: every machine, how it really works, and where it came from. */
+/** Results review: every machine, the player's last layout against how it really works, and where it came from. */
 export function reviewList(entries: ReviewEntry[], source: string): HTMLElement {
   const root = el("section", "review");
   root.setAttribute("aria-label", "Results review");
   root.appendChild(el("h2", "review-title", "How each machine works"));
-  const list = root.appendChild(el("ol", "review-list"));
-  for (const { machine: m, runs, solved } of entries) {
-    const item = list.appendChild(el("li", "review-item"));
+  const list = root.appendChild(verdictList("Machines"));
+  for (const { machine: m, runs, solved, last } of entries) {
+    const chain = (links: readonly string[]) => [m.start, ...links].map((id) => partOf(m, id)?.name ?? id).join(" → ");
+    const plural = `${runs} ${runs === 1 ? "run" : "runs"}`;
+    const body = el("div", "review-body");
     const caption = `${m.title}, US patent ${m.patent}, ${m.figure}`;
-    const peek = item.appendChild(
+    const peek = body.appendChild(
       onTap("", "review-peek", () =>
         showZoom(m, caption, (b) => {
           b.badge(m.start, "start");
@@ -266,16 +283,21 @@ export function reviewList(entries: ReviewEntry[], source: string): HTMLElement 
     );
     peek.setAttribute("aria-label", `Zoom in on the ${m.title.toLowerCase()} drawing`);
     peek.appendChild(drawingImage(m.image, `Patent drawing: ${m.title}`, "review-img"));
-    const text = item.appendChild(el("div", "review-text"));
-    text.appendChild(el("h3", "review-name", m.title));
+    const text = body.appendChild(el("div", "review-text"));
     text.appendChild(el("p", "review-meta", `US ${m.patent} · ${m.year} · ${m.inventors}`));
-    const names = [m.start, ...m.chain].map((id) => partOf(m, id)?.name ?? id);
-    text.appendChild(el("p", "review-chain", `${names.join(" → ")}, to ${m.job}`));
+    text.appendChild(el("p", "review-job", `${m.action} to ${m.job}.`));
     text.appendChild(el("p", "review-decoys", `Never moves: ${decoysOf(m).map((id) => partOf(m, id)?.name ?? id).join(", ")}`));
-    text.appendChild(el("p", "review-note", m.note));
-    text.appendChild(
-      el("p", `review-you ${solved ? "hit" : "miss"}`, solved ? `Solved in ${runs} ${runs === 1 ? "run" : "runs"}` : `Not solved after ${runs} ${runs === 1 ? "run" : "runs"}`),
-    );
+    list.appendChild(
+      verdictRow({
+        verdict: solved ? "right" : runs ? "wrong" : "skipped",
+        title: m.title,
+        word: solved ? `Solved in ${plural}` : runs ? `Not solved after ${plural}` : "Not run",
+        pick: last ? chain(last) : undefined,
+        answer: chain(m.chain),
+        extra: body,
+        note: m.note,
+      }),
+    ).classList.add("review-item");
   }
   root.appendChild(el("p", "review-credit", source));
   return root;

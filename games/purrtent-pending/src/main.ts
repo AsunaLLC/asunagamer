@@ -1,5 +1,6 @@
-import { createLives, el, introButton, onTap, showIntro } from "@purrhaps/game-kit";
+import { createLives, el, introButton, onTap, showIntro, type Verdict, verdictMark } from "@purrhaps/game-kit";
 import "@purrhaps/game-kit/kit.css";
+import "@purrhaps/game-kit/verdict.css";
 import { connectToHost, type GameClient, onPageChange, pageView } from "@purrhaps/sdk/game";
 import "@purrhaps/theme/tokens.css";
 import { INTRO } from "./demo";
@@ -36,7 +37,7 @@ function start(puzzle: Puzzle, puzzleNumber: number, maxTries: number, state: St
   const firstOpen = () => puzzle.machines.findIndex((_, i) => !knowledgeOf(state, puzzle, i).solved);
   let current = Math.max(0, firstOpen());
   /** A one-off line (after a run) shown until the next change. */
-  let note: string | null = null;
+  let note: { verdict: Verdict; text: string } | null = null;
   /** The last run, while it animates. */
   let animating: { machine: number; links: string[]; reached: number } | null = null;
 
@@ -190,11 +191,14 @@ function start(puzzle: Puzzle, puzzleNumber: number, maxTries: number, state: St
     client.reportGuess(state.runs.length);
     const reached = reach(m, links);
     const works = reached === m.chain.length;
-    note = works
-      ? `It works! ${m.action}, and it will ${m.job}.`
-      : reached === 0
-        ? `Jammed at part 1: the ${partOf(m, m.start)?.name.toLowerCase() ?? "start"} doesn't move the ${partOf(m, links[0]!)?.name.toLowerCase() ?? "next part"}.`
-        : `${reached} ${reached === 1 ? "part" : "parts"} turned, then it jammed at part ${reached + 1}.`;
+    note = {
+      verdict: works ? "right" : "wrong",
+      text: works
+        ? `It works! ${m.action}, and it will ${m.job}.`
+        : reached === 0
+          ? `Jammed at part 1: the ${partOf(m, m.start)?.name.toLowerCase() ?? "start"} doesn't move the ${partOf(m, links[0]!)?.name.toLowerCase() ?? "next part"}.`
+          : `${reached} ${reached === 1 ? "part" : "parts"} turned, then it jammed at part ${reached + 1}.`,
+    };
     const finish = () => {
       animating = null;
       const result = resultOf(state, puzzle, maxTries);
@@ -246,6 +250,9 @@ function start(puzzle: Puzzle, puzzleNumber: number, maxTries: number, state: St
       b.classList.toggle("solved", ki.solved);
       b.setAttribute("aria-selected", String(i === current));
       b.querySelector(".tab-mark")!.textContent = ki.solved ? "Solved" : ki.runs ? `${ki.runs} ${ki.runs === 1 ? "run" : "runs"}` : "";
+      // A solved machine's number turns into a check (the word can be hidden on short screens).
+      const n = b.querySelector<HTMLElement>(".tab-n")!;
+      if (ki.solved && !n.firstElementChild) n.replaceChildren(verdictMark("right"));
       b.setAttribute("aria-label", `Machine ${i + 1}, ${puzzle.machines[i]!.title}${ki.solved ? ", solved" : ""}`);
     });
     tabs.hidden = count === 1;
@@ -301,11 +308,11 @@ function start(puzzle: Puzzle, puzzleNumber: number, maxTries: number, state: St
       if (!reviewSlot.firstChild) {
         const entries = puzzle.machines.map((machine, i) => {
           const ki = knowledgeOf(state, puzzle, i);
-          return { machine, runs: ki.runs, solved: ki.solved };
+          return { machine, runs: ki.runs, solved: ki.solved, last: state.runs.filter((r) => r.machine === i).at(-1)?.links };
         });
         reviewSlot.appendChild(reviewList(entries, puzzle.source));
       }
-    } else if (note) message.textContent = note;
+    } else if (note) message.replaceChildren(verdictMark(note.verdict), " ", note.text);
     else if (k.solved) message.textContent = "This machine works. Pick another one.";
     else if (wasted) message.textContent = "You already ran this order. Change a part first.";
     else if (full) message.textContent = "All parts placed. Tap Run to test it.";
