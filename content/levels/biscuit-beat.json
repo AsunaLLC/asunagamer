@@ -37,17 +37,16 @@
       "id": "l3",
       "name": "Midnight Zoomies",
       "puzzle": {
-        "tempo": 110,
+        "tempo": 106,
         "key": 4,
         "mode": "minor",
         "sections": [
-          { "ring": "LR.RL.RL", "cards": "CFCF" },
-          { "ring": ".RL.RLR.", "cards": "FCFFC" },
-          { "ring": "LLR.RRL.", "cards": "CFCFC" },
-          { "ring": "L.RL.RLR", "cards": "FFCF" },
+          { "ring": "LR.RL.RL", "cards": "CCFF" },
+          { "ring": ".RL.RLR.", "cards": "CFCF" },
+          { "ring": "LLR.RRL.", "cards": "CCFFC" },
+          { "ring": "L.RL.RLR", "cards": "FFCC" },
           { "ring": "RL.LR.LR", "cards": "CFFCF" },
-          { "ring": ".LRL.RLR", "cards": "FCFC" },
-          { "ring": "LRLR.RLR", "cards": "CFCFC" }
+          { "ring": ".LRL.RLR", "cards": "FFCC" }
         ]
       }
     }

@@ -115,6 +115,10 @@ describe("level difficulty", () => {
     });
   });
 
+  it("never punishes a cold start: a typical player (sigma 45) clears every level at least 20% of the time", () => {
+    for (const r of results) expect(r.ladder["sigma 45, 7%"].winRate, r.name).toBeGreaterThanOrEqual(0.2);
+  });
+
   it("is spread approachable → typical → hard for the same players", () => {
     for (const rung of ["sigma 30, 4%", "sigma 45, 7%", "sigma 60, 10%"] as const) {
       const [easy, mid, hard] = results.map((r) => r.ladder[rung].medianScore);
