@@ -196,6 +196,8 @@ test("finishing all three keeps the streak and shares one card for the day", asy
   await expect(sheet.locator(".day-done-title")).toHaveText("All done for today");
   await expect(sheet).toContainText("Next puzzles in");
   await expect(sheet.getByTestId("day-streak")).toHaveText("1-day streak");
+  // "You beat Mewtex" on the meter says it: no Mewtex streak chip repeating it below.
+  await expect(sheet.getByTestId("mewtex-streak")).toHaveCount(0);
   await expect(sheet.getByRole("heading", { name: "This game" })).toBeVisible();
   await expect(sheet.getByTestId("stat-played")).toHaveText("1");
   await expect(sheet.getByTestId("stat-streak")).toHaveCount(0);

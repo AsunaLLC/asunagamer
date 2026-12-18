@@ -21,7 +21,7 @@ import { finishReaction, FINISH_DELAY_MS, lineSeed, useCelebration } from "@/lib
 import { fetchManifest, gameUrl, PuzzleNotFoundError, recheckManifest } from "@/lib/cdn";
 import { currentPuzzleNumber, parseRequestedPuzzleNumber, parseRequestedSlot, parseUnlockAll } from "@/lib/day";
 import { hostFonts } from "@/lib/fonts";
-import { beatMewtexLine, displayScore, formatLocalUnlockTime } from "@/lib/format";
+import { displayScore, formatLocalUnlockTime } from "@/lib/format";
 import { dayComplete, nextSlot, playHref, readDayProgress, type SlotProgress } from "@/lib/progress";
 import { shareDay, shareNote } from "@/lib/share";
 import { getResultStore } from "@/lib/storage";
@@ -425,11 +425,6 @@ export function DailyGame() {
                   {isToday && player && player.allStats.currentStreak > 0 && (
                     <span className="streak-chip" data-testid="day-streak">
                       {player.allStats.currentStreak}-day streak
-                    </span>
-                  )}
-                  {isToday && player && player.personal.mewtex.current > 0 && (
-                    <span className="streak-chip" data-testid="mewtex-streak">
-                      {beatMewtexLine(player.personal.mewtex.current)}
                     </span>
                   )}
                   <span>
