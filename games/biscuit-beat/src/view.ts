@@ -293,8 +293,9 @@ export function sectionRow(puzzle: Puzzle, s: number, summary: Summary): HTMLEle
 export function reviewView(puzzle: Puzzle, summary: Summary): HTMLElement {
   const box = el("section", "review");
   box.setAttribute("aria-label", "Your result");
-  box.appendChild(el("h2", "review-title", "Your timing"));
-  const tally = box.appendChild(el("ul", "tally"));
+  const head = box.appendChild(el("div", "review-head"));
+  head.appendChild(el("h2", "review-title", "Your timing"));
+  const tally = head.appendChild(el("ul", "tally"));
   for (const g of ["purrfect", "good", "sloppy", "miss"] as const) {
     const li = tally.appendChild(el("li", `t-${g}`));
     const count = li.appendChild(el("b"));
@@ -305,7 +306,7 @@ export function reviewView(puzzle: Puzzle, summary: Summary): HTMLElement {
   const extraCount = extra.appendChild(el("b"));
   extraCount.append(verdictMark("wrong"), String(summary.extra));
   extra.append(el("span", "", "Extra taps"));
-  const facts = box.appendChild(el("p", "facts"));
+  const facts = head.appendChild(el("p", "facts"));
   const mean = summary.meanError;
   const lean = mean === null ? "No hits to time." : Math.abs(mean) < 5 ? "Dead on the beat on average." : `On average ${Math.round(Math.abs(mean))} ms ${mean < 0 ? "early" : "late"}.`;
   facts.textContent = `${lean} Swap laps: ${summary.flips.hit}/${summary.flips.total} taps on the correct side.`;
