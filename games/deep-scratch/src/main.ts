@@ -60,6 +60,9 @@ function start(puzzle: Puzzle, puzzleNumber: number, maxTries: number, state: St
   const message = el("p", "kit-message feedback");
   message.setAttribute("aria-live", "polite");
   const quip = el("p", "quip");
+  // The feedback line and Mewtex's aside on it belong together: one block, an inline apart.
+  const said = el("div", "said");
+  said.append(message, quip);
 
   const slots = el("ol", "slots");
   slots.setAttribute("aria-label", "Your answers");
@@ -69,7 +72,7 @@ function start(puzzle: Puzzle, puzzleNumber: number, maxTries: number, state: St
   const review = el("section", "review");
   review.setAttribute("aria-label", "Deep cuts you missed");
 
-  app.replaceChildren(top, card, bar, box.node, message, quip, tally, slots, wrongs, review);
+  app.replaceChildren(top, card, bar, box.node, said, tally, slots, wrongs, review);
 
   /** The feedback line; a judged answer leads with its mark (paw right, X wrong). */
   function say(text: string, aside = "", mark?: "right" | "wrong") {
@@ -215,8 +218,7 @@ function start(puzzle: Puzzle, puzzleNumber: number, maxTries: number, state: St
     review.hidden = !over;
     tally.hidden = !over;
     // Mewtex's verdict lives in the results sheet; a finished game shows only its review.
-    message.hidden = over;
-    quip.hidden = over;
+    said.hidden = over;
     if (over) drawReview();
   }
 
