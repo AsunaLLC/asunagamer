@@ -1,5 +1,5 @@
 /**
- * Bot players for the difficulty simulations (difficulty.test.ts, playtest.test.ts). Test-only, never bundled.
+ * Bot players for the difficulty simulations (difficulty.test.ts, levels.test.ts). Test-only, never bundled.
  *
  * Bots can't read, so each gets a "reading" of the six contents cards: a score for how likely each
  * title is to belong to each card. They then play the real rules from logic.ts.

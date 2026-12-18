@@ -14,9 +14,9 @@
  * printed. The output is a bare payload; the mewtex-daily skill puts it into a
  * day in content/daily/. Section headings are CC BY-SA 4.0; see SOURCES.md.
  *
- * With `--playtest "<level name>"` the puzzle is written as that level of
- * content/levels/tabby-of-contents.json instead (replacing a level of the
- * same name, else appended). See PLAYTEST.md.
+ * With `--level <id> --name "<level name>"` the puzzle is written as that level
+ * of content/levels/tabby-of-contents.json instead (replacing the level with the
+ * same id, else appended, so list them easiest first). See LEVELS.md.
  */
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
@@ -106,23 +106,26 @@ async function main() {
     return value;
   };
   const out = flag("--out");
-  const level = flag("--playtest");
+  const level = flag("--level");
+  const name = flag("--name");
   const specs = args;
-  if (specs.length === 0) throw new Error('Usage: fetch-contents [--out <file> | --playtest <level name>] "Title" ["Title@revid" ...]');
+  if (specs.length === 0 || (level !== null) !== (name !== null)) {
+    throw new Error('Usage: fetch-contents [--out <file> | --level <id> --name <level name>] "Title" ["Title@revid" ...]');
+  }
 
   const articles: Article[] = [];
   for (const spec of specs) articles.push(await fetchArticle(spec));
   const puzzle: Puzzle = { articles };
   if (!isValidPuzzle(puzzle)) throw new Error("The fetched articles don't make a valid puzzle. Check counts and lengths.");
 
-  if (level) {
+  if (level && name) {
     const file = join(dirname(fileURLToPath(import.meta.url)), "../../../content/levels/tabby-of-contents.json");
-    const current = existsSync(file)
-      ? (JSON.parse(readFileSync(file, "utf8")) as { levels: { name: string; puzzle: Puzzle }[] })
-      : { levels: [] };
-    const levels = current.levels.filter((l) => l.name !== level);
-    const at = current.levels.findIndex((l) => l.name === level);
-    levels.splice(at === -1 ? levels.length : at, 0, { name: level, puzzle });
+    type Level = { id: string; name: string; puzzle: Puzzle };
+    const current = existsSync(file) ? (JSON.parse(readFileSync(file, "utf8")) as { levels: Level[] }) : { levels: [] };
+    const levels = [...current.levels];
+    const at = levels.findIndex((l) => l.id === level);
+    if (at === -1) levels.push({ id: level, name, puzzle });
+    else levels[at] = { id: level, name, puzzle };
     mkdirSync(dirname(file), { recursive: true });
     writeFileSync(file, JSON.stringify({ game: "tabby-of-contents", levels }, null, 2) + "\n");
   } else {
