@@ -4,6 +4,7 @@ import { settled } from "./layout";
 import { FROZEN_NOW, finished, manifest, serveAsToday, TODAY } from "./queue";
 import { collapseResults, expandResults, results } from "./results";
 import { sharedText } from "./share";
+import { type LineKind, linesOf } from "@purrhaps/theme";
 
 test.use({ viewport: { width: 320, height: 560 }, hasTouch: true, isMobile: true });
 
@@ -300,4 +301,56 @@ test("the Purr Meter's total can't be mistaken for a game's own N/300 line", asy
   await expect(meter.getByTestId("purr-meter-total")).toHaveText("Day total 107 of 300");
   const outOf300 = (await sheet.innerText()).match(/\b\d+\/300\b/g) ?? [];
   expect(outOf300, "the only N/300 on the sheet is the game's own line").toEqual(["200/300"]);
+});
+
+/** The element's box, fully inside the screen (and `within`, if given) for every line it shows. */
+async function expectBubbleFits(bubble: Locator, lines: readonly string[], within?: Locator) {
+  for (const line of lines) {
+    await bubble.evaluate((el, l) => (el.textContent = l), line);
+    const b = await box(bubble);
+    const width = await bubble.evaluate(() => window.innerWidth);
+    expect(b.x, `left edge on screen: ${line}`).toBeGreaterThanOrEqual(0);
+    expect(b.x + b.width, `right edge on screen: ${line}`).toBeLessThanOrEqual(width);
+    expect(await bubble.evaluate((el) => el.scrollWidth <= el.clientWidth), `text fits: ${line}`).toBe(true);
+    if (within) {
+      const w = await box(within);
+      expect(b.x, `inside the sheet: ${line}`).toBeGreaterThanOrEqual(w.x);
+      expect(b.x + b.width, `inside the sheet: ${line}`).toBeLessThanOrEqual(w.x + w.width);
+    }
+  }
+}
+
+const longest = (kinds: LineKind[], n = 3) => kinds.flatMap((k) => [...linesOf(k)].sort((a, b) => b.length - a.length).slice(0, n));
+
+test("Mewtex's bubbles stay on screen on phones: the results sheet's and the top bar's", async ({ page, request }) => {
+  await page.clock.setFixedTime(FROZEN_NOW);
+  const day = await manifest(request, TODAY);
+  const first = day.puzzles[0]!;
+  await page.addInitScript((r) => {
+    if (window === window.top) localStorage.setItem("dg:v3:results", JSON.stringify({ [r.puzzleId ?? r.gameId]: r }));
+  }, finished(TODAY, 1, first.game.id, { score: 90, perfect: false, scoreLabel: "Score 90" }));
+  await page.route("**/cdn/games/**", (route) => route.abort());
+  await page.goto("/play/?p=1");
+  const sheet = results(page);
+  const bubble = sheet.locator(".mewtex-says .bubble");
+  for (const width of [320, 360, 390]) {
+    await page.setViewportSize({ width, height: 700 });
+    await expectBubbleFits(bubble, longest(["great", "good", "won", "scraped", "lost", "meterBeat", "meterShort"]), sheet);
+  }
+
+  // While playing, Mewtex comments from the top bar, where the bar's buttons leave little room to its left.
+  await page.unroute("**/cdn/games/**");
+  await serveAsToday(page, request, "common-thread");
+  await page.evaluate(() => localStorage.removeItem("dg:v3:results"));
+  await page.goto("/play/?p=1");
+  const game = page.frameLocator('iframe[title="Daily puzzle"]');
+  await game.getByRole("button", { name: "Start" }).tap();
+  await game.getByRole("textbox", { name: "Your guess" }).fill("whiskers");
+  await game.getByRole("button", { name: "Guess", exact: true }).tap();
+  const watcher = page.locator(".watcher-bubble.visible");
+  await expect(watcher).not.toBeEmpty();
+  for (const width of [320, 360, 390]) {
+    await page.setViewportSize({ width, height: 700 });
+    await expectBubbleFits(watcher, longest(["watch", "lowLives", "lastLife"]));
+  }
 });

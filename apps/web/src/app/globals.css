@@ -242,6 +242,22 @@ a {
   border-color: transparent transparent #fff;
 }
 
+/* No room to the cat's left (a phone): the bubble opens to its right, tail and all. */
+.watcher-bubble[data-side="right"] {
+  right: auto;
+  left: -4px;
+}
+
+.watcher-bubble[data-side="right"]::before {
+  right: auto;
+  left: 16px;
+}
+
+.watcher-bubble[data-side="right"]::after {
+  right: auto;
+  left: 19px;
+}
+
 /* ---------- Buttons ---------- */
 
 .primary-button,
