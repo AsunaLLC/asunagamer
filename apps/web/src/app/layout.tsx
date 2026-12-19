@@ -31,14 +31,14 @@ export default function RootLayout({ children }: { children: ReactNode }) {
         <script dangerouslySetInnerHTML={{ __html: bootScript() }} />
       </head>
       <body>
-        {children}
-        <AudioRoot />
-        <KeyboardAvoider />
         {IS_STAGING ? (
           <div className="staging-badge" aria-hidden="true">
             Staging
           </div>
         ) : null}
+        {children}
+        <AudioRoot />
+        <KeyboardAvoider />
       </body>
     </html>
   );
