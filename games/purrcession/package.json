@@ -1,0 +1,31 @@
+{
+  "name": "@purrhaps/game-purrcession",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "purrhaps": {
+    "id": "purrcession",
+    "title": "Purrcession",
+    "tagline": "Mewtex scrubbed the dates off a real chart. Pin four events where they happened, to the month.",
+    "rules": "Drag each of the four events onto the chart where it happened. The dates are hidden; the lines across the chart are 5 years apart. Check marks each pin right (within 6 months), close (within 2 years) or off; then move pins and press Final check. Each pin scores 100% if it is within a month, 4% less for every month further. Average over 27% to clear it (random pins rarely do); 75% or better is Good.",
+    "maxTries": 2,
+    "lives": false
+  },
+  "scripts": {
+    "build": "vite build",
+    "typecheck": "tsc -p .",
+    "test": "vitest run"
+  },
+  "dependencies": {
+    "@purrhaps/core": "workspace:*",
+    "@purrhaps/game-kit": "workspace:*",
+    "@purrhaps/play": "workspace:*",
+    "@purrhaps/sdk": "workspace:*",
+    "@purrhaps/theme": "workspace:*"
+  },
+  "devDependencies": {
+    "typescript": "^5.9.3",
+    "vite": "^8.4.4",
+    "vitest": "^5.1.2"
+  }
+}

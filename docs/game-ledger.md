@@ -465,6 +465,18 @@ _None._
   - Don't show paws or lives when every round gets exactly one guess: the icons promise retries the game doesn't have.
 - **Notes:** Made harder (v0.6.0, 2026-12-17): each item scores 100 minus twice the percentage error (10% off is 80); 65% average passes. Sim: typical shopper (prices known to ±15%) 48-88% win by market, expert (±6%) 78-100%; old markets stay hard because single items drift from inflation. 0.8.0 (2026-12-19): no paws (lives: false; one guess per item, so there are no lives to count), and each item scores 100% minus the percentage error (was twice it). Chance line 48% (random p90), Good at 80%.
 
+#### Purrcession (`purrcession`)
+
+- **Also called:** Crash Course
+- **Concept:** One real monthly data chart (unemployment, inflation, oil, interest rates) with the dates scrubbed off: drag four events onto the line where they happened. One check marks each pin right, close or off, then a final check scores the months off.
+- **Mechanic:** estimation
+- **Verdict:** testing on 2026-12-19
+- **Feedback:** Pitched as Crash Course from "ok what other wikipedia data could we use to create a game? maybe something involving stocks". The user approved building it and confirmed that scoring a pin by distance is fine here (Pinpoint, a map pin scored by distance, was rejected without a reason).
+- **Lessons:**
+  - Market data is rarely free to republish: S&P 500, Dow, NASDAQ, Shiller's S&P column, Coinbase bitcoin and EIA's WTI/Brent spot prices all forbid reproduction without permission, and FRED's own terms are personal and non-commercial. Take series from the US government publisher (BLS, Fed Board, EIA's own surveys) and cite it.
+  - A title that is a common phrase is usually taken: "Crash Course" is a famous YouTube channel with live class 41 marks. Clear the title before the brief, not after.
+- **Notes:** Built 2026-12-19 (v0.1.0). Accuracy model: each pin 100 within a month, minus 4 a month after; the board is the mean; bandScore with chance 34 and Good 75; Purrfect = every pin within a month. Two checks: the first marks right (6 months) / close (2 years) / off, the second is final. Sim (63 boards x 25): random 98% Knocked off, blind mark-reader 91%, era-only 1% Good+, skipper (ignores marks) 38% Good+, typical 65% Good+ (1% Purrfect), strong 100% wins, 7% Purrfect. Levels, typical Good+: l1 100%, l2 68%, l3 32%. Data: BLS (LNS14000000, CUUR0000SA0), EIA refiner acquisition cost, Fed H.15 effective funds rate; all US public domain. Stocks left out: the OECD share-price index licence for third-party index data could not be confirmed. Prior art (none shares the loop): Chart Duels, CurvGuessr, Extraplot, Chronophoto, WhenTaken, Wikitrivia, Guess the Chart, Stockdle. Title: 0 USPTO records for PURRCESSION in any class (tmsearch, 2026-12-19); no web hits. Don't schedule within a week of Time Warp or Wiki Pulse.
+
 #### Purrlap (`purrlap`)
 
 - **Also called:** Three Rings
@@ -569,7 +581,7 @@ _None._
 | Mechanic | Games |
 | --- | --- |
 | ordering | Purrecedence (cut), Ranked (testing), Time Warp (testing) |
-| estimation | Fat Cat (testing), Pinpoint (rejected), Price Check (testing), Tallywhisker (cut) |
+| estimation | Fat Cat (testing), Pinpoint (rejected), Price Check (testing), Purrcession (testing), Tallywhisker (cut) |
 | physics | One Under (cut), Ricochet (testing), Runout (cut), Slippurry (testing) |
 | deduction | Cat Scan (cut), Catwalk (testing), Nap Spotter (cut), Purrabola (cut), Purrjury (testing), Purrojection (cut), Purrtent Pending (cut), Rule Breaker (cut), Tip the Scale (cut) |
 | word | Common Thread (testing), Mewlingual (cut), Mewphabet (cut), Pounce (cut), Shedding Season (testing), Tailtuck (cut) |
