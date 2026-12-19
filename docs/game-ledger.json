@@ -707,6 +707,17 @@
       "feedback": null,
       "lessons": [],
       "notes": "Pancake sorting with cat boxes, from the 2026-12-19 simple-rules round. Prior art: novelgames Pancake Sorting, itch.io Pancake Sorting and Pancake Problem, Transum Pancake Day (classroom), cut-the-knot Flipping pancakes; none is a daily with a par from an optimal solver, and ours has no pancakes. Title: 'Flip Stack' is taken by a PlayMotive iOS stacking game, so it ships as the coined 'Purrflip' (no game, app or trademark found in a web search; USPTO not queried directly). Payload is the starting stack (6-9 boxes); par from an IDA* solver; flip cap 2n; score 100 at par, 85/70/55 per flip over, 40 from par+4. Quality gate: par 5+, biggest-down at least 3 over par, one-flip-ahead tidying reaches par at most 50% of the time. Bot simulation (44 stacks of 6-9 boxes): random tapping Knocked off 99.7%; biggest-down 100% Cleared (avg 49); one-flip-ahead tidying avg 74 (Purrfect 32%, Cleared 33%); two-flips-ahead avg 89 (Purrfect 48%); solver 100% Purrfect."
+    },
+    {
+      "id": "milk-measure",
+      "name": "Milk Measure",
+      "concept": "Three bowls of different sizes and a jug of milk: fill, empty or pour bowl to bowl until one bowl holds exactly the target amount, in as few moves as Mewtex's par.",
+      "mechanic": "puzzle",
+      "status": "testing",
+      "verdictDate": null,
+      "feedback": null,
+      "lessons": [],
+      "notes": "Built 2026-12-19 from an approved simple-rules brief. Rules in three sentences: \"Three bowls of different sizes, and a jug of milk. Fill a bowl, empty one, or pour one bowl into another until it's full or empty. Get exactly the target amount into one bowl.\" Drag the jug onto a bowl (fill), a bowl onto a bowl (pour) or a bowl onto the sink (empty); tap one, then the other, as the fallback. Prior art: the classic water-pouring puzzle (https://en.wikipedia.org/wiki/Water_pouring_puzzle), a public-domain genre with many non-daily apps and web toys (analyzemath water jug game, Water Pouring Puzzles on TapTap, Water Measure on SourceForge, Mini Measure on the App Store); no daily game with this loop found. Title: web searches for \"Milk Measure\" game / app / trademark found no game, app or mark by that name (nearest: a grade-3 lesson called Milk Jug Measure, and the Mini Measure app); USPTO not queried directly: get attorney clearance before a real launch. Payload: three bowl sizes 2-15 and a target; par from BFS, 6-14 moves. Quality gate (qualityProblems): random pouring wins at most 5% within the limit, no two-bowl textbook loop makes par, pouring toward the number makes par at most 10%. Scoring: par 100, falling to 40 at twice par (Cleared), and 40 up to the move limit of three times par; running out is Knocked off (0). A limit of twice par knocked off 25% of typical runs, so it was raised. Bot simulation (3 levels + 57 generated, 4 runs each): random 1.7% win (0 Good), never-pours skipper 0%, two-bowl loop 42% win / 14% Good+, pour-toward-the-number 47% / 13% Good+, typical (sees 5 moves ahead, else explores new levels) 91% win / 64% Good+ / 33% Purrfect, strong solver 100% Purrfect. Levels l1/l2/l3 (par 6/7/9): typical Good+ 100% / 58% / 21%."
     }
   ]
 }
