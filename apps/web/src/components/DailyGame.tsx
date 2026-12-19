@@ -82,6 +82,8 @@ export function DailyGame() {
   const reactionTimer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
   const frame = useRef<GameFrameHandle>(null);
   const celebration = useCelebration();
+  /** The game said its board stays playable after a lost result (`continues`): keep saving it. */
+  const boardLive = useRef(false);
 
   useEffect(() => () => clearTimeout(reactionTimer.current), []);
 
@@ -104,6 +106,7 @@ export function DailyGame() {
     let cancelled = false;
     const show = (manifest: DailyManifest, rev: number) => {
       refresh(manifest);
+      boardLive.current = false;
       const progress = readDayProgress(n, manifest.puzzles);
       // No slot asked for: the next unfinished puzzle, or the last one once the day is done.
       const want = requestedSlot ?? nextSlot(progress) ?? PUZZLES_PER_DAY;
@@ -181,6 +184,7 @@ export function DailyGame() {
       // A puzzle left open past midnight is no longer today's: don't record it.
       if (load.status !== "ready" || todayNumber !== currentPuzzleNumber()) return;
       const { manifest, slot } = load;
+      if (r.continues) boardLive.current = true;
       // A restored game reports its result again on reopen: the first one stands, and the
       // sheet stays as the player left it (they may have collapsed it to see the review).
       if (result && result.puzzleNumber === manifest.puzzleNumber && slotOf(result) === slot.slot) return;
@@ -211,7 +215,9 @@ export function DailyGame() {
       setReaction(null);
       setResult(recorded);
       setLoad({ ...load, progress: readDayProgress(manifest.puzzleNumber, manifest.puzzles) });
-      openSheet();
+      // Out of scored moves but still playable: the result is in the bar, and the board keeps the player.
+      if (r.continues) setSheetOpen(false);
+      else openSheet();
       celebration.start();
     },
     [load, refresh, todayNumber, openSheet, result, celebration],
@@ -368,7 +374,7 @@ export function DailyGame() {
               savedState={load.savedState}
               focusOnReady={!result}
               onState={(s) => {
-                if (result || currentPuzzleNumber() !== todayNumber) return;
+                if ((result && !boardLive.current) || currentPuzzleNumber() !== todayNumber) return;
                 try {
                   getResultStore().saveGameState(load.slot.puzzleId, s);
                 } catch {

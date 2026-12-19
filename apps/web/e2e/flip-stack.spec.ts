@@ -79,22 +79,6 @@ test("Purrflip: intro, flips animate, a top-box tap is free, reload mid-game res
   expect(errors).toEqual([]);
 });
 
-test("Purrflip is Knocked off when the flips run out", async ({ page }) => {
-  await page.emulateMedia({ reducedMotion: "reduce" });
-  const game = await openLevel(page);
-  await start(game);
-  const bottom = L1.puzzle.stack.length - 1;
-  for (let i = 0; i < L1.cap; i++) {
-    await row(game, bottom).tap();
-    if (i < L1.cap - 1) await expect(meter(game)).toContainText(`${i + 1} ${i === 0 ? "flip" : "flips"}`);
-  }
-  const sheet = results(page);
-  await expect(sheet).toContainText("Knocked off");
-  await expect(sheet).toContainText("Out of tries");
-  await collapseResults(page);
-  await expect(game.locator(".review")).toContainText("Not sorted");
-});
-
 /**
  * Today's puzzle 1 is Purrflip: its published daily through serveAsToday once
  * Mewtex has scheduled one, until then its first level served the same way.
@@ -144,4 +128,48 @@ test("Purrflip as today's puzzle: win over the fewest flips, share a spoiler-fre
   await collapseResults(page);
   await expect(game.locator(".review")).toContainText("2 over Purrfect");
   await expect(game.getByRole("dialog")).toHaveCount(0);
+});
+
+test("Purrflip: out of scored flips is Knocked off, then the stack stays live to sort it, unscored", async ({ page, request }) => {
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  const slot = await openAsToday(page, request);
+  const board = boardOf(slot.puzzle as Puzzle);
+  await page.goto("/play/?p=1");
+  const game = page.frameLocator('iframe[title="Daily puzzle"]');
+  await start(game);
+  // The bottom box back and forth: an even number of flips leaves the stack as it started.
+  const bottom = board.puzzle.stack.length - 1;
+  const wasted = Array.from({ length: board.cap }, () => bottom);
+  await flips(game, board, wasted);
+  const expected = resultOf({ flips: wasted }, board)!;
+  expect(expected).toMatchObject({ outcome: "lost", score: 0, scoreLabel: "Out of tries", continues: true });
+  // The result is in, in the bar: the sheet stays out of the way, and the stack keeps the player.
+  const sheet = results(page);
+  await expect(sheet).toContainText("Out of tries");
+  await expect(page.locator(".results-body")).toBeHidden();
+  await expect(game.locator(".kit-message")).toContainText("Out of scored flips. Keep going");
+  await expect(meter(game)).not.toContainText("left");
+  await expect(game.locator(".review")).toBeHidden();
+  const stored = () => page.evaluate(() => Object.values(JSON.parse(localStorage.getItem("dg:v3:results") ?? "{}")) as { outcome: string; score: number }[]);
+  await expect.poll(stored).toEqual([expect.objectContaining({ outcome: "lost", score: 0 })]);
+
+  // Giving up shows the fewest flips, and the stack stays live.
+  await game.getByRole("button", { name: "Show the fewest flips" }).tap();
+  const review = game.locator(".review");
+  await expect(review).toContainText(`Fewest: ${board.par} flips`);
+  await expect(row(game, 1)).toBeEnabled();
+
+  // Mewtex's flips sort it, unscored.
+  await flips(game, board, board.best, board.cap);
+  await expect(review.locator(".kit-verdict-tag")).toContainText("Out of scored flips");
+  await expect(review).toContainText(`Your flips: ${board.cap + board.par}, ${board.cap} scored`);
+  await expect(row(game, 1)).toBeDisabled();
+  // The result never changes and is never sent twice.
+  expect(await stored()).toEqual([expect.objectContaining({ outcome: "lost", score: 0 })]);
+  expect(await sharedBody(page)).toBe(expected.shareBody);
+  // The sorted stack was saved: a reload shows it, done.
+  const key = `dg:v3:state:${slot.puzzleId}`;
+  expect(JSON.parse((await page.evaluate((k) => localStorage.getItem(k), key))!).flips).toHaveLength(board.cap + board.par);
+  await page.reload();
+  await expect(game.locator(".review .kit-verdict-tag")).toContainText("Out of scored flips", { timeout: 10_000 });
 });

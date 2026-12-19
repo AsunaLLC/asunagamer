@@ -17,7 +17,7 @@ function run(extra: number) {
 }
 
 describeLadder("Milk Measure", () => ({
-  // Fill and empty a bowl until the moves run out.
+  // Fill and empty a bowl until the scored moves run out.
   blank: (() => {
     let state: State = { moves: [] };
     for (let i = 0; i < B.limit; i++) state = play(state, B, waste[i % 2]!);
@@ -25,9 +25,9 @@ describeLadder("Milk Measure", () => ({
   })(),
   // Random pours on every level until a bowl holds the target or the moves run out.
   chance: botRuns(300, (r) => playOut(boards[Math.floor(r() * boards.length)]!, randomBot, r).result),
-  // The slowest finish: the last allowed move.
+  // The slowest scored finish: the last scored move.
   scrape: run(B.limit - B.par),
-  // Two moves over par.
+  // Two moves over par: every level has a real route that long, so it's Good.
   solid: run(2),
   perfect: run(0),
   steps: [run(B.limit - B.par), run(B.par + 2), run(B.par), run(4), run(2), run(0)],

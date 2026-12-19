@@ -96,7 +96,7 @@ test("Slippurry: drag cushions down, swipe and tap the dashes, resume mid-run, w
   for (const d of dashes.slice(half)) await room.press(KEY[d]);
 
   let state: State = { runs: [], draft: [...cushions] };
-  for (const d of dashes) state = dash(state, board, MAX, d);
+  for (const d of dashes) state = dash(state, board, d);
   const expected = resultOf(state, board, MAX)!;
   expect(expected).toMatchObject({ outcome: "won", perfect: true });
   const sheet = results(page);
@@ -113,22 +113,60 @@ test("Slippurry: drag cushions down, swipe and tap the dashes, resume mid-run, w
   expect(errors).toEqual([]);
 });
 
-test("Slippurry is lost after three runs called back", async ({ page, request }) => {
+test("Slippurry: three runs called back is Knocked off, then the room stays live to finish it, unscored", async ({ page, request }) => {
   const { game, board } = await open(page, request);
   await start(game);
   let state: State = { runs: [], draft: [] };
   for (let run = 0; run < MAX; run++) {
-    const d = (["up", "down", "left", "right"] as const).find((x) => dash(state, board, MAX, x) !== state)!;
+    const d = (["up", "down", "left", "right"] as const).find((x) => dash(state, board, x) !== state)!;
     await dashButton(game, d).tap();
-    state = dash(state, board, MAX, d);
+    state = dash(state, board, d);
     await game.getByRole("button", { name: "Call the cat back" }).tap();
     state = quit(state, board);
     if (run < MAX - 1) await expect(lives(game)).toHaveAttribute("aria-label", livesLeft(MAX - run - 1));
   }
   const expected = resultOf(state, board, MAX)!;
-  expect(expected.outcome).toBe("lost");
+  expect(expected).toMatchObject({ outcome: "lost", score: 0, scoreLabel: "Out of tries", continues: true });
+  // The result is in, in the bar: the sheet stays out of the way, and the room keeps the player.
   const sheet = results(page);
   await expect(sheet).toContainText("Knocked off");
   await expect(sheet).toContainText(expected.scoreLabel!);
+  await expect(page.locator(".results-body")).toBeHidden();
+  await expect(game.locator(".kit-message")).toContainText("Out of scored runs. Keep going");
+  await expect(lives(game)).toBeHidden();
+  const stored = () => page.evaluate(() => Object.values(JSON.parse(localStorage.getItem("dg:v3:results") ?? "{}")) as { outcome: string; score: number }[]);
+  await expect.poll(stored).toEqual([expect.objectContaining({ outcome: "lost", score: 0 })]);
+
+  // A peek at Mewtex's route, then back to the room.
+  await game.getByRole("button", { name: "Show Mewtex's route" }).tap();
+  await expect(game.locator(".meter")).toContainText("Mewtex's route");
+  await expect(game.locator(".controls")).toBeHidden();
+  await game.getByRole("button", { name: "Keep playing" }).tap();
+  await expect(game.locator(".controls")).toBeVisible();
+
+  // A fourth run, unscored, with Mewtex's cushions and dashes: every bowl.
+  const { cushions, dashes } = board.solution;
+  for (let i = 0; i < cushions.length; i++) {
+    await cushion(game, i).tap();
+    await tile(game, cushions[i]!).tap();
+    await expect(tile(game, cushions[i]!).locator(".cushion")).toBeVisible();
+  }
+  for (const [k, d] of dashes.entries()) {
+    await dashButton(game, d).tap();
+    if (k < dashes.length - 1) await expect(game.locator(".meter"), `dash ${k + 1}: ${d}`).toContainText(`${k + 1} of ${board.budget} dashes`);
+  }
+  await expect(game.locator(".meter")).toContainText(`Mewtex's route · Purrfect in ${board.par} dashes`);
+  await expect(game.locator(".controls")).toBeHidden();
+  await expect(game.locator(".log .run")).toHaveCount(MAX + 1);
+  await expect(game.locator(".log .run").first()).toContainText("every bowl! · not scored");
+  // The result never changes and is never sent twice.
+  expect(await stored()).toEqual([expect.objectContaining({ outcome: "lost", score: 0 })]);
   expect(await sharedBody(page)).toBe(expected.shareBody);
+  // The finished room was saved: a reload shows it, done.
+  await expect
+    .poll(() => page.evaluate((k) => (JSON.parse(localStorage.getItem(k) ?? "{}") as Partial<State>).runs?.length, STATE))
+    .toBe(MAX + 1);
+  await page.reload();
+  await expect(game.locator(".meter")).toContainText("Mewtex's route", { timeout: 10_000 });
+  await expect(game.locator(".log .run")).toHaveCount(MAX + 1);
 });

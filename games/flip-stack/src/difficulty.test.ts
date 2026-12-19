@@ -17,7 +17,7 @@ import { ladderTier } from "@purrhaps/play/grade";
 import { describe, expect, it } from "vitest";
 import { parsePuzzle } from "./content";
 import { generate, type Rand, rng } from "./generate";
-import { type Board, boardOf, flip, gaps, naiveFlips, type Puzzle, resultOf, type Result, stackAfter, type State, statusOf, tap } from "./logic";
+import { type Board, boardOf, flip, gaps, naiveFlips, type Puzzle, resultOf, type Result, solve, stackAfter, type State, statusOf, tap } from "./logic";
 
 type Bot = (stack: number[], board: Board, state: State, r: Rand) => number;
 
@@ -47,7 +47,7 @@ const lookahead =
     }
     return picks[Math.floor(r() * picks.length)]!;
   };
-const strongBot: Bot = (stack) => boardOf({ stack }).best[0]!;
+const strongBot: Bot = (stack) => solve(stack)[0]!;
 
 function play(board: Board, bot: Bot, r: Rand): Result {
   let state: State = { flips: [] };

@@ -257,6 +257,7 @@ button.cushion {
 
 .run b {
   color: var(--pp-ink);
+  white-space: nowrap;
 }
 
 .run.won {

@@ -5,6 +5,7 @@ import {
   boardOf,
   canUndo,
   distancesTo,
+  finished,
   landings,
   legalJumps,
   MAX_JUMPS,
@@ -17,6 +18,7 @@ import {
   shareBody,
   shortestRoute,
   SLACK,
+  type State,
   statusOf,
   UNDO,
 } from "./logic";
@@ -120,13 +122,42 @@ describe("play", () => {
     expect(legalJumps({ moves: route }, B)).toEqual([]);
   });
 
-  it("scores par 100, then down to 40 on the last allowed jump", () => {
+  it("scores by real route lengths: Purrfect, Great, Good, then Cleared down to 40 on the last scored jump", () => {
+    // Level 1 has real routes (no tile twice) of 7, 8 and 9 jumps.
+    expect(B.lengths).toEqual([B.par, B.par + 1, B.par + 2]);
     expect(scoreFor(B.par, B)).toBe(100);
-    expect(scoreFor(B.par + 1, B)).toBe(88);
-    expect(scoreFor(B.par + 2, B)).toBe(76);
+    expect(scoreFor(B.par + 1, B)).toBe(90);
+    expect(scoreFor(B.par + 2, B)).toBe(70);
+    expect(scoreFor(B.par + 3, B)).toBe(55);
     expect(scoreFor(B.par + SLACK, B)).toBe(40);
     expect(B.cap).toBe(B.par + SLACK);
     expect(B.cap).toBeLessThanOrEqual(MAX_JUMPS);
+  });
+
+  it("a count no real route has lands on the next real length's rung", () => {
+    // Real routes of 7, 10 and 11 jumps: 8 or 9 (a wasted jump or two) is still Great.
+    const board = { ...B, par: 7, cap: 12, lengths: [7, 10, 11] };
+    expect([7, 8, 9, 10, 11, 12].map((u) => scoreFor(u, board))).toEqual([100, 90, 90, 90, 70, 55]);
+  });
+
+  it("past the scored jumps the floor stays live; the result stays the loss it was", () => {
+    const away = landings(B.numbers, B.size, B.start)[0]!;
+    const moves: number[] = [];
+    while (replay({ moves }, B).used < B.cap) moves.push(away, UNDO);
+    moves.pop();
+    const out: State = { moves };
+    expect(statusOf(out, B)).toBe("lost");
+    const lost = resultOf(out, B)!;
+    expect(lost).toMatchObject({ outcome: "lost", score: 0, continues: true, scoreLabel: "Out of tries" });
+    // Keep jumping: back to the start, then the shortest route to the fish.
+    const done: State = { moves: [...moves, UNDO, ...shortestRoute(B).slice(1)] };
+    expect(legalJumps(out, B).length).toBeGreaterThan(0);
+    expect(canUndo(out, B)).toBe(true);
+    expect(finished(done, B)).toBe(true);
+    expect(legalJumps(done, B)).toEqual([]);
+    expect(resultOf(done, B)).toEqual(lost);
+    // A reload keeps the unscored jumps too.
+    expect(restoreState(done, B).moves).toEqual(done.moves);
   });
 
   it("result fields: par label, spoiler-free share, loss scores 0", () => {

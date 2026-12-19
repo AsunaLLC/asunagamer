@@ -1,13 +1,13 @@
 {
   "name": "@purrhaps/game-milk-measure",
-  "version": "0.1.2",
+  "version": "0.1.3",
   "private": true,
   "type": "module",
   "purrhaps": {
     "id": "milk-measure",
     "title": "Milk Measure",
     "tagline": "Mewtex wants an exact amount of milk and gave you the wrong-sized bowls. Pour your way there.",
-    "rules": "Three bowls of different sizes, and a jug of milk. Fill a bowl, empty one, or pour one bowl into another until it's full or empty. Get exactly the target amount into one bowl. To move, drag the jug onto a bowl, a bowl onto another bowl, or a bowl onto the sink (or tap one, then the other). Use the fewest moves for a Purrfect. You have three times that many moves, and any finish clears it.",
+    "rules": "Three bowls of different sizes, and a jug of milk. Fill a bowl, empty one, or pour one bowl into another until it's full or empty. Get exactly the target amount into one bowl. To move, drag the jug onto a bowl, a bowl onto another bowl, or a bowl onto the sink (or tap one, then the other). Use the fewest moves for a Purrfect. Any finish within three times that many moves clears it; after that, you can keep pouring to finish, unscored.",
     "maxTries": 42,
     "lives": false
   },

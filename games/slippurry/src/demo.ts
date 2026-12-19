@@ -37,7 +37,7 @@ export const INTRO: IntroOptions = {
     "The cat only dashes: straight on until furniture, a cushion or the wall stops it.",
     "It eats a bowl only by stopping on it.",
     "Drag your cushions onto the floor first to make new places to stop. Then swipe to dash.",
-    "Eat every bowl within a run's dashes. Three runs, and every dash in every run counts: the fewest dashes is Purrfect.",
+    "Eat every bowl within a run's dashes. Three scored runs, and every dash in them counts: the fewest dashes is Purrfect. After that, keep going if you like, unscored.",
   ],
   demo: [
     { caption: "Two bowls. The cat can only dash, and slides until something stops it.", render: dashing([], []) },
@@ -46,7 +46,7 @@ export const INTRO: IntroOptions = {
     { caption: "Down, left, up onto the first bowl, then right: the cushion stops it on the second.", duration: 4200, render: dashing(cushion, route, 750) },
     { caption: `Every bowl in ${route.length} dashes, the fewest there are. Purrfect!`, render: dashing(cushion, route, 0) },
     {
-      caption: "Each run gets three dashes more than the fewest. You have three runs.",
+      caption: "Each run gets three dashes more than the fewest. You have three scored runs.",
       render(stage) {
         const lives = createLives(3);
         lives.update(2);

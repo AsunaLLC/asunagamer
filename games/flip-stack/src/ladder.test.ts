@@ -17,7 +17,7 @@ function play(board: Board, wasted: number): ReturnType<typeof resultOf> & objec
 }
 
 describeLadder("Purrflip", () => ({
-  // Never sorted: the bottom box back and forth until the flips run out.
+  // Not sorted in the scored flips: the bottom box back and forth until they run out (sorting it after is unscored).
   blank: play(B, B.cap),
   chance: botRuns(300, (r) => {
     const board = boards[Math.floor(r() * boards.length)]!;
@@ -25,7 +25,7 @@ describeLadder("Purrflip", () => ({
     while (statusOf(s, board) === "playing") s = tap(s, board, 1 + Math.floor(r() * (board.puzzle.stack.length - 1)));
     return resultOf(s, board)!;
   }),
-  // Sorted with the last flip allowed.
+  // Sorted with the last scored flip.
   scrape: play(B, B.cap - B.par),
   // One wasted pair over par: 2 over.
   solid: play(B, 2),

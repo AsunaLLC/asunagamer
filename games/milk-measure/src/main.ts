@@ -1,4 +1,4 @@
-import { el, introButton, placeable, showIntro, verdictMark } from "@purrhaps/game-kit";
+import { el, introButton, onTap, placeable, showIntro, verdictMark } from "@purrhaps/game-kit";
 import "@purrhaps/game-kit/kit.css";
 import "@purrhaps/game-kit/place.css";
 import "@purrhaps/game-kit/verdict.css";
@@ -6,7 +6,20 @@ import { connectToHost, type GameClient, playSound } from "@purrhaps/sdk/game";
 import "@purrhaps/theme/tokens.css";
 import { parsePuzzle } from "./content";
 import { INTRO } from "./demo";
-import { type Board, boardOf, empty, levelsOf, type Move, play, restoreState, resultOf, type State, statusOf, tryMove } from "./logic";
+import {
+  type Board,
+  boardOf,
+  empty,
+  finished,
+  levelsOf,
+  type Move,
+  play,
+  restoreState,
+  resultOf,
+  type State,
+  statusOf,
+  tryMove,
+} from "./logic";
 import { pour } from "./solver";
 import "./style.css";
 import { bowlId, createCounter, JUG, LETTERS, moveRow, SINK, targetCard } from "./view";
@@ -42,14 +55,19 @@ function start(board: Board, puzzleNumber: number, initial: State, client: GameC
   log.setAttribute("aria-label", "Your moves");
   const review = el("section", "review");
   review.setAttribute("aria-label", "Review");
+  // Out of scored moves, a player who'd rather not finish can see the answer.
+  let showAnswer = false;
+  const answerButton = onTap("Show the fewest moves", "kit-btn", () => {
+    showAnswer = true;
+    render();
+    review.scrollIntoView?.({ block: "nearest" });
+  });
 
-  app.replaceChildren(top, goal, counter.node, log, review);
-
-  const over = () => statusOf(state, board) !== "playing";
+  app.replaceChildren(top, goal, counter.node, answerButton, log, review);
 
   const placer = placeable({
     root: counter.node,
-    enabled: () => !over(),
+    enabled: () => !finished(state, board),
     accepts(item, target) {
       const move = moveOf(item, target);
       return move !== null && tryMove(state, board, move) !== null;
@@ -66,57 +84,78 @@ function start(board: Board, puzzleNumber: number, initial: State, client: GameC
     },
   });
 
+  /** The result goes to the host once: when the target is measured or the scored moves run out. */
+  let completed = false;
   function commit(move: Move) {
+    const scoring = statusOf(state, board) === "playing";
     const next = play(state, board, move);
     if (next === state) return;
     state = next;
     client.saveState(state);
-    client.reportGuess(state.moves.length, { livesLeft: null });
+    if (scoring) client.reportGuess(state.moves.length, { livesLeft: null });
     const result = resultOf(state, board);
-    if (result) playSound(result.outcome === "won" ? "correct" : "wrong");
+    const first = result !== null && !completed;
+    if (first) {
+      completed = true;
+      playSound(result.outcome === "won" ? "correct" : "wrong");
+    } else if (!scoring && finished(state, board)) {
+      playSound("correct");
+    }
     render(true);
-    if (result) setTimeout(() => client.complete(result), 900);
+    if (first) setTimeout(() => client.complete(result), 900);
   }
 
   function render(animate = false) {
     const levels = levelsOf(state, board);
     const status = statusOf(state, board);
-    const done = status !== "playing";
+    // The bowls are done once a bowl holds the target; past the scored moves they stay live till then.
+    const done = finished(state, board);
+    const unscored = status === "lost" && !done;
     const used = state.moves.length;
     counter.set(levels, { target: board.target, animate: animate && !reducedMotion() });
     counter.node.classList.toggle("done", done);
     for (const b of [counter.jug, counter.sink, ...counter.bowls.map((x) => x.button)]) b.disabled = done;
+    answerButton.hidden = !unscored || showAnswer;
 
+    const scoring = status === "playing";
     const left = board.limit - used;
     meter.replaceChildren(
       el("span", "meter-moves", plural(used, "move", "moves")),
       el("span", "meter-par", `Purrfect in ${board.par}`),
-      el("span", "meter-left", done ? "" : `${left} left`),
+      el("span", "meter-left", scoring ? `${left} left` : ""),
     );
-    meter.setAttribute("aria-label", done ? `${plural(used, "move", "moves")}, Purrfect in ${board.par}` : `${plural(used, "move", "moves")} made, Purrfect in ${board.par}, ${left} left`);
+    meter.setAttribute("aria-label", scoring ? `${plural(used, "move", "moves")} made, Purrfect in ${board.par}, ${left} left` : `${plural(used, "move", "moves")}, Purrfect in ${board.par}`);
 
     message.hidden = done;
     if (!done && placer.held === null) {
-      if (used === 0) message.textContent = "Drag the jug onto a bowl to fill it.";
+      if (unscored) message.textContent = "Out of scored moves. Keep going to measure it.";
+      else if (used === 0) message.textContent = "Drag the jug onto a bowl to fill it.";
       else if (left <= 3) message.textContent = `Careful: ${plural(left, "move", "moves")} left.`;
       else message.textContent = "Drag a bowl onto another to pour, or onto the sink to empty it.";
     }
 
+    const showReview = done || showAnswer;
     let after = empty(board);
     const rows = state.moves.map((m, i) => {
       after = pour(board.sizes, after, m) ?? after;
       return moveRow(i + 1, m, after, board.sizes, board.target);
     });
     log.replaceChildren(...rows);
-    log.hidden = done || rows.length === 0;
-    review.hidden = !done;
-    if (done) drawReview(status === "won");
+    log.hidden = showReview || rows.length === 0;
+    review.hidden = !showReview;
+    if (showReview) drawReview(status === "won", done);
   }
 
-  function drawReview(won: boolean) {
+  function drawReview(won: boolean, measured: boolean) {
+    const n = state.moves.length;
     const mine = el("div", "review-col");
     const head = mine.appendChild(el("h2", "review-head"));
-    head.append(verdictMark(won ? "right" : "wrong"), document.createTextNode(won ? ` Your ${plural(state.moves.length, "move", "moves")}` : " Your moves"));
+    const words = won
+      ? ` Your ${plural(n, "move", "moves")}`
+      : measured
+        ? ` Out of scored moves: measured in ${plural(n, "move", "moves")}`
+        : ` Out of scored moves: ${plural(n, "move", "moves")} so far`;
+    head.append(verdictMark(won ? "right" : "wrong"), document.createTextNode(words));
     const ol = mine.appendChild(el("ol", "log"));
     let after = empty(board);
     state.moves.forEach((m, i) => {
@@ -137,7 +176,10 @@ function start(board: Board, puzzleNumber: number, initial: State, client: GameC
 
   render();
   const restored = resultOf(state, board);
-  if (restored) client.complete(restored);
+  if (restored) {
+    completed = true;
+    client.complete(restored);
+  }
 }
 
 function reducedMotion(): boolean {

@@ -7,14 +7,25 @@
  * bowl only by stopping on it. Before a run the player places a few
  * cushions on empty floor to make new stopping points; once the first dash
  * of a run is made, they're fixed. Each run has a dash budget (Mewtex's par
- * plus a little slack). Eat every bowl within one run. Three runs.
+ * plus a little slack). Eat every bowl within one run. Three scored runs.
+ *
+ * Every dash in every scored run up to the winning one counts. The score
+ * follows the dash counts real runs have (`realLengths`: one run, any cushion
+ * placement, never the same spot with the same bowls eaten twice): the
+ * fewest is Purrfect, the next real count Great, the one after Good, and
+ * anything longer Cleared.
+ *
+ * Running out of scored runs fixes the result at Knocked off, but the room
+ * stays live: the player can keep starting runs, unscored, until one eats
+ * every bowl. The result comes from the scored runs alone (`scoredState`).
  *
  * Every room is checked by the solver (`solve`): it must be possible, it must
  * be impossible without cushions (so placing them is the puzzle), and its par
  * must be long enough to need planning.
  */
-import { grade } from "@purrhaps/play/grade";
-import { OUT_OF_PAWS, parLabel } from "@purrhaps/play/labels";
+import { grade, routeScore } from "@purrhaps/play/grade";
+import { OUT_OF_TRIES, parLabel } from "@purrhaps/play/labels";
+import { movesLeftTable, routeLengths } from "@purrhaps/play/routes";
 import { PAW, SHARE_EMOJI } from "@purrhaps/theme";
 import type { CompleteResult } from "@purrhaps/sdk";
 
@@ -24,6 +35,8 @@ export const CELLS = SIZE * SIZE;
 export const SLACK = 3;
 export const MIN_PAR = 5;
 export const MAX_PAR = 12;
+/** Most runs a saved game keeps, scored or not. */
+export const MAX_RUNS = 100;
 
 export type Dir = "up" | "down" | "left" | "right";
 export const DIRS: readonly Dir[] = ["up", "down", "left", "right"];
@@ -46,7 +59,10 @@ export interface Board {
   furniture: ReadonlySet<number>;
   cushions: number;
   par: number;
+  /** Dashes per run: par + SLACK. */
   budget: number;
+  /** The dash counts real runs have, fewest first (up to three, up to `budget`): the score's rungs. */
+  lengths: number[];
   /** One cushion placement and dash list that makes par. */
   solution: { cushions: number[]; dashes: Dir[] };
 }
@@ -179,6 +195,66 @@ export function solve(room: Room, cushions: number): { cushions: number[]; dashe
   return best;
 }
 
+/**
+ * One run with these cushions as a route graph. A position is the cat's tile
+ * and the bowls it has eaten: `tile * 64 + mask`.
+ */
+function runGraph(room: Room, cushions: readonly number[]) {
+  const blockedSet = new Set([...room.furniture, ...cushions]);
+  const blocked = (c: number) => blockedSet.has(c);
+  const bowlIndex = new Map(room.bowls.map((b, i) => [b, i]));
+  const full = (1 << room.bowls.length) - 1;
+  const moves = new Map<number, number[]>();
+  return {
+    start: room.cat * 64,
+    key: String,
+    next(k: number): number[] {
+      let out = moves.get(k);
+      if (out) return out;
+      out = [];
+      const pos = Math.floor(k / 64);
+      const mask = k % 64;
+      for (const d of DIRS) {
+        const to = slide(pos, d, blocked);
+        if (to === pos) continue;
+        const b = bowlIndex.get(to);
+        out.push(to * 64 + (b === undefined ? mask : mask | (1 << b)));
+      }
+      moves.set(k, out);
+      return out;
+    },
+    solved: (k: number) => k % 64 === full,
+  };
+}
+
+/**
+ * The dash counts real runs have, fewest first: up to three, up to `budget`.
+ * A real run is one run, with any placement of up to `cushions` cushions,
+ * whose dashes never bring the cat back to a tile with the same bowls eaten
+ * and end on the last bowl. `best` is par's run (from `solve`): its placement
+ * goes first, so the search can stop as soon as par, par + 1 and par + 2 are in.
+ */
+export function realLengths(room: Room, cushions: number, budget: number, best: { cushions: number[]; dashes: Dir[] }): number[] {
+  const par = best.dashes.length;
+  const found = new Set<number>();
+  const free = freeTiles(room);
+  const first = best.cushions.join();
+  function* placements() {
+    yield best.cushions;
+    for (let k = 0; k <= cushions; k++) for (const placed of combos(free, k)) if (placed.join() !== first) yield placed;
+  }
+  for (const placed of placements()) {
+    const top = [...found].sort((a, b) => a - b).slice(0, 3);
+    if (top.length === 3 && top[2] === par + 2) break;
+    // Only a count under the third one found can still make the top three.
+    const max = top.length === 3 ? top[2]! - 1 : budget;
+    if (!shortest(room, placed, max)) continue;
+    const graph = runGraph(room, placed);
+    for (const n of routeLengths({ ...graph, movesLeft: movesLeftTable(graph) }, max)) found.add(n);
+  }
+  return [...found].sort((a, b) => a - b).slice(0, 3);
+}
+
 const inside = (x: unknown): x is Cell =>
   Array.isArray(x) && x.length === 2 && x.every((n) => Number.isInteger(n) && n >= 0 && n < SIZE);
 
@@ -220,13 +296,15 @@ export function isValidPuzzle(p: unknown): p is Puzzle {
 
 const boards = new WeakMap<Puzzle, Board>();
 
-/** The puzzle as the game uses it, with par from the solver. Assumes a valid puzzle. */
+/** The puzzle as the game uses it, with par and the real dash counts from the solver. Assumes a valid puzzle. */
 export function boardOf(p: Puzzle): Board {
   const cached = boards.get(p);
   if (cached) return cached;
   const room = roomOf(p);
   const solution = solve(room, p.cushions)!;
-  const board = { ...room, cushions: p.cushions, par: solution.dashes.length, budget: solution.dashes.length + SLACK, solution };
+  const par = solution.dashes.length;
+  const budget = par + SLACK;
+  const board = { ...room, cushions: p.cushions, par, budget, lengths: realLengths(room, p.cushions, budget, solution), solution };
   boards.set(p, board);
   return board;
 }
@@ -261,18 +339,35 @@ export function activeRun(state: State, board: Board): Run | null {
   return last && !runOver(board, last) ? last : null;
 }
 
+/** The runs that count: the first `maxTries`. Runs after them are unscored. */
+export function scoredState(state: State, maxTries: number): State {
+  return { runs: state.runs.slice(0, maxTries), draft: state.draft };
+}
+
+/** The scored result so far: won (a scored run ate every bowl), lost (the scored runs are over), or still playing. */
 export function statusOf(state: State, board: Board, maxTries: number): Status {
-  if (state.runs.some((r) => runWon(board, r))) return "won";
-  if (state.runs.length >= maxTries && !activeRun(state, board)) return "lost";
+  const scored = scoredState(state, maxTries);
+  if (scored.runs.some((r) => runWon(board, r))) return "won";
+  if (scored.runs.length >= maxTries && !activeRun(scored, board)) return "lost";
   return "playing";
+}
+
+/** A run ate every bowl, scored or not: the room is done. */
+export function finished(state: State, board: Board): boolean {
+  return state.runs.some((r) => runWon(board, r));
+}
+
+/** May the player start a new run (and move cushions for it)? Past the scored runs the room stays live. */
+export function canStartRun(state: State, board: Board): boolean {
+  return !finished(state, board) && !activeRun(state, board) && state.runs.length < MAX_RUNS;
 }
 
 export type DashProblem = "over" | "bump" | null;
 
 /** Can the cat dash this way right now? A dash into a wall is refused for free. */
-export function dashProblem(state: State, board: Board, maxTries: number, dir: Dir): DashProblem {
-  if (statusOf(state, board, maxTries) !== "playing") return "over";
+export function dashProblem(state: State, board: Board, dir: Dir): DashProblem {
   const run = activeRun(state, board);
+  if (!run && !canStartRun(state, board)) return "over";
   const cushions = run ? run.cushions : state.draft;
   const pos = run ? replay(board, run.cushions, run.dashes).pos : board.cat;
   const blockedSet = new Set([...board.furniture, ...cushions]);
@@ -280,8 +375,8 @@ export function dashProblem(state: State, board: Board, maxTries: number, dir: D
 }
 
 /** Apply a dash: the first dash of a run starts it with the draft cushions. Returns a new state. */
-export function dash(state: State, board: Board, maxTries: number, dir: Dir): State {
-  if (dashProblem(state, board, maxTries, dir)) return state;
+export function dash(state: State, board: Board, dir: Dir): State {
+  if (dashProblem(state, board, dir)) return state;
   const runs = state.runs.map((r) => ({ ...r, cushions: [...r.cushions], dashes: [...r.dashes] }));
   const run = activeRun({ ...state, runs }, board);
   if (run) run.dashes.push(dir);
@@ -302,10 +397,13 @@ export function canCushion(board: Board, c: number): boolean {
   return Number.isInteger(c) && c >= 0 && c < CELLS && !board.furniture.has(c) && c !== board.cat && !board.bowls.includes(c);
 }
 
-/** Attempts model: par in the first run is purrfect; each extra dash or run costs. */
-/** Par model: every dash counts, in every run up to the winning one. */
-export function scoreFor(dashes: number, par: number): number {
-  return Math.max(40, 100 - 10 * Math.max(0, dashes - par));
+/**
+ * Real-route model: every dash counts, in every scored run up to the winning
+ * one. Purrfect, Great and Good on the three fewest real dash counts, then
+ * Cleared down to 40 at the most dashes the scored runs could hold.
+ */
+export function scoreFor(dashes: number, board: Pick<Board, "lengths" | "budget">, maxTries: number): number {
+  return routeScore(true, dashes, board.lengths, maxTries * board.budget);
 }
 
 export function shareBody(state: State, board: Board): string {
@@ -317,35 +415,36 @@ export function shareBody(state: State, board: Board): string {
   return [`Purrfect in ${board.par}`, ...rows].join("\n");
 }
 
+/** The result of the scored runs, the same whatever came after. A loss `continues`: the room stays live. */
 export function resultOf(state: State, board: Board, maxTries: number): CompleteResult | null {
-  const status = statusOf(state, board, maxTries);
+  const scored = scoredState(state, maxTries);
+  const status = statusOf(scored, board, maxTries);
   if (status === "playing") return null;
-  const tries = Math.min(maxTries, Math.max(1, state.runs.length));
-  const share = shareBody(state, board);
-  if (status === "lost") return { ...grade({ score: 0 }), tries, shareBody: share, scoreLabel: OUT_OF_PAWS };
-  const index = state.runs.findIndex((r) => runWon(board, r));
-  const dashes = state.runs.slice(0, index + 1).reduce((n, r) => n + r.dashes.length, 0);
+  const tries = Math.min(maxTries, Math.max(1, scored.runs.length));
+  const share = shareBody(scored, board);
+  if (status === "lost") return { ...grade({ score: 0 }), tries, shareBody: share, scoreLabel: OUT_OF_TRIES, continues: true };
+  const index = scored.runs.findIndex((r) => runWon(board, r));
+  const dashes = scored.runs.slice(0, index + 1).reduce((n, r) => n + r.dashes.length, 0);
   const scoreLabel = parLabel(dashes, ["dash", "dashes"], board.par);
-  return { ...grade({ score: scoreFor(dashes, board.par) }), tries: index + 1, shareBody: share, scoreLabel };
+  return { ...grade({ score: scoreFor(dashes, board, maxTries) }), tries: index + 1, shareBody: share, scoreLabel };
 }
 
 const isDir = (d: unknown): d is Dir => typeof d === "string" && (DIRS as readonly string[]).includes(d);
 
-/** Sanitize state restored from the host. Replays every run so only legal ones survive. */
-export function restoreState(saved: unknown, board: Board, maxTries: number): State {
+/** Sanitize state restored from the host. Replays every run, scored or not, so only legal ones survive. */
+export function restoreState(saved: unknown, board: Board): State {
   const s = saved as Partial<State> | null;
   const cushionsOk = (xs: unknown): xs is number[] =>
     Array.isArray(xs) && xs.length <= board.cushions && new Set(xs).size === xs.length && xs.every((c) => canCushion(board, c as number));
   let state: State = { runs: [], draft: cushionsOk(s?.draft) ? [...s.draft] : [] };
   const runs = Array.isArray(s?.runs) ? (s.runs as unknown[]) : [];
-  for (const raw of runs.slice(0, maxTries)) {
+  for (const raw of runs.slice(0, MAX_RUNS)) {
     const r = raw as Partial<Run> | null;
     if (!r || !cushionsOk(r.cushions) || !Array.isArray(r.dashes) || !r.dashes.length || !r.dashes.every(isDir)) break;
-    if (activeRun(state, board)) break; // runs only follow finished runs
-    if (statusOf(state, board, maxTries) !== "playing") break;
+    if (!canStartRun(state, board)) break; // runs only follow finished runs, and none follow a win
     let next: State = { runs: state.runs, draft: [...r.cushions] };
     for (const d of r.dashes) {
-      const after = dash(next, board, maxTries, d);
+      const after = dash(next, board, d);
       if (after === next) break;
       next = after;
       if (!activeRun(next, board)) break;

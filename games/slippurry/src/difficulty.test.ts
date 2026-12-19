@@ -53,7 +53,7 @@ function randomCushions(board: Board, r: Rand): number[] {
   }
 }
 
-const legal = (board: Board, state: State) => DIRS.filter((d) => !dashProblem(state, board, MAX_TRIES, d));
+const legal = (board: Board, state: State) => DIRS.filter((d) => !dashProblem(state, board, d));
 
 const randomBot: Bot = (board, state, r) => {
   const run = activeRun(state, board);
@@ -68,7 +68,7 @@ const naiveBot: Bot = (board, state, r) => {
   const options = legal(board, probe);
   const { pos, eaten } = run ? replay(board, run.cushions, run.dashes) : { pos: board.cat, eaten: new Set<number>() };
   const hungry = options.filter((d) => {
-    const after = dash(probe, board, MAX_TRIES, d);
+    const after = dash(probe, board, d);
     const r2 = after.runs.at(-1)!;
     const end = replay(board, r2.cushions, r2.dashes);
     return end.eaten.size > eaten.size && end.pos !== pos;
@@ -103,7 +103,7 @@ function play(puzzle: Puzzle, makeBot: (board: Board, r: Rand) => Bot, seed: num
       expect(move.cushions.every((c) => canCushion(board, c))).toBe(true);
       state = { ...state, draft: move.cushions };
     }
-    const next = dash(state, board, MAX_TRIES, move.dir);
+    const next = dash(state, board, move.dir);
     expect(next).not.toBe(state);
     state = next;
   }

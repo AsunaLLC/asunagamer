@@ -192,6 +192,11 @@ Workspace packages are consumed **as TypeScript source** (`exports` points at
   Every game has a `src/ladder.test.ts` (`describeLadder` from
   `@purrhaps/play/testing`); `pnpm lint:scoring` enforces it and the host
   rejects results that break it. Never exact-penny or all-or-nothing traps.
+  **Move-budget puzzles** (Purrhop, Purrflip, Milk Measure, Slippurry) tier on
+  the route lengths the board really has (`routeLengths` + `routeScore`), and
+  running out of scored moves never ends the board: the loss is sent once with
+  `continues: true` and the player can finish unscored. Players never read
+  "par": it's "Purrfect in N".
   See `docs/creating-a-game.md` ("The score ladder") for the full standard and
   QA checklist.
 - **TEMPORARY "Browse all games" page:** `/all-games/` (`apps/web/src/app/all-games/`,

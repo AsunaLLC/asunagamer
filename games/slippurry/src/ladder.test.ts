@@ -9,7 +9,7 @@ const B = boards[0]!;
 /** A run: place `cushions`, dash `dirs` (skipping any that bump), and call the cat back if it's still out. */
 function run(board: Board, state: State, cushions: number[], dirs: readonly Dir[]): State {
   let s: State = { ...state, draft: [...cushions] };
-  for (const d of dirs) if (!dashProblem(s, board, MAX, d)) s = dash(s, board, MAX, d);
+  for (const d of dirs) if (!dashProblem(s, board, d)) s = dash(s, board, d);
   return activeRun(s, board) ? quit(s, board) : s;
 }
 /** `wasted` runs that go nowhere useful (`waste` dashes each), then Mewtex's par run if any run is left. */
@@ -34,9 +34,9 @@ describeLadder("Slippurry", () => ({
     let s: State = { runs: [], draft: [] };
     for (let guard = 0; guard < 200 && statusOf(s, board, MAX) === "playing"; guard++) {
       if (!activeRun(s, board)) s = { ...s, draft: freeTiles(board).filter((c) => canCushion(board, c)).sort(() => r() - 0.5).slice(0, board.cushions) };
-      const legal = DIRS.filter((d) => !dashProblem(s, board, MAX, d));
+      const legal = DIRS.filter((d) => !dashProblem(s, board, d));
       if (!legal.length) { s = quit(s, board); continue; }
-      s = dash(s, board, MAX, legal[Math.floor(r() * legal.length)]!);
+      s = dash(s, board, legal[Math.floor(r() * legal.length)]!);
     }
     return resultOf(s, board, MAX)!;
   }),

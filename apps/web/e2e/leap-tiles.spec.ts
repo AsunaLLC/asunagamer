@@ -105,8 +105,8 @@ test("Purrhop: tap ringed tiles to the fish in the fewest jumps, resume mid-way,
   expect(errors).toEqual([]);
 });
 
-test("Purrhop: jumping and undoing until the jumps run out is Knocked off", async ({ page, request }) => {
-  const { game, board } = await open(page, request);
+test("Purrhop: out of scored jumps is Knocked off, then the floor stays live to finish it, unscored", async ({ page, request }) => {
+  const { game, board, key } = await open(page, request);
   await start(page, game);
   const away = landings(board.numbers, board.size, board.start)[0]!;
   const moves: number[] = [];
@@ -120,9 +120,26 @@ test("Purrhop: jumping and undoing until the jumps run out is Knocked off", asyn
     }
   }
   const expected = resultOf({ moves }, board)!;
-  expect(expected).toMatchObject({ outcome: "lost", score: 0, scoreLabel: "Out of tries" });
-  await expect(results(page)).toContainText("Out of tries");
+  expect(expected).toMatchObject({ outcome: "lost", score: 0, scoreLabel: "Out of tries", continues: true });
+  // The result is in, in the bar: the sheet stays out of the way, and the floor keeps the player.
+  const sheet = results(page);
+  await expect(sheet).toContainText("Out of tries");
+  await expect(page.locator(".results-body")).toBeHidden();
+  await expect(game.locator(".kit-message")).toContainText("Out of scored jumps. Keep going");
+  await expect(game.locator(".review")).toBeHidden();
+  const stored = () => page.evaluate(() => Object.values(JSON.parse(localStorage.getItem("dg:v3:results") ?? "{}")) as { outcome: string; score: number }[]);
+  await expect.poll(stored).toEqual([expect.objectContaining({ outcome: "lost", score: 0 })]);
+
+  // Back to the start, then the shortest route: the cat reaches the fish, unscored.
+  await game.getByRole("button", { name: "Undo" }).tap();
+  for (const c of shortestRoute(board).slice(1)) await tile(game, c).tap();
+  await expect(game.locator(".review .kit-verdict")).toContainText("Out of scored jumps");
+  await expect(game.locator(".review")).toContainText(`A shortest route: ${board.par} jumps`);
+  // The result never changes and is never sent twice.
+  expect(await stored()).toEqual([expect.objectContaining({ outcome: "lost", score: 0 })]);
   expect(await sharedBody(page)).toBe(expected.shareBody);
-  await collapseResults(page);
-  await expect(game.locator(".review .kit-verdict")).toContainText("Fish got away");
+  // The finished floor was saved: a reload shows it, done.
+  expect(JSON.parse((await page.evaluate((k) => localStorage.getItem(k), key))!).moves.length).toBe(moves.length + 1 + board.par);
+  await page.reload();
+  await expect(game.locator(".review .kit-verdict")).toContainText("Out of scored jumps", { timeout: 10_000 });
 });

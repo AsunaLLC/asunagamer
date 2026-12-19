@@ -4,7 +4,7 @@
  */
 import { readFileSync } from "node:fs";
 import { type FrameLocator, type Locator, type Page } from "@playwright/test";
-import { boardOf, type Move, type Puzzle } from "../../../games/milk-measure/src/logic";
+import { boardOf, type Move, type Puzzle, resultOf } from "../../../games/milk-measure/src/logic";
 import { expect, test } from "./fixtures";
 import { settled } from "./layout";
 import { FROZEN_NOW } from "./queue";
@@ -107,15 +107,42 @@ test("Milk Measure: drag to fill and pour, refuse a no-op for free, resume, and 
   expect(errors).toEqual([]);
 });
 
-test("Milk Measure: running out of moves is Knocked off", async ({ page }) => {
+test("Milk Measure: out of scored moves is Knocked off, then the bowls stay live to measure it, unscored", async ({ page }) => {
   const game = await open(page);
   await start(game);
   const fill: Move = { from: "jug", to: 0 };
   const empty: Move = { from: 0, to: "sink" };
-  for (let i = 0; i < board.limit; i++) await tapMove(game, i % 2 ? empty : fill);
+  const moves = Array.from({ length: board.limit }, (_, i) => (i % 2 ? empty : fill));
+  for (const m of moves) await tapMove(game, m);
+  const expected = resultOf({ moves }, board)!;
+  expect(expected).toMatchObject({ outcome: "lost", score: 0, scoreLabel: "Out of tries", continues: true });
+  // The result is in, in the bar: the sheet stays out of the way, and the bowls keep the player.
   const sheet = results(page);
   await expect(sheet).toContainText("Out of tries", { timeout: 10_000 });
   await expect(sheet).toContainText("Knocked off");
-  await collapseResults(page);
-  await expect(game.getByRole("region", { name: "Review" })).toContainText("Fewest:");
+  await expect(page.locator(".results-body")).toBeHidden();
+  await expect(game.locator(".kit-message")).toContainText("Out of scored moves. Keep going");
+  await expect(meter(game)).toContainText(`${board.limit} moves`);
+  await expect(meter(game)).not.toContainText("left");
+  const review = game.getByRole("region", { name: "Review" });
+  await expect(review).toBeHidden();
+  const stored = () => page.evaluate(() => Object.values(JSON.parse(localStorage.getItem("dg:spin:v1:results") ?? "{}")) as { outcome: string; score: number }[]);
+  await expect.poll(stored).toEqual([expect.objectContaining({ outcome: "lost", score: 0 })]);
+
+  // A player who'd rather not finish can see the answer; the bowls stay live.
+  await game.getByRole("button", { name: "Show the fewest moves" }).tap();
+  await expect(review).toContainText(`Fewest: ${board.par} moves`);
+  await expect(review).toContainText("so far");
+  await expect(game.getByRole("button", { name: "Show the fewest moves" })).toBeHidden();
+  await expect(jug(game)).toBeEnabled();
+
+  // Keep pouring, unscored: Mewtex's way measures it (the last move left the bowls empty).
+  for (const m of board.solution) await tapMove(game, m);
+  await expect(review).toContainText(`Out of scored moves: measured in ${board.limit + board.par} moves`);
+  await expect(review).toContainText(`Fewest: ${board.par} moves`);
+  await expect(game.locator(".kit-message")).toBeHidden();
+  await expect(jug(game)).toBeDisabled();
+  // The result never changes and is never sent twice.
+  expect(await stored()).toEqual([expect.objectContaining({ outcome: "lost", score: 0 })]);
+  await expect(sheet).toContainText("Out of tries");
 });
