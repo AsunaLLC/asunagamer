@@ -3,7 +3,7 @@ import { useAccount } from "@/lib/account";
 import { AVATARS } from "@/lib/avatars";
 import { playerName, withoutEmoji } from "@/lib/format";
 import { type Profile, saveProfile, validName } from "@/lib/profile";
-import { AccountButton, DialogWithAccount } from "./AccountButton";
+import { AccountButton, DialogWithAccount, SignInSection } from "./AccountButton";
 import { Avatar, avatarLabel } from "./Avatar";
 import { SoundSetting } from "./SoundSetting";
 import { UnitsSetting } from "./UnitsSetting";
@@ -46,6 +46,7 @@ function ProfileEditor({ profile, refresh, close }: Props & { close(): void }) {
 
   return (
     <>
+      <SignInSection />
       <form className="profile-editor" onSubmit={(event) => {
         event.preventDefault();
         if (!validName(displayName)) return;
@@ -80,12 +81,7 @@ function ProfileEditor({ profile, refresh, close }: Props & { close(): void }) {
         <button type="submit" className="primary-button" disabled={!validName(displayName)}>Save profile</button>
         {message && <span role="alert">{message}</span>}
       </form>
-      <div className="profile-account">
-        {account.status !== "signed-in" && (
-          <p className="muted">Your profile and results stay in this browser unless you share them.</p>
-        )}
-        <AccountButton />
-      </div>
+      {account.status === "signed-in" && <AccountButton />}
       <UnitsSetting />
       <SoundSetting />
     </>
