@@ -198,7 +198,7 @@ export function shareBody(state: State, board: Board): string {
   const marks = state.flips.map((_, i) => (status === "won" ? (i < board.par ? SHARE_EMOJI.hit : SHARE_EMOJI.near) : SHARE_EMOJI.miss)).join("");
   const n = board.puzzle.stack.length;
   if (status === "won") {
-    const line = state.flips.length <= board.par ? `${n} boxes stacked at Mewtex's par ${PAW}` : `${n} boxes stacked, ${state.flips.length - board.par} over par`;
+    const line = state.flips.length <= board.par ? `${n} boxes stacked in the fewest flips ${PAW}` : `${n} boxes stacked, ${state.flips.length - board.par} over Purrfect`;
     return `${line}\n${marks}`;
   }
   return `The tower of ${n} boxes is still wobbling\n${marks}`;

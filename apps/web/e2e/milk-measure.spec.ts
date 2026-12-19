@@ -57,14 +57,14 @@ async function tapMove(game: FrameLocator, m: Move) {
   await dest(game, m).tap();
 }
 
-test("Milk Measure: drag to fill and pour, refuse a no-op for free, resume, and make par", async ({ page }) => {
+test("Milk Measure: drag to fill and pour, refuse a no-op for free, resume, and measure it in the fewest moves", async ({ page }) => {
   const errors: string[] = [];
   page.on("pageerror", (e) => errors.push(e.message));
   const game = await open(page);
   await start(game);
   await expect(game.locator(".target-value")).toHaveText(String(board.target));
   await expect(meter(game)).toContainText(`0 moves`);
-  await expect(meter(game)).toContainText(`par ${board.par}`);
+  await expect(meter(game)).toContainText(`Purrfect in ${board.par}`);
   await expect(meter(game)).toContainText(`${board.limit} left`);
 
   const [first, second, ...rest] = board.solution;
@@ -95,11 +95,11 @@ test("Milk Measure: drag to fill and pour, refuse a no-op for free, resume, and 
   for (const m of rest) await tapMove(game, m);
 
   const sheet = results(page);
-  await expect(sheet).toContainText(`${board.par} moves · par ${board.par}`, { timeout: 10_000 });
+  await expect(sheet).toContainText(`${board.par} moves (Purrfect in ${board.par})`, { timeout: 10_000 });
   await expect(sheet).toContainText("Purrfect");
   await collapseResults(page);
   const review = game.getByRole("region", { name: "Review" });
-  await expect(review).toContainText(`Mewtex's par: ${board.par} moves`);
+  await expect(review).toContainText(`Fewest: ${board.par} moves`);
   await expect(review.locator(".chip-hit")).toHaveCount(2);
   await expect(jug(game)).toBeDisabled();
 
@@ -117,5 +117,5 @@ test("Milk Measure: running out of moves is Knocked off", async ({ page }) => {
   await expect(sheet).toContainText("Out of tries", { timeout: 10_000 });
   await expect(sheet).toContainText("Knocked off");
   await collapseResults(page);
-  await expect(game.getByRole("region", { name: "Review" })).toContainText("Mewtex's par");
+  await expect(game.getByRole("region", { name: "Review" })).toContainText("Fewest:");
 });

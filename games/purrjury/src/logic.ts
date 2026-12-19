@@ -273,7 +273,7 @@ export function shareBody(state: State, p: Puzzle): string {
   const verdict = state.accusation ? verdictOf(state.accusation, p) : "wrong";
   const sniffs = state.sniffs.map(() => SHARE_EMOJI.near).join("");
   const mark = verdict === "right" ? SHARE_EMOJI.hit : verdict === "close" ? SHARE_EMOJI.near : SHARE_EMOJI.miss;
-  return `${PAW} ${p.cats.length} suspects, par ${parOf(p)} sniffs\n${sniffs}${mark}`;
+  return `${PAW} ${p.cats.length} suspects, Purrfect in ${parOf(p)} sniffs\n${sniffs}${mark}`;
 }
 
 export function resultOf(state: State, p: Puzzle, maxTries: number): CompleteResult | null {

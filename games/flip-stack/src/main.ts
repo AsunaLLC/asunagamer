@@ -27,13 +27,13 @@ function review(board: Board, state: State): HTMLElement {
   const used = state.flips.length;
   const won = statusOf(state, board) === "won";
   const verdict: Verdict = !won ? "wrong" : used <= board.par ? "right" : "close";
-  const word = !won ? "Not sorted" : used <= board.par ? "At par" : `${used - board.par} over par`;
+  const word = !won ? "Not sorted" : used <= board.par ? "Purrfect" : `${used - board.par} over Purrfect`;
   const head = box.appendChild(el("div", "review-head"));
   head.append(verdictTag(verdict, word));
   box.append(
     el("h2", "review-title", `Your flips: ${used}`),
     flipStrip(board, state.flips, "Your flips, one stack per flip"),
-    el("h2", "review-title", `Mewtex's flips: par ${board.par}`),
+    el("h2", "review-title", `Fewest: ${board.par} ${board.par === 1 ? "flip" : "flips"}`),
     flipStrip(board, board.best, "Mewtex's flips, one stack per flip"),
   );
   return box;
@@ -88,7 +88,7 @@ function start(board: Board, puzzleNumber: number, initial: State, client: GameC
     stack.node.classList.toggle("done", done);
     for (const row of stack.rows) (row as HTMLButtonElement).disabled = done;
 
-    meter.replaceChildren(el("b", "", `${used}`), ` ${used === 1 ? "flip" : "flips"} · par ${board.par}`);
+    meter.replaceChildren(el("b", "", `${used}`), ` ${used === 1 ? "flip" : "flips"} · Purrfect in ${board.par}`);
     if (!done) meter.append(" · ", el("b", "", `${board.cap - used}`), " left");
 
     message.hidden = done;

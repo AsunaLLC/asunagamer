@@ -36,6 +36,20 @@ function reducedMotion() {
 }
 
 /** Phones: the sheet's top under the top bar. Wide screens: just enough to show it. */
+/**
+ * "9 jumps (Purrfect in 7)": the note can take a second line on a phone, but it
+ * never breaks inside, so the line reads "9 jumps" then "(Purrfect in 7)".
+ */
+function scoreParts(score: string) {
+  const at = score.lastIndexOf(" (");
+  if (at < 0 || !score.endsWith(")")) return score;
+  return (
+    <>
+      {score.slice(0, at)} <span className="results-bar-note">{score.slice(at + 1)}</span>
+    </>
+  );
+}
+
 function bringIntoView(el: HTMLElement | null) {
   const behavior = reducedMotion() ? "auto" : "smooth";
   el?.scrollIntoView({ block: window.matchMedia(PHONE).matches ? "start" : "nearest", behavior });
@@ -155,7 +169,7 @@ export function ResultsSheet({ tier, tierLabel, score, expanded, onExpandedChang
                   {tierLabel}
                 </span>{" "}
                 <span className="results-bar-score" title={score}>
-                  {score}
+                  {scoreParts(score)}
                 </span>
               </span>
               <span className="results-chevron" aria-hidden="true">

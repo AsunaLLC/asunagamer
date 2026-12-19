@@ -1,13 +1,13 @@
 {
   "name": "@purrhaps/game-slippurry",
-  "version": "0.2.4",
+  "version": "0.2.5",
   "private": true,
   "type": "module",
   "purrhaps": {
     "id": "slippurry",
     "title": "Slippurry",
     "tagline": "Mewtex's cat has the zoomies on a slippery floor. Place a few cushions, then steer it to every bowl.",
-    "rules": "The cat can only dash: it runs in a straight line until it hits furniture, a cushion or the wall. It eats a bowl only by stopping on it. Before a run, drag your cushions onto the floor to make new places to stop. Swipe (or use the arrows) to dash; the cushions stay put once the cat moves. Eat every bowl within the run's dashes. You have three runs, and calling the cat back ends a run. Every dash counts, in every run: matching Mewtex's par is Purrfect.",
+    "rules": "The cat can only dash: it runs in a straight line until it hits furniture, a cushion or the wall. It eats a bowl only by stopping on it. Before a run, drag your cushions onto the floor to make new places to stop. Swipe (or use the arrows) to dash; the cushions stay put once the cat moves. Eat every bowl within the run's dashes. You have three runs, and calling the cat back ends a run. Every dash counts, in every run: the fewest dashes is Purrfect.",
     "maxTries": 3
   },
   "scripts": {

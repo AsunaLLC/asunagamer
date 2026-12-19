@@ -125,13 +125,13 @@ describe("scoring", () => {
 
   it("par is Purrfect", () => {
     const r = resultOf(playAll(B.solution), B)!;
-    expect(r).toMatchObject({ outcome: "won", score: 100, perfect: true, tries: 6, scoreLabel: "6 moves · par 6" });
+    expect(r).toMatchObject({ outcome: "won", score: 100, perfect: true, tries: 6, scoreLabel: "6 moves (Purrfect in 6)" });
   });
 
   it("each move over par costs points, down to 40 (Cleared) at twice par, and stays there to the limit", () => {
     const scores = [2, 4, 6, 8, 10, 12].map((w) => resultOf(withWaste(w), B)!.score);
     expect(scores).toEqual([80, 60, 40, 40, 40, 40]);
-    expect(resultOf(withWaste(1), B)).toMatchObject({ outcome: "won", perfect: false, scoreLabel: "8 moves · par 6" });
+    expect(resultOf(withWaste(1), B)).toMatchObject({ outcome: "won", perfect: false, scoreLabel: "8 moves (Purrfect in 6)" });
     expect(resultOf(withWaste(12), B)!.tries).toBe(18);
   });
 

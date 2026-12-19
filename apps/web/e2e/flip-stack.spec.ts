@@ -29,7 +29,7 @@ async function flips(game: FrameLocator, board: Board, ks: readonly number[], fr
   for (const [i, k] of ks.entries()) {
     await row(game, k).tap();
     const used = from + i + 1;
-    await expect(meter(game)).toContainText(`${used} ${used === 1 ? "flip" : "flips"} · par`);
+    await expect(meter(game)).toContainText(`${used} ${used === 1 ? "flip" : "flips"} · Purrfect in`);
   }
 }
 
@@ -39,14 +39,14 @@ async function openLevel(page: Page) {
   return page.frameLocator('iframe[title="Random game"]');
 }
 
-test("Purrflip: intro, flips animate, a top-box tap is free, reload mid-game resumes, par is Purrfect with a review", async ({ page }) => {
+test("Purrflip: intro, flips animate, a top-box tap is free, reload mid-game resumes, the fewest flips is Purrfect with a review", async ({ page }) => {
   const errors: string[] = [];
   page.on("pageerror", (e) => errors.push(e.message));
   await page.emulateMedia({ reducedMotion: "no-preference" });
   const game = await openLevel(page);
   await start(game);
   await expect(game.locator(".stack .row")).toHaveCount(L1.puzzle.stack.length);
-  await expect(meter(game)).toContainText(`0 flips · par ${L1.par} · ${L1.cap} left`);
+  await expect(meter(game)).toContainText(`0 flips · Purrfect in ${L1.par} · ${L1.cap} left`);
 
   // The top box has nothing on it: no flip, no cost.
   await row(game, 0).tap();
@@ -61,7 +61,7 @@ test("Purrflip: intro, flips animate, a top-box tap is free, reload mid-game res
   const half = Math.ceil(L1.best.length / 2);
   await flips(game, L1, L1.best.slice(0, half));
   await page.reload();
-  await expect(meter(game)).toContainText(`${half} ${half === 1 ? "flip" : "flips"} · par ${L1.par}`, { timeout: 10_000 });
+  await expect(meter(game)).toContainText(`${half} ${half === 1 ? "flip" : "flips"} · Purrfect in ${L1.par}`, { timeout: 10_000 });
   await expect(game.getByRole("dialog")).toHaveCount(0);
   await flips(game, L1, L1.best.slice(half), half);
 
@@ -72,8 +72,8 @@ test("Purrflip: intro, flips animate, a top-box tap is free, reload mid-game res
   await expect(sheet).toContainText("Purrfect");
   await collapseResults(page);
   const review = game.locator(".review");
-  await expect(review).toContainText("At par");
-  await expect(review).toContainText(`Mewtex's flips: par ${L1.par}`);
+  await expect(review).toContainText("Purrfect");
+  await expect(review).toContainText(`Fewest: ${L1.par} flips`);
   await expect(review.locator(".strip").first().locator(".strip-step")).toHaveCount(L1.best.length + 1);
   await expect(row(game, 1)).toBeDisabled();
   expect(errors).toEqual([]);
@@ -117,14 +117,14 @@ async function openAsToday(page: Page, request: Parameters<typeof serveAsToday>[
   return puzzles[0]!;
 }
 
-test("Purrflip as today's puzzle: win over par, share a spoiler-free card, and reopen to the review", async ({ page, request }) => {
+test("Purrflip as today's puzzle: win over the fewest flips, share a spoiler-free card, and reopen to the review", async ({ page, request }) => {
   await page.emulateMedia({ reducedMotion: "reduce" });
   const slot = await openAsToday(page, request);
   const board = boardOf(slot.puzzle as Puzzle);
   await page.goto("/play/?p=1");
   const game = page.frameLocator('iframe[title="Daily puzzle"]');
   await start(game);
-  // Two flips of the bottom box cancel out, then par: 2 over par.
+  // Two flips of the bottom box cancel out, then the fewest: 2 over Purrfect.
   const bottom = board.puzzle.stack.length - 1;
   const plan = [bottom, bottom, ...board.best];
   await flips(game, board, plan);
@@ -142,6 +142,6 @@ test("Purrflip as today's puzzle: win over par, share a spoiler-free card, and r
   await page.reload();
   await expect(sheet).toContainText(expected.scoreLabel, { timeout: 10_000 });
   await collapseResults(page);
-  await expect(game.locator(".review")).toContainText("2 over par");
+  await expect(game.locator(".review")).toContainText("2 over Purrfect");
   await expect(game.getByRole("dialog")).toHaveCount(0);
 });

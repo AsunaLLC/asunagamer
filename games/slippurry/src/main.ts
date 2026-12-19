@@ -181,7 +181,7 @@ function start(board: Board, puzzleNumber: number, maxTries: number, initial: St
     controls.hidden = done;
 
     meter.replaceChildren();
-    if (done) meter.append(el("b", "", "Mewtex's route"), ` · par ${board.par} dashes`);
+    if (done) meter.append(el("b", "", "Mewtex's route"), ` · Purrfect in ${board.par} dashes`);
     else {
       const used = run ? run.dashes.length : 0;
       meter.append(el("b", "", `${used}`), ` of ${board.budget} dashes · `, el("b", "", `${eaten.size}`), ` of ${board.bowls.length} bowls`);

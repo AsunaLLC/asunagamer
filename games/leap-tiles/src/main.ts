@@ -82,7 +82,7 @@ function start(board: Board, puzzleNumber: number, state: State, client: GameCli
     buttons.hidden = done;
     message.hidden = done;
     const left = board.cap - used;
-    usedText.replaceChildren(el("b", "", String(used)), ` ${used === 1 ? "jump" : "jumps"} · par ${board.par}`);
+    usedText.replaceChildren(el("b", "", String(used)), ` ${used === 1 ? "jump" : "jumps"} · Purrfect in ${board.par}`);
     leftText.replaceChildren(el("b", "", String(left)), ` left`);
     leftText.classList.toggle("low", left <= 2);
     leftText.hidden = done;
@@ -90,7 +90,7 @@ function start(board: Board, puzzleNumber: number, state: State, client: GameCli
     if (!done) {
       const n = board.numbers[at]!;
       if (targets.length === 0) message.textContent = `No jump of ${n} fits from here. Tap Undo to go back (the jump still counts).`;
-      else if (used === 0) message.textContent = `Tap a ringed tile to jump ${n} ${n === 1 ? "square" : "squares"}. Reach the fish in ${jumps(board.par)} for par.`;
+      else if (used === 0) message.textContent = `Tap a ringed tile to jump ${n} ${n === 1 ? "square" : "squares"}. Reach the fish in ${jumps(board.par)} for Purrfect.`;
       else message.textContent = `On a ${n}: jump ${n} ${n === 1 ? "square" : "squares"}. ${jumps(left)} left.`;
     }
     renderReview(done, status === "won", used);
@@ -107,9 +107,9 @@ function start(board: Board, puzzleNumber: number, state: State, client: GameCli
       verdictRow({
         verdict,
         title: "Jumps to the fish",
-        word: !won ? "Fish got away" : used === board.par ? "Par" : `${used - board.par} over par`,
+        word: !won ? "Fish got away" : used === board.par ? "Purrfect" : `${used - board.par} over Purrfect`,
         pick: won ? jumps(used) : `${jumps(used)}, no fish`,
-        answer: `par ${board.par}`,
+        answer: `Purrfect in ${board.par}`,
       }),
     );
     const theirs = createFloor(board.size, "A shortest route");

@@ -94,7 +94,7 @@ describe("playing", () => {
   it("the right verdict wins; at par it's purrfect", () => {
     const s = accuse(sniff(sniff(fresh(), P, MAX, 2), P, MAX, 3), P, right);
     expect(statusOf(s, P)).toBe("won");
-    expect(resultOf(s, P, MAX)).toMatchObject({ outcome: "won", tries: 3, score: 100, perfect: true, scoreLabel: "2 sniffs · par 2" });
+    expect(resultOf(s, P, MAX)).toMatchObject({ outcome: "won", tries: 3, score: 100, perfect: true, scoreLabel: "2 sniffs (Purrfect in 2)" });
   });
   it("the right culprit with one cat misjudged is close: Cleared", () => {
     const s = accuse(fresh(), P, { culprit: right.culprit, liars: right.liars ^ 1 });
@@ -116,7 +116,7 @@ describe("playing", () => {
   it("share text names nobody", () => {
     const s = accuse(sniff(sniff(sniff(fresh(), P, MAX, 0), P, MAX, 2), P, MAX, 3), P, right);
     const body = shareBody(s, P);
-    expect(body).toBe("🐾 5 suspects, par 2 sniffs\n🟧🟧🟧🟪");
+    expect(body).toBe("🐾 5 suspects, Purrfect in 2 sniffs\n🟧🟧🟧🟪");
     for (const c of P.cats) expect(body).not.toContain(c);
   });
 });

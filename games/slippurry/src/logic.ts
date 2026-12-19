@@ -314,7 +314,7 @@ export function shareBody(state: State, board: Board): string {
     const marks = ate.map((a) => (a ? SHARE_EMOJI.hit : SHARE_EMOJI.near)).join("");
     return runWon(board, run) ? `${marks} ${PAW}` : `${marks}${SHARE_EMOJI.miss}`;
   });
-  return [`Par ${board.par}`, ...rows].join("\n");
+  return [`Purrfect in ${board.par}`, ...rows].join("\n");
 }
 
 export function resultOf(state: State, board: Board, maxTries: number): CompleteResult | null {

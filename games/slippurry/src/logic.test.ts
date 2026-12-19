@@ -120,7 +120,7 @@ describe("runs", () => {
     expect(statusOf(s, B, MAX)).toBe("won");
     const r = resultOf(s, B, MAX)!;
     expect(r).toMatchObject({ outcome: "won", tries: 1, score: 100, perfect: true });
-    expect(r.scoreLabel).toBe(`${B.par} dashes · par ${B.par}`);
+    expect(r.scoreLabel).toBe(`${B.par} dashes (Purrfect in ${B.par})`);
   });
   it("a run ends when the budget is spent; three spent runs lose", () => {
     let s = fresh();
@@ -141,7 +141,7 @@ describe("runs", () => {
     s = run(s, B.solution.cushions, B.solution.dashes);
     const r = resultOf(s, B, MAX)!;
     // The called-back run's dash counts too.
-    expect(r).toMatchObject({ outcome: "won", tries: 2, score: 90, perfect: false, scoreLabel: `${B.par + 1} dashes · par ${B.par}` });
+    expect(r).toMatchObject({ outcome: "won", tries: 2, score: 90, perfect: false, scoreLabel: `${B.par + 1} dashes (Purrfect in ${B.par})` });
   });
   it("replay eats a bowl only when the cat stops on it", () => {
     const { eaten, ate } = replay(B, B.solution.cushions, B.solution.dashes);
@@ -162,7 +162,7 @@ describe("scoring", () => {
     const s = run(quit(run(fresh(), [], B.solution.dashes.slice(0, 1)), B), B.solution.cushions, B.solution.dashes);
     const body = shareBody(s, B);
     expect(body.split("\n")).toHaveLength(3);
-    expect(body).toMatch(/^Par \d+\n/);
+    expect(body).toMatch(/^Purrfect in \d+\n/);
     expect(body.length).toBeLessThanOrEqual(600);
     expect(body).not.toMatch(/up|down|left|right|\d\.\d/);
   });

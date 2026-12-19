@@ -47,8 +47,8 @@ export const INTRO: IntroOptions = {
   rules: RULES,
   demo: [
     {
-      caption: "The cat is on a 2. The fish is at the top. Par is 3 jumps.",
-      render: moment(route.slice(0, 1), false, "Par 3"),
+      caption: "The cat is on a 2. The fish is at the top. Get there in 3 jumps for a Purrfect.",
+      render: moment(route.slice(0, 1), false, "Purrfect in 3"),
     },
     {
       caption: "A 2 jumps exactly 2 squares: up, down, left or right. You can land on the ringed tiles.",
@@ -66,8 +66,8 @@ export const INTRO: IntroOptions = {
       render: hopping(route, 2, 1200),
     },
     {
-      caption: "3 jumps, the fewest there are: par. Undo steps back, but the jump still counts.",
-      render: moment(route, false, "3 jumps · par 3"),
+      caption: "3 jumps, the fewest there are: Purrfect. Undo steps back, but the jump still counts.",
+      render: moment(route, false, "3 jumps · Purrfect in 3"),
     },
   ],
 };

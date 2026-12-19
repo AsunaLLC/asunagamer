@@ -62,14 +62,14 @@ async function expectTargets(game: FrameLocator, board: Board, at: number) {
   await expect(game.locator(".board .tile:enabled")).toHaveCount(want.length);
 }
 
-test("Purrhop: tap ringed tiles to the fish at par, resume mid-way, review on reload", async ({ page, request }) => {
+test("Purrhop: tap ringed tiles to the fish in the fewest jumps, resume mid-way, review on reload", async ({ page, request }) => {
   const errors: string[] = [];
   page.on("pageerror", (e) => errors.push(e.message));
   const { game, board, key } = await open(page, request);
   await start(page, game);
   const route = shortestRoute(board);
   await expectTargets(game, board, board.start);
-  await expect(meter(game)).toContainText(`0 jumps · par ${board.par}`);
+  await expect(meter(game)).toContainText(`0 jumps · Purrfect in ${board.par}`);
   await expect(meter(game)).toContainText(`${board.cap} left`);
   await expect(game.getByRole("button", { name: "Undo" })).toBeDisabled();
 
@@ -77,11 +77,11 @@ test("Purrhop: tap ringed tiles to the fish at par, resume mid-way, review on re
   const half = Math.ceil(board.par / 2);
   for (let i = 1; i <= half; i++) {
     await tile(game, route[i]!).tap();
-    await expect(meter(game)).toContainText(`${i} ${i === 1 ? "jump" : "jumps"} · par ${board.par}`);
+    await expect(meter(game)).toContainText(`${i} ${i === 1 ? "jump" : "jumps"} · Purrfect in ${board.par}`);
   }
   await expect.poll(() => page.evaluate((k) => (JSON.parse(localStorage.getItem(k) ?? "{}") as Partial<State>).moves?.length, key)).toBe(half);
   await page.reload();
-  await expect(meter(game)).toContainText(`${half} jumps · par ${board.par}`, { timeout: 10_000 });
+  await expect(meter(game)).toContainText(`${half} jumps · Purrfect in ${board.par}`, { timeout: 10_000 });
   await expect(game.getByRole("dialog")).toHaveCount(0);
   await expect(tile(game, route[half]!)).toHaveClass(/\bcat\b/);
   await expectTargets(game, board, route[half]!);
@@ -89,12 +89,12 @@ test("Purrhop: tap ringed tiles to the fish at par, resume mid-way, review on re
 
   for (let i = half + 1; i < route.length; i++) await tile(game, route[i]!).tap();
   const expected = resultOf({ moves: route.slice(1) }, board)!;
-  expect(expected).toMatchObject({ outcome: "won", perfect: true, scoreLabel: `${board.par} jumps · par ${board.par}` });
+  expect(expected).toMatchObject({ outcome: "won", perfect: true, scoreLabel: `${board.par} jumps (Purrfect in ${board.par})` });
   const sheet = results(page);
   await expect(sheet).toContainText(expected.scoreLabel!);
   expect(await sharedBody(page)).toBe(expected.shareBody);
   await collapseResults(page);
-  await expect(game.locator(".review .kit-verdict")).toContainText("Par");
+  await expect(game.locator(".review .kit-verdict")).toContainText("Purrfect");
   await expect(game.locator(".buttons")).toBeHidden();
   await expect(game.locator(".board .tile:enabled")).toHaveCount(0);
 

@@ -131,7 +131,7 @@ describe("play", () => {
 
   it("result fields: par label, spoiler-free share, loss scores 0", () => {
     const win = resultOf({ moves: shortestRoute(B).slice(1) }, B)!;
-    expect(win).toMatchObject({ outcome: "won", score: 100, perfect: true, tries: B.par, scoreLabel: `${B.par} jumps · par ${B.par}` });
+    expect(win).toMatchObject({ outcome: "won", score: 100, perfect: true, tries: B.par, scoreLabel: `${B.par} jumps (Purrfect in ${B.par})` });
     expect(win.shareBody).not.toMatch(/\d/);
     const away = landings(B.numbers, B.size, B.start)[0]!;
     const moves: number[] = [];

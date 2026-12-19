@@ -59,7 +59,7 @@ export const INTRO: IntroOptions = {
     { caption: "Drag a bowl onto the sink to empty it.", duration: 2600, render: step(2) },
     { caption: "Pour again: only 1 is left in B. Measured!", duration: 3000, render: step(3) },
     {
-      caption: "Every fill, empty or pour is a move. Match Mewtex's par for a Purrfect.",
+      caption: "Every fill, empty or pour is a move. Use the fewest moves for a Purrfect.",
       render: (stage) => void sceneOf(stage, states[4]!),
     },
   ],

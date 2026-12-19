@@ -122,7 +122,7 @@ export function shareBody(state: State, board: Board, won: boolean): string {
   for (let i = 0; i < squares.length; i += 10) rows.push(squares.slice(i, i + 10).join(""));
   const head = won
     ? n === board.par
-      ? `${PAW} Measured to the drop in ${n} moves. Mewtex's par, matched.`
+      ? `${PAW} Measured to the drop in ${n} moves, the fewest there are.`
       : `${PAW} Measured in ${n} moves. Mewtex did it in ${board.par}.`
     : `${PAW} Milk everywhere, and still not the right amount.`;
   return [head, ...rows].join("\n");

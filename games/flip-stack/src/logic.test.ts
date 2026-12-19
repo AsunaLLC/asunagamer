@@ -106,7 +106,7 @@ describe("play and scoring", () => {
     const state = { flips: [...board.best] };
     expect(statusOf(state, board)).toBe("won");
     const r = resultOf(state, board)!;
-    expect(r).toMatchObject({ outcome: "won", score: 100, perfect: true, scoreLabel: `${board.par} flips · par ${board.par}` });
+    expect(r).toMatchObject({ outcome: "won", score: 100, perfect: true, scoreLabel: `${board.par} flips (Purrfect in ${board.par})` });
   });
   it("each flip over par costs, down to 40 at par + 4 and after", () => {
     expect([0, 1, 2, 3, 4, 6].map((x) => scoreFor(board.par + x, board.par))).toEqual([100, 85, 70, 55, 40, 40]);
@@ -131,7 +131,7 @@ describe("play and scoring", () => {
   });
   it("share card never shows the stack", () => {
     const text = shareBody({ flips: [...board.best, 1, 1] }, board);
-    expect(text).toContain("2 over par");
+    expect(text).toContain("2 over Purrfect");
     expect(text).not.toMatch(/[0-9] [0-9] [0-9]/);
     expect(text.length).toBeLessThanOrEqual(600);
   });

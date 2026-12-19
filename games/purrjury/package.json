@@ -1,13 +1,13 @@
 {
   "name": "@purrhaps/game-purrjury",
-  "version": "0.3.4",
+  "version": "0.3.5",
   "private": true,
   "type": "module",
   "purrhaps": {
     "id": "purrjury",
     "title": "Purrjury",
     "tagline": "One cat knocked it off the counter. Every cat has an alibi, and some of them are lying. Sniff out the truth.",
-    "rules": "Exactly one cat did it. Each cat says two things: a truthful cat's are both true, a liar's are both false. Some of what they say is about the scene, and you can sniff a clue to learn whether it's really there, for a paw. You only get Mewtex's par plus one sniff, never enough to sniff everything, so choose well. Mark each cat truthful or lying, pick the culprit and accuse. You accuse once. The culprit and every liar right solves the case: sniffing no more than par is Purrfect, and the spare sniff costs you. The right culprit with one cat misjudged just clears it.",
+    "rules": "Exactly one cat did it. Each cat says two things: a truthful cat's are both true, a liar's are both false. Some of what they say is about the scene, and you can sniff a clue to learn whether it's really there, for a paw. You get just one sniff more than the fewest the case needs, never enough to sniff everything, so choose well. Mark each cat truthful or lying, pick the culprit and accuse. You accuse once. The culprit and every liar right solves the case: the fewest sniffs is Purrfect, and the spare sniff costs you. The right culprit with one cat misjudged just clears it.",
     "maxTries": 6
   },
   "scripts": {

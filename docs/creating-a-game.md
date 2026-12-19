@@ -366,7 +366,7 @@ Pick the model that naturally matches your game's rules:
 1. **Attempts** (deduction guessers, physics/course clears, shortest-path games):
    the player aims to finish in as few tries/shots/links as possible within `maxTries`.
    - `score`: `100` (`perfect: true`) for the optimal or par-beating finish, stepped down cleanly to `40` for the slowest clear (`solveScore`), `0` when missed. If a miss can still have earned something (parts solved), that is a Cleared below 40, not a loss.
-   - `scoreLabel`: `triesLabel` (`"Solved in 2/6"`) or, when the game has a par, `parLabel` (`"4 links · par 3"`).
+   - `scoreLabel`: `triesLabel` (`"Solved in 2/6"`) or, when the game has a fewest-moves target (par, in code), `parLabel` (`"4 links (Purrfect in 3)"`).
 2. **Points** (multi-round quizzes, target-hit challenges):
    the player collects discrete points out of a fixed maximum.
    - `score`: `aboveChance(earned, chancePoints, maxPoints)`: points at the chance line or below score 0, and the rest rescale onto 1..100.
@@ -409,12 +409,13 @@ of `pnpm check`) fails on a `scoreLabel` that writes its own wording.
 | Format | Helper | Example | Score from |
 | --- | --- | --- | --- |
 | Tries | `triesLabel(used, max)` | `Solved in 3/6` | tries used |
-| Par | `parLabel(used, [one, many], par)` | `5 scans · par 4` | moves over par |
+| Par | `parLabel(used, [one, many], par)` | `5 scans (Purrfect in 4)` | moves over the fewest |
 | Count | `countLabel(got, total, unit)` | `9/12 paw prints` | the count |
 | Percent | `percentLabel(pct, unit, decimals?)` | `87.3% accuracy` | the percent |
 | Score | `scoreOnlyLabel(score)` | `Score 80`, `Score 100` | the 0–100 score (ordering/ranking games) |
 
 - No suffixes: no `· Purrfect!`, `first try!`, `· 2 detours`. The host's tier pill shows the grade.
+- Players never read "par": the fewest moves is "Purrfect in N" in counters, prompts and results, and the review shows "Purrfect" or "2 over Purrfect" and "Fewest: N moves". (Code can keep calling it `par`.)
 - A loss in a tries or par game is `OUT_OF_TRIES` ("Out of tries"; `OUT_OF_PAWS` is a compatibility alias). Count and percent games show the same number as a win.
 - Use plain unit nouns in `parLabel`/`countLabel`/`percentLabel` (e.g. `"scans"`, `"moves"`, `"accuracy"`); only use a cat noun like `"paw prints"` when it names a real on-screen object.
 - Anything else a player might want to know (which clue cracked it, how many peeks) belongs in the review or the share card, not the result line.

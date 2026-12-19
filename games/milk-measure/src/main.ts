@@ -90,10 +90,10 @@ function start(board: Board, puzzleNumber: number, initial: State, client: GameC
     const left = board.limit - used;
     meter.replaceChildren(
       el("span", "meter-moves", plural(used, "move", "moves")),
-      el("span", "meter-par", `par ${board.par}`),
+      el("span", "meter-par", `Purrfect in ${board.par}`),
       el("span", "meter-left", done ? "" : `${left} left`),
     );
-    meter.setAttribute("aria-label", done ? `${plural(used, "move", "moves")}, par ${board.par}` : `${plural(used, "move", "moves")} made, par ${board.par}, ${left} left`);
+    meter.setAttribute("aria-label", done ? `${plural(used, "move", "moves")}, Purrfect in ${board.par}` : `${plural(used, "move", "moves")} made, Purrfect in ${board.par}, ${left} left`);
 
     message.hidden = done;
     if (!done && placer.held === null) {
@@ -125,7 +125,7 @@ function start(board: Board, puzzleNumber: number, initial: State, client: GameC
     });
 
     const par = el("div", "review-col");
-    par.appendChild(el("h2", "review-head", `Mewtex's par: ${plural(board.par, "move", "moves")}`));
+    par.appendChild(el("h2", "review-head", `Fewest: ${plural(board.par, "move", "moves")}`));
     const pl = par.appendChild(el("ol", "log"));
     after = empty(board);
     board.solution.forEach((m, i) => {

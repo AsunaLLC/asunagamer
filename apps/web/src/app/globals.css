@@ -1997,6 +1997,17 @@ body:has(.shell > .topbar) {
   text-overflow: ellipsis;
 }
 
+/* "(Purrfect in 7)" after the count: whole, on a second line when the bar is narrow. */
+.results-bar-score:has(.results-bar-note) {
+  white-space: normal;
+  overflow: visible;
+  line-height: 1.1;
+}
+
+.results-bar-note {
+  white-space: nowrap;
+}
+
 .results-chevron {
   flex: none;
   width: 30px;
