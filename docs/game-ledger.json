@@ -568,6 +568,20 @@
       "feedback": null,
       "lessons": [],
       "notes": "Built 2026-12-18 from an approved brief (8-game parallel build). One graded submission. Score ladder (2026-12-18): a random filing gets at most one word right 93% of the time, so 0-1 right is Knocked off and the score rescales the rest (aboveChance): 2/5 clears it at 25, 3/5 is 50 (Cleared), 4/5 is 75 (Good), 5/5 Purrfect (the first build passed at 3/5 with 20 points a word). Prior art: the 'Alien Dictionary' coding-interview problem (https://interviewing.io/questions/alien-dictionary, Educative 'DIY: Alien Dictionary'), a one-off hand-puzzle write-up (https://chrisman.github.io/14), and daily before/after word games Alphabeticle (https://apps.apple.com/us/app/alphabeticle/id1631244938) and Alphaguess (https://alphaguess.com/faq), which compare guesses to a hidden word in the normal alphabet. No game found that hides a letter order and asks you to file words by it. Title clearance: web searches for \"Mewphabet\", \"Mewphabet\" game app and \"Mewphabet\" trademark found nothing (nearest: Metamorphabet, a 2015 Vectorpark alphabet toy, different word); App Store search API: no app by that name; USPTO trademark search API (tmsearch.uspto.gov, all classes incl. 9/28/41): 0 hits for MEWPHABET, MEOWPHABET, CATPHABET, PURRPHABET (WORDLE returns 19, so the query works). Justia blocked automated requests (403). Get attorney clearance before a real launch. Bot simulation (3 levels + 60 generated puzzles, 100 runs each), on the ladder: random 93% Knocked off, 7% Cleared; naive (reads neighbouring rows, never chains clues) 32% Knocked off, 59% Cleared, 8% Good, 1% Purrfect; A-to-Z skipper 100% Knocked off; typical (follows a two-step chain 70% of the time) 12% Knocked off, 49% Cleared, 23% Good, 15% Purrfect, mean 3.1/5; strong (full letter graph) 100% Purrfect. Ladder test: 562 of 600 random runs on the levels Knocked off (93.7%). Levels by typical mean words right: l1 3.13, l2 2.99, l3 2.79. The content bar is unchanged: a reader who never chains clues files three or more at most 40% of the time. Words from ENABLE (public domain) filtered by a frequency list; the generator is games/mewphabet/scripts/generate.ts."
+    },
+    {
+      "id": "tallywhisker",
+      "name": "Tallywhisker",
+      "aka": [
+        "Purramid"
+      ],
+      "concept": "Eight real things with secret sizes; put some on a stack so the total matches Mewtex's target. Each Measure reveals only the stack's total, so you combine what you know with what the totals tell you.",
+      "mechanic": "estimation",
+      "status": "testing",
+      "verdictDate": null,
+      "feedback": null,
+      "lessons": [],
+      "notes": "Building from the 'Purramid' brief (renamed: the judge flagged collisions with the Pyramid game show and solitaire). Score ladder: a hit within 2% in 5 tries clears it (par 2 Purrfect, then 80/60/40); every miss scores 0 (a near miss used to earn up to 20). Random stacks are Knocked off in 286 of 300 runs on the levels (95%); generated pool win rates: random 3%, naive 31%, skipper 61%, typical 70%, strong 99%."
     }
   ]
 }

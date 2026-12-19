@@ -1,0 +1,31 @@
+{
+  "name": "@purrhaps/game-tallywhisker",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "purrhaps": {
+    "id": "tallywhisker",
+    "title": "Tallywhisker",
+    "tagline": "Stack real things until they match Mewtex's target. Most sizes are secret, and each measure shows only the total.",
+    "rules": "Drag cards onto your stack so their sizes add up to the target. Three cards show their size; the other five are secret. Measure shows only your stack's total and how far it is from the target; each measure costs 1 try, and changing the stack is free. Use the totals: take away the printed sizes and you know what the secret ones add up to. A measure within 2% of the target in your 5 tries clears it (random stacks rarely do); running out scores nothing. Par is 2: two measures or fewer is a Purrfect, and each measure over par scores less.",
+    "maxTries": 5
+  },
+  "scripts": {
+    "build": "vite build",
+    "typecheck": "tsc -p .",
+    "test": "vitest run"
+  },
+  "dependencies": {
+    "@purrhaps/core": "workspace:*",
+    "@purrhaps/game-kit": "workspace:*",
+    "@purrhaps/play": "workspace:*",
+    "@purrhaps/sdk": "workspace:*",
+    "@purrhaps/theme": "workspace:*"
+  },
+  "devDependencies": {
+    "typescript": "^5.9.3",
+    "vite": "^8.4.4",
+    "vite-plugin-singlefile": "^2.3.4",
+    "vitest": "^5.1.2"
+  }
+}
