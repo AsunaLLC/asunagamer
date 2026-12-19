@@ -145,7 +145,7 @@ describe("puzzle validation", () => {
 describe("quality gate", () => {
   it("passes the examples and the levels", () => {
     for (const p of [...EXAMPLES, ...LEVELS.map((l) => l.puzzle)]) expect(qualityProblems(p)).toEqual([]);
-  }, 60_000);
+  }, 240_000); // runs bot sims per puzzle; CI runners are several times slower than a laptop
   it("rejects a web without close calls", () => {
     expect(qualityProblems(chain).join(" ")).toMatch(/close calls/);
   });
@@ -155,7 +155,7 @@ describe("quality gate", () => {
     p.people.forEach((x, i) => ((x.born = 1500 + i * 25), (x.died = 1500 + i * 25 + 45)));
     expect(qualityProblems(p, { sims: false })).toEqual([]);
     expect(qualityProblems(p).join(" ")).toMatch(/sorting by era/);
-  }, 60_000);
+  }, 240_000); // runs bot sims per puzzle; CI runners are several times slower than a laptop
 });
 
 describe("content keys", () => {
