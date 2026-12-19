@@ -984,14 +984,20 @@ button:disabled {
 }
 
 @media (prefers-reduced-motion: no-preference) {
+  .spin[data-phase="loading"] .spin-walker {
+    transform: translateX(calc(50cqw - 50%));
+  }
+
+  /* Three full strides, then hold the resting frame before the reel lands. */
   .spin[data-phase="spinning"] .spin-walker {
-    animation: reel-walk var(--spin-duration) linear, reel-stride .42s steps(8, jump-none) infinite;
+    animation: reel-walk var(--spin-duration) linear, reel-stride calc(var(--spin-duration) * .3) steps(8, jump-none) 3;
   }
 }
 
 @keyframes reel-walk {
   from { transform: translateX(calc(50cqw - 50%)); }
-  to { transform: translateX(calc(50% - 50cqw)); }
+  75% { transform: translateX(calc(7cqw - 7%)); animation-timing-function: ease-out; }
+  90%, to { transform: translateX(0); }
 }
 
 @keyframes reel-stride {
