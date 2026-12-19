@@ -269,6 +269,10 @@ the helpers from `@purrhaps/game-kit`:
 - **Readable on phones:** text fields at **16px** or more (iOS zooms into
   smaller ones), other text at **12px** or more, and no pinned bar covering a
   control even at the end of the page.
+- **Phones first:** the game-generation skill's
+  [`references/mobile.md`](../.claude/skills/purrhaps-game-generation/references/mobile.md)
+  collects the phone rules (keyboard, dragging, scrolling, keeping the clue
+  and feedback on screen, fit, layout shift) and a pre-ship mobile checklist.
 - **Mobile audit:** `apps/web/e2e/mobile.spec.ts` checks every scheduled
   game's intro, first screen and finished review at 320×560 and 390×844
   (overflow, 44px targets, 16px fields, 12px text, covered controls). Known
@@ -666,6 +670,7 @@ Verify every item before publishing a new game or bumping an existing game's ver
 - [ ] **Reload & state safety:** `saveState()` runs after every meaningful move with cloned arrays; mid-game reload resumes cleanly; post-completion reload restores the review view and calls `complete()` again.
 - [ ] **Sandbox, theme & 320×560 fit:** validates `init.puzzle` and `savedState`; no `<form>` submit or remote assets; `@purrhaps/theme` tokens + deterministic `pickLine()`; ≥ 44×44px touch targets; zero horizontal overflow at 320×560; respects `prefers-reduced-motion`.
 - [ ] **Keyboard-open layout** (games with a text field): at 390×844 with a 300px keyboard (`KEYBOARD_GAMES` in `e2e/keyboard.spec.ts`), the field, its button and the `data-keyboard-context` clue all fit above it; the compact layout lives under `:root[data-pp-keyboard]`.
+- [ ] **Pre-ship mobile checklist:** every box in the skill's `references/mobile.md` passes at 320×560 and 390×844 (and 360 wide).
 - [ ] **One scrolling page:** no `overflow: auto/scroll` containers, no fixed-height `html`/`body`/root (`100%`/`vh`/`dvh`; use `--pp-viewport-height`/`--pp-vh`), no fixed or sticky bars, scrolling only through `scrollPage`/`revealInPage`; at 320×560 the frame never scrolls inside (`e2e/page-scroll.spec.ts` shows how to check).
 - [ ] **Content contract:** `src/content.ts` exports `parsePuzzle` and `contentKeys` (plus `qualityProblems` if fairness needs simulation); copy is generic; `pnpm mewtex check` passes.
 - [ ] **Three levels:** `content/levels/<id>.json` has at least three fresh levels (stable ids `l1`–`l3`, easiest first) that pass `parsePuzzle`, the quality gate and the difficulty sims; the game plays from `/spin/?game=<id>&level=l1`.

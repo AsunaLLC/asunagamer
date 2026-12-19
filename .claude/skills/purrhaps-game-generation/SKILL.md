@@ -36,6 +36,8 @@ before anyone builds them.
    the numbers are reported. → `references/testing.md`
 
 Theme and Mewtex rules: `references/theme-and-mewtex.md`.
+Phones (keyboard, dragging, scrolling, fit) and the pre-ship mobile checklist:
+`references/mobile.md`.
 Build recipe and sandbox traps: `references/build.md`.
 
 ## Workflow
@@ -72,6 +74,7 @@ concepts, then score each against the gates:
 | **Originality and legal** | Passes the 8-question clearance test, including a prior-art web search (no existing game shares the core loop; three closest games linked in the brief) and title clearance (web + trademark classes 9, 28, 41). Own name, numbers and look. | originality-and-legal |
 | **Depth** | Core loop involves inference or planning; ≥ 4 meaningful decisions; target 2–6 minutes; core mechanic is *necessary* (a bot that ignores it must do much worse). | depth-and-difficulty |
 | **Interaction** | Every action is one gesture that matches the mental model (drag things to places, tap to pick, type only for words/numbers). No mode cycling. | interaction |
+| **Phone fit** | The board, the control and its feedback fit a 320×560 screen together; a typed answer fits above a 300px keyboard with its clue; drags don't fight page scrolling. Sketch the 320px screen and the keyboard-open screen in the brief. | mobile |
 | **Daily fit** | Puzzle content lives in the payload and can be validated; one day = one complete puzzle; spoiler-free share card possible. | build |
 | **Scoring** | Maps cleanly onto one of the three scoring models and the score ladder: Knocked off only at or below the chance line (what random play gets), partial success above it Cleared. | `docs/creating-a-game.md` ("The score ladder") |
 
@@ -130,7 +133,8 @@ Before any UI:
 Follow `references/build.md`:
 - Prefer `@purrhaps/play` (`orderGame`, `course`, `start`) when the mechanic
   fits; otherwise a custom `main.ts` with `@purrhaps/game-kit`.
-- Interactions per `references/interaction.md`.
+- Interactions per `references/interaction.md`; phones per `references/mobile.md`
+  (build at 320px first, not desktop).
 - Theme, Mewtex, intro demo and results review per `references/theme-and-mewtex.md`.
 - Sound per "Sound" in `docs/creating-a-game.md`: `playSound("correct" | "close" | "wrong")`
   where the game judges a move; the game-kit helpers cover taps, drags and lives.
@@ -138,7 +142,8 @@ Follow `references/build.md`:
 - Typed answers: a keyboard-open layout per "Typing on a phone" in
   `docs/creating-a-game.md` (mark the clue `data-keyboard-context`, compact
   under `:root[data-pp-keyboard]`, add the game to `KEYBOARD_GAMES` in
-  `apps/web/e2e/keyboard.spec.ts`).
+  `apps/web/e2e/keyboard.spec.ts`), and never change the layout on
+  `pointerdown` (see `references/mobile.md`).
 
 ### Phase 5: Test and validate
 
@@ -150,8 +155,11 @@ Run everything in `references/testing.md` and keep the evidence:
   break the difficulty)
 - e2e in `apps/web/e2e/`: intro → win, intro → loss, mid-game reload resumes
   (no intro), finished reload shows the review and re-reports
-- scripted visual playthrough with screenshots at 320×560 and 390×780 using
-  `scripts/playthrough.mjs`, and **look at every screenshot**
+- the pre-ship mobile checklist in `references/mobile.md`, with a
+  `FINISHED_BOARDS` recipe so `mobile.spec.ts` audits the review
+- scripted visual playthrough with screenshots at 320×560, 360×740 and 390×780 using
+  `scripts/playthrough.mjs`, and **look at every screenshot** (not the
+  Playwright MCP browser: it renders game frames about 640px wide)
 - `pnpm check` and `pnpm e2e` both green
 
 ### Phase 6: Register, schedule, hand off
@@ -184,5 +192,7 @@ Run everything in `references/testing.md` and keep the evidence:
 | A bot that skips the core mechanic does as well | Feedback leaks; the mechanic is decoration (Tip the Scale answers). |
 | Players tap the same thing repeatedly to set a value | Wrong interaction; use drag, a slider or a direct pick. |
 | You need a paragraph to explain one control | Interaction isn't intuitive; redesign it. |
+| The answer box, its button and the clue can't share the screen above a keyboard | The typed layout won't work on a phone; plan the keyboard-open layout or change the input. |
+| You reached for `vh`, `overflow: auto`, `position: sticky` or `scrollIntoView` | Phone bug in waiting; see `references/mobile.md`. |
 | Share text reveals the answer | Spoiler; fix `shareBody`. |
 | A fact has no source or changes yearly | Content risk; pick another fact. |
