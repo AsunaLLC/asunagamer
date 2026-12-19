@@ -1,0 +1,32 @@
+{
+  "name": "@purrhaps/game-flip-stack",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "purrhaps": {
+    "id": "flip-stack",
+    "title": "Purrflip",
+    "tagline": "Mewtex stacked the cat boxes all wrong. Flip them into order in as few flips as you can.",
+    "rules": "Tap a box and it flips over with everything stacked on top of it. Sort the stack: biggest at the bottom, smallest at the top. Use as few flips as you can.",
+    "maxTries": 18,
+    "lives": false
+  },
+  "scripts": {
+    "build": "vite build",
+    "typecheck": "tsc -p .",
+    "test": "vitest run"
+  },
+  "dependencies": {
+    "@purrhaps/core": "workspace:*",
+    "@purrhaps/game-kit": "workspace:*",
+    "@purrhaps/play": "workspace:*",
+    "@purrhaps/sdk": "workspace:*",
+    "@purrhaps/theme": "workspace:*"
+  },
+  "devDependencies": {
+    "typescript": "^5.9.3",
+    "vite": "^8.4.4",
+    "vite-plugin-singlefile": "^2.3.4",
+    "vitest": "^5.1.2"
+  }
+}
