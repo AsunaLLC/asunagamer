@@ -58,8 +58,8 @@ test("results dock under the game: collapse to see the review beside the score b
   await expect(sheet.getByRole("button", { name: /^Hide results: Knocked off / })).toBeVisible();
   await expect(sheet).toBeFocused();
   // Each fact once: the bar holds the tier, the score and the next step; Mewtex stays smug on a loss.
-  // (The Score tiers chart below is a legend, not a repeat.) No list of the day's games either.
-  await expect(sheet.locator(".results-bar, .result-summary").getByText("Knocked off", { exact: true })).toHaveCount(1);
+  // No score tiers chart and no list of the day's games either.
+  await expect(sheet.getByText("Knocked off", { exact: true })).toHaveCount(1);
   await expect(sheet.getByText(/next/i)).toHaveCount(1);
   await expect(sheet.locator(".day-list")).toHaveCount(0);
   for (const p of (await manifest(request, TODAY)).puzzles.filter((p) => p.game.id !== first.game.id)) {
@@ -88,6 +88,21 @@ test("results dock under the game: collapse to see the review beside the score b
 
   // The game's review sits above the bar, all the way to its last row, and its controls work.
   await expectFrameAboveBar(page);
+  // The sheet ends the page, and pulled past it (iOS rubber band) the drawer goes on: painted
+  // below the page by its ::before/::after strips, which add nothing to the scroll length.
+  const end = await page.evaluate(() => {
+    const el = document.querySelector(".results-sheet")!;
+    const after = getComputedStyle(el, "::after");
+    return {
+      // Layout boxes, not scrollHeight: the tier's finish stamp briefly scales past the page's end.
+      gap: document.body.getBoundingClientRect().bottom - el.getBoundingClientRect().bottom,
+      shadow: after.boxShadow,
+      clip: after.clipPath,
+    };
+  });
+  expect(Math.abs(end.gap)).toBeLessThanOrEqual(1);
+  expect(end.shadow).not.toBe("none");
+  expect(end.clip).toContain("inset");
   const review = game.getByRole("region", { name: "Your result" });
   await expect(review).toContainText("Real timeline");
   const lastRow = await box(review.locator(".tw-row").last());
@@ -256,4 +271,29 @@ test.describe("on a desktop with a mouse", () => {
     await expect(toggle).toBeFocused();
     expect(await ring(page)).toEqual({ block: "none", chevron: "solid" });
   });
+});
+
+test("the Purr Meter's total can't be mistaken for a game's own N/300 line", async ({ page, request }) => {
+  // The user's day #4: Pecking Order solved on its last try (Cleared, 40), then Common Thread at
+  // 200/300 points (Good, 67). The meter is 107; the "200/300" on the sheet is the game's own line.
+  await page.clock.setFixedTime(FROZEN_NOW);
+  const [one, two] = (await manifest(request, TODAY)).puzzles;
+  const seed = [
+    finished(TODAY, 1, one!.game.id, { tries: 3, maxTries: 3, score: 40, perfect: false, scoreLabel: "Solved in 3/3", ...(one!.puzzleId !== one!.game.id ? { puzzleId: one!.puzzleId } : {}) }),
+    finished(TODAY, 2, two!.game.id, { tries: 9, maxTries: 12, score: 67, perfect: false, scoreLabel: "200/300 points", ...(two!.puzzleId !== two!.game.id ? { puzzleId: two!.puzzleId } : {}) }),
+  ];
+  await page.addInitScript((rs) => {
+    if (window !== window.top) return;
+    localStorage.setItem("dg:v3:results", JSON.stringify(Object.fromEntries(rs.map((r) => [r.puzzleId ?? r.gameId, r]))));
+  }, seed);
+  await page.route("**/cdn/games/**", (route) => route.abort());
+  await page.goto("/play/?p=2");
+  const sheet = results(page);
+  await expect(sheet.getByRole("button", { name: "Hide results: Good 200/300 points" })).toBeVisible();
+  const meter = sheet.getByTestId("purr-meter");
+  await expect(meter.getByRole("meter")).toHaveAttribute("aria-valuenow", "107");
+  // The meter names its number as the day's total, in words that aren't the game's "N/300" form.
+  await expect(meter.getByTestId("purr-meter-total")).toHaveText("Day total 107 of 300");
+  const outOf300 = (await sheet.innerText()).match(/\b\d+\/300\b/g) ?? [];
+  expect(outOf300, "the only N/300 on the sheet is the game's own line").toEqual(["200/300"]);
 });

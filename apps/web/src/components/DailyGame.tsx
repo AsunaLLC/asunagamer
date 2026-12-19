@@ -232,8 +232,7 @@ export function DailyGame() {
 
   const slot = load.status === "ready" ? load.slot : null;
   const stats = player?.allStats ?? null;
-  // The results sheet's tiles are this game's own record; its Score tiers count every result,
-  // so the day's tiers add up from one game to the next.
+  // The results sheet shows this game's all-time record (not the day's: the meter is the day).
   const gameId = result?.gameId;
   const gameStats = useMemo(
     () => (player && gameId ? computeStats(player.history.filter((r) => r.gameId === gameId), player.today) : null),
@@ -445,7 +444,7 @@ export function DailyGame() {
             {isToday && player && sheetOpen && (
               <SocialPanel placement="result" profile={player.profile} today={player.today} results={player.personal.history} games={todaysGames} />
             )}
-            {gameStats && <StatsPanel stats={gameStats} tierStats={stats ?? gameStats} scope="game" highlightTier={scoreTier(result)} />}
+            {gameStats && <StatsPanel stats={gameStats} game={slot.title} />}
             {load.status === "ready" && load.manifest.puzzleNumber === result.puzzleNumber && slotOf(result) === slot.slot && (
               <FeedbackPanel manifest={slot} result={result} target={{ puzzleNumber: result.puzzleNumber, slot: slotOf(result) }} />
             )}

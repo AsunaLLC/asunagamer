@@ -84,7 +84,6 @@ test("landing → play → solve → the next puzzle unlocks", async ({ page, re
   await expect(sheet.getByText("280/300 points")).toHaveCount(1);
   await expect(sheet.getByText(/next/i)).toHaveCount(1);
   await expect(sheet.getByTestId("stat-played")).toHaveText("1");
-  await expect(sheet.getByTestId("tier-great")).toHaveClass(/\bcurrent\b/);
   // No share until all three are done: the next puzzle is offered instead.
   await expect(sheet.getByRole("button", { name: /Share/ })).toHaveCount(0);
   const next = sheet.getByRole("link", { name: /^Next: / });
@@ -153,7 +152,7 @@ test("finishing all three keeps the streak and shares one card for the day", asy
   await expect(today).not.toContainText(/beaten|2 of 3/);
   // The day's meter sits under the list: one fill in the day's tier colour, never a stripe a puzzle
   // that could read as the puzzles' own colours. Two 88s and a loss: 176/300, a Cleared day.
-  await expect(today.getByTestId("purr-meter-total")).toContainText("176/300");
+  await expect(today.getByTestId("purr-meter-total")).toHaveText("Day total 176 of 300");
   const fill = today.getByTestId("purr-meter").locator(".purr-meter-bar");
   await expect(fill).toHaveCount(1);
   const tier = await fill.getAttribute("data-tier");
@@ -198,7 +197,7 @@ test("finishing all three keeps the streak and shares one card for the day", asy
   await expect(sheet.getByTestId("day-streak")).toHaveText("1-day streak");
   // "You beat Mewtex" on the meter says it: no Mewtex streak chip repeating it below.
   await expect(sheet.getByTestId("mewtex-streak")).toHaveCount(0);
-  await expect(sheet.getByRole("heading", { name: "This game" })).toBeVisible();
+  await expect(sheet.getByRole("heading", { name: `${c!.title} all-time` })).toBeVisible();
   await expect(sheet.getByTestId("stat-played")).toHaveText("1");
   await expect(sheet.getByTestId("stat-streak")).toHaveCount(0);
 
@@ -248,22 +247,8 @@ test("Score tiers and custom scoreLabel render across the results sheet, landing
   await expect(purrfect.getByRole("button", { name: `Hide results: Purrfect ${longLabel}` })).toBeVisible();
   await expect(purrfect.getByTestId("stat-played")).toHaveText(sameGame ? "2" : "1");
   await expect(purrfect.getByTestId("stat-purrfects")).toHaveText("1");
-  await expect(purrfect.getByTestId("tier-purrfect")).toHaveText("1");
-  await expect(purrfect.getByTestId("tier-purrfect")).toHaveClass(/\bcurrent\b/);
-  // Score tiers count every result, whatever the game: the other day's loss is here too.
-  await expect(purrfect.getByTestId("tier-missed")).toHaveText("1");
-  // This result's tier is marked once, by its bar's shadow: no second ring, no heavier label.
-  const marked = purrfect.getByTestId("tier-purrfect");
-  await expect(marked).toHaveCSS("outline-style", "none");
-  expect(await marked.evaluate((el) => getComputedStyle(el).boxShadow)).not.toBe("none");
-  const label = (tier: string) => purrfect.locator(`.distribution li[data-tier="${tier}"] .dist-label`);
-  expect(await label("purrfect").evaluate((el) => getComputedStyle(el).fontWeight)).toBe(
-    await label("great").evaluate((el) => getComputedStyle(el).fontWeight),
-  );
   // Every surface renders Purrfect with the exact same --pp-tier-purrfect colour (#6544f0).
   await expect(purrfect.locator('.results-tier[data-tier="purrfect"]')).toHaveCSS("background-color", purrfectBg);
-  await expect(purrfect.getByTestId("tier-purrfect")).toHaveCSS("background-color", purrfectBg);
-  await expect(purrfect.getByTestId("tier-missed")).toHaveCSS("background-color", missedBg);
   const sheetOverflow = await purrfect.evaluate((el) => el.scrollWidth > el.clientWidth);
   expect(sheetOverflow).toBe(false);
 
@@ -271,9 +256,7 @@ test("Score tiers and custom scoreLabel render across the results sheet, landing
   const missed = results(page);
   // "11/28 pairs" is an older game version's wording: the host shows its score in today's words.
   await expect(missed.getByRole("button", { name: "Hide results: Knocked off Score 39" })).toBeVisible();
-  await expect(missed.getByTestId("tier-missed")).toHaveClass(/\bcurrent\b/);
   await expect(missed.locator('.results-tier[data-tier="missed"]')).toHaveCSS("background-color", missedBg);
-  await expect(missed.getByTestId("tier-missed")).toHaveCSS("background-color", missedBg);
   const missedPill = await missed.locator(".results-tier").boundingBox();
   const chevron = await missed.locator(".results-chevron").boundingBox();
   expect(missedPill!.x + missedPill!.width).toBeLessThanOrEqual(chevron!.x);
@@ -427,7 +410,7 @@ test("game runs in an opaque-origin sandbox", async ({ page }) => {
   await expect(page.locator('iframe[title="Daily puzzle"]')).toHaveAttribute("sandbox", "allow-scripts");
 });
 
-test("the results sheet's Score tiers add up across the day's games, not just this one", async ({ page, request }) => {
+test("the results sheet shows this game's all-time record, and no score tiers", async ({ page, request }) => {
   await page.goto("/");
   const today = (await catalog(request)).days.find((d) => d.puzzleNumber === TODAY)!;
   const [first, second] = today.puzzles as [(typeof today.puzzles)[number], (typeof today.puzzles)[number]];
@@ -439,10 +422,10 @@ test("the results sheet's Score tiers add up across the day's games, not just th
 
   await page.goto(`/play/?n=${TODAY}&p=2`);
   const sheet = results(page);
-  await expect(sheet.getByTestId("tier-cleared")).toHaveText("1");
-  await expect(sheet.getByTestId("tier-cleared")).toHaveClass(/\bcurrent\b/);
-  // The first game's loss counts too: the tiers are every result, not this game's alone.
-  await expect(sheet.getByTestId("tier-missed")).toHaveText("1");
-  // The tiles above stay this game's own record.
+  // Named for the game, so the tiles can't be read as the day's three puzzles.
+  await expect(sheet.getByRole("heading", { name: `${second.title} all-time` })).toBeVisible();
   await expect(sheet.getByTestId("stat-played")).toHaveText("1");
+  // The day is the Purr Meter's; no per-tier chart beside it.
+  await expect(sheet.getByRole("heading", { name: /Score tiers/ })).toHaveCount(0);
+  await expect(sheet.locator(".distribution")).toHaveCount(0);
 });

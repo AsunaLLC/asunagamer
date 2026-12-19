@@ -1833,6 +1833,38 @@ body:has(.shell > .topbar) {
   outline: none;
 }
 
+/*
+ * On a phone the sheet is the end of the page. Pulled past it (iOS rubber
+ * band), the drawer goes on, outline and all, instead of the page background
+ * showing under it. Box-shadows on zero-height strips, clipped to the sheet's
+ * width: they paint below the page without adding to its scroll length.
+ */
+.results-sheet {
+  position: relative;
+}
+
+.results-sheet::before,
+.results-sheet::after {
+  content: "";
+  position: absolute;
+  top: 100%;
+  height: 0;
+  pointer-events: none;
+  clip-path: inset(0 0 -100vh 0);
+}
+
+.results-sheet::before {
+  left: -3px;
+  right: -3px;
+  box-shadow: 0 0 0 100vh var(--pp-ink);
+}
+
+.results-sheet::after {
+  left: 0;
+  right: 0;
+  box-shadow: 0 0 0 100vh var(--surface);
+}
+
 .results-bar-slot {
   height: calc(var(--sheet-bar) - 3px);
 }
@@ -2112,6 +2144,12 @@ body:has(.shell > .topbar) {
 
   .results-bar-slot {
     height: auto;
+  }
+
+  /* Beside the game it is a card, not the page's end. */
+  .results-sheet::before,
+  .results-sheet::after {
+    display: none;
   }
 
   /* The body opens below the bar here, so the chevron flips. */
@@ -2531,15 +2569,6 @@ body:has(.dialog[open]) .game-slot iframe {
   text-align: right;
   font-variant-numeric: tabular-nums;
   font-weight: 800;
-}
-
-/* This result's tier: its bar lifts like a button, the other labels step back. */
-.dist-bar.current {
-  box-shadow: var(--pp-shadow-sm);
-}
-
-.distribution:has(li[data-current="true"]) li:not([data-current="true"]) .dist-label {
-  color: var(--muted);
 }
 
 /* ---------- Unified score-tier colours (tokens from @purrhaps/theme) ---------- */
