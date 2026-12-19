@@ -52,8 +52,9 @@ Mechanic families: `ordering` (sort or rank), `estimation` (guess a number or a
 place), `physics` (aim and shoot), `deduction` (logic from feedback), `word`
 (letters and words), `trivia` (knowledge recall), `connections` (find the hidden
 link), `matching` (pair items up), `reveal` (uncover clues, then name the
-answer), `rhythm` (tap in time to a beat) and `memory` (study something once,
-then recall it). Check the "By mechanic" table before adding another game to a crowded
+answer), `rhythm` (tap in time to a beat), `memory` (study something once,
+then recall it) and `puzzle` (a fully visible board: plan or search your way
+to the goal). Check the "By mechanic" table before adding another game to a crowded
 family.
 
 ## Feedback loop
@@ -279,6 +280,15 @@ _Generated from [`game-ledger.json`](game-ledger.json) by `pnpm ledger`. Edit th
 - **Lessons:**
   - Reason not recorded. Ask the user why before pitching a close variant (a guess-the-movie game driven by escalating clues).
 
+#### Last Fish (`last-fish`)
+
+- **Concept:** Take fish from piles in turn against Mewtex; whoever takes the last fish wins.
+- **Mechanic:** puzzle
+- **Verdict:** rejected on 2026-12-19
+- **Feedback:** Implement all except 1 and 3
+- **Lessons:**
+  - Passed over in the 2026-12-19 simple-rules pitch round without a stated reason; don't re-pitch without a new angle.
+
 #### Pinpoint (`pinpoint`)
 
 - **Concept:** Place a pin on a world map from visual and contextual clues, scored by distance from the true spot.
@@ -287,6 +297,15 @@ _Generated from [`game-ledger.json`](game-ledger.json) by `pnpm ledger`. Edit th
 - **Feedback:** Pitched, never built. The user passed on it: "don't really like cold open, pinpoint". No specific reason recorded.
 - **Lessons:**
   - Reason not recorded. Ask the user why before pitching a close variant (a map-pin geography guess scored by distance).
+
+#### Raft Ride (`raft-ride`)
+
+- **Concept:** Get everyone across a river on a two-seat raft without leaving forbidden pairs alone together.
+- **Mechanic:** puzzle
+- **Verdict:** rejected on 2026-12-19
+- **Feedback:** Implement all except 1 and 3
+- **Lessons:**
+  - Passed over in the 2026-12-19 simple-rules pitch round without a stated reason; don't re-pitch without a new angle.
 
 ### Fix
 
@@ -515,5 +534,6 @@ _None._
 | reveal | Cold Open (rejected), Purrsona (testing), Scratch Off (cut) |
 | rhythm | Biscuit Beat (testing), Ripplehop (cut) |
 | memory | Shelf Esteem (testing) |
+| puzzle | Last Fish (rejected), Raft Ride (rejected) |
 
 <!-- ledger:end -->

@@ -17,7 +17,7 @@ The contract (SDK, scoring fields, Game Standard, QA checklist) lives in
 the judgement calls that doc can't encode, and the gates that stop weak games
 before anyone builds them.
 
-## The four non-negotiables
+## The five non-negotiables
 
 1. **Original, and safe to publish.** Not recognizably someone else's game,
    and nothing that could get us sued. Pounce was Wordle in different paint,
@@ -32,7 +32,17 @@ before anyone builds them.
 3. **Intuitive.** The input matches the mental model: things that move are
    dragged to where they go. Tip the Scale's "tap a shape to cycle off → left →
    right" should have been drag-onto-the-pan. → `references/interaction.md`
-4. **Verified.** Rules, content, difficulty and the real UI are all tested, and
+4. **Simple rules, hard thinking.** A new player understands the whole game
+   from two or three plain sentences, with no new system to learn; the
+   challenge is working out the answer, not learning the rules. On 2026-12-19
+   the user cut all eight games of a batch (a made-up grammar, juggling
+   siteswaps, pads on beat cycles, a secret alphabet, sightline geometry)
+   with "ALL of these new games suck. The rules are way too complex." Every
+   one of them had passed the bot depth gates: **depth numbers do not prove a
+   game is understandable.** Classic puzzle shapes are the model: pour to an
+   exact amount, flip a stack into order, balance a seesaw.
+   → `references/depth-and-difficulty.md` ("Simple rules, hard thinking")
+5. **Verified.** Rules, content, difficulty and the real UI are all tested, and
    the numbers are reported. → `references/testing.md`
 
 Theme and Mewtex rules: `references/theme-and-mewtex.md`.
@@ -72,6 +82,7 @@ concepts, then score each against the gates:
 | Gate | Pass condition | Reference |
 | --- | --- | --- |
 | **Originality and legal** | Passes the 8-question clearance test, including a prior-art web search (no existing game shares the core loop; three closest games linked in the brief) and title clearance (web + trademark classes 9, 28, 41). Own name, numbers and look. | originality-and-legal |
+| **Simple rules** | The full rules, as the player reads them, fit in **three short sentences (about 40 words)** with no exceptions, modes, timing cycles, invented vocabulary or hidden mechanics to learn. A stranger told only those sentences could make a legal first move. Write the three sentences at the top of the brief; if you can't, drop the concept. Judged **before** depth: deep but complex is a fail. | depth-and-difficulty |
 | **Depth** | Core loop involves inference or planning; ≥ 4 meaningful decisions; target 2–6 minutes; core mechanic is *necessary* (a bot that ignores it must do much worse). | depth-and-difficulty |
 | **Interaction** | Every action is one gesture that matches the mental model (drag things to places, tap to pick, type only for words/numbers). No mode cycling. | interaction |
 | **Phone fit** | The board, the control and its feedback fit a 320×560 screen together; a typed answer fits above a 300px keyboard with its clue; drags don't fight page scrolling. Sketch the 320px screen and the keyboard-open screen in the brief. | mobile |
@@ -191,6 +202,8 @@ Run everything in `references/testing.md` and keep the evidence:
 | Random or "roughly right" play wins often | Too easy (One Under). |
 | A bot that skips the core mechanic does as well | Feedback leaks; the mechanic is decoration (Tip the Scale answers). |
 | Players tap the same thing repeatedly to set a value | Wrong interaction; use drag, a slider or a direct pick. |
+| The rules need a fourth sentence, a "but", or a worked example to make sense | Too complex. Cut rules until three sentences cover everything, or drop the concept. |
+| The game has its own vocabulary, timing cycle or invented system to learn | Too complex, however good the bot numbers are (the 2026-12-19 cuts). |
 | You need a paragraph to explain one control | Interaction isn't intuitive; redesign it. |
 | The answer box, its button and the clue can't share the screen above a keyboard | The typed layout won't work on a phone; plan the keyboard-open layout or change the input. |
 | You reached for `vh`, `overflow: auto`, `position: sticky` or `scrollIntoView` | Phone bug in waiting; see `references/mobile.md`. |

@@ -18,6 +18,38 @@ controls, never the challenge.
 | Hard | A typical player wins 40–70% of days and rarely gets Purrfect | Good scores have to be earned (see "The difficulty gate") |
 | Fresh | Today's payload defines today's puzzle; nothing carries over from a previous day | Every day is a new game |
 
+## Simple rules, hard thinking
+
+Depth must come from **thinking about a simple goal**, never from learning a
+complicated system. Check this before running any bot.
+
+- **The three-sentence test.** Write the rules exactly as the intro will say
+  them. Three short sentences, about 40 words, plain words, no exceptions. A
+  stranger who reads only that should be able to make a legal first move and
+  know what winning looks like.
+- **No system to learn.** No invented language or alphabet, no timing or beat
+  cycles, no notation (siteswaps), no hidden geometry, no rule that only makes
+  sense after a worked example.
+- **Everything the player needs is on screen.** Prefer puzzles where the
+  whole state is visible and the difficulty is search or planning (pour to an
+  exact amount, flip a stack into order, balance a seesaw, find the quietest
+  route) over ones where you must decode a mechanic first.
+- **Hard comes from the instance, not the rules.** Make a day harder with a
+  tougher payload (more pieces, tighter par), never with an extra rule.
+
+### Case study: the 2026-12-19 cuts (complex rules)
+
+Purrabola, Mewlingual, Ripplehop, Tailtuck, Mewphabet, Tallywhisker,
+Contempurraries and Nap Spotter all passed the difficulty gate: random bots
+lost, strong bots won, the spread was wide. The user cut all eight in one
+review: "ALL of these new games suck. The rules are way too complex. We need
+something that someone can understand the rules easily but has to think on
+completing." Each needed a paragraph or a demo to explain: a made-up grammar
+with suffixes and word order, juggling throw heights, lily pads on separate
+beat cycles, a secret letter order, a lookout's sightlines. Bot simulations
+measure depth, not understandability, so judge the rules by the
+three-sentence test first.
+
 ## Measure it: bot simulations
 
 You can't playtest with real people before shipping, so simulate players with
