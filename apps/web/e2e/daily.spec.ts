@@ -200,6 +200,14 @@ test("finishing all three keeps the streak and shares one card for the day", asy
   await expect(sheet.getByRole("heading", { name: `${c!.title} all-time` })).toBeVisible();
   await expect(sheet.getByTestId("stat-played")).toHaveText("1");
   await expect(sheet.getByTestId("stat-streak")).toHaveCount(0);
+  // The day is done: a random game is one tap from the sheet, the home page's own spin, in one dialog.
+  const spin = sheet.getByRole("button", { name: "Spin a random game" });
+  await expect(spin).toBeVisible();
+  await spin.click();
+  await expect(page.getByRole("dialog", { name: "Random game" })).toBeVisible();
+  await expect(page.getByRole("dialog")).toHaveCount(1);
+  await page.keyboard.press("Escape");
+  await expect(page.getByRole("dialog")).toHaveCount(0);
 
   // All days marks it finished too, whatever was won.
   await page.goto("/games/");

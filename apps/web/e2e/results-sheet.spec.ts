@@ -126,6 +126,8 @@ test("results dock under the game: collapse to see the review beside the score b
   await expect(sheet.getByRole("button", { name: "Something off? Tell us" })).toBeVisible();
   // Mid-day the countdown to tomorrow would compete with Next: it waits until all three are done.
   await expect(sheet).not.toContainText("Next puzzles in");
+  // So does the random game: Next is the next step until the day is done.
+  await expect(sheet.getByRole("button", { name: "Spin a random game" })).toHaveCount(0);
 
   // The Statistics button reopens a collapsed sheet too.
   await collapseResults(page);
@@ -176,7 +178,9 @@ test("results dock under the game: collapse to see the review beside the score b
     await route.continue();
   });
   await page.reload();
-  await expect(sheet.getByRole("button", { name: /^Hide results/ })).toBeVisible();
+  // Expanded from the stored result. (It scrolls into view once the game above has its height,
+  // which this held-back game never gets, so the bar may still be pinned: check the body, not the label.)
+  await expect(page.locator(".results-body")).toBeVisible();
   await expect(sheet).toBeFocused();
   await settled(page);
   await collapseResults(page);

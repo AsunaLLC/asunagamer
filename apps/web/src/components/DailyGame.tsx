@@ -41,6 +41,7 @@ import { PurrMeter } from "./PurrMeter";
 import { ResultsSheet } from "./ResultsSheet";
 import { SoundButton } from "./SoundButton";
 import { SoundSetting } from "./SoundSetting";
+import { SpinBanner } from "./SpinBanner";
 import { StatsPanel, TIER_META } from "./StatsPanel";
 import { Watcher } from "./Watcher";
 
@@ -439,6 +440,8 @@ export function DailyGame() {
                   </span>
                 </p>
                 {note && <p className="share-note">{note}</p>}
+                {/* After Share score in the bar, a random game is the next thing to do: the home page's own spin. */}
+                <SpinBanner variant="next" />
               </div>
             )}
             {isToday && player && sheetOpen && (
