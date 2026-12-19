@@ -1,4 +1,4 @@
-// Keep these in order: old profiles and challenge links use the same ID-based name.
+// Keep these in order so existing guests retain their ID-based names.
 const adjectives = [
   "Sleepy", "Velvet", "Zoomie", "Biscuit", "Cozy", "Sunny", "Curious", "Fluffy", "Tiny", "Snug",
   "Fuzzy", "Bouncy", "Brave", "Gentle", "Merry", "Silly", "Soft", "Nimble", "Chirpy", "Proud",

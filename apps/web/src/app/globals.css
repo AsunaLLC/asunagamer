@@ -405,7 +405,7 @@ a {
   height: 100%;
 }
 
-/* The page's blocks (today, nudges, friends, stats, browse, testing) are distinct: a section apart, and a section below the header. */
+/* The page's blocks (today, nudges, stats, browse, testing) are distinct: a section apart, and a section below the header. */
 .landing {
   width: min(640px, 100%);
   margin: 0 auto;
@@ -2066,7 +2066,7 @@ body:has(.shell > .topbar) {
 }
 
 /*
- * Sheets and dialogs stack distinct blocks (Mewtex, the meter, the day, friends,
+ * Sheets and dialogs stack distinct blocks (Mewtex, the meter, the day,
  * stats, feedback, account) a section apart, with the same inset. The
  * container owns that space: its children carry no outer vertical margin,
  * because gaps add up the same everywhere and margins collapse only sometimes.

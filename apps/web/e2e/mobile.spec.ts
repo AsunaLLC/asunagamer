@@ -3,10 +3,9 @@ import { fileURLToPath } from "node:url";
 import { type Page } from "@playwright/test";
 import { expect, test } from "./fixtures";
 import { PROTOCOL, PROTOCOL_VERSION } from "@purrhaps/sdk";
-import { encodeLink } from "../src/social/links";
 import { FINISHED_BOARDS } from "./mobile-finish";
 import { finishBlindly, gameFrame, type MobileCheck, type MobileIssues, measureDocument, PHONES, report } from "./mobile";
-import { FROZEN_NOW, manifest, queuedDayFiles, serveAsToday, TODAY } from "./queue";
+import { FROZEN_NOW, queuedDayFiles, serveAsToday } from "./queue";
 import { collapseResults, results } from "./results";
 
 /*
@@ -96,7 +95,7 @@ for (const [name, phone] of Object.entries(PHONES)) {
       }
     });
 
-    test("landing, profile, all days, a random game, legal and a challenge link", async ({ page, request }) => {
+    test("landing, profile, all days, a random game and legal", async ({ page }) => {
       await page.goto("/");
       await expect(page.locator("section.today")).toBeVisible();
       await expectMobileFriendly(page, "landing");
@@ -115,15 +114,8 @@ for (const [name, phone] of Object.entries(PHONES)) {
       await page.goto("/privacy/");
       await expectMobileFriendly(page, "privacy");
 
-      const first = (await manifest(request, TODAY)).puzzles[0]!;
-      const link = encodeLink({
-        kind: "challenge",
-        player: { id: "94433a6f-5593-4ea0-91b4-d047ced96080", displayName: "River", color: "#ab32ce" },
-        scores: [{ puzzleNumber: TODAY, gameId: first.game.id, outcome: "won", tries: 1, maxTries: first.maxTries }],
-      });
-      await page.goto(`/${link}`);
-      await expect(page.getByRole("region", { name: "Social play" })).toContainText("River");
-      await expectMobileFriendly(page, "challenge link");
+      await page.goto("/terms/");
+      await expectMobileFriendly(page, "terms");
     });
 
     test("play page, statistics, results sheet and feedback", async ({ page, request }) => {

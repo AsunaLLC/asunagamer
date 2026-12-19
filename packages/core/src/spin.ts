@@ -1,8 +1,8 @@
 /**
  * The random spin: a random game and one of its levels (`levels.ts`), played
  * outside the daily puzzles. Spin results live apart from daily results, so
- * they never touch streaks, stats, score tiers history, the day list or
- * friends. DOM-free; storage goes through `KeyValueStore`.
+ * they never touch streaks, stats, score tier history or the day list.
+ * DOM-free; storage goes through `KeyValueStore`.
  */
 import type { LevelCatalog, LevelGame } from "./levels";
 import { levelKey } from "./levels";

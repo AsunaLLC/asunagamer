@@ -86,32 +86,20 @@ results never collide and survive queue changes. The store reads old
 `dg:v2:results` and associates a `dg:v2:state:<n>` board only with its recorded
 `dg:v2:game:<n>` owner or matching historical result (each a game's first puzzle).
 New writes use v3 without deleting v2. Unidentified boards stay untouched.
-Profile and social keys remain `dg:v2:profile` and `dg:v2:social:<profileId>`.
+The local profile stays under `dg:v2:profile`.
 The profile's `avatar` is a cat ID from `apps/web/src/lib/avatars.ts`. Older
-profiles and links without one use a stable cat derived from the player ID.
-Older profiles and links with the original `Guest XXXX` name for that ID show
+profiles without one use a stable cat derived from the player ID.
+Older profiles with the original `Guest XXXX` name for that ID show
 the same generated cat name. Custom names are preserved.
 For a database, replace the storage adapter with a synchronized local cache
 behind the same interface; games still exchange state only through the SDK.
 
-## Local challenges and groups
+## Sharing scores
 
-After finishing all three of today's puzzles, **Share score** includes your
-scores and a challenge link carrying them. Emoji grids are only included in
-copied or shared results, not displayed in the app. Earlier days share without
-opening a daily challenge. Open a friend's link on the same puzzle day to save
-their challenge in this browser. The app hides each of their scores until you
-finish that puzzle. **Add friend** keeps them in your standings (one per
-puzzle); **Head-to-head** compares puzzles with both results on file.
-
-Create a group under **Friends & groups** and exchange **Share invite** links.
-Joining adds the inviter to your local group, not a live roster. Send an invite
-back to be added on their device. Swap challenge links each day to update scores.
-Wins rank by fewest tries, losses tie and missing scores have no rank.
-
-Links contain your display name, cat avatar and random profile ID plus either the
-group ID and name or the day's puzzles and scores. Anyone with the link can read it;
-scores are not verified. Friends and groups are specific to a profile in this browser.
+After all three puzzles are finished, **Share score** copies or shares one
+spoiler-free card for the day and a plain link to the home page. Scores appear
+in the text, not in the URL. The message does not include your profile.
+Emoji grids appear only in copied or shared results, not in the app.
 
 ## Checks
 
@@ -219,7 +207,7 @@ How it works: finished results sync to a `results` table, one row per puzzle
 go through the `merge_results` database function: per puzzle the **earliest
 finish wins**,
 so replaying a puzzle on a second device never overwrites the first result.
-Half-played boards, the local profile, friends and groups stay on their
+Half-played boards and the local profile stay on their
 device. Signing out clears this device's results (they are in the account).
 The schema is in `supabase/migrations/`; the merge rules are `planSync` in
 `packages/core/src/sync.ts`.

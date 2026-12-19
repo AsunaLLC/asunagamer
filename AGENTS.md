@@ -99,8 +99,8 @@ Workspace packages are consumed **as TypeScript source** (`exports` points at
   games ship with theirs. Levels never repeat a daily answer or each other.
   The home page's **Random game** spin plays a random game and level (never
   today's three puzzles); spin results live apart from daily results
-  (`apps/web/src/lib/spin.ts`) and never touch streaks, stats, tiers, the day
-  list or friends. `useSpinAllowance` is the one hook point for a future
+  (`apps/web/src/lib/spin.ts`) and never touch streaks, stats, tiers or the day
+  list. `useSpinAllowance` is the one hook point for a future
   free/paid spin cap.
   **Keep results and boards keyed by puzzle id** (`SlotSummary.puzzleId`): a
   game's first puzzle is its game id (so `dg:v2` and older `dg:v3` data stays

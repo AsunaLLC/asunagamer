@@ -58,7 +58,7 @@ function displaySpinScore(result: SpinResult): string {
 /**
  * One level from the random spin (`/spin/?game=<id>&level=<level>`). It plays
  * like a daily puzzle, but its result and board are kept by `SpinStore`, so
- * streaks, stats, the day list and friends never see it. The results bar's one
+ * streaks, stats and the day list never see it. The results bar's one
  * action is Spin again.
  */
 export function SpinGame() {

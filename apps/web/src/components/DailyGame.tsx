@@ -28,7 +28,6 @@ import { getResultStore } from "@/lib/storage";
 import { pushResult, useResultsChanged } from "@/lib/sync";
 import { useMusicScene } from "@/lib/useSound";
 import { usePlayer } from "@/lib/usePlayer";
-import { SocialPanel } from "@/social/SocialPanel";
 import { AccountButton, DialogWithAccount } from "./AccountButton";
 import { Celebration } from "./Celebration";
 import { Countdown } from "./Countdown";
@@ -225,11 +224,10 @@ export function DailyGame() {
   const entries = progress.flatMap((p) => (p.result ? [{ title: p.summary.title, result: p.result }] : []));
   const share = useCallback(async () => {
     if (load.status !== "ready" || !complete) return;
-    // Only today's scores make a challenge link.
-    const outcome = await shareDay(load.manifest.puzzleNumber, entries, isToday ? player?.profile : undefined);
+    const outcome = await shareDay(load.manifest.puzzleNumber, entries);
     if (outcome === "copied") playHostSound("share");
     if (outcome !== "shared") setShareLabel(outcome === "copied" ? "Copied!" : "Not shared");
-  }, [load, entries, complete, isToday, player]);
+  }, [load, entries, complete]);
 
   const slot = load.status === "ready" ? load.slot : null;
   const stats = player?.allStats ?? null;
@@ -239,14 +237,11 @@ export function DailyGame() {
     () => (player && gameId ? computeStats(player.history.filter((r) => r.gameId === gameId), player.today) : null),
     [player, gameId],
   );
-  const todaysGames = load.status === "ready" && isToday
-    ? load.manifest.puzzles.map((p) => ({ puzzleNumber: load.manifest.puzzleNumber, maxTries: p.maxTries, game: p.game, title: p.title }))
-    : undefined;
   // Links stay on today's page without a number, so they survive midnight.
   const linkNumber = isToday ? undefined : (puzzleNumber ?? undefined);
   const upNext = nextSlot(progress);
   const nextUp = upNext !== null && slot && upNext !== slot.slot ? progress[upNext - 1]!.summary : null;
-  const note = complete ? shareNote(entries, isToday) : "";
+  const note = complete ? shareNote(entries) : "";
   const finish = result && slot ? finishReaction(result, slot.slot, entries.map((e) => e.result)) : null;
   // The day's Purr Meter: the puzzle just finished fills its share after the tier mark stamps.
   const dayResults = entries.map((e) => e.result);
@@ -443,9 +438,6 @@ export function DailyGame() {
                 {/* After Share score in the bar, a random game is the next thing to do: the home page's own spin. */}
                 <SpinBanner variant="next" />
               </div>
-            )}
-            {isToday && player && sheetOpen && (
-              <SocialPanel placement="result" profile={player.profile} today={player.today} results={player.personal.history} games={todaysGames} />
             )}
             {gameStats && <StatsPanel stats={gameStats} game={slot.title} />}
             {load.status === "ready" && load.manifest.puzzleNumber === result.puzzleNumber && slotOf(result) === slot.slot && (

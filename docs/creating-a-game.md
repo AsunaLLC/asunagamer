@@ -433,8 +433,8 @@ bundles that omit the optional fields continue to work via host fallbacks):
 The host normalizes line breaks and strips control and bidi characters before sharing.
 The SDK rejects oversized results. For a missing, blank or link-bearing card in a
 saved result, the host warns the player and shares the score and host link without
-the card. The challenge fragment contains only public profile and score fields,
-never the card, score label, puzzle or answers. In a mobile Playwright test, use
+the card. The host appends a plain link to the home page, with no profile or
+result data in the URL. In a mobile Playwright test, use
 `expect(await sharedBody(page)).toBe(expectedCard)` from `apps/web/e2e/share.ts`
 to check the card that is shared, not what the results sheet shows. The helper
 fails on a missing card. Test for spoilers on both wins

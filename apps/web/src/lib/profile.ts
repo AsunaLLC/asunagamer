@@ -1,21 +1,31 @@
-import { isName, isPlayer, type Player } from "../social/links";
-import { type AvatarId, defaultAvatar } from "./avatars";
-import { playerName } from "./format";
+import { type AvatarId, defaultAvatar, isAvatar } from "./avatars";
+import { withoutEmoji } from "./format";
 import { guestName } from "./guestName";
 import { getStorage } from "./storage";
 
-export type Profile = Pick<Player, "id" | "displayName"> & { avatar: AvatarId };
+export type Profile = { id: string; displayName: string; avatar: AvatarId };
 
 export const PROFILE_KEY = "dg:v2:profile";
+const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
 
-export function validName(name: string): boolean {
-  return isName(name, 24);
+export function validName(name: unknown): name is string {
+  return typeof name === "string" && name.length > 0 && name.length <= 24 &&
+    name.trim() === name && !/[\p{Cc}\p{Cs}\p{Bidi_Control}\u2028\u2029]/u.test(name);
 }
 
 function parseProfile(value: unknown): Profile | null {
-  if (!isPlayer(value)) return null;
-  const { id } = value;
-  return { id, displayName: playerName(value), avatar: value.avatar ?? defaultAvatar(id) };
+  if (!value || typeof value !== "object" || !("id" in value) || !("displayName" in value)) return null;
+  const { id, displayName } = value;
+  const color = "color" in value ? value.color : undefined;
+  const avatar = "avatar" in value ? value.avatar : undefined;
+  if (typeof id !== "string" || !UUID.test(id) || !validName(displayName)) return null;
+  if (color !== undefined && (typeof color !== "string" || !/^#[0-9a-f]{6}$/i.test(color))) return null;
+  if (avatar === undefined && color === undefined) return null;
+  if (avatar !== undefined && !isAvatar(avatar)) return null;
+  // Only legacy profiles carried a color. A new custom name can even match the old default.
+  const legacyDefault = color && displayName === `Guest ${id.slice(0, 4).toUpperCase()}`;
+  const name = legacyDefault ? guestName(id) : withoutEmoji(displayName).trim() || guestName(id);
+  return { id, displayName: name, avatar: avatar ?? defaultAvatar(id) };
 }
 
 export function saveProfile(profile: Profile) {

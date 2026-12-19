@@ -1,5 +1,4 @@
-import { type AvatarId, defaultAvatar } from "@/lib/avatars";
-import type { Player } from "@/social/links";
+import type { AvatarId } from "@/lib/avatars";
 
 const ink = "#302039";
 const cream = "#fff9e9";
@@ -61,8 +60,7 @@ function Eye({ closed, iris }: { closed: boolean; iris?: string }) {
   );
 }
 
-export function Avatar({ player, small = false }: { player: Pick<Player, "id" | "avatar">; small?: boolean }) {
-  const id = player.avatar ?? defaultAvatar(player.id);
+export function Avatar({ id, small = false }: { id: AvatarId; small?: boolean }) {
   const { fur, eyes, iris, markings, bib } = coats[id];
   const point = id === "siamese" || id === "seal";
   const light = point || id === "black" || id === "tortie";
