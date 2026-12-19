@@ -34,6 +34,7 @@ test("profile and account navigation never stack dialogs", async ({ page }) => {
   // The normal CI export is guest-only. Exercise the account step on account-enabled builds.
   const account = open.getByTestId("account-link");
   if (await account.isVisible()) {
+    await expect(open.getByRole("region", { name: "Sign in" })).toContainText("every device");
     await account.tap();
     await expect(open).toHaveCount(1);
     await expect(open).toHaveAccessibleName("Sign in");

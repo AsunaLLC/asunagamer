@@ -52,8 +52,9 @@ Mechanic families: `ordering` (sort or rank), `estimation` (guess a number or a
 place), `physics` (aim and shoot), `deduction` (logic from feedback), `word`
 (letters and words), `trivia` (knowledge recall), `connections` (find the hidden
 link), `matching` (pair items up), `reveal` (uncover clues, then name the
-answer), `rhythm` (tap in time to a beat) and `memory` (study something once,
-then recall it). Check the "By mechanic" table before adding another game to a crowded
+answer), `rhythm` (tap in time to a beat), `memory` (study something once,
+then recall it) and `puzzle` (a fully visible board: plan or search your way
+to the goal). Check the "By mechanic" table before adding another game to a crowded
 family.
 
 ## Feedback loop
@@ -112,6 +113,7 @@ _Generated from [`game-ledger.json`](game-ledger.json) by `pnpm ledger`. Edit th
 4. Physics games need a high-quality simulation, an intuitive and well-balanced power curve, and the controls the real sport relies on (for example spin in pool). User, 2026-12-16: "the game physics were too low quality and power was not intuitively balanced and I wanted spin also on the ball to matter but that wasn't included."
 5. Before building, every game must clear a legal-risk check: a web search for existing daily games with the same core loop (if one matches, rework or drop the idea), and a trademark and game-title search on its name. Never match a specific existing game's rules, name or look. User, 2026-12-16: "We cannot generate games that will get us sued. Word Hunt should have been blocked since NYT would have sued us ... I am mostly worried about being sued."
 6. The score ladder: Knocked off means no better than random guessing, and barely making it is Cleared. The score decides the outcome through grade() (0 is a loss, 1 or more a win), every loss scores 0, the clear line sits just above what a random bot gets, and every game has a ladder test. User, 2026-12-18: "Knocked Off should be a complete failure, if user barely makes it its "Cleared", etc..."
+7. Simple rules, hard thinking: a new player must understand a game's rules from one short read (two or three plain sentences, no new system to learn), and the challenge comes from working out the answer. Reject pitches whose rules need a paragraph, however deep their bot numbers look. User, 2026-12-19: "Ok, ALL of these new agmes you added suck. The rules are way too complex. We need something that someone can understand the rules easily but has to think on completing"
 
 ### Cut (never remake)
 
@@ -128,6 +130,17 @@ _Generated from [`game-ledger.json`](game-ledger.json) by `pnpm ledger`. Edit th
   - A preview that prints the exact yes/no split hands the player the bisection heuristic. Make the good move visibly different from the even split, or don't show the split.
 - **Notes:** Closest existing game: Guess Who? / Twenty Questions (yes/no elimination is the genre). Ours: 16 real films with Wikidata facts (CC0), fixed factual scans with a live split preview, one scan per kind of fact so planning matters, par from a minimax solver. Exact bot sims on the first board (6 scans): random wins 4.4%, blind bisection 25%, tapping down/up the list 0%, careful-but-unplanned 21% Purrfect / 52% Great / 28% Cleared, solver 100% at par 4.
 
+#### Contempurraries (`contempurraries`)
+
+- **Concept:** A web of seven unlabelled dots shows whose lifetimes overlapped. Drag seven famous names onto the dots so every line joins two people alive at the same time and every gap two who never were; a check says only how many of the 21 pairs are right.
+- **Mechanic:** connections
+- **Verdict:** cut on 2026-12-19
+- **Feedback:** Ok, ALL of these new agmes you added suck. The rules are way too complex. We need something that someone can understand the rules easily but has to think on completing
+- **Lessons:**
+  - Rules must be understood in one read: if the how-to-play needs more than two or three short sentences (a made-up grammar, siteswap timing, beat cycles, sightline geometry, letter-order graphs), the game is too complex, however well its bots score.
+  - Depth has to come from thinking about a simple goal, not from learning a complicated system. Passing the bot depth gates does not make a game easy to understand: judge rule complexity before building.
+- **Notes:** Built 2026-12-18 (v0.1.0): attempts model, 4 checks, feedback is only 'N of 21 pairs right'; any placement that draws the same web wins. Score ladder: solveScore 100/80/60/40 for a win on check 1/2/3/4, every loss 0; chance line: a random bot is Knocked off in 298 of 300 runs on the levels, so solving the web at all is the clear line. Sim (100 generated webs of 7 near-contemporaries; win rate, tiers): random 0%; naive era-sorter 16% (12 Purrfect); skipper (knows dates as well as strong, ignores the count) 65%; casual 46%; typical 68% (13 Purrfect, 13 Great, 18 Good, 24 Cleared); strong 97% (57 Purrfect). Levels typical win: l1 67%, l2 56%, l3 49%. Prior art (none shares the loop): JetPunk 'Could they have met?' https://www.jetpunk.com/user-quizzes/82248/could-they-have-met ; Sporcle 'Slinky Chain: Historical Lifespans' https://www.sporcle.com/games/eon/venn-chain-lifespans ; Big Map of Who Lived When https://bigthink.com/strange-maps/the-big-map-of-who-lived-when/ ; GamePix 'Who Was Alive?' (year guessing, no graph). Title clearance 2026-12-18: web searches for "Contempurraries" and "Contempurraries" game/app/trademark found nothing; no Justia hit for CONTEMPORARIES in classes 9/28/41 via search; Justia and USPTO tmsearch could not be queried directly (403 / API refused), so a direct USPTO class 9/28/41 check is still owed. Coined pun on 'contemporaries'. Dates from Wikidata P569/P570 (CC0), QIDs in the payload. Don't schedule within a week of Time Warp.
+
 #### Deep Scratch (`deep-scratch`)
 
 - **Also called:** Deep Cut
@@ -139,6 +152,41 @@ _Generated from [`game-ledger.json`](game-ledger.json) by `pnpm ledger`. Edit th
   - Matching a specific existing game's exact rules (Krillion and BBC Pointless) is a clone even when the subject differs. Rework the core loop, not the numbers.
   - If every rework of a cloned loop still revolves around the same scoring idea (how popular an answer is), drop the game rather than reskin the scoring.
 - **Notes:** Rework in design: keep the id, change the core loop, bump the version. 0.3.1: the PTS label is at least 12px (mobile audit).
+
+#### Mewlingual (`mewlingual`)
+
+- **Also called:** Hissperanto
+- **Concept:** Mewtex invents a tiny language each day: read six to eight translated lines, work out its words, endings and word order, then build four new English lines in it from word and ending tiles; each line is checked only right or wrong, three checks per line.
+- **Mechanic:** word
+- **Verdict:** cut on 2026-12-19
+- **Feedback:** Ok, ALL of these new agmes you added suck. The rules are way too complex. We need something that someone can understand the rules easily but has to think on completing
+- **Lessons:**
+  - Rules must be understood in one read: if the how-to-play needs more than two or three short sentences (a made-up grammar, siteswap timing, beat cycles, sightline geometry, letter-order graphs), the game is too complex, however well its bots score.
+  - Depth has to come from thinking about a simple goal, not from learning a complicated system. Passing the bot depth gates does not make a game easy to understand: judge rule complexity before building.
+- **Notes:** Built from the approved 'Hissperanto' brief (8-game parallel build, 2026-12-18) and renamed at title clearance: USPTO has INSPERANTO registered in classes 9 and 41 (Insperanto LTD), one sound off 'Hissperanto'. Mewlingual: USPTO trademark search API (tmsearch.uspto.gov) found no MEWLINGUAL/MEW*LINGUAL/MEOW*LINGUAL mark in any class (nearest: MEOWLING, class 31, pet food; CHEWLINGUAL, dead, class 5). Web searches for the new title could not run (the session's web-search budget was spent), so an app-store and web check is still open: do it before launch, with attorney clearance. Prior art (from the brief): linguistics-olympiad 'Rosetta' translation problems (https://www.scientificamerican.com/article/try-these-language-puzzles-north-americas-biggest-linguistics-competition/), a public competition format, not a game; Parley (https://www.producthunt.com/products/parley-the-daily-translation-puzzle/makers), a daily vocabulary game over real languages; Chants of Sennaar / Heaven's Vault (https://thinkygames.com/games/epigraph/), commercial adventure games. No daily game builds sentences in a made-up language from tiles. Payload is a grammar plus words and sentences as meanings; the cat line and the English are both generated, and a content gate proves each answer can be worked out (every answer tile in 2+ examples, no two tiles in exactly the same lines, a careful reader writes every answer, not SVO, English order with no endings is wrong). Bot sim (60 generated puzzles x 10 runs): random 0%, naive (English order, no endings) 0%, skipper (free glossary, guesses order with checks) 18%, typical (reads 3 examples, 2 more per check) 56% win / 0.7% Purrfect, typical with slips 56% / 4%, strong 100% Purrfect. Levels typical win: l1 76%, l2 54%, l3 41%; skipper 22% / 2% / 0%; strong 100% Purrfect on each. The strong bot uses the same reader as the content gate, so its 100% is by construction. Score ladder (2026-12-18): random tiles never get a line right (100% Knocked off, 300 ladder runs), so the clear line is any line right (1 point); score is bandScore(points, 0, 6, 12), so the old 6/12 pass mark is now Good (60) and 12 is Purrfect. Sim in ladder terms: random 100% Knocked off, naive 97% Knocked off, skipper 84% Cleared+ / 18% Good+, typical 0% Knocked off / 56% Good+ / 0.7% Purrfect, typical with slips 7% Knocked off / 56% Good+ / 4% Purrfect, strong 100% Purrfect. Levels typical Good+: l1 76%, l2 54%, l3 41% (0% Knocked off); skipper Good+ 22% / 2% / 0%.
+
+#### Mewphabet (`mewphabet`)
+
+- **Concept:** A page of real words sorted in Mewtex's secret alphabet; work out which letters come before which, then file five new words into their right places in the list with one graded submission.
+- **Mechanic:** word
+- **Verdict:** cut on 2026-12-19
+- **Feedback:** Ok, ALL of these new agmes you added suck. The rules are way too complex. We need something that someone can understand the rules easily but has to think on completing
+- **Lessons:**
+  - Rules must be understood in one read: if the how-to-play needs more than two or three short sentences (a made-up grammar, siteswap timing, beat cycles, sightline geometry, letter-order graphs), the game is too complex, however well its bots score.
+  - Depth has to come from thinking about a simple goal, not from learning a complicated system. Passing the bot depth gates does not make a game easy to understand: judge rule complexity before building.
+- **Notes:** Built 2026-12-18 from an approved brief (8-game parallel build). One graded submission. Score ladder (2026-12-18): a random filing gets at most one word right 93% of the time, so 0-1 right is Knocked off and the score rescales the rest (aboveChance): 2/5 clears it at 25, 3/5 is 50 (Cleared), 4/5 is 75 (Good), 5/5 Purrfect (the first build passed at 3/5 with 20 points a word). Prior art: the 'Alien Dictionary' coding-interview problem (https://interviewing.io/questions/alien-dictionary, Educative 'DIY: Alien Dictionary'), a one-off hand-puzzle write-up (https://chrisman.github.io/14), and daily before/after word games Alphabeticle (https://apps.apple.com/us/app/alphabeticle/id1631244938) and Alphaguess (https://alphaguess.com/faq), which compare guesses to a hidden word in the normal alphabet. No game found that hides a letter order and asks you to file words by it. Title clearance: web searches for "Mewphabet", "Mewphabet" game app and "Mewphabet" trademark found nothing (nearest: Metamorphabet, a 2015 Vectorpark alphabet toy, different word); App Store search API: no app by that name; USPTO trademark search API (tmsearch.uspto.gov, all classes incl. 9/28/41): 0 hits for MEWPHABET, MEOWPHABET, CATPHABET, PURRPHABET (WORDLE returns 19, so the query works). Justia blocked automated requests (403). Get attorney clearance before a real launch. Bot simulation (3 levels + 60 generated puzzles, 100 runs each), on the ladder: random 93% Knocked off, 7% Cleared; naive (reads neighbouring rows, never chains clues) 32% Knocked off, 59% Cleared, 8% Good, 1% Purrfect; A-to-Z skipper 100% Knocked off; typical (follows a two-step chain 70% of the time) 12% Knocked off, 49% Cleared, 23% Good, 15% Purrfect, mean 3.1/5; strong (full letter graph) 100% Purrfect. Ladder test: 562 of 600 random runs on the levels Knocked off (93.7%). Levels by typical mean words right: l1 3.13, l2 2.99, l3 2.79. The content bar is unchanged: a reader who never chains clues files three or more at most 40% of the time. Words from ENABLE (public domain) filtered by a frequency list; the generator is games/mewphabet/scripts/generate.ts.
+
+#### Nap Spotter (`nap-spotter`)
+
+- **Also called:** Purriscope
+- **Concept:** Two cats nap on two of the cushions in a furnished 6x6 room. Put the lookout on a floor tile and look: it says how many cats it can see past the furniture (straight sightlines, corners block). Then put both cats on their cushions with one check.
+- **Mechanic:** deduction
+- **Verdict:** cut on 2026-12-19
+- **Feedback:** Ok, ALL of these new agmes you added suck. The rules are way too complex. We need something that someone can understand the rules easily but has to think on completing
+- **Lessons:**
+  - Rules must be understood in one read: if the how-to-play needs more than two or three short sentences (a made-up grammar, siteswap timing, beat cycles, sightline geometry, letter-order graphs), the game is too complex, however well its bots score.
+  - Depth has to come from thinking about a simple goal, not from learning a complicated system. Passing the bot depth gates does not make a game easy to understand: judge rule complexity before building.
+- **Notes:** Built from the 'Purriscope' brief (approved pick, 2026-12-18). Title: 'Purriscope' was dropped because PurrScope, a cat app on the App Store (https://apps.apple.com/cy/app/id6748849893), is a near-identical name in software; no USPTO mark for PURRISCOPE or PURRSCOPE. 'Nap Spotter': web searches (exact title; + game/app/trademark; + puzzle) found nothing, and the USPTO trademark search API found no NAP SPOTTER, NAPSPOTTER or NAP SPOT mark in any class (only a dead THE NAPSPOT, class 43). Not attorney-cleared. Prior art: Black Box (Eric Solomon; probe a hidden grid with rays from the edge, https://en.wikipedia.org/wiki/Black_Box_(game)), Mine of Sight (fixed sight hints in a Minesweeper variant, https://www.producthunt.com/products/mine-of-sight), No Blind Spots (place cameras to cover a floor plan); none puts a probe inside the room that returns only a count. Rules changed from the brief: one check instead of two (a wrong check ends it), cats only on 12-14 cushions, tries par + 1, and a quality gate that rejects rooms where unplanned looks make par more than 16 of 20 runs. Bot simulation (3 levels + 60 generated rooms, 4 runs each; re-run 2026-12-18): random 0.8%, never looks 3.6%, unplanned 40.5% (never Purrfect), naive (most-open tiles, no adapting) 31% (Purrfect 9.5%), shade-half 70.6% (Purrfect 31.7%), typical (remembers clearing looks and its last two one-cat looks) 48.4% (Purrfect 18.3%), careful (perfect memory, unplanned looks) 86.1% (Purrfect 46.4%), strong 100% (all Purrfect). Score ladder (2026-12-18): finding both within par is Purrfect (100), on the spare try Cleared (40, the slowest solve, was Good 75); a wrong check is Knocked off with no partial credit, since a random check has one cat right about 30% of the time. Ladder test: the random bot is Knocked off in 296 of 300 runs (98.7%). Deduction is crowded (Catwalk, Purrojection, Purrjury, Rule Breaker): schedule it at least five days from those.
 
 #### One Under (`one-under`)
 
@@ -161,6 +209,17 @@ _Generated from [`game-ledger.json`](game-ledger.json) by `pnpm ledger`. Edit th
 - **Lessons:**
   - No direct clones of well-known daily games' core mechanics. A new name, cat theme and colours do not make a cloned loop ours.
   - Before building, name the closest well-known game; if the core loop is the same, rework it or drop it.
+
+#### Purrabola (`purrabola`)
+
+- **Concept:** A looping juggling pattern of 7 to 9 beats with gaps: deal throw-height cards from a hand (with decoys) into the gaps so every beat catches exactly one ball, then press Juggle to watch the loop and see any crashes. Two runs.
+- **Mechanic:** deduction
+- **Verdict:** cut on 2026-12-19
+- **Feedback:** Ok, ALL of these new agmes you added suck. The rules are way too complex. We need something that someone can understand the rules easily but has to think on completing
+- **Lessons:**
+  - Rules must be understood in one read: if the how-to-play needs more than two or three short sentences (a made-up grammar, siteswap timing, beat cycles, sightline geometry, letter-order graphs), the game is too complex, however well its bots score.
+  - Depth has to come from thinking about a simple goal, not from learning a complicated system. Passing the bot depth gates does not make a game easy to understand: judge rule complexity before building.
+- **Notes:** Built from an approved brief (one of eight built in parallel). Mechanic: a juggling siteswap puzzle; filed under deduction (no timing, so not rhythm). Prior art: Juggling Lab's siteswap generator (https://jugglinglab.org/html/ssgenerator.html, a tool, no puzzle), juggling arcade apps such as Easy Juggling (https://apps.apple.com/us/app/easy-juggling/id1315518305, real-time reflex), and university siteswap handouts (https://faculty.washington.edu/etou/documents/TouE-GeneralJugglingTalk.pdf, worksheets); no game found that deals throw heights into a looping pattern's gaps. Title clearance (2026-12-18): web searches for "Purrabola" game and app/trademark found nothing; the USPTO trademark search API returned 0 records for PURRABOLA (and PURABOLA, PURRABOLLA) in any class, so classes 9, 28 and 41 are clear; nearest marks are PARABOLA (live, class 9, See Water Inc.) and THE PURRGOLA (class 20, cat enclosure). The web-search budget ran out before more title searches; get attorney clearance before a real launch. Rule changes from the brief after the bot sims: two runs, not three (three let the typical counter win 77-85%); a run plays the whole loop and marks every crash and empty beat instead of stopping at the first crash (stopping left Purrfect at half the typical wins); score 100 / 70 instead of 100 / 75 / 50 (then 100 / 40 under the score ladder, 2026-12-18: a second-run solve is the slowest solve, so Cleared; every loss scores 0; the chance line is a solve in two runs, which random dealing manages 0.7% of puzzles, 1 in 300 ladder-test runs); daily puzzles need plodding left to right to work at most 5% and 120+ ways to deal the hand (unfiltered, that plodding won 54%). Bot simulation (300 puzzles, 2 runs): random 0.7%, plodding left to right (naive) 8.7%, crash-mark reader that never counts 0%, typical counter (slips 5% inside the loop, 20% when a count wraps) 60% (Purrfect 68 / Cleared 112 / missed 120: Purrfect 38% of wins), strong solver 100% Purrfect. Levels l1/l2/l3: typical 77% / 58% / 31%.
 
 #### Purrecedence (`pecking-order`)
 
@@ -212,6 +271,18 @@ _Generated from [`game-ledger.json`](game-ledger.json) by `pnpm ledger`. Edit th
   - Cut after its 0.6-0.7 fixes (undo, distance hints, a quality gate). Earlier feedback was "if you get off track it is unplayable": a game that needs that much rescue machinery is a weak base.
 - **Notes:** Renamed from Six Degrees on 2026-12-16 to avoid a title trademark risk (legal review). "SIX DEGREES" is a registered US mark and "Six Degrees of Kevin Bacon" a published board game. The mechanic is also close to Typecasted's "Make the Cut" and Hollywoodle. Fixed in 0.6.0 (2026-12-17): undo (the pick still counts), the distance to the goal after every pick, seven picks, an always-four-link shortest trail and a qualityProblems gate on every day. Back to testing for a replay. Made harder (v0.7.0, 2026-12-17): five picks, one more than the shortest trail (was seven). Sim: film fan who reads the distance 51% win (25% Purrfect); skipper 15-25%; strong 100%. The quality gate now wants the fan between 30% and 85%.
 
+#### Ripplehop (`ripplehop`)
+
+- **Also called:** Pawddle
+- **Concept:** Lily pads bob on their own beat cycles; hop the cat across the pond one move per beat (hop or wait), pick up every fish and reach the far bank in as few beats as possible. A run splashes when the cat is trapped or falls too far behind; three runs.
+- **Mechanic:** rhythm
+- **Verdict:** cut on 2026-12-19
+- **Feedback:** Ok, ALL of these new agmes you added suck. The rules are way too complex. We need something that someone can understand the rules easily but has to think on completing
+- **Lessons:**
+  - Rules must be understood in one read: if the how-to-play needs more than two or three short sentences (a made-up grammar, siteswap timing, beat cycles, sightline geometry, letter-order graphs), the game is too complex, however well its bots score.
+  - Depth has to come from thinking about a simple goal, not from learning a complicated system. Passing the bot depth gates does not make a game easy to understand: judge rule complexity before building.
+- **Notes:** Built from the approved 'Pawddle' brief (one of eight built in parallel). Renamed: USPTO shows a live PAWDLE mark (classes 24, 28) and a dead PAW-DLE BOARD (28), and 'Pawddle' reads as a '-dle' title. Title clearance for Ripplehop: USPTO trademark search API (tmsearch.uspto.gov), all classes, for RIPPLEHOP, RIPPLE HOP, RIPPLEHOP*, RIPPLE*HOP: no records. The general web search ('Ripplehop game / app / trademark') could not be run (session search budget used up): run it before launch. Prior art: Frog Adventure (store.steampowered.com/app/4879200), Swamp Frenzy (rawg.io/games/swamp-frenzy), Rhythm Stones (store.steampowered.com/app/2175450), and turn-based Frogger-style puzzles (Frogger: no frog, logs, cars or roads here). Rules changed from the brief: moves are played live (no drawn route, no Undo), the pond shows the next beat and refuses a hop onto a pad that will be under water, a run ends as soon as the far bank can't be reached within par + 3, the first run home scores (score ladder: par 100, then 80/60/40 over par, so the slowest finish at par + 3 is Cleared; a loss is 0). Mechanic family filed as rhythm (beat cycles); it is turn-based planning, not tapping in time, so it can share a day with anything but Biscuit Beat. Quality gate: the map's shortest route fails, a greedy player (always closer, else wait) and a player planning 3 beats ahead both finish no better than par + 2, par needs a wait. Chance line: random hops (any allowed move) on the levels finish 0 of 300 times (ladder test). Bot simulation (3 levels + 57 generated ponds, 3 runs): random 0%, naive map-follower 20% (Good 10, Cleared 2), skipper (2-beat safety, ignores cycles) 28%, typical (plans 3 beats, slips 1 in 10, looks further after a lost run) 65% win with Purrfect on 12 of 39 wins (Great 3, Good 11, Cleared 13), strong solver 100% Purrfect. Typical win rate by level: 86% / 72% / 28%.
+
 #### Rule Breaker (`rule-breaker`)
 
 - **Concept:** Discover a secret rule by testing tiles you build, then sort six mystery tiles by it.
@@ -249,6 +320,30 @@ _Generated from [`game-ledger.json`](game-ledger.json) by `pnpm ledger`. Edit th
   - Search for existing daily games with the same loop before building, not after. Redactle was findable with one web search.
 - **Notes:** Closest existing game: Redactle (whole article redacted, type words to reveal every occurrence, unlimited guesses). Ours: one short lead, tap a sticker and scratch it off for a paw (5 paws), title locked. Black bars read as Redactle, so on 2026-12-16 the user decided (relayed by the coordinator): restyle, then push. Hidden words are now tilted pink paw stickers that peel off, and the answer's stickers are purple with cat ears. The same decision required Naive at most 40% wins, so grammar-guessable stickers (the ▮ record) were added. Bot sim (600 runs, src/difficulty.test.ts): random 0%, naive 35% (median Knocked off), skipper 0%, strong 100% in 3/5 (Good), expert Purrfect. Text: Wikipedia 'Platypus' rev 1385840908, CC BY-SA 4.0.
 
+#### Tailtuck (`tailtuck`)
+
+- **Also called:** Purrloined
+- **Concept:** Mewtex's short story hides six words of a secret theme, each spelled across a gap between words; drag across the letters to check a run, and work out the theme from your first finds.
+- **Mechanic:** word
+- **Verdict:** cut on 2026-12-19
+- **Feedback:** Ok, ALL of these new agmes you added suck. The rules are way too complex. We need something that someone can understand the rules easily but has to think on completing
+- **Lessons:**
+  - Rules must be understood in one read: if the how-to-play needs more than two or three short sentences (a made-up grammar, siteswap timing, beat cycles, sightline geometry, letter-order graphs), the game is too complex, however well its bots score.
+  - Depth has to come from thinking about a simple goal, not from learning a complicated system. Passing the bot depth gates does not make a game easy to understand: judge rule complexity before building.
+- **Notes:** Built from the approved 'Purrloined' brief with the purrhaps-game-generation skill. Renamed from Purrloined: no exact USPTO or web hit, but published games Purrloiner (itch.io), Purrloin (RAWG) and A Midnight Purrloining are near variants of the title. Tailtuck: no web hit for the exact title; USPTO search (tmsearch API, exact and fuzzy) had no TAILTUCK mark; nearest live marks are TAILTALK (classes 9/42/45, pending, a pet app) and TUCK & TAIL (class 18). Get attorney clearance before a real launch. Prior art: NYT Strands (find theme words by tracing in a letter grid; we share only that one signature item, with no grid, no spangram, no hint meter: prose, gaps and lives), NESTED (itch.io, words inside one daily word against a timer), Arkadium/Bored Panda daily word search (grid plus given word list); the cryptic-crossword 'hidden word' clue is the genre. Rules: six 4-8 letter words, each once in the story's letters and across at least one gap; 4 lives; runs that are too short, too long or inside one word are refused free; theme shows after 3 finds; score ladder (2026-12-18): any find clears it, since random runs find nothing in 98% of runs (294/300 Knocked off in ladder.test.ts, never more than 1 find); 1-3 finds are Cleared (17/33/50), 4 is Good (67, the old pass mark), 5 Great (83), 6 Purrfect; 0 finds is Knocked off, score 0. The validator rejects any other member of the day's categoryList anywhere in the letters (fair-miss rule). Stories hold other themes' words across gaps as decoys (a gate, go pale, so slowly), which is what makes inference matter. Bot sims (1000 runs per level, src/difficulty.test.ts), cleared / Good or better: random 0.8-1.6% / 0%; naive word-swiper 73.4-78.8% / 5.5-8.3%; theme-ignoring skipper 91.2-93.6% / 21.0-28.4%; typical 82.1-87.1% / 62.2-67.8%, 13.3-18.8% Purrfect; strong 100% all Purrfect. The typical bot is Knocked off 12.9-17.9%, above the 10% target: it spends lives on decoys before its first find; a fifth life only brought that to 8.4-11.3% and lifted Good past 70%, so the hunt keeps 4 lives. Hand-written stories, so there is no generator: the spread comes from seeded runs on each level. Bots see every theme word the moment they look for one, which overstates people.
+
+#### Tallywhisker (`tallywhisker`)
+
+- **Also called:** Purramid
+- **Concept:** Eight real things with secret sizes; put some on a stack so the total matches Mewtex's target. Each Measure reveals only the stack's total, so you combine what you know with what the totals tell you.
+- **Mechanic:** estimation
+- **Verdict:** cut on 2026-12-19
+- **Feedback:** Ok, ALL of these new agmes you added suck. The rules are way too complex. We need something that someone can understand the rules easily but has to think on completing
+- **Lessons:**
+  - Rules must be understood in one read: if the how-to-play needs more than two or three short sentences (a made-up grammar, siteswap timing, beat cycles, sightline geometry, letter-order graphs), the game is too complex, however well its bots score.
+  - Depth has to come from thinking about a simple goal, not from learning a complicated system. Passing the bot depth gates does not make a game easy to understand: judge rule complexity before building.
+- **Notes:** Building from the 'Purramid' brief (renamed: the judge flagged collisions with the Pyramid game show and solitaire). Score ladder: a hit within 2% in 5 tries clears it (par 2 Purrfect, then 80/60/40); every miss scores 0 (a near miss used to earn up to 20). Random stacks are Knocked off in 286 of 300 runs on the levels (95%); generated pool win rates: random 3%, naive 31%, skipper 61%, typical 70%, strong 99%.
+
 #### Tip the Scale (`tip-the-scale`)
 
 - **Concept:** Deduce five shapes' secret weights with as few balance-scale weighings as possible.
@@ -272,6 +367,15 @@ _Generated from [`game-ledger.json`](game-ledger.json) by `pnpm ledger`. Edit th
 - **Lessons:**
   - Reason not recorded. Ask the user why before pitching a close variant (a guess-the-movie game driven by escalating clues).
 
+#### Last Fish (`last-fish`)
+
+- **Concept:** Take fish from piles in turn against Mewtex; whoever takes the last fish wins.
+- **Mechanic:** puzzle
+- **Verdict:** rejected on 2026-12-19
+- **Feedback:** Implement all except 1 and 3
+- **Lessons:**
+  - Passed over in the 2026-12-19 simple-rules pitch round without a stated reason; don't re-pitch without a new angle.
+
 #### Pinpoint (`pinpoint`)
 
 - **Concept:** Place a pin on a world map from visual and contextual clues, scored by distance from the true spot.
@@ -280,6 +384,15 @@ _Generated from [`game-ledger.json`](game-ledger.json) by `pnpm ledger`. Edit th
 - **Feedback:** Pitched, never built. The user passed on it: "don't really like cold open, pinpoint". No specific reason recorded.
 - **Lessons:**
   - Reason not recorded. Ask the user why before pitching a close variant (a map-pin geography guess scored by distance).
+
+#### Raft Ride (`raft-ride`)
+
+- **Concept:** Get everyone across a river on a two-seat raft without leaving forbidden pairs alone together.
+- **Mechanic:** puzzle
+- **Verdict:** rejected on 2026-12-19
+- **Feedback:** Implement all except 1 and 3
+- **Lessons:**
+  - Passed over in the 2026-12-19 simple-rules pitch round without a stated reason; don't re-pitch without a new angle.
 
 ### Fix
 
@@ -408,11 +521,12 @@ _None._
 - **Concept:** Drag six article titles onto six real Wikipedia tables of contents; each check only says how many cards are right.
 - **Mechanic:** matching
 - **Verdict:** testing on 2026-12-17
-- **Feedback:** Fix (speedrun, Bugs or controls): "UX needs improvement to be more user friendly especially on mobile. need to be able to see all options at once to reduce scrolling around a lot". Fixed in 0.3.0: while playing, the six contents cards sit in a compact two-column grid with every heading on one line (subheadings inline), and the titles wrap in a short sticky tray with Check, so a 390x844 phone shows all six cards, all titles and Check with no scrolling. Plain-language pass in the same version: the button is Check, tries are counted as tries.
+- **Feedback:** Fix (speedrun, Bugs or controls): "UX needs improvement to be more user friendly especially on mobile. need to be able to see all options at once to reduce scrolling around a lot". Fixed in 0.3.0: while playing, the six contents cards sit in a compact two-column grid with every heading on one line (subheadings inline), and the titles wrap in a short sticky tray with Check, so a 390x844 phone shows all six cards, all titles and Check with no scrolling. Plain-language pass in the same version: the button is Check, tries are counted as tries. Follow-up: "also tabby of contents isn't great on mobile". Fixed in 0.5.3: the titles and Check sit above the cards, so a phone's first screen shows them with the cards they go on (at 320x560 too); a placed title leaves an empty spot so the cards never move; the dragged title keeps its compact look; Mewtex's note and the reveal no longer shift the page. 0.5.4: tapping an empty card down the page shows Mewtex's note and the titles.
 - **Lessons:**
   - A matching game must show every option and every target at once on a phone. If players have to scroll between a card and the titles, they lose track of what they have ruled out.
   - Size long reading content for the smallest phone first: one line per heading, subheadings inline, and the full layout only in the review.
   - A horizontally scrolling tray hides options; wrap them in a grid instead.
+  - Judge a phone layout at the height a phone really shows (about 390x660 in Safari, 320x560), not the full 844: put the pool of options above the targets, so the first screen shows both.
 - **Notes:** Made harder (v0.4.0, 2026-12-17): one graded check (confirm with a second tap); 6/6 is Purrfect, 4/6 passes (Good), fewer is a loss. Sim: random 2%, naive 40%, pair-spotting 46% (Purrfect 11%), strong 97% (Purrfect 91%).
 
 #### Time Warp (`time-warp`)
@@ -455,15 +569,16 @@ _None._
 | Mechanic | Games |
 | --- | --- |
 | ordering | Purrecedence (cut), Ranked (testing), Time Warp (testing) |
-| estimation | Fat Cat (testing), Pinpoint (rejected), Price Check (testing) |
+| estimation | Fat Cat (testing), Pinpoint (rejected), Price Check (testing), Tallywhisker (cut) |
 | physics | One Under (cut), Ricochet (testing), Runout (cut), Slippurry (testing) |
-| deduction | Cat Scan (cut), Catwalk (testing), Purrjury (testing), Purrojection (cut), Purrtent Pending (cut), Rule Breaker (cut), Tip the Scale (cut) |
-| word | Common Thread (testing), Pounce (cut), Shedding Season (testing) |
+| deduction | Cat Scan (cut), Catwalk (testing), Nap Spotter (cut), Purrabola (cut), Purrjury (testing), Purrojection (cut), Purrtent Pending (cut), Rule Breaker (cut), Tip the Scale (cut) |
+| word | Common Thread (testing), Mewlingual (cut), Mewphabet (cut), Pounce (cut), Shedding Season (testing), Tailtuck (cut) |
 | trivia | Deep Scratch (cut), Littermates (testing), Purrlap (testing) |
-| connections | Odd One Out (testing), Reel Prowl (cut) |
+| connections | Contempurraries (cut), Odd One Out (testing), Reel Prowl (cut) |
 | matching | Tabby of Contents (testing), Wiki Pulse (testing) |
 | reveal | Cold Open (rejected), Purrsona (testing), Scratch Off (cut) |
-| rhythm | Biscuit Beat (testing) |
+| rhythm | Biscuit Beat (testing), Ripplehop (cut) |
 | memory | Shelf Esteem (testing) |
+| puzzle | Last Fish (rejected), Raft Ride (rejected) |
 
 <!-- ledger:end -->

@@ -60,25 +60,21 @@ export interface StatsHighlightsInput {
 }
 
 /**
- * Totals and score tiers. `scope="game"` is one game's record (the results
- * sheet): no day streak, since days are all three games together. With
- * `highlights` (the landing), the totals count up as they come into view and
- * the Purr Meter trend and personal bests replace the score tiers.
- * `tierStats` counts the Score tiers from another record: the results sheet
- * passes every result, so the day's tiers add up from one game to the next.
+ * Totals and score tiers. With `game` (the results sheet) it is that game's
+ * all-time record: its totals only, no day streak (days are all three games
+ * together) and no score tiers. With `highlights` (the landing), the totals
+ * count up as they come into view and the Purr Meter trend and personal bests
+ * replace the score tiers.
  */
 export function StatsPanel({
   stats,
-  tierStats = stats,
-  highlightTier,
-  scope = "all",
+  game,
   streak = true,
   highlights,
 }: {
   stats: Stats;
-  tierStats?: Stats;
-  highlightTier?: ScoreTier;
-  scope?: "all" | "game";
+  /** The game's title, when `stats` is one game's record. */
+  game?: string;
   /** Off where the page already shows the day streak (the landing's today card). */
   streak?: boolean;
   highlights?: StatsHighlightsInput;
@@ -86,17 +82,17 @@ export function StatsPanel({
   const ref = useRef<HTMLElement>(null);
   const seen = useSeen(ref, Boolean(highlights && stats.played));
   if (!stats.played) return <p className="muted">Finish a puzzle to start your history in this browser.</p>;
-  const best = Math.max(1, ...SCORE_TIERS.map((tier) => tierStats.tiers[tier]));
+  const best = Math.max(1, ...SCORE_TIERS.map((tier) => stats.tiers[tier]));
   const tiles: [string, number, string][] = [
     ["Played", stats.played, "stat-played"],
     ["Win %", stats.winRate, "stat-winrate"],
-    ...(scope === "all" && streak ? [["Streak", stats.currentStreak, "stat-streak"] as [string, number, string]] : []),
+    ...(!game && streak ? [["Streak", stats.currentStreak, "stat-streak"] as [string, number, string]] : []),
     ["Purrfects", stats.purrfects, "stat-purrfects"],
   ];
   return (
     <section className="stats" aria-label="Statistics" ref={ref}>
       <div className="stats-block">
-      {scope === "game" && <h3>This game</h3>}
+      {game && <h3>{game} all-time</h3>}
       <div className="stat-row">
         {tiles.map(([label, value, id]) => (
           <div key={label} className="stat">
@@ -119,26 +115,20 @@ export function StatsPanel({
           <MeterTrend results={highlights.results} today={highlights.today} ready={highlights.ready} seen={seen} />
           <PersonalBests results={highlights.results} ready={highlights.ready} seen={seen} />
         </>
-      ) : (
+      ) : game ? null : (
       <div className="stats-block">
-      <h3>{scope === "game" && tierStats !== stats ? "Score tiers, all games" : "Score tiers"}</h3>
+      <h3>Score tiers</h3>
       <ol className="distribution score-tiers">
         {SCORE_TIERS.map((tier) => {
-          const count = tierStats.tiers[tier];
+          const count = stats.tiers[tier];
           const meta = TIER_META[tier];
-          const isCurrent = tier === highlightTier;
           const pct = count === 0 ? 0 : Math.round((count / best) * 100);
           return (
-            <li
-              key={tier}
-              data-tier={tier}
-              data-current={isCurrent ? "true" : undefined}
-              aria-label={`${meta.label} (${meta.range}): ${count}${isCurrent ? ", this result" : ""}`}
-            >
+            <li key={tier} data-tier={tier} aria-label={`${meta.label} (${meta.range}): ${count}`}>
               <span className="dist-label">{meta.label}</span>
               <span className="dist-track">
                 <span
-                  className={`dist-bar dist-bar-${tier}${isCurrent ? " current" : ""}`}
+                  className={`dist-bar dist-bar-${tier}`}
                   data-tier={tier}
                   data-testid={`tier-${tier}`}
                   style={{ width: `${pct}%` }}

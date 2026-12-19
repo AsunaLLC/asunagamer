@@ -30,6 +30,12 @@ main {
   gap: clamp(var(--pp-space-3), calc(2 * var(--pp-vh, 1vh)), var(--pp-space-6));
   padding: var(--pp-space-4) clamp(10px, 4vw, 22px);
 }
+/* Phone keyboard open: no centring in a screen it mostly covers; the game starts at the top of what is left. */
+:root[data-pp-keyboard] main {
+  min-height: var(--pp-visible-height, auto);
+  justify-content: flex-start;
+  padding-top: var(--pp-space-2);
+}
 h2 { font: 1000 clamp(22px, 5vw, 28px)/1.2 var(--pp-font); text-wrap: balance; }
 p { color: var(--muted); font-size: 15px; }
 strong { color: var(--text); }

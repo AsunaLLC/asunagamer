@@ -36,7 +36,7 @@ gesture they'd make with real objects.
 | Choose one of several | Single tap with a clear selected state | Arrow keys between options | Long-press, double-tap |
 | Set a number in a small range | Tap the value directly (1–6 buttons) or a slider | Arrow keys / steppers | Repeated +/− taps for big jumps |
 | Estimate a number | Typed number (`inputmode="decimal"`, shorthand like `2.5k`), optionally a log slider | — | `<form>` submit (blocked by the sandbox) |
-| Guess a word | Text field + Enter + a visible button | — | Custom on-screen keyboards unless letters are constrained |
+| Guess a word | Text field + Enter + a visible button, with a keyboard-open layout (`references/mobile.md`) | — | Custom on-screen keyboards unless letters are constrained |
 | Aim / shoot | Drag on the playfield to aim, power control, step buttons to fine-tune | Arrow keys | Timing- or reflex-based input |
 | Draw a path / connect | Drag across cells; release to commit | Tap cells in sequence | Hold-and-wait gestures |
 
@@ -62,7 +62,9 @@ What it should be:
   touch and is awkward in iframes): `pointerdown` → `setPointerCapture` →
   `pointermove` → `pointerup`/`pointercancel`.
 - Set `touch-action: none` on draggable items so the page doesn't scroll
-  mid-drag; keep `touch-action: manipulation` on buttons.
+  mid-drag; keep `touch-action: manipulation` on buttons. A draggable row in
+  a long list uses `pan-y` plus a short hold or a grip so swipes still scroll
+  (see `references/mobile.md`, "Dragging").
 - Move a floating copy (or the element itself, via `transform`) under the
   pointer; find the drop target from the pointer position with
   `document.elementFromPoint` or by testing target rects.
@@ -76,7 +78,8 @@ What it should be:
 - Mirror state in `aria-*`: a live region announces "Circle placed on the left
   pan"; each place is a button for the tap fallback.
 - Reduced motion: no fly-back or settle animations; just move it.
-- Ordering already exists: use `orderGame` from `@purrhaps/play`. For
+- Ordering already exists: use `orderGame` or `sortableList` from
+  `@purrhaps/play/order`; places use `placeable()` from `@purrhaps/game-kit`. For
   place-onto-target drags, if `@purrhaps/play` or `@purrhaps/game-kit` doesn't
   have a helper yet, the first game that needs one should add it to the shared
   package (with an e2e test), not bury it in one game.
@@ -91,7 +94,8 @@ What it should be:
 - Test that dragging alone never spends a life; only the commit does.
 - Screenshot mid-drag once to check the drop-zone highlighting.
 - At 320×560, every target must stay ≥ 44px and nothing may overflow
-  horizontally.
+  horizontally. The full phone checklist (keyboard, scroll, fit, layout
+  shift) is in `references/mobile.md`.
 
 ## Copy
 

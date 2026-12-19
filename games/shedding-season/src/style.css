@@ -82,6 +82,25 @@ button.letter:active:not(:disabled) {
   gap: var(--pp-space-inline); /* Inline: the rungs are one ladder, linked by their shed tags. */
 }
 
+/*
+ * Phone keyboard open: the clue line, the fur ball, and the rung being typed
+ * with the rungs either side of it (what it must shed to, and from) close up
+ * above the box; the rest of the ladder steps aside until the keyboard closes.
+ */
+:root[data-pp-keyboard] #app {
+  gap: var(--pp-space-related);
+  padding-top: var(--pp-space-related);
+}
+
+:root[data-pp-keyboard] .ladder > .step:not(:has(> .rung.selected), :has(+ .step > .rung.selected), .step:has(> .rung.selected) + .step),
+:root[data-pp-keyboard] .shed {
+  display: none;
+}
+
+:root[data-pp-keyboard] .rung {
+  padding-block: var(--pp-space-inline);
+}
+
 .step {
   display: flex;
   flex-direction: column;

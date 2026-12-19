@@ -19,7 +19,6 @@ import { PawIcon, Wordmark } from "./Mascot";
 import { Avatar } from "./Avatar";
 import { PurrMeter } from "./PurrMeter";
 import { MewtexSays } from "./MewtexSays";
-import { HeaderAccount } from "./HeaderAccount";
 import { PlayerProfile } from "./PlayerProfile";
 import { SoundButton } from "./SoundButton";
 import { SpinBanner } from "./SpinBanner";
@@ -157,9 +156,7 @@ export function Landing() {
           {/* The line is there from the first paint, so the date filling it in moves nothing. */}
           <div className="muted">{puzzleNumber !== null ? formatPuzzleDate(puzzleNumber) : "\u00a0"}</div>
         </div>
-        {/* Sign in and the profile arrive together, so neither nudges the other. */}
         <div className="header-end">
-          {player && <HeaderAccount />}
           {player && <PlayerProfile profile={player.profile} refresh={refresh} />}
           <SoundButton />
         </div>

@@ -1,18 +1,18 @@
 "use client";
 
 /**
- * TEMPORARY development aid: every game in the published days, each with a
- * link to every puzzle it has, playable in any order (`?unlock=1`). Remove
+ * TEMPORARY development aid: every game in the published days or the level
+ * library, each with a link to every puzzle it has, playable in any order
+ * (`?unlock=1`), and to every library level (played on the spin page). Remove
  * with app/all-games/, the "Browse all games" link in Landing.tsx,
  * `parseUnlockAll` in lib/day.ts and its CSS in globals.css.
  */
 
-import type { CatalogDay, PuzzleStatus } from "@purrhaps/core";
+import type { CatalogDay, LevelCatalog, PuzzleStatus } from "@purrhaps/core";
 import Link from "next/link";
 import { useEffect, useState } from "react";
 import { fetchCatalog, fetchLevelCatalog, prefetchGame } from "@/lib/cdn";
 import { playPath, readDayProgress } from "@/lib/progress";
-import { HeaderAccount } from "./HeaderAccount";
 import { Wordmark } from "./Mascot";
 
 interface GamePuzzle {
@@ -28,6 +28,9 @@ interface GameEntry {
   tagline?: string;
   version: string;
   puzzles: GamePuzzle[];
+  levels: { id: string; name: string }[];
+  /** The game version the level library plays (it can be newer than the last daily puzzle's). */
+  levelVersion?: string;
 }
 
 type IndexLoad = { status: "loading" } | { status: "error"; message: string } | { status: "ready"; games: GameEntry[] };
@@ -44,7 +47,7 @@ function groupByGame(days: readonly CatalogDay[], taglines: ReadonlyMap<string, 
       const { game, title, tagline, slot } = p.summary;
       let entry = games.get(game.id);
       if (!entry) {
-        entry = { id: game.id, title, version: game.version, puzzles: [] };
+        entry = { id: game.id, title, version: game.version, puzzles: [], levels: [] };
         games.set(game.id, entry);
       }
       // The latest appearance names the game and its current version.
@@ -57,6 +60,24 @@ function groupByGame(days: readonly CatalogDay[], taglines: ReadonlyMap<string, 
     }
   }
   return [...games.values()];
+}
+
+/** Add each game's library levels; a game with levels but no daily puzzle yet gets its own entry. */
+function withLevels(games: GameEntry[], levels: LevelCatalog | null): GameEntry[] {
+  if (!levels) return games;
+  const byId = new Map(games.map((g) => [g.id, g]));
+  for (const g of levels.games) {
+    let entry = byId.get(g.game.id);
+    if (!entry) {
+      entry = { id: g.game.id, title: g.title, version: g.game.version, puzzles: [], levels: [] };
+      if (g.tagline) entry.tagline = g.tagline;
+      byId.set(entry.id, entry);
+      games.push(entry);
+    }
+    entry.levels = g.levels.map((l) => ({ id: l.id, name: l.name }));
+    entry.levelVersion = g.game.version;
+  }
+  return games;
 }
 
 const STATUS_LABEL: Record<PuzzleStatus, string> = {
@@ -77,7 +98,7 @@ export function GameIndex() {
           const taglines = new Map(
             (levels?.games ?? []).flatMap((g) => (g.tagline ? [[g.game.id, g.tagline] as const] : [])),
           );
-          if (!cancelled) setLoad({ status: "ready", games: groupByGame(catalog.days, taglines) });
+          if (!cancelled) setLoad({ status: "ready", games: withLevels(groupByGame(catalog.days, taglines), levels) });
         })
         .catch((err: Error) => {
           if (!cancelled) setLoad({ status: "error", message: err.message });
@@ -100,7 +121,6 @@ export function GameIndex() {
           <Wordmark />
         </Link>
         <div className="header-end">
-          <HeaderAccount />
           <Link href="/" className="header-back-link">
             ← Today
           </Link>
@@ -115,7 +135,7 @@ export function GameIndex() {
             </h1>
             {load.status === "ready" && <span className="browser-tally">{load.games.length} games</span>}
           </div>
-          <p className="muted">For testing: open any puzzle of any game, in any order.</p>
+          <p className="muted">For testing: open any puzzle or level of any game, in any order.</p>
         </section>
 
         {load.status === "loading" && (
@@ -159,6 +179,23 @@ export function GameIndex() {
                           onFocus={warm}
                         >
                           #{p.puzzleNumber} · {p.slot}
+                        </Link>
+                      </li>
+                    );
+                  })}
+                  {game.levels.map((level, i) => {
+                    const warm = () => prefetchGame({ id: game.id, version: game.levelVersion ?? game.version }, "high");
+                    return (
+                      <li key={`level-${level.id}`}>
+                        <Link
+                          href={`/spin/?game=${encodeURIComponent(game.id)}&level=${encodeURIComponent(level.id)}`}
+                          className="filter-pill"
+                          data-level={level.id}
+                          aria-label={`Level ${i + 1}: ${level.name}`}
+                          onPointerDown={warm}
+                          onFocus={warm}
+                        >
+                          Level {i + 1}
                         </Link>
                       </li>
                     );

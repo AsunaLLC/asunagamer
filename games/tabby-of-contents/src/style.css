@@ -16,9 +16,10 @@
 }
 
 /*
- * The board: the status row, the cards and the tray of titles are one board, a
- * related space apart (the tray's rule and inset set it off), so all six cards
- * and every title fit one phone screen.
+ * The board: the status row, the tray and the cards are one board, a related
+ * space apart (the tray's rules and inset set it off). The tray sits above the
+ * cards, so a phone's first screen shows the titles together with the cards
+ * they go on.
  */
 .board {
   display: flex;
@@ -33,12 +34,25 @@
   gap: var(--pp-space-related);
 }
 
+/*
+ * Mewtex's note keeps one height whatever it says, so a longer note never pushes the titles and
+ * cards down: two lines beside the 44px How to play button, three on narrow phones. Its text sits at
+ * the top of that box, so a second line appears under the first instead of moving it.
+ */
 .top-message {
   flex: 1;
+  align-self: center;
   min-width: 140px;
+  min-height: calc(2 * 1.25em);
   font-size: 13px;
   line-height: 1.25;
   text-align: left;
+}
+
+@media (max-width: 379px) {
+  .top-message {
+    min-height: calc(3 * 1.25em);
+  }
 }
 
 .icon {
@@ -52,11 +66,6 @@
   display: block;
   width: 100%;
   height: 100%;
-}
-
-/* A right mark on a purple fill takes the white text colour; a wrong one stays a red X. */
-:is(.card.matched .card-head, .tried li.hit) .kit-mark.right {
-  color: inherit;
 }
 
 /* Pounce log: how many were right each time */
@@ -413,28 +422,42 @@
 }
 
 /*
- * The tray of titles still to place, the tries left and Check: in the page flow, right after the cards.
- * Its titles and its Check bar are two groups; its rule marks where it starts, a group of inset below.
+ * The tray: the titles still to place, then the tries left and Check. In the page flow above the
+ * cards (no sticky bar: the page scrolls), right under Mewtex's note about them. Its titles and its
+ * Check bar are two groups; a rule after a group of inset marks where the cards start.
  */
 .dock {
   margin: 0 -10px;
-  padding: var(--pp-space-group) 0 0;
+  padding: 0 10px var(--pp-space-group);
   background: var(--pp-cream);
-  border-top: var(--pp-outline);
+  border-bottom: var(--pp-outline);
   display: flex;
   flex-direction: column;
   gap: var(--pp-space-group);
 }
 
-/* Titles not yet placed, in a grid that grows with them: no scrolling inside the dock. */
+/* Every title keeps its spot, so the tray never changes height and the cards below never move. */
 .rack {
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(94px, 1fr));
   gap: var(--pp-space-related);
-  padding: 0 10px 2px;
+  padding-bottom: 2px;
 }
 
-.rack .tag {
+/* A placed title's spot: same size, empty. */
+.tag.socket {
+  border-style: dashed;
+  border-color: var(--pp-muted);
+  background: transparent;
+  box-shadow: none;
+  color: transparent;
+  opacity: 0.6;
+  cursor: default;
+}
+
+/* The dragged copy lives outside the tray and the cards, so it carries their compact look itself. */
+.rack .tag,
+.tag.kit-place-ghost {
   justify-content: center;
   padding: var(--pp-space-1) 6px;
   border-radius: var(--pp-radius-sm);
@@ -448,28 +471,29 @@
     grid-template-columns: repeat(auto-fill, minmax(112px, 1fr));
   }
 
-  .rack .tag {
+  .rack .tag,
+  .tag.kit-place-ghost {
     font-size: 13px;
   }
 }
 
-.dock-bar {
+/* The tries left and Check. */
+.check-bar {
   display: flex;
   align-items: center;
   gap: var(--pp-space-related);
-  padding: 0 10px;
 }
 
-.dock-bar .kit-paw {
+.check-bar .kit-paw {
   width: 20px;
   height: 20px;
 }
 
-.dock-bar .kit-lives {
+.check-bar .kit-lives {
   gap: var(--pp-space-inline);
 }
 
-.dock-status {
+.check-status {
   flex: 1;
   min-width: 0;
   margin: 0;
@@ -487,8 +511,10 @@
   font-weight: 900;
 }
 
+/* As wide for "Lock in" as for "Check", so arming it moves nothing. */
 .check {
   min-height: 44px;
+  min-width: 4.5em;
 }
 
 /* Results review */

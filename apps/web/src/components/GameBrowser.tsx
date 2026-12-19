@@ -10,7 +10,6 @@ import { currentPuzzleNumber } from "@/lib/day";
 import { formatPuzzleDate } from "@/lib/format";
 import { dayComplete, dayTier, nextSlot, playPath, readDayProgress, type SlotProgress } from "@/lib/progress";
 import { RESULTS_CHANGED } from "@/lib/sync";
-import { HeaderAccount } from "./HeaderAccount";
 import { PawIcon, Wordmark } from "./Mascot";
 import { MewtexSays } from "./MewtexSays";
 import { SoundButton } from "./SoundButton";
@@ -182,7 +181,6 @@ export function GameBrowser() {
           <Wordmark />
         </Link>
         <div className="header-end">
-          <HeaderAccount />
           <Link href="/" className="header-back-link">
             ← Today
           </Link>

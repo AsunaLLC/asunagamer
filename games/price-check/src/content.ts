@@ -5,11 +5,13 @@
 import type { ContentKeys } from "@purrhaps/core";
 import { formatQuantity, METRIC, type UnitPrefs } from "@purrhaps/sdk/units";
 
-/** A pack size in canonical metric units: grams or litres. */
+/** A pack size in canonical metric units: grams, litres or millilitres (small drinks, shown in fl oz). */
 export interface Size {
   value: number;
-  unit: "g" | "L";
+  unit: "g" | "L" | "mL";
 }
+
+const SIZE_UNITS: ReadonlySet<string> = new Set(["g", "L", "mL"]);
 
 export interface Item {
   name: string;
@@ -44,10 +46,10 @@ function legacySize(unit: string): { size: Size; rest: string } | null {
 }
 
 function parseSize(v: unknown, what: string): Size {
-  if (!isRecord(v) || (v.unit !== "g" && v.unit !== "L") || typeof v.value !== "number" || !Number.isFinite(v.value) || v.value <= 0) {
-    throw new Error(`${what}: size must be { value, unit: "g" | "L" }`);
+  if (!isRecord(v) || typeof v.unit !== "string" || !SIZE_UNITS.has(v.unit) || typeof v.value !== "number" || !Number.isFinite(v.value) || v.value <= 0) {
+    throw new Error(`${what}: size must be { value, unit: "g" | "L" | "mL" }`);
   }
-  return { value: v.value, unit: v.unit };
+  return { value: v.value, unit: v.unit as Size["unit"] };
 }
 
 /** What the item card says under the name: the size in the player's units, then the grade. */

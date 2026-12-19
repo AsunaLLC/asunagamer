@@ -1,5 +1,5 @@
 /** Drawing helpers shared by the game and its how-to-play demo. */
-import { el, verdictMark, verdictOf } from "@purrhaps/game-kit";
+import { el, onDarkFill, verdictMark, verdictOf } from "@purrhaps/game-kit";
 import { type Article, letter } from "./logic";
 
 /** The numbered headings of one article, like Wikipedia's contents box. */
@@ -43,6 +43,13 @@ export function titleTag(title: string, article: number): HTMLButtonElement {
   return b;
 }
 
+/** Where a placed title sat in the tray: the same size, empty, so the cards below never move. */
+export function titleSocket(title: string): HTMLElement {
+  const s = el("span", "tag socket", title);
+  s.setAttribute("aria-hidden", "true");
+  return s;
+}
+
 /** Where a title goes on a card that doesn't have one yet. */
 export function emptySlot(list: number): HTMLButtonElement {
   const b = el("button", "slot", "Drop a title here");
@@ -75,6 +82,7 @@ export function triedList(titles: string[], truth?: string): HTMLElement {
   titles.forEach((t, i) => {
     const right = truth !== undefined && t === truth;
     const li = list.appendChild(el("li", truth === undefined ? "" : right ? "hit" : "miss"));
+    if (right) onDarkFill(li);
     if (truth !== undefined) li.appendChild(verdictMark(verdictOf(right))).classList.add("icon");
     li.appendChild(el("b", "", String(i + 1)));
     li.appendChild(el("span", "", t));

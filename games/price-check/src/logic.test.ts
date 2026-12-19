@@ -37,6 +37,13 @@ describe("pack sizes", () => {
     expect(parsePuzzle(puzzle)).toEqual(puzzle);
     expect(() => parsePuzzle({ ...PUZZLE, items: [{ ...half, size: { value: 2, unit: "lb" } }, ...PUZZLE.items.slice(1)] })).toThrow(/size/);
   });
+
+  it("shows a small drink in millilitres as fluid ounces, not a fraction of a gallon", () => {
+    const beer = { name: "Beer", size: { value: 473, unit: "mL" }, unit: "Any type", cents: 188 };
+    const puzzle = parsePuzzle({ ...PUZZLE, items: [beer, ...PUZZLE.items.slice(1)] });
+    expect(itemLabel(puzzle.items[0]!, METRIC)).toBe("473 mL · Any type");
+    expect(itemLabel(puzzle.items[0]!, IMPERIAL)).toBe("16 fl oz · Any type");
+  });
 });
 
 describe("parsePuzzle", () => {
@@ -115,10 +122,17 @@ describe("levels", () => {
   const file = Object.values(files)[0]!;
   const levels = file.levels.map((l) => [`${l.id} (${l.name})`, l.puzzle] as const);
 
-  it("are three Price Check levels, l1 to l3", () => {
+  it("are twelve Price Check levels with stable ids l1 to l12, the approachable l1 first", () => {
     expect(file.game).toBe("price-check");
-    expect(file.levels.map((l) => l.id)).toEqual(["l1", "l2", "l3"]);
-    expect(new Set(file.levels.map((l) => l.name)).size).toBe(3);
+    expect(file.levels.map((l) => l.id).sort()).toEqual(Array.from({ length: 12 }, (_, i) => `l${i + 1}`).sort());
+    expect(file.levels[0]!.id).toBe("l1");
+    expect(new Set(file.levels.map((l) => l.name)).size).toBe(12);
+  });
+  it.each(levels)("%s cites a BLS U.S. city average month that matches its market", (_, puzzle) => {
+    const { market, source } = parsePuzzle(puzzle);
+    const [, month, year] = /^US city average · (\w{3}) (\d{4})$/.exec(market) ?? [];
+    expect(month).toBeDefined();
+    expect(source).toMatch(new RegExp(`^US Bureau of Labor Statistics, Average Price Data, U\\.S\\. city average, ${month}\\w* ${year}\\.`));
   });
   it.each(levels)("%s is a valid puzzle", (_, puzzle) => expect(() => parsePuzzle(puzzle)).not.toThrow());
   it("repeat nothing already queued, or each other, so any level can become a real day", () => {

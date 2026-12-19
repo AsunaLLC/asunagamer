@@ -151,8 +151,9 @@ export function PurrMeter({ meter, fill, delayMs = 0, compact = false }: { meter
         {fill && meter.purrfect && <span className="purr-meter-yarn" aria-hidden="true" />}
       </div>
       <p className="purr-meter-status">
+        {/* Named, and "of 300": a game's own line can read "200/300 points" right above it. */}
         <span className="purr-meter-total" data-testid="purr-meter-total">
-          <Odometer value={shown} digits={String(meter.total).length} />/{meter.max}
+          Day total <Odometer value={shown} digits={String(meter.total).length} /> of {meter.max}
         </span>
         <span data-testid="purr-meter-status">{statusOf(meter)}</span>
       </p>

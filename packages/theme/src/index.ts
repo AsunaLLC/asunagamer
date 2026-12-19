@@ -4,4 +4,4 @@ export { MOODS, mascotHeadSvg, mascotSvg, type Mood, PAW_SVG } from "./mascot";
 export { PALETTE } from "./palette";
 export { type Verdict, VERDICT_COLORS, VERDICT_SVG, VERDICT_WORDS, VERDICTS, verdictTally, type VerdictSwatch } from "./verdict";
 export { type Tier, TIER_COLORS, TIER_ORDER, type TierSwatch, tierColor } from "./tiers";
-export { type LineKind, PAW, pickLine, SHARE_EMOJI } from "./voice";
+export { type LineKind, linesOf, PAW, pickLine, SHARE_EMOJI } from "./voice";

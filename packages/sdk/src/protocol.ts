@@ -8,6 +8,7 @@
  *   host → game  init                      (puzzle payload + saved state + fonts + viewport)
  *   game → host  state | guess | complete | error
  *   game → host  size | scroll             (the frame grows to fit; the host page scrolls)
+ *   game → host  field                     (the focused text field, kept above the phone keyboard)
  *   host → game  viewport                  (screen height and the part of the game on screen)
  *   host → game  units                     (the player changed their units of measure)
  *   game → host  sound | music             (play a named cue; pause or resume the music)
@@ -31,7 +32,13 @@
  *   Old hosts ignore both messages, so an old host simply stays quiet.
  *   `init.sound` and the host's `sound` message say whether the player has
  *   sound effects on, for the one game allowed its own audio (a rhythm game).
+ * - Text fields (`field`, `viewport.keyboard`). While a text field has focus,
+ *   the game says where it is (with its Submit button and the clue it
+ *   answers), and the host keeps them above the phone's on-screen keyboard.
+ *   The host says how much of the screen the keyboard covers, so the game can
+ *   compact its layout. Old hosts send neither; old games ignore both.
  */
+import type { FieldSpans } from "./keyboard";
 import type { UnitPrefs } from "./units";
 
 export const PROTOCOL = "daily-guesser";
@@ -70,16 +77,44 @@ export interface ViewportInfo {
    * host page by n px adds n, so a still pointer's client y in the game grows by n.
    */
   scroll: number;
+  /**
+   * How much of the screen a phone's on-screen keyboard covers while the
+   * game has focus, in CSS px (0 or absent: none). Additive in v1.
+   */
+  keyboard?: number;
 }
 
 /** Validate an untrusted viewport (either side may call it). */
 export function parseViewport(value: unknown): ViewportInfo | null {
   if (typeof value !== "object" || value === null) return null;
-  const { height, top, bottom, scroll } = value as Record<string, unknown>;
+  const { height, top, bottom, scroll, keyboard } = value as Record<string, unknown>;
   const ok = (n: unknown): n is number => typeof n === "number" && Number.isFinite(n) && n >= 0 && n <= MAX_FRAME_HEIGHT;
   if (!ok(height) || !ok(top) || !ok(bottom) || bottom < top) return null;
   if (typeof scroll !== "number" || !Number.isFinite(scroll) || Math.abs(scroll) > MAX_PAGE_OFFSET) return null;
-  return { height, top, bottom, scroll };
+  if (keyboard !== undefined && !ok(keyboard)) return null;
+  return keyboard ? { height, top, bottom, scroll, keyboard } : { height, top, bottom, scroll };
+}
+
+/** Validate an untrusted `field` message's spans: null when no field has focus, or when malformed. */
+export function parseFieldSpans(value: unknown): FieldSpans | null {
+  if (typeof value !== "object" || value === null) return null;
+  const { field, group, context } = value as Record<string, unknown>;
+  const span = (s: unknown) => {
+    if (typeof s !== "object" || s === null) return null;
+    const { top, bottom } = s as Record<string, unknown>;
+    const ok = (n: unknown): n is number => typeof n === "number" && Number.isFinite(n) && n >= 0 && n <= MAX_FRAME_HEIGHT;
+    return ok(top) && ok(bottom) && bottom >= top ? { top, bottom } : null;
+  };
+  const f = span(field);
+  if (!f) return null;
+  const spans: FieldSpans = { field: f };
+  for (const [key, value] of [["group", group], ["context", context]] as const) {
+    if (value === undefined) continue;
+    const s = span(value);
+    if (!s) return null;
+    spans[key] = s;
+  }
+  return spans;
 }
 
 /** Most fonts a host may send, and the largest file it may send. */
@@ -206,7 +241,9 @@ export type GameToHost =
   /** Play one of `SOUND_CUES`. */
   | { type: "sound"; cue: SoundCue }
   /** Ask the host to pause ("off") or resume ("on") its background music. */
-  | { type: "music"; mode: MusicMode };
+  | { type: "music"; mode: MusicMode }
+  /** The focused text field and its buttons, in the game's document px; `field: null` once none has focus. */
+  | ({ type: "field" } & (FieldSpans | { field: null }));
 
 export interface Envelope<M> {
   protocol: typeof PROTOCOL;

@@ -51,6 +51,8 @@ function start(puzzle: Puzzle, puzzleNumber: number, maxTries: number, state: St
   const dots = puzzle.rounds.map(() => steps.appendChild(el("li", "step")));
 
   const board = el("div", "board-slot");
+  // The clues, and below the field the wrong guesses: kept on screen with the field while the phone keyboard is up.
+  board.dataset.keyboardContext = "";
 
   // Not a <form>: the sandbox has no allow-forms, so the browser would block submission.
   const form = el("div", "entry");
@@ -74,6 +76,7 @@ function start(puzzle: Puzzle, puzzleNumber: number, maxTries: number, state: St
 
   const list = el("ul", "misses");
   list.setAttribute("aria-label", "Wrong guesses");
+  list.dataset.keyboardContext = "";
   const review = el("div", "review");
 
   app.replaceChildren(top, progress, board, form, next, counter, list, review);

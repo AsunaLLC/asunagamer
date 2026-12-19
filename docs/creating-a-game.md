@@ -234,10 +234,45 @@ the helpers from `@purrhaps/game-kit`:
     pin to the frame, not the screen. Overlays (like the how-to-play intro) go
     in the page, over the game, as tall as their content.
   - Scroll with `scrollPage` / `revealInPage` (above), never `window.scrollBy`,
-    `scrollTo` or `scrollIntoView`.
+    `scrollTo` or `scrollIntoView`. Scroll only in answer to the player (a
+    tap, a drag near the edge, the intro closing), never on a timer or a
+    viewport change: the host drops a scroll request that arrives while the
+    player is scrolling the page.
+  - **Typing on a phone: a keyboard-open layout.** A phone keyboard covers
+    about a third of the screen (300px of a 390×844 iPhone). Every game with
+    a text field must fit, in what is left above it, the field, its Submit or
+    Guess button, and the context the player answers from: the clue or
+    question, the letters to use, the last guess or feedback.
+    - The SDK tells the host where the focused field is, and the host scrolls
+      it above the keyboard with its button and context. The button is the one
+      after the field in a small box around it (its row or entry box), so keep
+      them together, or mark the box `data-keyboard-group`. Mark the context
+      with `data-keyboard-context` (any elements, above or below the field).
+      Don't scroll for the keyboard yourself.
+    - While the player types, the page is marked `<html data-pp-keyboard="open">`,
+      with `--pp-keyboard-height` and `--pp-visible-height` (the screen above
+      the keyboard). Style the compact layout under
+      `:root[data-pp-keyboard]`: tighter gaps, and chrome or anything not needed
+      to answer steps aside (game-kit already hides the How to play chip, and
+      the `@purrhaps/play` page stops centring). Keep the game's look; only the
+      layout adapts. Size with `--pp-visible-height`, never `vh`.
+    - The attribute switches with the player's own taps (on to the tap that
+      focuses a field, off a moment after it loses focus), never when the
+      keyboard animates, so the layout never moves under a finger on its own.
+      A field the game focuses by itself doesn't compact the page until the
+      player taps it.
+    - Check it with a simulated keyboard (`e2e/keyboard.ts`; add the game to
+      `KEYBOARD_GAMES` in `e2e/keyboard.spec.ts`).
+    `games/shedding-season` is the reference: with the keyboard up it shows
+    the fur ball, the rung being typed with the rungs either side, the box and
+    Submit, and the rest of the ladder steps aside.
 - **Readable on phones:** text fields at **16px** or more (iOS zooms into
   smaller ones), other text at **12px** or more, and no pinned bar covering a
   control even at the end of the page.
+- **Phones first:** the game-generation skill's
+  [`references/mobile.md`](../.claude/skills/purrhaps-game-generation/references/mobile.md)
+  collects the phone rules (keyboard, dragging, scrolling, keeping the clue
+  and feedback on screen, fit, layout shift) and a pre-ship mobile checklist.
 - **Mobile audit:** `apps/web/e2e/mobile.spec.ts` checks every scheduled
   game's intro, first screen and finished review at 320×560 and 390×844
   (overflow, 44px targets, 16px fields, 12px text, covered controls). Known
@@ -634,6 +669,8 @@ Verify every item before publishing a new game or bumping an existing game's ver
 - [ ] **Copyable share card:** `Purrhaps #N · <Title> · <scoreLabel>` + `shareBody` reads cleanly on its own, reveals no answers, and has no awkward `X/1` or duplicated headers.
 - [ ] **Reload & state safety:** `saveState()` runs after every meaningful move with cloned arrays; mid-game reload resumes cleanly; post-completion reload restores the review view and calls `complete()` again.
 - [ ] **Sandbox, theme & 320×560 fit:** validates `init.puzzle` and `savedState`; no `<form>` submit or remote assets; `@purrhaps/theme` tokens + deterministic `pickLine()`; ≥ 44×44px touch targets; zero horizontal overflow at 320×560; respects `prefers-reduced-motion`.
+- [ ] **Keyboard-open layout** (games with a text field): at 390×844 with a 300px keyboard (`KEYBOARD_GAMES` in `e2e/keyboard.spec.ts`), the field, its button and the `data-keyboard-context` clue all fit above it; the compact layout lives under `:root[data-pp-keyboard]`.
+- [ ] **Pre-ship mobile checklist:** every box in the skill's `references/mobile.md` passes at 320×560 and 390×844 (and 360 wide).
 - [ ] **One scrolling page:** no `overflow: auto/scroll` containers, no fixed-height `html`/`body`/root (`100%`/`vh`/`dvh`; use `--pp-viewport-height`/`--pp-vh`), no fixed or sticky bars, scrolling only through `scrollPage`/`revealInPage`; at 320×560 the frame never scrolls inside (`e2e/page-scroll.spec.ts` shows how to check).
 - [ ] **Content contract:** `src/content.ts` exports `parsePuzzle` and `contentKeys` (plus `qualityProblems` if fairness needs simulation); copy is generic; `pnpm mewtex check` passes.
 - [ ] **Three levels:** `content/levels/<id>.json` has at least three fresh levels (stable ids `l1`–`l3`, easiest first) that pass `parsePuzzle`, the quality gate and the difficulty sims; the game plays from `/spin/?game=<id>&level=l1`.

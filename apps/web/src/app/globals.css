@@ -60,6 +60,17 @@ body {
   padding: env(safe-area-inset-top) env(safe-area-inset-right) 0 env(safe-area-inset-left);
 }
 
+/*
+ * Room below the page's end while a phone keyboard covers the screen
+ * (lib/keyboard.ts sets the inset), so a field near the bottom can still
+ * scroll up above the keyboard.
+ */
+body::after {
+  content: "";
+  display: block;
+  height: var(--pp-keyboard-inset, 0px);
+}
+
 /* 16px or more, so iOS never zooms into a field on focus. */
 input,
 textarea,
@@ -229,6 +240,22 @@ a {
   right: 19px;
   border-width: 0 6px 9px;
   border-color: transparent transparent #fff;
+}
+
+/* No room to the cat's left (a phone): the bubble opens to its right, tail and all. */
+.watcher-bubble[data-side="right"] {
+  right: auto;
+  left: -4px;
+}
+
+.watcher-bubble[data-side="right"]::before {
+  right: auto;
+  left: 16px;
+}
+
+.watcher-bubble[data-side="right"]::after {
+  right: auto;
+  left: 19px;
 }
 
 /* ---------- Buttons ---------- */
@@ -586,15 +613,6 @@ a {
   display: flex;
   align-items: center;
   gap: var(--pp-space-related);
-}
-
-.profile-account {
-  display: grid;
-  gap: var(--pp-space-related);
-}
-
-.profile-account > p {
-  margin: 0;
 }
 
 .profile-editor, .record-totals, .history, .yesterday {
@@ -984,14 +1002,20 @@ button:disabled {
 }
 
 @media (prefers-reduced-motion: no-preference) {
+  .spin[data-phase="loading"] .spin-walker {
+    transform: translateX(calc(50cqw - 50%));
+  }
+
+  /* Three full strides, then hold the resting frame before the reel lands. */
   .spin[data-phase="spinning"] .spin-walker {
-    animation: reel-walk var(--spin-duration) linear, reel-stride .42s steps(8, jump-none) infinite;
+    animation: reel-walk var(--spin-duration) linear, reel-stride calc(var(--spin-duration) * .3) steps(8, jump-none) 3;
   }
 }
 
 @keyframes reel-walk {
   from { transform: translateX(calc(50cqw - 50%)); }
-  to { transform: translateX(calc(50% - 50cqw)); }
+  75% { transform: translateX(calc(7cqw - 7%)); animation-timing-function: ease-out; }
+  90%, to { transform: translateX(0); }
 }
 
 @keyframes reel-stride {
@@ -1661,11 +1685,6 @@ body:has(.shell > .topbar) {
     gap: var(--pp-space-related);
   }
 
-  .site-header .header-account,
-  .site-header .header-account-space {
-    width: 4.75em;
-  }
-
   .wordmark {
     font-size: 18px;
   }
@@ -1828,6 +1847,38 @@ body:has(.shell > .topbar) {
 
 .results-sheet:focus {
   outline: none;
+}
+
+/*
+ * On a phone the sheet is the end of the page. Pulled past it (iOS rubber
+ * band), the drawer goes on, outline and all, instead of the page background
+ * showing under it. Box-shadows on zero-height strips, clipped to the sheet's
+ * width: they paint below the page without adding to its scroll length.
+ */
+.results-sheet {
+  position: relative;
+}
+
+.results-sheet::before,
+.results-sheet::after {
+  content: "";
+  position: absolute;
+  top: 100%;
+  height: 0;
+  pointer-events: none;
+  clip-path: inset(0 0 -100vh 0);
+}
+
+.results-sheet::before {
+  left: -3px;
+  right: -3px;
+  box-shadow: 0 0 0 100vh var(--pp-ink);
+}
+
+.results-sheet::after {
+  left: 0;
+  right: 0;
+  box-shadow: 0 0 0 100vh var(--surface);
 }
 
 .results-bar-slot {
@@ -2109,6 +2160,12 @@ body:has(.shell > .topbar) {
 
   .results-bar-slot {
     height: auto;
+  }
+
+  /* Beside the game it is a card, not the page's end. */
+  .results-sheet::before,
+  .results-sheet::after {
+    display: none;
   }
 
   /* The body opens below the bar here, so the chevron flips. */
@@ -2528,15 +2585,6 @@ body:has(.dialog[open]) .game-slot iframe {
   text-align: right;
   font-variant-numeric: tabular-nums;
   font-weight: 800;
-}
-
-/* This result's tier: its bar lifts like a button, the other labels step back. */
-.dist-bar.current {
-  box-shadow: var(--pp-shadow-sm);
-}
-
-.distribution:has(li[data-current="true"]) li:not([data-current="true"]) .dist-label {
-  color: var(--muted);
 }
 
 /* ---------- Unified score-tier colours (tokens from @purrhaps/theme) ---------- */
@@ -3288,7 +3336,7 @@ body:has(.dialog[open]) .game-slot iframe {
   text-align: center;
 }
 
-/* ---------- Account prompts (behind NEXT_PUBLIC_ACCOUNT_PROMPTS) ---------- */
+/* ---------- Header controls and account ---------- */
 
 .header-end {
   display: flex;
@@ -3301,69 +3349,48 @@ body:has(.dialog[open]) .game-slot iframe {
   min-height: 44px;
 }
 
-/* Reserve the second row before the profile loads, so the cat name fits beside the date. */
-@media (max-width: 510px) {
-  .landing-header .header-end {
-    display: grid;
-    grid-template-columns: minmax(0, 1fr) auto;
-    grid-template-rows: 44px 44px;
-    justify-items: end;
-    row-gap: var(--pp-space-inline);
-  }
-
-  .landing-header .sound-button {
-    grid-area: 1 / 2;
-  }
-
+/* The name shortens to fit beside the date; on the smallest phones the portrait stands alone (the name stays in its label). */
+@media (max-width: 360px) {
   .landing-header .profile-button {
-    grid-area: 2 / 1 / 3 / -1;
-    max-width: 100%;
+    min-width: 44px;
+    justify-content: center;
   }
 
-  .landing-header .profile-button .avatar {
-    width: 32px;
-    height: 32px;
+  .landing-header .profile-button bdi {
+    display: none;
   }
 }
 
-/* Keep the avatar and even a truncated name stationary as auth resolves. */
-.header-account-space,
-.header-account {
-  flex: none;
-  width: 5.5em;
-  min-height: 44px;
-}
-
-.header-account {
-  padding: 0;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  border: var(--pp-outline);
-  border-radius: 999px;
-  background: var(--pp-purple);
-  color: #fff;
-  box-shadow: var(--pp-shadow-sm);
-  font: inherit;
-  font-size: 14px;
-  font-weight: 800;
-  white-space: nowrap;
-  cursor: pointer;
-}
-
-.header-account:hover {
-  background: var(--pp-purple-dark);
-}
-
-.header-account:active {
-  transform: translate(2px, 2px);
-  box-shadow: none;
-}
-
-.profile-button:focus-visible,
-.header-account:focus-visible {
+.profile-button:focus-visible {
   outline: 3px solid var(--pp-pink);
   outline-offset: 3px;
+}
+
+/* A guest's way to sign in, first in the profile so it is never missed. */
+.profile-signin {
+  display: grid;
+  justify-items: center;
+  gap: var(--pp-space-related);
+  padding: var(--pp-space-group);
+  border: var(--pp-outline);
+  border-radius: var(--pp-radius);
+  background: var(--surface);
+  box-shadow: var(--pp-shadow-sm);
+  text-align: center;
+  font-size: 14px;
+}
+
+.profile-signin > * {
+  margin: 0;
+}
+
+.profile-signin p {
+  text-wrap: balance;
+}
+
+.profile-signin .primary-button {
+  width: 100%;
+  justify-content: center;
 }
 
 .streak-nudge {

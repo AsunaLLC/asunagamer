@@ -14,3 +14,14 @@ playwright-report/
 .env*.local
 # Brainstorming visual companion
 .superpowers/
+# Manga: images, model sheets and rendered pages live outside the repo (see manga/README.md)
+manga/**/art/
+manga/**/refs/
+manga/**/export/
+manga/**/*.png
+manga/**/*.jpg
+manga/**/*.jpeg
+manga/**/*.webp
+manga/**/*.pdf
+manga/**/*.mp4
+manga/**/__pycache__/

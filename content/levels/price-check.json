@@ -53,6 +53,114 @@
       }
     },
     {
+      "id": "l4",
+      "name": "Breakfast table",
+      "puzzle": {
+        "market": "US city average · Nov 2026",
+        "source": "US Bureau of Labor Statistics, Average Price Data, U.S. city average, November 2026. Prices rounded to the nearest cent.",
+        "items": [
+          {
+            "name": "Ground coffee",
+            "size": {
+              "value": 454,
+              "unit": "g"
+            },
+            "unit": "100% ground roast",
+            "cents": 933
+          },
+          {
+            "name": "Butter",
+            "size": {
+              "value": 454,
+              "unit": "g"
+            },
+            "unit": "Sticks",
+            "cents": 373
+          },
+          {
+            "name": "Bananas",
+            "size": {
+              "value": 454,
+              "unit": "g"
+            },
+            "unit": "Fresh",
+            "cents": 65
+          },
+          {
+            "name": "Yogurt",
+            "size": {
+              "value": 227,
+              "unit": "g"
+            },
+            "cents": 165
+          },
+          {
+            "name": "Bacon",
+            "size": {
+              "value": 454,
+              "unit": "g"
+            },
+            "unit": "Sliced",
+            "cents": 636
+          }
+        ]
+      }
+    },
+    {
+      "id": "l5",
+      "name": "Summer cookout",
+      "puzzle": {
+        "market": "US city average · Jul 2026",
+        "source": "US Bureau of Labor Statistics, Average Price Data, U.S. city average, July 2026. Prices rounded to the nearest cent.",
+        "items": [
+          {
+            "name": "Ground beef",
+            "size": {
+              "value": 454,
+              "unit": "g"
+            },
+            "unit": "100% beef",
+            "cents": 689
+          },
+          {
+            "name": "Chicken legs",
+            "size": {
+              "value": 454,
+              "unit": "g"
+            },
+            "unit": "Bone-in",
+            "cents": 172
+          },
+          {
+            "name": "Potato chips",
+            "size": {
+              "value": 454,
+              "unit": "g"
+            },
+            "cents": 656
+          },
+          {
+            "name": "Beer",
+            "size": {
+              "value": 473,
+              "unit": "mL"
+            },
+            "unit": "Any type",
+            "cents": 188
+          },
+          {
+            "name": "Tomatoes",
+            "size": {
+              "value": 454,
+              "unit": "g"
+            },
+            "unit": "Field grown",
+            "cents": 200
+          }
+        ]
+      }
+    },
+    {
       "id": "l2",
       "name": "Before the price spike",
       "puzzle": {
@@ -103,6 +211,371 @@
             },
             "unit": "Fresh",
             "cents": 78
+          }
+        ]
+      }
+    },
+    {
+      "id": "l8",
+      "name": "Pandemic pantry",
+      "puzzle": {
+        "market": "US city average · Apr 2020",
+        "source": "US Bureau of Labor Statistics, Average Price Data, U.S. city average, April 2020. Prices rounded to the nearest cent.",
+        "items": [
+          {
+            "name": "Dry pasta",
+            "size": {
+              "value": 454,
+              "unit": "g"
+            },
+            "unit": "Spaghetti and macaroni",
+            "cents": 127
+          },
+          {
+            "name": "Large eggs",
+            "unit": "1 dozen · Grade A",
+            "cents": 202
+          },
+          {
+            "name": "Whole milk",
+            "size": {
+              "value": 3.785,
+              "unit": "L"
+            },
+            "unit": "Fresh, fortified",
+            "cents": 327
+          },
+          {
+            "name": "White bread",
+            "size": {
+              "value": 454,
+              "unit": "g"
+            },
+            "unit": "Pan bread",
+            "cents": 141
+          },
+          {
+            "name": "Whole chicken",
+            "size": {
+              "value": 454,
+              "unit": "g"
+            },
+            "unit": "Fresh",
+            "cents": 157
+          }
+        ]
+      }
+    },
+    {
+      "id": "l6",
+      "name": "Fill up and switch on",
+      "puzzle": {
+        "market": "US city average · Nov 2026",
+        "source": "US Bureau of Labor Statistics, Average Price Data, U.S. city average, November 2026. Prices rounded to the nearest cent.",
+        "items": [
+          {
+            "name": "Gasoline",
+            "size": {
+              "value": 3.785,
+              "unit": "L"
+            },
+            "unit": "Unleaded regular",
+            "cents": 395
+          },
+          {
+            "name": "Premium gasoline",
+            "size": {
+              "value": 3.785,
+              "unit": "L"
+            },
+            "unit": "Unleaded premium",
+            "cents": 495
+          },
+          {
+            "name": "Diesel fuel",
+            "size": {
+              "value": 3.785,
+              "unit": "L"
+            },
+            "unit": "Automotive",
+            "cents": 625
+          },
+          {
+            "name": "Electricity",
+            "unit": "1 kWh · For the home",
+            "cents": 19
+          },
+          {
+            "name": "Natural gas",
+            "unit": "1 therm · Piped to the home",
+            "cents": 170
+          }
+        ]
+      }
+    },
+    {
+      "id": "l10",
+      "name": "New Year's Eve 1999",
+      "puzzle": {
+        "market": "US city average · Dec 1999",
+        "source": "US Bureau of Labor Statistics, Average Price Data, U.S. city average, December 1999. Prices rounded to the nearest cent.",
+        "items": [
+          {
+            "name": "Potato chips",
+            "size": {
+              "value": 454,
+              "unit": "g"
+            },
+            "cents": 333
+          },
+          {
+            "name": "Beer",
+            "size": {
+              "value": 473,
+              "unit": "mL"
+            },
+            "unit": "Any type",
+            "cents": 87
+          },
+          {
+            "name": "Ice cream",
+            "size": {
+              "value": 1.893,
+              "unit": "L"
+            },
+            "unit": "Prepackaged, regular",
+            "cents": 340
+          },
+          {
+            "name": "Chocolate chip cookies",
+            "size": {
+              "value": 454,
+              "unit": "g"
+            },
+            "cents": 267
+          },
+          {
+            "name": "Boneless ham",
+            "size": {
+              "value": 454,
+              "unit": "g"
+            },
+            "unit": "Not canned",
+            "cents": 277
+          }
+        ]
+      }
+    },
+    {
+      "id": "l12",
+      "name": "Back in 1980",
+      "puzzle": {
+        "market": "US city average · Dec 1980",
+        "source": "US Bureau of Labor Statistics, Average Price Data, U.S. city average, December 1980. Prices rounded to the nearest cent.",
+        "items": [
+          {
+            "name": "White bread",
+            "size": {
+              "value": 454,
+              "unit": "g"
+            },
+            "unit": "Pan bread",
+            "cents": 52
+          },
+          {
+            "name": "Ground coffee",
+            "size": {
+              "value": 454,
+              "unit": "g"
+            },
+            "unit": "100% ground roast",
+            "cents": 282
+          },
+          {
+            "name": "Whole chicken",
+            "size": {
+              "value": 454,
+              "unit": "g"
+            },
+            "unit": "Fresh",
+            "cents": 76
+          },
+          {
+            "name": "Potato chips",
+            "size": {
+              "value": 454,
+              "unit": "g"
+            },
+            "cents": 218
+          },
+          {
+            "name": "Ground chuck",
+            "size": {
+              "value": 454,
+              "unit": "g"
+            },
+            "unit": "100% beef",
+            "cents": 186
+          }
+        ]
+      }
+    },
+    {
+      "id": "l7",
+      "name": "Holiday dinner",
+      "puzzle": {
+        "market": "US city average · Nov 2019",
+        "source": "US Bureau of Labor Statistics, Average Price Data, U.S. city average, November 2019. Prices rounded to the nearest cent.",
+        "items": [
+          {
+            "name": "Frozen turkey",
+            "size": {
+              "value": 454,
+              "unit": "g"
+            },
+            "unit": "Whole",
+            "cents": 141
+          },
+          {
+            "name": "Boneless ham",
+            "size": {
+              "value": 454,
+              "unit": "g"
+            },
+            "unit": "Not canned",
+            "cents": 425
+          },
+          {
+            "name": "White flour",
+            "size": {
+              "value": 454,
+              "unit": "g"
+            },
+            "unit": "All-purpose",
+            "cents": 42
+          },
+          {
+            "name": "Whole milk",
+            "size": {
+              "value": 3.785,
+              "unit": "L"
+            },
+            "unit": "Fresh, fortified",
+            "cents": 319
+          },
+          {
+            "name": "White bread",
+            "size": {
+              "value": 454,
+              "unit": "g"
+            },
+            "unit": "Pan bread",
+            "cents": 136
+          }
+        ]
+      }
+    },
+    {
+      "id": "l9",
+      "name": "Produce aisle, 2008",
+      "puzzle": {
+        "market": "US city average · Jul 2008",
+        "source": "US Bureau of Labor Statistics, Average Price Data, U.S. city average, July 2008. Prices rounded to the nearest cent.",
+        "items": [
+          {
+            "name": "Tomatoes",
+            "size": {
+              "value": 454,
+              "unit": "g"
+            },
+            "unit": "Field grown",
+            "cents": 171
+          },
+          {
+            "name": "White potatoes",
+            "size": {
+              "value": 454,
+              "unit": "g"
+            },
+            "unit": "Fresh",
+            "cents": 67
+          },
+          {
+            "name": "Grapefruit",
+            "size": {
+              "value": 454,
+              "unit": "g"
+            },
+            "unit": "Fresh",
+            "cents": 105
+          },
+          {
+            "name": "Strawberries",
+            "size": {
+              "value": 340,
+              "unit": "g"
+            },
+            "unit": "Dry pint",
+            "cents": 188
+          },
+          {
+            "name": "Grapes",
+            "size": {
+              "value": 454,
+              "unit": "g"
+            },
+            "unit": "Thompson Seedless",
+            "cents": 188
+          }
+        ]
+      }
+    },
+    {
+      "id": "l11",
+      "name": "Back in 1985",
+      "puzzle": {
+        "market": "US city average · Dec 1985",
+        "source": "US Bureau of Labor Statistics, Average Price Data, U.S. city average, December 1985. Prices rounded to the nearest cent.",
+        "items": [
+          {
+            "name": "Gasoline",
+            "size": {
+              "value": 3.785,
+              "unit": "L"
+            },
+            "unit": "Unleaded regular",
+            "cents": 121
+          },
+          {
+            "name": "Large eggs",
+            "unit": "1 dozen · Grade A",
+            "cents": 91
+          },
+          {
+            "name": "Sugar",
+            "size": {
+              "value": 454,
+              "unit": "g"
+            },
+            "unit": "White",
+            "cents": 35
+          },
+          {
+            "name": "Chocolate chip cookies",
+            "size": {
+              "value": 454,
+              "unit": "g"
+            },
+            "cents": 197
+          },
+          {
+            "name": "Bacon",
+            "size": {
+              "value": 454,
+              "unit": "g"
+            },
+            "unit": "Sliced",
+            "cents": 192
           }
         ]
       }

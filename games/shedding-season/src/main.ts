@@ -67,6 +67,10 @@ function start(p: Puzzle, puzzleNumber: number, maxTries: number, initial: State
     input.focus({ preventScroll: true });
   });
 
+  // The letters to use and the ladder around the rung being typed: kept on screen with the box while the phone keyboard is up.
+  fur.dataset.keyboardContext = "";
+  ladder.node.dataset.keyboardContext = "";
+
   const entry = el("div", "entry");
   const input = entry.appendChild(el("input", "word-input"));
   input.type = "text";

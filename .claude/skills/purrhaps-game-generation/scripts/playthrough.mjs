@@ -57,6 +57,7 @@ const { chromium } = require("@playwright/test");
 
 const VIEWPORTS = [
   { name: "320x560", width: 320, height: 560 },
+  { name: "360x740", width: 360, height: 740 },
   { name: "390x780", width: 390, height: 780 },
 ];
 
