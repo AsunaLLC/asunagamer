@@ -1,0 +1,471 @@
+/* Furlcrum. Colours, font and the sticker look come from @purrhaps/theme/tokens.css. */
+
+/*
+ * No fixed height: the host sizes the frame to the game and the page scrolls.
+ * Spacing (docs/spacing.md): the review is a section below the board; the game
+ * ends a page's bottom edge below its last block.
+ */
+:root {
+  /* A cat (and a seat) is a 44px touch target; the intro's demo draws them smaller. */
+  --cat-size: 44px;
+}
+
+#app {
+  display: flex;
+  flex-direction: column;
+  gap: var(--pp-space-section);
+  padding: var(--pp-space-related) 10px var(--pp-space-page);
+  max-width: 460px;
+  margin: 0 auto;
+  font-family: var(--pp-font);
+  color: var(--pp-ink);
+}
+
+.board {
+  display: flex;
+  flex-direction: column;
+  gap: var(--pp-space-group);
+}
+
+.top {
+  display: flex;
+  align-items: center;
+  column-gap: var(--pp-space-related);
+}
+
+/* One height whatever it says, so the seesaw never jumps when the note changes. */
+.top-message {
+  flex: 1;
+  min-width: 0;
+  min-height: calc(2 * 1.25em);
+  margin: 0;
+  font-size: 13px;
+  line-height: 1.25;
+  text-align: left;
+}
+
+/* ------------------------------------------------------------- the seesaw */
+
+.stage {
+  display: flex;
+  flex-direction: column;
+  gap: var(--pp-space-related);
+}
+
+.seesaw {
+  position: relative;
+  margin: 0;
+  /* Room for the ends to rise and fall when it tips (up to 5 degrees over half the plank). */
+  padding: var(--pp-space-8) 0 0;
+  /* Safety net: a tipped plank never makes the page scroll sideways. */
+  overflow-x: clip;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+}
+
+/* A little narrower than the page, so a tipped plank's raised corners stay on screen at 320px. */
+.beam {
+  width: calc(100% - 16px);
+  display: flex;
+  flex-direction: column;
+  gap: var(--pp-space-1);
+  transform: rotate(var(--lean, 0deg));
+  /* Tip about the middle of the plank, which is the beam's bottom edge. */
+  transform-origin: 50% calc(100% - 6px);
+  transition: transform 0.6s cubic-bezier(0.3, 1.4, 0.5, 1);
+}
+
+.seat-row {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(var(--cat-size), 1fr)) 10px repeat(3, minmax(var(--cat-size), 1fr));
+  column-gap: 2px;
+  align-items: end;
+}
+
+.seat {
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+  align-items: center;
+  gap: var(--pp-space-inline);
+  /* Room for a cat's ears above it. */
+  min-height: calc(var(--cat-size) + 12px);
+}
+
+.empty-seat {
+  width: var(--cat-size);
+  height: var(--cat-size);
+  margin: 0;
+  padding: 0;
+  border: 2px dashed var(--pp-muted);
+  border-radius: 10px 10px 4px 4px;
+  background: transparent;
+}
+
+button.empty-seat {
+  cursor: pointer;
+}
+
+.empty-seat:focus-visible,
+.cat:focus-visible {
+  outline: 3px solid var(--pp-purple);
+  outline-offset: 2px;
+}
+
+.plank {
+  height: 12px;
+  border: var(--pp-outline);
+  border-radius: 6px;
+  background: var(--pp-tangerine);
+  box-shadow: var(--pp-shadow-sm);
+}
+
+.seesaw.unchecked .plank {
+  background: repeating-linear-gradient(90deg, var(--pp-tangerine) 0 10px, var(--pp-paper) 10px 14px);
+}
+
+.seesaw.level .plank {
+  background: var(--pp-hit);
+}
+
+.numbers {
+  font-size: 13px;
+  font-weight: 900;
+  text-align: center;
+  color: var(--pp-muted);
+}
+
+.push {
+  min-height: 1.25em;
+  font-size: 13px;
+  font-weight: 900;
+  line-height: 1.25;
+}
+
+.mid {
+  display: block;
+}
+
+/* The stand: a triangle under the middle of the plank. Doesn't tip. */
+.stand {
+  width: 0;
+  height: 0;
+  margin-top: -2px; /* spacing: the stand's tip touches the plank's outline */
+  border-left: 16px solid transparent;
+  border-right: 16px solid transparent;
+  border-bottom: 26px solid var(--pp-ink);
+}
+
+.readout {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  column-gap: var(--pp-space-related);
+  margin: 0;
+  font-size: 14px;
+  text-align: center;
+}
+
+.readout .sides {
+  color: var(--pp-muted);
+  font-weight: 700;
+}
+
+.readout.level b {
+  color: var(--pp-purple-dark);
+}
+
+.readout.unchecked b {
+  color: var(--pp-muted);
+}
+
+/* ------------------------------------------------------------------ cats */
+
+.cat {
+  position: relative;
+  display: inline-grid;
+  place-items: center;
+  width: var(--cat-size);
+  height: var(--cat-size);
+  margin: 0;
+  padding: 0;
+  border: var(--pp-outline);
+  border-radius: 12px 12px 14px 14px;
+  background: var(--pp-paper);
+  box-shadow: var(--pp-shadow-sm);
+  color: var(--pp-ink);
+  font: inherit;
+}
+
+button.cat:active {
+  cursor: grabbing;
+}
+
+/* Two ears: triangles drawn with borders, in the coat colour, outlined by a darker one behind. */
+.cat-ears::before,
+.cat-ears::after {
+  content: "";
+  position: absolute;
+  top: -11px;
+  width: 0;
+  height: 0;
+  border-left: 8px solid transparent;
+  border-right: 8px solid transparent;
+  border-bottom: 12px solid var(--pp-ink);
+}
+
+.cat-ears::before {
+  left: 3px;
+  rotate: -12deg;
+}
+
+.cat-ears::after {
+  right: 3px;
+  rotate: 12deg;
+}
+
+.cat-weight {
+  font-size: calc(var(--cat-size) * 0.45);
+  font-weight: 900;
+  line-height: 1;
+}
+
+.coat-0 {
+  background: var(--pp-tangerine);
+}
+
+.coat-1 {
+  background: var(--pp-pink);
+}
+
+.coat-2 {
+  background: var(--pp-lilac);
+}
+
+.coat-3 {
+  background: var(--pp-tier-great);
+}
+
+.coat-4 {
+  background: var(--pp-tier-cleared);
+}
+
+.coat-5 {
+  background: var(--pp-paper);
+}
+
+.cat.socket {
+  border-style: dashed;
+  border-color: var(--pp-muted);
+  background: transparent;
+  box-shadow: none;
+}
+
+/* ------------------------------------------------------- tray and checks */
+
+.dock {
+  display: flex;
+  flex-direction: column;
+  gap: var(--pp-space-group);
+  padding: var(--pp-space-group) 4px;
+  border: var(--pp-outline);
+  border-radius: var(--pp-radius);
+  background: var(--pp-faint);
+}
+
+.rack {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  /* Six cats fit one row on a 320px phone. */
+  column-gap: 3px;
+  row-gap: var(--pp-space-group);
+  /* Room for the ears. */
+  padding-top: var(--pp-space-2);
+}
+
+.check-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  column-gap: var(--pp-space-related);
+  row-gap: var(--pp-space-related);
+}
+
+.check-status {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  min-width: 96px;
+  margin: 0;
+  font-size: 13px;
+  line-height: 1.25;
+}
+
+.check {
+  min-width: 96px;
+}
+
+.check-log {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-wrap: wrap;
+  column-gap: var(--pp-space-related);
+  row-gap: var(--pp-space-related);
+}
+
+.check-chip {
+  display: inline-flex;
+  align-items: center;
+  column-gap: var(--pp-space-inline);
+  padding: var(--pp-space-1) 10px var(--pp-space-1) var(--pp-space-1);
+  border: 2px solid var(--pp-ink);
+  border-radius: 999px;
+  background: var(--pp-paper);
+  font-size: 13px;
+  font-weight: 800;
+}
+
+.check-chip b {
+  display: inline-grid;
+  place-items: center;
+  width: 20px;
+  height: 20px;
+  border-radius: 50%;
+  background: var(--pp-ink);
+  color: #fff;
+  font-size: 12px;
+}
+
+.check-chip.level {
+  background: var(--pp-hit);
+  color: var(--pp-hit-text);
+}
+
+/* ---------------------------------------------------------------- review */
+
+.review {
+  display: flex;
+  flex-direction: column;
+  gap: var(--pp-space-section);
+}
+
+.review:empty {
+  display: none;
+}
+
+.review-block {
+  display: flex;
+  flex-direction: column;
+  gap: var(--pp-space-related);
+}
+
+.review-title {
+  margin: 0;
+  font-size: 16px;
+  font-weight: 900;
+}
+
+.review-checks {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: var(--pp-space-related);
+}
+
+.review-check {
+  display: flex;
+  align-items: flex-start;
+  column-gap: var(--pp-space-related);
+  padding: var(--pp-space-related) 10px;
+  border: 2px solid var(--pp-ink);
+  border-radius: var(--pp-radius-sm);
+  background: var(--pp-paper);
+}
+
+.review-check .kit-mark {
+  flex: none;
+  width: 22px;
+  height: 22px;
+}
+
+.review-check-text {
+  display: flex;
+  flex-direction: column;
+  gap: var(--pp-space-inline);
+  min-width: 0;
+  font-size: 14px;
+}
+
+.review-check-head {
+  display: flex;
+  flex-wrap: wrap;
+  column-gap: var(--pp-space-related);
+}
+
+.review-check-detail {
+  color: var(--pp-muted);
+  font-size: 13px;
+}
+
+/* ------------------------------------------------------------------ demo */
+
+.kit-player {
+  --cat-size: 34px;
+}
+
+.kit-player .seesaw {
+  width: 100%;
+  padding-top: var(--pp-space-3);
+}
+
+/* The demo's caption says the numbers; its stage has room for the headline only. */
+.kit-player .readout .sides {
+  display: none;
+}
+
+.demo-col {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--pp-space-related);
+  width: 100%;
+}
+
+.demo-rack {
+  padding-top: var(--pp-space-2);
+}
+
+.demo-drop .empty-seat {
+  border: 3px dashed var(--pp-purple);
+}
+
+.demo-dragging {
+  box-shadow: var(--pp-shadow);
+  rotate: -4deg;
+  animation: demo-drag 1.6s ease-in-out infinite alternate;
+}
+
+@keyframes demo-drag {
+  from {
+    transform: translate(60px, 10px);
+  }
+  to {
+    transform: translate(-70px, -96px);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .beam {
+    transition: none;
+  }
+
+  .demo-dragging {
+    animation: none;
+  }
+}
