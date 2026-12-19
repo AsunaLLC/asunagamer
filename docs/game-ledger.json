@@ -654,6 +654,20 @@
       "notes": "Built from the 'Purriscope' brief (approved pick, 2026-12-18). Title: 'Purriscope' was dropped because PurrScope, a cat app on the App Store (https://apps.apple.com/cy/app/id6748849893), is a near-identical name in software; no USPTO mark for PURRISCOPE or PURRSCOPE. 'Nap Spotter': web searches (exact title; + game/app/trademark; + puzzle) found nothing, and the USPTO trademark search API found no NAP SPOTTER, NAPSPOTTER or NAP SPOT mark in any class (only a dead THE NAPSPOT, class 43). Not attorney-cleared. Prior art: Black Box (Eric Solomon; probe a hidden grid with rays from the edge, https://en.wikipedia.org/wiki/Black_Box_(game)), Mine of Sight (fixed sight hints in a Minesweeper variant, https://www.producthunt.com/products/mine-of-sight), No Blind Spots (place cameras to cover a floor plan); none puts a probe inside the room that returns only a count. Rules changed from the brief: one check instead of two (a wrong check ends it), cats only on 12-14 cushions, tries par + 1, and a quality gate that rejects rooms where unplanned looks make par more than 16 of 20 runs. Bot simulation (3 levels + 60 generated rooms, 4 runs each; re-run 2026-12-18): random 0.8%, never looks 3.6%, unplanned 40.5% (never Purrfect), naive (most-open tiles, no adapting) 31% (Purrfect 9.5%), shade-half 70.6% (Purrfect 31.7%), typical (remembers clearing looks and its last two one-cat looks) 48.4% (Purrfect 18.3%), careful (perfect memory, unplanned looks) 86.1% (Purrfect 46.4%), strong 100% (all Purrfect). Score ladder (2026-12-18): finding both within par is Purrfect (100), on the spare try Cleared (40, the slowest solve, was Good 75); a wrong check is Knocked off with no partial credit, since a random check has one cat right about 30% of the time. Ladder test: the random bot is Knocked off in 296 of 300 runs (98.7%). Deduction is crowded (Catwalk, Purrojection, Purrjury, Rule Breaker): schedule it at least five days from those."
     },
     {
+      "id": "quiet-paws",
+      "name": "Purrquet",
+      "aka": [
+        "Quiet Paws"
+      ],
+      "concept": "Every floorboard shows how loud it creaks; draw the cat a route to the fridge and find the quietest one within three tries. Scored by how close the best try comes to the quietest total.",
+      "mechanic": "puzzle",
+      "status": "testing",
+      "verdictDate": null,
+      "feedback": null,
+      "lessons": [],
+      "notes": "Built 2026-12-19 from the simple-rules brief (working title Quiet Paws; renamed because a small browser game already uses that name). Three-sentence rules, fully visible board, the depth is the search. Sim (36 generated floors x5): random 3% win, straight-only 42% win (mean score 13), typical sketcher 100% win / 46% Purrfect, strong 100% Purrfect."
+    },
+    {
       "id": "raft-ride",
       "name": "Raft Ride",
       "concept": "Get everyone across a river on a two-seat raft without leaving forbidden pairs alone together.",
@@ -693,6 +707,75 @@
         "A title that is a common phrase is usually taken: \"Crash Course\" is a famous YouTube channel with live class 41 marks. Clear the title before the brief, not after."
       ],
       "notes": "Built 2026-12-19 (v0.1.0). Accuracy model: each pin 100 within a month, minus 4 a month after; the board is the mean; bandScore with chance 34 and Good 75; Purrfect = every pin within a month. Two checks: the first marks right (6 months) / close (2 years) / off, the second is final. Sim (63 boards x 25): random 98% Knocked off, blind mark-reader 91%, era-only 1% Good+, skipper (ignores marks) 38% Good+, typical 65% Good+ (1% Purrfect), strong 100% wins, 7% Purrfect. Levels, typical Good+: l1 100%, l2 68%, l3 32%. Data: BLS (LNS14000000, CUUR0000SA0), EIA refiner acquisition cost, Fed H.15 effective funds rate; all US public domain. Stocks left out: the OECD share-price index licence for third-party index data could not be confirmed. Prior art (none shares the loop): Chart Duels, CurvGuessr, Extraplot, Chronophoto, WhenTaken, Wikitrivia, Guess the Chart, Stockdle. Title: 0 USPTO records for PURRCESSION in any class (tmsearch, 2026-12-19); no web hits. Don't schedule within a week of Time Warp or Wiki Pulse."
+    },
+    {
+      "id": "flip-stack",
+      "name": "Purrflip",
+      "aka": [
+        "Flip Stack"
+      ],
+      "concept": "A stack of cat boxes of different widths. Tap a box and it flips over with everything stacked on top of it; sort the stack biggest at the bottom in as few flips as you can.",
+      "mechanic": "puzzle",
+      "status": "testing",
+      "verdictDate": null,
+      "feedback": null,
+      "lessons": [],
+      "notes": "Pancake sorting with cat boxes, from the 2026-12-19 simple-rules round. Prior art: novelgames Pancake Sorting, itch.io Pancake Sorting and Pancake Problem, Transum Pancake Day (classroom), cut-the-knot Flipping pancakes; none is a daily with a par from an optimal solver, and ours has no pancakes. Title: 'Flip Stack' is taken by a PlayMotive iOS stacking game, so it ships as the coined 'Purrflip' (no game, app or trademark found in a web search; USPTO not queried directly). Payload is the starting stack (6-9 boxes); par from an IDA* solver; flip cap 2n; score 100 at par, 85/70/55 per flip over, 40 from par+4. Quality gate: par 5+, biggest-down at least 3 over par, one-flip-ahead tidying reaches par at most 50% of the time. Bot simulation (44 stacks of 6-9 boxes): random tapping Knocked off 99.7%; biggest-down 100% Cleared (avg 49); one-flip-ahead tidying avg 74 (Purrfect 32%, Cleared 33%); two-flips-ahead avg 89 (Purrfect 48%); solver 100% Purrfect."
+    },
+    {
+      "id": "milk-measure",
+      "name": "Milk Measure",
+      "concept": "Three bowls of different sizes and a jug of milk: fill, empty or pour bowl to bowl until one bowl holds exactly the target amount, in as few moves as Mewtex's par.",
+      "mechanic": "puzzle",
+      "status": "testing",
+      "verdictDate": null,
+      "feedback": null,
+      "lessons": [],
+      "notes": "Built 2026-12-19 from an approved simple-rules brief. Rules in three sentences: \"Three bowls of different sizes, and a jug of milk. Fill a bowl, empty one, or pour one bowl into another until it's full or empty. Get exactly the target amount into one bowl.\" Drag the jug onto a bowl (fill), a bowl onto a bowl (pour) or a bowl onto the sink (empty); tap one, then the other, as the fallback. Prior art: the classic water-pouring puzzle (https://en.wikipedia.org/wiki/Water_pouring_puzzle), a public-domain genre with many non-daily apps and web toys (analyzemath water jug game, Water Pouring Puzzles on TapTap, Water Measure on SourceForge, Mini Measure on the App Store); no daily game with this loop found. Title: web searches for \"Milk Measure\" game / app / trademark found no game, app or mark by that name (nearest: a grade-3 lesson called Milk Jug Measure, and the Mini Measure app); USPTO not queried directly: get attorney clearance before a real launch. Payload: three bowl sizes 2-15 and a target; par from BFS, 6-14 moves. Quality gate (qualityProblems): random pouring wins at most 5% within the limit, no two-bowl textbook loop makes par, pouring toward the number makes par at most 10%. Scoring: par 100, falling to 40 at twice par (Cleared), and 40 up to the move limit of three times par; running out is Knocked off (0). A limit of twice par knocked off 25% of typical runs, so it was raised. Bot simulation (3 levels + 57 generated, 4 runs each): random 1.7% win (0 Good), never-pours skipper 0%, two-bowl loop 42% win / 14% Good+, pour-toward-the-number 47% / 13% Good+, typical (sees 5 moves ahead, else explores new levels) 91% win / 64% Good+ / 33% Purrfect, strong solver 100% Purrfect. Levels l1/l2/l3 (par 6/7/9): typical Good+ 100% / 58% / 21%."
+    },
+    {
+      "id": "leap-tiles",
+      "name": "Purrhop",
+      "aka": [
+        "Leap Tiles"
+      ],
+      "concept": "A fully visible 5x5 to 7x7 floor of numbered tiles: the number under the cat says exactly how many squares it jumps next (up, down, left or right). Tap a ringed landing tile to hop the cat to the fish in as few jumps as you can; Undo steps back but the jump still counts.",
+      "mechanic": "puzzle",
+      "status": "testing",
+      "verdictDate": null,
+      "feedback": null,
+      "lessons": [],
+      "notes": "Built 2026-12-19 from the approved simple-rules pitch (working title Leap Tiles; id kept as leap-tiles). Rules, three sentences: \"The number on the cat's tile says exactly how many squares it jumps next: up, down, left or right. Reach the fish. Use as few jumps as you can; every jump counts, even one you undo.\" The last clause was added to the pitched rules: with a free Undo, trial and error costs nothing and there is no way to lose. Par model: par = BFS shortest route, the player has par + 5 jumps; solveScore 100 at par, 88/76/64/52 for 1-4 over, 40 (Cleared) on the last jump, running out is Knocked off. Payload = grid numbers, start, fish (0 only on the fish); boards from games/leap-tiles/scripts/generate.ts (random fill, hill-climb). Quality gate (qualityProblems): random jumping wins at most 8%, always-hop-toward-the-fish makes par at most 15%, at most 4 shortest routes, at most 2 tiles jump onto the fish, and a careful planner (3 jumps ahead, 2 back from the fish) reaches the fish at least 60% but makes par at most 60%. Sim (3 levels + 60 generated boards x 8 runs): random 0.2% win (Knocked off 503/504), naive hop-toward-fish 1% win, hasty (2 ahead, 1 back, 10% slips) 31% win / 2% par, forward-only skipper (3 ahead, never works back) 34% win / 2% par, typical (3 ahead, 2 back, 7% slips undone when lost) 91% win / 68% Good or better / 7% par, strong 100% par. Ladder test: random bot Knocked off 298 of 300 runs on the levels. Levels (par 7 6x6, par 8 6x6, par 10 7x7): typical 86%/80%/85% win, 28%/0%/3% par; hasty mean score 56/24/22. Prior art: jump-by-number mazes are a public puzzle genre (Jumping Julia, https://tempstemed.unm.edu/stemrc22/sites/default/files/webform/activity/Jumping%20Julia%20English.pdf ; clickmazes jump maze, https://clickmazes.com/jsmaze/new-jsmaze.htm ; Robert Abbott's number mazes, none copied: every board is generated); Pit Jump Maze (https://www.moddb.com/games/pit-jump-maze) jumps pits 1-3; Number Hopper (https://garajeimagina.itch.io/number-hopper) is points-based hopping. Ours: exact-distance orthogonal jumps to one goal, fewest jumps against par, every jump (even undone) counts. Title: 'Leap Tiles' was dropped because LEAP is a live USPTO mark (reg. 4308610) for parlor and puzzle games; 'Leapurr' still leads with LEAP. 'Purrkour' is an existing cat platformer and 'Hopscratch' is one sound off a pending HOPSCOTCH class 41 application. 'Purrhop': web searches found no game or app by that name; no USPTO search run, so attorney clearance is still owed before launch."
+    },
+    {
+      "id": "seesaw",
+      "name": "Furlcrum",
+      "aka": [
+        "Seesaw"
+      ],
+      "concept": "Five or six cats with their weights printed on them; drag every cat onto a seesaw seat (1 to 3 from the middle on each side, one cat per seat) so both sides push the same. Each of 4 checks shows which way it tips and by how much; the seesaw never tilts before a check.",
+      "mechanic": "puzzle",
+      "status": "testing",
+      "verdictDate": null,
+      "feedback": null,
+      "lessons": [
+        "A row of 44px targets is capped by the 320px screen: about six fit. Count them before pitching a board (this one was pitched with four seats a side and shipped with three)."
+      ],
+      "notes": "Built 2026-12-19 (v0.1.0) from the simple-rules brief. Rules (three sentences): Seat every cat on the seesaw so it balances. A cat twice as far from the middle pushes twice as hard. You get 4 checks, and each shows which way it tips. Attempts model: solveScore 100/80/60/40 for a balance on check 1/2/3/4, every loss 0. Payload {weights} (5-6 cats, 1-12); qualityProblems: random seating balances at most 2% per check, at most 8 balanced seesaws (mirrors count), and neither the obvious greedy first try nor one swap from it balances. Sim (120 generated puzzles; win rate): random 4.6% (ladder test: 500 runs on l2 Knocked off at least 90%), naive (fresh greedy each check) 9.2%, skipper (balances weight, ignores seat distance) 8.8%, typical (exact one-swap search, two-swap half the time) 93% with Good+ 87% and Purrfect 16%, strong 100% Purrfect. Typical Good+ is above the 40-70% band because the bot searches every swap exactly; documented in difficulty.test.ts. Levels (typical win / Good+): l1 100%/98%, l2 94%/86%, l3 85%/73%. Prior art: Lever Physics (Novel Games, https://www.novelgames.com/en/lever) has the same goal (place every object on a lever with marked distances until it balances) with live feedback and no limit; ours hides the tilt until a limited check and is scored by checks. Also PhET Balancing Act (educational sim) and Weighted Seesaw (physics stacking, https://gamepix.com/play/weighted-seesaw). Title: SEESAW is a live US mark of Seesaw Learning (class 9, reg. 4768224; https://trademark.justia.com/owners/seesaw-learning-inc-4179579), so the game is titled Furlcrum (coined: fur + fulcrum); a web search found no game or app named Furlcrum. USPTO not queried directly: get clearance before launch."
+    },
+    {
+      "id": "snug-fit",
+      "name": "Purrcel",
+      "aka": [
+        "Snug Fit"
+      ],
+      "concept": "Fit every piece (3 to 5 squares) into an irregular cat bed with no gaps. Drag a piece to place it, tap it in the tray to turn it (no flipping). Each put-down costs a move; par is one move per piece, with two spare.",
+      "mechanic": "puzzle",
+      "status": "testing",
+      "verdictDate": null,
+      "feedback": null,
+      "lessons": [],
+      "notes": "Built 2026-12-19 from an approved simple-rules brief (working title Snug Fit). Rules in three sentences: \"Fit every piece into the cat bed with no gaps. Drag a piece to place it, tap it to turn it. Each time you put a piece down it costs a move.\" Moves allowed: pieces + 2; par (one move per piece) is Purrfect, par+1 Good (70), par+2 Cleared (40), out of moves Knocked off. Every bed fills exactly one way (solver) and greedy left-to-right filling fails (qualityProblems). Prior art: Puzzaily (daily fill-the-board app, https://apps.apple.com/uy/app/puzzaily/id1615045504), A-Puzzle-A-Day (DragonFjord calendar polyomino puzzle), Polyomino Puzzle (Microsoft Store), Piece Division (iPad), Snug (itch.io packing puzzle, https://chiikawapuzzle.github.io/snug); pentomino tiling is public domain. Ours: irregular cat-bed shapes, no flipping, the move-cost par and our own look; no Tetris or Katamino names or look. Title: 'Snug Fit' is a common phrase and sits next to Snug (itch.io packing puzzle) and the 'Snug Game' iPad fit-the-box app, so the game is titled Purrcel (coined; web searches found no game by that name; nearest is Purrramid, a Knizia board game). USPTO not queried directly: get attorney clearance before a real launch. Bot simulation (3 levels + 40 generated beds, src/difficulty.test.ts): random 0% win; greedy left-to-right 0%; never-turns skipper 0%; typical (tightest spot first, avoids small holes, sees a dead end 55% of the time) 69% win, 36% Purrfect; strong (solver) 100% Purrfect. Levels by typical win: l1 66%, l2 55%, l3 33%. Ladder test: 150/150 random runs Knocked off."
     }
   ]
 }

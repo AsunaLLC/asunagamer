@@ -1,0 +1,269 @@
+/* Purrflip. Colours, font and the sticker look come from @purrhaps/theme/tokens.css. */
+
+#app {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--pp-space-group);
+  padding: var(--pp-space-group) 10px var(--pp-space-section);
+  max-width: 460px;
+  margin: 0 auto;
+  user-select: none;
+  -webkit-user-select: none;
+}
+
+.top {
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--pp-space-related);
+}
+
+.kit-message {
+  min-height: 3em;
+  margin: 0;
+  text-align: center;
+}
+
+.meter {
+  margin: 0;
+  font-weight: 800;
+  color: var(--pp-muted);
+}
+
+.meter b {
+  color: var(--pp-ink);
+  font-size: 18px;
+}
+
+/* The stack: one full-width row per box, top first, standing on a floor. */
+
+.stack {
+  width: min(100%, 340px);
+  display: flex;
+  flex-direction: column;
+}
+
+.stack-rows {
+  display: flex;
+  flex-direction: column;
+  perspective: 900px;
+  transform-style: preserve-3d;
+}
+
+.row {
+  appearance: none;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  height: 44px;
+  width: 100%;
+  padding: 0;
+  margin: 0;
+  border: 0;
+  background: none;
+  font: inherit;
+  color: inherit;
+  cursor: pointer;
+  touch-action: manipulation;
+  transform-style: preserve-3d;
+  backface-visibility: visible;
+  border-radius: var(--pp-radius-sm);
+}
+
+.row:disabled {
+  cursor: default;
+}
+
+.row:focus-visible {
+  outline: 3px solid var(--pp-purple);
+  outline-offset: -2px;
+}
+
+.box {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  height: 38px;
+  padding: 0 8px;
+  border: var(--pp-outline);
+  border-radius: 8px;
+  box-shadow: var(--pp-shadow-sm);
+  background: var(--pp-tier-cleared);
+  transition: transform 0.15s ease, box-shadow 0.15s ease;
+}
+
+/* The tape across the middle and the two handle holes: the same either way up. */
+.box::before {
+  content: "";
+  position: absolute;
+  left: 50%;
+  top: 0;
+  bottom: 0;
+  width: 14px;
+  transform: translateX(-50%);
+  background: rgb(255 255 255 / 0.45);
+}
+
+.box-handle {
+  width: 12px;
+  height: 7px;
+  border-radius: 4px;
+  background: var(--pp-ink);
+  opacity: 0.7;
+}
+
+.s1 { background: var(--pp-pink); }
+.s2 { background: var(--pp-tangerine); }
+.s3 { background: var(--pp-tier-great); }
+.s4 { background: var(--pp-lilac); }
+.s5 { background: var(--pp-tier-cleared); }
+.s6 { background: var(--pp-purple); }
+/* Sizes 7 to 9 reuse a colour, so they wear stripes to stay distinct. */
+.s7 { background: repeating-linear-gradient(90deg, var(--pp-pink) 0 10px, var(--pp-paper) 10px 16px); }
+.s8 { background: repeating-linear-gradient(90deg, var(--pp-tangerine) 0 10px, var(--pp-paper) 10px 16px); }
+.s9 { background: repeating-linear-gradient(90deg, var(--pp-tier-great) 0 10px, var(--pp-paper) 10px 16px); }
+
+/* Pointing at a box lifts it and everything on top: what will flip. */
+@media (hover: hover) {
+  .stack:not(.done) .row:hover .box,
+  .stack:not(.done) .row:has(~ .row:hover) .box {
+    transform: translateY(-2px);
+    box-shadow: 3px 4px 0 var(--pp-ink);
+  }
+}
+
+.row:focus-visible .box,
+.row:has(~ .row:focus-visible) .box,
+.row.lifted .box {
+  transform: translateY(-2px);
+  box-shadow: 3px 4px 0 var(--pp-ink);
+}
+
+.row.tapped .box {
+  outline: 3px solid var(--pp-purple);
+  outline-offset: 2px;
+}
+
+.stack-floor {
+  height: 10px;
+  border: var(--pp-outline);
+  border-radius: 6px;
+  background: var(--pp-faint);
+}
+
+/* The review: your flips next to Mewtex's. */
+
+.review-slot:empty {
+  display: none;
+}
+
+.review-slot,
+.review {
+  width: 100%;
+}
+
+.review {
+  display: flex;
+  flex-direction: column;
+  gap: var(--pp-space-related);
+  padding: var(--pp-space-group) 12px;
+  border: var(--pp-outline);
+  border-radius: var(--pp-radius);
+  background: var(--pp-paper);
+  box-shadow: var(--pp-shadow);
+}
+
+.review-title {
+  margin: 0;
+  font-size: 16px;
+}
+
+.strip {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-wrap: wrap;
+  row-gap: var(--pp-space-related);
+  column-gap: 6px;
+}
+
+.strip-step {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--pp-space-inline);
+}
+
+.strip-num {
+  font-size: 12px;
+  font-weight: 800;
+  color: var(--pp-muted);
+}
+
+.mini {
+  width: 38px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 1px;
+}
+
+.mini-box {
+  height: 5px;
+  border-radius: 2px;
+  outline: 1px solid var(--pp-ink);
+}
+
+.mini-lift {
+  opacity: 0.55;
+}
+
+.mini-tap {
+  opacity: 1;
+  outline: 2px solid var(--pp-purple-dark);
+}
+
+/* The intro's demo. */
+
+.demo-stack {
+  width: min(100%, 260px);
+  margin: 0 auto;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--pp-space-related);
+}
+
+.demo-stack .stack {
+  width: 100%;
+}
+
+/* The demo only plays; its boxes are smaller so the stack fits above the caption. */
+.demo-stack .row {
+  height: 30px;
+}
+
+.demo-stack .box {
+  height: 24px;
+  border-width: 2px;
+  box-shadow: none;
+}
+
+.demo-stack .box-handle {
+  height: 5px;
+}
+
+.demo-note {
+  margin: 0;
+  font-weight: 800;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .box {
+    transition: none;
+  }
+}

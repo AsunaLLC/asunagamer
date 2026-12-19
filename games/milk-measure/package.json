@@ -1,0 +1,32 @@
+{
+  "name": "@purrhaps/game-milk-measure",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "purrhaps": {
+    "id": "milk-measure",
+    "title": "Milk Measure",
+    "tagline": "Mewtex wants an exact amount of milk and gave you the wrong-sized bowls. Pour your way there.",
+    "rules": "Three bowls of different sizes, and a jug of milk. Fill a bowl, empty one, or pour one bowl into another until it's full or empty. Get exactly the target amount into one bowl. To move, drag the jug onto a bowl, a bowl onto another bowl, or a bowl onto the sink (or tap one, then the other). Match Mewtex's par for a Purrfect; you have three times par in moves, and any finish clears it.",
+    "maxTries": 42,
+    "lives": false
+  },
+  "scripts": {
+    "build": "vite build",
+    "typecheck": "tsc -p .",
+    "test": "vitest run"
+  },
+  "dependencies": {
+    "@purrhaps/core": "workspace:*",
+    "@purrhaps/game-kit": "workspace:*",
+    "@purrhaps/play": "workspace:*",
+    "@purrhaps/sdk": "workspace:*",
+    "@purrhaps/theme": "workspace:*"
+  },
+  "devDependencies": {
+    "typescript": "^5.9.3",
+    "vite": "^8.4.4",
+    "vite-plugin-singlefile": "^2.3.4",
+    "vitest": "^5.1.2"
+  }
+}

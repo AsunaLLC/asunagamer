@@ -1,0 +1,319 @@
+/* Purrhop. Colours, font and the sticker look come from @purrhaps/theme/tokens.css. */
+
+/*
+ * At least a screen high, never the frame's height: the frame is as tall as the game and the host page scrolls.
+ * Spacing (docs/spacing.md): the board and the review are a section apart; the top inset is a group, like the
+ * how-to-play intro it replaces, and the bottom a section. Narrow side insets so a 7x7 floor keeps 44px tiles at 320.
+ */
+#app {
+  min-height: var(--pp-viewport-height, 100%);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--pp-space-section);
+  padding: var(--pp-space-group) 6px var(--pp-space-section);
+  max-width: 480px;
+  margin: 0 auto;
+  user-select: none;
+  -webkit-user-select: none;
+}
+
+/* The board: help, status line, jump meter, floor and Undo are one idea in parts. */
+.board,
+.top {
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--pp-space-related);
+}
+
+.kit-message {
+  text-align: center;
+  overflow-wrap: break-word;
+  max-width: 100%;
+}
+
+.meter {
+  margin: 0;
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  row-gap: var(--pp-space-inline);
+  column-gap: 14px;
+  font-weight: 800;
+  color: var(--pp-muted);
+}
+
+.meter b {
+  color: var(--pp-ink);
+  font-size: 20px;
+}
+
+.meter .low b {
+  color: var(--pp-purple-dark);
+}
+
+/* The floor: an n x n grid of number tiles with the cat's route drawn over it. */
+
+.floor {
+  position: relative;
+  width: min(100%, calc(var(--n) * 60px));
+  aspect-ratio: 1;
+  border-radius: var(--pp-radius);
+  outline: 3px solid var(--pp-ink);
+  box-shadow: var(--pp-shadow);
+  background: #f3dfbd;
+  touch-action: manipulation;
+  container-type: inline-size;
+}
+
+.floor-grid {
+  position: relative;
+  z-index: 1;
+  display: grid;
+  grid-template-columns: repeat(var(--n), 1fr);
+  grid-template-rows: repeat(var(--n), 1fr);
+  width: 100%;
+  height: 100%;
+}
+
+/* The whole cell is the button (44px at 320 wide on a 7x7); the face sits inside it. */
+.tile {
+  position: relative;
+  min-width: 0;
+  min-height: 0;
+  padding: var(--pp-space-1);
+  border: 0;
+  background: none;
+  font: inherit;
+  color: inherit;
+  cursor: default;
+}
+
+.tile:enabled {
+  cursor: pointer;
+}
+
+.tile:focus-visible {
+  outline: 3px solid var(--pp-purple);
+  outline-offset: -2px;
+  border-radius: 10px;
+}
+
+.face {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+  height: 100%;
+  border: 2px solid var(--pp-ink);
+  border-radius: 8px;
+  background: var(--pp-paper);
+  transition: background 0.2s, transform 0.15s;
+}
+
+/* Numbers scale with the tile: about half its width. */
+.num {
+  font-size: clamp(12px, calc(48cqw / var(--n)), 28px);
+  font-weight: 900;
+  line-height: 1;
+}
+
+.tile.visited .face {
+  background: #ffe3bd;
+}
+
+.tile.on-best .face {
+  background: #e6defe;
+  border-color: var(--pp-purple-dark);
+}
+
+.tile.fish .face {
+  background: #ffd9e0;
+}
+
+.tile.fish .face > svg {
+  width: 78%;
+  height: 78%;
+}
+
+/* The cat's tile: purple, its number big and white, the cat in the corner. */
+.tile.cat .face {
+  background: var(--pp-hit);
+  color: var(--pp-hit-text);
+}
+
+.cat-mark {
+  position: absolute;
+  top: -6px;
+  left: -6px;
+  width: 52%;
+  height: 52%;
+  pointer-events: none;
+}
+
+.cat-mark svg {
+  width: 100%;
+  height: 100%;
+  display: block;
+}
+
+.tile.landed .face {
+  animation: landed 0.35s ease-out;
+}
+
+@keyframes landed {
+  40% {
+    transform: scale(1.14);
+  }
+}
+
+/* Where the cat can land: a thick tangerine ring that breathes. */
+.tile.target .face {
+  box-shadow: inset 0 0 0 4px var(--pp-tangerine);
+  animation: target 1.3s ease-in-out infinite;
+}
+
+.tile.target:active .face {
+  transform: scale(0.94);
+}
+
+@keyframes target {
+  50% {
+    box-shadow: inset 0 0 0 6px var(--pp-tangerine);
+  }
+}
+
+/* Lines run under the tiles: they show in the gaps and never cover a number. */
+.floor-lines {
+  position: absolute;
+  z-index: 0;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+  overflow: visible;
+}
+
+.route-line,
+.best-line {
+  fill: none;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.route-line {
+  stroke: #e8892a;
+  stroke-width: 0.16;
+}
+
+.best-line {
+  stroke: var(--pp-purple-dark);
+  stroke-width: 0.16;
+}
+
+.buttons {
+  display: flex;
+  gap: var(--pp-space-related);
+  justify-content: center;
+}
+
+.buttons .kit-btn {
+  min-height: 44px;
+  min-width: 96px;
+  padding: var(--pp-space-2) 14px;
+  white-space: nowrap;
+}
+
+/* Review: the player's route against a shortest one. */
+
+.review {
+  width: min(100%, 420px);
+  display: flex;
+  flex-direction: column;
+  gap: var(--pp-space-group);
+}
+
+.review-note {
+  margin: 0;
+  font-size: 14px;
+  font-weight: 700;
+  color: var(--pp-muted);
+}
+
+.review-board {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--pp-space-related);
+  width: min(100%, 240px);
+  align-self: center;
+}
+
+.review-board p {
+  margin: 0;
+  font-size: 14px;
+  font-weight: 800;
+  text-align: center;
+}
+
+.review-board .floor,
+.demo-floor .floor {
+  box-shadow: var(--pp-shadow-sm);
+  outline-width: 2px;
+}
+
+.review-board .tile,
+.demo-floor .tile {
+  padding: 2px;
+}
+
+.review-board .face,
+.demo-floor .face {
+  border-width: 1.5px;
+  border-radius: 5px;
+}
+
+.review-board .tile.target .face,
+.review-board .tile.landed .face {
+  animation: none;
+}
+
+/* Demo */
+
+/* The demo screen is 16:10 and short: the note sits beside the floor, not under it. */
+.demo-floor {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  column-gap: 12px;
+  width: 100%;
+}
+
+.demo-floor .floor {
+  width: min(146px, 60%);
+  flex: none;
+}
+
+.demo-floor .tile.target .face {
+  box-shadow: inset 0 0 0 3px var(--pp-tangerine);
+  animation: none;
+}
+
+.demo-note {
+  margin: 0;
+  font-weight: 900;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .face {
+    transition: none;
+  }
+
+  .tile.target .face,
+  .tile.landed .face {
+    animation: none;
+  }
+}
