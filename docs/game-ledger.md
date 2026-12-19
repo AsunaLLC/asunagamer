@@ -464,11 +464,12 @@ _None._
 - **Concept:** Drag six article titles onto six real Wikipedia tables of contents; each check only says how many cards are right.
 - **Mechanic:** matching
 - **Verdict:** testing on 2026-12-17
-- **Feedback:** Fix (speedrun, Bugs or controls): "UX needs improvement to be more user friendly especially on mobile. need to be able to see all options at once to reduce scrolling around a lot". Fixed in 0.3.0: while playing, the six contents cards sit in a compact two-column grid with every heading on one line (subheadings inline), and the titles wrap in a short sticky tray with Check, so a 390x844 phone shows all six cards, all titles and Check with no scrolling. Plain-language pass in the same version: the button is Check, tries are counted as tries.
+- **Feedback:** Fix (speedrun, Bugs or controls): "UX needs improvement to be more user friendly especially on mobile. need to be able to see all options at once to reduce scrolling around a lot". Fixed in 0.3.0: while playing, the six contents cards sit in a compact two-column grid with every heading on one line (subheadings inline), and the titles wrap in a short sticky tray with Check, so a 390x844 phone shows all six cards, all titles and Check with no scrolling. Plain-language pass in the same version: the button is Check, tries are counted as tries. Follow-up: "also tabby of contents isn't great on mobile". Fixed in 0.5.3: the titles and Check sit above the cards, so a phone's first screen shows them with the cards they go on (at 320x560 too); a placed title leaves an empty spot so the cards never move; the dragged title keeps its compact look; Mewtex's note and the reveal no longer shift the page.
 - **Lessons:**
   - A matching game must show every option and every target at once on a phone. If players have to scroll between a card and the titles, they lose track of what they have ruled out.
   - Size long reading content for the smallest phone first: one line per heading, subheadings inline, and the full layout only in the review.
   - A horizontally scrolling tray hides options; wrap them in a grid instead.
+  - Judge a phone layout at the height a phone really shows (about 390x660 in Safari, 320x560), not the full 844: put the pool of options above the targets, so the first screen shows both.
 - **Notes:** Made harder (v0.4.0, 2026-12-17): one graded check (confirm with a second tap); 6/6 is Purrfect, 4/6 passes (Good), fewer is a loss. Sim: random 2%, naive 40%, pair-spotting 46% (Purrfect 11%), strong 97% (Purrfect 91%).
 
 #### Wiki Pulse (`wiki-pulse`)
