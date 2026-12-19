@@ -110,8 +110,8 @@ describe("difficulty", () => {
   it("guess-and-check without peeking does clearly worse than the strong player", () =>
     expect(table.strong!.purrfect - table.skipper!.purrfect).toBeGreaterThanOrEqual(25));
   it("the strong player nearly always wins", () => expect(table.strong!.win).toBeGreaterThanOrEqual(95));
-  it("lamps lit at random (with perfect elimination) win 40-70%", () => {
-    expect(table.typical!.win).toBeGreaterThanOrEqual(40);
-    expect(table.typical!.win).toBeLessThanOrEqual(70);
+  it("lamps lit at random (with perfect elimination) make par 40-70% of the time", () => {
+    expect(table.typical!.purrfect).toBeGreaterThanOrEqual(40);
+    expect(table.typical!.purrfect).toBeLessThanOrEqual(70);
   });
 });

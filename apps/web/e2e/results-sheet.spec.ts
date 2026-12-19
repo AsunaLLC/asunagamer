@@ -1,8 +1,10 @@
-import { expect, type Locator, type Page, test } from "@playwright/test";
+import { type Locator, type Page } from "@playwright/test";
+import { expect, test } from "./fixtures";
 import { settled } from "./layout";
 import { FROZEN_NOW, finished, manifest, serveAsToday, TODAY } from "./queue";
 import { collapseResults, expandResults, results } from "./results";
 import { sharedText } from "./share";
+import { type LineKind, linesOf } from "@purrhaps/theme";
 
 test.use({ viewport: { width: 320, height: 560 }, hasTouch: true, isMobile: true });
 
@@ -16,7 +18,7 @@ test("Mewtex idles in the intro and results, but not in the watcher or with redu
   const game = page.frameLocator('iframe[title="Daily puzzle"]');
   const moving = (cat: Locator) => cat.evaluate((el) => el.getAnimations({ subtree: true }).length);
   const intro = game.locator(".kit-intro-cat svg");
-  await expect.poll(() => moving(intro)).toBe(3);
+  await expect.poll(() => moving(intro)).toBeGreaterThan(0);
   expect(await moving(page.locator(".watcher-cat svg"))).toBe(0);
   await page.emulateMedia({ reducedMotion: "reduce" });
   await expect.poll(() => moving(intro)).toBe(0);
@@ -56,15 +58,15 @@ test("results dock under the game: collapse to see the review beside the score b
   const sheet = results(page);
   await expect(sheet.getByRole("button", { name: /^Hide results: Knocked off / })).toBeVisible();
   await expect(sheet).toBeFocused();
-  // Each fact once: the bar holds the tier, the score and the next step; Mewtex gloats on a loss.
-  // (The Score tiers chart below is a legend, not a repeat.) No list of the day's games either.
-  await expect(sheet.locator(".results-bar, .result-summary").getByText("Knocked off", { exact: true })).toHaveCount(1);
+  // Each fact once: the bar holds the tier, the score and the next step; Mewtex stays smug on a loss.
+  // No score tiers chart and no list of the day's games either.
+  await expect(sheet.getByText("Knocked off", { exact: true })).toHaveCount(1);
   await expect(sheet.getByText(/next/i)).toHaveCount(1);
   await expect(sheet.locator(".day-list")).toHaveCount(0);
   for (const p of (await manifest(request, TODAY)).puzzles.filter((p) => p.game.id !== first.game.id)) {
     await expect(sheet.locator(".results-body")).not.toContainText(p.title);
   }
-  await expect(sheet.locator(".mewtex-says .mascot")).toHaveAttribute("data-mood", "lost");
+  await expect(sheet.locator(".mewtex-says .mascot")).toHaveAttribute("data-mood", "smug");
   await expect(sheet.getByRole("region", { name: "Statistics" })).toBeVisible();
   await expect(sheet).not.toContainText(/\p{Extended_Pictographic}/u);
   await expect(sheet.getByRole("button", { name: /^Hide results/ })).toHaveAttribute("aria-expanded", "true");
@@ -87,6 +89,21 @@ test("results dock under the game: collapse to see the review beside the score b
 
   // The game's review sits above the bar, all the way to its last row, and its controls work.
   await expectFrameAboveBar(page);
+  // The sheet ends the page, and pulled past it (iOS rubber band) the drawer goes on: painted
+  // below the page by its ::before/::after strips, which add nothing to the scroll length.
+  const end = await page.evaluate(() => {
+    const el = document.querySelector(".results-sheet")!;
+    const after = getComputedStyle(el, "::after");
+    return {
+      // Layout boxes, not scrollHeight: the tier's finish stamp briefly scales past the page's end.
+      gap: document.body.getBoundingClientRect().bottom - el.getBoundingClientRect().bottom,
+      shadow: after.boxShadow,
+      clip: after.clipPath,
+    };
+  });
+  expect(Math.abs(end.gap)).toBeLessThanOrEqual(1);
+  expect(end.shadow).not.toBe("none");
+  expect(end.clip).toContain("inset");
   const review = game.getByRole("region", { name: "Your result" });
   await expect(review).toContainText("Real timeline");
   const lastRow = await box(review.locator(".tw-row").last());
@@ -110,6 +127,8 @@ test("results dock under the game: collapse to see the review beside the score b
   await expect(sheet.getByRole("button", { name: "Something off? Tell us" })).toBeVisible();
   // Mid-day the countdown to tomorrow would compete with Next: it waits until all three are done.
   await expect(sheet).not.toContainText("Next puzzles in");
+  // So does the random game: Next is the next step until the day is done.
+  await expect(sheet.getByRole("button", { name: "Spin a random game" })).toHaveCount(0);
 
   // The Statistics button reopens a collapsed sheet too.
   await collapseResults(page);
@@ -137,7 +156,7 @@ test("results dock under the game: collapse to see the review beside the score b
   await page.goto("/games/");
   await page.locator(`.game-row[data-puzzle-number="${TODAY}"]`).tap();
   await expect(page).toHaveURL(new RegExp(`/play/\\?n=${TODAY}&p=1$`));
-  await expect(sheet.getByRole("button", { name: "Share all 3" })).toBeVisible();
+  await expect(sheet.getByRole("button", { name: "Share score" })).toBeVisible();
   await expect(sheet).toContainText("Next puzzles in");
   await expect(sheet.locator(".day-list")).toHaveCount(0);
   await expect(sheet).toBeFocused();
@@ -160,7 +179,9 @@ test("results dock under the game: collapse to see the review beside the score b
     await route.continue();
   });
   await page.reload();
-  await expect(sheet.getByRole("button", { name: /^Hide results/ })).toBeVisible();
+  // Expanded from the stored result. (It scrolls into view once the game above has its height,
+  // which this held-back game never gets, so the bar may still be pinned: check the body, not the label.)
+  await expect(page.locator(".results-body")).toBeVisible();
   await expect(sheet).toBeFocused();
   await settled(page);
   await collapseResults(page);
@@ -255,4 +276,81 @@ test.describe("on a desktop with a mouse", () => {
     await expect(toggle).toBeFocused();
     expect(await ring(page)).toEqual({ block: "none", chevron: "solid" });
   });
+});
+
+test("the Purr Meter's total can't be mistaken for a game's own N/300 line", async ({ page, request }) => {
+  // The user's day #4: Pecking Order solved on its last try (Cleared, 40), then Common Thread at
+  // 200/300 points (Good, 67). The meter is 107; the "200/300" on the sheet is the game's own line.
+  await page.clock.setFixedTime(FROZEN_NOW);
+  const [one, two] = (await manifest(request, TODAY)).puzzles;
+  const seed = [
+    finished(TODAY, 1, one!.game.id, { tries: 3, maxTries: 3, score: 40, perfect: false, scoreLabel: "Solved in 3/3", ...(one!.puzzleId !== one!.game.id ? { puzzleId: one!.puzzleId } : {}) }),
+    finished(TODAY, 2, two!.game.id, { tries: 9, maxTries: 12, score: 67, perfect: false, scoreLabel: "200/300 points", ...(two!.puzzleId !== two!.game.id ? { puzzleId: two!.puzzleId } : {}) }),
+  ];
+  await page.addInitScript((rs) => {
+    if (window !== window.top) return;
+    localStorage.setItem("dg:v3:results", JSON.stringify(Object.fromEntries(rs.map((r) => [r.puzzleId ?? r.gameId, r]))));
+  }, seed);
+  await page.route("**/cdn/games/**", (route) => route.abort());
+  await page.goto("/play/?p=2");
+  const sheet = results(page);
+  await expect(sheet.getByRole("button", { name: "Hide results: Good 200/300 points" })).toBeVisible();
+  const meter = sheet.getByTestId("purr-meter");
+  await expect(meter.getByRole("meter")).toHaveAttribute("aria-valuenow", "107");
+  // The meter names its number as the day's total, in words that aren't the game's "N/300" form.
+  await expect(meter.getByTestId("purr-meter-total")).toHaveText("Day total 107 of 300");
+  const outOf300 = (await sheet.innerText()).match(/\b\d+\/300\b/g) ?? [];
+  expect(outOf300, "the only N/300 on the sheet is the game's own line").toEqual(["200/300"]);
+});
+
+/** The element's box, fully inside the screen (and `within`, if given) for every line it shows. */
+async function expectBubbleFits(bubble: Locator, lines: readonly string[], within?: Locator) {
+  for (const line of lines) {
+    await bubble.evaluate((el, l) => (el.textContent = l), line);
+    const b = await box(bubble);
+    const width = await bubble.evaluate(() => window.innerWidth);
+    expect(b.x, `left edge on screen: ${line}`).toBeGreaterThanOrEqual(0);
+    expect(b.x + b.width, `right edge on screen: ${line}`).toBeLessThanOrEqual(width);
+    expect(await bubble.evaluate((el) => el.scrollWidth <= el.clientWidth), `text fits: ${line}`).toBe(true);
+    if (within) {
+      const w = await box(within);
+      expect(b.x, `inside the sheet: ${line}`).toBeGreaterThanOrEqual(w.x);
+      expect(b.x + b.width, `inside the sheet: ${line}`).toBeLessThanOrEqual(w.x + w.width);
+    }
+  }
+}
+
+const longest = (kinds: LineKind[], n = 3) => kinds.flatMap((k) => [...linesOf(k)].sort((a, b) => b.length - a.length).slice(0, n));
+
+test("Mewtex's bubbles stay on screen on phones: the results sheet's and the top bar's", async ({ page, request }) => {
+  await page.clock.setFixedTime(FROZEN_NOW);
+  const day = await manifest(request, TODAY);
+  const first = day.puzzles[0]!;
+  await page.addInitScript((r) => {
+    if (window === window.top) localStorage.setItem("dg:v3:results", JSON.stringify({ [r.puzzleId ?? r.gameId]: r }));
+  }, finished(TODAY, 1, first.game.id, { score: 90, perfect: false, scoreLabel: "Score 90" }));
+  await page.route("**/cdn/games/**", (route) => route.abort());
+  await page.goto("/play/?p=1");
+  const sheet = results(page);
+  const bubble = sheet.locator(".mewtex-says .bubble");
+  for (const width of [320, 360, 390]) {
+    await page.setViewportSize({ width, height: 700 });
+    await expectBubbleFits(bubble, longest(["great", "good", "won", "scraped", "lost", "meterBeat", "meterShort"]), sheet);
+  }
+
+  // While playing, Mewtex comments from the top bar, where the bar's buttons leave little room to its left.
+  await page.unroute("**/cdn/games/**");
+  await serveAsToday(page, request, "common-thread");
+  await page.evaluate(() => localStorage.removeItem("dg:v3:results"));
+  await page.goto("/play/?p=1");
+  const game = page.frameLocator('iframe[title="Daily puzzle"]');
+  await game.getByRole("button", { name: "Start" }).tap();
+  await game.getByRole("textbox", { name: "Your guess" }).fill("whiskers");
+  await game.getByRole("button", { name: "Guess", exact: true }).tap();
+  const watcher = page.locator(".watcher-bubble.visible");
+  await expect(watcher).not.toBeEmpty();
+  for (const width of [320, 360, 390]) {
+    await page.setViewportSize({ width, height: 700 });
+    await expectBubbleFits(watcher, longest(["watch", "lowLives", "lastLife"]));
+  }
 });

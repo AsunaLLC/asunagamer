@@ -1,0 +1,325 @@
+"use client";
+
+import { formatResultScore, type LevelManifest, levelKey, scoreTier, type SpinResult } from "@purrhaps/core";
+import type { CompleteResult, GuessMeta } from "@purrhaps/sdk";
+import { type Celebration as CelebrationKind, celebrationLine, type Reaction, resultReaction, watchReaction } from "@purrhaps/theme";
+import Link from "next/link";
+import { useCallback, useEffect, useRef, useState } from "react";
+import { FeedbackPanel } from "@/feedback/FeedbackPanel";
+import { spinAccess } from "@/lib/access";
+import { playChirp, playHostSound } from "@/lib/audio";
+import { FINISH_DELAY_MS, useCelebration } from "@/lib/celebration";
+import { fetchLevelCatalog, fetchLevelManifest, gameUrl, PuzzleNotFoundError } from "@/lib/cdn";
+import { PREMIUM_ENABLED } from "@/lib/config";
+import { hostFonts } from "@/lib/fonts";
+import { withoutEmoji } from "@/lib/format";
+import { shareSpin } from "@/lib/share";
+import { usePremium } from "@/lib/premium";
+import { getSpinStore, parseSpinParams } from "@/lib/spin";
+import { useMusicScene } from "@/lib/useSound";
+import { Celebration } from "./Celebration";
+import { Dialog } from "./Dialog";
+import { GameFrame, type GameFrameHandle, GameLoader } from "./GameFrame";
+import { MewtexSays } from "./MewtexSays";
+import { Wordmark } from "./Mascot";
+import { PremiumChecking, PremiumGate } from "./PremiumGate";
+import { ResultsSheet } from "./ResultsSheet";
+import { SoundButton } from "./SoundButton";
+import { SoundSetting } from "./SoundSetting";
+import { SpinDialog } from "./SpinDialog";
+import { TIER_META } from "./StatsPanel";
+import { Watcher } from "./Watcher";
+
+type Load =
+  | { status: "loading" }
+  | { status: "missing" }
+  | { status: "error"; message: string }
+  | {
+      status: "ready";
+      manifest: LevelManifest;
+      /** 1-based position of the level in its game's library: handed to the game as its puzzle number. */
+      levelNumber: number;
+      savedState: unknown;
+    };
+
+/** A stable seed per level, so Mewtex's lines read the same on every visit. */
+function levelSeed(game: string, level: string): number {
+  let h = 0;
+  for (const c of levelKey(game, level)) h = (Math.imul(h, 31) + c.charCodeAt(0)) | 0;
+  return (h >>> 0) % 100_000;
+}
+
+function finishOf(result: SpinResult, seed: number): { kind: CelebrationKind; mood: Reaction["mood"]; line: string } {
+  const tier = scoreTier(result);
+  const base = resultReaction(tier, seed);
+  return tier === "purrfect" ? { kind: "purrfect", mood: "won", line: celebrationLine("purrfect", seed) } : { kind: tier, ...base };
+}
+
+function displaySpinScore(result: SpinResult): string {
+  return formatResultScore({ ...result, scoreLabel: withoutEmoji(result.scoreLabel ?? "") });
+}
+
+/**
+ * One level from the random spin (`/spin/?game=<id>&level=<level>`). It plays
+ * like a daily puzzle, but its result and board are kept by `SpinStore`, so
+ * streaks, stats, the day list and friends never see it. The results bar's one
+ * action is Spin again. With Premium on, players without it get the Premium
+ * sheet in place of the game, even from a direct link.
+ */
+export function SpinGame() {
+  const [params, setParams] = useState<{ game: string; level: string } | null>(null);
+  const [load, setLoad] = useState<Load>({ status: "loading" });
+  const [result, setResult] = useState<SpinResult | null>(null);
+  const [dialog, setDialog] = useState<"none" | "help" | "spin">("none");
+  const [sheetOpen, setSheetOpen] = useState(true);
+  const [sheetFocus, setSheetFocus] = useState(0);
+  const [saveError, setSaveError] = useState("");
+  const [shareLabel, setShareLabel] = useState("");
+  const [reaction, setReaction] = useState<Reaction | null>(null);
+  const reactionTimer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
+  /** The level whose game frame has its height (see GameFrame's onSettled). */
+  const [settledFrame, setSettledFrame] = useState<string | null>(null);
+  const frame = useRef<GameFrameHandle>(null);
+  const celebration = useCelebration();
+  const access = spinAccess({ enabled: PREMIUM_ENABLED, premium: usePremium() });
+
+  useEffect(() => () => clearTimeout(reactionTimer.current), []);
+
+  const openSheet = useCallback(() => {
+    setSheetOpen(true);
+    setSheetFocus((n) => n + 1);
+  }, []);
+
+  useEffect(() => {
+    const wanted = parseSpinParams(window.location.search);
+    setParams(wanted);
+    if (!wanted) {
+      setLoad({ status: "missing" });
+      return;
+    }
+    void hostFonts();
+    let cancelled = false;
+    Promise.all([fetchLevelManifest(wanted.game, wanted.level), fetchLevelCatalog()])
+      .then(([manifest, catalog]) => {
+        if (cancelled) return;
+        const levels = catalog.games.find((g) => g.game.id === wanted.game)?.levels ?? [];
+        const index = levels.findIndex((l) => l.id === wanted.level);
+        const spins = getSpinStore();
+        const existing = spins.get(wanted.game, wanted.level);
+        setResult(existing);
+        if (existing) openSheet();
+        setLoad({
+          status: "ready",
+          manifest,
+          levelNumber: index >= 0 ? index + 1 : 1,
+          savedState: existing ? null : spins.loadBoard(wanted.game, wanted.level),
+        });
+      })
+      .catch((err: Error) => {
+        if (cancelled) return;
+        setLoad(err instanceof PuzzleNotFoundError ? { status: "missing" } : { status: "error", message: err.message });
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [openSheet]);
+
+  const slot = load.status === "ready" ? load.manifest.puzzle : null;
+  const seed = params ? levelSeed(params.game, params.level) : 0;
+
+  const onGuess = useCallback(
+    (tries: number, meta?: GuessMeta) => {
+      if (!slot) return;
+      const next = watchReaction(tries, slot.maxTries, seed, {
+        ...(slot.lives !== undefined ? { lives: slot.lives } : {}),
+        ...(meta?.livesLeft !== undefined ? { livesLeft: meta.livesLeft } : {}),
+      });
+      if (!next) return;
+      playChirp(next.mood);
+      setReaction(next);
+      clearTimeout(reactionTimer.current);
+      reactionTimer.current = setTimeout(() => setReaction(null), 3500);
+    },
+    [slot, seed],
+  );
+
+  const onComplete = useCallback(
+    (r: CompleteResult) => {
+      if (load.status !== "ready" || !params) return;
+      // A restored game reports its result again on reopen: the first one stands.
+      if (result) return;
+      let recorded: SpinResult;
+      try {
+        recorded = getSpinStore().record({
+          game: params.game,
+          level: params.level,
+          gameTitle: load.manifest.puzzle.title,
+          outcome: r.outcome,
+          tries: r.tries,
+          maxTries: load.manifest.puzzle.maxTries,
+          ...(r.scoreLabel !== undefined ? { scoreLabel: r.scoreLabel } : {}),
+          ...(r.score !== undefined ? { score: r.score } : {}),
+          ...(r.perfect !== undefined ? { perfect: r.perfect } : {}),
+          completedAt: new Date().toISOString(),
+        });
+      } catch {
+        setSaveError("Could not save your result. Check available browser storage.");
+        return;
+      }
+      clearTimeout(reactionTimer.current);
+      setReaction(null);
+      setResult(recorded);
+      openSheet();
+      celebration.start();
+    },
+    [load, params, result, openSheet, celebration],
+  );
+
+  const tier = result ? scoreTier(result) : null;
+  const score = result ? displaySpinScore(result) : "";
+  const finish = result ? finishOf(result, seed) : null;
+  useMusicScene(
+    access === "checking" || load.status === "loading" ? null : access === "open" && load.status === "ready" && !result ? "focus" : "full",
+  );
+
+  const share = useCallback(async () => {
+    if (!result || !tier) return;
+    const outcome = await shareSpin(result.gameTitle, score, TIER_META[tier].label);
+    if (outcome === "copied") playHostSound("share");
+    setShareLabel(outcome === "copied" ? "Copied!" : outcome === "failed" ? "Not shared" : "");
+  }, [result, tier, score]);
+
+  const closeDialog = useCallback(() => {
+    setDialog("none");
+    if (!result) frame.current?.focus();
+  }, [result]);
+
+  return (
+    <main
+      className="shell"
+      data-mode="spin"
+      data-spin-game={params?.game}
+      data-spin-level={params?.level}
+    >
+      <header className="topbar" data-screen-edge="top">
+        <div className="brand">
+          <h1>
+            <Link href="/" className="home-link">
+              <Wordmark />
+            </Link>
+          </h1>
+          <span className="puzzle-meta">
+            {load.status === "ready" ? `${load.manifest.puzzle.title} · Level ${load.levelNumber}` : "Random game"}
+          </span>
+        </div>
+        <nav className="actions">
+          {access === "open" && (load.status === "loading" || (load.status === "ready" && !result)) && <Watcher reaction={reaction} />}
+          <button type="button" className="icon-button" aria-label="How to play" onClick={() => setDialog("help")}>
+            ?
+          </button>
+          <SoundButton />
+        </nav>
+      </header>
+
+      {saveError && <p role="alert">{saveError}</p>}
+      <div className={access === "open" && result && tier ? "play-area has-results" : "play-area"}>
+        <section className="stage">
+          {access === "checking" && <PremiumChecking />}
+          {access === "premium" && <PremiumGate feature={{ kind: "spin" }} />}
+          {access === "open" && load.status === "loading" && (
+            <div className="game-slot">
+              <GameLoader label="Loading your random game…" />
+            </div>
+          )}
+          {access === "open" && (load.status === "missing" || load.status === "error") && (
+            <div className="notice notice-stack">
+              <p>{load.status === "missing" ? "That level doesn't exist. Spin for another one." : load.message}</p>
+              <div className="button-row">
+                <button type="button" className="primary-button" onClick={() => setDialog("spin")}>
+                  Random game
+                </button>
+                <Link href="/" className="ghost-button">
+                  Back to today
+                </Link>
+              </div>
+            </div>
+          )}
+          {access === "open" && load.status === "ready" && params && (
+            <GameFrame
+              key={levelKey(params.game, params.level)}
+              ref={frame}
+              src={gameUrl(load.manifest.puzzle.game)}
+              loadingLabel={`Loading ${load.manifest.puzzle.title}…`}
+              frameTitle="Random game"
+              puzzleNumber={load.levelNumber}
+              maxTries={load.manifest.puzzle.maxTries}
+              puzzle={load.manifest.puzzle.puzzle}
+              savedState={load.savedState}
+              focusOnReady={!result}
+              onState={(s) => {
+                if (result) return;
+                try {
+                  getSpinStore().saveBoard(params.game, params.level, s);
+                } catch {
+                  setSaveError("Could not save your board. Check available browser storage.");
+                }
+              }}
+              onGuess={onGuess}
+              onComplete={onComplete}
+              onError={(message) => setLoad({ status: "error", message })}
+              onSettled={() => setSettledFrame(levelKey(params.game, params.level))}
+            />
+          )}
+        </section>
+        {access === "open" && result && tier && (
+          <ResultsSheet
+            tier={tier}
+            tierLabel={TIER_META[tier].label}
+            play={celebration.playing}
+            score={score}
+            expanded={sheetOpen}
+            onExpandedChange={(open) => {
+              setSheetOpen(open);
+              setShareLabel("");
+            }}
+            focusRequest={sheetFocus}
+            settled={!(load.status === "ready" && params) || settledFrame === levelKey(params.game, params.level)}
+            action={
+              <button type="button" className="primary-button results-action" onClick={() => setDialog("spin")}>
+                <span className="results-action-label">Spin again</span>
+              </button>
+            }
+          >
+            <div className="result-summary" data-play={celebration.playing || undefined}>
+              <MewtexSays mood={finish!.mood} line={finish!.line} react={celebration.playing ? finish!.kind : undefined} />
+            </div>
+            <div className="spin-done">
+              <p className="spin-done-note">Random games don&apos;t count toward your streak or stats.</p>
+              <div className="button-row">
+                <button type="button" className="ghost-button" onClick={share} data-testid="spin-share">
+                  {shareLabel || "Share score"}
+                </button>
+                <Link href="/" className="ghost-button">
+                  Back to today
+                </Link>
+              </div>
+            </div>
+            {load.status === "ready" && params && (
+              <FeedbackPanel manifest={load.manifest.puzzle} result={result} target={{ level: levelKey(params.game, params.level) }} />
+            )}
+          </ResultsSheet>
+        )}
+        {finish && <Celebration kind={finish.kind} run={celebration.run} delayMs={FINISH_DELAY_MS} />}
+      </div>
+
+      <Dialog open={dialog === "help"} title={slot ? `How to play ${slot.title}` : "How to play"} onClose={closeDialog}>
+        <p>{slot?.rules ?? "A random game and level, outside today's puzzles."}</p>
+        <p className="muted">
+          Random games are extra levels to play any time. They never count toward your streak, stats or today&apos;s puzzles.
+        </p>
+        <SoundSetting />
+      </Dialog>
+      <SpinDialog open={dialog === "spin"} onClose={closeDialog} />
+    </main>
+  );
+}

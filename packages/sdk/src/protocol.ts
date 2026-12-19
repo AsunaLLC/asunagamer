@@ -8,7 +8,11 @@
  *   host → game  init                      (puzzle payload + saved state + fonts + viewport)
  *   game → host  state | guess | complete | error
  *   game → host  size | scroll             (the frame grows to fit; the host page scrolls)
+ *   game → host  field                     (the focused text field, kept above the phone keyboard)
  *   host → game  viewport                  (screen height and the part of the game on screen)
+ *   host → game  units                     (the player changed their units of measure)
+ *   game → host  sound | music             (play a named cue; pause or resume the music)
+ *   host → game  sound                     (the player switched sound effects on or off)
  *
  * Bump PROTOCOL_VERSION for breaking changes; hosts must keep supporting old
  * versions for as long as old bundles are scheduled.
@@ -20,7 +24,23 @@
  *   page scrolls instead of the frame. Old hosts ignore `size` and `scroll`; a
  *   game that never sends `size` keeps a screen-high frame that scrolls inside.
  *   A game knows the host sizes it when `init` carries a `viewport`.
+ * - Units of measure (`init.units`, `units`). Games always see `init.units`
+ *   (metric when an older host sends none) and hear changes through
+ *   `onUnitsChange`.
+ * - Sound (`sound`, `music`, `init.sound`). A game names a cue from
+ *   `SOUND_CUES` and the host plays it: games ship no audio of their own.
+ *   Old hosts ignore both messages, so an old host simply stays quiet.
+ *   `init.sound` and the host's `sound` message say whether the player has
+ *   sound effects on, for the one game allowed its own audio (a rhythm game).
+ * - Text fields (`field`, `viewport.keyboard`). While a text field has focus,
+ *   the game says where it is (with its Submit button and the clue it
+ *   answers), and the host keeps them above the phone's on-screen keyboard.
+ *   The host says how much of the screen the keyboard covers, so the game can
+ *   compact its layout. Old hosts send neither; old games ignore both.
  */
+import type { FieldSpans } from "./keyboard";
+import type { UnitPrefs } from "./units";
+
 export const PROTOCOL = "daily-guesser";
 export const PROTOCOL_VERSION = 1;
 
@@ -57,16 +77,44 @@ export interface ViewportInfo {
    * host page by n px adds n, so a still pointer's client y in the game grows by n.
    */
   scroll: number;
+  /**
+   * How much of the screen a phone's on-screen keyboard covers while the
+   * game has focus, in CSS px (0 or absent: none). Additive in v1.
+   */
+  keyboard?: number;
 }
 
 /** Validate an untrusted viewport (either side may call it). */
 export function parseViewport(value: unknown): ViewportInfo | null {
   if (typeof value !== "object" || value === null) return null;
-  const { height, top, bottom, scroll } = value as Record<string, unknown>;
+  const { height, top, bottom, scroll, keyboard } = value as Record<string, unknown>;
   const ok = (n: unknown): n is number => typeof n === "number" && Number.isFinite(n) && n >= 0 && n <= MAX_FRAME_HEIGHT;
   if (!ok(height) || !ok(top) || !ok(bottom) || bottom < top) return null;
   if (typeof scroll !== "number" || !Number.isFinite(scroll) || Math.abs(scroll) > MAX_PAGE_OFFSET) return null;
-  return { height, top, bottom, scroll };
+  if (keyboard !== undefined && !ok(keyboard)) return null;
+  return keyboard ? { height, top, bottom, scroll, keyboard } : { height, top, bottom, scroll };
+}
+
+/** Validate an untrusted `field` message's spans: null when no field has focus, or when malformed. */
+export function parseFieldSpans(value: unknown): FieldSpans | null {
+  if (typeof value !== "object" || value === null) return null;
+  const { field, group, context } = value as Record<string, unknown>;
+  const span = (s: unknown) => {
+    if (typeof s !== "object" || s === null) return null;
+    const { top, bottom } = s as Record<string, unknown>;
+    const ok = (n: unknown): n is number => typeof n === "number" && Number.isFinite(n) && n >= 0 && n <= MAX_FRAME_HEIGHT;
+    return ok(top) && ok(bottom) && bottom >= top ? { top, bottom } : null;
+  };
+  const f = span(field);
+  if (!f) return null;
+  const spans: FieldSpans = { field: f };
+  for (const [key, value] of [["group", group], ["context", context]] as const) {
+    if (value === undefined) continue;
+    const s = span(value);
+    if (!s) return null;
+    spans[key] = s;
+  }
+  return spans;
 }
 
 /** Most fonts a host may send, and the largest file it may send. */
@@ -99,9 +147,62 @@ export interface InitMessage<P = unknown, S = unknown> {
   fonts?: HostFont[];
   /** Sent by hosts that size the frame to the game; consumed by `connectToHost` (see `pageView`). */
   viewport?: ViewportInfo;
+  /**
+   * The player's units of measure. Always set in the init games receive
+   * (`connectToHost` validates it and falls back to metric); follow changes
+   * with `onUnitsChange`.
+   */
+  units?: UnitPrefs;
+  /** Whether sound effects are on. Additive in v1: a game that gets none assumes on. */
+  sound?: SoundPrefs;
 }
 
-export type HostToGame = InitMessage | ({ type: "viewport" } & ViewportInfo);
+export type HostToGame =
+  | InitMessage
+  | ({ type: "viewport" } & ViewportInfo)
+  | { type: "units"; units: UnitPrefs }
+  | ({ type: "sound" } & SoundPrefs);
+
+/**
+ * The closed list of sounds a game may ask the host to play. The host owns
+ * what each one sounds like; anything else a game sends is ignored.
+ */
+export const SOUND_CUES = [
+  "select",
+  "deselect",
+  "grab",
+  "drop",
+  "nudge",
+  "submit",
+  "correct",
+  "close",
+  "wrong",
+  "life-lost",
+  "reveal",
+  "bounce",
+] as const;
+export type SoundCue = (typeof SOUND_CUES)[number];
+
+export function isSoundCue(value: unknown): value is SoundCue {
+  return typeof value === "string" && (SOUND_CUES as readonly string[]).includes(value);
+}
+
+/** Most cues a host plays from one game per second; the rest are dropped. */
+export const MAX_SOUNDS_PER_SECOND = 10;
+
+/** What the player has switched on, as far as a game needs to know. */
+export interface SoundPrefs {
+  effects: boolean;
+}
+
+export function parseSoundPrefs(value: unknown): SoundPrefs | null {
+  if (typeof value !== "object" || value === null) return null;
+  const { effects } = value as Record<string, unknown>;
+  return typeof effects === "boolean" ? { effects } : null;
+}
+
+/** A game's request about the host's background music: "off" while it plays its own (a rhythm game). */
+export type MusicMode = "on" | "off";
 
 export interface CompleteResult {
   outcome: Outcome;
@@ -136,7 +237,13 @@ export type GameToHost =
   /** The game's content height in CSS px, so the host can make the frame fit it. */
   | { type: "size"; height: number }
   /** Scroll the host page by `by` px (drag edge-scrolling, revealing part of the game). */
-  | { type: "scroll"; by: number };
+  | { type: "scroll"; by: number }
+  /** Play one of `SOUND_CUES`. */
+  | { type: "sound"; cue: SoundCue }
+  /** Ask the host to pause ("off") or resume ("on") its background music. */
+  | { type: "music"; mode: MusicMode }
+  /** The focused text field and its buttons, in the game's document px; `field: null` once none has focus. */
+  | ({ type: "field" } & (FieldSpans | { field: null }));
 
 export interface Envelope<M> {
   protocol: typeof PROTOCOL;

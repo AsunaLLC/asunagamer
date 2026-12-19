@@ -1,4 +1,5 @@
-import { expect, type FrameLocator, type Page, test } from "@playwright/test";
+import { type FrameLocator, type Page } from "@playwright/test";
+import { expect, test } from "./fixtures";
 import { pounce, type Puzzle, regionName, resultOf, truthOf } from "../../../games/purrlap/src/logic";
 import { FROZEN_NOW, serveAsToday } from "./queue";
 import { collapseResults, results } from "./results";
@@ -88,22 +89,23 @@ test("Purrlap: tap things into loops, resume, and check once (confirming) to be 
   expect(errors).toEqual([]);
 });
 
-test("Purrlap is lost with four slips", async ({ page, request }) => {
+test("Purrlap is lost at the chance line: three items wrong in every way", async ({ page, request }) => {
   const { game, puzzle } = await open(page, request);
   const truth = puzzle.items.map(truthOf);
   await start(game);
-  const placed = truth.map((m, i) => (i < 4 ? m ^ 4 : m));
+  // 15 of 24 placements is what random sorting gets: Knocked off.
+  const placed = truth.map((m, i) => (i < 3 ? m ^ 7 : m));
   for (const [i, m] of placed.entries()) await sort(game, puzzle, i, -1, m);
   await pounceButton(game).tap();
   await pounceButton(game).tap();
   const expected = resultOf(pounce({ pounces: [] }, puzzle, MAX, placed), puzzle, MAX)!;
-  expect(expected).toMatchObject({ outcome: "lost", scoreLabel: "20/24 placements" });
+  expect(expected).toMatchObject({ outcome: "lost", score: 0, scoreLabel: "15/24 placements" });
   const sheet = results(page);
   await expect(sheet).toContainText("Knocked off");
   await expect(sheet).toContainText(expected.scoreLabel!);
   expect(await sharedBody(page)).toBe(expected.shareBody);
   await collapseResults(page);
   await expect(game.locator(".diagram-title")).toHaveText("The answer");
-  await expect(game.locator(".verdict.wrong")).toHaveCount(4);
-  await expect(game.locator(".verdict.right")).toHaveCount(4);
+  await expect(game.locator(".verdict.wrong")).toHaveCount(3);
+  await expect(game.locator(".verdict.right")).toHaveCount(5);
 });

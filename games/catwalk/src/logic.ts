@@ -14,6 +14,7 @@
  *   nothing a strong player used, so it was cut. A bare count of lit tiles
  *   (no positions) made it too hard: a strong bot won only 38%.
  */
+import { grade, solveScore } from "@purrhaps/play/grade";
 import { OUT_OF_TRIES, triesLabel } from "@purrhaps/play/labels";
 import { PAW, SHARE_EMOJI } from "@purrhaps/theme";
 import type { CompleteResult } from "@purrhaps/sdk";
@@ -158,9 +159,9 @@ export function statusOf(state: State, board: Board, maxTries: number): Status {
   return state.guesses.length >= maxTries ? "lost" : "playing";
 }
 
-/** Attempts model: two tries is purrfect (the first is a shot in the dark). */
-export function scoreFor(tries: number): number {
-  return tries <= 2 ? 100 : tries === 3 ? 85 : tries === 4 ? 70 : 55;
+/** Attempts model: two tries is purrfect (the first is a shot in the dark), falling to 40 (Cleared) on the last try. */
+export function scoreFor(tries: number, maxTries: number): number {
+  return solveScore(true, tries, 2, maxTries);
 }
 
 export function hitsOf(guess: readonly number[], board: Board): number {
@@ -179,18 +180,12 @@ export function shareBody(state: State, board: Board): string {
 }
 
 export function resultOf(state: State, board: Board, maxTries: number): CompleteResult | null {
-  const outcome = statusOf(state, board, maxTries);
-  if (outcome === "playing") return null;
+  const status = statusOf(state, board, maxTries);
+  if (status === "playing") return null;
   const tries = state.guesses.length;
-  const share = shareBody(state, board);
-  if (outcome === "lost") {
-    const best = Math.max(0, ...state.guesses.map((g) => hitsOf(g, board)));
-    return { outcome, tries, shareBody: share, scoreLabel: OUT_OF_TRIES, score: 0, perfect: false };
-  }
-  const score = scoreFor(tries);
-  const perfect = score === 100;
-  const scoreLabel = triesLabel(tries, maxTries);
-  return { outcome, tries, shareBody: share, scoreLabel, score, perfect };
+  const graded = grade({ score: status === "won" ? scoreFor(tries, maxTries) : 0 });
+  const scoreLabel = graded.outcome === "won" ? triesLabel(tries, maxTries) : OUT_OF_TRIES;
+  return { ...graded, tries, shareBody: shareBody(state, board), scoreLabel };
 }
 
 /** Sanitize state restored from the host (it round-trips through storage). */

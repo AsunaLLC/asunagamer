@@ -1,11 +1,13 @@
 /* Purrtent Pending. Colours, font and the sticker look come from @purrhaps/theme/tokens.css. */
 
 #app {
+  /* Everything on the first screen but the drawing, from the top of the game to the bottom of Run: the drawing takes the rest. */
+  --around-board: 391px;
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: 6px;
-  padding: 6px 10px 12px;
+  gap: var(--pp-space-group);
+  padding: var(--pp-space-group) 10px;
   max-width: 480px;
   margin: 0 auto;
   font-family: var(--pp-font);
@@ -17,7 +19,7 @@
   width: 100%;
   display: flex;
   align-items: center;
-  gap: 10px;
+  gap: var(--pp-space-related);
 }
 
 .top .kit-message {
@@ -27,6 +29,12 @@
   text-align: left;
 }
 
+.top .kit-message .kit-mark {
+  width: 18px;
+  height: 18px;
+  margin-top: -3px;
+}
+
 /* Machine tabs */
 
 .tabs {
@@ -34,7 +42,7 @@
   display: grid;
   grid-auto-flow: column;
   grid-auto-columns: minmax(0, 1fr);
-  gap: 6px;
+  gap: var(--pp-space-related);
 }
 
 .tab {
@@ -44,7 +52,7 @@
   grid-template-rows: auto auto;
   align-items: center;
   column-gap: 6px;
-  padding: 3px 8px;
+  padding: var(--pp-space-1) 8px;
   border: 2px solid var(--pp-ink);
   border-radius: var(--pp-radius-sm);
   background: var(--pp-paper);
@@ -95,13 +103,19 @@
   color: var(--pp-purple-dark);
 }
 
+.tab-mark .kit-mark {
+  width: 12px;
+  height: 12px;
+  margin: -2px 2px 0 0;
+}
+
 /* The machine */
 
 .panel {
   width: 100%;
   display: flex;
   flex-direction: column;
-  gap: 5px;
+  gap: var(--pp-space-related);
 }
 
 .brief {
@@ -120,8 +134,8 @@
   display: grid;
   place-items: center;
   /* Sized to the screen, not the frame: the frame is as tall as the game, so vh would grow with it. */
-  height: clamp(132px, calc(var(--pp-viewport-height, 560px) - 356px), 380px);
-  padding: 8px;
+  height: clamp(132px, calc(var(--pp-viewport-height, 560px) - var(--around-board)), 380px);
+  padding: var(--pp-space-2);
   border: var(--pp-outline);
   border-radius: var(--pp-radius);
   box-shadow: var(--pp-shadow);
@@ -239,6 +253,18 @@
   border-style: dashed;
 }
 
+/* A red X on the corner of a part that jammed (cornerMark in view.ts), on a paper disc so it reads over the drawing. */
+.kit-mark.corner {
+  position: absolute;
+  right: -7px;
+  bottom: -7px;
+  width: 16px;
+  height: 16px;
+  padding: 2px;
+  border-radius: 50%;
+  background: var(--pp-paper);
+}
+
 .badge[data-order]:not([data-order=""])::after {
   content: attr(data-order);
   position: absolute;
@@ -311,7 +337,7 @@
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 4px;
+  gap: var(--pp-space-inline);
 }
 
 .slot {
@@ -319,7 +345,7 @@
   min-height: 30px;
   display: flex;
   align-items: center;
-  gap: 4px;
+  gap: var(--pp-space-inline);
   padding: 2px 8px 2px 4px;
   border: 2px dashed var(--pp-muted);
   border-radius: 999px;
@@ -385,7 +411,7 @@
   min-height: 32px;
   display: flex;
   align-items: center;
-  gap: 4px;
+  gap: var(--pp-space-inline);
   padding: 0;
   border: 0;
   background: none;
@@ -411,7 +437,7 @@
   display: grid;
   /* Three columns on phones, two when the frame is narrower (the speedrun docks results beside it). */
   grid-template-columns: repeat(auto-fill, minmax(92px, 1fr));
-  gap: 6px;
+  gap: var(--pp-space-related);
 }
 
 .chip {
@@ -420,8 +446,8 @@
   min-width: 0;
   display: flex;
   align-items: center;
-  gap: 5px;
-  padding: 3px 6px;
+  gap: var(--pp-space-inline);
+  padding: var(--pp-space-1) 6px;
   border: 2px solid var(--pp-ink);
   border-radius: var(--pp-radius-sm);
   background: var(--pp-paper);
@@ -507,20 +533,20 @@
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 10px;
+  gap: var(--pp-space-related);
 }
 
 .counter {
   display: flex;
   flex-direction: column;
   align-items: flex-start;
-  gap: 2px;
+  gap: var(--pp-space-inline);
   min-width: 0;
 }
 
 .footer .kit-lives {
   flex-wrap: wrap;
-  gap: 3px;
+  gap: var(--pp-space-inline);
 }
 
 .tries-left {
@@ -543,14 +569,14 @@
   padding: 0;
   width: 100%;
   display: grid;
-  gap: 4px;
+  gap: var(--pp-space-related);
 }
 
 .run {
   display: flex;
   align-items: center;
-  gap: 8px;
-  padding: 4px 8px;
+  gap: var(--pp-space-related);
+  padding: var(--pp-space-1) 8px;
   border: 2px solid var(--pp-ink);
   border-radius: var(--pp-radius-sm);
   background: var(--pp-paper);
@@ -566,10 +592,11 @@
 .run-seq {
   flex: 1;
   display: flex;
-  gap: 3px;
+  gap: var(--pp-space-inline);
 }
 
 .run-part {
+  position: relative;
   width: 24px;
   height: 24px;
   display: grid;
@@ -599,8 +626,23 @@
   color: var(--pp-muted);
 }
 
+.run-part .kit-mark.corner {
+  right: -4px;
+  bottom: -6px;
+  width: 14px;
+  height: 14px;
+}
+
 .run-verdict {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--pp-space-inline);
   color: var(--pp-muted);
+}
+
+.run-verdict .kit-mark {
+  width: 14px;
+  height: 14px;
 }
 
 .run.works .run-verdict {
@@ -618,8 +660,8 @@
   z-index: 20;
   display: flex;
   flex-direction: column;
-  gap: 6px;
-  padding-bottom: 8px;
+  gap: var(--pp-space-related);
+  padding-bottom: var(--pp-space-related);
   background: var(--pp-cream);
   animation: zoom-in 0.2s;
 }
@@ -628,8 +670,8 @@
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 10px;
-  padding: 8px 10px 0;
+  gap: var(--pp-space-related);
+  padding: var(--pp-space-related) 10px 0;
 }
 
 .zoom-caption {
@@ -666,7 +708,7 @@
   padding: 0 10px;
   display: flex;
   flex-wrap: wrap;
-  gap: 4px 12px;
+  gap: var(--pp-space-inline) var(--pp-space-group);
   font-size: 12px;
   font-weight: 800;
 }
@@ -691,11 +733,11 @@
 .review {
   display: flex;
   flex-direction: column;
-  gap: 8px;
+  gap: var(--pp-space-related);
 }
 
 .review-title {
-  margin: 4px 0 0;
+  margin: 0;
   font-size: 18px;
   font-weight: 900;
   text-align: center;
@@ -706,13 +748,13 @@
   margin: 0;
   padding: 0;
   display: grid;
-  gap: 8px;
+  gap: var(--pp-space-group);
 }
 
 .review-item {
   display: flex;
-  gap: 10px;
-  padding: 8px;
+  gap: var(--pp-space-related);
+  padding: var(--pp-space-related);
   border: var(--pp-outline);
   border-radius: var(--pp-radius);
   background: var(--pp-paper);
@@ -723,7 +765,7 @@
   flex: none;
   width: 92px;
   height: 92px;
-  padding: 4px;
+  padding: var(--pp-space-1);
   border: 2px solid var(--pp-ink);
   border-radius: var(--pp-radius-sm);
   background: var(--pp-cream);
@@ -741,7 +783,7 @@
   min-width: 0;
   display: flex;
   flex-direction: column;
-  gap: 2px;
+  gap: var(--pp-space-inline);
 }
 
 .review-text p,
@@ -777,16 +819,28 @@
 
 .review-you {
   align-self: flex-start;
-  margin-top: 2px !important;
+  display: inline-flex;
+  align-items: center;
+  gap: var(--pp-space-inline);
   padding: 1px 8px;
   border-radius: 999px;
   font-size: 12px;
   font-weight: 900;
 }
 
+.review-you .kit-mark {
+  width: 12px;
+  height: 12px;
+}
+
 .review-you.hit {
   background: var(--pp-hit);
   color: var(--pp-hit-text);
+}
+
+/* On the purple pill the paw takes the pill's text colour. */
+.review-you.hit .kit-mark {
+  color: inherit;
 }
 
 .review-you.miss {
@@ -808,13 +862,13 @@
   height: 100%;
   display: grid;
   grid-template-columns: 46% 1fr;
-  gap: 8px;
+  gap: var(--pp-space-related);
   align-items: center;
 }
 
 .demo .board-sheet {
   height: 128px;
-  padding: 4px;
+  padding: var(--pp-space-1);
   box-shadow: var(--pp-shadow-sm);
 }
 
@@ -841,11 +895,11 @@
 .demo-side {
   display: flex;
   flex-direction: column;
-  gap: 5px;
+  gap: var(--pp-space-inline);
 }
 
 .demo .chain {
-  gap: 3px;
+  gap: var(--pp-space-inline);
 }
 
 .demo .slot {
@@ -866,7 +920,7 @@
 
 .demo .chips {
   grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 3px;
+  gap: var(--pp-space-inline);
 }
 
 .demo .chip-name {
@@ -879,7 +933,7 @@
   min-height: 24px;
   font-size: 10px;
   padding: 1px 4px;
-  gap: 3px;
+  gap: var(--pp-space-inline);
 }
 
 .demo .chip-id {
@@ -892,7 +946,7 @@
 .demo .run {
   font-size: 10px;
   padding: 2px 5px;
-  gap: 5px;
+  gap: var(--pp-space-inline);
 }
 
 .demo .run-part {
@@ -901,11 +955,24 @@
   font-size: 10px;
 }
 
+.demo .kit-mark.corner {
+  right: -5px;
+  bottom: -5px;
+  width: 11px;
+  height: 11px;
+  padding: 1px;
+}
+
+.demo .run-verdict .kit-mark {
+  width: 11px;
+  height: 11px;
+}
+
 .demo-lives {
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: 14px;
+  gap: var(--pp-space-group);
 }
 
 .demo-lives .kit-lives {
@@ -926,8 +993,9 @@
 
 /* Short screens (class set in main.ts from the host's screen height): keep the drawing readable and Run on screen. */
 #app.short {
-  gap: 4px;
-  padding-top: 4px;
+  --around-board: 367px;
+  gap: var(--pp-space-inline);
+  padding-top: var(--pp-space-inline);
 }
 
 .short .tab-mark {

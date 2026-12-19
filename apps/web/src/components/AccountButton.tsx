@@ -40,7 +40,7 @@ export function DialogWithAccount({ title, onClose, children, centered }: {
       onClose={onClose}
       onBack={showAccount ? back : undefined}
     >
-      <div hidden={showAccount}>
+      <div className="dialog-content" hidden={showAccount}>
         <OpenAccount.Provider value={openAccount}>{children}</OpenAccount.Provider>
       </div>
       {showAccount && <AccountPanel onClose={back} />}
@@ -74,5 +74,28 @@ export function AccountButton() {
       </p>
       {open && <AccountDialog open onClose={() => setOpen(false)} />}
     </>
+  );
+}
+
+/** The profile's sign-in section for guests: the one place in the header to sign in. */
+export function SignInSection() {
+  const account = useAccount();
+  const openStep = useContext(OpenAccount);
+  const [open, setOpen] = useState(false);
+  if (account.status !== "guest") return null;
+
+  return (
+    <section className="profile-signin" aria-label="Sign in">
+      <p>Keep your streak and results on every device.</p>
+      <button
+        type="button"
+        className="primary-button"
+        data-testid="account-link"
+        onClick={(e) => openStep ? openStep(e.currentTarget) : setOpen(true)}
+      >
+        Sign in
+      </button>
+      {open && <AccountDialog open onClose={() => setOpen(false)} />}
+    </section>
   );
 }

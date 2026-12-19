@@ -1,4 +1,5 @@
 /** Pure rules for Deep Scratch. No DOM here, so it is easy to test. */
+import { grade } from "@purrhaps/play/grade";
 import { countLabel } from "@purrhaps/play/labels";
 import { SHARE_EMOJI } from "@purrhaps/theme";
 import { keyOf, lookup, type Lookup } from "./match";
@@ -146,9 +147,21 @@ export function pounceFor(verdict: Verdict): Pounce | null {
 
 export const hitsOf = (state: State) => state.pounces.flatMap((p) => (p.kind === "hit" ? [p.answer] : []));
 
+/**
+ * Every answer named ends it; otherwise it ends when the tries run out, and the answers named so far
+ * decide: any answer clears it (typing blind never names one), none is Knocked off.
+ */
 export function statusOf(state: State, puzzle: Puzzle, maxTries: number): Status {
   if (hitsOf(state).length >= puzzle.picks) return "won";
-  return state.pounces.length >= maxTries ? "lost" : "playing";
+  if (state.pounces.length < maxTries) return "playing";
+  return grade({ score: scoreFor(state, puzzle) }).outcome;
+}
+
+/** The 0..100 score: points earned out of the most a puzzle allows, at least 1 for any answer named. */
+function scoreFor(state: State, puzzle: Puzzle): number {
+  const table = pointsTable(puzzle);
+  const earned = hitsOf(state).reduce((sum, i) => sum + (table[i] ?? 0), 0);
+  return earned === 0 ? 0 : Math.max(1, Math.round((earned / (puzzle.picks * DEEP_POINTS)) * 100));
 }
 
 export interface Summary {
@@ -172,7 +185,7 @@ export function summarize(state: State, puzzle: Puzzle, maxTries: number): Summa
     found: hits.length,
     earned,
     maxPoints,
-    score: Math.round((earned / maxPoints) * 100),
+    score: scoreFor(state, puzzle),
     perfect: status === "won" && earned === maxPoints,
   };
 }

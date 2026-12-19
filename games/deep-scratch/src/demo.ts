@@ -35,7 +35,7 @@ export const INTRO: IntroOptions = {
     "Each answer scores 2 to 20 points: the fewer people read its English Wikipedia article last year, the more it's worth.",
     "The least-read answers are deep cuts worth 20. Five deep cuts make a perfect 100.",
     "You have 8 tries. Each answer you submit uses one, so a wrong answer wastes a try. Typos, repeats and near misses (a territory instead of a country) are free.",
-    "Name five answers to clear the puzzle.",
+    "Name at least one answer to clear the puzzle. Your score is the points you name.",
   ],
   demo: [
     {
@@ -78,7 +78,7 @@ export const INTRO: IntroOptions = {
       },
     },
     {
-      caption: "Name five to clear it. Five deep cuts make a perfect 100.",
+      caption: "Name one to clear it. Five deep cuts make a perfect 100.",
       render(stage) {
         const col = stage.appendChild(el("div", "demo-col"));
         const big = col.appendChild(el("p", "review-big kit-pop"));

@@ -1,5 +1,5 @@
-// Check every Littermates round scheduled in content/daily/, every playtest level in
-// content/playtest/littermates.json, and the intro demo against the Open Tree of
+// Check every Littermates round scheduled in content/daily/, every level in
+// content/levels/littermates.json, and the intro demo against the Open Tree of
 // Life synthetic tree. Needs network, so it is not part of `pnpm check`:
 //
 //   pnpm --filter @purrhaps/game-littermates verify:phylogeny
@@ -15,8 +15,8 @@ const ROUNDS = readdirSync(dir)
   .flatMap((f) => JSON.parse(readFileSync(new URL(f, dir), "utf8")).puzzles ?? [])
   .filter((p) => p.game === "littermates")
   .flatMap((p) => p.puzzle.rounds);
-const playtest = new URL("../../../content/playtest/littermates.json", import.meta.url);
-const LEVELS = JSON.parse(readFileSync(playtest, "utf8")).levels.flatMap((l) =>
+const levelFile = new URL("../../../content/levels/littermates.json", import.meta.url);
+const LEVELS = JSON.parse(readFileSync(levelFile, "utf8")).levels.flatMap((l) =>
   l.puzzle.rounds.map((r, n) => ({ r, name: `${l.name} ${n + 1}` })),
 );
 

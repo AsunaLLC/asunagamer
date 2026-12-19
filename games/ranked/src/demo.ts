@@ -1,17 +1,22 @@
 /** The how-to-play walkthrough, drawn with the game's own pieces. */
 import { el, type IntroOptions } from "@purrhaps/game-kit";
+import { currentUnits } from "@purrhaps/sdk/game";
+import { formatQuantity } from "@purrhaps/sdk/units";
 import { mascotSvg, PAW_SVG, type Tier, tierColor } from "@purrhaps/theme";
 import { PASS_SCORE } from "./logic";
 import { type Ranked, reviewRows } from "./score";
 import { reviewTable } from "./view";
 
-// A demo shelf (not today's puzzle), biggest first.
-const SHELF: Ranked[] = [
-  { label: "Cat tower", value: "150 cm", size: 1 },
-  { label: "Cardboard box", value: "50 cm", size: 1 / 3 },
-  { label: "Food bowl", value: "15 cm", size: 0.1 },
-  { label: "Kibble", value: "1 cm", size: 0.02 },
+// A demo shelf (not today's puzzle), biggest first, in centimetres.
+const SHELF = [
+  { label: "Cat tower", cm: 150, size: 1 },
+  { label: "Cardboard box", cm: 50, size: 1 / 3 },
+  { label: "Food bowl", cm: 15, size: 0.1 },
+  { label: "Kibble", cm: 1, size: 0.02 },
 ];
+
+/** The demo shelf with its values in the player's units. */
+const shelfIn = (): Ranked[] => SHELF.map(({ label, cm, size }) => ({ label, value: formatQuantity(cm, "cm", currentUnits()), size }));
 
 /** Cards that look like the real list. `moves[i]` adds classes to row `i`. */
 function shelf(order: number[], moves: Record<number, string> = {}) {
@@ -47,7 +52,7 @@ function icon(svg: string, className: string) {
 
 /** Which shared score-tier colour a won/lost score shows in, for the meter. */
 function tierOf(score: number): Tier {
-  return score === 100 ? "purrfect" : score >= 80 ? "great" : score >= PASS_SCORE ? "good" : "missed";
+  return score === 100 ? "purrfect" : score >= 80 ? "great" : score >= 60 ? "good" : score >= PASS_SCORE ? "cleared" : "missed";
 }
 
 export const INTRO: IntroOptions = {
@@ -57,7 +62,7 @@ export const INTRO: IntroOptions = {
     "Put eight things in order by the measure shown at the top of the list.",
     "Drag a row up or down, or use its arrow buttons.",
     "Lock in when you're done. You get one try.",
-    `The closer your order is to the real one, the higher your score. A perfect order scores 100; ${PASS_SCORE} or more beats Mewtex.`,
+    `The closer your order is to the real one, the higher your score. A perfect order scores 100; ${PASS_SCORE} or more clears it.`,
   ],
   demo: [
     {
@@ -102,18 +107,18 @@ export const INTRO: IntroOptions = {
       caption: "Then see your order beside the real one, with every value. Purple is the right spot, orange is one spot off. This one scores 90.",
       duration: 4200,
       render(stage) {
-        const table = reviewTable(reviewRows([0, 2, 1, 3], SHELF));
+        const table = reviewTable(reviewRows([0, 2, 1, 3], shelfIn()));
         table.classList.add("demo-review", "kit-pop");
         stage.appendChild(table);
       },
     },
     {
-      caption: `The closer to the real order, the higher your score. ${PASS_SCORE} or more beats Mewtex. A perfect order scores 100.`,
+      caption: `The closer to the real order, the higher your score. ${PASS_SCORE} or more clears it. A perfect order scores 100.`,
       duration: 4200,
       render(stage) {
         const meter = stage.appendChild(el("div", "demo-meter"));
         const pass = meter.appendChild(el("span", "demo-pass"));
-        pass.append(icon(mascotSvg("won"), "demo-icon"), `${PASS_SCORE}+ beats Mewtex`);
+        pass.append(icon(mascotSvg("won"), "demo-icon"), `${PASS_SCORE}+ clears it`);
         pass.style.setProperty("--at", String((PASS_SCORE - 10) / 100));
         const pips = meter.appendChild(el("div", "demo-pips"));
         // One pip per 10 points, coloured like the score tiers the results show.

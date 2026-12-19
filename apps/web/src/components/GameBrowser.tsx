@@ -1,21 +1,21 @@
 "use client";
 
-import { type CatalogDay, PUZZLES_PER_DAY, scoreTier, type ScoreTier } from "@purrhaps/core";
+import { type CatalogDay, PUZZLES_PER_DAY, scoreTier, type ScoreTier, TIER_LABELS } from "@purrhaps/core";
 import { CHARACTER, type Mood } from "@purrhaps/theme";
 import Link from "next/link";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { fetchCatalog, prefetchPuzzle, recheckCatalog } from "@/lib/cdn";
 import { dayAccess } from "@/lib/access";
 import { PREMIUM_ENABLED, SITE_NAME } from "@/lib/config";
+import { useMusicScene } from "@/lib/useSound";
 import { currentPuzzleNumber } from "@/lib/day";
 import { formatPuzzleDate } from "@/lib/format";
 import { dayComplete, dayTier, nextSlot, playPath, readDayProgress, type SlotProgress } from "@/lib/progress";
 import { usePremium } from "@/lib/premium";
 import { RESULTS_CHANGED } from "@/lib/sync";
-import { HeaderAccount } from "./HeaderAccount";
-import { PawIcon } from "./Mascot";
+import { PawIcon, Wordmark } from "./Mascot";
 import { MewtexSays } from "./MewtexSays";
-import { SimulationBanner } from "./SimulationBanner";
+import { SoundButton } from "./SoundButton";
 
 type Filter = "all" | "to-play" | "finished";
 
@@ -45,7 +45,8 @@ function badgeFor(progress: SlotProgress[] | undefined): { label: string; tone: 
     const won = progress!.filter((p) => p.result?.outcome === "won").length;
     const tier = dayTier(progress!) ?? undefined;
     // Finished is finished: wins and losses show in the day's results, not as "2/3" that reads as unplayed.
-    return { label: `All ${PUZZLES_PER_DAY} done`, tone: won > 0 ? "won" : "lost", tier };
+    // The pill's colour is the day's tier, so it says which one.
+    return { label: tier ? `All ${PUZZLES_PER_DAY} done · ${TIER_LABELS[tier]}` : `All ${PUZZLES_PER_DAY} done`, tone: won > 0 ? "won" : "lost", tier };
   }
   if (status === "in-progress") return { label: `${finished}/${PUZZLES_PER_DAY} done`, tone: "in-progress" };
   return { label: "Not played", tone: "unplayed" };
@@ -70,6 +71,7 @@ function browserReaction(total: number, complete: number, inProgress: number): {
 export function GameBrowser() {
   const [todayNumber, setTodayNumber] = useState<number | null>(null);
   const premium = usePremium();
+  useMusicScene("full");
   const [load, setLoad] = useState<BrowserLoad>({ status: "loading" });
   const [filter, setFilter] = useState<Filter>("all");
   const [attempt, setAttempt] = useState(0);
@@ -178,16 +180,15 @@ export function GameBrowser() {
 
   return (
     <div className="page">
-      <SimulationBanner />
       <header className="site-header">
         <Link href="/" className="wordmark home-link">
-          {SITE_NAME}
+          <Wordmark />
         </Link>
         <div className="header-end">
-          <HeaderAccount />
           <Link href="/" className="header-back-link">
             ← Today
           </Link>
+          <SoundButton />
         </div>
       </header>
 
@@ -330,6 +331,7 @@ export function GameBrowser() {
                                     key={p.summary.slot}
                                     className="day-tier-dot"
                                     data-tier={p.result ? scoreTier(p.result) : undefined}
+                                    title={`Puzzle ${p.summary.slot}: ${p.result ? TIER_LABELS[scoreTier(p.result)] : "not played"}`}
                                   />
                                 ))}
                               </span>

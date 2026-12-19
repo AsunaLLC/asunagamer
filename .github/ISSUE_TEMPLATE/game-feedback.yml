@@ -72,6 +72,14 @@ body:
       required: false
 
   - type: input
+    id: level
+    attributes:
+      label: Random spin level
+      description: Set when the game came from the home page's random spin instead of a daily puzzle
+    validations:
+      required: false
+
+  - type: input
     id: outcome
     attributes:
       label: Outcome

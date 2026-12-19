@@ -1,4 +1,5 @@
 /** Pure rules for Tip the Scale. No DOM here, so it is easy to test. */
+import { grade } from "@purrhaps/play/grade";
 import { OUT_OF_TRIES, parLabel } from "@purrhaps/play/labels";
 import type { CompleteResult } from "@purrhaps/sdk";
 import { SHARE_EMOJI } from "@purrhaps/theme";
@@ -14,10 +15,22 @@ export type Mark = "hit" | "miss";
 /** Which pan goes down. */
 export type Tilt = "left" | "right" | "level";
 
+export interface Weighing {
+  left: number[];
+  right: number[];
+}
+
 export interface Puzzle {
   /** Weight of each shape, in SHAPES order. */
   weights: number[];
+  /** Weighings Mewtex shows for free before the first move (easier levels). */
+  clues?: Weighing[];
+  /** Fewer tries than the game's usual number (harder levels). */
+  tries?: number;
 }
+
+/** At most this many free clues, so a level can't give the puzzle away. */
+export const MAX_CLUES = 2;
 
 export type Action =
   | { kind: "weigh"; left: number[]; right: number[] }
@@ -39,7 +52,19 @@ export function isValidAnswer(w: unknown): w is number[] {
 }
 
 export function isValidPuzzle(p: unknown): p is Puzzle {
-  return typeof p === "object" && p !== null && isValidAnswer((p as Puzzle).weights);
+  if (typeof p !== "object" || p === null) return false;
+  const { weights, clues, tries } = p as Record<string, unknown>;
+  if (!isValidAnswer(weights)) return false;
+  if (clues !== undefined) {
+    if (!Array.isArray(clues) || clues.length === 0 || clues.length > MAX_CLUES) return false;
+    if (!clues.every((c) => typeof c === "object" && c !== null && isValidWeighing((c as Weighing).left, (c as Weighing).right))) return false;
+  }
+  return tries === undefined || (Number.isInteger(tries) && (tries as number) >= 1);
+}
+
+/** Tries this puzzle allows: the game's number, or fewer if the puzzle says so. */
+export function triesFor(puzzle: Puzzle, maxTries: number): number {
+  return Math.min(maxTries, puzzle.tries ?? maxTries);
 }
 
 function isShapeList(list: unknown): list is number[] {
@@ -94,6 +119,7 @@ export interface Progress {
 
 /** Replay the actions: the game ends on a right answer or when the tries run out. */
 export function progress(state: State, puzzle: Puzzle, maxTries: number): Progress {
+  const limit = triesFor(puzzle, maxTries);
   let used = 0;
   let weighings = 0;
   let wrongAnswers = 0;
@@ -102,11 +128,11 @@ export function progress(state: State, puzzle: Puzzle, maxTries: number): Progre
   for (const a of state.actions) {
     if (status !== "playing") break;
     played++;
-    used = Math.min(maxTries, used + costOf(a, puzzle.weights));
+    used = Math.min(limit, used + costOf(a, puzzle.weights));
     if (a.kind === "weigh") weighings++;
     else if (isCorrect(a.weights, puzzle.weights)) status = "won";
     else wrongAnswers++;
-    if (status === "playing" && used >= maxTries) status = "lost";
+    if (status === "playing" && used >= limit) status = "lost";
   }
   return { status, used, played, weighings, wrongAnswers };
 }
@@ -136,7 +162,8 @@ export function allAssignments(): number[][] {
  * Used by tests and content checks; the game itself doesn't reveal it.
  */
 export function candidates(state: State, puzzle: Puzzle): number[][] {
-  return allAssignments().filter((c) => state.actions.every((a) => outcomeOf(a, c) === outcomeOf(a, puzzle.weights)));
+  const seen: Action[] = [...(puzzle.clues ?? []).map((c): Action => ({ kind: "weigh", ...c })), ...state.actions];
+  return allAssignments().filter((c) => seen.every((a) => outcomeOf(a, c) === outcomeOf(a, puzzle.weights)));
 }
 
 /** The player's most recent answer, or null if they never answered. */
@@ -180,15 +207,12 @@ export function scoreFor(tries: number, maxTries: number): number {
 
 /** The result to report once the game is over, or null while it's still being played. */
 export function resultOf(state: State, puzzle: Puzzle, maxTries: number): CompleteResult | null {
-  const { status: outcome, used: tries, played } = progress(state, puzzle, maxTries);
-  if (outcome === "playing") return null;
+  const { status, used: tries, played } = progress(state, puzzle, maxTries);
+  if (status === "playing") return null;
   const share = shareBody({ actions: state.actions.slice(0, played) }, puzzle);
-  if (outcome === "lost") {
-    return { outcome, tries, shareBody: share, scoreLabel: OUT_OF_TRIES, score: 0, perfect: false };
-  }
-  const score = scoreFor(tries, maxTries);
-  const scoreLabel = parLabel(tries, ["try", "tries"], PAR);
-  return { outcome, tries, shareBody: share, scoreLabel, score, perfect: score === 100 };
+  const graded = grade({ score: status === "won" ? scoreFor(tries, triesFor(puzzle, maxTries)) : 0 });
+  const scoreLabel = graded.outcome === "won" ? parLabel(tries, ["try", "tries"], PAR) : OUT_OF_TRIES;
+  return { ...graded, tries, shareBody: share, scoreLabel };
 }
 
 /** Sanitize state restored from the host (it round-trips through storage). */

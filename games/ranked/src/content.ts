@@ -8,7 +8,11 @@ import type { ContentKeys } from "@purrhaps/core";
 export interface Puzzle {
   /** The ranking the player makes, shown above the shelf, e.g. "Equatorial diameter: largest first". */
   title: string;
-  /** Unit shown after each value in the review, e.g. "km". */
+  /**
+   * Unit of every value, shown after it in the review. A canonical metric code ("km", "m", "kg",
+   * "°C", "km²": see `METRIC_UNIT_CODES` in `@purrhaps/sdk/units`) shows in the player's units;
+   * anything else (e.g. "goals") is shown as written.
+   */
   unit: string;
   /** The citation shown in the review. */
   source: string;

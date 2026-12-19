@@ -1,8 +1,9 @@
 import { findRepeats, type KeyedPuzzle } from "@purrhaps/core";
 import { PAW, SHARE_EMOJI } from "@purrhaps/theme";
 import { describe, expect, it } from "vitest";
-import { contentKeys, parsePuzzle } from "./content";
-import { accuracy, band, meanAccuracy, parsePrice, rounds, summarize } from "./logic";
+import { IMPERIAL, METRIC } from "@purrhaps/sdk/units";
+import { contentKeys, itemLabel, parsePuzzle } from "./content";
+import { accuracy, band, meanAccuracy, CLOSE_ACCURACY, parsePrice, rounds, summarize } from "./logic";
 
 const PUZZLE = parsePuzzle({
   market: "US city average · Dec 2024",
@@ -14,6 +15,35 @@ const PUZZLE = parsePuzzle({
     { name: "Ground coffee", unit: "1 lb · 100% roasted coffee", cents: 678 },
     { name: "Bananas", unit: "1 lb · Fresh", cents: 62 },
   ],
+});
+
+describe("pack sizes", () => {
+  it("reads US sizes from older days as canonical grams and litres, shown in the player's units", () => {
+    const [eggs, milk, bread] = PUZZLE.items;
+    expect(eggs!.size).toBeUndefined();
+    expect(itemLabel(eggs!, IMPERIAL)).toBe("1 dozen · Grade A");
+    expect(milk!.size).toEqual({ value: 3.785, unit: "L" });
+    expect(itemLabel(milk!, METRIC)).toBe("3.785 L · Fresh, fortified");
+    expect(itemLabel(milk!, IMPERIAL)).toBe("1 gal · Fresh, fortified");
+    expect(bread!.size).toEqual({ value: 454, unit: "g" });
+    expect(itemLabel(bread!, METRIC)).toBe("454 g · Pan bread");
+    expect(itemLabel(bread!, IMPERIAL)).toBe("1 lb · Pan bread");
+  });
+
+  it("takes canonical sizes, with or without a grade, and re-parses its own output", () => {
+    const half = { name: "Ice cream", size: { value: 1.893, unit: "L" }, cents: 599 };
+    const puzzle = parsePuzzle({ ...PUZZLE, items: [half, ...PUZZLE.items.slice(1)] });
+    expect(itemLabel(puzzle.items[0]!, IMPERIAL)).toBe("0.5 gal");
+    expect(parsePuzzle(puzzle)).toEqual(puzzle);
+    expect(() => parsePuzzle({ ...PUZZLE, items: [{ ...half, size: { value: 2, unit: "lb" } }, ...PUZZLE.items.slice(1)] })).toThrow(/size/);
+  });
+
+  it("shows a small drink in millilitres as fluid ounces, not a fraction of a gallon", () => {
+    const beer = { name: "Beer", size: { value: 473, unit: "mL" }, unit: "Any type", cents: 188 };
+    const puzzle = parsePuzzle({ ...PUZZLE, items: [beer, ...PUZZLE.items.slice(1)] });
+    expect(itemLabel(puzzle.items[0]!, METRIC)).toBe("473 mL · Any type");
+    expect(itemLabel(puzzle.items[0]!, IMPERIAL)).toBe("16 fl oz · Any type");
+  });
 });
 
 describe("parsePuzzle", () => {
@@ -52,14 +82,16 @@ describe("summarize", () => {
     const result = summarize(close, prices);
     expect(result.outcome).toBe("won");
     expect(result.perfect).toBe(false);
-    expect(result.score).toBe(90);
+    expect(result.score).toBe(88);
     expect(result.scoreLabel).toMatch(/^(89|90)\.\d% accuracy$/);
   });
 
-  it("passes at a 65% average and loses just below it, still reporting the earned score", () => {
+  it("clears above the 30% chance line, and 65% is Good", () => {
     const at = (factor: number) => summarize(prices.map(() => 1000 * factor), prices.map(() => 1000));
-    expect(at(0.825)).toMatchObject({ outcome: "won", score: 65, perfect: false, scoreLabel: "65.0% accuracy" });
-    expect(at(0.8245)).toMatchObject({ outcome: "lost", score: 65, perfect: false, scoreLabel: "64.9% accuracy" });
+    expect(at(0.825)).toMatchObject({ outcome: "won", score: 60, perfect: false, scoreLabel: "65.0% accuracy" });
+    expect(at(0.8245)).toMatchObject({ outcome: "won", score: 59, scoreLabel: "64.9% accuracy" });
+    expect(at(0.651)).toMatchObject({ outcome: "won", score: 1, scoreLabel: "30.2% accuracy" });
+    expect(at(0.65)).toMatchObject({ outcome: "lost", score: 0, perfect: false, scoreLabel: "30.0% accuracy" });
     expect(at(0)).toMatchObject({ outcome: "lost", score: 0, tries: rounds });
   });
 
@@ -79,20 +111,27 @@ describe("summarize", () => {
   });
 });
 
-describe("playtest levels", () => {
-  const files = import.meta.glob<{ game: string; levels: { name: string; puzzle: unknown }[] }>(
-    "../../../content/playtest/price-check.json", { eager: true, import: "default" },
+describe("levels", () => {
+  const files = import.meta.glob<{ game: string; levels: { id: string; name: string; puzzle: unknown }[] }>(
+    "../../../content/levels/price-check.json", { eager: true, import: "default" },
   );
   const days = import.meta.glob<{ puzzles: { game: string; puzzle: unknown }[] }>(
     "../../../content/daily/*.json", { eager: true, import: "default" },
   );
-  const playtest = Object.values(files)[0]!;
-  const levels = playtest.levels.map((l) => [l.name, l.puzzle] as const);
+  const file = Object.values(files)[0]!;
+  const levels = file.levels.map((l) => [`${l.id} (${l.name})`, l.puzzle] as const);
 
-  it("are three named Price Check levels", () => {
-    expect(playtest.game).toBe("price-check");
-    expect(levels).toHaveLength(3);
-    expect(new Set(levels.map(([name]) => name)).size).toBe(3);
+  it("are twelve Price Check levels with stable ids l1 to l12, the approachable l1 first", () => {
+    expect(file.game).toBe("price-check");
+    expect(file.levels.map((l) => l.id).sort()).toEqual(Array.from({ length: 12 }, (_, i) => `l${i + 1}`).sort());
+    expect(file.levels[0]!.id).toBe("l1");
+    expect(new Set(file.levels.map((l) => l.name)).size).toBe(12);
+  });
+  it.each(levels)("%s cites a BLS U.S. city average month that matches its market", (_, puzzle) => {
+    const { market, source } = parsePuzzle(puzzle);
+    const [, month, year] = /^US city average · (\w{3}) (\d{4})$/.exec(market) ?? [];
+    expect(month).toBeDefined();
+    expect(source).toMatch(new RegExp(`^US Bureau of Labor Statistics, Average Price Data, U\\.S\\. city average, ${month}\\w* ${year}\\.`));
   });
   it.each(levels)("%s is a valid puzzle", (_, puzzle) => expect(() => parsePuzzle(puzzle)).not.toThrow());
   it("repeat nothing already queued, or each other, so any level can become a real day", () => {
@@ -101,4 +140,12 @@ describe("playtest levels", () => {
       .map((p, i) => ({ puzzleNumber: i + 1, slot: 1, game: "price-check", keys: contentKeys(parsePuzzle(p)) }));
     expect(findRepeats(keyed)).toEqual([]);
   });
+});
+
+it("the how-to-play demo run clearly passes and shows every band", async () => {
+  const { RUN } = await import("./demo");
+  const { outcome, mean } = summarize(RUN.guesses, RUN.prices);
+  expect(outcome).toBe("won");
+  expect(mean).toBeGreaterThanOrEqual(CLOSE_ACCURACY + 10);
+  expect(new Set(RUN.guesses.map((g, i) => band(accuracy(g, RUN.prices[i]!))))).toEqual(new Set(["spot", "close", "off"]));
 });

@@ -1,6 +1,7 @@
-import { createLives, el, introButton, onTap, showIntro } from "@purrhaps/game-kit";
+import { createLives, el, introButton, onTap, showIntro, verdictMark } from "@purrhaps/game-kit";
 import "@purrhaps/game-kit/kit.css";
-import { connectToHost, type GameClient, revealInPage } from "@purrhaps/sdk/game";
+import "@purrhaps/game-kit/verdict.css";
+import { connectToHost, type GameClient, playSound, revealInPage } from "@purrhaps/sdk/game";
 import "@purrhaps/theme/tokens.css";
 import CANDIDATES from "./candidates.json";
 import { INTRO } from "./demo";
@@ -72,6 +73,8 @@ function start(puzzle: Puzzle, puzzleNumber: number, maxTries: number, initial: 
   missed.setAttribute("aria-label", "Wrong guesses");
 
   const fileSlot = el("div", "file-slot");
+  // The revealed facts: kept on screen with the guess box while the phone keyboard is up.
+  fileSlot.dataset.keyboardContext = "";
   const review = el("div", "review");
   review.setAttribute("aria-live", "polite");
 
@@ -174,6 +177,8 @@ function start(puzzle: Puzzle, puzzleNumber: number, maxTries: number, initial: 
     const next = play(state, puzzle, maxTries, move);
     if (!next) return false;
     state = next;
+    const won = statusOf(state, puzzle, maxTries) === "won";
+    playSound(move.kind === "peek" ? "reveal" : won ? "correct" : "wrong");
     client.saveState(state);
     client.reportGuess(state.moves.length);
     if (statusOf(state, puzzle, maxTries) !== "playing") {
@@ -204,7 +209,13 @@ function start(puzzle: Puzzle, puzzleNumber: number, maxTries: number, initial: 
     lives.update(left);
     livesText.textContent = left === 0 ? "No lives left" : `${left} ${left === 1 ? "life" : "lives"} left`;
     const wrong = misses(state, puzzle);
-    missed.replaceChildren(...wrong.map((name) => el("li", "miss", name)));
+    missed.replaceChildren(
+      ...wrong.map((name) => {
+        const li = el("li", "miss");
+        li.append(verdictMark("wrong"), name);
+        return li;
+      }),
+    );
     missed.hidden = wrong.length === 0;
 
     // Finished: the host's results sheet has the score, lives and Mewtex's reaction; the page keeps the review.
@@ -223,16 +234,15 @@ function start(puzzle: Puzzle, puzzleNumber: number, maxTries: number, initial: 
 
   function drawReview() {
     const seen = peeked(state).length;
-    const parts: HTMLElement[] = [
+    const lines = el("div", "review-lines");
+    lines.append(
       el("p", "review-line", `You revealed ${seen} of ${puzzle.fields.length} rows. Faded rows were never revealed.`),
-    ];
-    const wrong = misses(state, puzzle);
-    if (wrong.length > 0) parts.push(el("p", "review-line", `Wrong guesses: ${wrong.join(", ")}.`));
-    const { item, retrieved } = puzzle.source;
-    parts.push(
-      el("p", "review-source", `Facts from Wikidata item ${item} (CC0)${retrieved ? `, retrieved ${retrieved}` : ""}.`),
     );
-    review.replaceChildren(...parts);
+    const wrong = misses(state, puzzle);
+    if (wrong.length > 0) lines.append(el("p", "review-line", `Wrong guesses: ${wrong.join(", ")}.`));
+    const { item, retrieved } = puzzle.source;
+    const source = el("p", "review-source", `Facts from Wikidata item ${item} (CC0)${retrieved ? `, retrieved ${retrieved}` : ""}.`);
+    review.replaceChildren(lines, source);
   }
 
   render();

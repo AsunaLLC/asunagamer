@@ -7,6 +7,7 @@ import {
   isValidPuzzle,
   misses,
   normalize,
+  partScore,
   pounce,
   pounceProblem,
   type Puzzle,
@@ -99,7 +100,14 @@ describe("pouncing", () => {
     expect(statusOf(s, P, MAX)).toBe("won");
     expect(resultOf(s, P, MAX)).toMatchObject({ outcome: "won", tries: 1, score: 100, perfect: true, scoreLabel: "Solved in 1/4" });
   });
-  it("loses on the fourth slip", () => {
+  it("clears on the fourth slip if any rung is solved, scoring by rungs", () => {
+    const bottom = P.rungs.length - 1;
+    const s = play([[bottom, P.rungs[bottom]!.word], [3, "RATE"], [3, "TEAR"], [3, "SEAR"], [3, "NEAR"]]);
+    expect(statusOf(s, P, MAX)).toBe("won");
+    expect(resultOf(s, P, MAX)).toMatchObject({ outcome: "won", tries: 4, score: partScore(1, P.rungs.length), perfect: false, scoreLabel: `1/${P.rungs.length} rungs` });
+    expect([0, 1, 4, 5].map((n) => partScore(n, 5))).toEqual([0, 8, 31, 39]);
+  });
+  it("loses on the fourth slip with no rung solved", () => {
     const s = play([[2, "RANGE"], [3, "RAGE"], [4, "ERA"], [4, "ARE"], [1, "GARNET"]]);
     expect(statusOf(s, P, MAX)).toBe("lost");
     expect(resultOf(s, P, MAX)).toMatchObject({ outcome: "lost", tries: 4, score: 0, perfect: false, scoreLabel: "Out of tries" });

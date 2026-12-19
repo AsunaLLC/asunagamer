@@ -1,4 +1,5 @@
 /** Pure rules for Purrsona. No DOM here, so it is easy to test. */
+import { grade, type Graded } from "@purrhaps/play/grade";
 import { OUT_OF_TRIES, triesLabel } from "@purrhaps/play/labels";
 import { PAW, SHARE_EMOJI } from "@purrhaps/theme";
 import { normalize } from "./match";
@@ -121,7 +122,7 @@ export function scoreFor(spent: number, maxTries: number): number {
 }
 
 export interface Result {
-  outcome: "won" | "lost";
+  outcome: Graded["outcome"];
   tries: number;
   scoreLabel: string;
   score: number;
@@ -149,22 +150,11 @@ export function resultOf(state: State, puzzle: Puzzle, maxTries: number): Result
   const tries = Math.max(1, Math.min(maxTries, state.moves.length));
   const peeks = peeked(state).length;
   const missed = misses(state, puzzle).length;
-  if (status !== "won") {
-    return {
-      outcome: "lost",
-      tries,
-      scoreLabel: OUT_OF_TRIES,
-      score: 0,
-      perfect: false,
-      shareBody: shareBody(state, puzzle, maxTries),
-    };
-  }
   const spent = peeks + missed;
-  const perfect = spent <= PERFECT_SPENT;
-  const score = scoreFor(spent, maxTries);
+  const graded = grade({ score: status === "won" ? scoreFor(spent, maxTries) : 0, perfect: spent <= PERFECT_SPENT });
   // Every peek and pounce is a move, so this is the number the score comes from.
-  const scoreLabel = triesLabel(tries, maxTries);
-  return { outcome: "won", tries, scoreLabel, score, perfect, shareBody: shareBody(state, puzzle, maxTries) };
+  const scoreLabel = graded.outcome === "won" ? triesLabel(tries, maxTries) : OUT_OF_TRIES;
+  return { ...graded, tries, scoreLabel, shareBody: shareBody(state, puzzle, maxTries) };
 }
 
 /** Sanitize state restored from the host (it round-trips through storage) by replaying it. */

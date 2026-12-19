@@ -1,4 +1,5 @@
 /** Pure rules for Common Thread. No DOM here, so it is easy to test. */
+import { averageParts, grade } from "@purrhaps/play/grade";
 import { countLabel } from "@purrhaps/play/labels";
 import type { CompleteResult } from "@purrhaps/sdk";
 import { SHARE_EMOJI } from "@purrhaps/theme";
@@ -30,8 +31,6 @@ export interface State {
 export const ROUNDS = 3;
 export const CLUE_COUNT = 4;
 export const START_CLUES = 3;
-/** The averaged score a puzzle needs to count as a win: e.g. all three words on their last try, or two found early. */
-export const PASS_SCORE = 40;
 
 /** Each word's tries: the manifest's `maxTries` covers all three words. */
 export function triesPerWord(maxTries: number): number {
@@ -183,7 +182,7 @@ function allEnded(played: RoundPlay[], puzzle: Puzzle): boolean {
 export function statusOf(state: State, puzzle: Puzzle, maxTries: number): Status {
   const played = roundsPlayed(state, puzzle, maxTries);
   if (!allEnded(played, puzzle)) return "playing";
-  return scoreOf(state, puzzle, maxTries).score >= PASS_SCORE ? "won" : "lost";
+  return grade(scoreOf(state, puzzle, maxTries)).outcome;
 }
 
 /**
@@ -212,20 +211,23 @@ export interface Score {
 /** Points model: each word scores on its own (`wordScore`), and the puzzle scores their average. */
 export function scoreOf(state: State, puzzle: Puzzle, maxTries: number): Score {
   const played = roundsPlayed(state, puzzle, maxTries);
-  const total = puzzle.rounds.reduce((sum, _, i) => sum + (played[i] ? wordScore(played[i]!, maxTries) : 0), 0);
+  const words = puzzle.rounds.map((_, i) => (played[i] ? wordScore(played[i]!, maxTries) : 0));
+  const total = words.reduce((sum, w) => sum + w, 0);
   const best = 100 * puzzle.rounds.length;
-  const score = Math.round((100 * total) / best);
+  // Typing words blind never finds one, so the chance line is no words: any word found is Cleared.
+  const score = averageParts(words);
   const perfect = allEnded(played, puzzle) && played.every((r) => r.solved && r.guesses.length === 1);
   return { score, perfect, scoreLabel: countLabel(total, best, "points") };
 }
 
 /** Everything the host needs once the game is over. */
 export function resultOf(state: State, puzzle: Puzzle, maxTries: number): CompleteResult {
+  const { score, perfect, scoreLabel } = scoreOf(state, puzzle, maxTries);
   return {
-    outcome: statusOf(state, puzzle, maxTries) === "won" ? "won" : "lost",
+    ...grade({ score, perfect }),
     tries: state.guesses.length,
     shareBody: shareBody(state, puzzle, maxTries),
-    ...scoreOf(state, puzzle, maxTries),
+    scoreLabel,
   };
 }
 

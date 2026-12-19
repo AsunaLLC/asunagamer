@@ -1,4 +1,5 @@
 /** Pure rules for Littermates. No DOM here, so it is easy to test. */
+import { aboveChance, grade } from "@purrhaps/play/grade";
 import { countLabel } from "@purrhaps/play/labels";
 import { SHARE_EMOJI } from "@purrhaps/theme";
 
@@ -38,8 +39,27 @@ export const TRIES_PER_ROUND = 3;
 /** Points for finding a round's pair on try 1, 2 or 3; 0 if the tries run out. */
 export const POINTS = [3, 2, 1] as const;
 export const MAX_POINTS_PER_ROUND = POINTS[0];
-/** Win at a score of 60 or more: 11 of 18 points over six rounds. */
-export const PASS_SCORE = 60;
+/** A random guess per try finds a round's pair on try 1, 2 or 3 one time in six each, else never. */
+const GUESS_ODDS: Record<number, number> = { 0: 1 / 2, 3: 1 / 6, 2: 1 / 6, 1: 1 / 6 };
+
+/**
+ * The chance line in points: the fewest points that random guessing reaches or stays under 90% of the
+ * time over `rounds` rounds (exact, from GUESS_ODDS). 10 of 18 over six rounds, 6 of 9 over three.
+ * That many points or fewer is Knocked off.
+ */
+export function chancePoints(rounds: number): number {
+  let dist = [1];
+  for (let r = 0; r < rounds; r++) {
+    const next = Array<number>(dist.length + MAX_POINTS_PER_ROUND).fill(0);
+    dist.forEach((p, a) => {
+      for (const [b, q] of Object.entries(GUESS_ODDS)) next[a + Number(b)]! += p * q;
+    });
+    dist = next;
+  }
+  let sum = 0;
+  for (let k = 0; k < dist.length; k++) if ((sum += dist[k]!) >= 0.9) return k;
+  return dist.length - 1;
+}
 
 /** Two species indices, ascending. */
 export type Pick = [number, number];
@@ -154,7 +174,7 @@ export interface Progress {
   left: number;
   points: number;
   maxPoints: number;
-  /** 0..100: the average of the per-round scores. */
+  /** 0..100: points rescaled so the chance line (`chancePoints`) is 0 and every point is 100. */
   score: number;
   /** Rounds that are over. */
   resolved: number;
@@ -192,7 +212,7 @@ export function progressOf(state: State, puzzle: Puzzle): Progress {
   const finished = resolved === total;
   const points = rounds.reduce((sum, x) => sum + x.points, 0);
   const maxPoints = total * MAX_POINTS_PER_ROUND;
-  const score = Math.round((100 * points) / maxPoints);
+  const score = aboveChance(points, chancePoints(total), maxPoints);
   const current = Math.min(r, total - 1);
   return {
     rounds,
@@ -204,7 +224,7 @@ export function progressOf(state: State, puzzle: Puzzle): Progress {
     score,
     resolved,
     finished,
-    status: !finished ? "playing" : score >= PASS_SCORE ? "won" : "lost",
+    status: !finished ? "playing" : grade({ score }).outcome,
   };
 }
 
@@ -264,18 +284,16 @@ export interface Result {
 
 /**
  * The payload for `client.complete()`. Only meaningful once finished. The
- * score is the average of the per-round scores, and the outcome and tier
+ * score is the points above the chance line, and the outcome and tier
  * follow it.
  */
 export function resultOf(state: State, puzzle: Puzzle): Result {
   const prog = progressOf(state, puzzle);
   return {
-    outcome: prog.status === "won" ? "won" : "lost",
+    ...grade({ score: prog.score, perfect: prog.points === prog.maxPoints }),
     tries: Math.max(1, Math.min(prog.used, MAX_ROUNDS * TRIES_PER_ROUND)),
     shareBody: shareBody(state, puzzle),
     scoreLabel: scoreLabel(prog),
-    score: prog.score,
-    perfect: prog.points === prog.maxPoints,
   };
 }
 

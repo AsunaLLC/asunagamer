@@ -1,14 +1,20 @@
 import { findRepeats } from "@purrhaps/core";
 import { describe, expect, it } from "vitest";
-import playtest from "../../../content/playtest/wiki-pulse.json";
+import levelFile from "../../../content/levels/wiki-pulse.json";
 import { contentKeys, parsePuzzle } from "./content";
 import demo from "./demo-data.json";
 import {
   applyAnswer,
   currentGraph,
   decoyOf,
+  fitsFor,
+  graphPoints,
   isValidPuzzle,
-  LIVES,
+  MAX_POINTS,
+  PASS_POINTS,
+  POINTS_PER_GRAPH,
+  pointsOf,
+  triesLeft,
   type Answer,
   progressOf,
   type Puzzle,
@@ -80,15 +86,16 @@ describe("answering in order", () => {
     expect(currentGraph(progressOf(play([hit(0), miss(1)]), puzzle))).toBe(1);
   });
 
-  it("locks right answers, rules out wrong ones and costs a try only for wrong ones", () => {
+  it("settles right answers and rules out wrong ones on that graph only", () => {
     const p = progressOf(play([hit(0), miss(1)]), puzzle);
     expect(p.matched).toEqual([2, null, null, null, null]);
     expect(p.ruledOut[1]).toEqual([DECOY]);
-    expect(p.misses).toBe(1);
+    expect(triesLeft(p, 1)).toBe(1);
+    expect(p.verdicts).toEqual(["first", null, null, null, null]);
     expect(p.status).toBe("playing");
   });
 
-  it("refuses later graphs, solved graphs, repeat pairs and taken subjects", () => {
+  it("refuses later graphs, settled graphs, repeat pairs and taken subjects", () => {
     const s = play([hit(0), miss(1)]);
     expect(applyAnswer(s, puzzle, hit(2))).toBeNull();
     expect(applyAnswer(s, puzzle, { graph: 0, subject: 0 })).toBeNull();
@@ -102,43 +109,54 @@ describe("answering in order", () => {
     expect(decoyOf(puzzle)).toBe(DECOY);
   });
 
-  it("leaves the last graph open while the decoy could still fit it", () => {
-    const p = progressOf(play([hit(0), hit(1), hit(2), hit(3)]), puzzle);
+  it("gives each graph its own two tries: a second wrong answer shows the answer and moves on", () => {
+    const s = play([miss(0), wrongLater(0)]);
+    const p = progressOf(s, puzzle);
+    expect(p.matched[0]).toBe(ANSWER[0]);
+    expect(p.verdicts[0]).toBe("revealed");
+    expect(currentGraph(p)).toBe(1);
+    expect(triesLeft(p, 1)).toBe(2);
+    expect(p.status).toBe("playing");
+    expect(applyAnswer(s, puzzle, hit(0))).toBeNull();
+    expect(applyAnswer(s, puzzle, hit(1))).not.toBeNull();
+  });
+
+  it("always reaches the last graph, however many answers were wrong", () => {
+    const p = progressOf(play([0, 1, 2, 3].flatMap((g) => [miss(g), wrongLater(g)])), puzzle);
+    expect(p.misses).toBe(8);
     expect(currentGraph(p)).toBe(4);
-    expect(p.autoMatched).toBeNull();
     expect(p.status).toBe("playing");
   });
 
-  it("drops a graph into place once only one name could fit it", () => {
+  it("shows the answer for no points when a wrong answer leaves only one name", () => {
+    // Graph E is always its answer against the decoy: the other four names are taken.
     const p = progressOf(play([hit(0), hit(1), hit(2), hit(3), miss(4)]), puzzle);
-    expect(p.autoMatched).toBe(4);
+    expect(p.verdicts[4]).toBe("revealed");
     expect(p.matched).toEqual(ANSWER);
+    expect(pointsOf(p)).toBe(8);
     expect(p.status).toBe("won");
-  });
-
-  it("is lost on the second wrong answer", () => {
-    const s = play([miss(0), wrongLater(0)]);
-    const p = progressOf(s, puzzle);
-    expect(p.status).toBe("lost");
-    expect(applyAnswer(s, puzzle, hit(0))).toBeNull();
   });
 });
 
 describe("results", () => {
+  const allFirst = [hit(0), hit(1), hit(2), hit(3), hit(4)];
+
   it.each([
-    [0, 100, "Purrfect"],
-    [1, 85, "Great"],
-  ])("a win with %i wrong answers scores %i (%s)", (misses, score) => {
-    const misplays = [miss(0), miss(1)].slice(0, misses);
-    const order = [misplays[0], hit(0), misplays[1], hit(1), hit(2), hit(3), hit(4)].filter((x): x is Answer => !!x);
-    const r = resultOf(progressOf(play(order), puzzle))!;
-    expect(r).toMatchObject({ outcome: "won", score, tries: misses + 1, perfect: misses === 0 });
-    expect(r.scoreLabel).toBe(`Solved in ${misses + 1}/${LIVES}`);
+    ["every graph right first try", allFirst, "won", 10, 5, true],
+    ["one graph right on the second try", [miss(0), ...allFirst], "won", 9, 6, false],
+    ["7 points, the pass bar", [miss(0), wrongLater(0), miss(1), hit(1), hit(2), hit(3), hit(4)], "won", 7, 7, false],
+    ["6 points, the chance line", [miss(0), wrongLater(0), miss(1), wrongLater(1), hit(2), hit(3), hit(4)], "lost", 6, 7, false],
+    ["every answer shown", [0, 1, 2, 3].flatMap((g) => [miss(g), wrongLater(g)]).concat([miss(4)]), "lost", 0, 9, false],
+  ] as const)("%s", (_, answers, outcome, points, tries, perfect) => {
+    const r = resultOf(progressOf(play([...answers]), puzzle))!;
+    expect(PASS_POINTS).toBe(7);
+    expect(r).toMatchObject({ outcome, score: Math.max(0, points - 6) * 25, tries, perfect, scoreLabel: `${points}/${MAX_POINTS} points` });
   });
 
-  it("scores a loss by graphs matched and spends every try", () => {
-    const r = resultOf(progressOf(play([hit(0), hit(1), miss(2), wrongLater(2)]), puzzle))!;
-    expect(r).toMatchObject({ outcome: "lost", score: 20, tries: LIVES, perfect: false, scoreLabel: "Out of tries" });
+  it("scores each graph 2, 1 or 0 points and rescales the points above the chance line", () => {
+    const p = progressOf(play([miss(0), hit(0), miss(1), wrongLater(1), hit(2), hit(3), hit(4)]), puzzle);
+    expect(p.verdicts.map(graphPoints)).toEqual([1, 0, 2, 2, 2]);
+    expect(resultOf(p)!.score).toBe(25);
   });
 
   it("is null while playing", () => {
@@ -148,10 +166,38 @@ describe("results", () => {
   it("shares answers per graph without naming any subject", () => {
     const r = resultOf(progressOf(play([hit(0), miss(1), hit(1), hit(2), hit(3), hit(4)]), puzzle))!;
     expect(r.shareBody).toBe("📈 A🟪 B⬛🟪 C🟪 D🟪 E🟪\n🐾 Curiosity didn't kill this cat.");
-    const lost = resultOf(progressOf(play([hit(0), miss(1), wrongLater(1)]), puzzle))!;
-    expect(lost.shareBody).toBe("📈 A🟪 B⬛⬛ C⬜ D⬜ E⬜\n😿 Curiosity killed the cat.");
+    const lost = resultOf(progressOf(play([miss(0), wrongLater(0), miss(1), wrongLater(1), hit(2), hit(3), hit(4)]), puzzle))!;
+    expect(lost.shareBody).toBe("📈 A⬛⬛ B⬛⬛ C🟪 D🟪 E🟪\n😿 Curiosity killed the cat.");
     for (const s of puzzle.subjects) expect(r.shareBody).not.toContain(s.name);
     expect(r.shareBody.length).toBeLessThanOrEqual(600);
+  });
+
+  it("lets random answers reach the pass bar 1 time in 12, on any puzzle", () => {
+    // Exact and fast. A settled graph always takes its true subject, so the names left for
+    // graph g don't depend on how earlier graphs went: walk each graph's random answers with
+    // the real rules on its own, then combine the five points distributions.
+    let total = [1];
+    for (let g = 0; g < 5; g++) {
+      const before = Array.from({ length: g }, (_, k) => hit(k));
+      const dist = [0, 0, 0];
+      const walk = (answers: Answer[], weight: number) => {
+        const p = progressOf(play([...before, ...answers]), puzzle);
+        const v = p.verdicts[g] ?? null;
+        if (v !== null) {
+          expect(p.matched[g]).toBe(ANSWER[g]);
+          dist[graphPoints(v)]! += weight;
+          return;
+        }
+        const fits = fitsFor(p, g);
+        for (const subject of fits) walk([...answers, { graph: g, subject }], weight / fits.length);
+      };
+      walk([], 1);
+      const next = Array(total.length + 2).fill(0);
+      total.forEach((a, x) => dist.forEach((b, y) => (next[x + y] += a * b)));
+      total = next;
+    }
+    const chance = total.slice(PASS_POINTS).reduce((sum, x) => sum + x, 0);
+    expect(chance).toBeCloseTo(1 / 12, 10);
   });
 });
 
@@ -164,8 +210,8 @@ describe("restoring state", () => {
   });
 
   it("stops at the end of the game", () => {
-    const saved = { pounces: [miss(0), wrongLater(0), hit(0), miss(1), hit(1)] };
-    expect(restoreState(saved, puzzle).pounces).toHaveLength(2);
+    const saved = { pounces: [hit(0), hit(1), hit(2), hit(3), hit(4), miss(4)] };
+    expect(restoreState(saved, puzzle).pounces).toHaveLength(5);
   });
 });
 
@@ -178,7 +224,7 @@ describe("topWeeks", () => {
 
 // ------------------------------------------------------- content checks
 
-/** Checks every Wiki Pulse payload must pass, daily or playtest. */
+/** Checks every Wiki Pulse payload must pass, daily or level. */
 function checkContent(raw: unknown) {
   const real = raw as Puzzle;
   const weekOf = (iso: string) => Math.floor((Date.parse(iso) - Date.parse(real.source.start)) / (7 * 86_400_000));
@@ -247,20 +293,20 @@ describe("scheduled content", () => {
   describe.each(mine)("%s", (_, raw) => checkContent(raw));
 });
 
-// ------------------------------------------------------- playtest levels
+// ------------------------------------------------------------------ levels
 
-const levels = playtest.levels;
+const levels = levelFile.levels;
 
-describe("playtest levels", () => {
-  it("are three fresh levels for this game", () => {
-    expect(playtest.game).toBe("wiki-pulse");
-    expect(levels).toHaveLength(3);
-    for (const l of levels) expect(l.name.length).toBeGreaterThan(0);
+describe("levels", () => {
+  it("are three levels for this game with stable ids, easiest first", () => {
+    expect(levelFile.game).toBe("wiki-pulse");
+    expect(levels.map((l) => l.id)).toEqual(["l1", "l2", "l3"]);
+    expect(levels.map((l) => l.name.split(":")[0])).toEqual(["Approachable", "Typical", "Hard"]);
   });
 
   describe.each(levels.map((l) => [l.name, l.puzzle] as const))("%s", (_, raw) => checkContent(raw));
 
-  it("never reuse an answer or line-up from the queue or each other, so any could become a real day", () => {
+  it("never reuse an answer, line-up or subject from the daily queue or each other", () => {
     const keyed = [...mine.map(([, raw]) => raw), ...levels.map((l) => l.puzzle)].map((raw, i) => ({
       puzzleNumber: i + 1,
       slot: 1,

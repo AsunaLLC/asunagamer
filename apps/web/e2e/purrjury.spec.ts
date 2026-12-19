@@ -1,4 +1,5 @@
-import { expect, type FrameLocator, type Page, test } from "@playwright/test";
+import { type FrameLocator, type Page } from "@playwright/test";
+import { expect, test } from "./fixtures";
 import { accuse, answerOf, pawsFor, type Puzzle, resultOf, sniff, type State } from "../../../games/purrjury/src/logic";
 import { FROZEN_NOW, serveAsToday } from "./queue";
 import { collapseResults, results } from "./results";
@@ -83,7 +84,8 @@ test("Purrjury is lost on a wrong verdict", async ({ page, request }) => {
   const { game, puzzle } = await open(page, request);
   const right = answerOf(puzzle);
   await start(game);
-  const wrong = { culprit: right.culprit, liars: right.liars ^ 1 };
+  // The wrong culprit (the right one with one cat misjudged would clear it).
+  const wrong = { culprit: (right.culprit + 1) % puzzle.cats.length, liars: right.liars };
   await mark(game, puzzle, wrong.culprit, wrong.liars);
   await accuseButton(game).tap();
   await accuseButton(game).tap();
@@ -95,5 +97,6 @@ test("Purrjury is lost on a wrong verdict", async ({ page, request }) => {
   await expect(sheet).toContainText(expected.scoreLabel!);
   expect(await sharedBody(page)).toBe(expected.shareBody);
   await collapseResults(page);
-  await expect(game.locator(".verdict.wrong")).toHaveCount(1);
+  // The cat accused and the real culprit are both marked wrong.
+  await expect(game.locator(".verdict.wrong")).toHaveCount(2);
 });

@@ -1,5 +1,6 @@
 import { createLives, el, introButton, landInTurn, onTap, showIntro } from "@purrhaps/game-kit";
 import "@purrhaps/game-kit/kit.css";
+import "@purrhaps/game-kit/verdict.css";
 import { connectToHost, type GameClient } from "@purrhaps/sdk/game";
 import "@purrhaps/theme/tokens.css";
 import { INTRO } from "./demo";

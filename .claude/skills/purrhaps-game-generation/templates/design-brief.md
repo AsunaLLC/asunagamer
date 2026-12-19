@@ -10,6 +10,15 @@
 - **Mechanic family:** deduction / ordering / estimation / word / spatial / physics / other
 - **Closest recent Purrhaps game** and how many days ago it ran:
 
+## The rules in three sentences
+
+> Exactly as the intro will say them: about 40 words, plain words, no
+> exceptions or invented terms. If this takes more, drop the concept.
+
+1.
+2.
+3.
+
 ## Core loop
 
 1. What the player sees at the start:

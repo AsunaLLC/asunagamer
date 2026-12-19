@@ -3,15 +3,15 @@
 .feedback {
   display: grid;
   justify-items: center;
-  gap: 6px;
-  margin: 14px 0 0;
+  gap: var(--pp-space-2);
+  margin: 0;
 }
 
 /* Small and quiet: every game is a keep unless someone opens this. */
 .feedback-toggle {
   display: inline-flex;
   align-items: center;
-  gap: 8px;
+  gap: var(--pp-space-2);
   min-height: 44px;
   padding: 0 16px;
   border: 2px solid var(--pp-ink);
@@ -52,10 +52,10 @@
 /* The open form: a full-bleed cream band across the results sheet. */
 .feedback-form {
   display: grid;
-  gap: 10px;
+  gap: var(--pp-space-3);
   justify-self: stretch;
-  margin: 4px -20px 0;
-  padding: 14px 20px 16px;
+  margin: 0 -20px;
+  padding: var(--pp-space-4) 20px var(--pp-space-4);
   border-block: var(--pp-outline);
   background: var(--pp-cream);
 }
@@ -63,7 +63,7 @@
 .feedback-head {
   display: grid;
   justify-items: start;
-  gap: 6px;
+  gap: var(--pp-space-2);
 }
 
 .feedback-head h3 {
@@ -88,7 +88,7 @@
 }
 
 .results-body .feedback-intro {
-  margin: -4px 0 0;
+  margin: 0;
   font-size: 14px;
   line-height: 1.35;
   color: var(--muted);
@@ -96,7 +96,7 @@
 
 .feedback-q {
   display: grid;
-  gap: 6px;
+  gap: var(--pp-space-2);
   min-width: 0;
 }
 
@@ -109,14 +109,14 @@
 .feedback-problems {
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(118px, 1fr));
-  gap: 6px;
+  gap: var(--pp-space-2);
 }
 
 .feedback-options {
   display: grid;
   grid-auto-flow: column;
   grid-auto-columns: minmax(0, 1fr);
-  gap: 6px;
+  gap: var(--pp-space-2);
 }
 
 .feedback-chip {
@@ -141,10 +141,10 @@
   display: flex;
   align-items: center;
   justify-content: center;
-  gap: 4px;
+  gap: var(--pp-space-1);
   height: 100%;
   min-height: 44px;
-  padding: 4px 8px;
+  padding: var(--pp-space-1) 8px;
   border: 2px solid var(--pp-ink);
   border-radius: var(--pp-radius-sm);
   background: var(--surface);
@@ -196,7 +196,7 @@
 
 .feedback-note {
   display: grid;
-  gap: 6px;
+  gap: var(--pp-space-2);
   font-size: 14px;
   font-weight: 800;
 }
@@ -209,7 +209,7 @@
 .feedback-note textarea {
   width: 100%;
   min-height: 64px;
-  padding: 8px 10px;
+  padding: var(--pp-space-2) 10px;
   border: 2px solid var(--pp-ink);
   border-radius: var(--pp-radius-sm);
   background: var(--surface);
@@ -228,7 +228,7 @@
 
 .feedback-send-row {
   display: grid;
-  gap: 6px;
+  gap: var(--pp-space-2);
 }
 
 .feedback-send {

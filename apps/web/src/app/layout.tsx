@@ -1,5 +1,7 @@
 import type { Metadata, Viewport } from "next";
 import type { ReactNode } from "react";
+import { AudioRoot } from "@/components/AudioRoot";
+import { KeyboardAvoider } from "@/components/KeyboardAvoider";
 import { bootScript } from "@/lib/boot";
 import { SITE_NAME, SITE_TAGLINE } from "@/lib/config";
 import "@purrhaps/theme/font.css";
@@ -26,7 +28,11 @@ export default function RootLayout({ children }: { children: ReactNode }) {
         {/* Starts today's manifest and game downloads before the app's JavaScript arrives (lib/boot.ts). */}
         <script dangerouslySetInnerHTML={{ __html: bootScript() }} />
       </head>
-      <body>{children}</body>
+      <body>
+        {children}
+        <AudioRoot />
+        <KeyboardAvoider />
+      </body>
     </html>
   );
 }

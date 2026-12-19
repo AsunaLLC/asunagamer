@@ -1,0 +1,74 @@
+{
+  "game": "common-thread",
+  "levels": [
+    {
+      "id": "l1",
+      "name": "Loose knot",
+      "puzzle": {
+        "rounds": [
+          {
+            "clues": ["FOOT", "BASKET", "SNOW", "EYE"],
+            "answer": "BALL",
+            "links": ["football", "basketball", "snowball", "eyeball"]
+          },
+          {
+            "clues": ["NOTE", "COOK", "TEXT", "SCRAP"],
+            "answer": "BOOK",
+            "links": ["notebook", "cookbook", "textbook", "scrapbook"]
+          },
+          {
+            "clues": ["FALL", "MELON", "PROOF", "SALT"],
+            "answer": "WATER",
+            "links": ["waterfall", "watermelon", "waterproof", "salt water"]
+          }
+        ]
+      }
+    },
+    {
+      "id": "l2",
+      "name": "Double knot",
+      "puzzle": {
+        "rounds": [
+          {
+            "clues": ["SHOE", "MAIL", "TOOL", "JUKE"],
+            "answer": "BOX",
+            "links": ["shoebox", "mailbox", "toolbox", "jukebox"]
+          },
+          {
+            "clues": ["LAND", "BENCH", "BIRTH", "QUESTION"],
+            "answer": "MARK",
+            "links": ["landmark", "benchmark", "birthmark", "question mark"]
+          },
+          {
+            "clues": ["HOT", "SUN", "SOFT", "BLIND"],
+            "answer": "SPOT",
+            "links": ["hot spot", "sunspot", "soft spot", "blind spot"]
+          }
+        ]
+      }
+    },
+    {
+      "id": "l3",
+      "name": "Tangled yarn",
+      "puzzle": {
+        "rounds": [
+          {
+            "clues": ["NIGHT", "ICE", "SWIM", "KNEE"],
+            "answer": "CAP",
+            "links": ["nightcap", "ice cap", "swim cap", "kneecap"]
+          },
+          {
+            "clues": ["BAG", "DREAM", "TAIL", "DRAIN"],
+            "answer": "PIPE",
+            "links": ["bagpipe", "pipe dream", "tailpipe", "drainpipe"]
+          },
+          {
+            "clues": ["BLUE", "FINE", "SCREEN", "FINGER"],
+            "answer": "PRINT",
+            "links": ["blueprint", "fine print", "screen print", "fingerprint"]
+          }
+        ]
+      }
+    }
+  ]
+}

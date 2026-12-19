@@ -6,7 +6,9 @@
   "exports": {
     ".": "./src/index.ts",
     "./game": "./src/game.ts",
-    "./host": "./src/host.ts"
+    "./host": "./src/host.ts",
+    "./keyboard": "./src/keyboard.ts",
+    "./units": "./src/units.ts"
   },
   "scripts": {
     "typecheck": "tsc -p .",

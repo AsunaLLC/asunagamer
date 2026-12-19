@@ -1,5 +1,5 @@
 /** Drawing helpers shared by the game and its how-to-play demo. */
-import { el, onTap } from "@purrhaps/game-kit";
+import { el, onTap, type Verdict, verdictMark } from "@purrhaps/game-kit";
 import { pageView, revealInPage } from "@purrhaps/sdk/game";
 import { choicesOf, decoysOf, type Machine, partOf, reach } from "./logic";
 
@@ -16,6 +16,19 @@ export function drawingImage(src: string, alt: string, className = "drawing-img"
 }
 
 export type BadgeState = "idle" | "start" | "placed" | "confirmed" | "turning" | "jammed" | "decoy";
+
+/** A red X on the corner of a part that jammed (badge, part button, run box), so wrong is never just a colour. */
+function cornerMark(node: HTMLElement, verdict: Verdict | undefined): void {
+  node.querySelector(":scope > .corner")?.remove();
+  if (verdict) node.appendChild(verdictMark(verdict)).classList.add("corner");
+}
+
+/** A paw or X, then the words. */
+function marked(className: string, verdict: Verdict, text: string): HTMLElement {
+  const node = el("span", className);
+  node.append(verdictMark(verdict), text);
+  return node;
+}
 
 /**
  * The drawing with a lettered badge on every part. With `onPart`, a tap picks
@@ -100,6 +113,7 @@ export function createBoard(opts: { onPart?: (id: string) => void; onZoom?: () =
       if (!b) return;
       b.className = `badge ${state}`;
       b.dataset.order = order ? String(order) : "";
+      cornerMark(b, state === "jammed" ? "wrong" : undefined);
     },
   };
 }
@@ -203,6 +217,7 @@ export function partChips(machine: Machine, onPart?: (id: string) => void): { no
       b.querySelector(".chip-order")!.textContent = order ? String(order) : "";
       b.setAttribute("aria-pressed", String(state === "used" || state === "confirmed"));
       b.disabled = state === "confirmed";
+      cornerMark(b, state === "jammed" ? "wrong" : undefined);
       const notes: Record<ChipState, string> = {
         free: "",
         used: `, part ${order} of your layout`,
@@ -229,9 +244,10 @@ export function runRow(machine: Machine, links: readonly string[], n: number): H
   seq.appendChild(el("span", "run-part start", machine.start));
   links.forEach((id, i) => {
     const state = i < r ? "hit" : i === r ? "miss" : "unknown";
-    seq.appendChild(el("span", `run-part ${state}`, id));
+    const box = seq.appendChild(el("span", `run-part ${state}`, id));
+    if (state === "miss") cornerMark(box, "wrong");
   });
-  row.appendChild(el("span", "run-verdict", ok ? "Works" : `Jammed at ${r + 1}`));
+  row.appendChild(marked("run-verdict", ok ? "right" : "wrong", ok ? "Works" : `Jammed at ${r + 1}`));
   const names = links.map((id) => partOf(machine, id)?.name ?? id);
   row.setAttribute(
     "aria-label",
@@ -274,7 +290,7 @@ export function reviewList(entries: ReviewEntry[], source: string): HTMLElement 
     text.appendChild(el("p", "review-decoys", `Never moves: ${decoysOf(m).map((id) => partOf(m, id)?.name ?? id).join(", ")}`));
     text.appendChild(el("p", "review-note", m.note));
     text.appendChild(
-      el("p", `review-you ${solved ? "hit" : "miss"}`, solved ? `Solved in ${runs} ${runs === 1 ? "run" : "runs"}` : `Not solved after ${runs} ${runs === 1 ? "run" : "runs"}`),
+      marked(`review-you ${solved ? "hit" : "miss"}`, solved ? "right" : "wrong", solved ? `Solved in ${runs} ${runs === 1 ? "run" : "runs"}` : `Not solved after ${runs} ${runs === 1 ? "run" : "runs"}`),
     );
   }
   root.appendChild(el("p", "review-credit", source));

@@ -2,7 +2,7 @@ import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { describe, expect, it } from "vitest";
-import { MOODS, mascotSvg, pickLine, resultReaction, TIER_COLORS, TIER_ORDER, tierColor, watchReaction } from "./index";
+import { MOODS, mascotSvg, pickLine, resultReaction, TIER_COLORS, TIER_ORDER, tierColor, PAW_SVG, VERDICT_COLORS, VERDICT_SVG, VERDICTS, verdictTally, watchReaction } from "./index";
 import { LINE_KINDS as KINDS, linesOf } from "./voice";
 
 function expandHex(hex: string): string {
@@ -29,9 +29,9 @@ function contrastRatio(a: string, b: string): number {
   return (Math.max(la, lb) + 0.05) / (Math.min(la, lb) + 0.05);
 }
 
-function parseTokensCss(): Map<string, string> {
-  const file = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "tokens.css");
-  const css = fs.readFileSync(file, "utf8");
+function parseTokensCss(...names: string[]): Map<string, string> {
+  const dir = path.dirname(fileURLToPath(import.meta.url));
+  const css = (names.length ? names : ["tokens.css"]).map((name) => fs.readFileSync(path.resolve(dir, name), "utf8")).join("\n");
   const raw = new Map<string, string>();
   for (const match of css.matchAll(/(--pp-[a-z0-9-]+)\s*:\s*([^;]+);/gi)) {
     raw.set(match[1]!, match[2]!.trim());
@@ -85,12 +85,12 @@ describe("Mewtex's lines", () => {
 });
 
 describe("resultReaction", () => {
-  it("matches the score tier: beaten on a Purrfect, sulking on a Great or Good, smug on a scrape, gloating on a loss", () => {
+  it("sulks on every pass and stays smug on a miss, with tier-specific lines", () => {
     expect(resultReaction("purrfect", 3)).toEqual({ mood: "won", line: pickLine("purrfect", 3) });
     expect(resultReaction("great", 3)).toEqual({ mood: "won", line: pickLine("great", 3) });
     expect(resultReaction("good", 3)).toEqual({ mood: "won", line: pickLine("good", 3) });
-    expect(resultReaction("cleared", 3)).toEqual({ mood: "smug", line: pickLine("scraped", 3) });
-    expect(resultReaction("missed", 3)).toEqual({ mood: "lost", line: pickLine("lost", 3) });
+    expect(resultReaction("cleared", 3)).toEqual({ mood: "won", line: pickLine("scraped", 3) });
+    expect(resultReaction("missed", 3)).toEqual({ mood: "smug", line: pickLine("lost", 3) });
   });
 });
 
@@ -166,5 +166,54 @@ describe("tierColor and score-tier tokens", () => {
       expect(tokens.get(`--pp-tier-${tier}`)).toBe(expandHex(swatch.bg));
       expect(tokens.get(`--pp-tier-${tier}-text`)).toBe(expandHex(swatch.text));
     }
+  });
+});
+
+describe("verdict colours (right and wrong)", () => {
+  it("keeps verdict.css in sync with VERDICT_COLORS", () => {
+    const tokens = parseTokensCss("tokens.css", "verdict.css");
+    for (const v of VERDICTS) {
+      const swatch = VERDICT_COLORS[v];
+      expect(tokens.get(`--pp-${v}`)).toBe(expandHex(swatch.bg));
+      expect(tokens.get(`--pp-${v}-text`)).toBe(expandHex(swatch.text));
+      expect(tokens.get(`--pp-${v}-soft`)).toBe(expandHex(swatch.soft));
+    }
+  });
+
+  it("meets WCAG AA for text on a fill and ink on a tint", () => {
+    for (const v of VERDICTS) {
+      const swatch = VERDICT_COLORS[v];
+      expect(contrastRatio(swatch.bg, swatch.text)).toBeGreaterThanOrEqual(4.5);
+      expect(contrastRatio(swatch.soft, "#2a1b3d")).toBeGreaterThanOrEqual(4.5);
+    }
+  });
+
+  it("draws every mark at 3:1 or better on the page", () => {
+    for (const v of ["right", "wrong", "close"] as const) {
+      for (const page of ["#fff3dc", "#fffaf0"]) expect(contrastRatio(VERDICT_COLORS[v].bg, page)).toBeGreaterThanOrEqual(3);
+    }
+  });
+
+  // Right is the brand purple paw by choice; wrong and close must never read as a tier.
+  it("keeps wrong and close clear of every score-tier colour", () => {
+    const rgb = (hex: string) => [1, 3, 5].map((i) => parseInt(expandHex(hex).slice(i, i + 2), 16));
+    for (const v of ["wrong", "close"] as const) {
+      for (const t of TIER_ORDER) {
+        const [a, b] = [rgb(VERDICT_COLORS[v].bg), rgb(TIER_COLORS[t].bg)];
+        expect(Math.hypot(a[0]! - b[0]!, a[1]! - b[1]!, a[2]! - b[2]!)).toBeGreaterThan(80);
+      }
+    }
+  });
+
+  it("marks right with the paw and gives every verdict its own icon", () => {
+    expect(VERDICT_SVG.right).toBe(PAW_SVG);
+    expect(new Set(VERDICTS.map((v) => VERDICT_SVG[v])).size).toBe(VERDICTS.length);
+  });
+
+  it("reads a row of marks aloud", () => {
+    expect(verdictTally(["right", "right", "wrong"], 6)).toBe("2 right, 1 wrong, 3 to go");
+    expect(verdictTally(["right", "close", "right", "close", "wrong", "right"])).toBe("3 right, 2 close, 1 wrong");
+    expect(verdictTally(["right", "skipped"])).toBe("1 right, 0 wrong, 1 skipped");
+    expect(verdictTally([], 3)).toBe("0 right, 0 wrong, 3 to go");
   });
 });

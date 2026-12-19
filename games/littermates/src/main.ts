@@ -1,6 +1,6 @@
 import { createLives, el, introButton, onTap, showIntro } from "@purrhaps/game-kit";
 import "@purrhaps/game-kit/kit.css";
-import { connectToHost, type GameClient, revealInPage } from "@purrhaps/sdk/game";
+import { connectToHost, type GameClient, playSound, revealInPage } from "@purrhaps/sdk/game";
 import "@purrhaps/theme/tokens.css";
 import { INTRO } from "./demo";
 import {
@@ -10,6 +10,7 @@ import {
   type Pick,
   guessProblem,
   type Progress,
+  markOf,
   progressOf,
   type Puzzle,
   restoreState,
@@ -61,8 +62,10 @@ function start(puzzle: Puzzle, puzzleNumber: number, state: State, client: GameC
   lives.node.setAttribute("aria-hidden", "true");
   tries.appendChild(lives.node);
   const triesLeft = tries.appendChild(el("p", "tries-left"));
-  const prompt = play.appendChild(el("h2", "prompt"));
-  const grid = play.appendChild(el("div", "grid"));
+  // The prompt labels the cards, so they sit a related space apart, closer than the header above.
+  const board = play.appendChild(el("div", "board"));
+  const prompt = board.appendChild(el("h2", "prompt"));
+  const grid = board.appendChild(el("div", "grid"));
   grid.setAttribute("role", "group");
   const cards = Array.from({ length: 4 }, (_, i) => grid.appendChild(card(i)));
   const submit = play.appendChild(onTap("Submit", "kit-btn primary wide", doGuess));
@@ -107,6 +110,8 @@ function start(puzzle: Puzzle, puzzleNumber: number, state: State, client: GameC
       note = problem;
       return render();
     }
+    const round = puzzle.rounds[progressOf(state, puzzle).current];
+    if (round) playSound(markOf(round, pick) === "hit" ? "correct" : "wrong");
     state.picks.push(pick);
     selected = [];
     note = "";

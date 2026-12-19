@@ -71,31 +71,41 @@ Pin published days (or only ever append) before this goes live.
 
 These files are the stand-in for the future AI generation pipeline.
 
-## Playtest levels
+## Levels
 
-`playtest/` holds fresh, unseen levels for the local speedrun (`pnpm speedrun`,
-`/speedrun/`). They never join the queue. One file per game,
-`playtest/<game-id>.json`:
+`levels/` is every game's **level library**: puzzles outside the daily queue,
+played by the random spin on the home page (`/spin/?game=<id>&level=<level>`).
+One file per game, `levels/<game-id>.json`:
 
 ```json
 {
   "game": "common-thread",
   "levels": [
-    { "name": "Loose knot", "puzzle": { "clues": ["…"], "answer": "…", "links": ["…"] } },
-    { "name": "Double knot", "puzzle": { } }
+    { "id": "l1", "name": "Loose knot", "puzzle": { "rounds": [] } },
+    { "id": "l2", "name": "Double knot", "puzzle": { } },
+    { "id": "l3", "name": "Tangled yarn", "puzzle": { } }
   ]
 }
 ```
 
 - `game`: the game id; the file must be named after it.
-- `levels`: 2 to 20, played in this order (level 1 is the speedrun's default;
-  the rest are in its level switcher). Each has a `name` (1 to 60 characters,
-  unique in the file) and a `puzzle` in the same shape as the game's daily
-  payload.
+- `levels`: at least 3 (at most 100), easiest first. Each has:
+  - `id`: a short lowercase slug, unique in the file (`l1`, `l2`, …). A
+    level's full id is `<game-id>/<id>` (`common-thread/l2`); spin progress is
+    saved under it. **Ids are stable:** append new levels with new ids, give a
+    rewritten puzzle a new id, and never reuse a retired one.
+  - `name` (1 to 60 characters, unique in the file): a short label for
+    maintainers. Players see "Level 2", so it may hint at difficulty.
+  - `puzzle`: the same payload shape as the game's daily puzzle.
 
-`pnpm assemble` checks every payload with the game's `parsePuzzle` and fails
-on any invalid file. It warns (without failing) when a level reuses an answer
-or content already in the queue or in an earlier level. It doesn't run the
-slow `qualityProblems` sims: check those when writing the levels. Levels are published under `cdn/playtest/` with puzzle
-numbers from 9001, so they never collide with a real day. A game without a
-playtest file falls back to its published daily puzzles, marked "Daily (seen)".
+**Every testing, live or fix game needs at least 3 levels**, and a new game
+ships with its three (`pnpm mewtex check`, part of `pnpm check`; the
+`LEVELS_PENDING` list in `scripts/mewtex.ts` lets off the games still waiting
+for theirs). Only those games may have a level file.
+
+`pnpm assemble` checks every payload with the game's `parsePuzzle` and
+`contentKeys`, and **rejects a level that shares an answer or content with a
+queued daily puzzle or another level of its game**; a new day must avoid
+level answers too (`pnpm mewtex status` lists both). `pnpm mewtex check` also
+runs the slow `qualityProblems` gate on every level. Levels are published
+under `cdn/levels/` (`levels/catalog.json` plus `levels/<game>/<id>.json`).

@@ -1,9 +1,12 @@
 import { findRepeats } from "@purrhaps/core";
 import { describe, expect, it } from "vitest";
 import { contentKeys, parsePuzzle } from "./content";
+import { IMPERIAL, UK } from "@purrhaps/sdk/units";
 import {
+  displayOf,
   isValidPuzzle,
   markOrder,
+  NEAR_SCORE,
   type Puzzle,
   restoreState,
   resultOf,
@@ -32,6 +35,27 @@ describe("validation", () => {
     expect(isValidPuzzle({ ...puzzle, items: puzzle.items.slice(0, 3) })).toBe(false);
     expect(isValidPuzzle({ ...puzzle, prompt: " " })).toBe(false);
     expect(isValidPuzzle({ ...puzzle, items: [...puzzle.items.slice(0, 5), { label: "X", value: "1" }] })).toBe(false);
+  });
+});
+
+describe("measured puzzles", () => {
+  const peaks: Puzzle = {
+    prompt: "Sort these mountains by height, lowest first.",
+    top: "Lowest",
+    bottom: "Highest",
+    unit: "m",
+    items: [{ label: "Ben Nevis", value: 1345 }, { label: "Everest", value: 8849 }, { label: "Mont Blanc", value: 4806 }, { label: "Kilimanjaro", value: 5895 }],
+  };
+  it("needs no display text and shows values in the player's units, in the same order", () => {
+    expect(isValidPuzzle(peaks)).toBe(true);
+    expect(isValidPuzzle({ ...peaks, unit: undefined })).toBe(false);
+    expect(displayOf(peaks.items[1]!, peaks)).toBe("8,849 m");
+    expect(displayOf(peaks.items[1]!, peaks, IMPERIAL)).toBe("29,030 ft");
+    expect(displayOf(peaks.items[1]!, peaks, UK)).toBe("8,849 m");
+    expect(solution(peaks)).toEqual([0, 2, 3, 1]);
+  });
+  it("keeps a written display for puzzles without a unit", () => {
+    expect(displayOf(puzzle.items[0]!, puzzle, IMPERIAL)).toBe("1937");
   });
 });
 
@@ -85,19 +109,21 @@ describe("scoring", () => {
     expect([2, 3, 4].map((m) => scoreOf(won(m), puzzle, 5).score)).toEqual([70, 55, 40]);
     expect(resultOf(won(4), puzzle, 5)).toMatchObject({ outcome: "won", tries: 5, perfect: false, scoreLabel: "Solved in 5/5" });
   });
-  it("gives a loss a little credit for cards in place, always below the slowest clear", () => {
-    const lost = { guesses: [miss, miss, miss, miss, [3, 1, 5, 4, 2, 0]] }; // last try: 4 of 6 in place
-    const result = resultOf(lost, puzzle, 5);
-    expect(result).toMatchObject({ outcome: "lost", tries: 5, perfect: false, scoreLabel: "Out of tries" });
-    expect(result.score).toBe(26);
-    expect(result.score).toBeLessThan(40);
+  it("clears out of lives when the last try is nearly sorted, below the slowest sort", () => {
+    const near = { guesses: [miss, miss, miss, miss, [3, 1, 5, 4, 2, 0]] }; // last try: 4 of 6 in place
+    expect(resultOf(near, puzzle, 5)).toMatchObject({ outcome: "won", tries: 5, score: NEAR_SCORE, perfect: false, scoreLabel: "4/6 in place" });
+    expect(NEAR_SCORE).toBeLessThan(40);
+  });
+  it("is Knocked off when the last try has three or more out of place", () => {
+    const lost = { guesses: [miss, miss, miss, miss, miss] };
+    expect(resultOf(lost, puzzle, 5)).toMatchObject({ outcome: "lost", tries: 5, score: 0, perfect: false, scoreLabel: "Out of tries" });
   });
   it("shares squares and paws, never the items", () => {
     expect(shareBody(won(1), puzzle, 5)).toBe("⬛🟪⬛⬛⬛⬛\n🟪🟪🟪🟪🟪🟪\n🐾🐾🐾");
     expect(shareBody(won(4), puzzle, 5)).not.toContain("🐾");
     expect(shareBody({ guesses: [miss, miss, miss, miss, miss] }, puzzle, 5).split("\n").at(-1)).toBe("😿");
     const text = shareBody(won(4), puzzle, 5) + scoreOf(won(4), puzzle, 5).scoreLabel;
-    for (const it of puzzle.items) expect(text).not.toContain(it.display);
+    for (const it of puzzle.items) expect(text).not.toContain(it.display!);
   });
 });
 
@@ -110,23 +136,28 @@ describe("scheduled content", () => {
   });
 });
 
-describe("playtest levels", () => {
-  const files = import.meta.glob<{ game: string; levels: { name: string; puzzle: unknown }[] }>("../../../content/playtest/pecking-order.json", {
+describe("levels", () => {
+  const files = import.meta.glob<{ game: string; levels: { id: string; name: string; puzzle: unknown }[] }>("../../../content/levels/pecking-order.json", {
     eager: true,
     import: "default",
   });
   const file = Object.values(files)[0]!;
   const days = import.meta.glob<{ puzzles: { game: string; puzzle: unknown }[] }>("../../../content/daily/*.json", { eager: true, import: "default" });
 
-  it("has three named levels for this game", () => {
+  it("has three named levels for this game, l1 to l3", () => {
     expect(file.game).toBe("pecking-order");
-    expect(file.levels.map((l) => l.name.length > 0)).toEqual([true, true, true]);
+    expect(file.levels.map((l) => l.id)).toEqual(["l1", "l2", "l3"]);
+    expect(file.levels.every((l) => l.name.trim().length > 0)).toBe(true);
+  });
+  it.each(file.levels.map((l) => [l.name, l.puzzle] as const))("%s starts with no row in its right place", (_, puzzle) => {
+    const p = parsePuzzle(puzzle);
+    expect(markOrder(p.items.map((_, i) => i), p).filter((m) => m === "hit")).toEqual([]);
   });
   it.each(file.levels.map((l) => [l.name, l.puzzle] as const))("%s passes the daily validation", (_, puzzle) => {
     expect(isValidPuzzle(puzzle)).toBe(true);
     expect(() => parsePuzzle(puzzle)).not.toThrow();
   });
-  it("repeats no queued answer or content, so any level could become a real day", () => {
+  it("repeats no daily answer or content, nor each other", () => {
     const queued = Object.values(days).flatMap((d) => d.puzzles.filter((p) => p.game === "pecking-order"));
     const keyed = [...queued.map((p) => p.puzzle), ...file.levels.map((l) => l.puzzle)].map((puzzle, i) => ({
       puzzleNumber: i + 1,

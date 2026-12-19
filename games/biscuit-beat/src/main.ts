@@ -1,6 +1,17 @@
-import { el, introButton, onTap, showIntro } from "@purrhaps/game-kit";
+import { el, introButton, onTap, showIntro, type Verdict, verdictMark } from "@purrhaps/game-kit";
 import "@purrhaps/game-kit/kit.css";
-import { connectToHost, type GameClient, onPageChange, pageView, refitPage, revealInPage } from "@purrhaps/sdk/game";
+import "@purrhaps/game-kit/verdict.css";
+import {
+  connectToHost,
+  type GameClient,
+  onPageChange,
+  onSoundChange,
+  pageView,
+  refitPage,
+  revealInPage,
+  setHostMusic,
+  soundEffectsOn,
+} from "@purrhaps/sdk/game";
 import "@purrhaps/theme/tokens.css";
 import { createEngine, type Cue, type Engine } from "./audio";
 import { INTRO } from "./demo";
@@ -30,7 +41,7 @@ import {
   totalBars,
 } from "./logic";
 import "./style.css";
-import { createPads, createRing, GRADE_WORD, type RingCard, reviewView } from "./view";
+import { createPads, createRing, GRADE_VERDICT, GRADE_WORD, type RingCard, reviewView } from "./view";
 
 const app = document.getElementById("app")!;
 const KEYS: Record<string, Paw> = { f: "L", F: "L", ArrowLeft: "L", j: "R", J: "R", ArrowRight: "R" };
@@ -48,7 +59,8 @@ function start(puzzle: Puzzle, puzzleNumber: number, state: State, client: GameC
   const bar = barMs(puzzle.tempo);
   const beat = beatMs(puzzle.tempo);
   let engine: Engine | null = null;
-  let muted = false;
+  // Starts as the player's sound-effects switch on the site; the button here still flips it for this game.
+  let muted = !soundEffectsOn();
   let phase: Phase = "ready";
 
   // Transport: song time (ms) = (heard ctx time - origin) * 1000 + fromMs.
@@ -105,11 +117,17 @@ function start(puzzle: Puzzle, puzzleNumber: number, state: State, client: GameC
     engine?.setMuted(muted);
     renderSound();
   }
+  onSoundChange(({ effects }) => {
+    if (muted === !effects) return;
+    toggleSound();
+  });
 
   async function ensureEngine(): Promise<Engine> {
     if (!engine) {
       engine = await createEngine();
       engine.setMuted(muted);
+      // The beat is the game: the site's theme song waits until it is over.
+      setHostMusic("off");
       engine.ctx.addEventListener("statechange", () => {
         if (engine?.ctx.state !== "running" && phase === "play") interrupt();
       });
@@ -414,19 +432,19 @@ function start(puzzle: Puzzle, puzzleNumber: number, state: State, client: GameC
     }
     if (result.extra > seenExtra) {
       seenExtra = result.extra;
-      if (!result.hits.some((h) => h.wrongPaw && h.grade === null)) showWord("Extra tap", "extra");
+      if (!result.hits.some((h) => h.wrongPaw && h.grade === null)) showWord("Extra tap", "extra", "wrong");
     }
     requestAnimationFrame(frame);
   }
 
   function showJudgement(grade: Grade, error: number | null, wrongPaw: boolean) {
-    if (grade === "miss") return showWord(wrongPaw ? "Wrong pad" : GRADE_WORD.miss, "miss");
+    if (grade === "miss") return showWord(wrongPaw ? "Wrong pad" : GRADE_WORD.miss, "miss", "wrong");
     const lean = grade === "purrfect" || error === null ? "" : error < 0 ? " · early" : " · late";
-    showWord(`${GRADE_WORD[grade]}${lean}`, grade);
+    showWord(`${GRADE_WORD[grade]}${lean}`, grade, GRADE_VERDICT[grade]);
   }
 
-  function showWord(text: string, cls: string) {
-    judge.textContent = text;
+  function showWord(text: string, cls: string, verdict: Verdict) {
+    judge.replaceChildren(verdictMark(verdict), text);
     judge.className = `judge ${cls}`;
     void judge.offsetWidth;
     judge.classList.add("pop");
@@ -438,6 +456,7 @@ function start(puzzle: Puzzle, puzzleNumber: number, state: State, client: GameC
     stopAudio?.();
     stopAudio = null;
     phase = "done";
+    setHostMusic("on");
     const result = resultOf(puzzle, state);
     if (!result) return showReady();
     const summary = summarize(puzzle, state);

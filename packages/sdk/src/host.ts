@@ -6,16 +6,24 @@
 import {
   type CompleteResult,
   EMOJI_PATTERN,
+  parseFieldSpans,
   type GuessMeta,
   type InitMessage,
   MAX_FRAME_HEIGHT,
   MAX_SCORE_LABEL_LENGTH,
   MAX_SHARE_BODY_LENGTH,
+  MAX_SOUNDS_PER_SECOND,
   MAX_STATE_LENGTH,
+  isSoundCue,
+  type MusicMode,
+  type SoundCue,
+  type SoundPrefs,
   unwrap,
   type ViewportInfo,
   wrap,
 } from "./protocol";
+import type { FieldSpans } from "./keyboard";
+import type { UnitPrefs } from "./units";
 
 export interface HostHandlers {
   onReady?(): void;
@@ -27,6 +35,22 @@ export interface HostHandlers {
   onSize?(height: number): void;
   /** The game asks to scroll the page by `by` px (within ±MAX_FRAME_HEIGHT); the host decides how far it may go. */
   onScroll?(by: number): void;
+  /** The game asks for a sound cue: always one of `SOUND_CUES`, at most `MAX_SOUNDS_PER_SECOND` a second. */
+  onSound?(cue: SoundCue): void;
+  /** The game asks to pause ("off") or resume ("on") the background music. */
+  onMusic?(mode: MusicMode): void;
+  /** The game's focused text field and its buttons (in the game's document px), or null once none has focus. */
+  onField?(spans: FieldSpans | null): void;
+}
+
+/** Tell a game the player switched sound effects on or off. */
+export function postSound(frame: { contentWindow: Pick<Window, "postMessage"> | null }, prefs: SoundPrefs): void {
+  frame.contentWindow?.postMessage(wrap({ type: "sound", effects: prefs.effects }), "*");
+}
+
+/** Tell a game the player changed their units of measure. */
+export function postUnits(frame: { contentWindow: Pick<Window, "postMessage"> | null }, units: UnitPrefs): void {
+  frame.contentWindow?.postMessage(wrap({ type: "units", units }), "*");
 }
 
 /** Tell a game which part of it is on screen, and how much screen it has. */
@@ -61,8 +85,17 @@ export function parseGuess(
   return { tries, meta: { livesLeft: livesLeft === 0 ? 0 : livesLeft } };
 }
 
+export interface CompleteRules {
+  /**
+   * Enforce the score ladder (docs/creating-a-game.md): a loss scores 0 and is
+   * never perfect, and a scored win scores at least 1. Live games must; saved
+   * results from before the ladder (profile imports) need not.
+   */
+  ladder?: boolean;
+}
+
 /** Validate an untrusted `complete` message against the puzzle's rules. */
-export function parseCompleteResult(msg: Record<string, unknown>, maxTries: number): CompleteResult | null {
+export function parseCompleteResult(msg: Record<string, unknown>, maxTries: number, rules: CompleteRules = {}): CompleteResult | null {
   const { outcome, tries, shareBody, scoreLabel, score, perfect } = msg;
   if (outcome !== "won" && outcome !== "lost") return null;
   if (!Number.isInteger(tries) || (tries as number) < 1 || (tries as number) > maxTries) return null;
@@ -96,6 +129,11 @@ export function parseCompleteResult(msg: Record<string, unknown>, maxTries: numb
     result.perfect = perfect;
   }
 
+  if (rules.ladder) {
+    if (outcome === "lost" && ((result.score ?? 0) !== 0 || result.perfect)) return null;
+    if (outcome === "won" && result.score === 0) return null;
+  }
+
   return result;
 }
 
@@ -113,6 +151,8 @@ export function attachGame(
 ): () => void {
   let completed = false;
   let detached = false;
+  /** When the cues played in the last second were played (ms). */
+  let recentSounds: number[] = [];
   // Known once the init payload is; a game can't finish before it gets init.
   let maxTries: number | null = null;
   const payload = Promise.resolve(init).then((p) => {
@@ -162,7 +202,7 @@ export function attachGame(
       }
       case "complete": {
         if (completed || maxTries === null) return;
-        const result = parseCompleteResult(msg, maxTries);
+        const result = parseCompleteResult(msg, maxTries, { ladder: true });
         if (!result) {
           handlers.onError?.("Game sent an invalid result.");
           return;
@@ -179,6 +219,21 @@ export function attachGame(
         break;
       case "scroll":
         if (finite(msg.by)) handlers.onScroll?.(Math.max(-MAX_FRAME_HEIGHT, Math.min(MAX_FRAME_HEIGHT, Math.round(msg.by))));
+        break;
+      case "sound": {
+        if (!isSoundCue(msg.cue)) return;
+        const now = Date.now();
+        recentSounds = recentSounds.filter((t) => now - t < 1000);
+        if (recentSounds.length >= MAX_SOUNDS_PER_SECOND) return;
+        recentSounds.push(now);
+        handlers.onSound?.(msg.cue);
+        break;
+      }
+      case "music":
+        if (msg.mode === "on" || msg.mode === "off") handlers.onMusic?.(msg.mode);
+        break;
+      case "field":
+        handlers.onField?.(parseFieldSpans(msg));
         break;
     }
   };

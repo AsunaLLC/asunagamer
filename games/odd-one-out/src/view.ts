@@ -1,3 +1,4 @@
+import { verdictMark, verdictOf } from "@purrhaps/game-kit";
 import { element } from "@purrhaps/play";
 import { PAW_SVG } from "@purrhaps/theme";
 import type { ReviewRow } from "./logic";
@@ -9,11 +10,10 @@ function paw(className: string) {
 }
 
 function mark(caught: boolean | undefined) {
-  if (caught === undefined) return element("span", "", "mark pending");
-  return caught ? paw("mark caught") : element("span", "", "mark missed");
+  return verdictMark(caught === undefined ? undefined : verdictOf(caught));
 }
 
-/** One mark per round: a paw if you got it right, a dark square if not, an empty ring if it's still to come. */
+/** One mark per round: a purple paw if you got it right, a red X if not, an empty ring if it's still to come. */
 export function roundTracker(results: readonly boolean[], total: number) {
   const row = element("span", "", "marks");
   const right = results.filter(Boolean).length;
@@ -42,7 +42,10 @@ export function choiceGrid(choices: readonly string[], opts: GridOptions = {}) {
     button.type = "button";
     button.disabled = !opts.onSelect;
     if (opts.odd !== undefined && choice === opts.odd) button.className = "correct";
-    else if (opts.odd !== undefined && choice === opts.pick) button.className = "wrong";
+    else if (opts.odd !== undefined && choice === opts.pick) {
+      button.className = "wrong";
+      button.prepend(verdictMark("wrong"));
+    }
     grid.append(button);
     return button;
   });
@@ -77,7 +80,7 @@ export function reviewList(rows: readonly ReviewRow[]) {
     for (const choice of row.choices) {
       const picked = choice === row.pick;
       const chip = element("li", "", choice === row.odd ? "correct" : picked ? "wrong" : "");
-      if (picked) chip.append(paw("chip-paw"));
+      if (picked) chip.append(choice === row.odd ? paw("chip-paw") : verdictMark("wrong"));
       chip.append(choice);
       items.append(chip);
     }

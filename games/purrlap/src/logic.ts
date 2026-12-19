@@ -8,6 +8,7 @@
  * all, and the pounce is graded on how many are right: knowing the facts is
  * the game, not iterating on feedback.
  */
+import { aboveChance, grade } from "@purrhaps/play/grade";
 import { countLabel } from "@purrhaps/play/labels";
 import { PAW, SHARE_EMOJI } from "@purrhaps/theme";
 import type { CompleteResult } from "@purrhaps/sdk";
@@ -18,8 +19,14 @@ export const ITEMS = 8;
 export const REGIONS = 1 << RINGS;
 /** Each thing is on the right or wrong side of each loop: 24 placements. */
 export const PLACEMENTS = ITEMS * RINGS;
-/** Placements right to pass: up to three slips. */
-export const PASS_AT = PLACEMENTS - 3;
+/**
+ * The chance line: placing things at random gets 16 or fewer of the 24 placements right 97% of the
+ * time on one check (each is a coin toss), and about 90% with a day's extra checks. That many is
+ * Knocked off; the score rescales the placements above it.
+ */
+export const CHANCE_AT = 16;
+/** Placements right to clear it. */
+export const PASS_AT = CHANCE_AT + 1;
 
 export interface Item {
   label: string;
@@ -92,11 +99,11 @@ export const rightCount = (placement: readonly number[], p: Puzzle) => PLACEMENT
 
 export const bestRight = (state: State, p: Puzzle) => Math.max(0, ...state.pounces.map((x) => rightCount(x, p)));
 
-/** All right ends it; otherwise the last pounce decides: at least PASS_AT placements right passes. */
+/** All right ends it; otherwise the last pounce decides, by the score of the best one. */
 export function statusOf(state: State, p: Puzzle, maxTries: number): Status {
   if (state.pounces.some((x) => isRight(x, p))) return "won";
   if (state.pounces.length < maxTries) return "playing";
-  return bestRight(state, p) >= PASS_AT ? "won" : "lost";
+  return grade({ score: scoreFor(bestRight(state, p), state.pounces.length) }).outcome;
 }
 
 export type PounceProblem = "over" | "unplaced" | "again" | null;
@@ -114,13 +121,13 @@ export function pounce(state: State, p: Puzzle, maxTries: number, placement: rea
 }
 
 /**
- * Partial credit: 24 right is 100, each slip about 8.5 less (23 Great, 21
- * Good and the pass line); under it, a little credit. Extra pounces, where a
- * day allows them, cost 15 each.
+ * Partial credit above the chance line: 24 right is 100, each slip about 11
+ * less (23 Great, 22 Good, 17 Cleared); CHANCE_AT or fewer is 0. Extra
+ * pounces, where a day allows them, cost 15 each, never below 1.
  */
 export function scoreFor(right: number, pounces = 1): number {
-  if (right < PASS_AT) return Math.round(right * 1.2);
-  return Math.max(40, Math.round(100 - 8.5 * (PLACEMENTS - right)) - 15 * Math.max(0, pounces - 1));
+  const base = aboveChance(right, CHANCE_AT, PLACEMENTS);
+  return base === 0 ? 0 : Math.max(1, base - 15 * Math.max(0, pounces - 1));
 }
 
 const SHARE_DIGITS = ["0️⃣", "1️⃣", "2️⃣", "3️⃣", "4️⃣", "5️⃣", "6️⃣", "7️⃣", "8️⃣"];
@@ -134,18 +141,14 @@ export function shareBody(state: State, p: Puzzle): string {
 }
 
 export function resultOf(state: State, p: Puzzle, maxTries: number): CompleteResult | null {
-  const outcome = statusOf(state, p, maxTries);
-  if (outcome === "playing") return null;
+  if (statusOf(state, p, maxTries) === "playing") return null;
   const best = bestRight(state, p);
   const tries = state.pounces.length;
-  const score = scoreFor(best, tries);
   return {
-    outcome,
+    ...grade({ score: scoreFor(best, tries) }),
     tries,
     shareBody: shareBody(state, p),
     scoreLabel: countLabel(best, PLACEMENTS, "placements"),
-    score,
-    perfect: outcome === "won" && score === 100,
   };
 }
 

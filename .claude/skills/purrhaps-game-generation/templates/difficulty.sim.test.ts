@@ -177,11 +177,16 @@ describe("difficulty", () => {
   const strong = simulate(strongBot, 14);
   console.table({ random, naive, skipper, typical, strong });
 
-  it("random play rarely wins", () => {
-    expect(random.winRate).toBeLessThanOrEqual(0.05);
+  /** Share of runs that reached Good or better. */
+  const goodRate = (s: typeof random) => ((s.tiers.good ?? 0) + (s.tiers.great ?? 0) + (s.tiers.purrfect ?? 0)) / RUNS;
+
+  // The chance line (docs/creating-a-game.md, "The score ladder"): random play
+  // is Knocked off at least 90% of the time, and the clear line sits just above it.
+  it("random play is Knocked off at least 90% of the time", () => {
+    expect(random.winRate).toBeLessThanOrEqual(0.1);
   });
-  it("the naive heuristic often fails", () => {
-    expect(naive.winRate).toBeLessThanOrEqual(0.4);
+  it("the naive heuristic rarely reaches Good", () => {
+    expect(goodRate(naive)).toBeLessThanOrEqual(0.4);
   });
   it("the core mechanic is necessary (skipping it is clearly worse)", () => {
     const muchLessWins = strong.winRate - skipper.winRate >= 0.25;
@@ -191,16 +196,19 @@ describe("difficulty", () => {
   it("a strong player nearly always wins", () => {
     expect(strong.winRate).toBeGreaterThanOrEqual(0.95);
   });
-  // The difficulty gate (depth-and-difficulty.md): a typical player wins 40-70%
-  // and Purrfect is rare. If a bot that remembers everything can't get under
-  // 70%, document why and make the tiers earned instead.
-  it("a typical player wins 40-70% of the time", () => {
-    expect(typical.winRate).toBeGreaterThanOrEqual(0.4);
-    expect(typical.winRate).toBeLessThanOrEqual(0.7);
+  // The difficulty gate (depth-and-difficulty.md): a typical player nearly
+  // always clears, reaches Good or better 40-70% of the time, and Purrfect is
+  // rare. If a bot that remembers everything can't get under 70%, document why
+  // and make the tiers earned instead.
+  it("a typical player is Knocked off at most 10% of the time", () => {
+    expect(typical.winRate).toBeGreaterThanOrEqual(0.9);
+  });
+  it("a typical player reaches Good or better 40-70% of the time", () => {
+    expect(goodRate(typical)).toBeGreaterThanOrEqual(0.4);
+    expect(goodRate(typical)).toBeLessThanOrEqual(0.7);
   });
   it("Purrfect is rare for a typical player", () => {
-    const wins = Math.max(1, typical.winRate * RUNS);
-    expect((typical.tiers.purrfect ?? 0) / wins).toBeLessThan(0.5);
+    expect((typical.tiers.purrfect ?? 0) / RUNS).toBeLessThan(0.4);
   });
   it("results spread across at least three Score tiers", () => {
     const seen = new Set([random, naive, skipper, typical, strong].flatMap((s) => Object.keys(s.tiers)));

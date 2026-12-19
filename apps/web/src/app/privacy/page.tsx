@@ -9,7 +9,7 @@ export const metadata: Metadata = {
 
 export default function PrivacyPage() {
   return (
-    <LegalPage title="Privacy policy" updated="December 17, 2026">
+    <LegalPage title="Privacy policy" updated="December 18, 2026">
       <p>
         {SITE_NAME} is a free daily puzzle game run by Asuna LLC (“we”). This page explains what we keep about you.
         The short version: without an account, everything stays in your browser. With one, we keep your email address
@@ -19,12 +19,12 @@ export default function PrivacyPage() {
 
       <h2>Playing without an account</h2>
       <p>
-        Your results, boards in progress, profile name and color, friends and groups are saved in your browser’s
+        Your results, boards in progress, profile name, cat avatar, friends and groups are saved in your browser’s
         local storage on your device. They are not sent to us. Clearing your browser’s site data deletes them.
       </p>
       <p>
-        If you share a result or a challenge link, the text or link contains your scores and your profile name. It
-        goes only to whoever you send it to.
+        Challenge and group invite links include your profile name, cat avatar and random profile ID.
+        Challenges also include scores, and invites include the group name and ID. Anyone with the link can read it.
       </p>
 
       <h2>Playing with an account</h2>

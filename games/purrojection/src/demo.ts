@@ -15,7 +15,8 @@ function rug(view: Partial<FortView>, note?: number) {
     const f = createFort(false);
     wrap.appendChild(f.node);
     f.set({ ...board, heights: blank, seen: new Set(), lit: new Set(), selected: null, armed: null, compare: true, ...view });
-    if (note !== undefined) wrap.appendChild(totalNote(note, board.total));
+    const heights = view.heights ?? blank;
+    if (note !== undefined) wrap.appendChild(totalNote(note, board.total, heights.every((h, i) => !board.footprint[i] || h > 0)));
   };
 }
 
@@ -46,11 +47,11 @@ export const INTRO: IntroOptions = {
     "Every square of the rug holds 0 to 4 boxes. You see the fort's shadows and footprint, and how many boxes there are.",
     "The bars below show each column's tallest stack; the bars on the right, each row's.",
     "Set every stack and build. A fort that doesn't fit the shadows is refused for free; a wrong one costs a paw.",
-    "A lamp along a row or column shows its stacks, for a paw. You can spend only Mewtex's par.",
+    "A lamp along a row or column shows its stacks, for a paw. You can spend Mewtex's par, plus one spare.",
   ],
   demo: [
     { caption: "Boxes stand on the purple squares. The bars are the fort's shadows from the front and the side.", render: rug({}, 0) },
-    { caption: "Set each stack's height. Shadow bars turn purple when your fort casts the same shadow.", duration: 4200, render: filling(wrong) },
+    { caption: "Set each stack's height. Shadow bars turn purple with a paw when your fort casts the same shadow, and get a red X when they can't.", duration: 4200, render: filling(wrong) },
     { caption: "Every shadow matches, but it's not Mewtex's fort. A wrong build costs a paw.", render: rug({ heights: wrong }, board.total) },
     {
       caption: "Tap a lamp twice to light a row or column, for a paw. Now you know those stacks.",
@@ -58,7 +59,7 @@ export const INTRO: IntroOptions = {
     },
     { caption: "When only one fort fits everything you know, build it. Matching Mewtex's par is Purrfect.", render: rug({ heights: board.heights }, board.total) },
     {
-      caption: "Lamps and wrong builds cost paws, and you only have par to spend: choose your lamps well.",
+      caption: "Lamps and wrong builds cost paws. Going past par uses your one spare: choose your lamps well.",
       render(stage) {
         const lives = createLives(3);
         lives.update(1);

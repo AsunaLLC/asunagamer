@@ -1,3 +1,4 @@
+import { aboveChance, grade } from "@purrhaps/play/grade";
 import { countLabel } from "@purrhaps/play/labels";
 import { PAW, SHARE_EMOJI } from "@purrhaps/theme";
 
@@ -5,8 +6,13 @@ export { ROUNDS as count } from "./content";
 import { type Puzzle, ROUNDS as count, type Round } from "./content";
 export type { Puzzle, Round };
 
-/** Points needed to win. */
-export const WIN_AT = 4;
+/**
+ * The chance line: picking one of four at random gets 3 or fewer of 6 right 96% of the time. That many
+ * is Knocked off; the score rescales the rounds above it (4 right is Cleared, 5 Good, 6 Purrfect).
+ */
+export const CHANCE_AT = 3;
+/** Points needed to clear the puzzle. */
+export const WIN_AT = CHANCE_AT + 1;
 /** Share marks: a paw for each misfit caught. */
 export const MARKS = { caught: PAW, missed: SHARE_EMOJI.miss } as const;
 
@@ -54,11 +60,9 @@ export function summarize(puzzle: Puzzle, picks: readonly string[]): Summary {
   const points = results.filter(Boolean).length;
   return {
     points,
-    outcome: points >= WIN_AT ? "won" : "lost",
+    ...grade({ score: aboveChance(points, CHANCE_AT, count), perfect: points === count }),
     tries: count,
     scoreLabel: countLabel(points, count, "misfits"),
-    score: Math.round((points / count) * 100),
-    perfect: points === count,
     shareBody: results.map((ok) => (ok ? MARKS.caught : MARKS.missed)).join(""),
   };
 }

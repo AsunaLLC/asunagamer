@@ -20,6 +20,15 @@ export const SCORE_TIERS: readonly ScoreTier[] = [
   "missed",
 ] as const;
 
+/** Each tier's name, shown beside its colour wherever a result is. */
+export const TIER_LABELS: Record<ScoreTier, string> = {
+  purrfect: "Purrfect",
+  great: "Great",
+  good: "Good",
+  cleared: "Cleared",
+  missed: "Knocked off",
+};
+
 export interface PuzzleResult {
   /** The day it was played on (the queue may renumber days pre-launch; see `ResultStore.forgetStale`). */
   puzzleNumber: number;
@@ -224,20 +233,6 @@ export class ResultStore {
     return result;
   }
 
-  /** Merge a validated backup in one write. Never displace a result or a live board. */
-  importMissing(results: PuzzleResult[]): number {
-    const map = this.resultsById();
-    let added = 0;
-    for (const result of results) {
-      const id = puzzleIdOf(result);
-      if (map.has(id) || this.loadGameState(id) !== null) continue;
-      map.set(id, result);
-      added++;
-    }
-    if (added) this.writeResults(map);
-    return added;
-  }
-
   status(puzzleId: string): PuzzleStatus {
     const result = this.get(puzzleId);
     if (result) return result.outcome;
@@ -272,8 +267,8 @@ export class ResultStore {
   /**
    * Bring in results from the player's account. Per puzzle the earliest
    * finish wins, so a later replay on another device never replaces a result.
-   * Unlike `importMissing` (backups), an account result also lands when this
-   * device holds an unfinished board for that puzzle: it was finished
+   * An account result also lands when this device holds an unfinished
+   * board for that puzzle: it was finished
    * elsewhere. Merges into what is stored, so a result recorded mid-sync stays.
    */
   mergeEarliest(results: readonly PuzzleResult[]): number {
@@ -302,13 +297,42 @@ export class ResultStore {
   }
 }
 
-/** Human-readable result headline: game's `scoreLabel`, or legacy `tries/maxTries`. */
+/**
+ * The result-line formats games write today, exactly as `@purrhaps/play/labels`
+ * builds them (docs/creating-a-game.md, "Result lines"): tries, par, count,
+ * percent, score only, out of place. Never a pair count ("24/28 pairs") and
+ * never a suffix ("· shortest trail!").
+ */
+const RESULT_LINES: readonly RegExp[] = [
+  /^Solved in \d+\/\d+$/,
+  /^\d+ [^·!?/]+ · par \d+$/,
+  /^\d+\/\d+ (?!pairs\b)[^·!?/]+$/,
+  /^\d+(?:\.\d+)?% [^·!?/]+$/,
+  /^Score \d+$/,
+  /^(?:In perfect order|\d+ out of place)$/,
+  /^Out of tries$/,
+];
+
+/** True when `label` is in one of today's result-line formats. */
+export function isResultLine(label: string): boolean {
+  return RESULT_LINES.some((line) => line.test(label));
+}
+
+/**
+ * A result's line in today's words. Games have changed their wording since
+ * some results were saved ("27/28 pairs in order", "Got the cream · 3/6"):
+ * a line in an older format shows its score instead ("Score 96"), and the
+ * oldest results, with no line at all, show their tries.
+ */
 export function formatResultScore(
-  result: Pick<PuzzleResult, "outcome" | "tries" | "maxTries" | "scoreLabel">,
+  result: Pick<PuzzleResult, "outcome" | "tries" | "maxTries" | "scoreLabel" | "score">,
 ): string {
   const label = result.scoreLabel?.trim();
-  if (label) return label;
-  return `${result.outcome === "won" ? result.tries : "X"}/${result.maxTries}`;
+  if (label && isResultLine(label)) return label;
+  // "Out of paws" and other old wordings of a plain loss.
+  if (result.outcome === "lost" && (typeof result.score !== "number" || /^out of /i.test(label ?? ""))) return "Out of tries";
+  if (label) return `Score ${normalizedScore(result)}`;
+  return `Solved in ${result.tries}/${result.maxTries}`;
 }
 
 /** Normalized integer score in 0..100, using a deterministic fallback for legacy results. */

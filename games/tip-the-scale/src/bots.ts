@@ -1,9 +1,9 @@
 /**
- * Simulated players for the difficulty tests (difficulty.test.ts, playtest.test.ts).
+ * Simulated players for the difficulty tests (difficulty.test.ts, levels.test.ts).
  * They play the real rules in logic.ts. Not imported by the game, so not bundled.
  */
 import type { CompleteResult } from "@purrhaps/sdk";
-import { type Action, allAssignments, isValidWeighing, outcomeOf, type Puzzle, resultOf, SHAPE_COUNT, type State } from "./logic";
+import { type Action, allAssignments, candidates, isValidWeighing, outcomeOf, type Puzzle, resultOf, SHAPE_COUNT, type State } from "./logic";
 
 export const MAX_TRIES = 7; // keep in step with package.json purrhaps.maxTries
 
@@ -77,6 +77,18 @@ export const BOTS = {
   careful: (cands, r) => (cands.length === 1 ? answer(cands, r) : best(WEIGHINGS, cands, onAverage)),
   /** Like careful, but takes a 50/50 guess when two assignments are left. */
   gambler: (cands, r) => (cands.length <= 2 ? answer(cands, r) : best(WEIGHINGS, cands, onAverage)),
+  /**
+   * A typical player: weighs something useful but rarely the best thing (any of
+   * the top quarter of weighings that still tell them something), and takes a
+   * 50/50 guess once two assignments are left.
+   */
+  typical: (cands, r) => {
+    if (cands.length <= 2) return answer(cands, r);
+    const useful = WEIGHINGS.map((a) => ({ a, sizes: split(a, cands) }))
+      .filter((x) => x.sizes.length > 1)
+      .sort((x, y) => onAverage(x.sizes) - onAverage(y.sizes));
+    return useful[Math.floor(r() * Math.max(1, Math.ceil(useful.length / 4)))]!.a;
+  },
   /** A person who only ever weighs one shape against one other (sorting by comparisons). */
   pairwise: (cands, r) => {
     if (cands.length === 1) return answer(cands, r);
@@ -89,7 +101,8 @@ export const BOTS = {
 export function play(puzzle: Puzzle, bot: Bot, seed: number): CompleteResult {
   const r = rng(seed);
   const state: State = { actions: [] };
-  let cands = ALL;
+  // Free clues are already on screen.
+  let cands = candidates(state, puzzle);
   for (;;) {
     const action = bot(cands, r, state);
     state.actions.push(action);

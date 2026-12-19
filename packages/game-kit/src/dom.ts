@@ -1,3 +1,5 @@
+import { playSound } from "@purrhaps/sdk/game";
+
 /** Create an element with an optional class name and text. */
 export function el<K extends keyof HTMLElementTagNameMap>(
   tag: K,
@@ -10,10 +12,13 @@ export function el<K extends keyof HTMLElementTagNameMap>(
   return node;
 }
 
-/** A button that runs `action` when pressed. */
+/** A button that runs `action` when pressed, with a soft tap sound. */
 export function onTap(label: string, className: string, action: () => void): HTMLButtonElement {
   const button = el("button", className, label);
   button.type = "button";
-  button.addEventListener("click", action);
+  button.addEventListener("click", () => {
+    playSound("select");
+    action();
+  });
   return button;
 }

@@ -1,10 +1,12 @@
 /** The how-to-play walkthrough, drawn with the game's own pieces. */
 import { element, type IntroOptions } from "@purrhaps/play";
-import { accuracy, band, PASS_ACCURACY, summarize } from "./logic";
-import { itemCard, priceField, receipt } from "./view";
+import { currentUnits } from "@purrhaps/sdk/game";
+import { itemLabel } from "./content";
+import { accuracy, band, CHANCE_ACCURACY, summarize } from "./logic";
+import { bandMark, itemCard, priceField, receipt } from "./view";
 
 // A made-up item and price, so the demo never gives away a real answer.
-const DEMO = { name: "Catnip treats", unit: "3 oz pouch · demo item", price: 300 };
+const DEMO = { name: "Catnip treats", size: { value: 85, unit: "g" as const }, unit: "Pouch · demo item", price: 300 };
 const line = (guess: number) => ({ name: DEMO.name, guess, price: DEMO.price });
 
 function scene(stage: HTMLElement, ...nodes: Node[]) {
@@ -13,8 +15,8 @@ function scene(stage: HTMLElement, ...nodes: Node[]) {
   stage.append(wrap);
 }
 
-// Five demo estimates averaging 82.4%: two spot on, three close.
-const RUN = { guesses: [288, 336, 327, 180, 369], prices: [300, 300, 300, 300, 300] };
+// Five demo estimates averaging 80.0%, a clear pass: two spot on, two close, one off.
+export const RUN = { guesses: [291, 330, 306, 255, 360], prices: [300, 300, 300, 300, 300] };
 
 export const INTRO: IntroOptions = {
   title: "Price Check",
@@ -22,14 +24,14 @@ export const INTRO: IntroOptions = {
   rules: [
     "Guess the price of five items, one at a time. The place and month the prices are from are shown at the top.",
     "Each item scores 100% minus how far off you were, as a share of the real price. Too high and too low count the same.",
-    `Your score is the average of all five. ${PASS_ACCURACY}% or better wins.`,
+    `Your accuracy is the average of all five. Over ${CHANCE_ACCURACY}% clears it.`,
     "After each guess you see the real price. The source is shown at the bottom.",
   ],
   demo: [
     {
       caption: "Five items, one at a time. Guess what each one costs.",
       render(stage) {
-        scene(stage, ...itemCard(DEMO.name, DEMO.unit, 0));
+        scene(stage, ...itemCard(DEMO.name, itemLabel({ ...DEMO, cents: DEMO.price }, currentUnits()), 0));
         stage.querySelector("h2")?.classList.add("kit-pop");
       },
     },
@@ -63,12 +65,17 @@ export const INTRO: IntroOptions = {
       },
     },
     {
-      caption: `Your score is the average of all five. ${PASS_ACCURACY}% or better wins.`,
+      caption: `Your accuracy is the average of all five. Over ${CHANCE_ACCURACY}% clears it.`,
       duration: 3600,
       render(stage) {
         const { scoreLabel } = summarize(RUN.guesses, RUN.prices);
         const marks = element("div", "", "marks");
-        marks.append(...RUN.guesses.map((g, i) => element("span", "", `mark ${band(accuracy(g, RUN.prices[i]!))}`)));
+        marks.append(...RUN.guesses.map((g, i) => {
+          const b = band(accuracy(g, RUN.prices[i]!));
+          const square = element("span", "", `mark ${b}`);
+          square.append(bandMark(b));
+          return square;
+        }));
         scene(stage, element("p", scoreLabel, "score kit-pop"), marks);
       },
     },

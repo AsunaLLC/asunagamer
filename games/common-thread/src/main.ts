@@ -1,6 +1,7 @@
-import { createLives, el, introButton, onTap, showIntro } from "@purrhaps/game-kit";
+import { createLives, el, introButton, onTap, showIntro, verdictMark } from "@purrhaps/game-kit";
 import "@purrhaps/game-kit/kit.css";
-import { connectToHost, type GameClient } from "@purrhaps/sdk/game";
+import "@purrhaps/game-kit/verdict.css";
+import { connectToHost, type GameClient, playSound } from "@purrhaps/sdk/game";
 import "@purrhaps/theme/tokens.css";
 import { INTRO } from "./demo";
 import {
@@ -50,6 +51,8 @@ function start(puzzle: Puzzle, puzzleNumber: number, maxTries: number, state: St
   const dots = puzzle.rounds.map(() => steps.appendChild(el("li", "step")));
 
   const board = el("div", "board-slot");
+  // The clues, and below the field the wrong guesses: kept on screen with the field while the phone keyboard is up.
+  board.dataset.keyboardContext = "";
 
   // Not a <form>: the sandbox has no allow-forms, so the browser would block submission.
   const form = el("div", "entry");
@@ -73,6 +76,7 @@ function start(puzzle: Puzzle, puzzleNumber: number, maxTries: number, state: St
 
   const list = el("ul", "misses");
   list.setAttribute("aria-label", "Wrong guesses");
+  list.dataset.keyboardContext = "";
   const review = el("div", "review");
 
   app.replaceChildren(top, progress, board, form, next, counter, list, review);
@@ -94,6 +98,7 @@ function start(puzzle: Puzzle, puzzleNumber: number, maxTries: number, state: St
     const status = statusOf(state, puzzle, maxTries);
     client.reportGuess(state.guesses.length, { livesLeft: status === "playing" ? triesLeft(state, puzzle, maxTries) : 0 });
     const ended = roundsPlayed(state, puzzle, maxTries)[index]!;
+    playSound(ended.solved ? "correct" : "wrong");
     if (ended.ended && status === "playing") pausedOn = index;
     render();
     const word = play.round.answer.toUpperCase();
@@ -140,6 +145,7 @@ function start(puzzle: Puzzle, puzzleNumber: number, maxTries: number, state: St
     dots.forEach((dot, i) => {
       const r = played[i];
       dot.className = `step${r?.solved ? " done" : r?.ended ? " missed" : ""}${!over && i === index ? " current" : ""}`;
+      dot.replaceChildren(...(r?.solved ? [verdictMark("right")] : r?.ended ? [verdictMark("wrong")] : []));
     });
     roundLabel.textContent = over ? `${solvedCount} of ${total} words found` : `Word ${index + 1} of ${total}`;
     progress.setAttribute("aria-label", roundLabel.textContent);

@@ -76,8 +76,8 @@ export const INTRO: IntroOptions = {
   rules: [
     "You get one timed look at the shelf. Remember where each thing goes.",
     "Then the cat knocks it all onto the floor, mixed with things that were never on the shelf. Drag the right things back.",
-    "Press Check. Purple: right spot. Orange: right shelf, wrong spot. Lilac: wrong (another shelf, or never on the shelf).",
-    "Get the whole shelf right within 4 checks. Things right on the first check count most.",
+    "Press Check. Paw: right spot. ~: right shelf, wrong spot. X: wrong (another shelf, or never on the shelf).",
+    "Get the whole shelf right within 4 checks. Things right on the first check count most; over 33% accuracy clears it.",
   ],
   demo: [
     {
@@ -110,14 +110,14 @@ export const INTRO: IntroOptions = {
       render: placing,
     },
     {
-      caption: "Press Check. Purple: right spot. Orange: right shelf, wrong spot. Lilac: wrong.",
+      caption: "Press Check. Paw: right spot. ~: right shelf, wrong spot. X: wrong.",
       duration: 4200,
       render(stage) {
         wrap(stage, bookcase(stillCubbies(FIRST, marksOf(FIRST, board)), "Demo shelf"), floorOf(FIRST));
       },
     },
     {
-      caption: "Lilac means another shelf, or never on the shelf. Was it the pink mug or the purple one?",
+      caption: "X means another shelf, or never on the shelf. Was it the pink mug or the purple one?",
       duration: 4200,
       render(stage) {
         const ground = floorOf(afterFirst);

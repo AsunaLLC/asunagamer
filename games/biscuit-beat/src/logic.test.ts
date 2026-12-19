@@ -167,14 +167,19 @@ describe("scoring", () => {
     expect(r.score).toBeLessThanOrEqual(99);
   });
 
-  it("all good hits score 60 and clear exactly at the bar", () => {
+  it("all good hits are 60% on the beat, Cleared at a score of 50", () => {
     const r = resultOf(PUZZLE, allSections(PUZZLE, 60))!;
-    expect(r).toMatchObject({ outcome: "won", score: 60, perfect: false });
+    expect(r).toMatchObject({ outcome: "won", score: 50, perfect: false, scoreLabel: "60% on the beat" });
   });
 
-  it("all sloppy hits are knocked off", () => {
+  it("all sloppy hits are 25%, just above the chance line", () => {
     const r = resultOf(PUZZLE, allSections(PUZZLE, -100))!;
-    expect(r).toMatchObject({ outcome: "lost", score: 25, perfect: false });
+    expect(r).toMatchObject({ outcome: "won", score: 6, perfect: false, scoreLabel: "25% on the beat" });
+  });
+
+  it("no hits at all are Knocked off", () => {
+    const r = resultOf(PUZZLE, { ...allSections(PUZZLE), sections: PUZZLE.sections.map(() => []) })!;
+    expect(r).toMatchObject({ outcome: "lost", score: 0, perfect: false, scoreLabel: "0% on the beat" });
   });
 
   it("counts flips kneaded with the swapped paw", () => {

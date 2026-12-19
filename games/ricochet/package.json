@@ -1,13 +1,13 @@
 {
   "name": "@purrhaps/game-ricochet",
-  "version": "0.8.0",
+  "version": "0.9.3",
   "private": true,
   "type": "module",
   "purrhaps": {
     "id": "ricochet",
     "title": "Ricochet",
     "tagline": "Four shots. Bounce the ball off the walls to hit the numbered paw prints in order.",
-    "rules": "Tap or drag on the table to aim, fine-tune with the arrow buttons, set the power and Launch. Prints only light in number order: 1, then 2, then 3; rolling over a later print does nothing. The ball stays where it stops and your next shot starts from there. You get 4 shots. Hit 7 of the 12 prints to win, all 12 for a perfect score. Some tables have thicker felt, so the ball stops sooner.",
+    "rules": "Tap or drag on the table to aim, fine-tune with the arrow buttons, set the power and Launch. Prints only light in number order: 1, then 2, then 3; rolling over a later print does nothing. The ball stays where it stops and your next shot starts from there. You get 4 shots. Hit 4 of the 12 prints to clear it (random shots rarely do), all 12 for a perfect score. Some tables have thicker felt, so the ball stops sooner.",
     "maxTries": 4
   },
   "scripts": {
@@ -19,6 +19,7 @@
     "@purrhaps/core": "workspace:*",
     "@purrhaps/game-kit": "workspace:*",
     "@purrhaps/play": "workspace:*",
+    "@purrhaps/sdk": "workspace:*",
     "@purrhaps/theme": "workspace:*"
   },
   "devDependencies": {

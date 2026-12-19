@@ -13,6 +13,7 @@
  * be impossible without cushions (so placing them is the puzzle), and its par
  * must be long enough to need planning.
  */
+import { grade } from "@purrhaps/play/grade";
 import { OUT_OF_PAWS, parLabel } from "@purrhaps/play/labels";
 import { PAW, SHARE_EMOJI } from "@purrhaps/theme";
 import type { CompleteResult } from "@purrhaps/sdk";
@@ -317,17 +318,15 @@ export function shareBody(state: State, board: Board): string {
 }
 
 export function resultOf(state: State, board: Board, maxTries: number): CompleteResult | null {
-  const outcome = statusOf(state, board, maxTries);
-  if (outcome === "playing") return null;
+  const status = statusOf(state, board, maxTries);
+  if (status === "playing") return null;
   const tries = Math.min(maxTries, Math.max(1, state.runs.length));
   const share = shareBody(state, board);
-  if (outcome === "lost") return { outcome, tries, shareBody: share, scoreLabel: OUT_OF_PAWS, score: 0, perfect: false };
+  if (status === "lost") return { ...grade({ score: 0 }), tries, shareBody: share, scoreLabel: OUT_OF_PAWS };
   const index = state.runs.findIndex((r) => runWon(board, r));
   const dashes = state.runs.slice(0, index + 1).reduce((n, r) => n + r.dashes.length, 0);
-  const score = scoreFor(dashes, board.par);
-  const perfect = score === 100;
   const scoreLabel = parLabel(dashes, ["dash", "dashes"], board.par);
-  return { outcome, tries: index + 1, shareBody: share, scoreLabel, score, perfect };
+  return { ...grade({ score: scoreFor(dashes, board.par) }), tries: index + 1, shareBody: share, scoreLabel };
 }
 
 const isDir = (d: unknown): d is Dir => typeof d === "string" && (DIRS as readonly string[]).includes(d);

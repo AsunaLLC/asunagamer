@@ -1,6 +1,7 @@
 import { createLives, el, introButton, onTap, showIntro } from "@purrhaps/game-kit";
 import "@purrhaps/game-kit/kit.css";
-import { connectToHost, type GameClient, revealInPage } from "@purrhaps/sdk/game";
+import "@purrhaps/game-kit/verdict.css";
+import { connectToHost, type GameClient, playSound, revealInPage } from "@purrhaps/sdk/game";
 import "@purrhaps/theme/tokens.css";
 import { formatViews } from "./chart";
 import { formatDate } from "./dates";
@@ -10,14 +11,17 @@ import {
   currentGraph,
   decoyOf,
   GRAPHS,
+  graphPoints,
   isValidPuzzle,
-  LIVES,
+  MAX_ANSWERS,
   type Progress,
   progressOf,
   type Puzzle,
   restoreState,
   resultOf,
   type State,
+  TRIES_PER_GRAPH,
+  triesLeft,
   windowEnd,
 } from "./logic";
 import "./style.css";
@@ -26,6 +30,7 @@ import { createChart, letter, markIcon, notesList, progressSteps, subjectButton 
 const app = document.getElementById("app")!;
 const reducedMotion = () => window.matchMedia?.("(prefers-reduced-motion: reduce)").matches ?? false;
 const triesText = (left: number) => `${left} ${left === 1 ? "try" : "tries"} left`;
+const pointsText = (n: number) => `${n} ${n === 1 ? "point" : "points"}`;
 
 function flashClass(node: HTMLElement, name: string) {
   if (reducedMotion()) return;
@@ -42,7 +47,7 @@ function start(puzzle: Puzzle, puzzleNumber: number, initial: State, client: Gam
   const { graphs, subjects, source } = puzzle;
   let state = initial;
   let progress = progressOf(state, puzzle);
-  // The graph on screen: the one being answered, or a solved one whose story is showing until Next.
+  // The graph on screen: the one being answered, or a settled one whose story is showing until Next.
   let viewing = currentGraph(progress) ?? GRAPHS - 1;
   let pick: number | null = null;
   let zoom = false;
@@ -51,12 +56,12 @@ function start(puzzle: Puzzle, puzzleNumber: number, initial: State, client: Gam
 
   const top = el("div", "top");
   top.appendChild(introButton({ ...INTRO, puzzleNumber }));
-  // Paw icons show the tries; the text says it plainly (and is what screen readers hear).
-  const tries = top.appendChild(el("div", "tries"));
-  const lives = createLives(LIVES);
+  // Each graph has its own tries, shown with its question. Paw icons for the look; the text says it plainly.
+  const tries = el("div", "tries");
+  const lives = createLives(TRIES_PER_GRAPH);
   lives.node.setAttribute("aria-hidden", "true");
   tries.appendChild(lives.node);
-  const triesLeft = tries.appendChild(el("p", "tries-left"));
+  const triesLine = tries.appendChild(el("p", "tries-left"));
   const message = el("p", "kit-message");
   message.setAttribute("aria-live", "polite");
 
@@ -81,7 +86,9 @@ function start(puzzle: Puzzle, puzzleNumber: number, initial: State, client: Gam
   const reveal = card.appendChild(el("div", "reveal"));
 
   const question = play.appendChild(el("div", "question"));
-  const prompt = question.appendChild(el("h3", "prompt"));
+  const ask = question.appendChild(el("div", "ask"));
+  const prompt = ask.appendChild(el("h3", "prompt"));
+  ask.appendChild(tries);
   const subjectsBox = question.appendChild(el("div", "subjects"));
   subjectsBox.setAttribute("role", "group");
   const subjectButtons = subjects.map((s, i) => {
@@ -113,27 +120,24 @@ function start(puzzle: Puzzle, puzzleNumber: number, initial: State, client: Gam
     client.saveState(state);
     pick = null;
     const name = subjects[subject]?.name ?? "";
-    const wrong = progress.misses > before.misses;
-    const matched = progress.matched[g];
-    const only = matched !== null && matched !== undefined && matched !== subject ? subjects[matched]?.name : null;
-    if (wrong) {
-      client.reportGuess(progress.misses);
+    const truth = subjects[graphs[g]?.subject ?? 0]?.name ?? "";
+    playSound(progress.misses > before.misses ? "wrong" : "correct");
+    if (progress.misses > before.misses) {
+      // No shared lives: Mewtex reacts without counting any down.
+      client.reportGuess(progress.misses, { livesLeft: null });
       flashClass(card, "shake");
-      if (progress.status === "lost") note = `Not ${name}. Out of tries.`;
-      else if (only) note = `Not ${name}. Only ${only} is left for graph ${letter(g)}, so that's the match. ${triesText(LIVES - progress.misses)}.`;
-      else note = `Not ${name}. ${triesText(LIVES - progress.misses)}.`;
+      if (progress.verdicts[g] === "revealed") note = `Not ${name}. Graph ${letter(g)} was ${truth}. No points.`;
+      else note = `Not ${name}. ${triesText(triesLeft(progress, g))} for graph ${letter(g)}.`;
     } else {
       flashClass(card, "pop");
-      note = `Correct! Graph ${letter(g)} is ${name}.`;
+      note = `Correct! Graph ${letter(g)} is ${name}. +${pointsText(graphPoints(progress.verdicts[g] ?? null))}.`;
     }
     render();
-    // A loss goes straight to the answers; a win waits on the last story until "See results".
-    if (progress.status === "lost") setTimeout(finish, reducedMotion() ? 0 : 1200);
     if (progress.matched[g] !== null) nextButton.focus({ preventScroll: true });
   }
 
   function next() {
-    if (progress.status === "won") {
+    if (progress.status !== "playing") {
       finish();
       return;
     }
@@ -196,8 +200,11 @@ function start(puzzle: Puzzle, puzzleNumber: number, initial: State, client: Gam
     const g = graphs[viewing];
     if (matched === null || !g) return;
     const s = subjects[matched];
-    const name = reveal.appendChild(el("p", "reveal-name"));
-    name.appendChild(markIcon("hit"));
+    const shown = p.verdicts[viewing] === "revealed";
+    const answer = reveal.appendChild(el("div", "reveal-head"));
+    if (shown) answer.appendChild(el("p", "reveal-label", "The answer was"));
+    const name = answer.appendChild(el("p", "reveal-name"));
+    name.appendChild(markIcon(shown ? "miss" : "hit"));
     name.appendChild(el("b", "", s?.name ?? ""));
     name.appendChild(el("span", "", s?.kind ?? ""));
     reveal.appendChild(el("p", "story", g.story));
@@ -206,29 +213,30 @@ function start(puzzle: Puzzle, puzzleNumber: number, initial: State, client: Gam
 
   function render() {
     const p = progress;
-    const left = LIVES - p.misses;
+    const left = triesLeft(p, viewing);
     lives.update(left);
-    triesLeft.textContent = triesText(left);
-    steps.update(viewing, p.matched.map((m) => m !== null));
+    triesLine.textContent = triesText(left);
+    steps.update(viewing, p.verdicts.map((v) => (v === null ? null : v === "revealed" ? "shown" : "right")));
 
     const g = graphs[viewing]!;
     const solved = p.matched[viewing] !== null;
+    const shown = p.verdicts[viewing] === "revealed";
     title.textContent = `Graph ${letter(viewing)}`;
     peak.textContent = `Busiest day: ${formatViews(g.peak.views)} views`;
     zoomButton.textContent = zoom ? "Zoom out" : "Zoom in";
     zoomButton.setAttribute("aria-pressed", String(zoom));
     zoomButton.setAttribute("aria-label", zoom ? "Zoom out to show the spikes" : "Zoom in on the quiet weeks");
-    chart.show(viewing, g, source, { tone: solved ? "hit" : "open", zoom, markers: solved });
+    chart.show(viewing, g, source, { tone: !solved ? "open" : shown ? "miss" : "hit", zoom, markers: solved });
     renderReveal(p);
     renderSubjects(p);
 
     const answering = !solved && p.status === "playing";
     question.hidden = !answering;
-    nextButton.hidden = !solved || p.status === "lost";
-    nextButton.textContent = p.status === "won" ? "See results" : "Next graph";
+    nextButton.hidden = !solved;
+    nextButton.textContent = p.status === "playing" ? "Next graph" : "See results";
 
     if (note) message.textContent = note;
-    else if (solved) message.textContent = `Graph ${letter(viewing)} is ${subjects[p.matched[viewing] ?? 0]?.name}.`;
+    else if (solved) message.textContent = `Graph ${letter(viewing)} ${shown ? "was" : "is"} ${subjects[p.matched[viewing] ?? 0]?.name}.`;
     else if (pick !== null) message.textContent = `${subjects[pick]?.name} picked. Tap Submit.`;
     else message.textContent = "Read the graph, pick a name, then tap Submit.";
   }
@@ -237,7 +245,6 @@ function start(puzzle: Puzzle, puzzleNumber: number, initial: State, client: Gam
   function renderReview(p: Progress) {
     play.hidden = true;
     review.hidden = false;
-    tries.hidden = true;
     message.hidden = true;
     review.replaceChildren();
     review.appendChild(el("h2", "review-title", "Answers and stories"));
@@ -245,22 +252,18 @@ function start(puzzle: Puzzle, puzzleNumber: number, initial: State, client: Gam
     graphs.forEach((g, i) => {
       const item = review.appendChild(el("article", "review-card"));
       const subject = subjects[g.subject];
-      const attempts = p.attempts[i] ?? [];
-      const right = p.matched[i] !== null;
-      const firstTry = right && attempts.length === 1 && attempts[0] === true;
-      const verdict = !right
-        ? attempts.length ? "Missed" : "Not reached"
-        : !attempts.includes(true)
-          ? "Matched by elimination"
-          : firstTry
-            ? "Right first try"
-            : `Right on try ${attempts.length}`;
+      const v = p.verdicts[i] ?? null;
+      const right = v === "first" || v === "later";
+      const label = v === "first" ? "Right first try" : v === "later" ? "Right on try 2" : "Answer shown";
+      const verdict = `${label} · ${pointsText(graphPoints(v))}`;
       const row = item.appendChild(el("div", "review-row"));
       row.appendChild(el("b", `review-letter ${right ? "hit" : "miss"}`, letter(i)));
       const who = row.appendChild(el("div", "review-who"));
-      who.appendChild(el("b", "", subject?.name ?? ""));
-      who.appendChild(el("span", "", subject?.kind ?? ""));
-      who.appendChild(el("span", `verdict ${right ? (firstTry ? "hit" : "near") : "miss"}`, verdict));
+      const id = who.appendChild(el("div", "review-id"));
+      id.appendChild(el("b", "", subject?.name ?? ""));
+      id.appendChild(el("span", "", subject?.kind ?? ""));
+      const pill = who.appendChild(el("span", `verdict ${v === "first" ? "hit" : v === "later" ? "near" : "miss"}`));
+      pill.append(markIcon(right ? "hit" : "miss"), el("span", "", verdict));
 
       const c = createChart("Review graph");
       c.show(i, g, source, { tone: right ? "hit" : "miss", markers: true });
@@ -277,8 +280,9 @@ function start(puzzle: Puzzle, puzzleNumber: number, initial: State, client: Gam
     const fakeRow = fake.appendChild(el("div", "review-row"));
     fakeRow.appendChild(el("b", "review-letter none", "?"));
     const fakeWho = fakeRow.appendChild(el("div", "review-who"));
-    fakeWho.appendChild(el("b", "", subjects[decoy]?.name ?? ""));
-    fakeWho.appendChild(el("span", "", subjects[decoy]?.kind ?? ""));
+    const fakeId = fakeWho.appendChild(el("div", "review-id"));
+    fakeId.appendChild(el("b", "", subjects[decoy]?.name ?? ""));
+    fakeId.appendChild(el("span", "", subjects[decoy]?.kind ?? ""));
     fakeWho.appendChild(el("span", "verdict none", "Decoy: no graph"));
     fake.appendChild(el("p", "story", puzzle.decoy));
     const fooled = p.ruledOut.flatMap((r, g) => (r.includes(decoy) ? [letter(g)] : []));
@@ -306,8 +310,8 @@ connectToHost<unknown, State>()
       client.reportError("Wiki Pulse received an invalid puzzle.");
       return;
     }
-    if (init.maxTries !== LIVES) {
-      client.reportError("Wiki Pulse expects two tries.");
+    if (init.maxTries !== MAX_ANSWERS) {
+      client.reportError("Wiki Pulse expects up to ten answers.");
       return;
     }
     const state = restoreState(init.savedState, init.puzzle);

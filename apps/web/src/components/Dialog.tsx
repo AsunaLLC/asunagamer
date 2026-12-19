@@ -11,10 +11,17 @@ interface Props {
   children: ReactNode;
 }
 
+/** The part of the screen the player can see: less than the window while a phone keyboard is up. */
+function seen() {
+  const view = window.visualViewport;
+  return view ? { top: view.offsetTop, height: view.height } : { top: 0, height: window.innerHeight };
+}
+
 /**
  * Thin wrapper over the native <dialog> element (focus trap and Esc for free).
  * It opens where the player is and is part of the page, so a long one makes
- * the page scroll instead of scrolling on its own.
+ * the page scroll instead of scrolling on its own. Its fields stay above a
+ * phone keyboard like any other (lib/keyboard.ts).
  */
 export function Dialog({ open, title, onClose, onBack, centered, children }: Props) {
   const ref = useRef<HTMLDialogElement>(null);
@@ -28,7 +35,7 @@ export function Dialog({ open, title, onClose, onBack, centered, children }: Pro
     for (const other of document.querySelectorAll<HTMLDialogElement>("dialog[open]")) {
       if (other !== dialog) other.close();
     }
-    dialog.style.setProperty("--dialog-top", `${window.scrollY + 16}px`);
+    dialog.style.setProperty("--dialog-top", `${Math.round(window.scrollY + seen().top + 16)}px`);
     dialog.showModal();
     return () => dialog.close();
   }, [open]);
@@ -36,8 +43,9 @@ export function Dialog({ open, title, onClose, onBack, centered, children }: Pro
   useLayoutEffect(() => {
     const dialog = ref.current;
     if (!dialog?.open) return;
-    const top = Math.max(16, (window.innerHeight - dialog.offsetHeight) / 2);
-    dialog.style.setProperty("--dialog-top", `${Math.round(window.scrollY + top)}px`);
+    const { top, height } = seen();
+    const offset = top + Math.max(16, (height - dialog.offsetHeight) / 2);
+    dialog.style.setProperty("--dialog-top", `${Math.round(window.scrollY + offset)}px`);
     back.current?.focus({ preventScroll: true });
   }, [open, title]);
 

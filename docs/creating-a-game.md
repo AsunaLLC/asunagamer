@@ -17,8 +17,8 @@ A game is a folder under `games/` that builds to **one self-contained
 **Never stack modals.** Show only one dialog at a time, with one close button
 and one backdrop. Use an inline disclosure or replace the content with a step
 and a Back control. Preserve any unfinished edits when the player goes back.
-In the host, use `Dialog` (`DialogWithAccount` for account steps); keep results,
-feedback and backup controls in the page or current dialog. In a game, dismiss
+In the host, use `Dialog` (`DialogWithAccount` for account steps); keep results
+and feedback controls in the page or current dialog. In a game, dismiss
 or replace an intro or zoom before showing another overlay.
 
 ## Check the game ledger first
@@ -40,6 +40,7 @@ const { init, client } = await connectToHost<MyPuzzle, MyState>();
 // init.maxTries     – tries allowed
 // init.savedState   – what you last passed to saveState(), or null
 // init.puzzleNumber
+// init.units        – the player's units of measure (see "Units of measure")
 
 client.saveState(state);           // after every change worth keeping
 client.reportGuess(triesUsed);     // after each guess (or pass { livesLeft: null } / { livesLeft })
@@ -112,6 +113,53 @@ accessibility rules.
   headline, no "Next" or "Share" of its own. Its review is about the puzzle:
   the answers, the player's picks and what each one earned.
 
+#### Showing right and wrong
+
+Whenever a game tells the player an answer was right or wrong (a round's
+reveal, a round tracker, a review row), it uses the same marks, so every game
+reads the same way. `import "@purrhaps/game-kit/verdict.css"` and build with
+the helpers from `@purrhaps/game-kit`:
+
+| Verdict | Mark | Word |
+| --- | --- | --- |
+| `right` | purple paw (`--pp-right`, the brand purple) | Right |
+| `wrong` | red X (`--pp-wrong`) | Wrong |
+| `close` | amber ~ (`--pp-close`) | Close |
+| `skipped` | dash | Skipped |
+
+- **Marks, not boxes.** Wrong is always an obvious red X: never a dark,
+  black or blacked-out square. Right is the purple paw the games already use.
+  Never colour alone: the mark carries the meaning, plus the word wherever
+  there is room.
+- **Keep the game's own look.** The marks sit on the game's existing cards,
+  tiles, rows and pills; adopting them doesn't mean repainting those.
+- **Close** is for partial credit: an answer that earns some points but not
+  all, e.g. one spot off in an ordering game, a near guess on a number, or a
+  timing that's good but not perfect. If a game only scores right or wrong,
+  it has no close. Close is amber and darker than the tangerine of the Good
+  tier, so it never reads as a score tier.
+- **Ordering games** mark each place with `placeVerdict(off)` /
+  `PLACE_VERDICT` from `@purrhaps/play/order`: the right spot is a paw, one
+  spot off is a ~, further off is an X (orderGame's default review does this).
+- **Round tracker:** `verdictTracker(results, total)` draws one mark per round,
+  paws and Xs (and ~s) for played rounds and a faint ring for rounds to come,
+  and reads itself aloud as "3 right, 2 close, 1 wrong, 1 to go".
+  `verdictOf(boolean)` converts a boolean result.
+- **Inline marks:** `verdictMark(verdict)` for the bare mark (e.g. on a wrong
+  pick, a review chip or a heading), `verdictTag(verdict)` for mark + word.
+  On a purple or other dark fill, call `onDarkFill(node)` on the filled
+  element and every mark inside draws in paper, so it stays visible.
+- **Review rows:** `verdictList()` + `verdictRow({ verdict, title, pick, answer, note })`
+  give one row per round or item: the mark, the title and the word, then
+  **"Your pick: X · Answer: Y"** (or "No pick · Answer: Y" when skipped) and an
+  optional explanation. Use them for new reviews; existing reviews keep their
+  layout and swap in the marks.
+- `markAnswer(node, verdict)` paints a tile in the verdict colour with its
+  mark; use it only where the game has no revealed-answer look of its own.
+- Odd One Out is the reference: its paw/X round tracker, a red X on the wrong
+  pick and in its review. Share text keeps its emoji squares; this standard is
+  for the game's UI.
+
 ### 2. No emoji outside share text (strict rule)
 
 - **Emoji are banned everywhere except the copied/shared result text** (`shareBody`
@@ -159,6 +207,9 @@ accessibility rules.
 ### 5. Layout, touch targets & motion
 
 - **Touch targets:** At least **44×44px** on every interactive control.
+- **Spacing:** Take vertical spaces from the `--pp-space-*` tokens, picked by
+  relationship (inline, related, group, section, page), and stack with `gap`
+  rather than margins. See `docs/spacing.md`.
 - **Viewport:** Zero horizontal overflow down to **320×560** (mobile portrait)
   and up to desktop.
 - **One scrolling page (strict rule):** The host makes the frame as tall as the
@@ -183,10 +234,45 @@ accessibility rules.
     pin to the frame, not the screen. Overlays (like the how-to-play intro) go
     in the page, over the game, as tall as their content.
   - Scroll with `scrollPage` / `revealInPage` (above), never `window.scrollBy`,
-    `scrollTo` or `scrollIntoView`.
+    `scrollTo` or `scrollIntoView`. Scroll only in answer to the player (a
+    tap, a drag near the edge, the intro closing), never on a timer or a
+    viewport change: the host drops a scroll request that arrives while the
+    player is scrolling the page.
+  - **Typing on a phone: a keyboard-open layout.** A phone keyboard covers
+    about a third of the screen (300px of a 390×844 iPhone). Every game with
+    a text field must fit, in what is left above it, the field, its Submit or
+    Guess button, and the context the player answers from: the clue or
+    question, the letters to use, the last guess or feedback.
+    - The SDK tells the host where the focused field is, and the host scrolls
+      it above the keyboard with its button and context. The button is the one
+      after the field in a small box around it (its row or entry box), so keep
+      them together, or mark the box `data-keyboard-group`. Mark the context
+      with `data-keyboard-context` (any elements, above or below the field).
+      Don't scroll for the keyboard yourself.
+    - While the player types, the page is marked `<html data-pp-keyboard="open">`,
+      with `--pp-keyboard-height` and `--pp-visible-height` (the screen above
+      the keyboard). Style the compact layout under
+      `:root[data-pp-keyboard]`: tighter gaps, and chrome or anything not needed
+      to answer steps aside (game-kit already hides the How to play chip, and
+      the `@purrhaps/play` page stops centring). Keep the game's look; only the
+      layout adapts. Size with `--pp-visible-height`, never `vh`.
+    - The attribute switches with the player's own taps (on to the tap that
+      focuses a field, off a moment after it loses focus), never when the
+      keyboard animates, so the layout never moves under a finger on its own.
+      A field the game focuses by itself doesn't compact the page until the
+      player taps it.
+    - Check it with a simulated keyboard (`e2e/keyboard.ts`; add the game to
+      `KEYBOARD_GAMES` in `e2e/keyboard.spec.ts`).
+    `games/shedding-season` is the reference: with the keyboard up it shows
+    the fur ball, the rung being typed with the rungs either side, the box and
+    Submit, and the rest of the ladder steps aside.
 - **Readable on phones:** text fields at **16px** or more (iOS zooms into
   smaller ones), other text at **12px** or more, and no pinned bar covering a
   control even at the end of the page.
+- **Phones first:** the game-generation skill's
+  [`references/mobile.md`](../.claude/skills/purrhaps-game-generation/references/mobile.md)
+  collects the phone rules (keyboard, dragging, scrolling, keeping the clue
+  and feedback on screen, fit, layout shift) and a pre-ship mobile checklist.
 - **Mobile audit:** `apps/web/e2e/mobile.spec.ts` checks every scheduled
   game's intro, first screen and finished review at 320×560 and 390×844
   (overflow, 44px targets, 16px fields, 12px text, covered controls). Known
@@ -195,6 +281,7 @@ accessibility rules.
 - **Reduced motion:** Respect `@media (prefers-reduced-motion: reduce)` and
   `matchMedia("(prefers-reduced-motion: reduce)")` — disable non-essential
   animations and FLIP/shake transitions.
+- **Sound:** games name a cue and the host plays it; see [Sound](#sound).
 
 ### 6. Scoring & Result Standard
 
@@ -217,26 +304,81 @@ Every surface that displays a score tier (host or in-game review) must use the
 `@purrhaps/theme` for canvas/SVG/TS callers) so every tier looks identical
 everywhere and meets WCAG AA contrast.
 
+#### The score ladder
+
+The tiers only mean something if every game climbs them the same way.
+**Knocked off is a complete failure: no better than guessing. Barely making it
+is Cleared.** Three rules, for every game:
+
+1. **The score decides the outcome.** `score` 0 is a loss; any score of 1 or
+   more is a win. Never set `outcome` yourself: spread
+   `grade({ score, perfect })` from `@purrhaps/play/grade` into the result.
+   `pnpm lint:scoring` fails on a game that writes `outcome`, never imports
+   `@purrhaps/play/grade`, or has no `src/ladder.test.ts`; the host
+   (`attachGame`) rejects a loss that scores above 0 or a win that scores 0.
+2. **Every loss scores 0.** No partial credit on a loss. If a run earned
+   credit worth keeping, it isn't a loss: it is Cleared.
+3. **The chance line.** Measure what a player who knows nothing scores (a
+   random bot: random picks, random orders, typing blind). At least 90% of
+   those runs must be Knocked off, and anything better is a win. Set the
+   clear line just above it and state it in the rules ("Hit 4 of the 12
+   prints to clear it (random shots rarely do)").
+
+Helpers in `@purrhaps/play/grade`:
+
+| Helper | Use |
+| --- | --- |
+| `grade({ score, perfect })` | The outcome, clamped score and `perfect` for the result. |
+| `aboveChance(raw, chance, max)` | Rescale a raw measure: 0 at or below chance, 100 at max, at least 1 above chance. |
+| `bandScore(raw, chance, good, max?)` | Like `aboveChance`, bent so `good` lands on 60: for accuracy measures where a straight line leaves solid play Cleared (Price Check, Shelf Esteem). |
+| `averageParts(parts)` | Average per-question scores; at least 1 when any part scored. |
+| `solveScore(solved, used, best, worst)` | One-answer games: 100 at `best`, down to 40 (`SLOWEST_SOLVE`) at `worst`, 0 unsolved. |
+
+Partial success is the usual source of a wrong Knocked off. When a game has
+parts (machines, rungs, picks, catches), ask what a player who got some of
+them right has earned. If random play can't do it, it is a Cleared: more than
+half the machines working (Purrtent Pending), any rung solved (Shedding
+Season), any answer named (Deep Scratch), the right culprit with one cat
+misjudged (Purrjury), a last order nearly sorted (Pecking Order).
+
+**The ladder test.** Every game has a `src/ladder.test.ts` built on
+`describeLadder` from `@purrhaps/play/testing`. It plays scripted runs through
+the real rules and checks:
+
+| Run | Must be |
+| --- | --- |
+| `blank`: nothing right | Knocked off |
+| `chance`: 100+ random-bot runs (`botRuns`) | Knocked off at least 90% of the time |
+| `scrape`: just over the clear line | Cleared |
+| `solid`: a good but imperfect run | Good or better |
+| `perfect`: the best play | Purrfect |
+| `steps`: runs from worst to best | Scores never go down |
+
+and that every result obeys the ladder (a loss is 0 and not perfect; a win
+scores 1 to 100). Difficulty sims keep their own targets, stated in ladder
+terms: the casual bot is Knocked off at most 10% of the time, and the strong
+bot is Purrfect under 40% of the time where the game allows it.
+
 #### The 3 scoring models
 
 Pick the model that naturally matches your game's rules:
 
 1. **Attempts** (deduction guessers, physics/course clears, shortest-path games):
    the player aims to finish in as few tries/shots/links as possible within `maxTries`.
-   - `score`: `100` (`perfect: true`) for the optimal or par-beating finish, stepped down cleanly across slower clears (e.g. `40..99`), `0` (or partial progress) when missed.
+   - `score`: `100` (`perfect: true`) for the optimal or par-beating finish, stepped down cleanly to `40` for the slowest clear (`solveScore`), `0` when missed. If a miss can still have earned something (parts solved), that is a Cleared below 40, not a loss.
    - `scoreLabel`: `triesLabel` (`"Solved in 2/6"`) or, when the game has a par, `parLabel` (`"4 links · par 3"`).
 2. **Points** (multi-round quizzes, target-hit challenges):
    the player collects discrete points out of a fixed maximum.
-   - `score`: `Math.round((earned / maxPoints) * 100)`.
+   - `score`: `aboveChance(earned, chancePoints, maxPoints)`: points at the chance line or below score 0, and the rest rescale onto 1..100.
    - `perfect`: `earned === maxPoints`.
    - `scoreLabel`: `countLabel`, e.g. `"5/6 misfits"`, `"9/12 paw prints"` (only use cat nouns like `"paw prints"` when they name a real on-screen object).
-   - Pass threshold: state a fair win bar in the rules (e.g. ≥ 4/6 rounds or ≥ 5/12 targets); never demand every point just to clear.
+   - Clear line: one point above the chance line, stated in the rules (e.g. 4/6 rounds, 4/12 targets); never demand every point just to clear.
 3. **Accuracy / Partial-credit ordering** (price/number estimation, timeline/ranking games):
    the player submits a continuous estimate or full ranking scored for closeness.
-   - `score`: rounded integer `0..100`. Estimates use mean accuracy; orderings use `outOfPlaceScore` on the number of items out of place (`outOfPlace`, from `@purrhaps/play/pairs`): 0 → 100, 1 → 90, 2 → 80, 3 → 60 (the pass line), then 30, 20, 10.
+   - `score`: rounded integer `0..100`. Estimates rescale mean accuracy above the chance line (`bandScore`); orderings use `outOfPlaceScore` on the number of items out of place (`outOfPlace`, from `@purrhaps/play/pairs`): 0 → 100, 1 → 80, 2 → 40 (the clear line, `OUT_OF_PLACE_PASS`), then 0. A random order of eight is within 2 of sorted 2% of the time.
    - `perfect`: `score === 100` (or every item in place).
    - `scoreLabel`: `percentLabel` (`"91.4% accuracy"`) or, for ordering/ranking games, `scoreOnlyLabel` (`"Score 80"`, `"Score 100"`). Never pair counts: "24/28 pairs" means nothing to a player who sorted 8 cards.
-   - **Fair pass thresholds (required):** never use exact-penny or all-or-nothing win traps on partial-credit games. Award `outcome: "won"` at a fair, transparent bar (typically `score >= 60` or an equivalent rule-stated threshold) so good runs earn `Cleared`/`Good`/`Great`, and reserve `perfect: true` / `Purrfect` for true mastery.
+   - **The chance line, not a pass mark (required):** never use exact-penny or all-or-nothing win traps on partial-credit games, and never a pass mark above what guessing gets: anything better than chance is a win, so good runs earn `Cleared`/`Good`/`Great`. Reserve `perfect: true` / `Purrfect` for true mastery.
 
 #### Multi-question games
 
@@ -252,9 +394,10 @@ should just be based on how well they do on each individual question"):
 - **The score averages the questions.** Score each question `0..100` on how
   well it went (for example tightness and tries used), and make the game's
   `score` their average. A Purrfect needs every question done well.
-- **Cleared or Knocked off follows that average:** state a fair pass bar on the
-  averaged score in the rules (Fat Cat: an average of 20 or more), not "ran out
-  of tries".
+- **Cleared or Knocked off follows the chance line:** state the clear line in
+  the rules in the player's terms (Fat Cat: catch at least 2 of the 3
+  answers), not "ran out of tries". `averageParts` keeps any scored question
+  at least Cleared; use a stricter line when random play would clear it.
 
 #### Result lines
 
@@ -283,7 +426,7 @@ bundles that omit the optional fields continue to work via host fallbacks):
 
 - **`scoreLabel`** (one of the result-line formats above; single line, non-empty, ≤ 80 chars, no `\r`/`\n`, **no emoji**): shown in the results sheet (its bar, and `#N · <scoreLabel>`), the share header (`Purrhaps #N · Title · <scoreLabel>`), the landing page, and the `/games/` browser pill. Keep it concise and do **not** repeat the site name, puzzle number, or game title.
 - **`shareBody`** (nonblank, ≤ 600 UTF-16 code units): your game owns the cat-themed card. Write plain text, multiple paragraphs, a grid using `SHARE_EMOJI` (`🟪` hit, `🟧` close, `⬛` miss), or a mix. No host registration is needed. Do not repeat the host header, include links, or reveal answers, guesses or private data. Only the game knows what would spoil its puzzle.
-- **`score`** (integer `0..100`): normalized performance score. Even on a loss, partial-credit games may report their actual earned `0..100` score (the host still classifies `outcome: "lost"` as **Knocked off**).
+- **`score`** (integer `0..100`): normalized performance score, and the only thing that decides the outcome (see "The score ladder"): 0 on every loss, 1 or more on every win.
 - **`perfect`** (boolean): `true` only when `outcome === "won"` and the player achieved the top mastery bar.
 
 The host normalizes line breaks and strips control and bidi characters before sharing.
@@ -314,9 +457,11 @@ Every game is cat-themed. Depend on `@purrhaps/theme` and:
   `connectToHost()` installs it before it resolves, so draw after connecting
   (text drawn earlier, including canvas text, uses the fallback font). This
   keeps bundles around 10–20 kB gzipped instead of ~50 kB, so games open fast.
-- **Marks.** Right / close / wrong states use `--pp-hit` (purple),
-  `--pp-near` (tangerine) and `--pp-miss` (lilac), and the share grid uses
-  `SHARE_EMOJI` (🟪 🟧 ⬛) when that fits the game.
+- **Marks.** Clue marks on a guess (right spot / wrong spot / not there,
+  hotter / colder) use `--pp-hit` (purple), `--pp-near` (tangerine) and
+  `--pp-miss` (lilac), and the share grid uses `SHARE_EMOJI` (🟪 🟧 ⬛) when
+  that fits the game. Whether an answer was right or wrong uses the verdict
+  marks instead: purple paw, red X, amber ~ (see "Showing right and wrong").
 - **Lives.** Show tries visually as paw icons (`PAW_SVG`), spent ones faded,
   paired with plain text labels (`"3 lives left"` / `"3 tries left"`).
 - **Voice.** Mewtex (the mascot, a calico in round glasses) wrote the game and is
@@ -369,6 +514,40 @@ different from the real one.
 Import `@purrhaps/game-kit/kit.css` after the theme tokens. It also makes the
 `hidden` attribute win over your own `display` rules.
 
+## Sound
+
+The host plays every sound: the theme song, the result stingers, Mewtex's
+chirps and the game cues. Games ship no audio and never open an
+`AudioContext` (`pnpm lint:audio`); they call `playSound(cue)` from
+`@purrhaps/sdk/game` with one of `SOUND_CUES`:
+
+| Cue | When |
+| --- | --- |
+| `select` / `deselect` | A pick is made or undone |
+| `grab` / `drop` | A drag starts, or the item settles into place |
+| `nudge` | A fine-tune step (arrow key, slider notch) |
+| `submit` | Check, Guess, Submit or Lock in |
+| `correct` / `close` / `wrong` | The verdict on a move: right, partly right or near, wrong |
+| `life-lost` | A try or life is spent |
+| `reveal` | Something hidden is shown (a clue, a tile, a weighing) |
+| `bounce` | Something hits a wall or another object |
+
+Most of this comes for free. `onTap` buttons play `select`; `createLives`
+plays `life-lost` when a paw is spent; `land` and `landInTurn` play the
+verdict of each landing; `placeable`, `sortableList`, `orderGame` and
+`course`/`aim` play their drags, drops, nudges and shots. The demo in the
+how-to-play intro is always silent. A game adds a verdict where it judges a
+move: `playSound(hit ? "correct" : "wrong")`. Cues sent in the same moment are
+batched, and a verdict stands in for the tap and spent try that came with it,
+so a right answer never sounds like a lost life.
+
+Rules: sound only repeats what the screen already shows (many players are
+muted or hard of hearing), the host's results sheet plays the win and loss
+stingers (games never do), and the host caps a game at 10 cues a second.
+Biscuit Beat is the one game with its own audio: it follows the player's
+switch with `soundEffectsOn` / `onSoundChange` and pauses the theme with
+`setHostMusic("off")` while its beat plays.
+
 ## Sandbox gotchas
 
 - **No `<form>` submission.** The iframe has no `allow-forms`, so the browser
@@ -414,6 +593,35 @@ Rules:
   `parsePuzzle`, with tests, so a bad payload fails at `pnpm assemble`, long
   before a player opens it.
 
+## Units of measure
+
+Players see measurements in their own units: the host picks metric or
+imperial from their region (the US, Liberia and Myanmar get imperial; the UK
+gets miles and mph, metric otherwise) and they can switch in their profile.
+The choice reaches games as `init.units`; `onUnitsChange` hears a change.
+
+- **Content stores canonical metric numbers with a unit code**, never a
+  formatted string: `{ "value": 8849, "unit": "m" }`, not `"8,849 m"`. The
+  codes are `METRIC_UNIT_CODES` in `@purrhaps/sdk/units` (`mm`, `cm`, `m`,
+  `km`, `g`, `kg`, `t`, `°C`, `mL`, `L`, `m/s`, `km/h`, `km/s`, `m²`, `km²`,
+  `ha`). Other units (`"bones"`, `"days"`) are counts and show as written.
+- **Show quantities with `formatQuantity(value, unit, units)`.** It converts
+  and rounds sensibly (1,000 km is `621 mi`) and leaves metric values as
+  written. Text that names the unit uses `{unit}` (`"How tall is it, in
+  {unit}?"`), filled in by `nameUnitIn`.
+- **Score in canonical units.** A number the player types goes back through
+  `toCanonical` before it is checked or saved, so results compare worldwide
+  and a saved board survives a change of units. Orderings never change, only
+  what is shown. Keep share text free of units.
+
+```ts
+import { currentUnits, onUnitsChange } from "@purrhaps/sdk/game";
+import { formatQuantity } from "@purrhaps/sdk/units";
+
+label.textContent = formatQuantity(puzzle.height, "m", currentUnits()); // "29,030 ft" in the US
+onUnitsChange((units) => redraw(units));
+```
+
 ## Registering it
 
 1. `package.json` needs a `purrhaps` block (`id`, `title`, `tagline`,
@@ -430,10 +638,15 @@ Rules:
    day, from three different mechanic families). To try it in a specific
    day, write the day with that skill; don't add a game-specific queue file.
    See `content/README.md`.
-4. Test `parsePuzzle`, `contentKeys` and any `qualityProblems` in
+4. **Ship three levels.** Add `content/levels/<id>.json` with at least three
+   levels (ids `l1`, `l2`, `l3`, easiest first; see `content/README.md`),
+   each a fresh payload that shares no answer or content with any daily
+   puzzle. The random spin on the home page plays them, and
+   `pnpm mewtex check` fails for a testing, live or fix game without them.
+5. Test `parsePuzzle`, `contentKeys` and any `qualityProblems` in
    your tests (`src/*.test.ts`), and test your rules against every scheduled payload
    by globbing `content/daily/*.json` and picking the puzzles with your `game`
-   id, as existing games do. In e2e specs, find a game through the published
+   id, plus your `content/levels/<id>.json`, as existing games do. In e2e specs, find a game through the published
    catalog (`findGame` / `serveAsToday` in `apps/web/e2e/queue.ts`), never by
    a hard-coded day or slot.
 
@@ -449,13 +662,18 @@ Verify every item before publishing a new game or bumping an existing game's ver
 - [ ] **Plain gameplay language:** buttons, rules, status lines, and counters use plain action words (`Submit`, `Check`, `Guess`, `Lock in`, `Next`, `Undo`; `"3 tries left"` / `"lives left"`) with no cat jargon hiding the mechanic (no `"Pounce"` action buttons, no `"paws"` alone for lives in text). Cat flavour lives in titles, Mewtex lines, intro character lines, results flavour text, and `shareBody`.
 - [ ] **Consistent tier colours:** any score tier shown in UI/reviews uses `--pp-tier-*` / `--pp-tier-*-text` or `tierColor(tier)` from `@purrhaps/theme`.
 - [ ] **Standard interactions:** ordering/ranking uses drag-to-reorder with live reflow (no tap-to-swap) plus 44px up/down or keyboard fallback; aim/physics uses drag-to-aim + fine-tune controls; picks use single tap with clear selected state; one-tap submit (confirm only if irreversible).
+- [ ] **Right and wrong:** every right/wrong in the UI (trackers, reveals, review rows) uses the verdict marks from `@purrhaps/game-kit`: purple paw, red X, amber ~ for close, plus the word where there is room. Never colour alone, never a dark or blacked-out box for wrong.
 - [ ] **Results review:** after finishing and when reopening a finished puzzle, the game displays the player's answers vs. the correct answers/outcomes (where relevant).
 - [ ] **Complete scoring payload:** `client.complete()` sends `outcome`, `tries` (`1..maxTries`), a one-number `scoreLabel` from `@purrhaps/play/labels` (≤ 80 chars, no puzzle number or title), integer `score` (`0..100`), `perfect` boolean, and a cat-themed, spoiler-free `shareBody` (≤ 600 chars).
-- [ ] **Fair win threshold:** pass/fail matches the stated rules; partial-credit, estimation, and ordering games award `"won"` at a fair threshold (no exact-penny or all-or-nothing traps), reserving `perfect: true` for top mastery.
+- [ ] **Score ladder:** the result comes from `grade()`; every loss scores 0; the clear line sits just above the chance line and the rules state it; `src/ladder.test.ts` passes (`describeLadder`); `pnpm lint:scoring` passes. Partial success that random play can't reach is Cleared, never Knocked off.
 - [ ] **Copyable share card:** `Purrhaps #N · <Title> · <scoreLabel>` + `shareBody` reads cleanly on its own, reveals no answers, and has no awkward `X/1` or duplicated headers.
 - [ ] **Reload & state safety:** `saveState()` runs after every meaningful move with cloned arrays; mid-game reload resumes cleanly; post-completion reload restores the review view and calls `complete()` again.
 - [ ] **Sandbox, theme & 320×560 fit:** validates `init.puzzle` and `savedState`; no `<form>` submit or remote assets; `@purrhaps/theme` tokens + deterministic `pickLine()`; ≥ 44×44px touch targets; zero horizontal overflow at 320×560; respects `prefers-reduced-motion`.
+- [ ] **Keyboard-open layout** (games with a text field): at 390×844 with a 300px keyboard (`KEYBOARD_GAMES` in `e2e/keyboard.spec.ts`), the field, its button and the `data-keyboard-context` clue all fit above it; the compact layout lives under `:root[data-pp-keyboard]`.
+- [ ] **Pre-ship mobile checklist:** every box in the skill's `references/mobile.md` passes at 320×560 and 390×844 (and 360 wide).
 - [ ] **One scrolling page:** no `overflow: auto/scroll` containers, no fixed-height `html`/`body`/root (`100%`/`vh`/`dvh`; use `--pp-viewport-height`/`--pp-vh`), no fixed or sticky bars, scrolling only through `scrollPage`/`revealInPage`; at 320×560 the frame never scrolls inside (`e2e/page-scroll.spec.ts` shows how to check).
 - [ ] **Content contract:** `src/content.ts` exports `parsePuzzle` and `contentKeys` (plus `qualityProblems` if fairness needs simulation); copy is generic; `pnpm mewtex check` passes.
+- [ ] **Three levels:** `content/levels/<id>.json` has at least three fresh levels (stable ids `l1`–`l3`, easiest first) that pass `parsePuzzle`, the quality gate and the difficulty sims; the game plays from `/spin/?game=<id>&level=l1`.
+- [ ] **Sound:** verdicts play `correct` / `close` / `wrong` where the game judges a move; drags, picks and lives use the game-kit helpers (or call `playSound` the same way); no audio of its own (`pnpm lint:audio` passes); everything a sound says is also on screen.
 - [ ] **Tests & version bump:** DOM-free rules & scoring edge cases (threshold boundary, `perfect`, loss) tested in `src/logic.test.ts`; live game edits bump `package.json` `version`; `pnpm check` and `pnpm e2e` pass.
 - [ ] **Game ledger:** not a remake of a cut or rejected game in `docs/game-ledger.md`; its standing rules and lessons are applied; its `docs/game-ledger.json` entry is current (`pnpm ledger`).

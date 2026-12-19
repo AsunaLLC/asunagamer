@@ -28,3 +28,15 @@ export function dayAccess(opts: {
   if (premium.status === "unknown") return "checking";
   return premium.value.premium ? "open" : "premium";
 }
+
+/**
+ * May the player use the random spin (the spin dialog and `/spin/`)? With
+ * Premium on, only Premium players may; everyone else, guests included, sees
+ * the Premium sheet. While Premium is still being checked, wait.
+ */
+export function spinAccess(opts: { enabled: boolean; premium: PremiumState }): DayAccess {
+  const { enabled, premium } = opts;
+  if (!enabled) return "open";
+  if (premium.status === "unknown") return "checking";
+  return premium.value.premium ? "open" : "premium";
+}

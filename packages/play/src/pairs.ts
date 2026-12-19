@@ -30,11 +30,14 @@ export function outOfPlace(order: readonly number[]): number {
   return order.length - tails.length;
 }
 
-/** Ordering games pass with this many items or fewer out of place. */
+/**
+ * Ordering games clear with this many items or fewer out of place: the chance line. A random order of
+ * eight lands 2 or fewer out of place 2% of the time (3 or fewer: 17%).
+ */
 export const OUT_OF_PLACE_PASS = 2;
-const OUT_OF_PLACE_SCORES = [100, 85, 65, 30, 20];
+const OUT_OF_PLACE_SCORES = [100, 80, 40];
 
-/** Score for an order `misplaced` items from right: Purrfect, Great, Good, then Knocked off. */
+/** Score for an order `misplaced` items from right: Purrfect, Great, Cleared, then 0 (Knocked off). */
 export function outOfPlaceScore(misplaced: number): number {
-  return OUT_OF_PLACE_SCORES[misplaced] ?? 10;
+  return OUT_OF_PLACE_SCORES[misplaced] ?? 0;
 }

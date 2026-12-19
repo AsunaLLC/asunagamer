@@ -27,8 +27,14 @@ main {
   display: flex;
   flex-direction: column;
   justify-content: center;
-  gap: clamp(10px, calc(2 * var(--pp-vh, 1vh)), 20px);
-  padding: 14px clamp(10px, 4vw, 22px);
+  gap: clamp(var(--pp-space-3), calc(2 * var(--pp-vh, 1vh)), var(--pp-space-6));
+  padding: var(--pp-space-4) clamp(10px, 4vw, 22px);
+}
+/* Phone keyboard open: no centring in a screen it mostly covers; the game starts at the top of what is left. */
+:root[data-pp-keyboard] main {
+  min-height: var(--pp-visible-height, auto);
+  justify-content: flex-start;
+  padding-top: var(--pp-space-2);
 }
 h2 { font: 1000 clamp(22px, 5vw, 28px)/1.2 var(--pp-font); text-wrap: balance; }
 p { color: var(--muted); font-size: 15px; }
@@ -48,7 +54,7 @@ main button:not(.kit-chip, .kit-btn) {
   cursor: pointer;
   box-shadow: var(--pp-shadow-sm);
   font-weight: 900;
-  padding: 8px 12px;
+  padding: var(--pp-space-2) 12px;
 }
 main button.primary:not(.kit-btn) { background: var(--accent); min-height: 48px; border-radius: 999px; }
 main button:not(.kit-chip, .kit-btn):enabled:active { filter: brightness(1.25); }
@@ -57,17 +63,17 @@ main button:not(.kit-chip, .kit-btn):disabled { opacity: .5; cursor: default; }
   main button:not(.kit-chip, .kit-btn):enabled:hover { border-color: var(--muted); }
 }
 :focus-visible { outline: 3px solid var(--gold); outline-offset: 1px; }
-.row { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
-.play-bar { display: flex; align-items: center; justify-content: flex-start; gap: 8px; }
+.row { display: flex; align-items: center; justify-content: space-between; gap: var(--pp-space-2); }
+.play-bar { display: flex; align-items: center; justify-content: flex-start; gap: var(--pp-space-2); }
 .play-review {
   width: 100%;
-  padding: 10px 12px;
+  padding: var(--pp-space-3) 12px;
   background: var(--surface);
   border: var(--pp-outline);
   border-radius: var(--pp-radius);
   box-shadow: var(--pp-shadow-sm);
   display: grid;
-  gap: 6px;
+  gap: var(--pp-space-2);
   text-align: left;
 }
 .good { color: var(--good); }

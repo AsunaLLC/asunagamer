@@ -12,8 +12,9 @@ export const DAY_HALFWAY = 100;
 /** Points a puzzle is worth at most. */
 export const PUZZLE_POINTS = 100;
 /**
- * A loss counts for at most this much, so a win always beats a loss while
- * partial credit still counts (games score losses differently: 0 to 64).
+ * A loss counts for at most this much. Under the score ladder every loss
+ * scores 0; this only caps results saved before it, when games gave losses
+ * partial credit (0 to 64).
  */
 export const LOSS_CAP = 30;
 
@@ -21,6 +22,20 @@ export const LOSS_CAP = 30;
 export function dayPoints(result: Pick<PuzzleResult, "outcome" | "tries" | "maxTries" | "score">): number {
   const score = normalizedScore(result);
   return result.outcome === "lost" ? Math.min(LOSS_CAP, score) : score;
+}
+
+/**
+ * The day's tier from its finished puzzles (all of them, once the day is
+ * done): Knocked off without a win, Purrfect only for a sweep of Purrfects,
+ * otherwise the tier of the average a puzzle put on the meter (capped at 99,
+ * so only a sweep is Purrfect). Null before anything is finished.
+ */
+export function dayTier(results: readonly Pick<PuzzleResult, "outcome" | "tries" | "maxTries" | "score" | "perfect">[]): ScoreTier | null {
+  if (!results.length) return null;
+  if (!results.some((r) => r.outcome === "won")) return "missed";
+  if (results.every((r) => scoreTier(r) === "purrfect")) return "purrfect";
+  const average = Math.round(results.reduce((sum, r) => sum + dayPoints(r), 0) / results.length);
+  return scoreTier({ outcome: "won", tries: 1, maxTries: 1, score: Math.min(99, average), perfect: false });
 }
 
 export interface MeterSegment {
@@ -43,6 +58,8 @@ export interface DayMeter {
   beat: boolean;
   /** Every puzzle of the day finished Purrfect. */
   purrfect: boolean;
+  /** The day's tier so far (`dayTier` of the finished puzzles), the meter's one colour. Null while empty. */
+  tier: ScoreTier | null;
 }
 
 /**
@@ -64,9 +81,8 @@ export function dayMeter(results: readonly PuzzleResult[], puzzlesPerDay: number
     const slot = slotOf(r);
     if (slot >= 1 && slot <= puzzlesPerDay && !bySlot.has(slot)) bySlot.set(slot, r);
   }
-  const segments = [...bySlot]
-    .sort(([a], [b]) => a - b)
-    .map(([slot, r]) => ({ slot, points: dayPoints(r), tier: scoreTier(r) }));
+  const sorted = [...bySlot].sort(([a], [b]) => a - b);
+  const segments = sorted.map(([slot, r]) => ({ slot, points: dayPoints(r), tier: scoreTier(r) }));
   const total = segments.reduce((sum, s) => sum + s.points, 0);
   const max = puzzlesPerDay * PUZZLE_POINTS;
   const done = segments.length >= puzzlesPerDay;
@@ -80,12 +96,13 @@ export function dayMeter(results: readonly PuzzleResult[], puzzlesPerDay: number
     beat: total >= Math.min(DAY_TARGET, max),
     // The same test as a clean sweep: every puzzle in the Purrfect tier.
     purrfect: done && segments.every((s) => s.tier === "purrfect"),
+    tier: dayTier(sorted.map(([, r]) => r)),
   };
 }
 
-/** One spoiler-free share line, e.g. "Purr meter 227/300 · beat Mewtex". */
+/** One spoiler-free share line, e.g. "Purr meter 227/300 · you beat Mewtex". */
 export function meterShareLine(meter: DayMeter): string {
-  const verdict = meter.purrfect ? "a Purrfect day" : meter.beat ? "beat Mewtex" : `${meter.target - meter.total} short of Mewtex`;
+  const verdict = meter.purrfect ? "a Purrfect day" : meter.beat ? "you beat Mewtex" : `${meter.target - meter.total} short of Mewtex`;
   return `Purr meter ${meter.total}/${meter.max} · ${verdict}`;
 }
 

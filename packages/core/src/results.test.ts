@@ -66,18 +66,6 @@ describe("ResultStore", () => {
     expect(store.loadGameState("common-thread")).toEqual({ guesses: ["crane"] });
   });
 
-  it("imports missing results without changing completed or unfinished puzzles", () => {
-    const store = new ResultStore(new MemoryStore());
-    store.record(result(3, "lost", 6));
-    store.saveGameState("time-warp", { order: [1, 0] });
-    const added = result(3, "won", 1, { gameId: "price-check" });
-    const backup = [added, result(1, "won"), result(4, "won", 1, { gameId: "time-warp" })];
-    expect(store.importMissing(backup)).toBe(1);
-    expect(store.importMissing(backup)).toBe(0);
-    expect(store.all()).toEqual([result(3, "lost", 6), added]);
-    expect(store.status("time-warp")).toBe("in-progress");
-  });
-
   it("reports per-puzzle status", () => {
     const store = new ResultStore(new MemoryStore());
     expect(store.status("common-thread")).toBe("unplayed");
@@ -119,12 +107,37 @@ describe("ResultStore", () => {
 });
 
 describe("formatResultScore", () => {
-  it("uses scoreLabel when present and falls back to tries/maxTries", () => {
-    expect(formatResultScore(result(1, "won", 3, { scoreLabel: "3 shots · Purrfect!" }))).toBe("3 shots · Purrfect!");
-    expect(formatResultScore(result(1, "lost", 1, { maxTries: 1, scoreLabel: "11/28 pairs" }))).toBe("11/28 pairs");
-    expect(formatResultScore(result(1, "won", 2))).toBe("2/6");
-    expect(formatResultScore(result(1, "lost", 6))).toBe("X/6");
-    expect(formatResultScore(result(1, "won", 2, { scoreLabel: "   " }))).toBe("2/6");
+  it("keeps a line in today's formats", () => {
+    for (const line of [
+      "Solved in 3/6",
+      "4 links · par 3",
+      "9/12 paw prints",
+      "280/300 points",
+      "87.3% accuracy",
+      "92% on the beat",
+      "Score 80",
+      "In perfect order",
+      "2 out of place",
+    ]) {
+      expect(formatResultScore(result(1, "won", 3, { scoreLabel: line, score: 80 }))).toBe(line);
+    }
+    expect(formatResultScore(result(1, "lost", 6, { scoreLabel: "Out of tries", score: 0 }))).toBe("Out of tries");
+    expect(formatResultScore(result(1, "lost", 1, { maxTries: 1, scoreLabel: "11/28 points", score: 39 }))).toBe("11/28 points");
+  });
+
+  it("shows the score for a line an older game version wrote", () => {
+    expect(formatResultScore(result(1, "won", 3, { scoreLabel: "3 links · shortest trail!", score: 100 }))).toBe("Score 100");
+    expect(formatResultScore(result(1, "won", 1, { scoreLabel: "27/28 pairs in order", score: 96 }))).toBe("Score 96");
+    expect(formatResultScore(result(1, "won", 3, { scoreLabel: "Got the cream · 3/6", score: 76 }))).toBe("Score 76");
+    expect(formatResultScore(result(1, "won", 3, { scoreLabel: "3 shots · Purrfect!", score: 100 }))).toBe("Score 100");
+    expect(formatResultScore(result(1, "lost", 1, { maxTries: 1, scoreLabel: "11/28 pairs", score: 39 }))).toBe("Score 39");
+    expect(formatResultScore(result(1, "lost", 6, { scoreLabel: "Out of paws", score: 0 }))).toBe("Out of tries");
+  });
+
+  it("gives the oldest results, saved without a line, their tries", () => {
+    expect(formatResultScore(result(1, "won", 2))).toBe("Solved in 2/6");
+    expect(formatResultScore(result(1, "lost", 6))).toBe("Out of tries");
+    expect(formatResultScore(result(1, "won", 2, { scoreLabel: "   " }))).toBe("Solved in 2/6");
   });
 });
 
@@ -250,7 +263,7 @@ describe("computeStats", () => {
 describe("buildDayShareText", () => {
   it("combines the day's three puzzles into one card", () => {
     const entries = [
-      { title: "Time Warp", result: result(4, "won", 1, { slot: 1, scoreLabel: "22/28 pairs", shareBody: "🟪🟧" }) },
+      { title: "Time Warp", result: result(4, "won", 1, { slot: 1, scoreLabel: "Score 78", shareBody: "🟪🟧" }) },
       { title: "Price Check", result: result(4, "lost", 5, { slot: 2, maxTries: 5 }) },
       { title: "One Under", result: result(4, "won", 2, { slot: 3, shareBody: "🐾🐾⛳" }) },
     ];
@@ -258,12 +271,12 @@ describe("buildDayShareText", () => {
       [
         "Purrhaps #4 · 2/3 beaten",
         "",
-        "1. Time Warp · 22/28 pairs",
+        "1. Time Warp · Score 78",
         "🟪🟧",
         "",
-        "2. Price Check · X/5",
+        "2. Price Check · Out of tries",
         "",
-        "3. One Under · 2/6",
+        "3. One Under · Solved in 2/6",
         "🐾🐾⛳",
         "",
         "https://purrhaps.test/",

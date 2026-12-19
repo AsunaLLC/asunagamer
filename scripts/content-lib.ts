@@ -1,27 +1,27 @@
 /**
- * Shared by `pnpm assemble` and `pnpm mewtex`: read the games and the day
- * queue, validate every payload with its game's own `src/content.ts`, and
- * check that no game repeats an answer or its content.
+ * Shared by `pnpm assemble` and `pnpm mewtex`: read the games, the day queue
+ * and the level library, validate every payload with its game's own
+ * `src/content.ts`, and check that no game repeats an answer or its content.
  */
 import { existsSync, readdirSync, readFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
 import {
   type ContentKeys,
+  findLevelRepeats,
   findRepeats,
   type KeyedLevel,
   type KeyedPuzzle,
-  parsePlaytestFile,
+  type LevelFile,
+  parseLevelFile,
   parseQueuedDay,
-  type PlaytestFile,
-  playtestRepeats,
   type ScheduledDay,
   scheduleDays,
 } from "../packages/core/src/index";
 
 export const root = join(dirname(fileURLToPath(import.meta.url)), "..");
 export const contentDir = join(root, "content/daily");
-export const playtestDir = join(root, "content/playtest");
+export const levelsDir = join(root, "content/levels");
 
 export interface GameMeta {
   dir: string;
@@ -136,35 +136,36 @@ export async function readCheckedSchedule(games: Map<string, GameMeta>): Promise
   return { schedule, keyed, files };
 }
 
-export interface CheckedPlaytest {
-  /** Valid playtest files by game id. */
-  files: Map<string, PlaytestFile>;
-  /** Not errors: levels that reuse an answer or content of the queue or an earlier level. */
-  warnings: string[];
+export interface CheckedLevels {
+  /** Valid level files by game id. */
+  files: Map<string, LevelFile>;
+  /** Keys of every level, for reports. */
+  keyed: KeyedLevel[];
 }
 
 /**
- * Read and check every content/playtest/<game-id>.json: its shape, that the
- * game exists, and every level's payload with the game's own `parsePuzzle`.
- * Throws with every problem found.
+ * Read and check every content/levels/<game-id>.json: its shape, that the
+ * game exists, every level's payload with the game's own `parsePuzzle`, and
+ * that no level shares an answer or content with a queued daily puzzle or
+ * another level of its game. Throws with every problem found.
  */
-export async function readCheckedPlaytest(games: Map<string, GameMeta>, queued: readonly KeyedPuzzle[]): Promise<CheckedPlaytest> {
-  const files = new Map<string, PlaytestFile>();
-  if (!existsSync(playtestDir)) return { files, warnings: [] };
-  const problems: string[] = [];
+export async function readCheckedLevels(games: Map<string, GameMeta>, queued: readonly KeyedPuzzle[]): Promise<CheckedLevels> {
+  const files = new Map<string, LevelFile>();
   const keyed: KeyedLevel[] = [];
-  for (const file of readdirSync(playtestDir).sort()) {
+  if (!existsSync(levelsDir)) return { files, keyed };
+  const problems: string[] = [];
+  for (const file of readdirSync(levelsDir).sort()) {
     if (file.endsWith(".md")) continue;
-    const where = `content/playtest/${file}`;
+    const where = `content/levels/${file}`;
     try {
       if (!file.endsWith(".json")) throw new Error("expected <game-id>.json");
-      const parsed = parsePlaytestFile(JSON.parse(readFileSync(join(playtestDir, file), "utf8")), file);
+      const parsed = parseLevelFile(JSON.parse(readFileSync(join(levelsDir, file), "utf8")), file);
       const game = games.get(parsed.game);
       if (!game) throw new Error(`unknown game "${parsed.game}" (no games/*/package.json with that purrhaps.id)`);
       const mod = await loadContentModule(game);
       let ok = true;
-      for (const [i, level] of parsed.levels.entries()) {
-        const at = `${where} level ${i + 1} ("${level.name}")`;
+      for (const level of parsed.levels) {
+        const at = `${where} level ${level.id} ("${level.name}")`;
         try {
           const puzzle = mod.parsePuzzle(level.puzzle) as never;
           keyed.push({ game: game.id, where: at, keys: mod.contentKeys(puzzle) });
@@ -178,6 +179,7 @@ export async function readCheckedPlaytest(games: Map<string, GameMeta>, queued: 
       problems.push(`${where}: ${err instanceof Error ? err.message : String(err)}`);
     }
   }
+  problems.push(...findLevelRepeats(queued, keyed));
   if (problems.length) throw new Error(problems.join("\n"));
-  return { files, warnings: playtestRepeats(queued, keyed) };
+  return { files, keyed };
 }

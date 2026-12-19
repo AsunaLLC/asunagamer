@@ -2,6 +2,7 @@
 
 import type { PuzzleResult } from "@purrhaps/core";
 import { useMemo, useState } from "react";
+import { Avatar } from "../components/Avatar";
 import { groupName, playerName, withoutEmoji } from "../lib/format";
 import { compare, compatible, formatScore, joinGroup, samePuzzle, setFriend, type Game } from "./book";
 import { FriendBoard } from "./FriendBoard";
@@ -66,6 +67,7 @@ function Panel({ profile, today, results, placement, games }: Props) {
       {notice && <p role="status">{notice}</p>}
       {invite && (
         <div className={styles.lead}>
+          {!alreadyJoined && <Avatar player={invite.player} small />}
           <strong>
             {alreadyJoined ? "Already in " : <><bdi>{playerName(invite.player)}</bdi> invited you to </>}
             <bdi>{groupName(knownGroup?.group ?? invite.group)}</bdi>
@@ -87,6 +89,7 @@ function Panel({ profile, today, results, placement, games }: Props) {
         <div key={player.id} className={styles.lead}>
           <div className={styles.actions}>
             <div>
+              <Avatar player={player} small />
               <strong><bdi>{playerName(player)}</bdi> challenged you</strong>
               {scores.map((score) => {
                 const own = owns.find((o) => samePuzzle(o, score));

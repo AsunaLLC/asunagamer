@@ -1,5 +1,5 @@
 /** Drawing for Shelf Esteem: the things, the bookcase and the floor, shared by the game and its demo. */
-import { el } from "@purrhaps/game-kit";
+import { el, type Verdict, verdictMark, verdictTracker } from "@purrhaps/game-kit";
 import { PALETTE } from "@purrhaps/theme";
 import {
   type Clues,
@@ -190,17 +190,14 @@ export function thingSvg(id: string): string {
   return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 48 48" aria-hidden="true" focusable="false">${defs ? `<defs>${defs}</defs>` : ""}${ART[t.kind](fill)}</svg>`;
 }
 
-const ICON: Record<Mark, string> = {
-  right: `<path d="M4 8.5 l3 3 l5 -7" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>`,
-  shelf: `<path d="M2.5 8 h11 M5.5 5 l-3 3 l3 3 M10.5 5 l3 3 l-3 3" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>`,
-  wrong: `<path d="M4.5 4.5 l7 7 M11.5 4.5 l-7 7" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/>`,
-};
+/** The shared marks: a paw for the right spot, ~ for the right shelf (partly right), a red X for wrong. */
+export const VERDICT: Record<Mark, Verdict> = { right: "right", shelf: "close", wrong: "wrong" };
 
 export const MARK_WORD: Record<Mark, string> = { right: "right spot", shelf: "right shelf, wrong spot", wrong: "wrong" };
 
 export function markBadge(mark: Mark): HTMLElement {
   const badge = el("span", `badge mark-${mark}`);
-  badge.innerHTML = `<svg viewBox="0 0 16 16" aria-hidden="true" focusable="false">${ICON[mark]}</svg>`;
+  badge.appendChild(verdictMark(VERDICT[mark]));
   return badge;
 }
 
@@ -332,16 +329,19 @@ export function floor(things: FloorThing[], opts: { target?: boolean; title?: st
   return node;
 }
 
-/** One check in the log: its marks, sorted, as squares. */
+/** One check in the log: its marks, sorted, then the same in words. */
 export function checkRow(n: number, marks: Mark[]): HTMLElement {
   const order: Mark[] = ["right", "shelf", "wrong"];
   const sorted = [...marks].sort((a, b) => order.indexOf(a) - order.indexOf(b));
   const count = (m: Mark) => marks.filter((x) => x === m).length;
   const row = el("li", "check");
   row.appendChild(el("b", "", `Check ${n}`));
-  const squares = row.appendChild(el("span", "squares"));
-  squares.setAttribute("aria-hidden", "true");
-  for (const m of sorted) squares.appendChild(el("i", `mark-${m}`));
+  // The text after the marks says the same thing in words, so the marks stay out of the reading order.
+  const marksRow = row.appendChild(verdictTracker(sorted.map((m) => VERDICT[m])));
+  marksRow.classList.add("check-marks");
+  marksRow.removeAttribute("role");
+  marksRow.removeAttribute("aria-label");
+  marksRow.setAttribute("aria-hidden", "true");
   row.appendChild(el("span", "check-text", `${count("right")} right · ${count("shelf")} right shelf · ${count("wrong")} wrong`));
   return row;
 }

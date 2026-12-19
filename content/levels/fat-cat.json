@@ -1,0 +1,83 @@
+{
+  "game": "fat-cat",
+  "levels": [
+    {
+      "id": "l1",
+      "name": "Cat teeth",
+      "puzzle": {
+        "questions": [
+          {
+            "question": "How many permanent teeth does an adult cat have?",
+            "answer": 30,
+            "unit": "teeth",
+            "source": "MSD Veterinary Manual, Dental Development of Cats (26 kitten teeth, 30 adult teeth)"
+          },
+          {
+            "question": "How many metres are there in one mile?",
+            "answer": 1609.344,
+            "unit": "m",
+            "source": "International mile, defined in 1959 as exactly 1,609.344 m"
+          },
+          {
+            "question": "How many member states does the United Nations have?",
+            "answer": 193,
+            "unit": "countries",
+            "source": "United Nations, Member States list (193 members)"
+          }
+        ]
+      }
+    },
+    {
+      "id": "l2",
+      "name": "Lady Liberty",
+      "puzzle": {
+        "questions": [
+          {
+            "question": "How tall is the Statue of Liberty from the ground to the tip of her torch, in metres?",
+            "answer": 93,
+            "unit": "m",
+            "source": "US National Park Service, Statue Statistics (ground to tip of torch: 305 ft 1 in, 92.99 m)"
+          },
+          {
+            "question": "How long is the arch span of the Sydney Harbour Bridge, in metres?",
+            "answer": 503,
+            "unit": "m",
+            "source": "Sydney Harbour Bridge main arch span, 503 m (Wikipedia, Sydney Harbour Bridge)"
+          },
+          {
+            "question": "By how many degrees is Earth's axis tilted from upright, relative to its orbit?",
+            "answer": 23.44,
+            "unit": "degrees",
+            "source": "NASA, Earth fact sheet (obliquity to orbit 23.44 degrees)"
+          }
+        ]
+      }
+    },
+    {
+      "id": "l3",
+      "name": "Trans-Siberian",
+      "puzzle": {
+        "questions": [
+          {
+            "question": "How long is the Trans-Siberian Railway from Moscow to Vladivostok, in kilometres?",
+            "answer": 9288,
+            "unit": "km",
+            "source": "Encyclopaedia Britannica, Trans-Siberian Railroad (Moscow to Vladivostok, 5,771 miles)"
+          },
+          {
+            "question": "On average, how far is Earth from the Sun, in kilometres?",
+            "answer": 149597871,
+            "unit": "km",
+            "source": "The astronomical unit, fixed by the IAU in 2012 at 149,597,870.7 km"
+          },
+          {
+            "question": "How fast does light travel in a vacuum, in kilometres per second?",
+            "answer": 299792.458,
+            "unit": "km/s",
+            "source": "NIST, CODATA 2022 (299,792,458 m/s, exact by definition)"
+          }
+        ]
+      }
+    }
+  ]
+}

@@ -1,6 +1,7 @@
 import { readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
-import { expect, type Page, test } from "@playwright/test";
+import { type Page } from "@playwright/test";
+import { expect, test } from "./fixtures";
 import { PROTOCOL, PROTOCOL_VERSION } from "@purrhaps/sdk";
 import { encodeLink } from "../src/social/links";
 import { FINISHED_BOARDS } from "./mobile-finish";
@@ -76,7 +77,26 @@ for (const [name, phone] of Object.entries(PHONES)) {
       expect(await page.evaluate(() => getComputedStyle(document.documentElement).touchAction)).toBe("manipulation");
     });
 
-    test("landing, profile, all days, speedrun, legal and a challenge link", async ({ page, request }) => {
+    // Sign-in lives in the profile, so the header is the same for guests and accounts: one row, whatever the name.
+    test("header controls share one row", async ({ page }) => {
+      await page.addInitScript(() => localStorage.setItem("dg:v2:profile", JSON.stringify({
+        id: "06250000-0000-4000-8000-000000000009", displayName: "Sir Reginald Fluffington", avatar: "ginger",
+      })));
+      for (const path of ["/", "/games/", "/spin/?game=time-warp&level=l1"]) {
+        await page.goto(path);
+        const header = page.locator("header").first();
+        await expect(header.locator("button, a").first()).toBeVisible();
+        if (path === "/") await expect(header.getByRole("button", { name: /Open Profile$/ })).toBeVisible();
+        const rows = await header.evaluate((el) => [...el.querySelectorAll("button, a")]
+          .map((c) => c.getBoundingClientRect())
+          .filter((r) => r.width > 0 && r.height > 0)
+          .map((r) => Math.round(r.top + r.height / 2)));
+        expect(Math.max(...rows) - Math.min(...rows), `${path} header controls at ${page.viewportSize()!.width}px`).toBeLessThanOrEqual(2);
+        await expect(header.getByText("Sign in")).toHaveCount(0);
+      }
+    });
+
+    test("landing, profile, all days, a random game, legal and a challenge link", async ({ page, request }) => {
       await page.goto("/");
       await expect(page.locator("section.today")).toBeVisible();
       await expectMobileFriendly(page, "landing");
@@ -88,9 +108,9 @@ for (const [name, phone] of Object.entries(PHONES)) {
       await expect(page.getByRole("heading", { name: "All days" })).toBeVisible();
       await expectMobileFriendly(page, "all days");
 
-      await page.goto("/speedrun/");
-      await expect(page.getByRole("heading", { name: "Speedrun" })).toBeVisible();
-      await expectMobileFriendly(page, "speedrun");
+      await page.goto("/spin/?game=time-warp&level=l1");
+      await expect(page.locator(".puzzle-meta")).toHaveText(/Level 1$/);
+      await expectMobileFriendly(page, "random game");
 
       await page.goto("/privacy/");
       await expectMobileFriendly(page, "privacy");

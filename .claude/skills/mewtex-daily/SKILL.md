@@ -58,23 +58,28 @@ game, then write fresh content:
 | Game | Payload | Make it good |
 | --- | --- | --- |
 | `common-thread` | `clues` ×4, `answer`, `links` ×4, optional `accept` | Each link is a real word or phrase containing its clue and the answer. Try hard to find a **second** word that fits all four clues: if you can, change a clue. Players start with only the **first two** clues, so put the hardest, least obvious pair first; the giveaway clue goes last. |
-| `fat-cat` | `question`, `answer`, `unit`, `source` | One stable, sourced number (distances, dates, heights), not one that changes yearly. Cite the source in `source`. |
+| `fat-cat` | `question`, `answer`, `unit`, `source` | One stable, sourced number (distances, dates, heights), not one that changes yearly. Cite the source in `source`. For a measurement, give `answer` in a metric unit code (`m`, `km`, `kg`...) and write `{unit}` where the question names it ("How tall is it, in {unit}?"): players outside metric see feet or miles. |
 | `odd-one-out` | `rounds` ×6: `choices` ×4, `odd`, `connection`, `why` | Each round has exactly one misfit, and the connection is checkable. Watch for a second item that also breaks the connection. Mix the difficulty within the six, aiming for a typical player to get about 70% of rounds: give most rounds a red herring (an item that looks like the misfit at first glance but fits). |
-| `pecking-order` | `prompt`, `top`, `bottom`, `items` 4–8 (`label`, `value`, `display`) | Sourced values, no ties, items listed in a shuffled starting order. |
-| `price-check` | `market`, `source`, `items` ×5 (`name`, `unit`, `cents`) | Five prices from **one** cited source, the same market and date. |
-| `ranked` | `title`, `unit`, `source`, `entries` ×8 (`label`, `value`) | Entries in **answer order**, strictly increasing or decreasing. Include a couple of close calls. |
+| `pecking-order` | `prompt`, `top`, `bottom`, `items` 4–8 (`label`, `value`, `display`), optional `unit` | Sourced values, no ties, items listed in a shuffled starting order. For measurements set `unit` to a metric code (`m`, `km`, `kg`...) and leave out `display`: values then show in each player's units. |
+| `price-check` | `market`, `source`, `items` ×5 (`name`, optional `size`, `unit`, `cents`) | Five prices from **one** cited source, the same market and date. Give a weight or volume as `size` in grams or litres (`{ "value": 454, "unit": "g" }` for 1 lb) and keep `unit` for the grade ("Fresh") or a count ("1 dozen · Grade A"). |
+| `ranked` | `title`, `unit`, `source`, `entries` ×8 (`label`, `value`) | Entries in **answer order**, strictly increasing or decreasing. Include a couple of close calls. Measurements use a metric unit code (`km`, `m`, `km²`, `°C`...) so they show in each player's units. |
 | `rule-breaker` | `rule`, `explanation`, `follows`, `breaks`, `mystery` ×N | The validator checks the examples against the rule. Players get only three tests, then sort once: choose examples where at least two rules fit, so a well-chosen test is needed to tell them apart, but three tests are enough. |
 | `time-warp` | `entries` ×8 (`label`, `date`), earliest first | Exact, verifiable dates. Keep at least one close pair. Labels say what happened, not when. |
 | `tip-the-scale` | `weights` (one per shape) | A weight order not used before (see the status list). |
 | `six-degrees` | `start`, `goal`, `cast` (8–16 movies → 1–4 featured actors) | **Every credit must be real**, and any two listed movies that share a notable actor must list that actor in both. The shortest trail must be exactly 4 links. About four choices per step, with dead ends off the trail; `qualityProblems` runs the bot gates. |
-| `ricochet` | `start`, `prints` ×12 on a 300×480 table (numbered by array order: they light only in that order), `route` 1–4 shots `{ angle: degrees, power: 1–100 }`, optional `friction` (whole number 132–400, default 132) | Four shots, the ball stays where it stops, win at 6. Design the board around your own route (`route` must light all twelve: the quality gate replays it), with at least one wall bounce between prints in a shot. Must pass `src/difficulty.test.ts`: random ≤ 5%, naive ≤ 40%, no bank-free win, a planner bot wins ≥ 50% and clears all twelve ≤ 10%. 200–260 felt keeps shots short. See `games/ricochet/PLAYTEST.md`. |
+| `ricochet` | `start`, `prints` ×12 on a 300×480 table (numbered by array order: they light only in that order), `route` 1–4 shots `{ angle: degrees, power: 1–100 }`, optional `friction` (whole number 132–400, default 132) | Four shots, the ball stays where it stops, win at 7. Design the board around your own route (`route` must light all twelve: the quality gate replays it), with at least one wall bounce between prints in a shot. Must pass `src/difficulty.test.ts`: random ≤ 5%, naive ≤ 40%, no bank-free win, a planner bot wins ≥ 30% and clears all twelve ≤ 10%. 200–260 felt keeps shots short. See `games/ricochet/LEVELS.md`. |
 
 Rules for all content:
 
 - **New answer, new content.** Check `pnpm mewtex status` before you write,
-  not after. A game returning with a near-copy of an earlier puzzle (same
+  not after. Answers used by a game's levels (`content/levels/`) count too:
+  a day may never reuse one. A game returning with a near-copy of an earlier puzzle (same
   answer, same options in a new order) is a repeat, even if the check
   passes: change it.
+- **Measurements are canonical metric numbers with a unit code**, never
+  formatted strings: games convert them for each player (see "Units of
+  measure" in `docs/creating-a-game.md`). Citations in `source` stay as the
+  source wrote them.
 - **True and sourced.** Facts come from a source you can name. Prefer stable
   quantities. If you aren't sure a fact is right, pick a different fact.
 - **No spoilers** in the note or taglines. **No emoji** anywhere in `content/`

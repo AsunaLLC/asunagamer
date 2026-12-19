@@ -1,121 +1,154 @@
-import { PALETTE } from "./palette";
+export const MOODS = ["smug", "won", "lost", "napping", "error"] as const;
+export type Mood = (typeof MOODS)[number];
 
-/** Results are named for the player: Mewtex sulks when you win and gloats when you lose. */
-export type Mood = "smug" | "won" | "lost" | "napping" | "error";
+const ink = "#211d49";
+const cream = "#fff6ec";
+const orange = "#ffae50";
+const pink = "#ff809b";
+const shadow = "#cbc1e3";
+const mint = "#60dfd1";
+const violet = "#9471ff";
 
-export const MOODS: readonly Mood[] = ["smug", "won", "lost", "napping", "error"];
-
-const { cream, paper, tangerine, pink, lilac } = PALETTE;
-const fur = "#422139";
-const orchid = "#9e86f5";
-
-const pads = `
-  <ellipse cy="4" rx="8" ry="6"/>
-  <circle cx="-9" cy="-5" r="3"/><circle cy="-9" r="3"/><circle cx="9" cy="-5" r="3"/>`;
-
-function foot(side: -1 | 1) {
-  return `<g transform="translate(${48 * side} 210) rotate(${25 * side})">
-    <ellipse rx="21" ry="25" fill="${side === 1 ? tangerine : paper}"/>
-    <g fill="${pink}" stroke="none">${pads}</g>
-  </g>`;
+function eye(mood: Mood, side: number) {
+  switch (mood) {
+    case "won":
+      return `<path d="M-26-11L-22-6L23-25M20 3L-17 6L18 15"/><ellipse cx="22" cy="21" rx="9" ry="5" fill="${mint}" stroke="none"/>`;
+    case "lost":
+      return `<path d="M-31 10Q0-24 31 10" stroke-width="10"/>`;
+    case "napping":
+      return `<path d="M-26 0Q0 23 26 0"/>`;
+    case "error":
+      return `<path d="M-16-16L16 16M-16 16L16-16"/>`;
+    case "smug":
+      return `<g stroke="none">
+        <circle cy="6" r="26" fill="${ink}"/>
+        <path fill="${mint}" d="M-20 5C-14 18 11 19 20 2Q23 26 0 27Q-22 26-20 5"/>
+        <circle cx="${-13 * side}" cy="-1" r="7" fill="white"/>
+        <circle cx="${11 * side}" cy="12" r="3.3" fill="white"/>
+        <path fill="${cream}" d="M-29-9L29-17V-28H-29Z"/>
+      </g><path d="M-31-9Q1-10 32-18" stroke-width="9"/>`;
+  }
 }
 
-function arm(side: -1 | 1, mood: Mood) {
-  const raised = mood === "lost";
-  const [x, y] = raised ? [-86, 151] : mood === "won" ? [-21, 184] : [-28, 190];
-  const curve = raised ? "M-47 167Q-71 184-86 151" : mood === "won" ? "M-48 165Q-46 188-21 184" : "M-53 166Q-49 187-28 190";
-  return `<g transform="scale(${-side} 1)" fill="none">
-    <path d="${curve}" stroke-width="35"/>
-    ${side === -1 ? `<path d="${curve}" stroke="${tangerine}" stroke-width="23"/>` : ""}
-    <g transform="translate(${x} ${y})">
-      <circle r="12" fill="${paper}" stroke="none"/>
-      ${raised ? `<g transform="scale(.78)" fill="${pink}" stroke="none">${pads}</g>` : '<path d="M-4 10V6M4 10V6" stroke-width="3"/>'}
-    </g>
-  </g>`;
-}
-
-function body(mood: Mood) {
-  return `
-    <g transform="rotate(${mood === "lost" ? -17 : mood === "won" ? 9 : 0} 43 207)">
-      <g class="pp-mewtex-tail" fill="none">
-        <path d="M43 211Q105 224 103 185Q103 161 91 162" stroke-width="33"/>
-        <path d="M102 185Q103 161 91 162" stroke="${tangerine}" stroke-width="21"/>
-      </g>
-    </g>
-    <path d="M-50 137C-85 192-69 231 0 231C69 231 85 192 50 137Z" fill="${paper}" stroke-width="7"/>
-    <circle cy="183" r="44" fill="${cream}" stroke="none"/>
-    <g transform="translate(0 ${mood === "lost" ? 180 : 194}) rotate(-7)">
-      <path d="M-21-20H21Q26-20 26-14L29 13Q30 23 20 23H-20Q-30 23-29 13L-26-14Q-26-20-21-20Z" fill="#6544b9" stroke-width="5"/>
-      <rect x="-21" y="-20" width="42" height="34" rx="5" fill="${orchid}" stroke-width="4"/>
-      <g transform="translate(0 -2)" fill="${cream}" stroke="none">${pads}</g>
-    </g>
-    ${foot(-1)}${foot(1)}${arm(-1, mood)}${arm(1, mood)}`;
-}
-
-const pupil = `
-  <ellipse cx="-38" cy="2" rx="13.5" ry="16" fill="${fur}"/>
-  <circle cx="-42" cy="-5" r="4.6" fill="${paper}"/>
-  <circle cx="-33" cy="7" r="2.1" fill="#ffbf93"/>`;
-
-const expressions: Record<Mood, string> = {
-  smug: `
-    <g class="pp-mewtex-eyes" stroke="none">${pupil}<g transform="scale(-1 1)">${pupil}</g></g>
-    <path d="M0 16V20M-12 20Q-6 28 0 20Q8 28 14 17"/>`,
-  won: `
-    <path d="M-49-9L-24-3M-46 6H-26M49-9L24-3M46 6H26M-10 26Q0 17 10 26"/>
-    <path d="M56-41C52-34 42-21 55-21Q68-22 56-41Z" fill="${lilac}" stroke-width="3.5"/>`,
-  lost: `
-    <path d="M-49 4Q-37-16-23 4M49 4Q37-16 23 4" stroke-width="7"/>
-    <path d="M-13 18Q0 22 13 18Q12 35 0 35Q-12 35-13 18Z" fill="${pink}" stroke-width="4.5"/>`,
-  napping: `
-    <path d="M-49-2Q-36 11-23-2M23-2Q36 11 49-2"/>
-    <ellipse cy="24" rx="5" ry="4" fill="${pink}" stroke-width="3"/>`,
-  error: `
-    <path d="M-46-10L-26 10M-26-10L-46 10M26-10L46 10M46-10L26 10M-13 24Q-7 17 0 24T13 24"/>`,
+const mouths: Record<Mood, string> = {
+  smug: '<path d="M-20 31C-16 40-5 38 0 30C6 38 19 39 22 29"/>',
+  won: '<path d="M-11 39Q0 27 11 39"/>',
+  lost: `<path d="M-18 32H18Q0 72-18 32Z" fill="${pink}"/>`,
+  napping: `<circle cy="37" r="6" fill="${pink}"/>`,
+  error: '<path d="M-19 36Q-13 26-6 36T7 36T20 36"/>',
 };
 
-function head(mood: Mood) {
-  const tilt = mood === "lost" ? 4 : mood === "won" ? -20 : 0;
-  return `
-    <g transform="rotate(${tilt} -57 -37)">
-      <g class="pp-mewtex-ear">
-        <path d="M-75-15C-79-37-82-72-68-76Q-57-80-26-49L-33-19Z" fill="${tangerine}"/>
-        <path d="M-66-31Q-71-62-64-63Q-58-64-44-46Z" fill="${pink}" stroke="none"/>
-      </g>
+function ear(side: number, low: boolean) {
+  return `<g transform="scale(${side} 1)${low ? " rotate(12 110 -50)" : ""}">
+    <g class="pp-mewtex-ear">
+      <path fill="${side < 0 ? orange : ink}" d="M39-87Q92-148 120-162Q130-167 134-154C147-113 151-59 140-26Z"/>
+      <path fill="${pink}" stroke="none" d="M78-90Q101-126 117-137Q121-139 122-132Q130-95 123-56Z"/>
     </g>
-    <g transform="scale(-1 1) rotate(${tilt} -57 -37)">
-      <path d="M-78-15Q-95-36-78-59Q-62-79-22-48L-37-15Z" fill="${fur}"/>
-      <path d="M-81-31Q-82-60-50-50L-62-27Z" fill="${pink}" stroke="none"/>
-    </g>
-    <path d="M-79-8Q-71-55-15-57Q28-62 57-42Q76-29 80-3C95 46 43 58 1 58C-47 58-96 43-79-8Z" fill="${paper}"/>
-    <path d="M-74-12Q-68-44-31-50Q-10-51-17-28C-25-11-50 9-77 3Z" fill="${tangerine}" stroke="none"/>
-    <path d="M23-53Q63-47 73-16Q35-3 23-53" fill="${fur}" stroke="none"/>
-    <path d="M-72 16L-91 20M72 16L91 20" stroke-width="4.5"/>
-    <rect transform="translate(22 -41) rotate(23)" x="-13" y="-6" width="26" height="12" rx="6" fill="${orchid}" stroke-width="4"/>
-    <g fill="${cream}" stroke-width="5.7">
-      <ellipse cx="-36" rx="28" ry="27"/><ellipse cx="36" rx="28" ry="27"/>
-      <path d="M-8-1Q0-7 8-1" fill="none"/>
-      <path d="M-55-10Q-53-15-47-17M55-10Q53-15 47-17" stroke="${paper}" fill="none" stroke-width="5"/>
-    </g>
-    <g fill="${pink}" stroke="none">
-      <ellipse cx="-53" cy="29" rx="11" ry="5.5"/><ellipse cx="53" cy="29" rx="11" ry="5.5"/>
-    </g>
-    <path d="M-5 12Q0 10 5 12L0 16Z" fill="${fur}" stroke-width="3"/>
-    <g fill="none" stroke-width="5">${expressions[mood]}</g>`;
+  </g>`;
 }
 
-/** Static, ID-free markup: the host and games can render several cats at once. */
-export function mascotSvg(mood: Mood): string {
-  const pose = mood === "won" ? "translate(0 106) rotate(-2 0 42)"
-    : mood === "lost" ? "translate(0 96) rotate(11 0 42)"
-    : "translate(0 101) rotate(5 0 42)";
-  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 260 260" aria-hidden="true" focusable="false"
-    stroke="${fur}" stroke-width="6" stroke-linecap="round" stroke-linejoin="round">
-    <g transform="translate(126 16) scale(.9)">
-      ${body(mood)}
-      <g transform="${pose}" stroke-width="7">${head(mood)}</g>
+function cheek(side: number) {
+  return `<g transform="scale(${side} 1)">
+    <ellipse fill="${pink}" stroke="none" cx="91" cy="52" rx="22" ry="10" transform="rotate(-10 91 52)"/>
+    <path d="M77 49l6 9m4-13 7 11m4-12 6 9" stroke="${cream}" stroke-width="3.5"/>
+    <path d="M131 28Q151 25 171 35M130 45Q149 45 163 57" stroke-width="4.6" fill="none"/>
+    <ellipse cx="65" cy="3" rx="50" ry="49"/>
+  </g>`;
+}
+
+function head(mood: Mood) {
+  const low = mood === "won" || mood === "napping";
+  return `${ear(-1, low)}${ear(1, low)}
+    <path d="M-146 5C-132-65-62-104 0-104C69-104 134-66 146 5L169 11Q164 22 152 29L164 34C125 82 60 99 0 99S-125 82-164 34L-152 29Q-164 22-169 11Z"/>
+    <g stroke="none">
+      <path fill="${orange}" d="M-142 5Q-122-86-17-100C-26-44-82-22-142 5"/>
+      <path fill="${ink}" d="M56-97Q125-77 146 5C104-18 39-31 56-97"/>
+      <path fill="${shadow}" d="M-140 53Q-23 118 137 55C65 110-82 112-140 53"/>
     </g>
-  </svg>`;
+    <g transform="translate(57 -75) rotate(19)">
+      <rect x="-27" y="-10" width="54" height="20" rx="10" fill="${violet}" stroke-width="4.5"/>
+      <path d="M-18-3H-4" stroke="white" stroke-width="3"/>
+    </g>
+    ${cheek(-1)}${cheek(1)}
+    <path fill="none" d="M-18 4Q0-9 18 4"/>
+    <g class="pp-mewtex-eyes" fill="none">
+      <g transform="translate(-65 3) scale(-1 1)">${eye(mood, -1)}</g>
+      <g transform="translate(65 3)">${eye(mood, 1)}</g>
+    </g>
+    <path fill="${ink}" stroke="none" d="M-9 17C-10 11 10 11 9 17Q6 23 0 24Q-6 23-9 17"/>
+    <g fill="none" stroke-width="6">${mouths[mood]}</g>`;
+}
+
+const scarf = `<g class="pp-mewtex-scarf">
+  <path fill="${violet}" d="M-19-12Q66-29 150-87Q145-44 116-18Q131-17 152-23C131 30 70 38-7 13Z"/>
+  <path fill="${mint}" stroke="none" d="M43-10Q93-13 131-63Q110-14 56-4C42-1 38-6 43-10"/>
+</g>`;
+
+const clasp = `<rect x="-23" y="-19" width="46" height="38" rx="11" fill="${violet}" stroke-width="5.5"/>
+  <g stroke="none"><ellipse cy="4" rx="9" ry="6"/>
+  <circle cx="-8" cy="-6" r="3.5"/><circle cy="-9" r="3.5"/><circle cx="8" cy="-6" r="3.5"/></g>`;
+
+function legs(side: number) {
+  return `<g transform="translate(302 0) scale(${side} 1)">
+    <path d="M75 432C123 413 156 473 134 511Q124 529 106 536C123 548 112 568 87 568H47L33 511Z"/>
+    <path fill="${side > 0 ? orange : cream}" stroke="none" d="M75 436C123 417 151 473 131 509Q121 526 106 533Q86 519 51 535L36 510Z"/>
+    <path fill="none" stroke-width="5" d="M106 536Q91 529 80 535M96 566Q100 556 95 551"/>
+    <path d="M30 402C18 449 9 508 12 537C-4 560 5 590 35 590C71 590 76 556 55 536Q57 493 93 424Q103 397 94 376"/>
+    <path fill="${side > 0 ? ink : orange}" stroke="none" d="M30 402Q24 427 22 458Q51 451 70 467L92 420Q101 393 94 376L60 360Z"/>
+    <path fill="${shadow}" stroke="none" d="M9 561Q37 591 62 553Q63 584 36 586Q10 584 9 561"/>
+    <path fill="none" stroke-width="5" d="M24 566Q27 576 22 586M46 566Q50 575 45 587"/>
+  </g>`;
+}
+
+function sitting(mood: Mood) {
+  return `<g class="pp-mewtex-tail">
+    <path fill="${ink}" d="M410 498C514 483 568 420 544 358C514 393 481 366 505 324C535 274 598 292 603 374C608 463 538 547 420 548Z"/>
+    <path fill="${orange}" stroke="none" d="M544 358C514 393 481 366 505 324Q532 284 571 310Q568 334 544 358"/>
+  </g>
+  <g class="pp-mewtex-body">
+    <path stroke="none" d="M214 439Q201 378 229 330L374 327Q413 371 404 442L334 553H251Z"/>
+    <path fill="${orange}" stroke="none" d="M201 437Q192 378 229 330L285 338L266 411L244 446Z"/>
+    <path fill="${ink}" stroke="none" d="M404 436Q411 371 375 334L319 335L335 416L367 447Z"/>
+    ${legs(-1)}${legs(1)}
+    <path fill="none" d="M208 376Q214 354 230 332M396 376Q392 359 383 340"/>
+  </g>
+  <path fill="${violet}" d="M200 316Q304 357 393 306L393 347Q308 392 219 355Q201 348 200 316Z"/>
+  <g transform="translate(344 349) rotate(-2)">${scarf}</g>
+  <g class="pp-mewtex-head"><g transform="translate(286 238) rotate(-10)">${head(mood)}</g></g>
+  <g transform="translate(346 349) rotate(-14)">${clasp}</g>`;
+}
+
+function sulking() {
+  return `<g class="pp-mewtex-body">
+    <path d="M253 227C380 139 462 112 536 169C607 224 573 334 429 346L275 348Z"/>
+    <path fill="${ink}" stroke="none" d="M422 150Q421 190 458 209L505 152Q460 136 422 150"/>
+    <path fill="${orange}" stroke="none" d="M448 264C420 191 482 103 556 189Q598 246 525 304Z"/>
+  </g>
+  <g class="pp-mewtex-tail">
+    <path fill="${ink}" d="M575 220C650 255 623 371 495 368C452 368 427 356 430 330C439 262 558 336 575 220Z"/>
+    <path fill="${orange}" stroke="none" d="M493 365C448 364 430 355 434 330Q438 296 481 295C504 306 511 343 493 365"/>
+  </g>
+  <path fill="${ink}" d="M108 272Q58 360 161 348L333 351Q386 341 353 239Z"/>
+  <g transform="translate(337 286) rotate(-4)">${scarf}</g>
+  <g class="pp-mewtex-head"><g transform="translate(209 229) rotate(3)">${head("won")}</g></g>
+  <path fill="${violet}" d="M146 300Q205 327 268 301V342Q188 358 142 336Z"/>
+  <g transform="translate(207 329) rotate(3)">${clasp}</g>
+  <g transform="translate(207 0)">${[-1, 1].map((side) => `<g transform="scale(${side} 1)">
+    <path d="M19 336C10 290 74 282 93 318Q105 343 81 351Q30 363 19 336Z"/>
+    <path fill="none" stroke-width="5" d="M37 351Q34 341 41 334M24 343Q23 332 27 329"/>
+  </g>`).join("")}</g>`;
+}
+
+const attributes = `xmlns="http://www.w3.org/2000/svg" aria-hidden="true" focusable="false" fill="${cream}" stroke="${ink}" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"`;
+
+export function mascotHeadSvg(): string {
+  return `<svg ${attributes} viewBox="-180 -175 360 288">${head("smug")}</svg>`;
+}
+
+/** Keep the same square slot for every mood, including the low, curled-up sulk. */
+export function mascotSvg(mood: Mood): string {
+  const won = mood === "won";
+  return `<svg ${attributes} class="${won ? "pp-sulk" : mood === "smug" ? "pp-idle" : "pp-rest"}" viewBox="${won ? "15 -91 620 620" : "60 16 610 610"}">${won ? sulking() : sitting(mood)}</svg>`;
 }
 
 /** A paw print in currentColor, used for lives and streaks. */

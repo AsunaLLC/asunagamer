@@ -31,7 +31,7 @@ export const INTRO: IntroOptions = {
     "The fur ball holds the top word's letters, jumbled.",
     "Each rung down sheds one letter and rearranges the rest. Every rung has a clue.",
     "Pick a rung, type its word and submit. Go in any order: solved rungs narrow their neighbours.",
-    "A wrong word is a slip and costs a paw. Four paws; no slips is Purrfect.",
+    "A wrong word is a slip and costs a paw. Four paws; no slips is Purrfect, and any rung solved clears it.",
   ],
   demo: [
     { caption: "Six jumbled letters, four rungs, one clue each. The bottom rung has three letters.", render: ladder({}) },

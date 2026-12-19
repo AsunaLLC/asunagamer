@@ -44,7 +44,7 @@ export const INTRO: IntroOptions = {
     "Each round shows four items. Three of them share a hidden connection.",
     "Tap the one that doesn’t belong, then press Lock in. You get one pick per round.",
     "After each pick you see the answer and the connection.",
-    "There are 6 rounds. Get 4 right to win, all 6 for a perfect score. Then review every round.",
+    "There are 6 rounds. Get 4 right to clear it, all 6 for a perfect score. Then review every round.",
   ],
   demo: [
     { caption: "Four items. Three of them share a hidden connection.", render: scene(SOUNDS, { pop: true }) },
@@ -53,7 +53,7 @@ export const INTRO: IntroOptions = {
     { caption: "Correct! Purple marks the odd one out, and the connection is explained.", duration: 3600, render: scene(SOUNDS, { pick: "Bark", reveal: true }) },
     { caption: "Wrong? You still see the answer before the next round.", duration: 3600, render: scene(NAPS, { pick: "Doze", reveal: true }) },
     {
-      caption: "Six rounds. Get 4 right to win, all 6 for a perfect score.",
+      caption: "Six rounds. Get 4 right to clear it, all 6 for a perfect score.",
       render(stage) {
         const wrap = stage.appendChild(element("div", "", "demo"));
         const results = [true, true, false, true, true, true];

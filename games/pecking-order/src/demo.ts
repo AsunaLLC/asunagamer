@@ -97,7 +97,7 @@ export const INTRO: IntroOptions = {
     "Sort the items by the measure at the top, from the top of the list to the bottom.",
     "Drag a row to where it belongs and the others make room. Or use its up and down arrows.",
     "Submit to check. Purple rows are in the right place; grey rows are not, and it won't say how far off they are.",
-    "Each submission costs a life, and you have three. Sort them all to win; the fewer lives you use, the higher your score.",
+    "Each submission costs a life, and you have three. Sort them all for a full score; the fewer lives you use, the higher it is. Out of lives with six or more things and only two in the wrong place still clears it.",
   ],
   demo: [
     {

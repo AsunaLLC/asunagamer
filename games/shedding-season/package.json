@@ -1,13 +1,13 @@
 {
   "name": "@purrhaps/game-shedding-season",
-  "version": "0.1.6",
+  "version": "0.2.3",
   "private": true,
   "type": "module",
   "purrhaps": {
     "id": "shedding-season",
     "title": "Shedding Season",
     "tagline": "A word sheds one letter per rung, all the way down to three. Every rung has a clue. Climb down without slipping.",
-    "rules": "The fur ball holds the top word's letters, jumbled. Each rung down is the rung above minus one letter, rearranged, all the way to a three-letter word, and each rung has a clue. Pick a rung, type its word and pounce. Solve the rungs in any order: a solved rung narrows the ones beside it. A wrong word is a slip and costs a paw; words that can't fit are refused for free. Four paws. No slips is Purrfect.",
+    "rules": "The fur ball holds the top word's letters, jumbled. Each rung down is the rung above minus one letter, rearranged, all the way to a three-letter word, and each rung has a clue. Pick a rung, type its word and pounce. Solve the rungs in any order: a solved rung narrows the ones beside it. A wrong word is a slip and costs a paw; words that can't fit are refused for free. Four paws. Solve every rung for a full score (no slips is Purrfect); out of paws, any rung solved clears it.",
     "maxTries": 4
   },
   "scripts": {

@@ -2,7 +2,7 @@ import { findRepeats, normalizeKey } from "@purrhaps/core";
 import { describe, expect, it } from "vitest";
 import { contentKeys, parsePuzzle } from "./content";
 import { count, MARKS, marks, restoreState, review, summarize } from "./logic";
-import { GAME_ID, playtestLevels, queuedPuzzles } from "./playtest";
+import { GAME_ID, levels as levelLibrary, queuedPuzzles } from "./levels";
 
 const PUZZLE = parsePuzzle({
   "rounds": [
@@ -137,9 +137,9 @@ describe("restoreState", () => {
 describe("summarize", () => {
   it.each([
     [6, "won", 100, true],
-    [5, "won", 83, false],
-    [4, "won", 67, false],
-    [3, "lost", 50, false],
+    [5, "won", 67, false],
+    [4, "won", 33, false],
+    [3, "lost", 0, false],
     [0, "lost", 0, false],
   ] as const)("%i caught: %s with score %i", (hits, outcome, score, perfect) => {
     const s = summarize(PUZZLE, play(hits));
@@ -167,13 +167,13 @@ describe("review", () => {
   });
 });
 
-describe("playtest levels", () => {
-  const levels = playtestLevels();
-  const round = (level: string, connection: string) =>
-    levels.find((l) => l.name === level)!.puzzle.rounds.find((r) => r.connection === connection)!;
+describe("levels", () => {
+  const levels = levelLibrary();
+  const round = (id: string, connection: string) =>
+    levels.find((l) => l.id === id)!.puzzle.rounds.find((r) => r.connection === connection)!;
 
-  it("are three levels from approachable to hard, each a valid puzzle", () => {
-    expect(levels.map((l) => l.name)).toEqual(["Approachable", "Typical", "Hard"]);
+  it("are three levels, easiest first, each a valid puzzle", () => {
+    expect(levels.map((l) => [l.id, l.name])).toEqual([["l1", "Approachable"], ["l2", "Typical"], ["l3", "Hard"]]);
     for (const { puzzle } of levels) {
       expect(parsePuzzle(puzzle)).toEqual(puzzle);
       for (const r of puzzle.rounds) expect(r.choices.filter((c) => c === r.odd)).toHaveLength(1);
@@ -181,15 +181,15 @@ describe("playtest levels", () => {
   });
 
   it("states checkable connections correctly", () => {
-    const cat = round("Typical", "Hide the word CAT");
+    const cat = round("l2", "Hide the word CAT");
     expect(cat.choices.map((w) => [w, w.toLowerCase().includes("cat")])).toEqual(cat.choices.map((w) => [w, w !== cat.odd]));
-    const primes = round("Typical", "Prime numbers");
+    const primes = round("l2", "Prime numbers");
     const isPrime = (n: number) => n > 1 && Array.from({ length: n - 2 }, (_, k) => k + 2).every((k) => n % k !== 0);
     expect(primes.choices.map((n) => [n, isPrime(Number(n))])).toEqual(primes.choices.map((n) => [n, n !== primes.odd]));
     expect(87).toBe(3 * 29);
   });
 
-  it("could each be promoted to a real day: no answer or item is reused from the queue or another level", () => {
+  it("share no answer or item with a queued daily or another level", () => {
     const queued = queuedPuzzles();
     const keyed = [...queued, ...levels.map((l) => l.puzzle)].map((puzzle, i) => ({
       puzzleNumber: i + 1, slot: 1, game: GAME_ID, keys: contentKeys(puzzle),

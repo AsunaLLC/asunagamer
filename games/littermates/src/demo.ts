@@ -34,7 +34,7 @@ export const INTRO: IntroOptions = {
     "Tap two cards, then tap Submit. A wrong guess only tells you that pair isn't right.",
     "Each round has 3 tries: find the pair on the first for 3 points, the second for 2, the third for 1.",
     "Run out and the round shows the answer, then the next one starts. Looks can lie.",
-    "Score 11 of 18 points to win. A pair found on the first try in every round is Purrfect.",
+    "Score 11 of 18 points to clear it: random guessing gets about 6. A pair found on the first try in every round is Purrfect.",
   ],
   demo: [
     {

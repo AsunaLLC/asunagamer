@@ -1,5 +1,7 @@
-import { expect, test } from "@playwright/test";
+import { expect, test } from "./fixtures";
 import { publicShareBody } from "../src/lib/share";
+import { playerName } from "../src/lib/format";
+import { recordChallenge } from "../src/social/book";
 import { decodeLink, encodeLink, isGroup, isPlayer, isScore, type Score } from "../src/social/links";
 
 const player = {
@@ -60,6 +62,18 @@ test("challenge and invite share only public fields, including Unicode names", (
   expect(decodeLink(invite)).toEqual({ kind: "invite", player, group });
 });
 
+test("old links show the same cat name as a new link without a color", () => {
+  const legacy = { ...player, displayName: "Guest 9443" };
+  const current = { id: legacy.id, displayName: playerName(legacy), avatar: "snow" } as const;
+  expect(current.displayName).not.toBe(legacy.displayName);
+  expect(playerName({ ...legacy, displayName: "Guest 9444" })).toBe("Guest 9444");
+  for (const sender of [legacy, current]) {
+    const link = decodeLink(encodeLink({ kind: "challenge", player: sender, scores: [score] }));
+    expect(link?.player).toEqual(sender);
+    expect(playerName(link!.player)).toBe(current.displayName);
+  }
+});
+
 test("challenge and invite names cannot smuggle links into the fragment", () => {
   const linked = { ...player, displayName: "https://example.org" };
   expect(() => encodeLink({ kind: "challenge", player: linked, scores: [score] })).toThrow();
@@ -68,7 +82,7 @@ test("challenge and invite names cannot smuggle links into the fragment", () => 
 });
 
 test("maximum-size names and scores round-trip without truncation", () => {
-  const guest = { ...player, displayName: "灯".repeat(24) };
+  const guest = { ...player, displayName: "灯".repeat(24), avatar: "siamese" } as const;
   const team = { ...group, name: "友".repeat(32) };
   const loss: Score = {
     puzzleNumber: Number.MAX_SAFE_INTEGER,
@@ -84,6 +98,17 @@ test("maximum-size names and scores round-trip without truncation", () => {
     { kind: "invite", player: guest, group: team },
   ] as const) {
     expect(decodeLink(encodeLink(link))).toEqual(link);
+  }
+});
+
+test("a re-shared portrait updates the contact without overwriting the first score", () => {
+  const book = { contacts: [{ player, friend: true, scores: [score] }], groups: [] };
+  const updated = { ...player, avatar: "ginger" } as const;
+  expect(recordChallenge(book, {
+    kind: "challenge", player: updated, scores: [{ ...score, tries: 1 }],
+  }, "me", 1)).toEqual({ contacts: [{ player: updated, friend: true, scores: [score] }], groups: [] });
+  for (const avatar of ["not-a-cat", "__proto__", 3, null, {}]) {
+    expect(decodeLink(fragment(JSON.stringify({ v: 1, player: { ...player, avatar }, score })))).toBeNull();
   }
 });
 

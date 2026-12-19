@@ -1,6 +1,6 @@
 /**
  * Bot players for the difficulty simulations (difficulty.test.ts and
- * playtest.test.ts). DOM-free, and only tests import it.
+ * levels.test.ts). DOM-free, and only tests import it.
  *
  * A miss says only "not the pair", so a round is won by knowing species, not
  * by decoding feedback. Knowledge is modelled per round, decided before the

@@ -1,4 +1,5 @@
 /** Pure rules for Fat Cat. No DOM here, so it is easy to test. */
+import { grade } from "@purrhaps/play/grade";
 import { countLabel } from "@purrhaps/play/labels";
 import type { CompleteResult } from "@purrhaps/sdk";
 import { PAW, SHARE_EMOJI } from "@purrhaps/theme";
@@ -13,8 +14,11 @@ export const MAX_POINTS = 100;
 export const MIN_POINTS = 10;
 /** Each miss on a question takes this many points off its catch (never below MIN_POINTS). */
 export const MISS_COST = 20;
-/** The puzzle is cleared at this average score or more; below it, Knocked off. */
-export const PASS_SCORE = 20;
+/**
+ * Catches needed to clear the puzzle: the chance line. A blind player throwing random ranges catches
+ * one answer in about 4 runs of 10 (and sometimes a lucky narrow one), but two in fewer than 1 in 10.
+ */
+export const CATCHES_TO_CLEAR = 2;
 
 export interface Question {
   question: string;
@@ -154,11 +158,16 @@ export function averageScore(state: State, puzzle: Puzzle): number {
   return Math.round(totalPoints(state, puzzle) / QUESTIONS);
 }
 
-/** Every question reached and done: the game is over, cleared or Knocked off by the average score. */
+/** The game's 0..100 score: the average of the three questions, or 0 (Knocked off) under CATCHES_TO_CLEAR catches. */
+export function ladderScore(state: State, puzzle: Puzzle): number {
+  return solvedCount(state, puzzle) < CATCHES_TO_CLEAR ? 0 : Math.max(1, averageScore(state, puzzle));
+}
+
+/** Every question reached and done: the game is over, cleared with CATCHES_TO_CLEAR catches or Knocked off. */
 export function statusOf(state: State, puzzle: Puzzle, maxTries: number): Status {
   const { index, question, guesses } = current(state, puzzle);
   if (index < QUESTIONS - 1 || !questionDone(guesses, question.answer, maxTries)) return "playing";
-  return averageScore(state, puzzle) >= PASS_SCORE ? "won" : "lost";
+  return grade({ score: ladderScore(state, puzzle) }).outcome;
 }
 
 /** The question on screen is done and another is waiting: show its answer and a Next button. */
@@ -216,8 +225,8 @@ export function shareBody(state: State, puzzle: Puzzle): string {
 
 /**
  * Purrhaps "points" scoring: each question scores 0 to 100 (its catch's tightness less MISS_COST per
- * miss, or 0 if not caught), out of 300 in all. The score is the average; an average of PASS_SCORE or
- * more clears the puzzle, less is Knocked off. Returns null while the game is still being played.
+ * miss, or 0 if not caught), out of 300 in all, and the score is their average. Fewer than
+ * CATCHES_TO_CLEAR catches is Knocked off (score 0). Returns null while the game is still being played.
  */
 export function resultOf(state: State, puzzle: Puzzle, maxTries: number): Required<CompleteResult> | null {
   const status = statusOf(state, puzzle, maxTries);
@@ -225,12 +234,10 @@ export function resultOf(state: State, puzzle: Puzzle, maxTries: number): Requir
   const points = totalPoints(state, puzzle);
   const best = MAX_POINTS * QUESTIONS;
   return {
-    outcome: status,
+    ...grade({ score: ladderScore(state, puzzle), perfect: points === best }),
     tries: triesUsed(state),
     shareBody: shareBody(state, puzzle),
     scoreLabel: countLabel(points, best, "points"),
-    score: Math.round((points * 100) / best),
-    perfect: points === best,
   };
 }
 

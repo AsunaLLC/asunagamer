@@ -139,7 +139,7 @@ export const INTRO: IntroOptions = {
     "Tap or drag on the table to aim. The arrow buttons fine-tune it. Then set the power and Launch.",
     "Prints only light in number order: 1, then 2, then 3. Rolling over a later print does nothing.",
     "The ball stays where it stops. Your next shot starts from there.",
-    `You get ${SHOTS} shots. Hit ${WIN_AT} of the ${PRINTS} prints to win, all ${PRINTS} for a perfect score.`,
+    `You get ${SHOTS} shots. Hit ${WIN_AT} of the ${PRINTS} prints to clear it, all ${PRINTS} for a perfect score.`,
   ],
   demo: [
     {
@@ -180,7 +180,7 @@ export const INTRO: IntroOptions = {
       render: rollScene(second),
     },
     {
-      caption: `${second.after.lit} of ${DEMO_TABLE.prints.length} here. Today: ${SHOTS} shots, ${WIN_AT} of ${PRINTS} wins, all ${PRINTS} is a perfect score.`,
+      caption: `${second.after.lit} of ${DEMO_TABLE.prints.length} here. Today: ${SHOTS} shots, ${WIN_AT} of ${PRINTS} clears it, all ${PRINTS} is a perfect score.`,
       duration: 4200,
       render: scene(1, (ctx) => drawTable(ctx, DEMO_TABLE, second.after, null, true)),
     },

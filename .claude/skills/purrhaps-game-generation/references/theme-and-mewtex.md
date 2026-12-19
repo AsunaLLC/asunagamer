@@ -32,10 +32,16 @@ judgement calls.
 - **Sticker look:** thick ink outlines (`--pp-outline`), hard offset shadows
   (`--pp-shadow`, `--pp-shadow-sm`), rounded corners (`--pp-radius`).
   Draggable things wear the shadow; pressed/placed things lose it.
-- **Marks:** right / close / wrong = `--pp-hit` (purple) / `--pp-near`
-  (tangerine) / `--pp-miss` (lilac). Don't reuse purple or tangerine for
-  unrelated meaning next to marks (Rule Breaker's tangerine "selected" state
-  hid tangerine shapes; use a purple ring instead).
+- **Marks:** clue marks on a guess (right spot / wrong spot / not there) =
+  `--pp-hit` (purple) / `--pp-near` (tangerine) / `--pp-miss` (lilac). Don't
+  reuse purple or tangerine for unrelated meaning next to marks (Rule
+  Breaker's tangerine "selected" state hid tangerine shapes; use a purple ring
+  instead).
+- **Right and wrong:** whether an answer was right uses the verdict marks
+  (`@purrhaps/game-kit/verdict.css`, `verdictMark`, `verdictTracker`,
+  `verdictRow`): purple paw for right, red X for wrong, amber ~ for close, plus
+  the word where there is room. Never colour alone, never a dark box for wrong.
+  See "Showing right and wrong" in `docs/creating-a-game.md`.
 - **Score tiers:** any review or UI showing a score tier uses the unified
   WCAG-AA `--pp-tier-*` / `--pp-tier-*-text` tokens (or `tierColor(tier)` from
   `@purrhaps/theme` for canvas/SVG), so Purrfect → Knocked off looks identical
@@ -54,7 +60,7 @@ judgement calls.
 
 ## Mewtex: who it is
 
-Mewtex is a calico in round glasses with a purple keycap. It **wrote today's game** and
+Mewtex is a calico in round glasses with a purple scarf. It **wrote today's game** and
 dares the player to beat it: smug while they struggle, a sore loser when they
 win. Its moods are `smug`, `won` (grumpy), `lost`
 (gloating), `napping` (compiling), `error`.
@@ -65,8 +71,8 @@ win. Its moods are `smug`, `won` (grumpy), `lost`
 | --- | --- | --- |
 | Landing page | host | Dare / resume / reaction bubble |
 | Game page top bar | host (`Watcher`) | Reacts after every `client.reportGuess()` using `watchReaction()`: neutral `watch` lines, plus `lowLives` → `lastLife` only when the game actually has lives |
-| Results sheet | host | Reaction to the score tier (`resultReaction`): beaten on a Purrfect, sulking on Great/Good, smug on Cleared, gloating on a loss |
-| How-to-play intro | game-kit (`showIntro`) | Mewtex's head and the day's `dare` line (pass `puzzleNumber`) |
+| Results sheet | host | `resultReaction` sulks on every win (including Cleared) and stays smug on a loss |
+| How-to-play intro | game-kit (`showIntro`) | Mewtex idles beside the day's `dare` line (pass `puzzleNumber`) |
 
 So inside the game:
 - **Call `client.reportGuess(triesUsed)` after every move or round.**

@@ -1,5 +1,6 @@
 /** Drawing helpers shared by the game, its results review and its how-to-play demo. */
-import { el } from "@purrhaps/game-kit";
+import { el, verdictMark } from "@purrhaps/game-kit";
+import { PAW_SVG } from "@purrhaps/theme";
 import { type Box, formatViews, peakOf, seriesPaths, weekAt, xOfDate, xOfWeek, yearTicks, yOf, ZOOM } from "./chart";
 import { addDays, daysBetween, formatDate, formatMonth } from "./dates";
 import { type Graph, LETTERS, type Source, topWeeks } from "./logic";
@@ -205,10 +206,13 @@ export function createChart(label = "Graph"): Chart {
   };
 }
 
+/** How a graph in the progress row ended: right, its answer shown, or still open. */
+export type StepState = "right" | "shown" | null;
+
 export interface Steps {
   node: HTMLElement;
-  /** `current` is the graph on screen; `matched[g]` says whether graph g is done. */
-  update(current: number, matched: boolean[]): void;
+  /** `current` is the graph on screen; `done[g]` says how graph g ended. */
+  update(current: number, done: StepState[]): void;
 }
 
 /** Progress through the five graphs: "2 / 5" and a lettered step for each graph. Not interactive. */
@@ -220,21 +224,26 @@ export function progressSteps(count: number): Steps {
   const items = Array.from({ length: count }, (_, g) => list.appendChild(el("li", "step", letter(g))));
   return {
     node,
-    update(current, matched) {
+    update(current, done) {
       counter.textContent = `${current + 1} / ${count}`;
       counter.setAttribute("aria-label", `Graph ${current + 1} of ${count}`);
       items.forEach((li, g) => {
-        li.className = `step${matched[g] ? " done" : ""}${g === current ? " current" : ""}`;
+        const state = done[g] ?? null;
+        li.className = `step${state ? ` done ${state}` : ""}${g === current ? " current" : ""}`;
+        // A settled graph shows its mark in place of its letter: a paw if it was matched, an X if its answer was shown.
+        if (state) li.replaceChildren(markIcon(state === "right" ? "hit" : "miss"));
+        else li.textContent = letter(g);
       });
     },
   };
 }
 
-/** A tick or a cross, drawn rather than typed. */
-export function markIcon(kind: "hit" | "miss", className = "mark"): SVGSVGElement {
-  const root = svg("svg", { viewBox: "0 0 16 16", class: `${className} ${kind}`, "aria-hidden": "true", focusable: "false" });
-  svg("path", { d: kind === "hit" ? "M3 8.5l3.2 3.2L13 4.8" : "M4 4l8 8M12 4l-8 8" }, root);
-  return root;
+/** Right is a purple paw, wrong the shared red X (`@purrhaps/game-kit` verdict marks). Decorative: labels say it in words. */
+export function markIcon(kind: "hit" | "miss"): HTMLElement {
+  if (kind === "miss") return verdictMark("wrong");
+  const mark = verdictMark("right");
+  mark.innerHTML = PAW_SVG; // static SVG from the theme
+  return mark;
 }
 
 /** The subject card a player picks before pouncing. */

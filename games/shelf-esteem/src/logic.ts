@@ -21,6 +21,7 @@
  * - Some decoys are colour twins of real things, so remembering "a mug, top
  *   shelf" isn't enough: which mug?
  */
+import { bandScore, grade } from "@purrhaps/play/grade";
 import { percentLabel } from "@purrhaps/play/labels";
 import type { CompleteResult } from "@purrhaps/sdk";
 import { PAW, SHARE_EMOJI } from "@purrhaps/theme";
@@ -316,11 +317,21 @@ export function statusOf(state: State, board: Board, maxTries: number): Status {
 
 const creditFor = (check: number) => CREDIT[Math.min(check, CREDIT.length - 1)]!;
 
-/** Accuracy model: each thing's credit by the check it was found on, averaged. */
-export function scoreOf(checks: readonly Layout[], board: Board): number {
+/** Accuracy, 0..100 (whole percent): each thing's credit by the check it was found on, averaged. */
+export function accuracyOf(checks: readonly Layout[], board: Board): number {
   let credit = 0;
   for (const i of foundAt(checks, board).values()) credit += creditFor(i);
   return Math.round((100 * credit) / board.things);
+}
+
+/** Random shelving stays at 28% accuracy or under 9 times in 10 (31% on a packed shelf): over 33% clears it. */
+export const CHANCE_ACCURACY = 33;
+/** Accuracy that scores 60 (Good). */
+export const GOOD_ACCURACY = 65;
+
+/** The 0..100 score for the accuracy: 0 at 33% or under, 60 at 65%, 100 at 100%. */
+export function scoreOf(checks: readonly Layout[], board: Board): number {
+  return bandScore(accuracyOf(checks, board), CHANCE_ACCURACY, GOOD_ACCURACY);
 }
 
 /** Right on the first check: what the player remembered outright. */
@@ -349,14 +360,12 @@ export function shareBody(state: State, board: Board, maxTries: number): string 
 }
 
 export function resultOf(state: State, board: Board, maxTries: number): CompleteResult | null {
-  const outcome = statusOf(state, board, maxTries);
-  if (outcome === "playing") return null;
+  if (statusOf(state, board, maxTries) === "playing") return null;
   const tries = state.checks.length;
-  const score = scoreOf(state.checks, board);
   const shared = shareBody(state, board, maxTries);
-  // The score is the accuracy: each thing's credit by the check it came back on.
-  const scoreLabel = percentLabel(score, "accuracy");
-  return { outcome, tries, shareBody: shared, scoreLabel, score, perfect: outcome === "won" && tries === 1 };
+  // The score comes from the accuracy: each thing's credit by the check it came back on.
+  const scoreLabel = percentLabel(accuracyOf(state.checks, board), "accuracy");
+  return { ...grade({ score: scoreOf(state.checks, board) }), tries, shareBody: shared, scoreLabel };
 }
 
 /** A layout that is legal after `checks`: known things, no repeats, locked things at home, no ruled-out cubbies. */

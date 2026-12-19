@@ -1,5 +1,5 @@
 /**
- * Difficulty simulation for the playtest levels and the queued daily.
+ * Difficulty simulation for the levels (content/levels) and the queued daily.
  *
  * Price Check is a knowledge game, so the bots are shoppers with noisy price
  * memory. What they "know" is the latest BLS average price (Nov 2026), or the
@@ -7,15 +7,15 @@
  * The inference is calibration: an older market ("Dec 1995") means prices
  * were lower, and every receipt line shows how much lower. The skipper
  * ignores both; the strong bot uses the date and updates on each receipt.
- * Numbers are recorded in ../PLAYTEST.md.
+ * Numbers are recorded in ../LEVELS.md.
  */
 import { describe, expect, it } from "vitest";
 import { parsePuzzle, type Puzzle } from "./content";
-import { PASS_ACCURACY, summarize } from "./logic";
+import { summarize } from "./logic";
 
 const RUNS = 500;
 
-// Latest BLS average prices in cents (FRED APU series, Nov 2026 unless noted).
+// Latest BLS Average Price Data in cents (U.S. city average APU series, Nov 2026 unless noted).
 const NOW: Record<string, number> = {
   "Large eggs": 230, "Whole milk": 419, "White bread": 188, "Ice cream": 574, Tomatoes: 253,
   Gasoline: 395, "Chicken breast": 402, "Pork chops": 423, "White potatoes": 96,
@@ -24,10 +24,26 @@ const NOW: Record<string, number> = {
   "Red Delicious apples": 178, // Oct 2017 $1.315 x food-at-home CPI to Nov 2026
   "Peanut butter": 336, // Dec 2017 $2.48 x food-at-home CPI to Nov 2026
   "Ground beef": 676, "Whole chicken": 201, Bacon: 636, "White flour": 53, Bananas: 65,
+  Butter: 373, Yogurt: 165, "Chicken legs": 170, Beer: 189, "Premium gasoline": 495,
+  "Diesel fuel": 625, Electricity: 19, "Natural gas": 170, "Boneless ham": 512, "Dry pasta": 140, Strawberries: 353,
+  "Chocolate chip cookies": 548, Sugar: 93, "Ground chuck": 673,
+  "Frozen turkey": 217, // Feb 2020 $1.639 x food-at-home CPI to Nov 2026
+  "Grapefruit": 163, // Sep 2026, last published
+  "Grapes": 291, // Sep 2021 $2.358 x food-at-home CPI to Nov 2026
 };
 
 // Food-at-home CPI (CUUR0000SAF11) for the market's month over Nov 2026.
-const LEVEL: Record<string, number> = { "Nov 2026": 1, "Dec 2024": 0.9531, "Dec 2019": 0.7471, "Dec 1995": 0.4645 };
+const LEVEL: Record<string, number> = {
+  "Nov 2026": 1, "Jul 2026": 0.994, "Dec 2024": 0.9531, "Apr 2020": 0.7779, "Nov 2019": 0.7471, "Dec 2019": 0.7471,
+  "Jul 2008": 0.6669, "Dec 1999": 0.5112, "Dec 1995": 0.4645, "Dec 1985": 0.3248, "Dec 1980": 0.2865,
+};
+
+/**
+ * Things few people buy often or price by an odd unit (a kWh, a therm, a whole turkey once a year):
+ * even a decent shopper remembers them 1.6x more vaguely than milk or bread.
+ */
+const HAZY = new Set(["Diesel fuel", "Electricity", "Natural gas", "Frozen turkey"]);
+const HAZINESS = 1.6;
 
 /** How far off a shopper's memory of today's prices is (log scale). */
 const MEMORY = 0.15;
@@ -52,7 +68,8 @@ const normal = (r: Rand) => Math.sqrt(-2 * Math.log(1 - r())) * Math.cos(2 * Mat
 type Bot = (puzzle: Puzzle, r: Rand) => (index: number, revealed: number[]) => number;
 
 const level = (p: Puzzle) => LEVEL[p.market.split(" · ")[1] ?? ""] ?? 1;
-const memory = (p: Puzzle, r: Rand, sd = MEMORY) => p.items.map((item) => NOW[item.name]! * Math.exp(sd * normal(r)));
+const memorySd = (name: string, sd: number) => (HAZY.has(name) ? sd * HAZINESS : sd);
+const memory = (p: Puzzle, r: Rand, sd = MEMORY) => p.items.map((item) => NOW[item.name]! * Math.exp(memorySd(item.name, sd) * normal(r)));
 
 /** Knows today's prices (to within `sd`), deflates them for the date, and recalibrates on every receipt line. */
 const calibrated = (sd: number): Bot => (p, r) => {
@@ -60,13 +77,13 @@ const calibrated = (sd: number): Bot => (p, r) => {
   const older = level(p) < 0.99;
   const priorSd = older ? INFLATION_SENSE : 0.05;
   const prior = Math.log(level(p)) + priorSd * normal(r);
-  const obsVar = sd ** 2 + DRIFT ** 2;
+  const obsVar = (j: number) => memorySd(p.items[j]!.name, sd) ** 2 + DRIFT ** 2;
   return (i, revealed) => {
     let precision = 1 / priorSd ** 2;
     let sum = prior * precision;
     revealed.forEach((actual, j) => {
-      sum += Math.log(actual / known[j]!) / obsVar;
-      precision += 1 / obsVar;
+      sum += Math.log(actual / known[j]!) / obsVar(j);
+      precision += 1 / obsVar(j);
     });
     return known[i]! * Math.exp(sum / precision);
   };
@@ -109,27 +126,43 @@ function simulate(puzzle: Puzzle, bot: Bot, seed: number) {
   }
   return {
     winRate: runs.filter((x) => x.outcome === "won").length / RUNS,
+    /** Good or better: a score of 60 or more. */
+    goodRate: runs.filter((x) => x.outcome === "won" && x.score >= 60).length / RUNS,
     medianAccuracy: means[Math.floor(RUNS / 2)]!,
     perfects: runs.filter((x) => x.perfect).length,
     tiers,
   };
 }
 
-const playtest = import.meta.glob<{ levels: { name: string; puzzle: unknown }[] }>(
-  "../../../content/playtest/price-check.json", { eager: true, import: "default" },
+const levelFiles = import.meta.glob<{ levels: { id: string; name: string; puzzle: unknown }[] }>(
+  "../../../content/levels/price-check.json", { eager: true, import: "default" },
 );
 const days = import.meta.glob<{ puzzles: { game: string; puzzle: unknown }[] }>(
   "../../../content/daily/*.json", { eager: true, import: "default" },
 );
 const levels = [
-  ...Object.values(playtest).flatMap((f) => f.levels.map((l) => [`playtest: ${l.name}`, parsePuzzle(l.puzzle)] as const)),
+  ...Object.values(levelFiles).flatMap((f) => f.levels.map((l) => [`level ${l.id}: ${l.name}`, parsePuzzle(l.puzzle)] as const)),
   ...Object.values(days).flatMap((d) =>
     d.puzzles.filter((p) => p.game === "price-check").map((p) => [`daily: ${parsePuzzle(p.puzzle).market}`, parsePuzzle(p.puzzle)] as const)),
 ];
 
+// Seeded by the puzzle's market, so renaming a level doesn't change its numbers.
+const simulated = new Map(levels.map(([name, puzzle]) => {
+  const seed = [...puzzle.market].reduce((h, c) => (h * 31 + c.charCodeAt(0)) >>> 0, 7);
+  return [name, Object.fromEntries(Object.entries(bots).map(([bot, play], i) => [bot, simulate(puzzle, play, seed + i)]))] as const;
+}));
+
+// Over 30% clears it, so a typical shopper always clears; the ramp shows in reaching Good.
+it("levels are listed easiest first: a typical shopper reaches Good less often as they go", () => {
+  const typical = levels.filter(([name]) => name.startsWith("level ")).map(([name]) => simulated.get(name)!.typical!.goodRate);
+  expect(typical.length).toBeGreaterThanOrEqual(12);
+  // Neighbours may tie within the simulation's noise, never climb past it.
+  for (let i = 1; i < typical.length; i++) expect(typical[i]!).toBeLessThanOrEqual(typical[i - 1]! + 0.03);
+  expect(typical[0]! - typical[typical.length - 1]!).toBeGreaterThanOrEqual(0.4);
+});
+
 describe.each(levels)("difficulty of %s", (name, puzzle) => {
-  const seed = [...name].reduce((h, c) => (h * 31 + c.charCodeAt(0)) >>> 0, 7);
-  const results = Object.fromEntries(Object.entries(bots).map(([bot, play], i) => [bot, simulate(puzzle, play, seed + i)]));
+  const results = simulated.get(name)!;
   const { random, naive, skipper, typical, strong } = results as Record<string, ReturnType<typeof simulate>>;
   console.log(name);
   console.table(Object.fromEntries(Object.entries(results).map(([bot, s]) => [bot, { ...s, tiers: JSON.stringify(s.tiers) }])));
@@ -137,19 +170,20 @@ describe.each(levels)("difficulty of %s", (name, puzzle) => {
   it("every shopper has a known price for every item", () => {
     for (const item of puzzle.items) expect(NOW[item.name], item.name).toBeGreaterThan(0);
   });
-  it("random play rarely wins", () => expect(random!.winRate).toBeLessThanOrEqual(0.1));
-  it("a flat $3.50 guess loses", () => expect(naive!.winRate).toBeLessThanOrEqual(0.4));
-  it("a shopper who really knows prices beats the bar", () => {
+  it("random play sits at the chance line: Knocked off at least 9 times in 10", () => expect(random!.winRate).toBeLessThanOrEqual(0.1));
+  it("a flat $3.50 guess is never better than Cleared", () => expect(naive!.goodRate).toBe(0));
+  it("a shopper who really knows prices is Good or better", () => {
     // Old markets: one item's price moves differently from the rest, so even an expert slips sometimes.
-    expect(strong!.winRate).toBeGreaterThanOrEqual(0.75);
-    expect(strong!.medianAccuracy).toBeGreaterThan(PASS_ACCURACY + 5);
+    expect(strong!.goodRate).toBeGreaterThanOrEqual(0.75);
+    expect(strong!.medianAccuracy).toBeGreaterThan(70);
   });
-  it("a typical shopper wins some and loses some", () => {
-    expect(typical!.winRate).toBeGreaterThanOrEqual(0.25);
-    expect(typical!.winRate).toBeLessThanOrEqual(0.9);
+  it("a typical shopper is Good or better some days and not others", () => {
+    expect(typical!.winRate).toBeGreaterThanOrEqual(0.9);
+    expect(typical!.goodRate).toBeGreaterThanOrEqual(0.25);
+    expect(typical!.goodRate).toBeLessThanOrEqual(0.9);
   });
   it.runIf(level(puzzle) < 0.9)("an older market punishes ignoring the date and the receipt", () => {
-    const fewerWins = strong!.winRate - skipper!.winRate >= 0.25;
+    const fewerWins = strong!.goodRate - skipper!.goodRate >= 0.25;
     const lowerScore = strong!.medianAccuracy - skipper!.medianAccuracy >= 15;
     expect(fewerWins || lowerScore).toBe(true);
   });

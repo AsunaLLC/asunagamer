@@ -8,7 +8,8 @@
  * the chain and runs it; the machine either works or jams at the first wrong
  * part, so a run says how far the motion got and nothing more.
  */
-import { OUT_OF_TRIES, parLabel } from "@purrhaps/play/labels";
+import { grade, SLOWEST_SOLVE } from "@purrhaps/play/grade";
+import { countLabel, OUT_OF_TRIES, parLabel } from "@purrhaps/play/labels";
 import { PAW } from "@purrhaps/theme";
 
 export const MIN_MACHINES = 2;
@@ -222,9 +223,20 @@ export function pawsOf(puzzle: Puzzle, maxTries: number): number {
   return Math.min(maxTries, PAWS_PER_MACHINE * puzzle.machines.length);
 }
 
+/**
+ * Machines that must work, when the paws run out, to clear the puzzle: more
+ * than half of them. Random layouts get one of three working 17% of the time,
+ * two under 2%.
+ */
+export function clearLine(machines: number): number {
+  return Math.floor(machines / 2) + 1;
+}
+
 export function statusOf(state: State, puzzle: Puzzle, maxTries: number): Status {
-  if (solvedCount(state, puzzle) === puzzle.machines.length) return "won";
-  return state.runs.length >= pawsOf(puzzle, maxTries) ? "lost" : "playing";
+  const solved = solvedCount(state, puzzle);
+  if (solved === puzzle.machines.length) return "won";
+  if (state.runs.length < pawsOf(puzzle, maxTries)) return "playing";
+  return solved >= clearLine(puzzle.machines.length) ? "won" : "lost";
 }
 
 /** A fresh layout for a machine: the confirmed links, then blanks. */
@@ -246,16 +258,18 @@ export function togglePart(draft: readonly string[], part: string, machine: Mach
 }
 
 /**
- * Attempts model: every machine working on its first run is 100, then the
- * score steps down to 40 for a win on the last paw; a loss keeps partial
- * credit for the machines that run.
+ * Every machine working: 100 on one run each, stepping down to 40 on the last
+ * paw. Out of paws with more than half working: Cleared, below 40, more for
+ * more machines. Fewer: 0.
  */
-export function scoreOf(status: Status, runs: number, paws: number, solved: number, machines: number): number {
-  if (status === "won") {
+export function scoreOf(runs: number, paws: number, solved: number, machines: number): number {
+  if (solved >= machines) {
     if (runs <= machines) return 100;
     return Math.round(100 - (60 * (runs - machines)) / Math.max(1, paws - machines));
   }
-  return Math.round((30 * solved) / machines);
+  const line = clearLine(machines);
+  if (solved < line) return 0;
+  return Math.max(1, Math.round(((SLOWEST_SOLVE - 1) * (solved - line + 1)) / (machines - line + 1)));
 }
 
 export interface Result {
@@ -285,14 +299,13 @@ export function resultOf(state: State, puzzle: Puzzle, maxTries: number): Result
   const solved = solvedCount(state, puzzle);
   const count = puzzle.machines.length;
   const paws = pawsOf(puzzle, maxTries);
-  const won = status === "won";
+  const all = solved === count;
   return {
-    outcome: status,
+    ...grade({ score: scoreOf(tries, paws, solved, count), perfect: all && tries === count }),
     tries,
-    score: scoreOf(status, tries, paws, solved, count),
-    perfect: won && tries === count,
-    // One run per machine is par; the score comes from runs over par.
-    scoreLabel: won ? parLabel(tries, ["run", "runs"], count) : OUT_OF_TRIES,
+    // Every machine working: one run per machine is par, and the score comes
+    // from runs over par. Otherwise the score comes from machines working.
+    scoreLabel: all ? parLabel(tries, ["run", "runs"], count) : status === "won" ? countLabel(solved, count, "machines") : OUT_OF_TRIES,
     shareBody: shareBody(state, puzzle, maxTries),
   };
 }

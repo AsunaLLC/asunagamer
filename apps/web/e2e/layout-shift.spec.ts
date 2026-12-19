@@ -1,11 +1,13 @@
 import { catalogPath, manifestPath } from "@purrhaps/core";
-import { expect, type Page, test } from "@playwright/test";
-import { FROZEN_NOW, serveAsToday, TODAY } from "./queue";
+import { type Page } from "@playwright/test";
+import { expect, test } from "./fixtures";
+import { FROZEN_NOW, finished, manifest, serveAsToday, TODAY } from "./queue";
 import { results } from "./results";
+import { spinOnly } from "./spin";
 
 /**
- * Cumulative Layout Shift stays under 0.1 (Chrome's "good") on every page, in
- * the host and inside the game frame. Today's manifest and the font are held
+ * Cumulative Layout Shift stays at or under 0.01 on every page (a tenth of
+ * Chrome's "good" 0.1), in the host and inside the game frame. Today's manifest and the font are held
  * back a little so the loading state and the font swap really happen.
  */
 
@@ -17,7 +19,7 @@ interface Shift {
   sources: string[];
 }
 
-const LIMIT = 0.1;
+const LIMIT = 0.01;
 
 async function record(page: Page): Promise<Shift[]> {
   const shifts: Shift[] = [];
@@ -143,6 +145,63 @@ for (const viewport of [{ width: 320, height: 560 }, { width: 390, height: 844 }
       await expect(page.locator(".game-row").first()).toBeVisible();
       await settle(page, shifts);
       expectStable(shifts, "/games/");
+    });
+
+    test("the landing page doesn't jump mid-day or all done, with its meter and Spin button", async ({ page, request }) => {
+      const shifts = await record(page);
+      const today = await manifest(request, TODAY);
+      for (const done of [1, today.puzzles.length]) {
+        const seeded = today.puzzles.slice(0, done).map((p, i) =>
+          finished(TODAY, i + 1, p.game.id, { puzzleId: p.puzzleId, maxTries: p.maxTries, tries: 1, score: 90, scoreLabel: `Solved in 1/${p.maxTries}` }),
+        );
+        await page.goto("/");
+        await page.evaluate((json) => localStorage.setItem("dg:v3:results", json), JSON.stringify(Object.fromEntries(seeded.map((r) => [r.puzzleId, r]))));
+        await slowLoad(page);
+        shifts.length = 0;
+        await page.reload();
+        await expect(page.locator(done === today.puzzles.length ? ".spin-next-button" : ".today .day-play")).toBeVisible();
+        await settle(page, shifts);
+        expectStable(shifts, done === today.puzzles.length ? "landing, all done" : "landing, mid-day");
+        await page.unrouteAll({ behavior: "ignoreErrors" });
+      }
+    });
+
+    test("the profile dialog holds still as the avatar, name and units change", async ({ page }) => {
+      const shifts = await record(page);
+      await page.goto("/");
+      await page.getByRole("button", { name: /Profile$/ }).tap();
+      const dialog = page.getByRole("dialog");
+      await expect(dialog.getByLabel("Display name")).toBeVisible();
+      await settle(page, shifts);
+      expectStable(shifts, "profile dialog opens");
+      // Changes the player makes are exempt for half a second (as in Chrome); after that nothing may keep moving.
+      shifts.length = 0;
+      await dialog.locator('.avatar-picker input[type="radio"]').nth(2).check();
+      await dialog.getByLabel("Display name").fill("Biscuit");
+      await dialog.getByRole("button", { name: "Imperial" }).tap();
+      await settle(page, shifts);
+      expectStable(shifts, "profile edits");
+    });
+
+    test("the spinner lands and its level plays to its results without jumping", async ({ page, request }) => {
+      const shifts = await record(page);
+      await spinOnly(page, request, "time-warp");
+      await page.goto("/");
+      await expect(page.locator(".today a.primary-button")).toBeVisible();
+      await settle(page, shifts);
+      shifts.length = 0;
+      await page.getByRole("button", { name: /^Random game/ }).tap();
+      await expect(page.getByTestId("spin-reel")).toHaveAttribute("data-landed", "true", { timeout: 5000 });
+      expectStable(shifts, "spinner");
+
+      await page.waitForURL(/\/spin\//);
+      shifts.length = 0;
+      const game = page.frameLocator('iframe[title="Random game"]');
+      await game.getByRole("button", { name: "Start" }).tap();
+      await game.getByText("Lock in order").tap();
+      await expect(results(page)).toBeVisible();
+      await settle(page, shifts);
+      expectStable(shifts, "spin level and results");
     });
 
     test("a game opens, plays to its results and reopens without jumping", async ({ page, request }) => {

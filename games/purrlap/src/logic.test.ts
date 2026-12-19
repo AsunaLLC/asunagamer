@@ -71,14 +71,18 @@ describe("pouncing", () => {
     expect(isRight(truth, P)).toBe(true);
     expect(resultOf(s, P, 1)).toMatchObject({ outcome: "won", tries: 1, score: 100, perfect: true, scoreLabel: "24/24 placements" });
   });
-  it("one pounce is graded by placements right: three slips still pass", () => {
-    expect([24, 23, 22, 21, 20, 10].map((r) => scoreFor(r))).toEqual([100, 92, 83, 75, 24, 12]);
-    // Three things one loop off each: 21/24, the pass line.
+  it("one pounce is graded by placements right above the chance line", () => {
+    expect([24, 23, 22, 21, 20, 17, 16, 10].map((r) => scoreFor(r))).toEqual([100, 88, 75, 63, 50, 13, 0, 0]);
+    // Three things one loop off each: 21/24, Good.
     const three = truth.map((t, k) => (k < 3 ? t ^ 1 : t));
-    expect(resultOf(play([three]), P, 1)).toMatchObject({ outcome: "won", tries: 1, score: 75, perfect: false, scoreLabel: "21/24 placements" });
+    expect(resultOf(play([three]), P, 1)).toMatchObject({ outcome: "won", tries: 1, score: 63, perfect: false, scoreLabel: "21/24 placements" });
     const four = truth.map((t, k) => (k < 4 ? t ^ 1 : t));
-    expect(statusOf(play([four]), P, 1)).toBe("lost");
-    expect(resultOf(play([four]), P, 1)).toMatchObject({ outcome: "lost", score: 24, scoreLabel: "20/24 placements" });
+    expect(resultOf(play([four]), P, 1)).toMatchObject({ outcome: "won", score: 50, scoreLabel: "20/24 placements" });
+    // Seven things one loop off: 17/24, just above chance, Cleared; all eight (16/24) is chance.
+    const seven = truth.map((t, k) => (k < 7 ? t ^ 1 : t));
+    expect(resultOf(play([seven]), P, 1)).toMatchObject({ outcome: "won", score: 13, scoreLabel: "17/24 placements" });
+    const eight = truth.map((t) => t ^ 1);
+    expect(resultOf(play([eight]), P, 1)).toMatchObject({ outcome: "lost", score: 0, scoreLabel: "16/24 placements" });
   });
   it("extra pounces, where a day allows them, cost 15 each", () => {
     const s = play([nudge(0, 2, 2), truth]);

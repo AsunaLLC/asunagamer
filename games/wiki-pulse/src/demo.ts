@@ -2,8 +2,8 @@
 import { createLives, el, type IntroOptions } from "@purrhaps/game-kit";
 import { daysBetween } from "./dates";
 import demoData from "./demo-data.json";
-import type { Puzzle } from "./logic";
-import { createChart, markIcon, progressSteps, subjectButton } from "./view";
+import { type Puzzle, TRIES_PER_GRAPH } from "./logic";
+import { createChart, markIcon, progressSteps, type StepState, subjectButton } from "./view";
 
 // Super Bowl, Christmas, Wordle, FIFA World Cup and Summer Olympics, with Halloween as the decoy: not today's subjects.
 const DEMO = demoData as Puzzle;
@@ -14,15 +14,15 @@ const HALLOWEEN = 2;
 
 const reducedMotion = () => window.matchMedia?.("(prefers-reduced-motion: reduce)").matches ?? false;
 
-function stepsRow(stage: HTMLElement, current: number, done: number) {
+function stepsRow(stage: HTMLElement, current: number, done: StepState[]) {
   const steps = progressSteps(DEMO.graphs.length);
-  steps.update(current, DEMO.graphs.map((_, g) => g < done));
+  steps.update(current, done);
   return stage.appendChild(steps.node);
 }
 
 function triesRow(stage: HTMLElement, left: number) {
   const row = stage.appendChild(el("div", "tries demo-tries"));
-  const lives = createLives(2);
+  const lives = createLives(TRIES_PER_GRAPH);
   lives.update(left);
   row.appendChild(lives.node);
   row.appendChild(el("p", "tries-left", `${left} ${left === 1 ? "try" : "tries"} left`));
@@ -80,15 +80,15 @@ export const INTRO: IntroOptions = {
   rules: [
     "Five graphs, one at a time. Each shows a few years of Wikipedia views for one of six names. One name is a decoy with no graph.",
     "Drag across a graph to read the dates. Spikes are when the world got curious.",
-    "Pick a name and tap Submit. A right answer shows the story behind the spikes; tap Next for the next graph.",
-    "A wrong answer costs one of your two tries and crosses that name off for that graph.",
+    "Each graph has two tries: right first time scores 2 points, right on the second 1. A wrong answer crosses that name off.",
+    "Miss twice (or leave only one name) and the answer is shown for 0. Tap Next for the next graph. Score 7 of 10 points to clear it.",
   ],
   demo: [
     {
       caption: "Five graphs, one at a time. Each is Wikipedia views for one of these six names.",
       render(stage) {
         const col = stage.appendChild(el("div", "demo-col"));
-        stepsRow(col, 0, 0).classList.add("kit-pop");
+        stepsRow(col, 0, []).classList.add("kit-pop");
         const chips = col.appendChild(el("div", "demo-chips"));
         DEMO.subjects.forEach((subject, i) => {
           const chip = chips.appendChild(el("span", "demo-chip kit-pop", subject.name));
@@ -129,21 +129,22 @@ export const INTRO: IntroOptions = {
       },
     },
     {
-      caption: "A wrong answer costs one of two tries and crosses that name off for this graph.",
-      duration: 3600,
+      caption: "Wrong? That name is crossed off. Each graph has its own two tries; miss both and the answer is shown.",
+      duration: 3800,
       render(stage) {
         const col = stage.appendChild(el("div", "demo-col"));
-        stepsRow(col, 1, 1);
+        stepsRow(col, 1, ["right"]);
         subjectsScene(col, null, [HALLOWEEN], { [SUPER_BOWL]: "A" });
         triesRow(col, 1);
       },
     },
     {
-      caption: "One name is a decoy with no graph. Answer all five with no wrong answers to score 100.",
+      caption: "2 points for a first-try answer, 1 for a second. Score 7 of 10 to clear it. One name is a decoy.",
+      duration: 3800,
       render(stage) {
         const col = stage.appendChild(el("div", "demo-col"));
-        stepsRow(col, 4, 5);
-        triesRow(col, 3).classList.add("kit-pop");
+        stepsRow(col, 4, ["right", "shown", "right", "right", "right"]);
+        col.appendChild(el("p", "demo-points kit-pop", "8/10 points"));
       },
     },
   ],

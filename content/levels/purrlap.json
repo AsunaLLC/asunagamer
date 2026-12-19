@@ -1,0 +1,59 @@
+{
+  "game": "purrlap",
+  "levels": [
+    {
+      "id": "l1",
+      "name": "Feathers and fur",
+      "puzzle": {
+        "rings": ["Lays eggs", "Can fly", "Is a mammal"],
+        "items": [
+          { "label": "Bat", "in": [false, true, true] },
+          { "label": "Platypus", "in": [true, false, true] },
+          { "label": "Penguin", "in": [true, false, false] },
+          { "label": "Eagle", "in": [true, true, false] },
+          { "label": "Dolphin", "in": [false, false, true] },
+          { "label": "Butterfly", "in": [true, true, false] },
+          { "label": "Ostrich", "in": [true, false, false] },
+          { "label": "Horse", "in": [false, false, true] }
+        ],
+        "source": "Wikipedia: Monotreme; Bat; Flightless bird; Butterfly."
+      }
+    },
+    {
+      "id": "l2",
+      "name": "Periodic table",
+      "puzzle": {
+        "rings": ["A metal", "Gas at room temperature", "Symbol is one letter"],
+        "items": [
+          { "label": "Oxygen", "in": [false, true, true] },
+          { "label": "Neon", "in": [false, true, false] },
+          { "label": "Potassium", "in": [true, false, true] },
+          { "label": "Iron", "in": [true, false, false] },
+          { "label": "Carbon", "in": [false, false, true] },
+          { "label": "Mercury", "in": [true, false, false] },
+          { "label": "Tungsten", "in": [true, false, true] },
+          { "label": "Bromine", "in": [false, false, false] }
+        ],
+        "source": "Wikipedia: List of chemical elements (symbols, and standard state at room temperature); Metal."
+      }
+    },
+    {
+      "id": "l3",
+      "name": "Botanist's fruit bowl",
+      "puzzle": {
+        "rings": ["Botanically a berry", "Grows on a tree", "Native to the Americas"],
+        "items": [
+          { "label": "Banana", "in": [true, false, false] },
+          { "label": "Tomato", "in": [true, false, true] },
+          { "label": "Avocado", "in": [true, true, true] },
+          { "label": "Chili pepper", "in": [true, false, true] },
+          { "label": "Kiwifruit", "in": [true, false, false] },
+          { "label": "Mango", "in": [false, true, false] },
+          { "label": "Pineapple", "in": [false, false, true] },
+          { "label": "Olive", "in": [false, true, false] }
+        ],
+        "source": "Wikipedia: Berry (botany); Banana (the plant is a giant herb); Drupe; Pineapple; Kiwifruit; Avocado."
+      }
+    }
+  ]
+}

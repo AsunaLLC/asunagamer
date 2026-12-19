@@ -16,6 +16,7 @@ import { CHARACTER, type Reaction, watchReaction } from "@purrhaps/theme";
 import Link from "next/link";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { FeedbackPanel } from "@/feedback/FeedbackPanel";
+import { playChirp, playHostSound, stingerMs } from "@/lib/audio";
 import { finishReaction, FINISH_DELAY_MS, lineSeed, useCelebration } from "@/lib/celebration";
 import { fetchManifest, gameUrl, PuzzleNotFoundError, recheckManifest } from "@/lib/cdn";
 import { dayAccess } from "@/lib/access";
@@ -28,6 +29,7 @@ import { usePremium } from "@/lib/premium";
 import { shareDay, shareNote } from "@/lib/share";
 import { getResultStore } from "@/lib/storage";
 import { pushResult, useResultsChanged } from "@/lib/sync";
+import { useMusicScene } from "@/lib/useSound";
 import { usePlayer } from "@/lib/usePlayer";
 import { SocialPanel } from "@/social/SocialPanel";
 import { AccountButton, DialogWithAccount } from "./AccountButton";
@@ -38,9 +40,12 @@ import { Dialog } from "./Dialog";
 import { GameFrame, type GameFrameHandle, GameLoader } from "./GameFrame";
 import { MewtexSays } from "./MewtexSays";
 import { PremiumChecking, PremiumGate } from "./PremiumGate";
+import { Wordmark } from "./Mascot";
 import { PurrMeter } from "./PurrMeter";
 import { ResultsSheet } from "./ResultsSheet";
-import { SimulationBanner } from "./SimulationBanner";
+import { SoundButton } from "./SoundButton";
+import { SoundSetting } from "./SoundSetting";
+import { SpinBanner } from "./SpinBanner";
 import { StatsPanel, TIER_META } from "./StatsPanel";
 import { Watcher } from "./Watcher";
 
@@ -56,7 +61,7 @@ type Load =
       slot: SlotManifest;
       progress: SlotProgress[];
       savedState: unknown;
-      /** Finished, but only the result is here (restored from a backup): no board to show. */
+      /** Finished elsewhere: synced results don't include a board to show. */
       boardless: boolean;
       /** Counts manifest replacements (a recheck found a newer one), to restart the game frame. */
       rev: number;
@@ -75,6 +80,8 @@ export function DailyGame() {
   const [sheetOpen, setSheetOpen] = useState(true);
   /** Bumped to move focus into the sheet. */
   const [sheetFocus, setSheetFocus] = useState(0);
+  /** The key of the game frame that has its height (see GameFrame's onSettled). */
+  const [settledFrame, setSettledFrame] = useState<string | null>(null);
   const [shareLabel, setShareLabel] = useState("");
   const [reaction, setReaction] = useState<Reaction | null>(null);
   const reactionTimer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
@@ -154,6 +161,7 @@ export function DailyGame() {
         ...(meta?.livesLeft !== undefined ? { livesLeft: meta.livesLeft } : {}),
       });
       if (!next) return;
+      playChirp(next.mood);
       setReaction(next);
       clearTimeout(reactionTimer.current);
       reactionTimer.current = setTimeout(() => setReaction(null), 3500);
@@ -234,12 +242,13 @@ export function DailyGame() {
     if (load.status !== "ready" || !complete) return;
     // Only today's scores make a challenge link.
     const outcome = await shareDay(load.manifest.puzzleNumber, entries, isToday ? player?.profile : undefined);
+    if (outcome === "copied") playHostSound("share");
     if (outcome !== "shared") setShareLabel(outcome === "copied" ? "Copied!" : "Not shared");
   }, [load, entries, complete, isToday, player]);
 
   const slot = load.status === "ready" ? load.slot : null;
   const stats = player?.allStats ?? null;
-  // The results sheet is about this game: its own record, not the whole site's.
+  // The results sheet shows this game's all-time record (not the day's: the meter is the day).
   const gameId = result?.gameId;
   const gameStats = useMemo(
     () => (player && gameId ? computeStats(player.history.filter((r) => r.gameId === gameId), player.today) : null),
@@ -267,14 +276,29 @@ export function DailyGame() {
     [fillSlot, fillBefore, fillCrossed, celebration.run],
   );
 
+  // The theme plays softly while you think, brightly over the results, and as a lullaby once the day is done.
+  useMusicScene(load.status === "loading" ? null : complete ? "napping" : load.status === "ready" && !result ? "focus" : "full");
+
+  // After a fresh finish's stinger: a chime if the next puzzle just opened, or the streak going up.
+  const afterFinish = finish && celebration.run ? (nextUp ? "unlock" : complete && player && player.allStats.currentStreak > 0 ? "streak" : null) : null;
+  const finishKind = finish?.kind;
+  useEffect(() => {
+    if (!afterFinish || !finishKind) return;
+    const timer = setTimeout(() => playHostSound(afterFinish), FINISH_DELAY_MS + stingerMs(finishKind) + 250);
+    return () => clearTimeout(timer);
+    // Once per fresh finish.
+  }, [celebration.run]);
+
+  // A game frame is on the page: the sheet's reveal waits until it has its height.
+  const frameKey = load.status === "ready" && !load.boardless ? `${load.manifest.puzzleNumber}.${load.slot.slot}:${load.rev}` : null;
+
   return (
     <main className="shell" data-puzzle-number={puzzleNumber ?? undefined} data-slot={slot?.slot} data-puzzle-id={slot?.puzzleId}>
-      <SimulationBanner />
       <header className="topbar" data-screen-edge="top">
         <div className="brand">
           <h1>
             <Link href="/" className="home-link">
-              {SITE_NAME}
+              <Wordmark />
             </Link>
           </h1>
           {puzzleNumber !== null && (
@@ -306,6 +330,7 @@ export function DailyGame() {
           >
             ▤
           </button>
+          <SoundButton />
         </nav>
       </header>
 
@@ -337,7 +362,7 @@ export function DailyGame() {
           )}
           {access === "checking" && <PremiumChecking />}
           {access === "premium" && load.status !== "loading" && puzzleNumber !== null && (
-            <PremiumGate puzzleNumber={puzzleNumber} />
+            <PremiumGate feature={{ kind: "day", puzzleNumber }} />
           )}
           {load.status === "locked" && access === "open" && (
             <div className="notice notice-stack">
@@ -357,7 +382,7 @@ export function DailyGame() {
           )}
           {load.status === "ready" && access === "open" && !load.boardless && (
             <GameFrame
-              key={`${load.manifest.puzzleNumber}.${load.slot.slot}:${load.rev}`}
+              key={frameKey!}
               ref={frame}
               src={gameUrl(load.slot.game)}
               loadingLabel={`Loading ${load.slot.title}…`}
@@ -377,6 +402,7 @@ export function DailyGame() {
               onGuess={onGuess}
               onComplete={onComplete}
               onError={(message) => setLoad({ status: "error", message })}
+              onSettled={() => setSettledFrame(frameKey)}
             />
           )}
         </section>
@@ -389,6 +415,7 @@ export function DailyGame() {
             expanded={sheetOpen}
             onExpandedChange={toggleSheet}
             focusRequest={sheetFocus}
+            settled={frameKey === null || settledFrame === frameKey}
             action={
               nextUp ? (
                 <a className="primary-button results-action" href={playHref(nextUp.slot, linkNumber)}>
@@ -403,7 +430,7 @@ export function DailyGame() {
               ) : (
                 complete && (
                   <button type="button" className="primary-button results-action" onClick={share}>
-                    <span className="results-action-label">{shareLabel || `Share all ${PUZZLES_PER_DAY}`}</span>
+                    <span className="results-action-label">{shareLabel || "Share score"}</span>
                   </button>
                 )
               )
@@ -427,24 +454,21 @@ export function DailyGame() {
                       {player.allStats.currentStreak}-day streak
                     </span>
                   )}
-                  {isToday && player && player.personal.mewtex.current > 0 && (
-                    <span className="streak-chip" data-testid="mewtex-streak">
-                      Beat {CHARACTER.name} {player.personal.mewtex.current} {player.personal.mewtex.current === 1 ? "day" : "days"} running
-                    </span>
-                  )}
                   <span>
                     <Countdown />
                   </span>
                 </p>
                 {note && <p className="share-note">{note}</p>}
+                {/* After Share score in the bar, a random game is the next thing to do: the home page's own spin. */}
+                <SpinBanner variant="next" />
               </div>
             )}
             {isToday && player && sheetOpen && (
               <SocialPanel placement="result" profile={player.profile} today={player.today} results={player.personal.history} games={todaysGames} />
             )}
-            {gameStats && <StatsPanel stats={gameStats} scope="game" highlightTier={scoreTier(result)} />}
+            {gameStats && <StatsPanel stats={gameStats} game={slot.title} />}
             {load.status === "ready" && load.manifest.puzzleNumber === result.puzzleNumber && slotOf(result) === slot.slot && (
-              <FeedbackPanel manifest={slot} result={result} />
+              <FeedbackPanel manifest={slot} result={result} target={{ puzzleNumber: result.puzzleNumber, slot: slotOf(result) }} />
             )}
             <AccountButton />
           </ResultsSheet>
@@ -459,6 +483,7 @@ export function DailyGame() {
           streak. New ones unlock every day at midnight Seattle time
           {unlockTime && ` (${unlockTime} where you are)`}.
         </p>
+        <SoundSetting />
       </Dialog>
 
       {dialog === "stats" && (

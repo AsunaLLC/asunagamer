@@ -54,38 +54,112 @@
 
   --pp-font: "Purrhaps Nunito", ui-rounded, "Arial Rounded MT Bold", system-ui, sans-serif;
 
+  /*
+   * Spacing (docs/spacing.md). One line of body text is 24px (16px at 1.5),
+   * and every space is a fraction or multiple of it, on a 4px grid. Layout
+   * picks a space by relationship, never by eye: the closer two things
+   * belong together, the smaller the space between them.
+   */
+  --pp-line: 24px;
+  --pp-space-1: 4px; /* 1/6 line */
+  --pp-space-2: 8px; /* 1/3 line */
+  --pp-space-3: 12px; /* 1/2 line */
+  --pp-space-4: 16px; /* 2/3 line */
+  --pp-space-6: 24px; /* 1 line */
+  --pp-space-8: 32px; /* 4/3 line */
+  --pp-space-12: 48px; /* 2 lines */
+
+  /* Label and its value, icon and its text: one thing, read together. */
+  --pp-space-inline: var(--pp-space-1);
+  /* A heading and its subtitle, a button and its helper text: one idea in two parts. */
+  --pp-space-related: var(--pp-space-2);
+  /* Items in a list, cards in a stack: siblings of the same kind. */
+  --pp-space-group: var(--pp-space-3);
+  /* Distinct blocks (Mewtex, the day's heading, the list, the meter, sharing): one blank line. */
+  --pp-space-section: var(--pp-space-6);
+  /* The page's top and bottom edge: more than a section, so an edge never reads as a gap. */
+  --pp-space-page: var(--pp-space-8);
+
   color-scheme: light;
   font-family: var(--pp-font);
 }
 
 /* Pivots in the local coordinates of the SVG rig, not the rendered size. */
 @media (prefers-reduced-motion: no-preference) {
-  :is(.mewtex-says-cat, .mascot-hero, .game-loading-mascot, .kit-intro-cat) {
+  :is(.mewtex-says-cat, .kit-intro-cat) .pp-idle {
     .pp-mewtex-tail {
-      transform-origin: 43px 207px;
-      animation: pp-swish 4.8s ease-in-out infinite;
+      transform-origin: 425px 514px;
+      animation: pp-swish 3.6s ease-in-out infinite;
     }
-    .pp-mewtex-ear {
-      transform-origin: -57px -37px;
-      animation: pp-twitch 7s ease-in-out infinite;
+    .pp-mewtex-head g:first-child > .pp-mewtex-ear {
+      transform-origin: 99px -68px;
+      animation: pp-twitch 4.7s ease-in-out infinite;
     }
     .pp-mewtex-eyes {
-      transform-origin: 0 2px;
-      animation: pp-blink 5.2s ease-in-out infinite;
+      transform-origin: 0 3px;
+      animation: pp-blink 4.7s ease-in-out infinite;
+    }
+    .pp-mewtex-scarf {
+      animation: pp-flutter 2.3s ease-in-out infinite alternate;
+    }
+    .pp-mewtex-head {
+      transform-origin: 286px 310px;
+      animation: pp-breathe 3.7s ease-in-out infinite;
+    }
+  }
+
+  .mewtex-says-cat .pp-sulk {
+    .pp-mewtex-body {
+      transform-origin: 350px 348px;
+      animation: pp-sigh 5.7s ease-in-out infinite;
+    }
+    .pp-mewtex-head {
+      transform-origin: 205px 315px;
+      animation: pp-droop 5.7s ease-in-out infinite;
+    }
+    .pp-mewtex-tail {
+      transform-origin: 574px 253px;
+      animation: pp-curl 5.7s ease-in-out infinite;
     }
   }
 }
 
 @keyframes pp-swish {
-  50% { transform: rotate(-9deg); }
+  35% { transform: rotate(-10deg); }
+  75% { transform: rotate(9deg); }
 }
 
 @keyframes pp-twitch {
-  68%, 74% { transform: rotate(0); }
-  71% { transform: rotate(-8deg); }
+  34%, 43%, 51% { transform: none; }
+  37% { transform: rotate(16deg); }
+  47% { transform: rotate(8deg); }
 }
 
 @keyframes pp-blink {
-  52%, 56% { transform: scaleY(1); }
-  54% { transform: scaleY(.08); }
+  18%, 22%, 73%, 77% { transform: none; }
+  20%, 75% { transform: scaleY(.08); }
+}
+
+@keyframes pp-flutter {
+  from { transform: rotate(-6deg); }
+  to { transform: rotate(5deg); }
+}
+
+@keyframes pp-breathe {
+  50% { transform: translateY(-6px) rotate(3deg); }
+}
+
+@keyframes pp-sigh {
+  31% { transform: scaleY(1.1); }
+  49% { transform: scaleY(.96); }
+}
+
+@keyframes pp-droop {
+  31% { transform: translateY(-11px) rotate(-2deg); }
+  49% { transform: translateY(9px) rotate(3deg); }
+}
+
+@keyframes pp-curl {
+  38% { transform: none; }
+  61% { transform: scale(1.28, .9) rotate(5deg); }
 }

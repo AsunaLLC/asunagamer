@@ -1,13 +1,13 @@
 {
   "name": "@purrhaps/game-ranked",
-  "version": "0.6.0",
+  "version": "0.7.3",
   "private": true,
   "type": "module",
   "purrhaps": {
     "id": "ranked",
     "title": "Ranked",
     "tagline": "Mewtex lines up eight things. Put them in order before it knocks them off the shelf.",
-    "rules": "Put eight things in order by the measure shown at the top of the list. Drag rows into place, or use the arrow buttons, then lock in. You get one try. The closer your order is to the real one, the higher your score: a perfect order scores 100, and 65 or more beats Mewtex. Afterwards you can compare your order with the real one, with every value and its source.",
+    "rules": "Put eight things in order by the measure shown at the top of the list. Drag rows into place, or use the arrow buttons, then lock in. You get one try. The closer your order is to the real one, the higher your score: a perfect order scores 100, and 40 or more clears it (a random order rarely does). Afterwards you can compare your order with the real one, with every value and its source.",
     "maxTries": 1
   },
   "scripts": {
@@ -19,6 +19,7 @@
     "@purrhaps/core": "workspace:*",
     "@purrhaps/game-kit": "workspace:*",
     "@purrhaps/play": "workspace:*",
+    "@purrhaps/sdk": "workspace:*",
     "@purrhaps/theme": "workspace:*"
   },
   "devDependencies": {

@@ -41,12 +41,11 @@ node scripts/serve-static.mjs apps/web/out --port 3000 --base /asunagamer
 `/` is the landing page with today's three puzzles and your streak; `/games/`
 lists all published days; a puzzle is played at `/play/?p=<1|2|3>` (plus
 `n=<puzzleNumber>` when launched from the browser of days). Without `p`, the
-play page opens the next unfinished puzzle.
-
-**Temporary testing aid:** the landing page's **Next day →** button makes the whole
-site act as if it were the next day (a yellow banner shows while it's active,
-with "Back to real today"). Days with no game show "not ready yet". Remove it
-with `apps/web/src/lib/day.ts`, `SimulationBanner` and the button in `Landing.tsx`.
+play page opens the next unfinished puzzle. The landing page's **Random game**
+spins for a random game and one of its levels (`content/levels/`), played at
+`/spin/?game=<id>&level=<level>`. Spin results stay apart from daily results,
+streaks and stats. With `NEXT_PUBLIC_PREMIUM=on`, the random game is Premium
+(`spinAccess` in `apps/web/src/lib/access.ts`).
 
 **Temporary publish-all mode:** `scripts/assemble-cdn.ts` currently disables the
 1-day `PUBLISH_AHEAD_DAYS` cutoff (`PUBLISH_ALL_SCHEDULED = true`) so every
@@ -59,21 +58,17 @@ including days already played. Lock published days before a real launch (see
 
 ## Your local profile
 
-A guest name, avatar and color are created in this browser on first visit.
-Select **Profile** to change your name or color. Existing Seattle-day scores and
-unfinished boards stay in the same `ResultStore`; no sign-in or server is involved.
+A guest name and cat avatar are created in this browser on first visit.
+Select your avatar or name to change either one. Existing Seattle-day scores
+and unfinished boards stay in the same `ResultStore`; no sign-in is required.
 **Stats & history** includes every finished puzzle, with totals, tiers, and each
 puzzle's score. The browser of days shows each day's progress. Each puzzle can be
 finished once, so its first result is also its best. Daily streaks (a day counts
 once all three puzzles are finished) and yesterday's read-only comparison use
 only the current queue through today.
 
-**Profile → Save or restore progress** downloads a JSON file with your saved
-profile and all completed results. Treat it as private.
-Restoring adds only missing scores, skips puzzles in progress and keeps the current
-profile unless you explicitly replace it. Boards are not transferred: a restored
-score is viewable but does not let you play again. Clearing browser data removes
-local progress; if storage is blocked, changes only last until reload.
+Clearing browser data removes local progress; if storage is blocked, changes
+only last until reload. With an account, finished results sync across devices.
 
 **Storage schema and swap point:** `apps/web/src/lib/storage.ts` supplies the
 `KeyValueStore` used by `ResultStore` in `packages/core/src/results.ts`.
@@ -86,12 +81,16 @@ results never collide and survive queue changes. The store reads old
 `dg:v2:game:<n>` owner or matching historical result (each a game's first puzzle).
 New writes use v3 without deleting v2. Unidentified boards stay untouched.
 Profile and social keys remain `dg:v2:profile` and `dg:v2:social:<profileId>`.
+The profile's `avatar` is a cat ID from `apps/web/src/lib/avatars.ts`. Older
+profiles and links without one use a stable cat derived from the player ID.
+Older profiles and links with the original `Guest XXXX` name for that ID show
+the same generated cat name. Custom names are preserved.
 For a database, replace the storage adapter with a synchronized local cache
 behind the same interface; games still exchange state only through the SDK.
 
 ## Local challenges and groups
 
-After finishing all three of today's puzzles, **Share all 3** includes your
+After finishing all three of today's puzzles, **Share score** includes your
 scores and a challenge link carrying them. Emoji grids are only included in
 copied or shared results, not displayed in the app. Earlier days share without
 opening a daily challenge. Open a friend's link on the same puzzle day to save
@@ -104,10 +103,9 @@ Joining adds the inviter to your local group, not a live roster. Send an invite
 back to be added on their device. Swap challenge links each day to update scores.
 Wins rank by fewest tries, losses tie and missing scores have no rank.
 
-Links contain your display name, color and random profile ID plus either the
+Links contain your display name, cat avatar and random profile ID plus either the
 group ID and name or the day's puzzles and scores. Anyone with the link can read it;
-scores are not verified. No service syncs results or contacts. Friends and
-groups are specific to a profile in this browser and not included in backups.
+scores are not verified. Friends and groups are specific to a profile in this browser.
 
 ## Checks
 
@@ -120,7 +118,7 @@ pnpm e2e        # Playwright against the built site (run `pnpm build` first;
 ## How it fits together
 
 ```
-apps/web            Next.js host shell (static export). `/` landing page, `/play/` game page:
+apps/web            Next.js host shell (static export). `/` landing page, `/play/` game page, `/spin/` random game:
                     picks the puzzle number, loads the manifest, runs the game iframe,
                     owns stats/streaks/share.
 packages/core       Puzzle numbering, manifest contract, results & stats (no DOM, no React).
@@ -129,6 +127,7 @@ packages/theme      Purrhaps brand kit: design tokens, font, mascot, voice (host
 packages/game-kit   Game-side DOM helpers: how-to-play intro + demo player, lives, kit.css.
 games/*            One bundle per game (Vite → one self-contained index.html).
 content/daily/      The puzzle queue: one <queued>.json per day of three puzzles; numbered in order.
+content/levels/     Each game's level library (3+ levels) for the home page's random spin.
 scripts/            assemble-cdn.ts (validates content, publishes games + daily manifests),
                     mewtex.ts (status/check for the mewtex-daily skill),
                     serve-static.mjs (local GitHub Pages-like server).
@@ -183,7 +182,7 @@ activity. If the site stops getting new puzzles, re-enable the workflow.
 ## Accounts (optional)
 
 Players can play as guests (results stay in the browser's localStorage) or sign
-in with Google, Apple or an emailed code to keep results and streaks on every
+in with Google, Apple or an emailed link to keep results and streaks on every
 device. Accounts use [Supabase](https://supabase.com) straight from the browser,
 so the site stays a static export. With no Supabase settings the site is
 guest-only and shows no sign-in button (CI and e2e run this way).
@@ -193,7 +192,7 @@ How it works: finished results sync to a `results` table, one row per puzzle
 go through the `merge_results` database function: per puzzle the **earliest
 finish wins**,
 so replaying a puzzle on a second device never overwrites the first result.
-Half-played boards, the local profile, friends and backups stay on their
+Half-played boards, the local profile, friends and groups stay on their
 device. Signing out clears this device's results (they are in the account).
 The schema is in `supabase/migrations/`; the merge rules are `planSync` in
 `packages/core/src/sync.ts`.
@@ -210,10 +209,13 @@ The schema is in `supabase/migrations/`; the merge rules are `planSync` in
 3. **Auth → Providers:** enable Google (an OAuth client from Google Cloud) and
    Apple (a Services ID and key from an Apple Developer account), following
    Supabase's guide for each. Email is on by default.
-4. **Auth → Email templates → Magic link:** include the code, for example
-   `Your Purrhaps code is {{ .Token }}`. The site asks for the code rather than
-   relying on the link, because the link only works in the browser that asked
-   for it.
+4. **Auth → Email templates:** keep the `{{ .ConfirmationURL }}` link in both
+   **Magic link or OTP** and **Confirm sign up**. The site does not ask for
+   `{{ .Token }}`. `signInWithOtp` sets `emailRedirectTo` to the callback in
+   step 2, including the Pages base path. Open the newest link in the browser
+   and on the device that requested it: the Supabase client automatically
+   exchanges the redirect code using the [PKCE verifier](https://supabase.com/docs/guides/auth/sessions/pkce-flow)
+   stored there. Resending is available after 60 seconds.
 5. **Auth → SMTP:** before launch, connect an email provider (Resend, Postmark
    or similar). Supabase's built-in email is rate-limited and meant for testing.
 6. Give the site the project URL and publishable key. Locally, in
@@ -227,10 +229,11 @@ The schema is in `supabase/migrations/`; the merge rules are `planSync` in
    secret (service role) key in the site.
 7. **Invite players to sign in** once a method works for everyone (step 5, or
    Google): set the repository variable `ACCOUNT_PROMPTS` to `on` (locally,
-   `NEXT_PUBLIC_ACCOUNT_PROMPTS=on`). That shows a Sign in button in the
-   header and, for guests with a streak of 2+ days, a "save my streak" card
-   that "Not now" hides for a week on that device. Without it, sign-in is
-   still in the profile and results dialogs.
+   `NEXT_PUBLIC_ACCOUNT_PROMPTS=on`). That shows guests with a streak of 2+
+   days a "save my streak" card that "Not now" hides for a week on that
+   device. Sign-in itself always lives in the profile (a Sign in section at
+   the top for guests) and the results dialogs; the header never has its own
+   Sign in button.
 
 ## Adding a game
 
@@ -249,7 +252,3 @@ Every game counts as a keep unless a tester flags it. The results screen has a
 small "Something off? Tell us" control; what testers flag arrives as prefilled GitHub
 issues, and `pnpm feedback` summarizes them per game. See
 [docs/playtest-feedback.md](docs/playtest-feedback.md).
-
-To judge every game in one sitting, `pnpm speedrun` serves `/speedrun/`: all
-games back to back on fresh levels from `content/playtest/`, with a quick
-Keep-by-default feedback step after each, saved to `.speedrun/feedback.json`.

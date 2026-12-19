@@ -9,7 +9,7 @@ reviewer) can use.
 
 ## Sending feedback (testers)
 
-1. Finish any game, either today's puzzle or one from `/games/`.
+1. Finish any game: today's puzzle, one from `/games/`, or a random spin.
 2. If anything about it was off, press **Something off? Tell us** on the results
    screen (it stays collapsed otherwise). Pick what's wrong (Not fun, Confusing
    rules, Too easy, Too hard, Bugs or controls, Feels like a clone, Too long;
@@ -24,38 +24,15 @@ reviewer) can use.
 Send needs at least one problem or a note. Changing an answer after sending shows
 "Send again"; the summary counts only each tester's latest issue per game.
 
-## Speedrun (every game in one sitting)
-
-`pnpm speedrun` builds the site (or reuses the last build when HEAD hasn't
-moved and nothing is uncommitted; `--build` forces one, `--reuse` skips it),
-serves it like GitHub Pages on port 3200 (`--port` to change) on every network
-interface, and prints the `/speedrun/` address for this computer and for a
-phone on the same network.
-
-- `/speedrun/` plays every game back to back in queue order on its first
-  playtest level (`content/playtest/<game-id>.json`; see `content/README.md`),
-  or its daily puzzle marked "Daily (seen)" when it has none, with the real
-  intro, results review and scoring. "Lv" switches to another level, each with
-  its own board and score; Skip moves on without finishing.
-- After each game one tap on **Keep, next** keeps it. **Something off** opens
-  the same problems, Fix or Cut and note as the results screen.
-- The run lives in this browser under `purrhaps:speedrun:v1:*`, never the
-  player's `dg:` keys, so it can't touch real results or streaks. The menu has
-  **Reset run**.
-- With `pnpm speedrun` serving, every answer and the final report are written
-  to `.speedrun/feedback.json` (the latest run, a `responses` log and the
-  report) and `.speedrun/feedback.md` (gitignored). Elsewhere, GitHub Pages
-  included, the end screen's **Copy report** is the way out.
-
-The route isn't linked from the site and asks search engines not to index it.
-
 ## What an issue carries
 
 - The answers above: "What's off?" (comma-separated), "Fix or cut?" and the note.
-- Context filled in by the site: game id, title and version, puzzle number, outcome,
+- Context filled in by the site: game id, title and version, puzzle number (or,
+  for a random spin, the level as `<game-id>/<level-id>` under "Random spin level"), outcome,
   the game's own spoiler-free result line (`scoreLabel`), the 0–100 score, and the
   site commit (`GITHUB_SHA` at build time, via `NEXT_PUBLIC_SITE_COMMIT`).
-- Title convention: `[feedback] <game-id> #<puzzle>: <Fix|Cut>: <problems>`.
+- Title convention: `[feedback] <game-id> #<puzzle>: <Fix|Cut>: <problems>`, or
+  `[feedback] <game-id> spin <level-id>: ...` from a random spin.
 - Labels: the form applies `feedback`; `.github/workflows/feedback-labels.yml` adds
   `game:<id>` from the "Game id" field when that id is a real game (`games/<id>/`
   exists, so nobody can mint arbitrary labels), replacing any older `game:` label.

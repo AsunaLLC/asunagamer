@@ -1,13 +1,13 @@
 {
   "name": "@purrhaps/game-price-check",
-  "version": "0.6.0",
+  "version": "0.7.4",
   "private": true,
   "type": "module",
   "purrhaps": {
     "id": "price-check",
     "title": "Price Check",
     "tagline": "Estimate the prices of five everyday items. Closest guesses win.",
-    "rules": "Guess the price of five items in US dollars, one at a time. The place and month the prices are from are shown at the top. Each item scores 100% minus twice your percentage error, with a floor of zero: 10% off scores 80%. Your score is the average of all five, to one decimal; 65% or better wins. Each real price is shown after your guess, with its source at the bottom.",
+    "rules": "Guess the price of five items in US dollars, one at a time. The place and month the prices are from are shown at the top. Each item scores 100% minus twice your percentage error, with a floor of zero: 10% off scores 80%. Your accuracy is the average of all five, to one decimal; over 30% clears it (random guesses rarely do), and 65% or better is Good. Each real price is shown after your guess, with its source at the bottom.",
     "maxTries": 5
   },
   "scripts": {
@@ -17,7 +17,9 @@
   },
   "dependencies": {
     "@purrhaps/core": "workspace:*",
+    "@purrhaps/game-kit": "workspace:*",
     "@purrhaps/play": "workspace:*",
+    "@purrhaps/sdk": "workspace:*",
     "@purrhaps/theme": "workspace:*"
   },
   "devDependencies": {

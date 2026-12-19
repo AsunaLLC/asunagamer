@@ -1,4 +1,14 @@
-import { mascotSvg, type Mood, PAW_SVG } from "@purrhaps/theme";
+import { mascotHeadSvg, mascotSvg, type Mood, PAW_SVG } from "@purrhaps/theme";
+import { SITE_NAME } from "@/lib/config";
+
+export function Wordmark() {
+  return (
+    <>
+      <span className="brand-mark" aria-hidden="true" dangerouslySetInnerHTML={{ __html: mascotHeadSvg() }} />
+      {SITE_NAME}
+    </>
+  );
+}
 
 /** The Purrhaps cat. Decorative: put any meaning in nearby text. */
 export function Mascot({ mood, className = "" }: { mood: Mood; className?: string }) {

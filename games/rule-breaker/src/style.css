@@ -5,8 +5,8 @@
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: 10px;
-  padding: 10px 10px 16px;
+  gap: var(--pp-space-group);
+  padding: var(--pp-space-group) 10px;
   max-width: 480px;
   margin: 0 auto;
   user-select: none;
@@ -17,7 +17,7 @@
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: 6px;
+  gap: var(--pp-space-related);
 }
 
 .tile {
@@ -79,13 +79,17 @@
   width: 100%;
   display: grid;
   grid-template-columns: 1fr 1fr;
-  gap: 8px;
+  gap: var(--pp-space-related);
 }
 
+/* A heading and the tiles it labels; the inset is no smaller than that. */
 .evidence {
+  display: flex;
+  flex-direction: column;
+  gap: var(--pp-space-related);
   border: var(--pp-outline);
   border-radius: var(--pp-radius-sm);
-  padding: 6px;
+  padding: var(--pp-space-related);
   background: var(--pp-paper);
 }
 
@@ -100,7 +104,7 @@
 }
 
 .evidence-title {
-  margin: 0 0 6px;
+  margin: 0;
   font-size: 12px;
   font-weight: 900;
   text-transform: uppercase;
@@ -114,7 +118,7 @@
 .evidence-tiles {
   display: flex;
   flex-wrap: wrap;
-  gap: 5px;
+  gap: var(--pp-space-related);
 }
 
 /* Steps */
@@ -124,8 +128,8 @@
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: 8px;
-  padding: 10px 8px 12px;
+  gap: var(--pp-space-related);
+  padding: var(--pp-space-group) 8px;
   border: var(--pp-outline);
   border-radius: var(--pp-radius-sm);
   background: var(--pp-paper);
@@ -135,7 +139,7 @@
   align-self: stretch;
   display: flex;
   align-items: center;
-  gap: 8px;
+  gap: var(--pp-space-related);
   margin: 0;
   font-size: 16px;
   font-weight: 900;
@@ -182,17 +186,17 @@
 .builder {
   display: flex;
   align-items: center;
-  gap: 14px;
+  gap: var(--pp-space-group);
 }
 
 .options {
   display: grid;
-  gap: 6px;
+  gap: var(--pp-space-related);
 }
 
 .option-row {
   display: flex;
-  gap: 5px;
+  gap: var(--pp-space-related);
 }
 
 .option {
@@ -220,7 +224,10 @@
 
 .reveal {
   width: 100%;
-  padding: 8px 12px 10px;
+  display: flex;
+  flex-direction: column;
+  gap: var(--pp-space-inline);
+  padding: var(--pp-space-related) 12px;
   border: var(--pp-outline);
   border-radius: var(--pp-radius-sm);
   background: #fff;
@@ -238,14 +245,14 @@
 }
 
 .reveal-rule {
-  margin: 2px 0 0;
+  margin: 0;
   font-size: 17px;
   font-weight: 900;
   line-height: 1.25;
 }
 
 .reveal-note {
-  margin: 4px 0 0;
+  margin: 0;
   font-size: 13px;
   font-weight: 700;
   color: var(--pp-muted);
@@ -258,21 +265,21 @@
   width: 100%;
   display: flex;
   flex-direction: column;
-  gap: 8px;
+  gap: var(--pp-space-related);
 }
 
 .bins {
   display: grid;
   grid-template-columns: 1fr 1fr;
-  gap: 8px;
+  gap: var(--pp-space-related);
 }
 
 .bin {
   display: flex;
   flex-direction: column;
-  gap: 6px;
+  gap: var(--pp-space-related);
   min-height: 96px;
-  padding: 6px;
+  padding: var(--pp-space-related);
   border: 2px dashed var(--pp-lilac-ink);
   border-radius: var(--pp-radius-sm);
   background: #fff;
@@ -293,7 +300,7 @@
   display: flex;
   align-items: center;
   align-self: flex-start;
-  gap: 0.3em;
+  gap: var(--pp-space-inline);
   min-height: 44px;
   padding: 0 4px;
   border: 0;
@@ -315,11 +322,12 @@
   display: flex;
   flex-wrap: wrap;
   justify-content: center;
-  gap: 6px;
+  gap: var(--pp-space-related);
 }
 
 .bin-empty {
-  margin: 6px 0;
+  margin: 0;
+  padding-block: var(--pp-space-related);
   font-size: 12px;
   font-weight: 800;
   color: var(--pp-muted);
@@ -351,7 +359,7 @@
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: 2px;
+  gap: var(--pp-space-inline);
 }
 
 .tries-left {
@@ -366,13 +374,13 @@
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: 8px;
+  gap: var(--pp-space-related);
 }
 
 .answer-grid {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 10px 6px;
+  gap: var(--pp-space-group);
   width: 100%;
 }
 
@@ -380,7 +388,7 @@
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: 3px;
+  gap: var(--pp-space-inline);
   text-align: center;
 }
 
@@ -402,6 +410,18 @@
   font-size: 12px;
   font-weight: 900;
   color: var(--pp-muted);
+}
+
+/* Right and wrong marks from the verdict kit (purple paw, red X), sized to the text they lead. */
+.mark .kit-mark,
+.step-note .kit-mark,
+.kit-message .kit-mark,
+.reveal-note .kit-mark,
+.demo-note .kit-mark {
+  width: 1.15em;
+  height: 1.15em;
+  margin-right: 0.25em;
+  vertical-align: -0.2em;
 }
 
 .answer.right .mark {
@@ -435,7 +455,7 @@
   width: 100%;
   display: grid;
   grid-template-columns: 1fr 1fr;
-  gap: 8px;
+  gap: var(--pp-space-related);
   align-items: start;
 }
 
@@ -448,14 +468,14 @@
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: 10px;
+  gap: var(--pp-space-related);
 }
 
 .demo-bins {
   width: 100%;
   display: grid;
   grid-template-columns: 1fr 1fr;
-  gap: 8px;
+  gap: var(--pp-space-related);
 }
 
 .demo-bins .bin {

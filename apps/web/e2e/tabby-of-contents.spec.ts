@@ -1,4 +1,5 @@
-import { expect, type FrameLocator, type Page, test } from "@playwright/test";
+import { type FrameLocator, type Page } from "@playwright/test";
+import { expect, test } from "./fixtures";
 import { settled } from "./layout";
 import { FROZEN_NOW, serveAsToday } from "./queue";
 import { collapseResults, results } from "./results";
@@ -107,23 +108,50 @@ test("Tabby of Contents: drag titles onto contents, resume, check once and revie
   expect(await pageScrolls(page)).toBe(true);
   const triesLeft = game.locator(".tries-left");
 
+  // The first screen of the smallest phone shows every title and Check, right above the cards.
+  const visibleTop = await page.locator(".topbar").evaluate((el) => el.getBoundingClientRect().bottom);
+  const screen = page.viewportSize()!.height;
+  const onFirstScreen = async (box: { y: number; height: number } | null) => {
+    expect(box!.y).toBeGreaterThanOrEqual(visibleTop);
+    expect(box!.y + box!.height).toBeLessThanOrEqual(screen);
+  };
+  for (let i = 0; i < 6; i++) await onFirstScreen(await game.locator(".rack [data-place-item]").nth(i).boundingBox());
+  await onFirstScreen(await game.getByRole("button", { name: /^Check how many cards are right/ }).boundingBox());
+  await onFirstScreen(await card(game, 0).locator(".card-head").boundingBox());
+  const trayHeight = (await game.locator(".dock").boundingBox())!.height;
+
   await drag(page, game, "Emu War", 1);
   await expect(card(game, 1).locator(".card-head")).toContainText("Emu War");
   await expect(triesLeft).toHaveText("1 try left"); // moving titles is free
+  // A placed title leaves an empty spot: the tray keeps its height, so the cards below never move.
+  await expect(game.locator(".rack .socket")).toHaveCount(1);
+  expect((await game.locator(".dock").boundingBox())!.height).toBeCloseTo(trayHeight, 0);
 
-  // A real finger drags a title up from the tray to card E, just above it: scroll the page so both show.
-  const visibleTop = await page.locator(".topbar").evaluate((el) => el.getBoundingClientRect().bottom);
-  const e0 = (await card(game, 4).boundingBox())!;
-  await page.evaluate((by) => window.scrollBy(0, by), e0.y - visibleTop - 8);
+  // A real finger drags a title from the tray down to card E, below the screen: holding it near the
+  // bottom edge scrolls the page until the card shows.
+  await page.evaluate(() => window.scrollTo(0, 0));
   await settled(page);
-  const larry = tagFor(game, "Larry (cat)");
-  const l0 = (await larry.boundingBox())!;
-  const e = (await card(game, 4).boundingBox())!;
-  expect(e.y).toBeGreaterThanOrEqual(visibleTop);
-  expect(l0.y + l0.height).toBeLessThanOrEqual(page.viewportSize()!.height);
+  const l0 = (await tagFor(game, "Larry (cat)").boundingBox())!;
   const touch = await finger(page);
   await touch.down(l0.x + l0.width / 2, l0.y + l0.height / 2);
-  for (let i = 1; i <= 8; i++) await touch.move(l0.x + l0.width / 2 + ((e.x + e.width / 2 - l0.x - l0.width / 2) * i) / 8, l0.y + l0.height / 2 + ((e.y + 20 - l0.y - l0.height / 2) * i) / 8);
+  await touch.move(l0.x + l0.width / 2, l0.y + l0.height / 2 + 12);
+  // The dragged copy keeps the tray's compact look: its text fits inside it.
+  const ghost = game.locator(".kit-place-ghost");
+  await expect(ghost).toHaveCount(1);
+  expect(await ghost.evaluate((g) => g.scrollHeight - g.clientHeight)).toBeLessThanOrEqual(1);
+  const head = card(game, 4).locator(".card-head");
+  for (let i = 0; i < 150; i++) {
+    const e = (await head.boundingBox())!;
+    if (e.y > visibleTop + 70 && e.y + e.height < screen - 70) {
+      await touch.move(e.x + e.width / 2, e.y + e.height / 2);
+      await settled(page);
+      const still = (await head.boundingBox())!;
+      await touch.move(still.x + still.width / 2, still.y + still.height / 2);
+      break;
+    }
+    await touch.move(160, screen - 10);
+    await page.waitForTimeout(40);
+  }
   await touch.up();
   await expect(card(game, 4).locator(".card-head")).toContainText("Larry (cat)");
 
@@ -216,10 +244,84 @@ test("Tabby of Contents is knocked off when the one check has under four right, 
   await expect(card(game, 0)).toContainText("Your last pick was");
 });
 
+/** Layout shifts inside the game frame. Chrome doesn't exempt them for taps inside the frame, so every one counts. */
+async function recordShifts(page: Page) {
+  await page.addInitScript(() => {
+    if (window.top === window) return;
+    const w = window as unknown as { __shifts: number[] };
+    w.__shifts = [];
+    new PerformanceObserver((list) => {
+      for (const e of list.getEntries() as (PerformanceEntry & { value: number })[]) w.__shifts.push(e.value);
+    }).observe({ type: "layout-shift", buffered: true });
+  });
+}
+
+/** The layout shift inside the game since the last call. */
+const shiftSince = (game: FrameLocator) =>
+  game.locator("html").evaluate(() => {
+    const w = window as unknown as { __shifts: number[] };
+    const total = w.__shifts.reduce((a, b) => a + b, 0);
+    w.__shifts = [];
+    return total;
+  });
+
+test("Tabby of Contents holds still while titles are placed, checked and revealed", async ({ page }) => {
+  await recordShifts(page);
+  const game = await openToday(page);
+  await shiftSince(game);
+  // Notes of every length, titles of every height and the armed Check move nothing on the board.
+  const titles = ["Stubbs (cat)", "Emu War", "Tanganyika laughter epidemic", "Anglo-Zanzibar War", "Larry (cat)", "Dancing plague of 1518"];
+  for (const [i, t] of titles.entries()) await tapPlace(game, t, i);
+  await tagFor(game, "Larry (cat)").tap(); // picked up: a short note
+  await tagFor(game, "Larry (cat)").tap(); // and put down again
+  await tapPlace(game, "Larry (cat)", 2); // swapped with card C's three-line title
+  const checkButton = game.getByRole("button", { name: /^Check how many cards are right/ });
+  await checkButton.tap();
+  await expect(checkButton).toHaveText("Lock in");
+  await settled(page);
+  expect(await shiftSince(game)).toBeLessThan(0.01);
+  // The review replaces the board instead of sliding it up where the titles were.
+  await checkButton.tap();
+  await expect(results(page)).toBeVisible();
+  await expect(game.locator(".card.matched, .card.missed")).toHaveCount(6);
+  await settled(page);
+  expect(await shiftSince(game)).toBeLessThan(0.01);
+});
+
+test("Tabby of Contents keeps the note and the titles in reach on a small phone", async ({ page }) => {
+  const game = await openToday(page);
+  const visibleTop = await page.locator(".topbar").evaluate((el) => el.getBoundingClientRect().bottom);
+  const screen = page.viewportSize()!.height;
+  const shown = async (box: { y: number; height: number } | null) => box!.y >= visibleTop && box!.y + box!.height <= screen;
+  const scrollY = () => page.evaluate(() => window.scrollY);
+  // Picking a title up and putting it down never scrolls the page.
+  await page.evaluate(() => window.scrollTo(0, 30));
+  await settled(page);
+  const y = await scrollY();
+  await tagFor(game, "Emu War").tap();
+  await tagFor(game, "Emu War").tap();
+  await settled(page);
+  expect(await scrollY()).toBe(y);
+  // Tapping an empty card at the bottom with nothing picked up says how to fill it, and shows the titles.
+  const slot = card(game, 5).locator(".slot");
+  const f = (await slot.boundingBox())!;
+  await page.evaluate((by) => window.scrollBy(0, by), f.y - screen / 2);
+  await settled(page);
+  // The player has stopped scrolling (the host ignores a game's scroll while the page still moves).
+  await page.waitForTimeout(300);
+  const note = game.locator(".top-message");
+  expect(await shown(await note.boundingBox())).toBe(false);
+  await slot.tap();
+  await expect(note).toHaveText("Pick a title first, then tap the card.");
+  await settled(page);
+  expect(await shown(await note.boundingBox())).toBe(true);
+  expect(await shown(await tagFor(game, "Emu War").boundingBox())).toBe(true);
+});
+
 test.describe("on a 390×844 phone", () => {
   test.use({ viewport: { width: 390, height: 844 } });
 
-  test("Tabby of Contents shows all six cards, all titles and Check at once", async ({ page }) => {
+  test("Tabby of Contents shows all titles, Check and all six cards at once", async ({ page }) => {
     const game = await openToday(page);
     const visibleTop = await page.locator(".topbar").evaluate((el) => el.getBoundingClientRect().bottom);
     const inView = async (box: { y: number; height: number } | null) => {
@@ -232,9 +334,9 @@ test.describe("on a 390×844 phone", () => {
     await expect(titles).toHaveCount(6);
     for (let i = 0; i < 6; i++) await inView(await titles.nth(i).boundingBox());
     await inView(await game.getByRole("button", { name: /^Check how many cards are right/ }).boundingBox());
-    // Cards never overlap the tray of titles, and nothing scrolls sideways or inside a box.
-    const dockTop = (await game.locator(".dock").boundingBox())!.y;
-    for (let i = 0; i < 6; i++) expect((await card(game, i).boundingBox())!.y + (await card(game, i).boundingBox())!.height).toBeLessThanOrEqual(dockTop + 1);
+    // The tray of titles sits above the cards, never over them, and nothing scrolls sideways or inside a box.
+    const tray = (await game.locator(".dock").boundingBox())!;
+    for (let i = 0; i < 6; i++) expect((await card(game, i).boundingBox())!.y).toBeGreaterThanOrEqual(tray.y + tray.height - 1);
     expect(await noOverflow(game)).toBe(0);
     await expect.poll(() => innerScrollers(game)).toEqual([]);
   });

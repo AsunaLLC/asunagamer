@@ -1,4 +1,4 @@
-import { expect, test } from "@playwright/test";
+import { expect, test } from "./fixtures";
 import { FROZEN_NOW, serveAsToday } from "./queue";
 import { results } from "./results";
 
@@ -9,11 +9,14 @@ const score = {
   shareBody: "", completedAt: "2026-12-16T15:00:00.000Z",
 };
 
-test("profile, backup and account navigation never stack dialogs", async ({ page }) => {
+test("profile and account navigation never stack dialogs", async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 });
   await page.clock.setFixedTime(FROZEN_NOW);
   await page.goto("/");
-  const profile = page.getByRole("button", { name: /Profile$/ });
+  const profile = page.getByRole("button", { name: /Open Profile$/ });
+  await expect(profile).toBeVisible();
+  await expect(profile).not.toContainText("Profile");
+  expect((await profile.boundingBox())?.height).toBeGreaterThanOrEqual(44);
   // Model two open requests in the same turn, before the first close event can fire.
   await profile.evaluate((button) => {
     button.addEventListener("click", () => {
@@ -26,13 +29,12 @@ test("profile, backup and account navigation never stack dialogs", async ({ page
   await expect(open).toHaveCount(1);
   await expect(open).toHaveAccessibleName("Your profile");
   await page.getByLabel("Display name").fill("River");
-  await page.getByText("Save or restore progress").tap();
-  await expect(page.getByRole("button", { name: "Download backup" })).toBeVisible();
-  await expect(open).toHaveCount(1);
+  await open.getByRole("radio", { name: "Ginger tabby" }).check();
 
   // The normal CI export is guest-only. Exercise the account step on account-enabled builds.
   const account = open.getByTestId("account-link");
   if (await account.isVisible()) {
+    await expect(open.getByRole("region", { name: "Sign in" })).toContainText("every device");
     await account.tap();
     await expect(open).toHaveCount(1);
     await expect(open).toHaveAccessibleName("Sign in");
@@ -41,11 +43,66 @@ test("profile, backup and account navigation never stack dialogs", async ({ page
     await open.getByRole("button", { name: "Back" }).tap();
     await expect(account).toBeFocused();
     await expect(page.getByLabel("Display name")).toHaveValue("River");
-    await expect(page.getByRole("button", { name: "Download backup" })).toBeVisible();
+    await expect(open.getByRole("radio", { name: "Ginger tabby" })).toBeChecked();
   }
   await page.keyboard.press("Escape");
   await expect(open).toHaveCount(0);
   await expect(profile).toBeFocused();
+});
+
+test("a legacy guest keeps their identity and can change the cat without changing accounts", async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 560 });
+  const legacy = { id: "06250000-0000-4000-8000-000000000001", displayName: "River", color: "#ff8fa3" };
+  await page.addInitScript((player) => {
+    if (!localStorage.getItem("dg:v2:profile")) localStorage.setItem("dg:v2:profile", JSON.stringify(player));
+  }, legacy);
+  await page.goto("/");
+  const profile = page.getByRole("button", { name: "River: Open Profile" });
+  const portrait = profile.locator(".avatar");
+  await expect(page.locator(".wordmark .brand-mark svg")).toBeVisible();
+  await expect(portrait).toHaveAttribute("data-avatar", "black");
+  await expect(portrait).toHaveCSS("background-color", "rgba(0, 0, 0, 0)");
+  await expect(portrait).toHaveCSS("border-width", "0px");
+  await profile.tap();
+  const cats = page.getByRole("group", { name: "Choose a cat" });
+  await expect(cats).toBeInViewport({ ratio: 1 });
+  await expect(cats.getByRole("radio", { name: "Black cat" })).toBeChecked();
+  await cats.getByRole("radio", { name: "Tuxedo" }).check();
+  await expect(cats.locator("input:checked + .avatar")).not.toHaveCSS("box-shadow", "none");
+  await expect(page.locator(".name-row .avatar")).toHaveAttribute("data-avatar", "tuxedo");
+  await page.keyboard.press("Escape");
+  await expect(portrait).toHaveAttribute("data-avatar", "black");
+  await profile.tap();
+  await cats.getByRole("radio", { name: "Siamese" }).check();
+  await page.getByRole("button", { name: "Save profile" }).tap();
+  await page.reload();
+  await expect(portrait).toHaveAttribute("data-avatar", "siamese");
+  await expect(page.locator("#personal-title .avatar")).toHaveAttribute("data-avatar", "siamese");
+  expect(await page.evaluate(() => JSON.parse(localStorage.getItem("dg:v2:profile")!))).toEqual({
+    id: legacy.id, displayName: legacy.displayName, avatar: "siamese",
+  });
+});
+
+test("only the exact old guest default changes, and the new name fits a narrow header", async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 560 });
+  await page.addInitScript(() => {
+    if (!localStorage.getItem("dg:v2:profile")) {
+      localStorage.setItem("dg:v2:profile", JSON.stringify({
+        id: "68ca1220-0000-4000-8000-000000000001", displayName: "Guest 68CA", color: "#ff8fa3",
+      }));
+    }
+  });
+  await page.goto("/");
+  const profile = page.getByRole("button", { name: /Open Profile$/ });
+  await expect(profile).toHaveText("Velvet Beans");
+  await page.evaluate(() => document.fonts.ready);
+  expect(await profile.locator("bdi").evaluate((el) => el.scrollWidth <= el.clientWidth)).toBe(true);
+  await profile.tap();
+  await expect(page.getByLabel("Display name")).toHaveValue("Velvet Beans");
+  await page.getByLabel("Display name").fill("Guest 68CA");
+  await page.getByRole("button", { name: "Save profile" }).tap();
+  await page.reload();
+  await expect(profile).toHaveText("Guest 68CA");
 });
 
 test("a new profile keeps existing results across edits and the Seattle rollover", async ({ page, request }) => {
@@ -54,80 +111,46 @@ test("a new profile keeps existing results across edits and the Seattle rollover
   await page.addInitScript((result) => localStorage.setItem("dg:v2:results", JSON.stringify({ 1: result })), score);
   await page.goto("/");
   const profile = page.getByRole("button", { name: /Profile$/ });
-  await expect(profile).toContainText("Guest");
+  await expect(profile).toHaveText(/^[A-Z][a-z]+ [A-Z][a-z]+$/);
   const id = await page.evaluate(() => JSON.parse(localStorage.getItem("dg:v2:profile")!).id);
   await profile.click();
   const name = page.getByLabel("Display name");
   await name.fill("   ");
   await expect(page.getByRole("button", { name: "Save profile" })).toBeDisabled();
   await name.fill("River");
-  await page.getByRole("radio", { name: "Purple" }).check();
   await page.getByRole("button", { name: "Save profile" }).click();
   await page.reload();
   await expect(profile).toContainText("River");
-  await expect(page.locator("section.today .day-list li").first()).toContainText("Won · 3/5");
+  await expect(page.locator("section.today .day-list li").first()).toContainText("Good · Solved in 3/5");
   expect(await page.evaluate(() => JSON.parse(localStorage.getItem("dg:v2:profile")!))).toMatchObject({
-    id, displayName: "River", color: "#7b5cff",
+    id, displayName: "River",
   });
   await page.clock.setFixedTime(new Date("2026-12-17T08:00:00Z"));
   await page.evaluate(() => document.dispatchEvent(new Event("visibilitychange")));
   await expect(page.locator("main")).toHaveAttribute("data-puzzle-number", "2");
   const yesterday = page.getByRole("region", { name: "Yesterday" });
-  await expect(yesterday).toContainText("Solved in 3/5");
+  await expect(yesterday.locator(".tier-pill")).toHaveText("Good · Solved in 3/5");
   await expect(yesterday.getByRole("link")).toHaveCount(0);
-  await page.getByText("Stats & history").click();
   // One of the day's three puzzles doesn't make a streak day.
-  await expect(page.getByTestId("stat-streak")).toHaveText("0");
-  await expect(page.locator(".history")).toContainText("Common Thread");
+  await expect(page.locator("section.today")).not.toContainText("-day streak");
+  // Each result shows once: yesterday's is under Yesterday, not again in the history.
+  await expect(page.getByRole("heading", { name: "Stats & history" })).toBeVisible();
+  await expect(page.locator(".history", { hasText: "Common Thread" })).toHaveCount(0);
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(360);
 });
 
-test("a backup needs confirmation and cannot reopen a completed game", async ({ page, browser, request }) => {
+test("a finished result without a local board cannot reopen the game", async ({ page, request }) => {
   await serveAsToday(page, request, score.gameId);
   const dayOne = new Date("2026-12-16T20:00:00Z");
   await page.clock.setFixedTime(dayOne);
-  await page.goto("/");
-  await expect(page.getByRole("button", { name: /Profile$/ })).toBeVisible();
-  await page.evaluate((r) => {
-    const profile = JSON.parse(localStorage.getItem("dg:v2:profile")!);
-    localStorage.setItem("dg:v2:profile", JSON.stringify({ ...profile, displayName: "灯り7🇯🇵" }));
+  await page.addInitScript((r) => {
     localStorage.setItem("dg:v2:results", JSON.stringify({ 1: r }));
   }, score);
-  await page.reload();
-  await page.getByRole("button", { name: /Profile$/ }).click();
-  await page.getByText("Save or restore progress").click();
-  const download = page.waitForEvent("download");
-  await page.getByRole("button", { name: "Download backup" }).click();
-  const file = await (await download).path();
-
-  const other = await browser.newPage({ viewport: { width: 320, height: 640 }, isMobile: true });
-  await serveAsToday(other, request, score.gameId);
-  await other.clock.setFixedTime(dayOne);
-  await other.goto("/");
-  await other.getByRole("button", { name: /Profile$/ }).click();
-  await other.getByText("Save or restore progress").click();
-  const input = other.getByLabel("Restore from a file");
-  const original = await other.evaluate(() => localStorage.getItem("dg:v2:profile"));
-  const invalid = {
-    format: "daily-guesser-v2", profile: JSON.parse(original!), results: [{ ...score, tries: 99 }],
-  };
-  await input.setInputFiles({ name: "bad.json", mimeType: "application/json", buffer: Buffer.from(JSON.stringify(invalid)) });
-  await expect(other.getByText(/Choose a valid Purrhaps backup/)).toBeVisible();
-  await input.setInputFiles(file);
-  await expect(other.getByRole("dialog")).toContainText("Found 1 results for 灯り7.");
-  const confirm = other.getByRole("button", { name: "Restore progress", exact: true });
-  await expect(confirm).toBeVisible();
-  expect(await other.evaluate(() => localStorage.getItem("dg:v2:results"))).toBeNull();
-  expect(await other.evaluate(() => localStorage.getItem("dg:v3:results"))).toBeNull();
-  await confirm.click();
-  await expect(other.getByText("Added 1 of 1 results.")).toBeVisible();
-  expect(await other.evaluate(() => localStorage.getItem("dg:v2:profile"))).toBe(original);
-  await other.getByRole("button", { name: "Close", exact: true }).click();
-  await other.locator("section.today").getByRole("link", { name: /^Puzzle 1: Common Thread/ }).click();
-  await expect(results(other).getByRole("button", { name: /results: \w+ 3\/5$/ })).toBeVisible();
-  await expect(other.getByText(/restored without a board/)).toBeVisible();
-  await expect(other.locator("iframe")).toHaveCount(0);
-  await other.close();
+  await page.goto("/");
+  await page.locator("section.today").getByRole("link", { name: /^Puzzle 1: Common Thread/ }).click();
+  await expect(results(page).getByRole("button", { name: /results: \w+ Solved in 3\/5$/ })).toBeVisible();
+  await expect(page.getByText(/restored without a board/)).toBeVisible();
+  await expect(page.locator("iframe")).toHaveCount(0);
 });
 
 test("legacy games keep their own result and board after the queue shifts", async ({ page, request }) => {
@@ -148,8 +171,11 @@ test("legacy games keep their own result and board after the queue shifts", asyn
   await expect(day).toHaveAttribute("data-status", "in-progress");
   await expect(day).toContainText("1/3 done");
   await page.goto("/");
-  await page.getByText("Stats & history").click();
-  await expect(page.locator(".history")).toContainText("Price Check");
-  await expect(page.getByTestId("tier-great")).toHaveText("1");
-  await expect(page.getByTestId("stat-streak")).toHaveText("0");
+  // Price Check's old result is on today's card, so the history doesn't repeat it.
+  await expect(page.locator("section.today .day-list")).toContainText("Price Check");
+  const stats = page.getByRole("region", { name: "Statistics" });
+  await stats.scrollIntoViewIfNeeded();
+  await expect(stats.getByTestId("stat-played")).toHaveText("1");
+  await expect(stats.getByTestId("stat-winrate")).toHaveText("100");
+  await expect(page.locator("section.today")).not.toContainText("-day streak");
 });

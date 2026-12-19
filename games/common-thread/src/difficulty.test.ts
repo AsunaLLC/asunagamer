@@ -1,12 +1,12 @@
 /**
- * Difficulty simulation for the playtest levels (content/playtest/common-thread.json).
+ * Difficulty simulation for the level library (content/levels/common-thread.json) and the queued daily.
  *
  * Common Thread is content-bound: how hard a puzzle is depends on how readily
  * each clue brings the answer to mind. So each level carries a hand-ranked
  * association lexicon, most familiar partner first, including the decoys a
  * player is likely to try. Simulated players recall partners with a probability
  * that falls with rank, recognise a fit more easily than they recall it, and
- * play the real rules from logic.ts. Numbers are recorded in PLAYTEST.md.
+ * play the real rules from logic.ts. Numbers are recorded in LEVELS.md.
  */
 import { describe, expect, it } from "vitest";
 import { parsePuzzle } from "./content";
@@ -69,11 +69,11 @@ const LEXICON: Record<string, Record<string, string[]>> = {
     birth: ["day", "place", "mark", "rate", "stone", "right", "control", "certificate", "date"],
     question: ["mark", "time", "master", "answer", "trick", "leading"],
   },
-  band: {
-    rubber: ["band", "duck", "boots", "stamp", "ball", "glove", "tree", "neck", "tire", "plant"],
-    head: ["ache", "phone", "line", "light", "band", "quarters", "master", "start", "set", "rest", "board", "dress", "stone", "lock"],
-    wrist: ["watch", "band", "rest", "strap", "bone", "guard", "let"],
-    boy: ["friend", "hood", "band", "scout", "toy", "wonder", "cow", "school"],
+  spot: {
+    hot: ["dog", "tub", "sauce", "air", "spot", "cake", "line", "shot", "head", "pot", "rod", "seat", "wire", "plate"],
+    sun: ["flower", "set", "shine", "rise", "glasses", "burn", "screen", "light", "spot", "day", "dial", "dog", "beam", "tan", "block"],
+    soft: ["ware", "ball", "drink", "serve", "spot", "light", "touch", "cover", "shell", "boiled"],
+    blind: ["spot", "fold", "date", "side", "man"],
   },
   // Tangled yarn
   cap: {
@@ -115,7 +115,7 @@ interface Level {
   name: string;
   puzzle: Puzzle;
 }
-const file = import.meta.glob<{ game: string; levels: { name: string; puzzle: unknown }[] }>("../../../content/playtest/common-thread.json", {
+const file = import.meta.glob<{ game: string; levels: { id: string; name: string; puzzle: unknown }[] }>("../../../content/levels/common-thread.json", {
   eager: true,
   import: "default",
 });
@@ -123,8 +123,8 @@ const daily = import.meta.glob<{ puzzles: { game: string; puzzle: unknown }[] }>
 const DAILY: Level[] = Object.values(daily).flatMap((d) =>
   d.puzzles.filter((p) => p.game === "common-thread").map((p) => ({ name: "Queued daily", puzzle: parsePuzzle(p.puzzle) })),
 );
-const PLAYTEST: Level[] = Object.values(file).flatMap((f) => f.levels.map((l) => ({ name: l.name, puzzle: parsePuzzle(l.puzzle) })));
-const LEVELS = [...PLAYTEST, ...DAILY];
+const LIBRARY: Level[] = Object.values(file).flatMap((f) => f.levels.map((l) => ({ name: `${l.id} ${l.name}`, puzzle: parsePuzzle(l.puzzle) })));
+const LEVELS = [...LIBRARY, ...DAILY];
 
 /** What one player can bring to mind and recognise for one puzzle. */
 interface Mind {
@@ -257,9 +257,9 @@ function simulate(level: Level, name: keyof typeof bots, seed: number, maxTries 
 
 // ------------------------------------------------------------- the targets
 
-describe("playtest difficulty", () => {
-  it("covers three playtest levels and the queued daily, each word's lexicon fitting only its answer", () => {
-    expect(PLAYTEST).toHaveLength(3);
+describe("level difficulty", () => {
+  it("covers the three levels and the queued daily, each word's lexicon fitting only its answer", () => {
+    expect(LIBRARY).toHaveLength(3);
     expect(DAILY.length).toBeGreaterThan(0);
     for (const round of LEVELS.flatMap((l) => l.puzzle.rounds)) {
       const lex = LEXICON[normalize(round.answer)];
@@ -331,7 +331,7 @@ describe("playtest difficulty", () => {
       expect(typical.meanWordsFound - skipper.meanWordsFound, level.name).toBeGreaterThanOrEqual(0.2);
     }
   });
-  it("playtest levels get harder in order, and typical results spread over at least three tiers", () => {
+  it("levels get harder in order (easiest first), and typical results spread over at least three tiers", () => {
     const means = table.slice(0, 3).map((row) => row.typical.meanScore);
     expect(means).toEqual([...means].sort((a, b) => b - a));
     expect(new Set(means).size).toBe(3);

@@ -1,4 +1,5 @@
 /** Pure rules for Tabby of Contents. No DOM here, so it is easy to test. */
+import { grade } from "@purrhaps/play/grade";
 import { countLabel } from "@purrhaps/play/labels";
 import type { CompleteResult } from "@purrhaps/sdk";
 import { PAW, SHARE_EMOJI } from "@purrhaps/theme";
@@ -6,10 +7,12 @@ import { PAW, SHARE_EMOJI } from "@purrhaps/theme";
 /** Every puzzle has six articles: six contents cards and six titles. */
 export const ARTICLE_COUNT = 6;
 /**
- * Cards right to pass. Six titles can't be exactly five right, so this is one
- * swapped pair: close calls pass, but a Purrfect needs every card.
+ * The chance line: shuffling the titles onto the cards gets 2 or fewer right 92% of the time. That many
+ * is Knocked off; 3 right clears it. (Six titles can't be exactly five right.)
  */
-export const PASS_AT = ARTICLE_COUNT - 2;
+export const CHANCE_AT = 2;
+/** Cards right to clear it. */
+export const PASS_AT = CHANCE_AT + 1;
 /** Contents show headings and their subheadings (2.1), like Wikipedia's own box, but no deeper. */
 export const MAX_DEPTH = 2;
 /** Reference and navigation sections say nothing about the article, so puzzles leave them out. */
@@ -143,11 +146,11 @@ export function hits(shelf: Shelf): number {
 /** Most cards right in any check. */
 export const bestHits = (state: State): number => Math.max(0, ...state.pounces.map(hits));
 
-/** Every card right ends the game; otherwise the last check decides: at least PASS_AT right passes. */
+/** Every card right ends the game; otherwise the last check decides, by the score of the best one. */
 export function statusOf(state: State, maxTries: number): Status {
   if (state.pounces.some((p) => hits(p) === ARTICLE_COUNT)) return "won";
   if (state.pounces.length < maxTries) return "playing";
-  return bestHits(state) >= PASS_AT ? "won" : "lost";
+  return grade({ score: scoreFor(bestHits(state), state.pounces.length) }).outcome;
 }
 
 /** Titles not on any card, in display order. */
@@ -206,7 +209,7 @@ export function rightSince(state: State, card: number): number | null {
 }
 
 export interface Score {
-  /** 0..100: all six is 100, one swapped pair 70; under the pass line, a little credit per card. */
+  /** 0..100: all six is 100, one swapped pair 70, three right 30; at the chance line or under, 0. */
   score: number;
   /** All six right on the first check. */
   perfect: boolean;
@@ -214,19 +217,21 @@ export interface Score {
   scoreLabel: string;
 }
 
-/** Partial-credit model: graded by the cards right in the best check; extra checks (if a day allows them) cost 15. */
+/** Points for the cards right in the best check: 6 is Purrfect, 4 (one pair swapped) Good, 3 Cleared. */
+const SCORE_BY_RIGHT = [0, 0, 0, 30, 70, 85, 100];
+
+/** Partial-credit model: graded by the cards right in the best check; extra checks (if a day allows them) cost 15, never below 1. */
 export function scoreFor(right: number, checks = 1): number {
-  const base = right >= ARTICLE_COUNT ? 100 : right >= PASS_AT ? 70 : Math.round((right / ARTICLE_COUNT) * 50);
-  return right >= PASS_AT ? Math.max(40, base - 15 * Math.max(0, checks - 1)) : base;
+  const base = right <= CHANCE_AT ? 0 : (SCORE_BY_RIGHT[Math.min(right, ARTICLE_COUNT)] ?? 0);
+  return base === 0 ? 0 : Math.max(1, base - 15 * Math.max(0, checks - 1));
 }
 
 export function scoreOf(state: State, maxTries: number): Score {
   const best = bestHits(state);
   const used = state.pounces.length;
-  const won = statusOf(state, maxTries) === "won";
   return {
-    score: won ? scoreFor(best, used) : Math.min(scoreFor(best), 30),
-    perfect: won && best === ARTICLE_COUNT && used === 1,
+    score: scoreFor(best, Math.max(1, used)),
+    perfect: best === ARTICLE_COUNT && used === 1,
     scoreLabel: countLabel(best, ARTICLE_COUNT, "cards"),
   };
 }
@@ -244,11 +249,12 @@ export function shareBody(state: State, maxTries: number): string {
 
 /** Everything the host needs once the game is over. */
 export function resultOf(state: State, maxTries: number): CompleteResult {
+  const { score, perfect, scoreLabel } = scoreOf(state, maxTries);
   return {
-    outcome: statusOf(state, maxTries) === "won" ? "won" : "lost",
+    ...grade({ score, perfect }),
     tries: Math.max(1, state.pounces.length),
     shareBody: shareBody(state, maxTries),
-    ...scoreOf(state, maxTries),
+    scoreLabel,
   };
 }
 

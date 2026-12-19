@@ -1,0 +1,111 @@
+/*
+ * Showing right and wrong (verdict.ts). Import after kit.css in games that use
+ * verdictMark, verdictTracker, markAnswer or verdictRow.
+ */
+@import "@purrhaps/theme/verdict.css";
+
+/* One mark: a purple paw, a red X, an amber ~ or a dash; a faint ring while still to come. Bare glyphs, no box. */
+.kit-mark {
+  flex: none;
+  display: inline-block;
+  width: 18px;
+  height: 18px;
+  vertical-align: middle;
+}
+
+.kit-mark svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+.kit-mark.right { color: var(--pp-right); }
+.kit-mark.wrong { color: var(--pp-wrong); }
+.kit-mark.close { color: var(--pp-close); }
+.kit-mark.skipped { color: var(--pp-skipped-text); }
+.kit-mark.pending { border: 2px solid var(--pp-ink); border-radius: 50%; opacity: .35; transform: scale(.7); }
+
+/* On a purple or other dark fill (onDarkFill) every mark draws in paper, so it stays visible. */
+[data-kit-fill="dark"] .kit-mark { color: var(--pp-paper); }
+
+.kit-tracker {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--pp-space-inline);
+}
+
+/* Mark plus word, e.g. a paw and "Right". */
+.kit-verdict-tag {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--pp-space-inline);
+  font-weight: 900;
+}
+
+.kit-verdict-tag.right { color: var(--pp-right); }
+.kit-verdict-tag.wrong { color: var(--pp-wrong); }
+.kit-verdict-tag.close { color: var(--pp-close); }
+.kit-verdict-tag.skipped { color: var(--pp-ink); }
+
+/* A revealed answer painted in its verdict colour (opt-in: markAnswer), the mark before the text. */
+.kit-answer.kit-answer {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--pp-space-related);
+  text-decoration: none;
+}
+
+.kit-answer.right { background: var(--pp-right); color: var(--pp-right-text); }
+.kit-answer.wrong { background: var(--pp-wrong); color: var(--pp-wrong-text); }
+.kit-answer.close { background: var(--pp-close); color: var(--pp-close-text); }
+/* On a solid fill the mark takes the text colour. */
+.kit-answer .kit-mark { color: inherit; }
+
+/* Review rows: mark, title and word, then "Your pick: X · Answer: Y". */
+.kit-verdicts {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: var(--pp-space-related);
+  text-align: left;
+}
+
+.kit-verdict {
+  position: relative;
+  display: flex;
+  align-items: flex-start;
+  gap: var(--pp-space-related);
+  padding: var(--pp-space-related) 10px;
+  border: 2px solid var(--pp-ink);
+  border-radius: var(--pp-radius-sm);
+  background: var(--pp-paper);
+}
+
+.kit-verdict.wrong { background: var(--pp-wrong-soft); }
+.kit-verdict.close { background: var(--pp-close-soft); }
+.kit-verdict > .kit-mark { width: 24px; height: 24px; }
+.kit-verdict.close .kit-verdict-word { color: var(--pp-close); }
+
+.kit-verdict-text {
+  flex: 1;
+  min-width: 0;
+  display: grid;
+  gap: var(--pp-space-inline);
+}
+
+.kit-verdict-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  column-gap: 8px;
+}
+
+.kit-verdict-head b { overflow-wrap: anywhere; }
+.kit-verdict-word { font-size: 13px; font-weight: 900; }
+.kit-verdict.right .kit-verdict-word { color: var(--pp-right); }
+.kit-verdict.wrong .kit-verdict-word { color: var(--pp-wrong); }
+.kit-verdict-detail { font-size: 14px; font-weight: 800; overflow-wrap: anywhere; }
+.kit-verdict-note { font-size: 13px; color: var(--pp-muted); }

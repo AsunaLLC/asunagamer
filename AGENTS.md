@@ -25,6 +25,11 @@ intuitive interactions, theme and Mewtex, and testing.
 manually; `.claude/skills/mewtex-daily/SKILL.md`). It picks three existing
 games, writes new content for each, and validates the day.
 
+**Making a manga chapter?** Read `manga/README.md` and follow the four skills in
+order: `manga-script`, `manga-panel-art`, `manga-in-world-text`, `manga-page-layout`
+(`.claude/skills/manga-*/SKILL.md`). Only text is committed; panel art, model sheets
+and rendered pages stay local and are gitignored.
+
 ## Commands
 
 ```sh
@@ -34,13 +39,15 @@ pnpm check        # typecheck + unit tests + full build. Run before you finish.
 pnpm e2e          # Playwright against apps/web/out (needs `pnpm build` first)
 pnpm start        # production-like local deploy on :3000
 pnpm assemble     # regenerate apps/web/public/cdn/ (games + daily manifests)
+pnpm lint:scoring # every game grades through @purrhaps/play/grade and has a ladder test (part of pnpm check)
 pnpm ledger       # validate docs/game-ledger.json and regenerate docs/game-ledger.md
 pnpm mewtex status   # next day to write, eligible games, answers already used
 pnpm mewtex check    # every rule a day must pass (part of pnpm check)
 pnpm measure      # time landing → play and /games/ → game on a throttled phone (after `pnpm build`; `--url` for live)
+pnpm lint:spacing # raw vertical margins/padding/gaps in host, shared and game CSS
 pnpm measure:cls  # layout shift (CLS) per page and the elements that moved, 390x844 and 320x560 (after `pnpm build`; `--url` for live)
+pnpm lint:audio   # games never play audio themselves (part of pnpm check)
 pnpm feedback     # per-game summary of negative playtest feedback; unflagged games are implicit keeps (needs gh)
-pnpm speedrun     # build (or reuse) and serve /speedrun/ on 0.0.0.0:3200: every game back to back on content/playtest/ levels; feedback to .speedrun/
 pnpm --filter <pkg> test   # one package, e.g. @purrhaps/core, @purrhaps/game-common-thread
 ```
 
@@ -50,7 +57,7 @@ Node 22+, pnpm 9. Package manager is **pnpm only**: never add npm or yarn lockfi
 
 | Path | Purpose |
 | --- | --- |
-| `apps/web` | Next.js 16 App Router, `output: "export"` (static only). `/` landing, `/play/` game. |
+| `apps/web` | Next.js 16 App Router, `output: "export"` (static only). `/` landing, `/play/` game, `/spin/` random game. |
 | `packages/core` | Puzzle numbering, manifest schema, results/stats. Pure TS, no DOM or React. |
 | `packages/sdk` | postMessage protocol. `@purrhaps/sdk/game` (in games), `@purrhaps/sdk/host` (in web). |
 | `packages/theme` | Brand kit shared by host and games: `tokens.css`, `font.css` (host only; games get the font in `init`), mascot SVGs, voice lines, share emoji. DOM-free. |
@@ -58,7 +65,7 @@ Node 22+, pnpm 9. Package manager is **pnpm only**: never add npm or yarn lockfi
 | `packages/play` | Shared game engines/helpers (`orderGame`, `course`, `aim`, `motion`, `pairs`) with structured result builder hooks. |
 | `games/*` | Game bundles. Vite, single-file output. |
 | `content/daily/` | The puzzle queue: one `<queued>.json` per day, holding its three puzzles. See `content/README.md`. |
-| `content/playtest/` | Fresh levels for the local speedrun, one `<game-id>.json` each; never part of the queue. See `content/README.md`. |
+| `content/levels/` | Every game's level library for the random spin, one `<game-id>.json` each (3+ levels, stable ids); never part of the queue. See `content/README.md`. |
 | `supabase/migrations/` | Database schema for optional accounts (results table, merge and delete functions). |
 | `scripts/assemble-cdn.ts` | Numbers the queue into days, validates every payload and builds the `cdn/` tree; stand-in for the future AI pipeline. |
 | `scripts/mewtex.ts` | `pnpm mewtex status / check`: the tool behind the `mewtex-daily` skill. |
@@ -75,8 +82,8 @@ Workspace packages are consumed **as TypeScript source** (`exports` points at
 - **There is one global puzzle day: Seattle's** (`America/Los_Angeles`, with DST).
   Everyone switches puzzles at midnight Pacific. Use `puzzleNumberAt()` /
   `msUntilNextPuzzle()`. Never derive puzzle numbers from the player's local date.
-  In the web app use `currentPuzzleNumber()` (it includes the day simulator).
-- **Today's puzzles are free; past days are Purrhaps Premium.** With
+  In the web app use `currentPuzzleNumber()`.
+- **Today's puzzles are free; past days and the random game are Purrhaps Premium.** With
   `NEXT_PUBLIC_PREMIUM=on`, an unplayed past day needs Premium (`dayAccess` in
   `apps/web/src/lib/access.ts`); days a player already started or finished stay
   open. Premium comes only from the database (`is_premium()`: an active Stripe
@@ -92,6 +99,15 @@ Workspace packages are consumed **as TypeScript source** (`exports` points at
   rejects repeats. Payloads are explicit: no built-in puzzle banks or seeds.
   Puzzle 2 unlocks when puzzle 1 is finished, and so on; a streak day needs
   all three finished. Days past the queue show "not ready yet".
+- **Every playable game has a level library of at least 3 levels**
+  (`content/levels/<game-id>.json`, stable ids like `fat-cat/l2`), and new
+  games ship with theirs. Levels never repeat a daily answer or each other.
+  The home page's **Random game** spin plays a random game and level (never
+  today's three puzzles); spin results live apart from daily results
+  (`apps/web/src/lib/spin.ts`) and never touch streaks, stats, tiers, the day
+  list or friends. With `NEXT_PUBLIC_PREMIUM=on` the spin is Premium only
+  (`spinAccess` in `apps/web/src/lib/access.ts`, checked by both the spin
+  dialog and `/spin/`); `useSpinAllowance` is the hook point for a daily cap.
   **Keep results and boards keyed by puzzle id** (`SlotSummary.puzzleId`): a
   game's first puzzle is its game id (so `dg:v2` and older `dg:v3` data stays
   attached), a returning game's puzzles are `<game-id>@<queued>`.
@@ -148,7 +164,7 @@ Workspace packages are consumed **as TypeScript source** (`exports` points at
   pink, purple, plus the unified WCAG-AA `--pp-tier-*` score-tier palette and
   `tierColor(tier)` export; thick outlines and hard shadows; Nunito), its
   mascot and its voice. The mascot is **Mewtex**, a calico in round glasses
-  with a purple keycap. It writes each day's puzzles and dares the player to beat them
+  with a purple scarf. It writes each day's puzzles and dares the player to beat them
   (smug when you struggle, a sore loser when you win). Its moods are
   `smug`, `won`, `lost`, `napping`, `error`. Buttons, rules, status lines, and
   counters must use plain words that say what they do (`Submit`, `Check`,
@@ -179,18 +195,32 @@ Workspace packages are consumed **as TypeScript source** (`exports` points at
   `@purrhaps/play/labels`, and the score comes only from that number: no
   suffixes, "Out of tries" (`OUT_OF_TRIES`) on a tries/par loss
   (`pnpm lint:labels`).
-  Partial-credit games must use fair pass thresholds — never exact-penny or
-  all-or-nothing traps. See `docs/creating-a-game.md` for the full standard and
+  **The score ladder:** the score decides the outcome (0 is Knocked off, 1 or
+  more is a win) through `grade()` from `@purrhaps/play/grade`; every loss
+  scores 0; Knocked off means no better than random guessing (at least 90% of
+  random-bot runs), and anything above that chance line is at least Cleared.
+  Every game has a `src/ladder.test.ts` (`describeLadder` from
+  `@purrhaps/play/testing`); `pnpm lint:scoring` enforces it and the host
+  rejects results that break it. Never exact-penny or all-or-nothing traps.
+  See `docs/creating-a-game.md` ("The score ladder") for the full standard and
   QA checklist.
-- **TEMPORARY day simulator:** `apps/web/src/lib/day.ts` (`dg:dev:simulatedDays`),
-  the "Next day" button in `Landing.tsx`, `SimulationBanner`, and the simulated
-  days in the boot script (`apps/web/src/lib/boot.ts`). When asked to remove it,
-  remove all of these; `currentPuzzleNumber()` then reduces to
-  `puzzleNumberAt(new Date())`.
+- **The host owns all sound.** Games call `playSound(cue)` (`SOUND_CUES` in
+  `@purrhaps/sdk`) and never open their own audio (`pnpm lint:audio`; Biscuit
+  Beat is the one exception). Everything Purrhaps sounds like, including the
+  theme song "Mewtex's Desk", is data in `@purrhaps/theme/sound`, synthesized
+  by `apps/web/src/lib/audio.ts`: no audio files. Nothing plays before the
+  player's first tap, sound never carries information the screen doesn't, and
+  the player's switches live under the `dg:sound` key. See "Sound" in
+  `docs/creating-a-game.md`.
 - **Keep games opening fast.** Games don't bundle the font (the host sends it
   in `init`); the boot script, the manifest/catalog cache and prefetching live
   in `apps/web/src/lib/boot.ts` and `cdn.ts`. Run `pnpm measure` before and
   after changes that touch loading.
+- **Every vertical space comes from a spacing token, chosen by relationship.**
+  Inline, related, group, section and page (`--pp-space-*` in
+  `@purrhaps/theme/tokens.css`); containers own the space between children
+  with `gap`. See `docs/spacing.md`. Enforced in host and shared CSS by
+  `pnpm lint:spacing` (part of `pnpm check`).
 - **Keep layout shift near zero.** Pages render the shape of what is loading
   (skeletons, reserved heights) and keep anything below a loading card hidden
   until it settles; `e2e/layout-shift.spec.ts` fails over 0.1 CLS. Games never

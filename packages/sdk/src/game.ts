@@ -20,11 +20,21 @@ import {
   MAX_FRAME_HEIGHT,
   MAX_HOST_FONT_BYTES,
   MAX_HOST_FONTS,
+  type MusicMode,
+  parseSoundPrefs,
   parseViewport,
+  type SoundCue,
+  type SoundPrefs,
   unwrap,
   type ViewportInfo,
   wrap,
 } from "./protocol";
+import { fieldContextSpans, isTextField, revealDelta, type Span } from "./keyboard";
+import { DIMENSIONS, METRIC, parseUnitPrefs, type UnitPrefs } from "./units";
+
+export { SOUND_CUES, type MusicMode, type SoundCue, type SoundPrefs } from "./protocol";
+
+const sameUnits = (a: UnitPrefs, b: UnitPrefs) => DIMENSIONS.every((d) => a[d] === b[d]);
 
 /** How long a game waits for the host's fonts to load before drawing anyway. */
 const FONT_WAIT_MS = 1000;
@@ -77,7 +87,87 @@ function applyViewport(win: Window, view: ViewportInfo) {
   const root = (win as Partial<Window>).document?.documentElement;
   root?.style.setProperty("--pp-viewport-height", `${view.height}px`);
   root?.style.setProperty("--pp-vh", `${view.height / 100}px`);
+  applyKeyboard(win);
   for (const listener of pageListeners) listener();
+}
+
+/** A text field took focus from a touch: a phone keyboard is on its way (or the field still has focus after one closed). */
+let touchTyping = false;
+
+/**
+ * The phone keyboard's state in CSS. While the player types on a phone,
+ * `<html data-pp-keyboard="open">`, with `var(--pp-keyboard-height)` (what the
+ * keyboard covers) and `var(--pp-visible-height)` (the screen it leaves): the
+ * game compacts its layout under that attribute.
+ *
+ * It switches on with the tap that focuses a field, not when the keyboard
+ * finishes opening, and off when the field loses focus, not when the keyboard
+ * hides: so the layout changes only in answer to the player's own taps, and
+ * never moves under them on its own (or counts as layout shift).
+ */
+function applyKeyboard(win: Window) {
+  const root = (win as Partial<Window>).document?.documentElement;
+  if (!root || typeof root.setAttribute !== "function") return;
+  const keyboard = hosted?.win === win ? (hosted.view.keyboard ?? 0) : 0;
+  const screen = hosted?.win === win ? hosted.view.height : win.innerHeight;
+  const doc = win.document;
+  // A field stays the frame's active element after a tap outside the frame closes the keyboard: focus has left the game.
+  const focused = typeof doc.hasFocus !== "function" || doc.hasFocus();
+  const typing = focused && isTextField(doc.activeElement) && (touchTyping || keyboard > 0);
+  root.style.setProperty("--pp-keyboard-height", `${keyboard}px`);
+  root.style.setProperty("--pp-visible-height", `${Math.max(0, screen - keyboard)}px`);
+  if (typing) root.setAttribute("data-pp-keyboard", "open");
+  else root.removeAttribute("data-pp-keyboard");
+}
+
+/** How long after a field loses focus the full layout comes back (well inside the tap's 500ms input window). */
+const LEAVE_MS = 250;
+
+/** Follow which text field has focus, and whether a touch put it there, for `applyKeyboard`. */
+function trackTyping(win: Window) {
+  const doc = (win as Partial<Window>).document;
+  if (typeof doc?.addEventListener !== "function") return;
+  /** The text field the player last touched (directly or through its label), and when. */
+  let touched: { field: Element; at: number } | null = null;
+  doc.addEventListener(
+    "pointerdown",
+    (e) => {
+      if (e.pointerType === "mouse") return;
+      const target = e.target as Element | null;
+      const field = target?.closest?.("label")?.control ?? target;
+      touched = isTextField(field) ? { field, at: Date.now() } : null;
+    },
+    { capture: true, passive: true },
+  );
+  // A field the game focused by itself brings the keyboard up when the player taps it. Not on
+  // pointerdown: the layout must never move under a finger mid-tap, or the tap lands elsewhere.
+  doc.addEventListener(
+    "click",
+    () => {
+      if (touchTyping || !touched || touched.field !== doc.activeElement || Date.now() - touched.at > 1000) return;
+      touchTyping = true;
+      applyKeyboard(win);
+    },
+    { capture: true, passive: true },
+  );
+  let leaving: ReturnType<typeof setTimeout> | undefined;
+  doc.addEventListener("focusin", (e) => {
+    if (!isTextField(e.target as Element)) return;
+    clearTimeout(leaving);
+    // Only a field the player touched brings up the keyboard (a game focusing one by itself doesn't),
+    // and a field focused again straight after (its Submit tap) keeps it.
+    touchTyping ||= touched?.field === e.target && Date.now() - touched.at < 1000;
+    applyKeyboard(win);
+  });
+  // Leaving the field restores the layout, a moment later: a Submit tap that puts focus straight back keeps it compact.
+  doc.addEventListener("focusout", () => {
+    clearTimeout(leaving);
+    leaving = setTimeout(() => {
+      if (doc.hasFocus() && isTextField(doc.activeElement)) return;
+      touchTyping = false;
+      applyKeyboard(win);
+    }, LEAVE_MS);
+  });
 }
 
 export interface PageView {
@@ -93,15 +183,17 @@ export interface PageView {
    * A pointer that holds still is at its last event's client y plus the change in `shift` since.
    */
   shift: number;
+  /** How much of the screen a phone's on-screen keyboard covers, in px (0 when it is closed). */
+  keyboard: number;
 }
 
 /** Where the game is on screen. Use it, not `window.innerHeight`/`scrollY`, for edge-scrolling and fit checks. */
 export function pageView(win: Window = window): PageView {
   if (hosted && hosted.win === win) {
     const { view } = hosted;
-    return { hosted: true, top: view.top - win.scrollY, height: view.bottom - view.top, screen: view.height, shift: view.scroll };
+    return { hosted: true, top: view.top - win.scrollY, height: view.bottom - view.top, screen: view.height, shift: view.scroll, keyboard: view.keyboard ?? 0 };
   }
-  return { hosted: false, top: 0, height: win.innerHeight, screen: win.innerHeight, shift: 0 };
+  return { hosted: false, top: 0, height: win.innerHeight, screen: win.innerHeight, shift: 0, keyboard: 0 };
 }
 
 /** Scroll the page (the host's, or this frame's) by `by` px; negative scrolls up. */
@@ -114,10 +206,7 @@ export function scrollPage(by: number, win: Window = window): void {
 /** Scroll as little as possible to bring client y `top`..`bottom` on screen (its top, if it can't all fit). */
 export function revealInPage(top: number, bottom: number = top, win: Window = window, margin = 8): void {
   const view = pageView(win);
-  const start = view.top + margin;
-  const end = view.top + view.height - margin;
-  if (top < start || bottom - top > end - start) scrollPage(top - start, win);
-  else if (bottom > end) scrollPage(bottom - end, win);
+  scrollPage(revealDelta(top, bottom, view.top + margin, view.top + view.height - margin), win);
 }
 
 /**
@@ -154,10 +243,42 @@ function contentHeight(win: Window, doc: Document): number {
   return Math.min(MAX_FRAME_HEIGHT, Math.ceil(bottom + win.scrollY));
 }
 
+/**
+ * Tell the host where the focused text field and its buttons are, whenever
+ * that changes, so it can keep them above the phone's keyboard. Returns a
+ * function that reports again (after the layout moves).
+ */
+function reportField(win: Window, doc: Document, send: (message: GameToHost) => void): () => void {
+  if (typeof doc.addEventListener !== "function") return () => {};
+  let last = "null";
+  const toPage = (span: Span): Span => ({ top: Math.max(0, span.top + win.scrollY), bottom: Math.max(0, span.bottom + win.scrollY) });
+  const report = () => {
+    const el = doc.activeElement;
+    const spans = isTextField(el) ? fieldContextSpans(el) : null;
+    const message: GameToHost = spans
+      ? {
+          type: "field",
+          field: toPage(spans.field),
+          ...(spans.group ? { group: toPage(spans.group) } : {}),
+          ...(spans.context ? { context: toPage(spans.context) } : {}),
+        }
+      : { type: "field", field: null };
+    const key = JSON.stringify(message);
+    if (key === last) return;
+    last = key;
+    send(message);
+  };
+  doc.addEventListener("focusin", report);
+  // Focus has not moved on yet during focusout.
+  doc.addEventListener("focusout", () => setTimeout(report, 0));
+  return report;
+}
+
 /** Tell the host the game's height whenever it changes, so it can size the frame to fit. */
 function reportSize(win: Window, send: (message: GameToHost) => void) {
   const doc = (win as Partial<Window>).document;
   if (!doc?.documentElement || typeof win.requestAnimationFrame !== "function") return;
+  const field = reportField(win, doc, send);
   let last = -1;
   let queued = false;
   /** A refit asked for a frame this tall: measurements wait until the host has applied it (or briefly, at most). */
@@ -176,6 +297,7 @@ function reportSize(win: Window, send: (message: GameToHost) => void) {
       last = height;
       send({ type: "size", height });
     }
+    field();
   };
   const schedule = () => {
     if (queued) return;
@@ -186,7 +308,8 @@ function reportSize(win: Window, send: (message: GameToHost) => void) {
     if (target !== win || !hosted || hosted.win !== win) return;
     const height = Math.ceil(hosted.view.height);
     if (win.innerHeight <= height + 1) return;
-    last = height;
+    // Measure again once the frame has shrunk, and always say so: the host holds the page's height until it hears.
+    last = -1;
     shrinking = { height, until: Date.now() + 600 };
     send({ type: "size", height });
     schedule();
@@ -222,8 +345,92 @@ export interface GameClient<S> {
   reportError(message: string): void;
 }
 
+/** The player's units of measure, as the host last said. */
+let units: UnitPrefs = METRIC;
+const unitListeners = new Set<(units: UnitPrefs) => void>();
+
+/** The player's units of measure right now (metric until the host says otherwise). */
+export function currentUnits(): UnitPrefs {
+  return units;
+}
+
+/** Call `listener` when the player changes their units of measure. Returns an unsubscribe. */
+export function onUnitsChange(listener: (units: UnitPrefs) => void): () => void {
+  unitListeners.add(listener);
+  return () => unitListeners.delete(listener);
+}
+
+/** Sends to the host once connected; sounds asked for before that are dropped. */
+let soundSend: ((message: GameToHost) => void) | null = null;
+/** Open silences (the how-to-play demo): no cue reaches the host while any is open. */
+let silences = 0;
+let soundPrefs: SoundPrefs = { effects: true };
+const soundListeners = new Set<(prefs: SoundPrefs) => void>();
+
+/**
+ * Ask the host to play a sound cue. Fire and forget: the host decides whether
+ * and how it plays (the player may have sound off), and an old host ignores it.
+ */
+export function playSound(cue: SoundCue): void {
+  if (silences > 0 || !soundSend) return;
+  if (!pending) {
+    pending = [];
+    queueMicrotask(flushSounds);
+  }
+  pending.push(cue);
+}
+
+/** Cues that say how a move went. */
+const VERDICTS: ReadonlySet<SoundCue> = new Set<SoundCue>(["correct", "close", "wrong"]);
+/** Cues a verdict in the same moment stands in for: the tap that asked, and the try it cost. */
+const UNDER_VERDICT: ReadonlySet<SoundCue> = new Set<SoundCue>(["select", "submit", "life-lost"]);
+let pending: SoundCue[] | null = null;
+
+/**
+ * Send the cues asked for in one moment. When one of them says how the move
+ * went, the tap and the spent try that came with it stay quiet, so a right
+ * answer never sounds like a lost life.
+ */
+function flushSounds() {
+  const cues = pending ?? [];
+  pending = null;
+  const verdict = cues.some((cue) => VERDICTS.has(cue));
+  for (const cue of cues) {
+    if (verdict && UNDER_VERDICT.has(cue)) continue;
+    soundSend?.({ type: "sound", cue });
+  }
+}
+
+/** Keep the game quiet until the returned function is called (e.g. while a demo plays itself). */
+export function silenceSounds(): () => void {
+  silences++;
+  let open = true;
+  return () => {
+    if (!open) return;
+    open = false;
+    silences--;
+  };
+}
+
+/** Whether the player has sound effects on. Only a game allowed its own audio needs this. */
+export function soundEffectsOn(): boolean {
+  return soundPrefs.effects;
+}
+
+/** Call `listener` when the player switches sound effects on or off. Returns an unsubscribe. */
+export function onSoundChange(listener: (prefs: SoundPrefs) => void): () => void {
+  soundListeners.add(listener);
+  return () => soundListeners.delete(listener);
+}
+
+/** Ask the host to pause ("off") or resume ("on") its background music, e.g. while a rhythm game plays its own. */
+export function setHostMusic(mode: MusicMode): void {
+  soundSend?.({ type: "music", mode });
+}
+
 export interface Connection<P, S> {
-  init: InitMessage<P, S>;
+  /** `units` is always set: the host's, or metric. */
+  init: InitMessage<P, S> & { units: UnitPrefs };
   client: GameClient<S>;
 }
 
@@ -254,12 +461,31 @@ export function connectToHost<P = unknown, S = unknown>(
         }
         return;
       }
+      if (msg?.type === "units") {
+        const next = parseUnitPrefs(msg.units);
+        if (!next || !started || sameUnits(next, units)) return;
+        units = next;
+        for (const listener of unitListeners) listener(units);
+        return;
+      }
+      if (msg?.type === "sound") {
+        const next = parseSoundPrefs(msg);
+        if (!next || !started || next.effects === soundPrefs.effects) return;
+        soundPrefs = next;
+        for (const listener of soundListeners) listener(soundPrefs);
+        return;
+      }
       if (msg?.type !== "init" || started) return;
       started = true;
-      const { fonts, viewport, ...init } = msg as unknown as InitMessage<P, S>;
+      const { fonts, viewport, units: sent, sound, ...rest } = msg as unknown as InitMessage<P, S>;
+      units = parseUnitPrefs(sent) ?? METRIC;
+      soundPrefs = parseSoundPrefs(sound) ?? { effects: true };
+      soundSend = send;
+      const init = { ...rest, units };
       const view = parseViewport(viewport);
       if (view) {
         hosted = { win, view, send };
+        trackTyping(win);
         applyViewport(win, view);
       }
       const client: GameClient<S> = {

@@ -1,5 +1,5 @@
 /** The how-to-play walkthrough, drawn with the game's own pieces. */
-import { createLives, el, type IntroOptions } from "@purrhaps/game-kit";
+import { createLives, el, type IntroOptions, verdictMark } from "@purrhaps/game-kit";
 import type { Tile } from "./logic";
 import { evidenceBox, iconLabel, MARK_SVG, tileNode } from "./view";
 
@@ -67,7 +67,7 @@ export const INTRO: IntroOptions = {
       duration: 3800,
       render(stage) {
         bins(MYSTERY_FOLLOWS, MYSTERY_BREAKS)(stage);
-        stage.appendChild(el("p", "demo-note", "Not right: 3 tries gone"));
+        stage.appendChild(el("p", "demo-note")).append(verdictMark("wrong"), "Not right: 3 tries gone");
       },
     },
     {

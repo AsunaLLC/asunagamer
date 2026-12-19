@@ -10,6 +10,7 @@ Purrhaps game, and each was caught by exactly one of these layers.
 | 2. Content validation | Invalid or unfair puzzle files | same file, "scheduled content" block |
 | 3. Difficulty simulation | Too easy, shallow, leaky feedback, unfair | `games/<id>/src/difficulty.test.ts` |
 | 4. e2e (Playwright) | Wiring, intro, sandbox, scoring payload, resume | `apps/web/e2e/` |
+| 4b. Mobile e2e | Overflow, small targets, keyboard covering the field, drags fighting scroll, layout shift | `mobile.spec.ts`, `keyboard.spec.ts`, your game's spec (`references/mobile.md`) |
 | 5. Visual playthrough | Layout, overflow, small targets, ugly states, console errors | `scripts/playthrough.mjs` + your eyes |
 | 6. Project checks | Types, all tests, full build | `pnpm check`, `pnpm e2e` |
 
@@ -50,6 +51,10 @@ describe("scheduled content", () => {
   it.each(mine)("%s is a valid puzzle", (_, day) => expect(isValidPuzzle(day.puzzle)).toBe(true));
 });
 ```
+
+Run the same checks, and the difficulty simulations, over the game's three
+levels in `content/levels/<id>.json` (import the file directly), and expect
+them to get harder in order.
 
 Beyond the validator, check the content by hand and write down what you did:
 
@@ -98,6 +103,12 @@ Cover:
   isn't recorded twice.
 - **Fallback input:** the tap-to-place or keyboard path works.
 - **Guard rails:** invalid moves don't cost a life (refusals, disabled buttons).
+- **Mobile:** follow "Verify on real phone widths" in `references/mobile.md`:
+  a `FINISHED_BOARDS` recipe in `e2e/mobile-finish.ts` (so `mobile.spec.ts`
+  audits the review at 320×560 and 390×844), a `KEYBOARD_GAMES` entry for a
+  typed answer, a touch drag with no inner scrollers, a scroll-holds check
+  (a move that shouldn't scroll leaves `window.scrollY` alone) and the
+  `layout-shift.spec.ts` budget (0.01, measured on the host page).
 - **No hard-coded days:** the queue renumbers days when games are added or
   removed, so locate games by title or id (`entryFor()` / `openGame()`), and
   derive totals from the catalog.
@@ -116,8 +127,8 @@ node .claude/skills/purrhaps-game-generation/scripts/playthrough.mjs --games <id
 
 `<n>` is the day `pnpm assemble` printed for your game.
 
-It screenshots the intro (early and mid-demo) and the game at **320×560** and
-**390×780**, and flags console errors, horizontal overflow, missing intro or
+It screenshots the intro (early and mid-demo) and the game at **320×560**,
+**360×740** and **390×780**, and flags console errors, horizontal overflow, missing intro or
 replay button, and controls under 44px. Then **open every screenshot** and
 also capture, with a quick Playwright script of your own, the states it can't
 reach: mid-drag, each feedback state, a win, a loss and the review.
@@ -130,6 +141,10 @@ Look for:
 - the board showing the wrong thing after a move (stale pans, reset selection)
 - Mewtex's watcher bubble covering controls
 - the demo's feedback matching what the rules would produce
+
+Judge phone layouts only from these screenshots or e2e at real widths: the
+Playwright MCP browser renders game frames about 640px wide and hides phone
+bugs.
 
 Screenshots taken right after a click can catch transitions mid-way (faded
 paws, pale tiles); wait ~1s before judging colours.

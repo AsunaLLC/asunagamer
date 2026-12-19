@@ -9,7 +9,7 @@ import {
   markOf,
   type Pick,
   guessProblem,
-  PASS_SCORE,
+  chancePoints,
   progressOf,
   type Puzzle,
   restoreState,
@@ -194,15 +194,16 @@ describe("scoring", () => {
       perfect: true,
       scoreLabel: "18/18 points",
     });
-    expect(result([1, 0, 0, 0, 0, 0])).toMatchObject({ outcome: "won", score: 94, perfect: false, scoreLabel: "17/18 points" });
+    expect(result([1, 0, 0, 0, 0, 0])).toMatchObject({ outcome: "won", score: 88, perfect: false, scoreLabel: "17/18 points" });
   });
 
-  it("is the average of the per-round scores, and wins at 60", () => {
-    expect(PASS_SCORE).toBe(60);
-    // 3 + 3 + 3 + 1 + 1 + 0 = 11 points: the per-round scores 100, 100, 100, 33, 33, 0 average 61.
-    expect(result([0, 0, 0, 2, 2, 3])).toMatchObject({ outcome: "won", score: 61, tries: 12, scoreLabel: "11/18 points" });
-    // One point fewer is a loss, still scored and labelled the same way.
-    expect(result([0, 0, 0, 3, 2, 3])).toMatchObject({ outcome: "lost", score: 56, perfect: false, scoreLabel: "10/18 points" });
+  it("is Knocked off at the chance line and rescales the points above it", () => {
+    expect([3, 4, 5, 6].map(chancePoints)).toEqual([6, 7, 8, 10]);
+    // 3 + 3 + 3 + 1 + 1 + 0 = 11 points, one over the chance line of 10: Cleared.
+    expect(result([0, 0, 0, 2, 2, 3])).toMatchObject({ outcome: "won", score: 13, tries: 12, scoreLabel: "11/18 points" });
+    // 10 points is what random guessing gets: Knocked off, labelled the same way.
+    expect(result([0, 0, 0, 3, 2, 3])).toMatchObject({ outcome: "lost", score: 0, perfect: false, scoreLabel: "10/18 points" });
+    expect(result([0, 0, 0, 0, 2, 3])).toMatchObject({ outcome: "won", score: 38, scoreLabel: "13/18 points" });
     expect(result([3, 3, 3, 3, 3, 3])).toMatchObject({ outcome: "lost", score: 0, tries: 18, scoreLabel: "0/18 points" });
   });
 

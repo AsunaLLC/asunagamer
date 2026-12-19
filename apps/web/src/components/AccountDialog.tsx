@@ -5,12 +5,11 @@ import { type SubmitEvent, useEffect, useState } from "react";
 import {
   deleteAccount,
   type OAuthProvider,
-  sendEmailCode,
+  sendSignInLink,
   signInWithProvider,
   signOut,
   useAccount,
   useEnabledProviders,
-  verifyEmailCode,
 } from "@/lib/account";
 import { openBillingPortal, startCheckout } from "@/lib/billing";
 import { BASE_PATH, PREMIUM_ENABLED, PREMIUM_PRICE_LABEL } from "@/lib/config";
@@ -21,13 +20,15 @@ import { MewtexSays } from "./MewtexSays";
 
 type Step =
   | { kind: "choose" }
-  | { kind: "code"; email: string }
+  | { kind: "sent"; email: string; resendAt: number }
   | { kind: "confirm-delete" };
 
 const PROVIDERS: { id: OAuthProvider; label: string }[] = [
   { id: "google", label: "Continue with Google" },
   { id: "apple", label: "Continue with Apple" },
 ];
+
+const RESEND_SECONDS = 60;
 
 /** Sign-in for guests; email, sign-out and account deletion for signed-in players. */
 export function AccountDialog({ open, onClose }: { open: boolean; onClose(): void }) {
@@ -45,7 +46,7 @@ export function AccountPanel({ onClose }: { onClose(): void }) {
   const premium = usePremium();
   const [step, setStep] = useState<Step>({ kind: "choose" });
   const [email, setEmail] = useState("");
-  const [code, setCode] = useState("");
+  const [secondsLeft, setSecondsLeft] = useState(0);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   // Mewtex's line changes daily; read the date after hydration, not during render.
@@ -53,6 +54,18 @@ export function AccountPanel({ onClose }: { onClose(): void }) {
   useEffect(() => {
     setLineSeed(currentPuzzleNumber());
   }, []);
+
+  const signedIn = account.status === "signed-in";
+  useEffect(() => {
+    if (signedIn || step.kind !== "sent") return;
+    // A mail app can leave this tab suspended for most of the cooldown.
+    const timer = window.setInterval(() => {
+      const remaining = Math.max(0, Math.ceil((step.resendAt - Date.now()) / 1000));
+      setSecondsLeft(remaining);
+      if (!remaining) window.clearInterval(timer);
+    }, 1000);
+    return () => window.clearInterval(timer);
+  }, [step, signedIn]);
 
   /** Run an account action, showing its error in the dialog instead of throwing. */
   async function run(action: () => Promise<void>, after?: () => void) {
@@ -68,22 +81,20 @@ export function AccountPanel({ onClose }: { onClose(): void }) {
     }
   }
 
-  function submitEmail(e: SubmitEvent<HTMLFormElement>) {
-    e.preventDefault();
-    const address = email.trim();
+  function sendLink(address: string) {
     void run(
-      () => sendEmailCode(address),
-      () => setStep({ kind: "code", email: address }),
+      () => sendSignInLink(address),
+      () => {
+        setSecondsLeft(RESEND_SECONDS);
+        setStep({ kind: "sent", email: address, resendAt: Date.now() + RESEND_SECONDS * 1000 });
+      },
     );
   }
 
-  function submitCode(e: SubmitEvent<HTMLFormElement>) {
+  function submitEmail(e: SubmitEvent<HTMLFormElement>) {
     e.preventDefault();
-    if (step.kind !== "code") return;
-    void run(() => verifyEmailCode(step.email, code.trim()), onClose);
+    sendLink(email.trim());
   }
-
-  const signedIn = account.status === "signed-in";
 
   return (
     <div className="account" aria-busy={busy}>
@@ -169,19 +180,20 @@ export function AccountPanel({ onClose }: { onClose(): void }) {
             </button>
           ))}
           <form className="account-form" onSubmit={submitEmail}>
-            <label htmlFor="account-email">Or get a code by email</label>
+            <label htmlFor="account-email">Email address</label>
             <input
               id="account-email"
               className="account-input"
               type="email"
               autoComplete="email"
+              disabled={busy}
               required
               placeholder="you@example.com"
               value={email}
               onChange={(e) => setEmail(e.target.value)}
             />
             <button type="submit" className="primary-button account-wide" disabled={busy}>
-              Email me a code
+              Email me a sign-in link
             </button>
           </form>
           <p className="muted account-legal">
@@ -191,38 +203,35 @@ export function AccountPanel({ onClose }: { onClose(): void }) {
         </>
       )}
 
-      {!signedIn && step.kind === "code" && (
-        <form className="account-form" onSubmit={submitCode}>
-          <p>
-            We emailed <b>{step.email}</b>. Type the code from that email, or open its link in this browser. Check your spam folder if it isn&apos;t there in a minute.
+      {!signedIn && step.kind === "sent" && (
+        <>
+          <MewtexSays mood="smug" line="Check your email." />
+          <p className="account-email" role="status">
+            We sent a sign-in link to <bdi>{step.email}</bdi>
           </p>
-          <label htmlFor="account-code">Code</label>
-          <input
-            id="account-code"
-            className="account-input account-code"
-            inputMode="numeric"
-            autoComplete="one-time-code"
-            pattern="[0-9]{6,10}"
-            required
-            value={code}
-            onChange={(e) => setCode(e.target.value)}
-          />
-          <button type="submit" className="primary-button account-wide" disabled={busy}>
-            Sign in
+          <p>Open the latest link in this browser on this device.</p>
+          <p className="muted">No email yet? Check your spam folder.</p>
+          <button
+            type="button"
+            className="ghost-button account-wide"
+            disabled={busy || secondsLeft > 0}
+            onClick={() => sendLink(step.email)}
+          >
+            {secondsLeft > 0 ? `Resend link in ${secondsLeft}s` : "Resend link"}
           </button>
           <button
             type="button"
             className="text-button"
             disabled={busy}
             onClick={() => {
-              setCode("");
+              setEmail("");
               setError(null);
               setStep({ kind: "choose" });
             }}
           >
             Use a different email
           </button>
-        </form>
+        </>
       )}
 
       {error && (

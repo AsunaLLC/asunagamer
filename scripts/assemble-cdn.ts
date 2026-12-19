@@ -5,8 +5,8 @@
  *     games/{id}/{version}/index.html     ← games/<pkg>/dist
  *     daily/{n}/manifest.json             ← content/daily/<queued>.json + game metadata
  *     daily/catalog.json                  ← published days index for the game browser
- *     playtest/{n}/manifest.json          ← content/playtest/<game-id>.json levels (n ≥ 9001)
- *     playtest/catalog.json               ← every game's levels, in queue order, for /speedrun/
+ *     levels/{game}/{level}.json          ← content/levels/<game-id>.json, one per level
+ *     levels/catalog.json                 ← every game's levels, for the random spin
  *
  * Next.js copies public/ into the static export, so GitHub Pages serves the
  * shell and the CDN tree from one site. The layout is the same one a real CDN
@@ -28,17 +28,16 @@
  *
  * content/daily/ is the stand-in for the future AI content pipeline.
  *
- * content/playtest/ holds fresh, unseen levels for the local speedrun
- * (packages/core/src/playtest.ts). They are checked like daily puzzles but
- * never join the queue. A game without a playtest file falls back to its
- * published daily puzzles, marked as seen.
+ * content/levels/ is every game's level library (packages/core/src/levels.ts),
+ * played by the random spin. Levels are checked like daily puzzles, never
+ * join the queue, and never repeat a daily puzzle or each other.
  *
  * Usage: pnpm assemble [--through <puzzleNumber>]
  */
 import { cpSync, existsSync, mkdirSync, rmSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import {
-  buildPlaytest,
+  buildLevels,
   CATALOG_SCHEMA_VERSION,
   type CatalogDay,
   catalogPath,
@@ -51,15 +50,12 @@ import {
   manifestPath,
   parseCatalog,
   parseManifest,
-  PLAYTEST_FIRST_NUMBER,
-  playtestCatalogPath,
-  type PlaytestFile,
-  type PlaytestGameInput,
-  playtestManifestPath,
-  type ScheduledDay,
+  type LevelFile,
+  levelCatalogPath,
+  levelManifestPath,
   type SlotManifest,
 } from "../packages/core/src/index";
-import { type GameMeta, readCheckedPlaytest, readCheckedSchedule, readGames, root } from "./content-lib";
+import { type GameMeta, readCheckedLevels, readCheckedSchedule, readGames, root } from "./content-lib";
 
 /** Publish tomorrow too, so a late deploy never leaves midnight without a game. */
 const PUBLISH_AHEAD_DAYS = 1;
@@ -87,16 +83,13 @@ async function main() {
   const through = parseThrough();
   const games = readGames();
   const { schedule, keyed } = await readCheckedSchedule(games);
-  const playtest = await readCheckedPlaytest(games, keyed);
-  if (schedule.length >= PLAYTEST_FIRST_NUMBER) {
-    throw new Error(`The queue reached #${PLAYTEST_FIRST_NUMBER}: move PLAYTEST_FIRST_NUMBER past it.`);
-  }
+  const levels = await readCheckedLevels(games, keyed);
 
   rmSync(outDir, { recursive: true, force: true });
 
   const published = through === null ? schedule : schedule.filter((d) => d.puzzleNumber <= through);
   const publishedGames = new Set(published.flatMap((d) => d.puzzles.map((p) => p.game)));
-  const bundled = new Set([...publishedGames, ...playtest.files.keys()]);
+  const bundled = new Set([...publishedGames, ...levels.files.keys()]);
 
   for (const id of bundled) {
     const game = games.get(id)!;
@@ -146,8 +139,7 @@ async function main() {
   mkdirSync(dirname(catalogFile), { recursive: true });
   writeFileSync(catalogFile, JSON.stringify(catalog, null, 2) + "\n");
 
-  const run = writePlaytest(games, schedule, published, playtest.files);
-  for (const warning of playtest.warnings) console.warn(`warning: ${warning}`);
+  const levelGames = writeLevels(games, levels.files);
 
   const days = published.map((d) => `#${d.puzzleNumber} ${d.puzzles.map((p) => p.game).join(" + ")}`).join(", ") || "none";
   if (through === null) {
@@ -157,55 +149,34 @@ async function main() {
     const waiting = schedule.filter((d) => d.puzzleNumber > through).length;
     if (waiting) console.log(`${waiting} queued day(s) not yet published.`);
   }
-  console.log(
-    `Playtest: ${run.fresh.length} game(s) with fresh levels${run.fresh.length ? ` (${run.fresh.join(", ")})` : ""}, ${run.daily.length} on their daily puzzle (seen)${run.missing.length ? `, ${run.missing.length} with no level (${run.missing.join(", ")})` : ""}.`,
-  );
+  console.log(`Levels: ${levelGames.length} game(s), ${levels.keyed.length} level(s).`);
 }
 
-/**
- * The speedrun's levels: every game in queue order (first appearance; games
- * not in the queue last), with its playtest levels, or else its published
- * daily puzzles.
- */
-function writePlaytest(
-  games: Map<string, GameMeta>,
-  schedule: ScheduledDay[],
-  published: ScheduledDay[],
-  files: Map<string, PlaytestFile>,
-): { fresh: string[]; daily: string[]; missing: string[] } {
-  const order = [...new Set([...schedule.flatMap((d) => d.puzzles.map((p) => p.game)), ...[...games.keys()].sort()])];
-  const inputs: PlaytestGameInput[] = order.map((id) => {
-    const game = games.get(id)!;
-    return {
-      game: { id: game.id, version: game.version },
-      title: game.title,
-      ...(game.tagline ? { tagline: game.tagline } : {}),
-      maxTries: game.maxTries,
-      ...(game.lives === false ? { lives: false } : {}),
-      rules: game.rules,
-      fresh: files.get(id)?.levels ?? [],
-      daily: published.flatMap((d) =>
-        d.puzzles
-          .filter((p) => p.game === id)
-          .map((p) => ({ puzzleNumber: d.puzzleNumber, puzzleId: p.puzzleId, ...(p.tagline ? { tagline: p.tagline } : {}), puzzle: p.puzzle })),
-      ),
-    };
-  });
-  const { catalog, manifests } = buildPlaytest(inputs);
+/** The level library: a catalog plus one manifest per level. Returns the games with levels. */
+function writeLevels(games: Map<string, GameMeta>, files: Map<string, LevelFile>): string[] {
+  const { catalog, manifests } = buildLevels(
+    [...files.values()].map((file) => {
+      const game = games.get(file.game)!;
+      return {
+        game: { id: game.id, version: game.version },
+        title: game.title,
+        ...(game.tagline ? { tagline: game.tagline } : {}),
+        maxTries: game.maxTries,
+        ...(game.lives === false ? { lives: false } : {}),
+        rules: game.rules,
+        levels: file.levels,
+      };
+    }),
+  );
   for (const manifest of manifests) {
-    const file = join(outDir, playtestManifestPath(manifest.level.puzzleNumber));
+    const file = join(outDir, levelManifestPath(manifest.puzzle.game.id, manifest.level.id));
     mkdirSync(dirname(file), { recursive: true });
     writeFileSync(file, JSON.stringify(manifest, null, 2) + "\n");
   }
-  const catalogFile = join(outDir, playtestCatalogPath());
+  const catalogFile = join(outDir, levelCatalogPath());
   mkdirSync(dirname(catalogFile), { recursive: true });
   writeFileSync(catalogFile, JSON.stringify(catalog, null, 2) + "\n");
-  const listed = new Set(catalog.games.map((g) => g.game.id));
-  return {
-    fresh: catalog.games.filter((g) => g.levels[0]?.source === "fresh").map((g) => g.game.id),
-    daily: catalog.games.filter((g) => g.levels[0]?.source === "daily").map((g) => g.game.id),
-    missing: order.filter((id) => !listed.has(id)),
-  };
+  return catalog.games.map((g) => g.game.id);
 }
 
 main().catch((err: unknown) => {

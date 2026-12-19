@@ -110,10 +110,10 @@ describe("scoring", () => {
   const longer = playOf(["Ghostbusters", ...SHORTEST]);
   const threeUndos = playOf(["Catch Me If You Can", null, "Ghostbusters", null, "The Green Mile", null, "Galaxy Quest"]);
 
-  it("scores 100 for the shortest trail and 15 less per extra pick", () => {
+  it("scores 100 for the shortest trail and 40 (Cleared) on the last pick", () => {
     expect(scoreOf(P, playOf(SHORTEST))).toMatchObject({ score: 100, perfect: true, scoreLabel: "4 picks · par 4" });
-    expect(scoreOf(P, oneUndo)).toMatchObject({ score: 85, perfect: false, scoreLabel: "5 picks · par 4" });
-    expect(scoreOf(P, longer)).toMatchObject({ score: 85, extra: 1, scoreLabel: "5 picks · par 4" });
+    expect(scoreOf(P, oneUndo)).toMatchObject({ score: 40, perfect: false, scoreLabel: "5 picks · par 4" });
+    expect(scoreOf(P, longer)).toMatchObject({ score: 40, extra: 1, scoreLabel: "5 picks · par 4" });
     expect(status(P, threeUndos)).toBe("playing");
     expect(threeUndos.picks).toBe(4);
   });

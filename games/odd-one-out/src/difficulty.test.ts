@@ -1,6 +1,6 @@
 /**
  * Difficulty simulation (from the purrhaps-game-generation skill template),
- * run on each playtest level and, for reference, the queued daily.
+ * run on each level in content/levels/odd-one-out.json and, for reference, the queued dailies.
  *
  * Odd One Out is a knowledge game, so there is no solver to find. Three bots are
  * objective: Random taps any item, Surface picks the item whose spelling stands
@@ -15,7 +15,7 @@
 import { describe, expect, it } from "vitest";
 import type { Puzzle } from "./content";
 import { summarize } from "./logic";
-import { playtestLevels, queuedPuzzles } from "./playtest";
+import { levels as levelLibrary, queuedPuzzles } from "./levels";
 
 type Difficulty = 1 | 2 | 3;
 interface Note {
@@ -24,15 +24,15 @@ interface Note {
 }
 
 const ANNOTATIONS: Record<string, Note[]> = {
-  Approachable: [
+  l1: [
     { d: 1, lure: "Balinese" }, // sounds like a language, not a cat
     { d: 1, lure: "Bolivia" }, // borders the Pacific coast it lost to Chile
     { d: 1, lure: "Up" }, // the odd-looking title
     { d: 2, lure: "Macbeth" }, // a real king, so it feels like a history play
-    { d: 2, lure: "Saxophone" }, // made of brass
+    { d: 2, lure: "Flute" }, // made of metal, like the trumpet
     { d: 2, lure: "Tomato" }, // the famous "actually a fruit"
   ],
-  Typical: [
+  l2: [
     { d: 1, lure: "Newt" }, // looks like a lizard
     { d: 2, lure: "Vacation" }, // the long one, if you miss the hidden word
     { d: 2, lure: "Peanut" }, // the one called a nut
@@ -40,7 +40,7 @@ const ANNOTATIONS: Record<string, Note[]> = {
     { d: 2, lure: "The Night Café" }, // the least famous of the four
     { d: 3, lure: "61" }, // feels less prime than 87
   ],
-  Hard: [
+  l3: [
     { d: 3, lure: "Banana" }, // nothing like a berry
     { d: 3, lure: "Algorithm" }, // a computer word, close to Greek arithmos
     { d: 2, lure: "Stapes" }, // the bone nobody has heard of
@@ -48,13 +48,21 @@ const ANNOTATIONS: Record<string, Note[]> = {
     { d: 3, lure: "Flushing Meadows" }, // a park, not a famous court
     { d: 2, lure: "Iceland" }, // was Danish until 1944
   ],
-  "Queued daily": [
+  "daily #2": [
     { d: 2, lure: "Lynx" },
     { d: 1, lure: "September" },
     { d: 2, lure: "Copenhagen" },
     { d: 3, lure: "Cu" },
     { d: 1, lure: "Level" },
     { d: 2, lure: "Pluto" }, // the demoted planet
+  ],
+  "daily #6": [
+    { d: 2, lure: "Xenon" }, // the unfamiliar name
+    { d: 2, lure: "Opossum" }, // the American one
+    { d: 2, lure: "Atlanta" }, // the least famous Games
+    { d: 3, lure: "Romanian" }, // Balkan, like Albanian
+    { d: 2, lure: "Libra" }, // the only object
+    { d: 2, lure: "League" }, // sounds like sport
   ],
 };
 
@@ -156,17 +164,22 @@ function simulateAll(puzzle: Puzzle, notes: Note[]) {
   >;
 }
 
-const levels = playtestLevels();
-const results = Object.fromEntries(levels.map((l) => [l.name, simulateAll(l.puzzle, ANNOTATIONS[l.name]!)]));
-const daily = queuedPuzzles()[0];
-if (daily) results["Queued daily"] = simulateAll(daily, ANNOTATIONS["Queued daily"]!);
+const levels = levelLibrary();
+const results = Object.fromEntries(levels.map((l) => [l.id, simulateAll(l.puzzle, ANNOTATIONS[l.id]!)]));
+// The queued dailies, for reference. Days are numbered by queue order: #2 and #6 when this was written.
+const dailies = queuedPuzzles();
+const DAILY_NOTES = ["daily #2", "daily #6"];
+dailies.forEach((puzzle, i) => {
+  const key = DAILY_NOTES[i];
+  if (key && ANNOTATIONS[key]!.every((n, j) => puzzle.rounds[j]!.choices.includes(n.lure))) results[key] = simulateAll(puzzle, ANNOTATIONS[key]!);
+});
 for (const [name, byBot] of Object.entries(results)) {
   console.log(name);
   console.table(Object.fromEntries(Object.entries(byBot).map(([bot, { tiers: _t, ...row }]) => [bot, row])));
 }
 
 describe("annotations", () => {
-  it.each(levels.map((l) => [l.name, l] as const))("%s has a real lure that isn't the misfit in every round", (name, level) => {
+  it.each(levels.map((l) => [l.id, l] as const))("%s has a real lure that isn't the misfit in every round", (name, level) => {
     const notes = ANNOTATIONS[name]!;
     expect(notes).toHaveLength(level.puzzle.rounds.length);
     level.puzzle.rounds.forEach((round, i) => {
@@ -176,7 +189,7 @@ describe("annotations", () => {
   });
 });
 
-describe.each(levels.map((l) => [l.name] as const))("difficulty: %s", (name) => {
+describe.each(levels.map((l) => [l.id] as const))("difficulty: %s", (name) => {
   const r = results[name]!;
   it("random tapping rarely wins", () => expect(r.random!.win).toBeLessThanOrEqual(5));
   it("spelling alone never gives the misfits away", () => expect(surfaceCaught(name)).toBeLessThanOrEqual(2));
@@ -189,23 +202,23 @@ describe.each(levels.map((l) => [l.name] as const))("difficulty: %s", (name) => 
 });
 
 function surfaceCaught(name: string) {
-  const level = levels.find((l) => l.name === name)!;
+  const level = levels.find((l) => l.id === name)!;
   return level.puzzle.rounds.filter((round) => surfacePick(round.choices) === round.odd).length;
 }
 
 describe("the three levels ramp up", () => {
-  const [easy, mid, hard] = ["Approachable", "Typical", "Hard"].map((n) => results[n]!);
-  it("Approachable: most casual players win", () => {
+  const [easy, mid, hard] = ["l1", "l2", "l3"].map((n) => results[n]!);
+  it("l1 (Approachable): most casual players win", () => {
     expect(easy!.casual!.win).toBeGreaterThanOrEqual(50);
     expect(easy!.typical!.win).toBeGreaterThanOrEqual(85);
   });
-  it("Typical: a typical player usually wins, a casual one usually doesn't", () => {
+  it("l2 (Typical): a typical player usually wins, a casual one usually doesn't", () => {
     expect(mid!.typical!.win).toBeGreaterThanOrEqual(50);
     expect(mid!.typical!.win).toBeLessThanOrEqual(80);
     expect(mid!.casual!.win).toBeLessThanOrEqual(45);
     expect(mid!.keen!.win).toBeGreaterThanOrEqual(85);
   });
-  it("Hard: a keen player still wins most, a typical one less than half", () => {
+  it("l3 (Hard): a keen player still wins most, a typical one less than half", () => {
     expect(hard!.keen!.win).toBeGreaterThanOrEqual(60);
     expect(hard!.typical!.win).toBeLessThanOrEqual(50);
     expect(hard!.casual!.win).toBeLessThanOrEqual(20);

@@ -1,5 +1,5 @@
 /**
- * Bot players for the difficulty simulations (difficulty.test.ts, playtest.test.ts). Test-only, never bundled.
+ * Bot players for the difficulty simulations (difficulty.test.ts, levels.test.ts). Test-only, never bundled.
  *
  * Bots can't read, so each gets a "reading" of the six contents cards: a score for how likely each
  * title is to belong to each card. They then play the real rules from logic.ts.
@@ -92,6 +92,8 @@ export function summarize(runs: Run[], maxTries: number) {
   for (const x of runs) tiers[tier(x)] = (tiers[tier(x)] ?? 0) + 1;
   return {
     winRate: runs.filter((x) => x.won).length / runs.length,
+    /** Good or better: a score of 60 or more. */
+    goodRate: runs.filter((x) => x.won && x.score >= 60).length / runs.length,
     // A loss counts as one more pounce than allowed.
     medianTries: median(runs.map((x) => (x.won ? x.tries : maxTries + 1))),
     medianScore: median(runs.map((x) => x.score)),

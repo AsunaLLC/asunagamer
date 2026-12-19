@@ -1,6 +1,6 @@
 import type { PuzzleStatus } from "@purrhaps/core";
 import { describe, expect, it } from "vitest";
-import { dayAccess } from "./access";
+import { dayAccess, spinAccess } from "./access";
 import type { PremiumState } from "./premium";
 
 const slot = (status: PuzzleStatus, result: unknown = null) => ({ status, result });
@@ -36,5 +36,24 @@ describe("dayAccess", () => {
 
   it("opens everything when Premium is switched off", () => {
     expect(dayAccess({ ...base, enabled: false })).toBe("open");
+  });
+});
+
+describe("spinAccess", () => {
+  it("locks the spin for players without Premium, guests included", () => {
+    expect(spinAccess({ enabled: true, premium: none })).toBe("premium");
+  });
+
+  it("opens the spin with Premium", () => {
+    expect(spinAccess({ enabled: true, premium: staff })).toBe("open");
+  });
+
+  it("waits while Premium is being checked, never opening early", () => {
+    expect(spinAccess({ enabled: true, premium: unknown })).toBe("checking");
+  });
+
+  it("opens the spin when Premium is switched off", () => {
+    expect(spinAccess({ enabled: false, premium: none })).toBe("open");
+    expect(spinAccess({ enabled: false, premium: unknown })).toBe("open");
   });
 });

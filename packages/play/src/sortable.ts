@@ -4,7 +4,7 @@
  * uses it, and games with their own rules (several submissions, marks on the
  * rows) can use it directly so every ordering game looks and feels the same.
  */
-import { onPageChange, pageView, revealInPage, scrollPage } from "@purrhaps/sdk/game";
+import { onPageChange, pageView, playSound, revealInPage, scrollPage } from "@purrhaps/sdk/game";
 import { element } from "./game";
 import { clampOffset, dropIndex, edgeScroll, keyTarget, moveIndex, type Slot, shiftOf } from "./reorder";
 import { whenShortScreen } from "./screen";
@@ -166,6 +166,7 @@ export function sortableList(list: HTMLElement, options: SortableOptions): Sorta
     const before = drawnTops();
     order = moveIndex(order, from, to);
     onMove?.(order, id, to);
+    playSound("nudge");
     const row = rows.get(id)!;
     placeRows(before, () => {
       focusAfterMove(row, focus);
@@ -190,6 +191,7 @@ export function sortableList(list: HTMLElement, options: SortableOptions): Sorta
     const gap = Number.parseFloat(getComputedStyle(list).rowGap) || 0;
     d.span = (d.slots[d.from]?.height ?? 0) + gap;
     d.li.classList.add("dragging");
+    playSound("grab");
     list.classList.add("order-dragging");
     document.documentElement.classList.add("order-drag-active");
     follow(d);
@@ -243,6 +245,7 @@ export function sortableList(list: HTMLElement, options: SortableOptions): Sorta
     list.classList.remove("order-dragging");
     document.documentElement.classList.remove("order-drag-active");
     const to = commit ? d.to : d.from;
+    playSound("drop");
     if (to !== d.from) {
       order = moveIndex(order, d.from, to);
       onMove?.(order, d.id, to);

@@ -1,9 +1,12 @@
+import { grade } from "@purrhaps/play/grade";
 import "@purrhaps/play/style.css";
+import "@purrhaps/game-kit/verdict.css";
 import "./style.css";
 import { element, start } from "@purrhaps/play";
+import { currentUnits, onUnitsChange, playSound } from "@purrhaps/sdk/game";
 import { INTRO } from "./demo";
-import { parsePuzzle } from "./content";
-import { PASS_ACCURACY, parsePrice, rounds, summarize } from "./logic";
+import { itemLabel, parsePuzzle } from "./content";
+import { accuracy, CHANCE_ACCURACY, CLOSE_ACCURACY, parsePrice, rounds, SPOT_ACCURACY, summarize } from "./logic";
 import { itemCard, priceField, receipt, reviewHeading } from "./view";
 
 start(rounds, parsePuzzle, (puzzle, saved, client, { introButton }) => {
@@ -27,6 +30,12 @@ start(rounds, parsePuzzle, (puzzle, saved, client, { introButton }) => {
   input.setAttribute("aria-label", "Your estimate in US dollars");
   const submit = element("button", "Check price", "primary");
   const field = priceField(input);
+  // The item card is one idea (related), and so is the price box with its button; the two sit a group apart.
+  const head = element("div", "", "item");
+  // The item and its size: kept on screen with the price box while the phone keyboard is up.
+  head.dataset.keyboardContext = "";
+  const entry = element("div", "", "entry");
+  entry.append(field, error, submit);
   const top = element("div", "", "top");
   if (introButton) top.append(introButton);
   top.append(element("p", puzzle.market));
@@ -34,24 +43,35 @@ start(rounds, parsePuzzle, (puzzle, saved, client, { introButton }) => {
     element("p", `Source: ${puzzle.source}`, "source"));
   bill.setAttribute("aria-live", "polite");
 
+  /** The item's size, redrawn in place (keeping what the player typed) when their units change. */
+  let sizeLine: HTMLElement | null = null;
+  onUnitsChange((units) => {
+    const item = items[guesses.length];
+    if (item && sizeLine) sizeLine.textContent = itemLabel(item, units);
+  });
+
   function finish() {
-    const { outcome, tries, score, perfect, scoreLabel, shareBody } = summarize(guesses, prices);
-    client.complete({ outcome, tries, score, perfect, scoreLabel, shareBody });
+    const s = summarize(guesses, prices);
+    client.complete({ ...grade(s), tries: s.tries, scoreLabel: s.scoreLabel, shareBody: s.shareBody });
   }
 
   function render() {
     const item = items[guesses.length];
     prompt.replaceChildren();
     if (item) {
-      prompt.append(...itemCard(item.name, item.unit, guesses.length), field, error, submit);
+      const card = itemCard(item.name, itemLabel(item, currentUnits()), guesses.length);
+      sizeLine = card[2] ?? null;
+      head.replaceChildren(...card);
+      prompt.append(head, entry);
       input.value = "";
       error.textContent = "";
     } else {
+      sizeLine = null;
       prompt.append(reviewHeading());
     }
     bill.replaceChildren();
     if (!guesses.length) {
-      bill.append(element("p", `Each item scores 100% minus how far off you are. Average ${PASS_ACCURACY}% or better to win.`));
+      bill.append(element("p", `Each item scores 100% minus how far off you are. Average over ${CHANCE_ACCURACY}% to clear it.`));
       return;
     }
     bill.append(receipt(guesses.map((guess, i) => ({ name: items[i]!.name, guess, price: prices[i]! }))));
@@ -65,6 +85,8 @@ start(rounds, parsePuzzle, (puzzle, saved, client, { introButton }) => {
       return;
     }
     guesses.push(cents);
+    const hit = accuracy(cents, prices[guesses.length - 1]!);
+    playSound(hit >= SPOT_ACCURACY ? "correct" : hit >= CLOSE_ACCURACY ? "close" : "wrong");
     client.saveState([...guesses]);
     client.reportGuess(guesses.length);
     input.blur();

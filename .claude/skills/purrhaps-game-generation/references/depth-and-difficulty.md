@@ -18,6 +18,38 @@ controls, never the challenge.
 | Hard | A typical player wins 40–70% of days and rarely gets Purrfect | Good scores have to be earned (see "The difficulty gate") |
 | Fresh | Today's payload defines today's puzzle; nothing carries over from a previous day | Every day is a new game |
 
+## Simple rules, hard thinking
+
+Depth must come from **thinking about a simple goal**, never from learning a
+complicated system. Check this before running any bot.
+
+- **The three-sentence test.** Write the rules exactly as the intro will say
+  them. Three short sentences, about 40 words, plain words, no exceptions. A
+  stranger who reads only that should be able to make a legal first move and
+  know what winning looks like.
+- **No system to learn.** No invented language or alphabet, no timing or beat
+  cycles, no notation (siteswaps), no hidden geometry, no rule that only makes
+  sense after a worked example.
+- **Everything the player needs is on screen.** Prefer puzzles where the
+  whole state is visible and the difficulty is search or planning (pour to an
+  exact amount, flip a stack into order, balance a seesaw, find the quietest
+  route) over ones where you must decode a mechanic first.
+- **Hard comes from the instance, not the rules.** Make a day harder with a
+  tougher payload (more pieces, tighter par), never with an extra rule.
+
+### Case study: the 2026-12-19 cuts (complex rules)
+
+Purrabola, Mewlingual, Ripplehop, Tailtuck, Mewphabet, Tallywhisker,
+Contempurraries and Nap Spotter all passed the difficulty gate: random bots
+lost, strong bots won, the spread was wide. The user cut all eight in one
+review: "ALL of these new games suck. The rules are way too complex. We need
+something that someone can understand the rules easily but has to think on
+completing." Each needed a paragraph or a demo to explain: a made-up grammar
+with suffixes and word order, juggling throw heights, lily pads on separate
+beat cycles, a secret letter order, a lookout's sightlines. Bot simulations
+measure depth, not understandability, so judge the rules by the
+three-sentence test first.
+
 ## Measure it: bot simulations
 
 You can't playtest with real people before shipping, so simulate players with
@@ -29,10 +61,10 @@ Write at least these bots:
 
 | Bot | Plays like | Must… |
 | --- | --- | --- |
-| **Random** | Legal moves chosen uniformly | Win ≤ 5% (≤ 10% for points/accuracy games' pass bar) |
-| **Naive** | The obvious heuristic with no inference (aim at the target, pick the most familiar answer, bisect blindly) | Win ≤ 40%; median score in `Cleared`/`Knocked off` |
+| **Random** | Legal moves chosen uniformly | Knocked off ≥ 90% (this is the chance line: set the clear line just above what it scores) |
+| **Naive** | The obvious heuristic with no inference (aim at the target, pick the most familiar answer, bisect blindly) | Good or better ≤ 40%; median score in `Cleared`/`Knocked off` |
 | **Mechanic-skipper** | Plays well but never uses the core mechanic | Do clearly worse than Strong: ≥ 25 points lower win rate, or ≥ 2 more tries at the median |
-| **Typical** | A decent person: uses the core mechanic, guesses sometimes, doesn't search exhaustively | Win 40–70%; Purrfect on well under half of its wins (see "The difficulty gate") |
+| **Typical** | A decent person: uses the core mechanic, guesses sometimes, doesn't search exhaustively | Knocked off ≤ 10%; full solves (or Good or better) 40–70%; Purrfect under 40% (see "The difficulty gate") |
 | **Strong** | A solver or near-optimal strategy | Win ≥ 95% of puzzles and reach `perfect` on most |
 
 Then check the **spread**: across Naive → Strong, the scores should cover at
@@ -65,10 +97,10 @@ Levers that worked when every game was made harder (December 2026):
 
 - **One graded submission** instead of trying until right (Tabby of Contents,
   Purrlap, Rule Breaker's sort): edits are free, the answer is graded once,
-  and a pass bar (4 of 6, 21 of 24) decides the win. Confirm the final
+  and the chance line (3 of 6, 16 of 24) decides the win. Confirm the final
   submission with a second tap.
 - **Tight budgets from par.** Give par plus at most one spare (Purrjury,
-  Purrojection), and score the spare as Good, not Great.
+  Purrojection), and score the spare as Good or Cleared, not Great.
 - **Fewer free hints.** Start with less shown and make more cost a try
   (Common Thread starts with two clues; a skip reveals the next).
 
