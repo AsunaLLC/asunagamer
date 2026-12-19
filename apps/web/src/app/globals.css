@@ -500,7 +500,17 @@ a {
 }
 
 /* Share and the line saying what it shares: a button and its helper. */
+/*
+ * After the day: sharing, then "Want more?". The two are separate offers, a
+ * section apart; inside each, the button and its line are related.
+ */
 .today-share {
+  display: flex;
+  flex-direction: column;
+  gap: var(--pp-space-section);
+}
+
+.today-share-main {
   display: flex;
   flex-direction: column;
   gap: var(--pp-space-related);
@@ -920,10 +930,11 @@ button:disabled {
 }
 
 /* All done for today: the spin is the next step, under Share. */
+/* The dashed rule marks where "Want more?" starts; the section above it is the space between the two offers. */
 .spin-next {
   display: grid;
   gap: var(--pp-space-related);
-  padding-top: var(--pp-space-section);
+  padding-top: var(--pp-space-group);
   border-top: 2px dashed var(--pp-faint);
 }
 
@@ -1622,17 +1633,21 @@ body:has(.shell > .topbar) {
   text-align: left;
 }
 
+/* Mewtex's head, the wordmark and the puzzle line share one centre line, whatever their sizes. */
 .brand {
   display: flex;
-  align-items: baseline;
+  align-items: center;
   gap: var(--pp-space-3);
   min-width: 0;
 }
 
 .brand h1 {
+  display: flex;
+  align-items: center;
   margin: 0;
   font-size: 20px;
   font-weight: 900;
+  line-height: 1;
   white-space: nowrap;
 }
 
@@ -1676,6 +1691,7 @@ body:has(.shell > .topbar) {
   color: var(--muted);
   font-size: 14px;
   font-weight: 700;
+  line-height: 1;
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -2250,6 +2266,230 @@ body:has(.dialog[open]) .game-slot iframe {
   font-weight: 700;
   color: var(--muted);
   white-space: nowrap;
+}
+
+/*
+ * A number that counts up: the final value sits invisibly in the same grid
+ * cell, so the tile is its final width from the first frame (no shift).
+ */
+.count-up {
+  display: inline-grid;
+  justify-items: center;
+}
+
+.count-up::before {
+  content: attr(data-final);
+  visibility: hidden;
+}
+
+.count-up::before,
+.count-up > span {
+  grid-area: 1 / 1;
+}
+
+/* The Purr Meter trend: heading and average share a line, the chart keeps its shape while loading. */
+.trend-head,
+.trend-foot {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: var(--pp-space-2);
+}
+
+.trend-key {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--pp-space-1);
+  font-size: 12px;
+  font-weight: 800;
+  white-space: nowrap;
+}
+
+.trend-key svg {
+  width: 24px;
+  height: 4px;
+  overflow: visible;
+}
+
+.trend-chart {
+  display: block;
+  width: 100%;
+  height: auto;
+  aspect-ratio: 320 / 104;
+  overflow: visible;
+}
+
+.trend-grid {
+  stroke: var(--pp-faint);
+  stroke-width: 2;
+}
+
+.trend-target {
+  stroke: var(--pp-ink);
+  stroke-width: 2.5;
+  stroke-dasharray: 6 5;
+}
+
+.trend-line {
+  fill: none;
+  stroke: var(--pp-ink);
+  stroke-width: 3;
+  stroke-linejoin: round;
+  stroke-linecap: round;
+}
+
+.trend-dot {
+  fill: var(--pp-paper);
+  stroke: var(--pp-ink);
+  stroke-width: 2;
+}
+
+.trend-dot[data-tier="purrfect"] { fill: var(--pp-tier-purrfect); color: var(--pp-tier-purrfect-text); }
+.trend-dot[data-tier="great"] { fill: var(--pp-tier-great); color: var(--pp-tier-great-text); }
+.trend-dot[data-tier="good"] { fill: var(--pp-tier-good); color: var(--pp-tier-good-text); }
+.trend-dot[data-tier="cleared"] { fill: var(--pp-tier-cleared); color: var(--pp-tier-cleared-text); }
+.trend-dot[data-tier="missed"] { fill: var(--pp-tier-missed); color: var(--pp-tier-missed-text); }
+
+.trend-gap {
+  fill: var(--pp-lilac);
+}
+
+.trend-foot {
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--muted);
+}
+
+.trend-summary {
+  margin: 0;
+  font-size: 13px;
+  font-weight: 700;
+  text-align: center;
+  font-variant-numeric: tabular-nums;
+}
+
+.trend[data-ready="false"] :is(.trend-line, .trend-dot, .trend-gap, .trend-summary) {
+  visibility: hidden;
+}
+
+.trend[data-draw="waiting"] .trend-line {
+  stroke-dasharray: 1;
+  stroke-dashoffset: 1;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .trend[data-draw="go"] .trend-line {
+    stroke-dasharray: 1;
+    animation: trend-draw 1.2s cubic-bezier(0.16, 1, 0.3, 1) both;
+  }
+}
+
+@keyframes trend-draw {
+  from { stroke-dashoffset: 1; }
+  to { stroke-dashoffset: 0; }
+}
+
+/* Personal bests: two trophies side by side, the same shape filled or waiting. */
+.bests {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--pp-space-group);
+}
+
+.best-card {
+  display: grid;
+  grid-template-rows: 48px auto 32px minmax(calc(2 * 1.35em), auto);
+  justify-items: center;
+  align-items: center;
+  gap: var(--pp-space-inline);
+  min-width: 0;
+  padding: var(--pp-space-3) var(--pp-space-2);
+  border: var(--pp-outline);
+  border-radius: var(--pp-radius);
+  background: var(--surface);
+  box-shadow: var(--pp-shadow-sm);
+  text-align: center;
+}
+
+.best-card[data-empty] {
+  border-style: dashed;
+  border-color: var(--pp-lilac);
+  box-shadow: none;
+}
+
+.best-cup {
+  width: 48px;
+  height: 48px;
+}
+
+.best-cup-body {
+  fill: var(--cup-fill, var(--pp-faint));
+  stroke: var(--pp-ink);
+  stroke-width: 3;
+  stroke-linejoin: round;
+}
+
+.best-cup-line {
+  fill: none;
+  stroke: var(--pp-ink);
+  stroke-width: 3;
+  stroke-linecap: round;
+}
+
+.best-cup[data-tier="purrfect"] { --cup-fill: var(--pp-tier-purrfect); color: var(--pp-tier-purrfect-text); }
+.best-cup[data-tier="great"] { --cup-fill: var(--pp-tier-great); color: var(--pp-tier-great-text); }
+.best-cup[data-tier="good"] { --cup-fill: var(--pp-tier-good); color: var(--pp-tier-good-text); }
+.best-cup[data-tier="cleared"] { --cup-fill: var(--pp-tier-cleared); color: var(--pp-tier-cleared-text); }
+.best-cup[data-tier="missed"] { --cup-fill: var(--pp-tier-missed); color: var(--pp-tier-missed-text); }
+
+/* The paw takes the tier's text colour, like a label on its pill. */
+.best-cup-paw {
+  fill: currentColor;
+}
+
+.best-card[data-empty] .best-cup :is(.best-cup-body, .best-cup-line) {
+  fill: none;
+  stroke: var(--pp-lilac);
+}
+
+.best-label {
+  font-size: 11px;
+  font-weight: 900;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--muted);
+}
+
+.best-value {
+  font-size: 24px;
+  font-weight: 900;
+  line-height: 1.1;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.best-value small {
+  font-size: 13px;
+  font-weight: 800;
+  color: var(--muted);
+}
+
+.best-card[data-empty] .best-value {
+  font-size: 18px;
+  color: var(--muted);
+}
+
+.best-meta {
+  align-self: start;
+  font-size: 12.5px;
+  font-weight: 700;
+  line-height: 1.35;
+  color: var(--pp-lilac-ink);
+  overflow-wrap: anywhere;
+}
+
+.bests[data-ready="false"] .best-card > :not(.best-label) {
+  visibility: hidden;
 }
 
 .distribution {

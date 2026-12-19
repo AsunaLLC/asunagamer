@@ -67,7 +67,7 @@ function entriesOf(progress: readonly SlotProgress[]) {
 }
 
 export function Landing() {
-  const { player, refresh } = usePlayer("landing");
+  const { player, refresh, total } = usePlayer("landing");
   const puzzleNumber = player?.today ?? null;
   const streak = player?.personal.stats.currentStreak ?? 0;
   const [today, setToday] = useState<Today>({ status: "loading" });
@@ -216,16 +216,18 @@ export function Landing() {
           )}
           {today.status === "ready" && dayComplete(today.progress) && puzzleNumber !== null && (
             <div className="today-share">
-              <div className="button-row">
-                <button type="button" className="primary-button" onClick={() => share(puzzleNumber, today.progress)}>
-                  {shareLabel}
-                </button>
+              <div className="today-share-main">
+                <div className="button-row">
+                  <button type="button" className="primary-button" onClick={() => share(puzzleNumber, today.progress)}>
+                    {shareLabel}
+                  </button>
+                </div>
+                <p className="share-note">{shareNote(entriesOf(today.progress), true)}</p>
               </div>
-              <p className="share-note">{shareNote(entriesOf(today.progress), true)}</p>
+              {/* All done: a random game is the next thing to do, right after sharing. */}
+              <SpinBanner variant="next" />
             </div>
           )}
-          {/* All done: a random game is the next thing to do, right after sharing. */}
-          {allDone && <SpinBanner variant="next" />}
         </section>
 
         {!allDone && <SpinBanner />}
@@ -249,7 +251,11 @@ export function Landing() {
             <section className="personal" aria-labelledby="personal-title">
               <h2 id="personal-title"><Avatar player={player.profile} small />Stats &amp; history</h2>
               <div className="personal-body">
-                <StatsPanel stats={player.allStats} streak={false} />
+                <StatsPanel
+                  stats={player.allStats}
+                  streak={false}
+                  highlights={{ results: player.personal.history, today: player.today, ready: total !== null }}
+                />
                 <PersonalHistory history={player.history} stats={player.allStats} shownAbove={shownAbove} />
               </div>
             </section>

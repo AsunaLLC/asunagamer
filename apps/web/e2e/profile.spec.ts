@@ -172,6 +172,9 @@ test("legacy games keep their own result and board after the queue shifts", asyn
   await page.goto("/");
   // Price Check's old result is on today's card, so the history doesn't repeat it.
   await expect(page.locator("section.today .day-list")).toContainText("Price Check");
-  await expect(page.getByTestId("tier-great")).toHaveText("1");
+  const stats = page.getByRole("region", { name: "Statistics" });
+  await stats.scrollIntoViewIfNeeded();
+  await expect(stats.getByTestId("stat-played")).toHaveText("1");
+  await expect(stats.getByTestId("stat-winrate")).toHaveText("100");
   await expect(page.locator("section.today")).not.toContainText("-day streak");
 });

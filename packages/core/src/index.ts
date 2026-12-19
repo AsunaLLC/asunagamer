@@ -2,6 +2,7 @@ export * from "./content";
 export * from "./day";
 export * from "./feedback";
 export * from "./feedback-report";
+export * from "./highlights";
 export * from "./levels";
 export * from "./manifest";
 export * from "./meter";
