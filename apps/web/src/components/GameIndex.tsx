@@ -167,6 +167,8 @@ export function GameIndex() {
                 <ul className="game-index-puzzles" aria-label={`${game.title} puzzles`}>
                   {game.puzzles.map((p) => {
                     const done = p.status === "won" || p.status === "lost";
+                    // The slot only tells two puzzles apart when the game plays twice that day.
+                    const twice = game.puzzles.some((o) => o !== p && o.puzzleNumber === p.puzzleNumber);
                     const warm = () => prefetchGame({ id: game.id, version: p.version }, "high");
                     return (
                       <li key={`${p.puzzleNumber}-${p.slot}`}>
@@ -174,11 +176,13 @@ export function GameIndex() {
                           href={`${playPath(p.slot, p.puzzleNumber)}&unlock=1`}
                           className="filter-pill"
                           data-status={done ? "complete" : p.status}
+                          data-daily={p.puzzleNumber}
                           aria-label={`Day ${p.puzzleNumber}, puzzle ${p.slot}: ${STATUS_LABEL[p.status]}`}
                           onPointerDown={warm}
                           onFocus={warm}
                         >
-                          #{p.puzzleNumber} · {p.slot}
+                          Daily #{p.puzzleNumber}
+                          {twice && ` · puzzle ${p.slot}`}
                         </Link>
                       </li>
                     );

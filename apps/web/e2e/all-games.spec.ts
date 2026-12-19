@@ -14,6 +14,14 @@ test("Browse all games lists every library game with a link to each of its level
     await expect(card.locator("a[data-level]")).toHaveCount(g.levels.length);
   }
 
+  // One row per game: its daily puzzles ("Daily #13"), then its levels ("Level 1").
+  for (const card of await page.locator(".game-index-card").all()) {
+    const pills = (await card.locator(".game-index-puzzles a").allInnerTexts()).map((t) => t.trim());
+    for (const pill of pills) expect(pill).toMatch(/^(Daily #\d+( · puzzle \d)?|Level \d+)$/);
+    const firstLevel = pills.findIndex((t) => t.startsWith("Level"));
+    if (firstLevel >= 0) expect(pills.slice(firstLevel).every((t) => t.startsWith("Level"))).toBe(true);
+  }
+
   const first = catalog.games[0]!;
   const card = page.locator(`.game-index-card[data-game-id="${first.game.id}"]`);
   await card.locator(`a[data-level="${first.levels[0]!.id}"]`).click();
