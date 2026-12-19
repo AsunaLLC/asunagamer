@@ -31,6 +31,8 @@ node manga/tools/render.mjs manga/<chapter> 5     # one page while iterating
 node manga/tools/render.mjs manga/<chapter>       # every pages/*.js
 python3 manga/tools/export.py manga/<chapter>     # PDF + right-to-left spread previews
 python3 manga/tools/grid.py /tmp/g.png manga/<chapter>/art/p5-2.png:0,0,1536,1024:100   # read art coords
+QA_GEOM=1 QA_STRICT=1 node manga/tools/render.mjs manga/<chapter>   # lettering QA gate (exit 1 on any issue)
+python3 manga/tools/qa_overlay.py manga/<chapter> /tmp/qa.png        # draw keep-out zones, mouths, tails
 ```
 
 `render.mjs` exits non-zero and prints `ERROR` if a spec throws; console and page errors
@@ -88,16 +90,45 @@ and the bottom bleed with an inset.
 - `halo: 12` on an inset that overlaps other panels gives the white separation ring.
 - `border: false` + `vignette: true` gives the soft, borderless warm panel.
 
-## Quality gate
+## Quality gate (nothing reaches the user without it)
+
+Run the full QA gate in `references/qa-checklist.md`:
+
+1. Declare `avoid` keep-out zones (faces, bodies, key props, with `mouth` points) in every page
+   spec and give every tailed balloon a speaker (`by:`). Render with
+   `QA_GEOM=1 QA_STRICT=1 node manga/tools/render.mjs manga/<chapter>` until it exits clean, and
+   check the zones themselves with `python3 manga/tools/qa_overlay.py manga/<chapter> /tmp/qa.png`.
+2. Run an **independent critic**: a subagent that sees only the rendered images, the checklist and
+   a story summary, and reports issues with coordinates. Fix and re-run on all pages until it
+   replies CLEAN. Include that report in the handoff.
+
+Also check:
 
 - [ ] Renders without `ERROR`; `export.py` asserts every page is 1600x2400.
 - [ ] Read each spread right to left in `export/spread-*.png`: panel order, balloon order
       and speaker order are unambiguous.
-- [ ] No balloon covers a face; every tail hits the speaker; no text under 22 px.
+- [ ] No balloon covers a face; every tail starts near the speaker's mouth and crosses no face or body; no text under 22 px.
 - [ ] Mewtex lines are in Patrick Hand SC and match `script.md` exactly.
 - [ ] Odd pages end on the hook; the page after a turn opens on the payoff.
 - [ ] Full-resolution crops checked for: SFX clipping at the trim, halos, pops, small text.
 - [ ] Rebuild the PDF after any page change; the PDF page count equals the page specs.
+
+## Lessons from the Mewtex origin post (X)
+
+- The gate works only if it's run to the end: it took 17 independent-critic rounds before the
+  set came back CLEAN. Most finds were art logic (a mirrored calico patch in a back view, the
+  wrong drawing paw, a lit ceiling tube in a "dark" office, a sheet edited with notebook holes),
+  which the automated check can't see. Never skip the critic because the automated pass is green.
+- Image edits regress other things (a fix dropped the paw prints from the sketch, another
+  re-added a removed mouse). Re-check the whole panel after every edit, not just the fixed spot.
+- Pairs of lines from one speaker read best as linked balloons (`links: [[i, j]]` in the
+  overlay) with a single short tail.
+
+- Tails aimed "at the speaker" ended up crossing his face three times; tips belong just
+  outside the face on the mouth side. The automated `avoid` check now catches this.
+- Readable fake emails looked wrong; a printout nobody should read gets greeked lines
+  (`greek=` in bake jobs) in the paper's perspective.
+- Spec sizes: `size: [1536, 2048]` for 3:4 social images.
 
 ## Lessons from Rinse Cycle
 

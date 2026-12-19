@@ -7,6 +7,7 @@ panel art and code for everything else (layout, lettering and in-world text).
 | --- | --- |
 | `tools/` | Chapter-agnostic toolchain: page engine and renderer (Node + headless Chromium), in-world text baker, grid/quad helpers, PDF export, and the OFL fonts. |
 | `rinse-cycle/` | Chapter 1 draft, "Rinse Cycle" (8 pages). |
+| `x-origin-post/` | Mewtex origin post for X (4 images, 1536x2048): page specs and bake jobs only. |
 
 ## Images live outside the repo
 

@@ -62,6 +62,25 @@ def flat_text(w, h, lines, fname, margin=0.1, weight=None, align='center', jitte
         y += lh * (1 + spacing)
     return np.array(im).astype(np.float32) / 255
 
+def greek(w, h, rows, margin=0.1, seed=0, thick=0.45, gaps=None):
+    """Unreadable 'text' lines: rows of word-length rounded bars (for printouts nobody should read).
+    gaps: row indexes left empty (paragraph breaks)."""
+    W, H = int(w * SS), int(h * SS)
+    im = Image.new('L', (W, H), 0); d = ImageDraw.Draw(im)
+    rng = np.random.default_rng(seed)
+    x0, x1 = W * margin, W * (1 - margin)
+    pitch = H * (1 - 2 * margin) / rows; bh = pitch * thick
+    for r in range(rows):
+        if gaps and r in gaps: continue
+        y = H * margin + r * pitch + (pitch - bh) / 2
+        end = x1 - (rng.uniform(0.2, 0.55) * (x1 - x0) if (r + 1 in (gaps or [])) or r == rows - 1 else rng.uniform(0, 0.08) * (x1 - x0))
+        x = x0
+        while x < end:
+            wl = min(rng.uniform(0.05, 0.16) * (x1 - x0), end - x)
+            if wl > bh: d.rounded_rectangle([x, y, x + wl, y + bh], radius=bh / 2, fill=255)
+            x += wl + bh * 1.1
+    return np.array(im).astype(np.float32) / 255
+
 def cylinder(a, strength):
     """Compress text toward the left/right edges as if wrapped on a cylinder (strength 0..1)."""
     H, W = a.shape
@@ -99,7 +118,8 @@ def apply(img, job):
     q = job['quad']
     e = lambda i, j: np.hypot(*(np.subtract(q[i], q[j])))
     w = (e(0, 1) + e(3, 2)) / 2; h = (e(0, 3) + e(1, 2)) / 2
-    a = flat_text(w, h, job['lines'], job['font'], margin=job.get('margin', 0.1), weight=job.get('weight'),
+    a = greek(w, h, job['greek'], job.get('margin', 0.1), job.get('seed', 0), job.get('thick', 0.45), job.get('gaps')) if job.get('greek') else \
+        flat_text(w, h, job['lines'], job['font'], margin=job.get('margin', 0.1), weight=job.get('weight'),
                   align=job.get('align', 'center'), jitter=job.get('jitter', 0), seed=job.get('seed', 0),
                   stroke=job.get('stroke', 0), fill_frac=job.get('fill', 1.0), ys=job.get('ys'),
                   sizes=job.get('sizes'), spacing=job.get('spacing', 0.12))

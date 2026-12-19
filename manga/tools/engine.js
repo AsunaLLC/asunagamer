@@ -1,6 +1,7 @@
 // Manga page engine: builds one 1600x2400 SVG page from a spec (window.PAGE).
 // Loaded by page.html?ch=<chapter dir URL>&p=<page>; panel `img` paths in specs are relative to the chapter dir.
-const W = 1600, H = 2400, NS = 'http://www.w3.org/2000/svg';
+// Page size: spec `size: [w, h]` (e.g. [1536, 2048] for a 3:4 social image), default 1600x2400.
+const [W, H] = (window.PAGE && window.PAGE.size) || [1600, 2400], NS = 'http://www.w3.org/2000/svg';
 const FONT = { talk: 'Talk', talkB: 'TalkB', talkI: 'TalkI', bang: 'Bang', brush: 'Brush', mew: 'Mew' };
 let uid = 0;
 
@@ -191,6 +192,7 @@ function tailPath(cx, cy, rx, ry, tx, ty, width = 34, bend = 0.25) {
   return `M${p1}Q${c} ${tx},${ty}Q${c} ${p2}Z`;
 }
 
+const QA = { balloons: [] };
 function balloon(layer, b) {
   const type = b.type || 'speech';
   const mew = b.who === 'm'; // Mewtex speaks in its own lettering (mixed case -> small caps)
@@ -202,11 +204,12 @@ function balloon(layer, b) {
   const tw = Math.max(...lines.map(l => textW(l.replace(/\*/g, ''), size, font)));
   const th = lines.length * size * 1.18;
   const g = el('g', {}, layer);
-  if (type === 'thought') { textBlock(g, lines, b.x, b.y, size, { halo: '#fff', haloW: 10, ...tOpts }); return; }
+  if (type === 'thought') { QA.balloons.push({ b, rx: tw / 2, ry: th / 2, tails: [] }); textBlock(g, lines, b.x, b.y, size, { halo: '#fff', haloW: 10, ...tOpts }); return; }
   if (type === 'caption' || type === 'captionDark') {
     const pw = tw + 36, ph = th + 26, x = b.x - pw / 2, y = b.y - ph / 2;
+    QA.balloons.push({ b, rx: pw / 2, ry: ph / 2, tails: [], box: true });
     el('rect', { x, y, width: pw, height: ph, fill: type === 'caption' ? '#fff' : '#000', stroke: '#000', 'stroke-width': 4 }, g);
-    textBlock(g, lines, b.x, b.y, size, { fill: type === 'caption' ? '#000' : '#fff' });
+    textBlock(g, lines, b.x, b.y, size, { fill: type === 'caption' ? '#000' : '#fff', ...tOpts });
     return;
   }
   const pad = b.pad || 16;
@@ -217,6 +220,7 @@ function balloon(layer, b) {
   if (type === 'shout') body = burstPath(b.x, b.y, rx, ry, b.seed || 5, b.spikes || 20);
   else body = ellipsePath(b.x, b.y, rx, ry, type === 'wobble' ? 0.025 : 0, b.seed || 2);
   const tails = (b.tail ? [b.tail] : []).concat(b.tails || []);
+  QA.balloons.push({ b, rx, ry, tails });
   const shapes = [body, ...tails.map(t => tailPath(b.x, b.y, rx, ry, t[0], t[1], t[2] || (type === 'shout' ? 40 : 30), t[3] ?? 0.22))];
   const strokeAttrs = { fill: '#000', stroke: '#000', 'stroke-width': sw * 2, 'stroke-linejoin': 'round' };
   for (const d of shapes) el('path', { d, ...strokeAttrs }, g);
@@ -283,7 +287,9 @@ async function build() {
   const CH = new URLSearchParams(location.search).get('ch') || '';
   for (const p of spec.panels) if (p.img) { p.img = CH + p.img; srcs.add(p.img); }
   await Promise.all([...srcs].map(loadImg));
-  const svg = el('svg', { xmlns: NS, width: W, height: H, viewBox: `0 0 ${W} ${H}` }, document.getElementById('page'));
+  const host = document.getElementById('page');
+  host.style.width = W + 'px'; host.style.height = H + 'px';
+  const svg = el('svg', { xmlns: NS, width: W, height: H, viewBox: `0 0 ${W} ${H}` }, host);
   const layers = {};
   for (const k of ['defs', 'art', 'borders', 'pop', 'under', 'balloons', 'sfx', 'top']) layers[k] = el(k === 'defs' ? 'defs' : 'g', {}, svg);
   svg.insertBefore(el('rect', { width: W, height: H, fill: '#fff' }), layers.art);
@@ -291,11 +297,75 @@ async function build() {
   for (const p of spec.panels) panel(svg, layers, p);
   for (const d of spec.draw || []) d(layers, { el, speedBurst, ellipsePath });
   const ov = spec.overlay ? spec.overlay(P) : {};
+  // links: [[i, j], ...] joins balloons i and j (same speaker) with a connector band drawn under them
+  for (const [i, j] of ov.links || []) {
+    const A = ov.balloons[i], B = ov.balloons[j], wdt = 26;
+    const dx = B.x - A.x, dy = B.y - A.y, L = Math.hypot(dx, dy), nx = -dy / L * wdt / 2, ny = dx / L * wdt / 2;
+    el('polygon', { points: pts([[A.x + nx, A.y + ny], [B.x + nx, B.y + ny], [B.x - nx, B.y - ny], [A.x - nx, A.y - ny]]),
+      fill: '#fff', stroke: '#000', 'stroke-width': 8, 'stroke-linejoin': 'round' }, layers.under);
+  }
   for (const l of ov.labels || []) label(l.layer ? layers[l.layer] : layers.under, l);
   for (const b of ov.balloons || []) balloon(layers.balloons, b);
   for (const s of ov.sfx || []) sfx(s.layer ? layers[s.layer] : layers.sfx, s);
   for (const d of ov.draw || []) d(layers, { el, speedBurst, ellipsePath, REG });
+  qaCheck(ov.avoid || []);
   if (spec.folio) label(layers.top, { x: spec.folio[0], y: spec.folio[1], text: String(spec.number), size: 26, font: 'talk' });
   document.body.dataset.ready = '1';
 }
 window.addEventListener('load', () => build().catch(e => { document.body.dataset.error = String(e); console.error(e); }));
+
+// ---------- Automated lettering QA ----------
+// Page specs declare keep-out zones in overlay(): avoid: [{ name, box: [x0, y0, x1, y1], mouth?: [x, y] }].
+// Balloons may name their speaker (`by: '<name>'`). Problems are logged as "QA: ..." and collected
+// in document.body.dataset.qa; render.mjs prints them and fails with QA_STRICT=1.
+function qaCheck(avoid) {
+  avoid = avoid.map(z => { // clamp keep-out boxes to their panel (`in: '<panel id>'`)
+    if (!z.in || !REG[z.in]) return z;
+    const r = REG[z.in].b, [x0, y0, x1, y1] = z.box;
+    return { ...z, box: [Math.max(x0, r.x), Math.max(y0, r.y), Math.min(x1, r.x + r.w), Math.min(y1, r.y + r.h)] };
+  });
+  const out = [], label = q => `"${q.b.text.slice(0, 28)}"`;
+  const inBox = ([x, y], [x0, y0, x1, y1], pad = 0) => x > x0 + pad && x < x1 - pad && y > y0 + pad && y < y1 - pad;
+  const bodyPts = q => {
+    const pts = [];
+    for (let i = 0; i < 48; i++) {
+      const a = i / 48 * Math.PI * 2;
+      for (const k of [0.25, 0.6, 0.95]) pts.push([q.b.x + Math.cos(a) * q.rx * k, q.b.y + Math.sin(a) * q.ry * k]);
+    }
+    return pts;
+  };
+  for (const q of QA.balloons) {
+    const pts = bodyPts(q);
+    const M = 30; // balloons keep a margin from the trim
+    if (q.b.x - q.rx < M || q.b.y - q.ry < M || q.b.x + q.rx > W - M || q.b.y + q.ry > H - M) out.push(`${label(q)} is within ${M}px of the page edge`);
+    for (const z of avoid) if (pts.some(p => inBox(p, z.box, 2))) out.push(`${label(q)} balloon covers ${z.name}`);
+    for (const t of q.tails) {
+      const [tx, ty] = t, a = Math.atan2((ty - q.b.y) / q.ry, (tx - q.b.x) / q.rx);
+      const bx = q.b.x + Math.cos(a) * q.rx, by = q.b.y + Math.sin(a) * q.ry;
+      for (const z of avoid) {
+        let hit = false;
+        for (let i = 0; i <= 40; i++) { const f = i / 40; if (inBox([bx + (tx - bx) * f, by + (ty - by) * f], z.box, 3)) hit = true; }
+        if (hit) out.push(`${label(q)} tail crosses ${z.name}`);
+      }
+      for (const o of QA.balloons) if (o !== q) { // a tail must not touch another balloon
+        let hit = false;
+        for (let i = 0; i <= 40; i++) { const f = i / 40, x = bx + (tx - bx) * f, y = by + (ty - by) * f;
+          if (((x - o.b.x) / (o.rx + 12)) ** 2 + ((y - o.b.y) / (o.ry + 12)) ** 2 < 1) hit = true; }
+        if (hit) out.push(`${label(q)} tail touches ${label(o)}`);
+      }
+      const sp = q.b.by && avoid.find(z => z.name === q.b.by);
+      if (sp && sp.mouth) {
+        const d = Math.hypot(tx - sp.mouth[0], ty - sp.mouth[1]);
+        if (d > (q.b.near || 260)) out.push(`${label(q)} tail ends ${Math.round(d)}px from ${sp.name}'s mouth`);
+      }
+    }
+    if (q.tails.length && !q.b.by && !q.b.offPanel) out.push(`${label(q)} has a tail but no speaker (by:)`);
+  }
+  for (let i = 0; i < QA.balloons.length; i++) for (let j = i + 1; j < QA.balloons.length; j++) {
+    const A = QA.balloons[i], B = QA.balloons[j];
+    if (Math.abs(A.b.x - B.b.x) < (A.rx + B.rx) * 0.92 && Math.abs(A.b.y - B.b.y) < (A.ry + B.ry) * 0.92) out.push(`${label(A)} overlaps ${label(B)}`);
+  }
+  out.forEach(m => console.log('QA: ' + m));
+  document.body.dataset.qa = JSON.stringify(out);
+  document.body.dataset.qaGeom = JSON.stringify({ avoid, balloons: QA.balloons.map(q => ({ x: q.b.x, y: q.b.y, rx: q.rx, ry: q.ry, tails: q.tails, by: q.b.by })) });
+}
