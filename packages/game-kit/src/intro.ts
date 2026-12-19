@@ -109,7 +109,7 @@ export function showIntro(opts: IntroOptions): Promise<void> {
 
 /** A small "How to play" button that reopens the intro. */
 export function introButton(opts: IntroOptions): HTMLButtonElement {
-  const button = onTap("", "kit-chip", () => {
+  const button = onTap("", "kit-chip kit-intro-chip", () => {
     void showIntro({ ...opts, startLabel: "Back to the game" }).then(() => {
       button.focus({ preventScroll: true });
       const box = button.getBoundingClientRect();

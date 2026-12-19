@@ -25,6 +25,22 @@ body {
   height: 100%;
 }
 
+/*
+ * While a phone's on-screen keyboard is open, the host marks the page
+ * `data-pp-keyboard="open"` (see "Text fields and the phone keyboard" in
+ * docs/creating-a-game.md): the screen is only the part above the keyboard,
+ * `--pp-visible-height`. Games compact under that attribute so the field, its
+ * button and the clue it answers fit there, and the chrome steps aside.
+ */
+:root[data-pp-keyboard],
+:root[data-pp-keyboard] body {
+  min-height: var(--pp-visible-height, var(--pp-viewport-height, 100%));
+}
+
+:root[data-pp-keyboard] .kit-intro-chip {
+  display: none;
+}
+
 /* No double-tap zoom delay (pinch zoom still works) and no landscape text inflation on phones. */
 html {
   touch-action: manipulation;

@@ -56,6 +56,9 @@ function start(puzzle: Puzzle, puzzleNumber: number, maxTries: number, saved: St
   const card = top.appendChild(questionCard(""));
 
   const line = el("div", "line-slot");
+  // The question and the ranges crossed out so far: kept on screen with the boxes while the phone keyboard is up.
+  card.dataset.keyboardContext = "";
+  line.dataset.keyboardContext = "";
 
   // Not a <form>: the sandbox has no allow-forms, so the browser would block submission.
   const form = el("div", "entry");

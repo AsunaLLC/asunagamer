@@ -11,6 +11,13 @@
   margin: 0 auto;
 }
 
+/* Phone keyboard open: the question, the range line and the boxes close up to fit above it. */
+:root[data-pp-keyboard] #app {
+  min-height: var(--pp-visible-height, auto);
+  gap: var(--pp-space-related);
+  padding-top: var(--pp-space-related);
+}
+
 .top {
   width: 100%;
   display: flex;

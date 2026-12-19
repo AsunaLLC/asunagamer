@@ -2,6 +2,7 @@
 
 import type { CompleteResult, GuessMeta, HostFont, ViewportInfo } from "@purrhaps/sdk";
 import { attachGame, postSound, postUnits, postViewport } from "@purrhaps/sdk/host";
+import { keyboardInset } from "@purrhaps/sdk/keyboard";
 import { type Ref, useEffect, useImperativeHandle, useRef, useState } from "react";
 import { holdMusicForGame, nudgeAudio, playCue } from "@/lib/audio";
 import { hostFonts } from "@/lib/fonts";
@@ -56,7 +57,9 @@ function viewportOf(frame: HTMLIFrameElement): ViewportInfo {
   const scroll = Math.round(edges.bar - box.top);
   const top = Math.min(box.height, Math.max(0, Math.round(edges.top - box.top)));
   const bottom = Math.min(box.height, Math.max(top, Math.round(edges.bottom - box.top)));
-  return { height: edges.screen, top, bottom, scroll };
+  // The keyboard is the game's while it has focus (not while a host dialog's field does).
+  const keyboard = document.activeElement === frame ? keyboardInset(window) : 0;
+  return keyboard ? { height: edges.screen, top, bottom, scroll, keyboard } : { height: edges.screen, top, bottom, scroll };
 }
 
 /**
@@ -132,7 +135,7 @@ export function GameFrame({ ref, src, loadingLabel, frameTitle = "Daily puzzle",
       setScreen(screenEdges().screen);
       if (!live) return;
       const view = viewportOf(frame);
-      const key = `${view.height} ${view.top} ${view.bottom} ${view.scroll}`;
+      const key = `${view.height} ${view.top} ${view.bottom} ${view.scroll} ${view.keyboard ?? 0}`;
       if (key === last) return;
       last = key;
       postViewport(frame, view);
@@ -149,6 +152,9 @@ export function GameFrame({ ref, src, loadingLabel, frameTitle = "Daily puzzle",
     const view = window.visualViewport;
     view?.addEventListener("resize", schedule);
     view?.addEventListener("scroll", schedule);
+    // Focus moving into or out of the game hands it the keyboard, or takes it back.
+    document.addEventListener("focusin", schedule);
+    document.addEventListener("focusout", schedule);
 
     let timer: ReturnType<typeof setTimeout> | undefined;
     let settleTimer: ReturnType<typeof setTimeout> | undefined;
@@ -222,6 +228,8 @@ export function GameFrame({ ref, src, loadingLabel, frameTitle = "Daily puzzle",
       window.removeEventListener("resize", schedule);
       view?.removeEventListener("resize", schedule);
       view?.removeEventListener("scroll", schedule);
+      document.removeEventListener("focusin", schedule);
+      document.removeEventListener("focusout", schedule);
     };
   }, [src, props.puzzleNumber]);
 

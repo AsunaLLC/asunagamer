@@ -1,55 +1,9 @@
-import { type Locator, type Page } from "@playwright/test";
+import type { FrameLocator, Locator } from "@playwright/test";
 import { expect, test } from "./fixtures";
+import { aboveKeyboard, fakeKeyboard, openKeyboard, openKeyboardOver } from "./keyboard";
 import { FROZEN_NOW, serveAsToday } from "./queue";
 
 test.use({ viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true });
-
-/**
- * Playwright has no on-screen keyboard, so the host page gets a stand-in
- * `visualViewport` that a test shrinks from the bottom, the way a phone
- * keyboard does (the layout viewport and `innerHeight` stay put).
- */
-async function fakeKeyboard(page: Page) {
-  await page.addInitScript(() => {
-    if (window !== window.top) return;
-    let covered = 0;
-    const view = new EventTarget();
-    Object.defineProperties(view, {
-      width: { get: () => window.innerWidth },
-      height: { get: () => window.innerHeight - covered },
-      offsetTop: { get: () => 0 },
-      offsetLeft: { get: () => 0 },
-      pageTop: { get: () => window.scrollY },
-      pageLeft: { get: () => window.scrollX },
-      scale: { get: () => 1 },
-    });
-    Object.defineProperty(window, "visualViewport", { get: () => view });
-    (window as unknown as { keyboard(px: number): void }).keyboard = (px) => {
-      covered = px;
-      view.dispatchEvent(new Event("resize"));
-    };
-  });
-}
-
-/** Open a keyboard tall enough to cover `field`, leaving `room` px above it. */
-async function openKeyboardOver(page: Page, field: Locator, room: number) {
-  const box = (await field.boundingBox())!;
-  const height = await page.evaluate(() => window.innerHeight);
-  const covered = Math.max(260, height - Math.max(room, box.y));
-  await page.evaluate((px) => (window as unknown as { keyboard(px: number): void }).keyboard(px), covered);
-  return height - covered;
-}
-
-/** Every one of `things` sits on the part of the screen the keyboard leaves. */
-async function aboveKeyboard(page: Page, visibleBottom: number, ...things: Locator[]) {
-  const top = await page.evaluate(() => document.querySelector('[data-screen-edge="top"]')?.getBoundingClientRect().bottom ?? 0);
-  for (const thing of things) {
-    await expect.poll(async () => {
-      const box = (await thing.boundingBox())!;
-      return box.y >= top - 1 && box.y + box.height <= visibleBottom + 1;
-    }).toBe(true);
-  }
-}
 
 test.beforeEach(async ({ page }) => {
   await page.clock.setFixedTime(FROZEN_NOW);
@@ -103,3 +57,90 @@ test("with no keyboard open, focusing a field never scrolls the page", async ({ 
   await page.waitForTimeout(300);
   expect(await page.evaluate(() => window.scrollY)).toBe(before);
 });
+
+/**
+ * Every game with text entry, with a phone keyboard covering 300px of a
+ * 390×844 screen: the field, its button and the context the game marks
+ * (`data-keyboard-context`: the clue, the question, the last guesses) all fit
+ * in what is left, and the layout changes only with the player's own taps.
+ */
+const KEYBOARD_GAMES: {
+  id: string;
+  field: RegExp;
+  role?: "combobox";
+  action: RegExp;
+  /** Plain text to tap to put the keyboard away. */
+  away: string;
+  /** Get to a mid-game state first, as a player would. */
+  setup?(game: FrameLocator): Promise<void>;
+}[] = [
+  { id: "common-thread", field: /^Your guess/, action: /^Guess$/, away: ".tries-left" },
+  {
+    id: "curiosity",
+    field: /Who is in the file/,
+    role: "combobox",
+    action: /^Guess$/,
+    away: ".lives-count",
+    async setup(game) {
+      await game.getByRole("button", { name: /^Reveal Occupation/ }).tap();
+      await game.getByRole("button", { name: /^Reveal Died/ }).tap();
+    },
+  },
+  { id: "deep-scratch", field: /^Your answer/, action: /^Submit$/, away: ".running" },
+  { id: "fat-cat", field: /^To/, action: /^Check range$/, away: ".tries-left" },
+  { id: "price-check", field: /^Your estimate/, action: /^Check price$/, away: ".source" },
+  {
+    id: "shedding-season",
+    field: /^Your word/,
+    action: /^Submit$/,
+    away: ".kit-lives",
+    async setup(game) {
+      await game.locator('[data-rung="2"]').tap();
+    },
+  },
+];
+
+for (const { id, field, role, action, away, setup } of KEYBOARD_GAMES) {
+  test(`${id}: with the keyboard open, its field, button and clue fit above it`, async ({ page, request }) => {
+    await page.addInitScript(() => {
+      const shifts: number[] = [];
+      (window as unknown as { __shifts: number[] }).__shifts = shifts;
+      new PerformanceObserver((list) => {
+        for (const e of list.getEntries() as (PerformanceEntry & { value: number; hadRecentInput: boolean })[]) {
+          if (!e.hadRecentInput) shifts.push(e.value);
+        }
+      }).observe({ type: "layout-shift", buffered: true });
+    });
+    await serveAsToday(page, request, id);
+    await page.goto("/play/?p=1");
+    const game = page.frameLocator('iframe[title="Daily puzzle"]');
+    await game.getByRole("button", { name: /^Start/ }).first().tap();
+    await setup?.(game);
+    await page.waitForTimeout(600);
+    const hostShift = () => page.evaluate(() => (window as unknown as { __shifts: number[] }).__shifts.reduce((a, b) => a + b, 0));
+    const before = await hostShift();
+
+    // The compact layout comes with the tap on the field, before the keyboard has finished
+    // opening: it moves in answer to the player's own tap, never later on its own.
+    const input = game.getByRole(role ?? "textbox", { name: field });
+    await input.tap();
+    await expect(game.locator("html")).toHaveAttribute("data-pp-keyboard", "open");
+    const bottom = await openKeyboard(page, 300);
+    const context = game.locator("[data-keyboard-context]");
+    const shown: Locator[] = [];
+    for (const el of await context.all()) if (((await el.boundingBox())?.height ?? 0) > 0) shown.push(el);
+    expect(shown.length).toBeGreaterThan(0);
+    await aboveKeyboard(page, bottom, input, game.getByRole("button", { name: action }), ...shown);
+
+    // Tapping away (on plain text in the game) closes it and brings the full layout back.
+    await game.locator(away).first().tap();
+    await openKeyboard(page, 0);
+    await expect(input).not.toBeFocused();
+    await expect(game.locator("html")).not.toHaveAttribute("data-pp-keyboard", "open");
+
+    // The host page around the game never moves for it. (Chrome flags no shift inside a game
+    // frame as input, not even a plain button tap's, so the frame's own moves can't be budgeted here.)
+    await page.waitForTimeout(300);
+    expect((await hostShift()) - before).toBeLessThanOrEqual(0.01);
+  });
+}

@@ -9,7 +9,7 @@
  * the page gets room below its end (`--pp-keyboard-inset`), so a field near
  * the bottom can still scroll above it.
  */
-import { type FieldSpans, fieldSpans, isTextField, KEYBOARD_MARGIN, keyboardInset, revealDelta, type Span, spanToReveal } from "@purrhaps/sdk/keyboard";
+import { type FieldSpans, fieldContextSpans, isTextField, KEYBOARD_MARGIN, keyboardInset, revealDelta, type Span, spanToReveal } from "@purrhaps/sdk/keyboard";
 import { screenEdges } from "./screen";
 import { scrollPageTo, whenPlayerStops } from "./scrollGuard";
 
@@ -40,9 +40,13 @@ function focusedField(): FieldSpans | null {
     const spans = frames.get(el);
     if (!spans) return null;
     const top = el.getBoundingClientRect().top;
-    return { field: shift(spans.field, top), ...(spans.group ? { group: shift(spans.group, top) } : {}) };
+    return {
+      field: shift(spans.field, top),
+      ...(spans.group ? { group: shift(spans.group, top) } : {}),
+      ...(spans.context ? { context: shift(spans.context, top) } : {}),
+    };
   }
-  return isTextField(el) ? fieldSpans(el) : null;
+  return isTextField(el) ? fieldContextSpans(el) : null;
 }
 
 /** Start keeping focused fields above the keyboard. Returns a stop. */

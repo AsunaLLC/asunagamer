@@ -48,6 +48,8 @@ function start(puzzle: Puzzle, puzzleNumber: number, maxTries: number, state: St
   top.appendChild(introButton({ ...INTRO, puzzleNumber }));
 
   const card = promptCard(puzzle.prompt, puzzle.detail, puzzle.answers.length);
+  // The list's prompt, and under the box how the last answer went: kept on screen with it while the phone keyboard is up.
+  card.dataset.keyboardContext = "";
 
   // Paw icons are decoration; the text line under them says it in words.
   const bar = el("div", "status");
@@ -64,6 +66,7 @@ function start(puzzle: Puzzle, puzzleNumber: number, maxTries: number, state: St
   // The feedback line and Mewtex's aside on it belong together: one block, an inline apart.
   const said = el("div", "said");
   said.append(message, quip);
+  said.dataset.keyboardContext = "";
 
   const slots = el("ol", "slots");
   slots.setAttribute("aria-label", "Your answers");

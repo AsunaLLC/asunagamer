@@ -32,6 +32,8 @@ start(rounds, parsePuzzle, (puzzle, saved, client, { introButton }) => {
   const field = priceField(input);
   // The item card is one idea (related), and so is the price box with its button; the two sit a group apart.
   const head = element("div", "", "item");
+  // The item and its size: kept on screen with the price box while the phone keyboard is up.
+  head.dataset.keyboardContext = "";
   const entry = element("div", "", "entry");
   entry.append(field, error, submit);
   const top = element("div", "", "top");

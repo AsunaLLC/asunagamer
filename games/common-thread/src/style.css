@@ -12,6 +12,12 @@
   margin: 0 auto;
 }
 
+/* Phone keyboard open: the clues, the field and the misses close up to fit above it. */
+:root[data-pp-keyboard] #app {
+  gap: var(--pp-space-related);
+  padding-top: var(--pp-space-related);
+}
+
 .top {
   width: 100%;
   display: flex;

@@ -248,6 +248,21 @@
   border-right: 2px solid var(--pp-faint);
 }
 
+/*
+ * Phone keyboard open: the fact file is just the facts revealed so far,
+ * closed up under the guess box. Revealing a row closes the keyboard, so the
+ * rest come back before they can be tapped.
+ */
+:root[data-pp-keyboard] .file-head,
+:root[data-pp-keyboard] .file-row.closed,
+:root[data-pp-keyboard] .file:not(:has(.file-row.open)) {
+  display: none;
+}
+
+:root[data-pp-keyboard] .file-cell {
+  min-height: 36px;
+}
+
 .file-cell {
   margin: 0;
   min-height: 50px;

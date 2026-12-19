@@ -135,6 +135,10 @@ Follow `references/build.md`:
 - Sound per "Sound" in `docs/creating-a-game.md`: `playSound("correct" | "close" | "wrong")`
   where the game judges a move; the game-kit helpers cover taps, drags and lives.
   Never open an `AudioContext`.
+- Typed answers: a keyboard-open layout per "Typing on a phone" in
+  `docs/creating-a-game.md` (mark the clue `data-keyboard-context`, compact
+  under `:root[data-pp-keyboard]`, add the game to `KEYBOARD_GAMES` in
+  `apps/web/e2e/keyboard.spec.ts`).
 
 ### Phase 5: Test and validate
 

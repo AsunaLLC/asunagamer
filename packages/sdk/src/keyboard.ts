@@ -22,10 +22,16 @@ export interface Span {
   bottom: number;
 }
 
-/** A focused text field, and the field together with its action button (Submit, Guess) when it has one. */
+/**
+ * A focused text field; the field with its action button (Submit, Guess)
+ * when it has one; and all that with the context the player answers from
+ * (the clue, the question, the last guesses: anything marked
+ * `data-keyboard-context`), when the game marks some.
+ */
 export interface FieldSpans {
   field: Span;
   group?: Span;
+  context?: Span;
 }
 
 const NOT_TEXT = new Set(["button", "checkbox", "color", "file", "hidden", "image", "radio", "range", "reset", "submit"]);
@@ -106,10 +112,34 @@ export function fieldSpans(field: Element): FieldSpans {
   return spans;
 }
 
-/** The stretch to keep on screen: the field with its buttons if they fit in `room` px, else the field. */
+/** Where a field, its buttons and the context marked `data-keyboard-context` in its document are, in client px. */
+export function fieldContextSpans(field: Element): FieldSpans {
+  const spans = fieldSpans(field);
+  const marked = [...field.ownerDocument.querySelectorAll("[data-keyboard-context]")].filter((el) => el.getClientRects().length > 0);
+  if (marked.length === 0) return spans;
+  let { top, bottom } = spans.group ?? spans.field;
+  for (const el of marked) {
+    const r = el.getBoundingClientRect();
+    top = Math.min(top, r.top);
+    bottom = Math.max(bottom, r.bottom);
+  }
+  spans.context = { top, bottom };
+  return spans;
+}
+
+/**
+ * The stretch to keep on screen, the most that fits in `room` px: the field
+ * with its context and buttons, the field with its buttons, or the field.
+ * When the context doesn't all fit, the field and buttons go to the bottom of
+ * the room, so as much of the context above them shows as can.
+ */
 export function spanToReveal(spans: FieldSpans, room: number): Span {
-  const { group } = spans;
-  return group && group.bottom - group.top <= room ? group : spans.field;
+  const fits = (s: Span) => s.bottom - s.top <= room;
+  const { group, context } = spans;
+  if (context && fits(context)) return context;
+  const near = group && fits(group) ? group : spans.field;
+  if (!context || !fits(near)) return near;
+  return { top: Math.max(context.top, near.bottom - room), bottom: near.bottom };
 }
 
 /**

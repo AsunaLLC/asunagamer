@@ -21,6 +21,16 @@
   justify-content: center;
 }
 
+/* Phone keyboard open: the prompt, the box and the feedback close up to fit above it (the top row only holds How to play). */
+:root[data-pp-keyboard] #app {
+  gap: var(--pp-space-related);
+  padding-top: var(--pp-space-related);
+}
+
+:root[data-pp-keyboard] .top {
+  display: none;
+}
+
 .top .kit-chip {
   min-height: 44px;
   padding-inline: 14px;

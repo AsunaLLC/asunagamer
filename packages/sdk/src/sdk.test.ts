@@ -326,14 +326,14 @@ describe("host <-> game handshake", () => {
     const { init: received } = await connectToHost(game as unknown as Window);
     expect(received).not.toHaveProperty("viewport");
     const win = game as unknown as Window;
-    expect(pageView(win)).toEqual({ hosted: true, top: 0, height: 500, screen: 500, shift: -60 });
+    expect(pageView(win)).toEqual({ hosted: true, top: 0, height: 500, screen: 500, shift: -60, keyboard: 0 });
 
     // The player scrolled the page: 120px of the game are above the screen, and its bars leave 440px.
     postViewport(frame, { height: 500, top: 120, bottom: 560, scroll: 120 });
     postViewport(frame, { height: 500, top: 900, bottom: 100, scroll: 0 }); // bottom above top: ignored
     postViewport(frame, { height: 500, top: 0, bottom: 10, scroll: Number.NaN });
     await new Promise((r) => setTimeout(r, 0));
-    expect(pageView(win)).toEqual({ hosted: true, top: 120, height: 440, screen: 500, shift: 120 });
+    expect(pageView(win)).toEqual({ hosted: true, top: 120, height: 440, screen: 500, shift: 120, keyboard: 0 });
 
     scrollPage(-30.4, win);
     revealInPage(700, 760, win); // below the screen: scroll just far enough
@@ -391,7 +391,7 @@ describe("host <-> game handshake", () => {
     attachGame({ contentWindow: game as unknown as Window }, init, { onComplete: vi.fn() }, host);
     await connectToHost(game as unknown as Window);
     const win = game as unknown as Window;
-    expect(pageView(win)).toEqual({ hosted: false, top: 0, height: 600, screen: 600, shift: 0 });
+    expect(pageView(win)).toEqual({ hosted: false, top: 0, height: 600, screen: 600, shift: 0, keyboard: 0 });
     scrollPage(16, win);
     expect(scrollBy).toHaveBeenCalledWith(0, 16);
   });
@@ -409,6 +409,47 @@ describe("host <-> game handshake", () => {
     expect(onScroll.mock.calls).toEqual([[-15], [MAX_FRAME_HEIGHT], [-MAX_FRAME_HEIGHT]]);
   });
 
+  it("marks the game's page while a phone keyboard is open, for a compact layout", async () => {
+    const { host, game } = fakeWindows();
+    const attrs = new Map<string, string>();
+    const vars = new Map<string, string>();
+    const field = { tagName: "INPUT", type: "text", getAttribute: () => null };
+    Object.assign(game, {
+      scrollY: 0,
+      innerHeight: 9999,
+      document: {
+        activeElement: null as unknown,
+        documentElement: {
+          style: { setProperty: (k: string, v: string) => vars.set(k, v) },
+          setAttribute: (k: string, v: string) => attrs.set(k, v),
+          removeAttribute: (k: string) => attrs.delete(k),
+        },
+      },
+    });
+    const frame = { contentWindow: game as unknown as Window };
+    attachGame(frame, { ...init, viewport: { height: 800, top: 0, bottom: 800, scroll: 0 } }, { onComplete: vi.fn() }, host);
+    await connectToHost(game as unknown as Window);
+    expect(attrs.has("data-pp-keyboard")).toBe(false);
+
+    // A keyboard with no field of the game's focused is not the game's to compact for.
+    postViewport(frame, { height: 800, top: 0, bottom: 500, scroll: 0, keyboard: 300 });
+    await new Promise((r) => setTimeout(r, 0));
+    expect(attrs.has("data-pp-keyboard")).toBe(false);
+
+    (game as unknown as { document: { activeElement: unknown } }).document.activeElement = field;
+    postViewport(frame, { height: 800, top: 0, bottom: 520, scroll: 0, keyboard: 300 });
+    await new Promise((r) => setTimeout(r, 0));
+    expect(attrs.get("data-pp-keyboard")).toBe("open");
+    expect(vars.get("--pp-visible-height")).toBe("500px");
+    expect(pageView(game as unknown as Window).keyboard).toBe(300);
+
+    postViewport(frame, { height: 800, top: 0, bottom: 800, scroll: 0, keyboard: -5 }); // malformed: ignored
+    postViewport(frame, { height: 800, top: 0, bottom: 800, scroll: 0 });
+    await new Promise((r) => setTimeout(r, 0));
+    expect(attrs.has("data-pp-keyboard")).toBe(false);
+    expect(vars.get("--pp-visible-height")).toBe("800px");
+  });
+
   it("validates a game's focused field before the host sees it", () => {
     const { host, game } = fakeWindows();
     const onField = vi.fn();
@@ -417,6 +458,7 @@ describe("host <-> game handshake", () => {
       host.listeners.forEach((l) => l({ data: wrap({ type: "field", ...message }), source: game } as unknown as MessageEvent));
     send({ field: { top: 400, bottom: 444 }, group: { top: 400, bottom: 500 } });
     send({ field: { top: 400, bottom: 444 } });
+    send({ field: { top: 400, bottom: 444 }, context: { top: 120, bottom: 444 } });
     send({ field: null });
     send({ field: { top: 444, bottom: 400 } });
     send({ field: { top: 400, bottom: 444 }, group: { top: -1, bottom: 1e9 } });
@@ -424,6 +466,7 @@ describe("host <-> game handshake", () => {
     expect(onField.mock.calls).toEqual([
       [{ field: { top: 400, bottom: 444 }, group: { top: 400, bottom: 500 } }],
       [{ field: { top: 400, bottom: 444 } }],
+      [{ field: { top: 400, bottom: 444 }, context: { top: 120, bottom: 444 } }],
       [null],
       [null],
       [null],
@@ -555,5 +598,14 @@ describe("keyboard", () => {
     expect(spanToReveal(spans, 200)).toEqual(spans.group);
     expect(spanToReveal(spans, 100)).toEqual(spans.field);
     expect(spanToReveal({ field: spans.field }, 200)).toEqual(spans.field);
+  });
+
+  it("keeps the clue above a field in view too, as much of it as fits", () => {
+    const spans = { field: { top: 400, bottom: 444 }, group: { top: 400, bottom: 520 }, context: { top: 100, bottom: 520 } };
+    expect(spanToReveal(spans, 450)).toEqual(spans.context);
+    // Not all of it: the field and its button sit at the bottom, under as much clue as fits.
+    expect(spanToReveal(spans, 300)).toEqual({ top: 220, bottom: 520 });
+    expect(spanToReveal(spans, 100)).toEqual({ top: 344, bottom: 444 });
+    expect(spanToReveal(spans, 40)).toEqual(spans.field);
   });
 });

@@ -1,6 +1,9 @@
 main { text-align: center; gap: var(--pp-space-section); }
 .top { display: flex; align-items: center; justify-content: space-between; gap: var(--pp-space-related); text-align: left; }
 .top p { font-size: 13px; text-align: right; }
+/* Phone keyboard open: the item, the price box and its button close up to fit above it. */
+:root[data-pp-keyboard] main { gap: var(--pp-space-group); }
+:root[data-pp-keyboard] .top { display: none; }
 .top .kit-chip { flex: none; white-space: nowrap; min-height: 44px; padding-inline: 14px; font-size: 13px; }
 .prompt { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--pp-space-group); }
 .item, .entry { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--pp-space-related); }

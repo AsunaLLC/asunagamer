@@ -73,6 +73,8 @@ function start(puzzle: Puzzle, puzzleNumber: number, maxTries: number, initial: 
   missed.setAttribute("aria-label", "Wrong guesses");
 
   const fileSlot = el("div", "file-slot");
+  // The revealed facts: kept on screen with the guess box while the phone keyboard is up.
+  fileSlot.dataset.keyboardContext = "";
   const review = el("div", "review");
   review.setAttribute("aria-live", "polite");
 
