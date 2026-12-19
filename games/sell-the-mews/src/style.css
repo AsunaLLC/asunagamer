@@ -444,7 +444,8 @@
   margin: 0;
   display: flex;
   flex-wrap: wrap;
-  gap: var(--pp-space-inline) 12px;
+  row-gap: var(--pp-space-inline);
+  column-gap: 12px;
   font-size: 12px;
   font-weight: 700;
   color: var(--pp-muted);
