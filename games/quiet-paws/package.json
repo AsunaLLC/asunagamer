@@ -1,0 +1,31 @@
+{
+  "name": "@purrhaps/game-quiet-paws",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "purrhaps": {
+    "id": "quiet-paws",
+    "title": "Purrquet",
+    "tagline": "Every floorboard creaks. Tiptoe the cat to the fridge on the quietest route.",
+    "rules": "Every floorboard shows how loud it creaks. Draw the cat's route to the fridge, one board at a time, up, down, left or right. Find the quietest route within three tries.",
+    "maxTries": 3
+  },
+  "scripts": {
+    "build": "vite build",
+    "typecheck": "tsc -p .",
+    "test": "vitest run"
+  },
+  "dependencies": {
+    "@purrhaps/core": "workspace:*",
+    "@purrhaps/game-kit": "workspace:*",
+    "@purrhaps/play": "workspace:*",
+    "@purrhaps/sdk": "workspace:*",
+    "@purrhaps/theme": "workspace:*"
+  },
+  "devDependencies": {
+    "typescript": "^5.9.3",
+    "vite": "^8.4.4",
+    "vitest": "^5.1.2",
+    "vite-plugin-singlefile": "^2.3.4"
+  }
+}

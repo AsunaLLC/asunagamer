@@ -1,0 +1,413 @@
+/* Purrquet. Colours, font and the sticker look come from @purrhaps/theme/tokens.css. */
+
+/*
+ * At least a screen high, never the frame's height: the frame is as tall as the game and the host page scrolls.
+ * Spacing (docs/spacing.md): the board and the try list are a section apart; the top inset is a group, like the
+ * how-to-play intro it replaces, and the bottom a section.
+ */
+#app {
+  min-height: var(--pp-viewport-height, 100%);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--pp-space-section);
+  padding: var(--pp-space-group) 10px var(--pp-space-section);
+  max-width: 460px;
+  margin: 0 auto;
+  user-select: none;
+  -webkit-user-select: none;
+}
+
+/* The board: help, status line, running total, floor, its buttons and tries left are one idea in parts. */
+.board {
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--pp-space-related);
+}
+
+.top {
+  width: min(100%, 360px);
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: var(--pp-space-inline) var(--pp-space-group);
+}
+
+.kit-message {
+  /* Two lines reserved, so a longer hint never pushes the floor down. */
+  min-height: 2.6em;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  overflow-wrap: anywhere;
+  text-align: center;
+}
+
+.kit-message.warn {
+  color: var(--pp-ink);
+}
+
+.meter {
+  margin: 0;
+  font-weight: 800;
+  color: var(--pp-muted);
+}
+
+.meter b {
+  color: var(--pp-ink);
+  font-size: 20px;
+}
+
+.meter.full b {
+  color: var(--pp-purple-dark);
+}
+
+/* The floor: six boards wide, six to eight long, with the route drawn over it. */
+
+.floor {
+  --wood-soft: var(--pp-paper);
+  --wood-mid: color-mix(in srgb, var(--pp-tangerine) 32%, var(--pp-paper));
+  --wood-loud: color-mix(in srgb, var(--pp-tangerine) 70%, var(--pp-pink));
+  position: relative;
+  /* Six boards of at least 44px; no taller than the screen allows, so the buttons stay in reach. */
+  width: min(100%, 360px, calc((var(--pp-viewport-height, 100dvh) - 200px) * var(--cols) / var(--rows)));
+  min-width: 280px;
+  aspect-ratio: var(--cols) / var(--rows);
+  border: var(--pp-outline);
+  border-radius: var(--pp-radius);
+  box-shadow: var(--pp-shadow);
+  background: color-mix(in srgb, var(--pp-tangerine) 45%, var(--pp-ink));
+  padding: var(--pp-space-1);
+  touch-action: none;
+  cursor: pointer;
+  outline-offset: 4px;
+}
+
+.floor:focus-visible {
+  outline: 3px solid var(--pp-purple);
+}
+
+.floor.done {
+  cursor: default;
+}
+
+.floor-grid {
+  display: grid;
+  grid-template-columns: repeat(var(--cols), 1fr);
+  grid-template-rows: repeat(var(--rows), 1fr);
+  width: 100%;
+  height: 100%;
+}
+
+.tile {
+  position: relative;
+  padding: 2px;
+}
+
+.face {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+  height: 100%;
+  border: 2px solid var(--pp-ink);
+  border-radius: 6px;
+  background: var(--wood-soft);
+  font-size: 20px;
+  font-weight: 900;
+  color: var(--pp-ink);
+  transition: transform 0.15s;
+}
+
+/* Numbers sit above the route's line (the line sits above the boards), with a paper halo. */
+.num {
+  position: relative;
+  z-index: 2;
+  text-shadow: 0 0 2px var(--pp-paper), 0 0 2px var(--pp-paper), 0 0 3px var(--pp-paper);
+}
+
+.tile.mid .face {
+  background: var(--wood-mid);
+}
+
+.tile.loud .face {
+  background: var(--wood-loud);
+}
+
+.tile.cat .face,
+.tile.fridge .face {
+  background: var(--pp-cream);
+}
+
+.face svg {
+  width: 80%;
+  height: 80%;
+}
+
+/* While drawing, the route's boards are tinted; once finished, only the quietest route's are. */
+.floor:not(.done) .tile.on-path .face,
+.tile.truth .face {
+  background: color-mix(in srgb, var(--pp-purple) 22%, var(--pp-paper));
+  box-shadow: inset 0 0 0 3px var(--pp-purple);
+}
+
+/* Nothing drawn yet: the cat pulses to say where the route starts. */
+.floor.start-here .tile.cat .face {
+  box-shadow: inset 0 0 0 3px var(--pp-purple);
+  animation: start-here 1.2s ease-in-out infinite;
+}
+
+@keyframes start-here {
+  50% {
+    transform: scale(1.1);
+  }
+}
+
+.floor-lines {
+  position: absolute;
+  inset: var(--pp-space-1);
+  width: calc(100% - 2 * var(--pp-space-1));
+  height: calc(100% - 2 * var(--pp-space-1));
+  pointer-events: none;
+  overflow: visible;
+  z-index: 1;
+}
+
+.path-line,
+.truth-line {
+  fill: none;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  opacity: 0.85;
+}
+
+.path-line {
+  stroke: var(--pp-purple);
+  stroke-width: 0.08;
+}
+
+.floor.done .path-line {
+  stroke: var(--pp-pink);
+  stroke-width: 0.1;
+  stroke-dasharray: 0.18 0.14;
+  opacity: 1;
+}
+
+.truth-line {
+  stroke: var(--pp-purple);
+  stroke-width: 0.14;
+}
+
+.path-head {
+  fill: var(--pp-ink);
+  stroke: var(--pp-purple);
+  stroke-width: 0.07;
+}
+
+/* Finished: which line is which, in words as well as colour. */
+.legend {
+  margin: 0;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: var(--pp-space-inline) var(--pp-space-related);
+  font-size: 14px;
+  font-weight: 800;
+}
+
+.legend-item {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--pp-space-inline);
+  white-space: nowrap;
+}
+
+.key {
+  display: inline-block;
+  width: 22px;
+  height: 0;
+  border-top: 5px solid var(--pp-purple);
+  border-radius: 3px;
+}
+
+.best-key {
+  border-top: 4px dashed var(--pp-pink);
+}
+
+.buttons {
+  display: flex;
+  gap: var(--pp-space-related);
+  justify-content: center;
+}
+
+.buttons .kit-btn {
+  min-height: 44px;
+  padding: var(--pp-space-2) 14px;
+  white-space: nowrap;
+}
+
+/* Tries left: paw icons with the plain count beside them. */
+
+.counter {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: var(--pp-space-inline) var(--pp-space-related);
+}
+
+.tries-left {
+  margin: 0;
+  font-size: 14px;
+  font-weight: 800;
+  color: var(--pp-muted);
+}
+
+/* Tries */
+
+.log {
+  width: min(100%, 372px);
+  display: flex;
+  flex-direction: column;
+}
+
+.tries {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: var(--pp-space-group);
+}
+
+.try {
+  display: flex;
+  align-items: center;
+  gap: var(--pp-space-related);
+  padding: var(--pp-space-2) 10px;
+  border: 2px solid var(--pp-ink);
+  border-radius: var(--pp-radius-sm);
+  background: var(--pp-paper);
+}
+
+.try.new,
+.kit-verdict.new {
+  animation: try-new 0.5s ease-out;
+}
+
+@keyframes try-new {
+  from {
+    transform: translateY(-6px);
+  }
+}
+
+.try-text {
+  display: flex;
+  flex-direction: column;
+  font-size: 14px;
+  font-weight: 700;
+  color: var(--pp-muted);
+}
+
+.try-text b {
+  color: var(--pp-ink);
+  font-weight: 900;
+}
+
+.thumb {
+  width: 44px;
+  flex: none;
+}
+
+.kit-verdict .thumb {
+  width: 40px;
+}
+
+.t-soft {
+  fill: var(--pp-paper);
+  stroke: var(--pp-faint);
+  stroke-width: 0.06;
+}
+
+.t-mid {
+  fill: color-mix(in srgb, var(--pp-tangerine) 32%, var(--pp-paper));
+}
+
+.t-loud {
+  fill: color-mix(in srgb, var(--pp-tangerine) 70%, var(--pp-pink));
+}
+
+.t-end {
+  fill: var(--pp-cream);
+  stroke: var(--pp-ink);
+  stroke-width: 0.06;
+}
+
+.thumb-line {
+  fill: none;
+  stroke: var(--pp-purple-dark);
+  stroke-width: 0.16;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+/* Demo */
+
+.demo-floor {
+  /* The demo's screen is short (16:10): the running total sits beside the floor, not under it. */
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--pp-space-group);
+  width: 100%;
+}
+
+.demo-floor .floor {
+  flex: none;
+  width: 148px;
+  min-width: 0;
+  box-shadow: var(--pp-shadow-sm);
+  cursor: default;
+  padding: 2px;
+}
+
+.demo-floor .tile {
+  padding: 1px;
+}
+
+.demo-floor .face {
+  border-width: 1.5px;
+  border-radius: 4px;
+  font-size: 13px;
+}
+
+.demo-floor .floor .tile.on-path .face {
+  box-shadow: inset 0 0 0 2px var(--pp-purple);
+}
+
+.demo-note {
+  margin: 0;
+  max-width: 110px;
+  font-weight: 900;
+  overflow-wrap: anywhere;
+}
+
+.demo-lives {
+  display: flex;
+  justify-content: center;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .face {
+    transition: none;
+  }
+
+  .floor.start-here .tile.cat .face,
+  .try.new,
+  .kit-verdict.new {
+    animation: none;
+  }
+}

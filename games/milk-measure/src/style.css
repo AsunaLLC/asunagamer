@@ -1,0 +1,446 @@
+/* Milk Measure. Colours, font and the sticker look come from @purrhaps/theme/tokens.css. */
+
+#app {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--pp-space-group);
+  padding: var(--pp-space-group) 8px var(--pp-space-4);
+  max-width: 460px;
+  margin: 0 auto;
+  font-family: var(--pp-font);
+  color: var(--pp-ink);
+  user-select: none;
+  -webkit-user-select: none;
+}
+
+.top {
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--pp-space-related);
+}
+
+.kit-message {
+  min-height: 2.8em;
+  margin: 0;
+  text-align: center;
+  overflow-wrap: break-word;
+}
+
+/* Target and move meter. */
+
+.goal {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--pp-space-related);
+  width: 100%;
+}
+
+.target {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-wrap: wrap;
+  gap: var(--pp-space-related);
+  padding: var(--pp-space-2) var(--pp-space-4);
+  border: var(--pp-outline);
+  border-radius: var(--pp-radius);
+  background: var(--pp-paper);
+  box-shadow: var(--pp-shadow-sm);
+  font-weight: 800;
+}
+
+.target-value {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 40px;
+  height: 40px;
+  padding: 0 var(--pp-space-2);
+  border-radius: 999px;
+  background: var(--pp-purple);
+  color: var(--pp-paper);
+  font-size: 24px;
+}
+
+.meter {
+  display: flex;
+  gap: var(--pp-space-3);
+  margin: 0;
+  font-weight: 800;
+  font-size: 15px;
+}
+
+.meter-par,
+.meter-left {
+  color: var(--pp-muted);
+}
+
+.meter-left:empty {
+  display: none;
+}
+
+/* The counter: jug and sink above, bowls below. */
+
+.counter-top {
+  display: flex;
+  flex-direction: column;
+  gap: var(--pp-space-section);
+  width: 100%;
+  padding: var(--pp-space-4) var(--pp-space-2);
+  border: var(--pp-outline);
+  border-radius: var(--pp-radius);
+  background: var(--pp-cream);
+  box-shadow: var(--pp-shadow);
+  box-sizing: border-box;
+}
+
+.tools {
+  display: flex;
+  justify-content: space-between;
+  gap: var(--pp-space-group);
+}
+
+.jug,
+.sink {
+  display: flex;
+  align-items: center;
+  gap: var(--pp-space-related);
+  min-height: 56px;
+  padding: var(--pp-space-1) var(--pp-space-3);
+  border: var(--pp-outline);
+  border-radius: var(--pp-radius);
+  background: var(--pp-paper);
+  color: var(--pp-ink);
+  font: inherit;
+  font-weight: 800;
+  box-shadow: var(--pp-shadow-sm);
+  cursor: grab;
+  touch-action: none;
+}
+
+.sink {
+  cursor: pointer;
+  background: var(--pp-lilac);
+}
+
+.jug-art {
+  width: 34px;
+  height: 40px;
+}
+
+.sink-art {
+  width: 42px;
+  height: 30px;
+}
+
+.art-fill {
+  fill: #fff;
+}
+
+.art-basin {
+  fill: var(--pp-paper);
+}
+
+.bowls {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  align-items: end;
+  gap: var(--pp-space-related);
+}
+
+.bowl-slot {
+  display: flex;
+  justify-content: center;
+  min-width: 0;
+  border-radius: var(--pp-radius);
+}
+
+.bowl {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--pp-space-inline);
+  width: 100%;
+  min-width: 0;
+  padding: var(--pp-space-1);
+  border: 0;
+  border-radius: var(--pp-radius);
+  background: transparent;
+  color: var(--pp-ink);
+  font: inherit;
+  cursor: grab;
+}
+
+.bowl-letter {
+  font-weight: 800;
+  font-size: 14px;
+  color: var(--pp-muted);
+}
+
+.bowl-body {
+  position: relative;
+  display: block;
+  width: 100%;
+  max-width: 96px;
+  height: var(--bowl-h, 80px);
+  border: var(--pp-outline);
+  border-top-width: 0;
+  border-radius: 0 0 26px 26px;
+  background: var(--pp-faint);
+  overflow: hidden;
+  box-sizing: border-box;
+}
+
+/* One line per unit, over the milk. */
+.bowl-body::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background-image: repeating-linear-gradient(
+    to top,
+    transparent 0,
+    transparent calc(100% / var(--units, 10) - 1px),
+    rgb(43 35 56 / 0.16) calc(100% / var(--units, 10) - 1px),
+    rgb(43 35 56 / 0.16) calc(100% / var(--units, 10))
+  );
+  pointer-events: none;
+}
+
+.milk {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: 0;
+  background: #fff;
+  border-top: 3px solid var(--pp-lilac);
+  transition: height 0.45s ease-out;
+}
+
+.milk[style*="height: 0%"] {
+  border-top-width: 0;
+}
+
+.milk.still {
+  transition: none;
+}
+
+.bowl-amount {
+  font-size: 14px;
+  white-space: nowrap;
+}
+
+.bowl-now {
+  font-size: 20px;
+}
+
+.bowl.hit .bowl-body {
+  border-color: var(--pp-purple);
+  box-shadow: 0 0 0 3px var(--pp-purple);
+}
+
+.bowl.hit .bowl-now {
+  color: var(--pp-purple-dark);
+}
+
+.counter-top.done .jug,
+.counter-top.done .sink,
+.counter-top.done .bowl {
+  cursor: default;
+}
+
+.counter-top button:disabled {
+  opacity: 1;
+}
+
+.counter-top.done .jug,
+.counter-top.done .sink {
+  opacity: 0.5;
+}
+
+/* Drop places: the whole bowl slot lights up. */
+.kit-place-active .bowl-slot[data-place-target]:not(.kit-place-reject) {
+  outline-offset: 0;
+}
+
+/* Move lists (during play and in the review). */
+
+.log {
+  display: flex;
+  flex-direction: column;
+  gap: var(--pp-space-inline);
+  width: 100%;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.move {
+  display: grid;
+  grid-template-columns: 28px minmax(0, 1fr) auto;
+  align-items: center;
+  gap: var(--pp-space-related);
+  padding: var(--pp-space-1) var(--pp-space-2);
+  border-radius: var(--pp-radius-sm);
+  background: var(--pp-paper);
+  font-size: 14px;
+}
+
+.move-n {
+  color: var(--pp-muted);
+  font-weight: 800;
+  text-align: right;
+}
+
+.move-text {
+  font-weight: 700;
+}
+
+.move-levels {
+  display: flex;
+  gap: var(--pp-space-inline);
+}
+
+.chip {
+  min-width: 24px;
+  padding: 0 var(--pp-space-1);
+  border-radius: 6px;
+  background: var(--pp-faint);
+  text-align: center;
+  font-weight: 800;
+}
+
+.chip-hit {
+  background: var(--pp-purple);
+  color: var(--pp-paper);
+}
+
+.review {
+  display: flex;
+  flex-direction: column;
+  gap: var(--pp-space-section);
+  width: 100%;
+}
+
+.review-col {
+  display: flex;
+  flex-direction: column;
+  gap: var(--pp-space-related);
+}
+
+.review-head {
+  display: flex;
+  align-items: center;
+  gap: var(--pp-space-inline);
+  margin: 0;
+  font-size: 16px;
+}
+
+/* How-to-play demo: one compact row (jug, bowls, sink) to fit the 16:10 player. */
+
+.demo {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--pp-space-related);
+  width: 100%;
+}
+
+.demo .target {
+  padding: var(--pp-space-1) var(--pp-space-3);
+  font-size: 13px;
+  box-shadow: none;
+}
+
+.demo .target-value {
+  min-width: 28px;
+  height: 28px;
+  font-size: 17px;
+}
+
+.demo .counter-top {
+  flex-direction: row;
+  align-items: flex-end;
+  gap: var(--pp-space-related);
+  padding: 0;
+  border: 0;
+  background: none;
+  box-shadow: none;
+}
+
+.demo .tools {
+  display: contents;
+}
+
+.demo .jug,
+.demo .sink {
+  flex-direction: column;
+  gap: 0;
+  min-width: 0;
+  min-height: 0;
+  padding: var(--pp-space-1);
+  font-size: 12px;
+  box-shadow: none;
+  cursor: default;
+}
+
+.demo .sink {
+  order: 2;
+}
+
+.demo .jug-art {
+  width: 22px;
+  height: 26px;
+}
+
+.demo .sink-art {
+  width: 28px;
+  height: 20px;
+}
+
+.demo .bowls {
+  flex: 1;
+  gap: var(--pp-space-1);
+}
+
+.demo .bowl {
+  gap: 0;
+  padding: 0;
+  cursor: default;
+}
+
+.demo .bowl-body {
+  height: calc(var(--bowl-h, 80px) * 0.55);
+  border-width: 2px;
+  border-top-width: 0;
+  border-radius: 0 0 16px 16px;
+}
+
+.demo .bowl-letter,
+.demo .bowl-amount {
+  font-size: 12px;
+}
+
+.demo .bowl-now {
+  font-size: 14px;
+}
+
+.demo-from {
+  outline: 3px solid var(--pp-purple);
+  outline-offset: 2px;
+}
+
+.demo-to {
+  outline: 3px dashed var(--pp-purple);
+  outline-offset: 2px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .milk {
+    transition: none;
+  }
+}
