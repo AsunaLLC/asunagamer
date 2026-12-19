@@ -1,6 +1,6 @@
 {
   "queued": "2026-12-19T14:53:39Z",
-  "note": "Eight landmarks, three wrong-sized bowls and a stock story full of headlines I picked to mislead you. Sell early. Or don't.",
+  "note": "Eight landmarks, a biscuit beat and a stock story full of headlines I picked to mislead you. Sell early. Or don't.",
   "puzzles": [
     {
       "game": "time-warp",
@@ -43,14 +43,33 @@
       }
     },
     {
-      "game": "milk-measure",
+      "game": "biscuit-beat",
       "puzzle": {
-        "bowls": [
-          3,
-          7,
-          10
-        ],
-        "target": 8
+        "tempo": 98,
+        "key": 7,
+        "mode": "minor",
+        "sections": [
+          {
+            "ring": "L...R.L.",
+            "cards": "CCFF"
+          },
+          {
+            "ring": "R.L..RL.",
+            "cards": "CFCF"
+          },
+          {
+            "ring": "L.RL..R.",
+            "cards": "CFFC"
+          },
+          {
+            "ring": "LR.L.R..",
+            "cards": "FCFC"
+          },
+          {
+            "ring": "L.RLR.L.",
+            "cards": "CFCF"
+          }
+        ]
       }
     },
     {
