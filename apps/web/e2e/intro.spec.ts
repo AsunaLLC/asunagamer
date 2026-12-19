@@ -35,3 +35,36 @@ test("the how-to-play demo's step slider works from the keyboard", async ({ page
   await expect(intro).toHaveCount(0);
   await expect(game.locator(".order-card").first()).toBeVisible();
 });
+
+test("the demo's previous and next step buttons jump steps and stop at the ends", async ({ page, request }) => {
+  await page.setViewportSize({ width: 320, height: 560 });
+  await serveAsToday(page, request, "time-warp");
+  await page.goto("/play/?p=1");
+  const game = page.frameLocator('iframe[title="Daily puzzle"]');
+  const intro = game.getByRole("dialog", { name: "How to play Time Warp" });
+  const steps = intro.getByRole("slider", { name: "Demo step" });
+  const prev = intro.getByRole("button", { name: "Previous step" });
+  const next = intro.getByRole("button", { name: "Next step" });
+  const last = Number(await steps.getAttribute("aria-valuemax"));
+
+  await expect(prev).toBeDisabled();
+  await expect(next).toBeEnabled();
+  for (const button of [prev, next, steps]) {
+    const box = (await button.boundingBox())!;
+    expect(box.height).toBeGreaterThanOrEqual(44);
+    expect(box.width).toBeGreaterThanOrEqual(44);
+  }
+  await next.click();
+  await expect(steps).toHaveAttribute("aria-valuenow", "2");
+  await expect(prev).toBeEnabled();
+  await prev.click();
+  await expect(steps).toHaveAttribute("aria-valuenow", "1");
+
+  // By keyboard to the end: the disabled button hands focus across, so Enter never lands on the page.
+  await next.focus();
+  for (let i = 1; i < last; i++) await page.keyboard.press("Enter");
+  await expect(steps).toHaveAttribute("aria-valuenow", String(last));
+  await expect(next).toBeDisabled();
+  await expect(prev).toBeFocused();
+  await expect(intro).toBeVisible();
+});

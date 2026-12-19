@@ -341,6 +341,33 @@ button {
   touch-action: manipulation;
 }
 
+/* Previous and next step, either side of the scrubber. */
+.kit-player-step {
+  flex: none;
+  display: inline-grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: transparent;
+  color: #fff;
+  cursor: pointer;
+  touch-action: manipulation;
+}
+
+.kit-player-step:disabled {
+  color: rgb(255 255 255 / 0.3);
+  cursor: default;
+}
+
+.kit-player-step:focus-visible,
+.kit-player-toggle:focus-visible {
+  outline: 3px solid var(--pp-tangerine);
+  outline-offset: 2px;
+}
+
 /* One 44px-tall scrubber across all steps: tap or drag anywhere on it to jump to that step. */
 .kit-player-chapters {
   flex: 1;

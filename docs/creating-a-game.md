@@ -506,7 +506,8 @@ if (noProgressYet) await showIntro({ ...INTRO, puzzleNumber: init.puzzleNumber }
 `INTRO` (by convention in `src/demo.ts`) holds the title, tagline, a few short
 rules and a **demo**: a list of steps, each a caption plus a `render(stage)`
 that draws one moment with the game's own pieces. The kit plays the steps like
-a short video (play/pause, chapters, replay) and shows Mewtex's dare for the
+a short video (play/pause, previous and next step buttons, a step slider,
+replay) and shows Mewtex's dare for the
 day. Don't ship recorded video: it can't be fetched from the sandbox, bloats
 the single-file bundle and drifts from the real UI. Keep demo puzzles
 different from the real one.
