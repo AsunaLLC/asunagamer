@@ -1,0 +1,85 @@
+{
+  "game": "mewphabet",
+  "levels": [
+    {
+      "id": "l1",
+      "name": "Letters to the editor",
+      "puzzle": {
+        "letters": "telsorca",
+        "dictionary": [
+          "else",
+          "letters",
+          "least",
+          "latest",
+          "steel",
+          "seat",
+          "seal",
+          "slots",
+          "oral",
+          "care",
+          "alerts"
+        ],
+        "newWords": [
+          "east",
+          "lose",
+          "closer",
+          "less",
+          "sellers"
+        ]
+      }
+    },
+    {
+      "id": "l2",
+      "name": "Mental notes",
+      "puzzle": {
+        "letters": "ntamsilpe",
+        "dictionary": [
+          "taste",
+          "ten",
+          "means",
+          "still",
+          "sense",
+          "sets",
+          "items",
+          "line",
+          "pants",
+          "panel"
+        ],
+        "newWords": [
+          "illness",
+          "sell",
+          "meal",
+          "tells",
+          "palm"
+        ]
+      }
+    },
+    {
+      "id": "l3",
+      "name": "Garden gnomes",
+      "puzzle": {
+        "letters": "dugrnobea",
+        "dictionary": [
+          "guard",
+          "radar",
+          "none",
+          "orange",
+          "bed",
+          "bad",
+          "bar",
+          "ban",
+          "edge",
+          "egg",
+          "and"
+        ],
+        "newWords": [
+          "gun",
+          "bread",
+          "bear",
+          "earn",
+          "order"
+        ]
+      }
+    }
+  ]
+}
