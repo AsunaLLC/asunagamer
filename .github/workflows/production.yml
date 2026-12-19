@@ -1,0 +1,74 @@
+name: Deploy production (purrhaps.io)
+
+# Production is Cloudflare Pages at purrhaps.io; staging is GitHub Pages
+# (pages.yml). Promote a commit by running this workflow by hand (Actions →
+# "Deploy production" → Run workflow): it moves the `production` branch to
+# that commit and deploys it. The daily run rebuilds the `production` branch
+# so upcoming puzzles keep publishing (PUBLISH_AHEAD_DAYS in
+# scripts/assemble-cdn.ts) without shipping unpromoted code.
+#
+# Needs repository secrets CLOUDFLARE_API_TOKEN (Account → Cloudflare Pages →
+# Edit) and CLOUDFLARE_ACCOUNT_ID. The first run creates the Cloudflare Pages
+# project `purrhaps` (production branch `main`); attach purrhaps.io to it.
+on:
+  workflow_dispatch:
+    inputs:
+      ref:
+        description: Branch, tag or commit to promote to production
+        required: true
+        default: main
+  schedule:
+    - cron: "5 0 * * *"
+
+permissions:
+  contents: write # moves the production branch on promotion
+
+concurrency:
+  group: production
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    environment:
+      name: production
+      url: https://purrhaps.io
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ github.event_name == 'workflow_dispatch' && inputs.ref || 'production' }}
+      - id: commit
+        run: echo "sha=$(git rev-parse HEAD)" >> "$GITHUB_OUTPUT"
+      - uses: pnpm/action-setup@v6
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: .nvmrc
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm typecheck && pnpm test
+      - run: pnpm build
+        env:
+          NEXT_PUBLIC_BASE_PATH: ""
+          NEXT_PUBLIC_SITE_COMMIT: ${{ steps.commit.outputs.sha }}
+          NEXT_PUBLIC_SUPABASE_URL: ${{ vars.SUPABASE_URL }}
+          NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY: ${{ vars.SUPABASE_PUBLISHABLE_KEY }}
+          NEXT_PUBLIC_ACCOUNT_PROMPTS: ${{ vars.ACCOUNT_PROMPTS }}
+      # Record the promotion only once the build passed, so `production`
+      # always names a commit that built.
+      - if: github.event_name == 'workflow_dispatch'
+        run: git push --force origin "${{ steps.commit.outputs.sha }}:refs/heads/production"
+      # The first run creates the Pages project; later runs find it.
+      - run: |
+          if ! pnpm dlx wrangler@4 pages project list | grep -qw purrhaps; then
+            pnpm dlx wrangler@4 pages project create purrhaps --production-branch=main
+          fi
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+      - run: >-
+          pnpm dlx wrangler@4 pages deploy apps/web/out
+          --project-name=purrhaps --branch=main
+          --commit-hash=${{ steps.commit.outputs.sha }} --commit-dirty=false
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}

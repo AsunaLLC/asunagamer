@@ -1,5 +1,8 @@
-name: Deploy to GitHub Pages
+name: Deploy staging (GitHub Pages)
 
+# Staging: every push to main lands here first. Production (purrhaps.io) is
+# .github/workflows/production.yml, promoted by hand.
+#
 # Runs on every push to main, and daily so upcoming puzzles are always
 # published well before they unlock at midnight Seattle time. See
 # latestPublishablePuzzleNumber() in packages/core/src/day.ts and
@@ -37,6 +40,8 @@ jobs:
       - run: pnpm build
         env:
           NEXT_PUBLIC_BASE_PATH: ${{ steps.pages.outputs.base_path }}
+          # Staging badge and noindex (apps/web/src/lib/config.ts).
+          NEXT_PUBLIC_SITE_ENV: staging
           # Optional accounts. Public values, set as repository variables
           # (Settings → Secrets and variables → Actions → Variables). Unset = guest-only site.
           NEXT_PUBLIC_SUPABASE_URL: ${{ vars.SUPABASE_URL }}

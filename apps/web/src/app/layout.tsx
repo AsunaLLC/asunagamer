@@ -3,7 +3,7 @@ import type { ReactNode } from "react";
 import { AudioRoot } from "@/components/AudioRoot";
 import { KeyboardAvoider } from "@/components/KeyboardAvoider";
 import { bootScript } from "@/lib/boot";
-import { SITE_NAME, SITE_TAGLINE } from "@/lib/config";
+import { IS_STAGING, SITE_NAME, SITE_TAGLINE } from "@/lib/config";
 import "@purrhaps/theme/font.css";
 import "@purrhaps/theme/tokens.css";
 import "./globals.css";
@@ -11,6 +11,8 @@ import "./globals.css";
 export const metadata: Metadata = {
   title: SITE_NAME,
   description: SITE_TAGLINE,
+  // Staging (GitHub Pages) stays out of search results; purrhaps.io is the real site.
+  ...(IS_STAGING ? { robots: { index: false, follow: false } } : {}),
 };
 
 export const viewport: Viewport = {
@@ -32,6 +34,11 @@ export default function RootLayout({ children }: { children: ReactNode }) {
         {children}
         <AudioRoot />
         <KeyboardAvoider />
+        {IS_STAGING ? (
+          <div className="staging-badge" aria-hidden="true">
+            Staging
+          </div>
+        ) : null}
       </body>
     </html>
   );

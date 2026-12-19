@@ -18,7 +18,7 @@
  *
  * Usage (from the repo root):
  *   pnpm measure:cls                               # local static export (pnpm build first)
- *   pnpm measure:cls --url https://asunallc.github.io/asunagamer
+ *   pnpm measure:cls --url https://purrhaps.io
  *   pnpm measure:cls --viewports 390x844,320x560 --video /tmp/cls-video --out /tmp/cls.json --no-throttle
  */
 import { writeFileSync } from "node:fs";

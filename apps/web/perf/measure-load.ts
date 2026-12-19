@@ -17,7 +17,7 @@
  * Usage (from the repo root):
  *   pnpm measure                                   # local static export (pnpm build first),
  *                                                  # served gzipped with Pages' max-age=600
- *   pnpm measure --url https://asunallc.github.io/asunagamer
+ *   pnpm measure --url https://purrhaps.io
  *   pnpm measure --runs 7 --dwell 1000 --game 3 --out /tmp/load.json --no-throttle
  */
 import { writeFileSync } from "node:fs";
