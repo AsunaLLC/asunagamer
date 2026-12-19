@@ -661,10 +661,12 @@
       ],
       "concept": "Every floorboard shows how loud it creaks; draw the cat a route to the fridge and find the quietest one within three tries. Scored by how close the best try comes to the quietest total.",
       "mechanic": "puzzle",
-      "status": "testing",
-      "verdictDate": null,
-      "feedback": null,
-      "lessons": [],
+      "status": "cut",
+      "verdictDate": "2026-12-19",
+      "feedback": "remove purrquet, fulcrum, and purrcel",
+      "lessons": [
+        "Cut after the user played it on 2026-12-19, with no reason given; of the six simple-rules builds, Milk Measure, Purrflip and Purrhop were kept."
+      ],
       "notes": "Built 2026-12-19 from the simple-rules brief (working title Quiet Paws; renamed because a small browser game already uses that name). Three-sentence rules, fully visible board, the depth is the search. Sim (36 generated floors x5): random 3% win, straight-only 42% win (mean score 13), typical sketcher 100% win / 46% Purrfect, strong 100% Purrfect."
     },
     {
@@ -755,11 +757,12 @@
       ],
       "concept": "Five or six cats with their weights printed on them; drag every cat onto a seesaw seat (1 to 3 from the middle on each side, one cat per seat) so both sides push the same. Each of 4 checks shows which way it tips and by how much; the seesaw never tilts before a check.",
       "mechanic": "puzzle",
-      "status": "testing",
-      "verdictDate": null,
-      "feedback": null,
+      "status": "cut",
+      "verdictDate": "2026-12-19",
+      "feedback": "remove purrquet, fulcrum, and purrcel",
       "lessons": [
-        "A row of 44px targets is capped by the 320px screen: about six fit. Count them before pitching a board (this one was pitched with four seats a side and shipped with three)."
+        "A row of 44px targets is capped by the 320px screen: about six fit. Count them before pitching a board (this one was pitched with four seats a side and shipped with three).",
+        "Cut after the user played it on 2026-12-19, with no reason given; of the six simple-rules builds, Milk Measure, Purrflip and Purrhop were kept."
       ],
       "notes": "Built 2026-12-19 (v0.1.0) from the simple-rules brief. Rules (three sentences): Seat every cat on the seesaw so it balances. A cat twice as far from the middle pushes twice as hard. You get 4 checks, and each shows which way it tips. Attempts model: solveScore 100/80/60/40 for a balance on check 1/2/3/4, every loss 0. Payload {weights} (5-6 cats, 1-12); qualityProblems: random seating balances at most 2% per check, at most 8 balanced seesaws (mirrors count), and neither the obvious greedy first try nor one swap from it balances. Sim (120 generated puzzles; win rate): random 4.6% (ladder test: 500 runs on l2 Knocked off at least 90%), naive (fresh greedy each check) 9.2%, skipper (balances weight, ignores seat distance) 8.8%, typical (exact one-swap search, two-swap half the time) 93% with Good+ 87% and Purrfect 16%, strong 100% Purrfect. Typical Good+ is above the 40-70% band because the bot searches every swap exactly; documented in difficulty.test.ts. Levels (typical win / Good+): l1 100%/98%, l2 94%/86%, l3 85%/73%. Prior art: Lever Physics (Novel Games, https://www.novelgames.com/en/lever) has the same goal (place every object on a lever with marked distances until it balances) with live feedback and no limit; ours hides the tilt until a limited check and is scored by checks. Also PhET Balancing Act (educational sim) and Weighted Seesaw (physics stacking, https://gamepix.com/play/weighted-seesaw). Title: SEESAW is a live US mark of Seesaw Learning (class 9, reg. 4768224; https://trademark.justia.com/owners/seesaw-learning-inc-4179579), so the game is titled Furlcrum (coined: fur + fulcrum); a web search found no game or app named Furlcrum. USPTO not queried directly: get clearance before launch."
     },
@@ -771,10 +774,12 @@
       ],
       "concept": "Fit every piece (3 to 5 squares) into an irregular cat bed with no gaps. Drag a piece to place it, tap it in the tray to turn it (no flipping). Each put-down costs a move; par is one move per piece, with two spare.",
       "mechanic": "puzzle",
-      "status": "testing",
-      "verdictDate": null,
-      "feedback": null,
-      "lessons": [],
+      "status": "cut",
+      "verdictDate": "2026-12-19",
+      "feedback": "remove purrquet, fulcrum, and purrcel",
+      "lessons": [
+        "Cut after the user played it on 2026-12-19, with no reason given; of the six simple-rules builds, Milk Measure, Purrflip and Purrhop were kept."
+      ],
       "notes": "Built 2026-12-19 from an approved simple-rules brief (working title Snug Fit). Rules in three sentences: \"Fit every piece into the cat bed with no gaps. Drag a piece to place it, tap it to turn it. Each time you put a piece down it costs a move.\" Moves allowed: pieces + 2; par (one move per piece) is Purrfect, par+1 Good (70), par+2 Cleared (40), out of moves Knocked off. Every bed fills exactly one way (solver) and greedy left-to-right filling fails (qualityProblems). Prior art: Puzzaily (daily fill-the-board app, https://apps.apple.com/uy/app/puzzaily/id1615045504), A-Puzzle-A-Day (DragonFjord calendar polyomino puzzle), Polyomino Puzzle (Microsoft Store), Piece Division (iPad), Snug (itch.io packing puzzle, https://chiikawapuzzle.github.io/snug); pentomino tiling is public domain. Ours: irregular cat-bed shapes, no flipping, the move-cost par and our own look; no Tetris or Katamino names or look. Title: 'Snug Fit' is a common phrase and sits next to Snug (itch.io packing puzzle) and the 'Snug Game' iPad fit-the-box app, so the game is titled Purrcel (coined; web searches found no game by that name; nearest is Purrramid, a Knizia board game). USPTO not queried directly: get attorney clearance before a real launch. Bot simulation (3 levels + 40 generated beds, src/difficulty.test.ts): random 0% win; greedy left-to-right 0%; never-turns skipper 0%; typical (tightest spot first, avoids small holes, sees a dead end 55% of the time) 69% win, 36% Purrfect; strong (solver) 100% Purrfect. Levels by typical win: l1 66%, l2 55%, l3 33%. Ladder test: 150/150 random runs Knocked off."
     },
     {

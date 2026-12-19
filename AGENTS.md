@@ -238,8 +238,23 @@ Workspace packages are consumed **as TypeScript source** (`exports` points at
 
 ## Deployment
 
-GitHub Pages via `.github/workflows/pages.yml`: on push to `main`, daily (to
-keep upcoming puzzles published), and on manual dispatch. CI
+Two static deployments of the same build:
+
+- **Production: `https://purrhaps.io`** on Cloudflare Pages (project
+  `purrhaps`), via `.github/workflows/production.yml`. Promote a commit by
+  running that workflow by hand; it moves the `production` branch there and
+  deploys it. A daily run rebuilds `production` so upcoming puzzles keep
+  publishing. No base path. The domain is registered at Spaceship; its DNS is
+  on Cloudflare.
+- **Staging: `https://asunallc.github.io/asunagamer/`** on GitHub Pages via
+  `.github/workflows/pages.yml`: on push to `main`, daily, and on manual
+  dispatch. It builds with `NEXT_PUBLIC_SITE_ENV=staging`, which shows a
+  "Staging" badge and sets `noindex` (`IS_STAGING` in `apps/web/src/lib/config.ts`).
+
+Both share one Supabase project (the `SUPABASE_*` repository variables), so
+its redirect URLs list both origins. localStorage is per origin: guest results
+on staging do not carry over to purrhaps.io. Never hard-code either origin in
+the app; links come from `window.location.origin` plus `BASE_PATH`. CI
 (`.github/workflows/ci.yml`) runs `pnpm check` and the e2e suite. Azure is
 the planned home for the future content pipeline and CDN. Keep the CDN layout
 (`games/{id}/{version}/`, `daily/{n}/manifest.json`) stable so that move is

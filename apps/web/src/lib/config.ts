@@ -6,6 +6,14 @@ export const SITE_TAGLINE = "One puzzle a day, for everyone. Purrhaps you'll get
 export const BASE_PATH = process.env.NEXT_PUBLIC_BASE_PATH ?? "";
 
 /**
+ * Which deployment this build is. GitHub Pages is staging
+ * (NEXT_PUBLIC_SITE_ENV=staging): it shows a "Staging" badge and asks search
+ * engines not to index it. purrhaps.io (Cloudflare Pages) and local builds
+ * leave it unset.
+ */
+export const IS_STAGING = process.env.NEXT_PUBLIC_SITE_ENV === "staging";
+
+/**
  * Where game bundles and daily manifests are served from. Defaults to the
  * cdn/ folder of this same static site; point it at a real CDN later.
  */

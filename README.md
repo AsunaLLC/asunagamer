@@ -172,9 +172,30 @@ make): the manifest contains the answer. Days are published through tomorrow
 
 ## Deployment
 
-`.github/workflows/pages.yml` deploys to GitHub Pages on every push to `main` and
-daily, so upcoming puzzles are always published before midnight Seattle time. In the
-repository settings, Pages → Source must be **GitHub Actions**.
+**Staging** is GitHub Pages: `.github/workflows/pages.yml` deploys on every
+push to `main` and daily, so upcoming puzzles are always published before
+midnight Seattle time. In the repository settings, Pages → Source must be
+**GitHub Actions**. Staging builds show a "Staging" badge and ask search
+engines not to index them.
+
+**Production** is `https://purrhaps.io` on Cloudflare Pages:
+`.github/workflows/production.yml`. To ship, open Actions → **Deploy
+production** → Run workflow, and give the branch, tag or commit to promote
+(default `main`). It builds and checks that commit, moves the `production`
+branch to it and uploads the build. Its daily run rebuilds `production`, so new
+puzzles appear without shipping unpromoted code. To roll back, run it with an
+older commit.
+
+Production setup, once:
+
+1. The Cloudflare Pages project `purrhaps` (the first production run creates
+   it, production branch `main`), with custom domains `purrhaps.io` and
+   `www.purrhaps.io`.
+   The domain is registered at Spaceship with its nameservers pointed at
+   Cloudflare.
+2. Repository secrets `CLOUDFLARE_API_TOKEN` (a token with Account →
+   Cloudflare Pages → Edit) and `CLOUDFLARE_ACCOUNT_ID`.
+3. Supabase redirect URLs for purrhaps.io (see Accounts below).
 
 Note: GitHub pauses scheduled workflows in public repos after 60 days without
 activity. If the site stops getting new puzzles, re-enable the workflow.
@@ -202,9 +223,10 @@ The schema is in `supabase/migrations/`; the merge rules are `planSync` in
 1. Create a Supabase project. Apply the schema with the
    [Supabase CLI](https://supabase.com/docs/guides/cli): `supabase link`, then
    `supabase db push` (or paste the migration into the SQL editor).
-2. **Auth → URL configuration:** set the Site URL to the live site, and add
-   redirect URLs for every place the site runs, ending in `/auth/callback/`:
-   `http://localhost:3000/auth/callback/` and
+2. **Auth → URL configuration:** set the Site URL to the live site
+   (`https://purrhaps.io`), and add redirect URLs for every place the site
+   runs, ending in `/auth/callback/`: `http://localhost:3000/auth/callback/`,
+   `https://purrhaps.io/auth/callback/` and the staging site
    `https://<owner>.github.io/<repo>/auth/callback/`.
 3. **Auth → Providers:** enable Google (an OAuth client from Google Cloud) and
    Apple (a Services ID and key from an Apple Developer account), following
@@ -224,7 +246,7 @@ The schema is in `supabase/migrations/`; the merge rules are `planSync` in
    NEXT_PUBLIC_SUPABASE_URL=https://<project>.supabase.co
    NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY=sb_publishable_...
    ```
-   For GitHub Pages, add repository variables `SUPABASE_URL` and
+   For the deployed sites (staging and production), add repository variables `SUPABASE_URL` and
    `SUPABASE_PUBLISHABLE_KEY`. Both values are public by design; never put the
    secret (service role) key in the site.
 7. **Invite players to sign in** once a method works for everyone (step 5, or
