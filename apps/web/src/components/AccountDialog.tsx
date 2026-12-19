@@ -11,8 +11,10 @@ import {
   useAccount,
   useEnabledProviders,
 } from "@/lib/account";
-import { BASE_PATH } from "@/lib/config";
+import { openBillingPortal, startCheckout } from "@/lib/billing";
+import { BASE_PATH, PREMIUM_ENABLED, PREMIUM_PRICE_LABEL } from "@/lib/config";
 import { currentPuzzleNumber } from "@/lib/day";
+import { type PremiumState, usePremium } from "@/lib/premium";
 import { Dialog } from "./Dialog";
 import { MewtexSays } from "./MewtexSays";
 
@@ -41,6 +43,7 @@ export function AccountDialog({ open, onClose }: { open: boolean; onClose(): voi
 export function AccountPanel({ onClose }: { onClose(): void }) {
   const account = useAccount();
   const enabled = useEnabledProviders();
+  const premium = usePremium();
   const [step, setStep] = useState<Step>({ kind: "choose" });
   const [email, setEmail] = useState("");
   const [secondsLeft, setSecondsLeft] = useState(0);
@@ -103,6 +106,22 @@ export function AccountPanel({ onClose }: { onClose(): void }) {
             {account.email && <b>{account.email}</b>}
           </p>
           <p className="muted">Your results and streak sync to every device you sign in on.</p>
+          <PremiumLine premium={premium} />
+          {PREMIUM_ENABLED && premium.status === "ready" && !premium.value.premium && (
+            <button
+              type="button"
+              className="primary-button account-wide"
+              disabled={busy}
+              onClick={() => void run(async () => void (await startCheckout()))}
+            >
+              Get Premium for {PREMIUM_PRICE_LABEL}
+            </button>
+          )}
+          {PREMIUM_ENABLED && premium.status === "ready" && premium.value.premium && premium.value.source === "subscription" && (
+            <button type="button" className="ghost-button account-wide" disabled={busy} onClick={() => void run(openBillingPortal)}>
+              Manage subscription
+            </button>
+          )}
           <button
             type="button"
             className="ghost-button account-wide"
@@ -126,6 +145,7 @@ export function AccountPanel({ onClose }: { onClose(): void }) {
         <>
           <p>
             This deletes your account and every result saved in it, on all devices. It can&apos;t be undone.
+            {PREMIUM_ENABLED && " Any Premium subscription is cancelled right away, with no further charges."}
           </p>
           <button
             type="button"
@@ -220,5 +240,23 @@ export function AccountPanel({ onClose }: { onClose(): void }) {
         </p>
       )}
     </div>
+  );
+}
+
+function paidThrough(iso: string): string {
+  return new Date(iso).toLocaleDateString(undefined, { year: "numeric", month: "short", day: "numeric" });
+}
+
+/** The player's Premium status. Always one line, so the dialog keeps its height while it loads. */
+function PremiumLine({ premium }: { premium: PremiumState }) {
+  let text: string;
+  if (premium.status === "unknown") text = "Premium: checking...";
+  else if (!premium.value.premium) text = "Premium: off. Premium unlocks every past day.";
+  else if (premium.value.source === "staff") text = "Premium: on (staff account).";
+  else text = `Premium: on, paid through ${paidThrough(premium.value.periodEnd)}.`;
+  return (
+    <p className="muted account-premium" data-premium={premium.status === "ready" ? String(premium.value.premium) : "unknown"}>
+      {text}
+    </p>
   );
 }

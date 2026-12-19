@@ -20,19 +20,21 @@
     "lint:units": "tsx scripts/check-units.ts",
     "lint:spacing": "tsx scripts/check-spacing.ts",
     "lint:audio": "tsx scripts/check-audio.ts",
-    "test": "turbo run test",
+    "test": "turbo run test && pnpm test:functions",
     "e2e": "pnpm --filter @purrhaps/web e2e",
     "measure": "pnpm --filter @purrhaps/web measure",
     "measure:cls": "pnpm --filter @purrhaps/web measure:cls",
     "ledger": "tsx scripts/game-ledger.ts --write",
     "ledger:check": "tsx scripts/game-ledger.ts",
     "mewtex": "tsx scripts/mewtex.ts",
-    "check": "pnpm lint:emoji && pnpm lint:labels && pnpm lint:scoring && pnpm lint:units && pnpm lint:spacing && pnpm lint:audio && pnpm ledger:check && pnpm mewtex check && pnpm typecheck && pnpm test && pnpm build"
+    "check": "pnpm lint:emoji && pnpm lint:labels && pnpm lint:scoring && pnpm lint:units && pnpm lint:spacing && pnpm lint:audio && pnpm ledger:check && pnpm mewtex check && pnpm typecheck && pnpm test && pnpm build",
+    "test:functions": "vitest run supabase/functions"
   },
   "devDependencies": {
     "@types/node": "^22.10.0",
     "tsx": "^4.23.16",
     "turbo": "^2.11.16",
-    "typescript": "^5.9.3"
+    "typescript": "^5.9.3",
+    "vitest": "^5.1.2"
   }
 }

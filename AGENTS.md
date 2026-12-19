@@ -83,7 +83,12 @@ Workspace packages are consumed **as TypeScript source** (`exports` points at
   Everyone switches puzzles at midnight Pacific. Use `puzzleNumberAt()` /
   `msUntilNextPuzzle()`. Never derive puzzle numbers from the player's local date.
   In the web app use `currentPuzzleNumber()`.
-- **Only today's puzzle is playable.** No archive or `?n=` for now.
+- **Today's puzzles are free; past days and the random game are Purrhaps Premium.** With
+  `NEXT_PUBLIC_PREMIUM=on`, an unplayed past day needs Premium (`dayAccess` in
+  `apps/web/src/lib/access.ts`); days a player already started or finished stay
+  open. Premium comes only from the database (`is_premium()`: an active Stripe
+  subscription in `entitlements`, or the staff emails listed in that function).
+  The client never grants it, and treats "still checking" as locked.
 - **Every day is three puzzles, written by Mewtex and played in order.** Each
   day is one `content/daily/<queued>.json` (`queued` UTC timestamp, `note`,
   three `puzzles` of `game` + payload). `assemble` numbers the files from #1
@@ -100,8 +105,9 @@ Workspace packages are consumed **as TypeScript source** (`exports` points at
   The home page's **Random game** spin plays a random game and level (never
   today's three puzzles); spin results live apart from daily results
   (`apps/web/src/lib/spin.ts`) and never touch streaks, stats, tiers, the day
-  list or friends. `useSpinAllowance` is the one hook point for a future
-  free/paid spin cap.
+  list or friends. With `NEXT_PUBLIC_PREMIUM=on` the spin is Premium only
+  (`spinAccess` in `apps/web/src/lib/access.ts`, checked by both the spin
+  dialog and `/spin/`); `useSpinAllowance` is the hook point for a daily cap.
   **Keep results and boards keyed by puzzle id** (`SlotSummary.puzzleId`): a
   game's first puzzle is its game id (so `dg:v2` and older `dg:v3` data stays
   attached), a returning game's puzzles are `<game-id>@<queued>`.
@@ -133,7 +139,11 @@ Workspace packages are consumed **as TypeScript source** (`exports` points at
 - **Accounts are optional; guest play must always work.** Results always live
   on the device via `ResultStore`. Signed-in players also sync finished results
   to Supabase (`apps/web/src/lib/account.ts`, `sync.ts`), straight from the
-  browser: no server code. With no `NEXT_PUBLIC_SUPABASE_*` settings the site
+  browser. The only server code is two Supabase Edge Functions for Stripe
+  (`supabase/functions/billing`, `stripe-webhook`); the web app stays static
+  and reaches Stripe by redirect only (no Stripe script on our pages). Stripe
+  keys live in Supabase function secrets, never in the repo or `NEXT_PUBLIC_*`.
+  Deleting an account cancels its subscription first. With no `NEXT_PUBLIC_SUPABASE_*` settings the site
   is guest-only. Results are keyed by puzzle id (`puzzleIdOf`); per puzzle the
   **earliest finish wins** (`planSync` and the `merge_results` SQL function
   must agree). Half-played boards are not synced.
@@ -194,11 +204,6 @@ Workspace packages are consumed **as TypeScript source** (`exports` points at
   rejects results that break it. Never exact-penny or all-or-nothing traps.
   See `docs/creating-a-game.md` ("The score ladder") for the full standard and
   QA checklist.
-- **TEMPORARY "Browse all games" page:** `/all-games/` (`apps/web/src/app/all-games/`,
-  `GameIndex.tsx`) lists every game with a link to each of its puzzles, which
-  open in any order via `?unlock=1` (`parseUnlockAll` in `apps/web/src/lib/day.ts`).
-  When asked to remove it, remove those, the link in `Landing.tsx` and its CSS
-  in `globals.css`.
 - **The host owns all sound.** Games call `playSound(cue)` (`SOUND_CUES` in
   `@purrhaps/sdk`) and never open their own audio (`pnpm lint:audio`; Biscuit
   Beat is the one exception). Everything Purrhaps sounds like, including the

@@ -53,6 +53,8 @@ jobs:
           NEXT_PUBLIC_SUPABASE_URL: ${{ vars.SUPABASE_URL }}
           NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY: ${{ vars.SUPABASE_PUBLISHABLE_KEY }}
           NEXT_PUBLIC_ACCOUNT_PROMPTS: ${{ vars.ACCOUNT_PROMPTS }}
+          # "on" puts past days and the random game behind Premium (lib/config.ts).
+          NEXT_PUBLIC_PREMIUM: ${{ vars.PREMIUM }}
       # Record the promotion only once the build passed, so `production`
       # always names a commit that built.
       - if: github.event_name == 'workflow_dispatch'

@@ -44,14 +44,8 @@ lists all published days; a puzzle is played at `/play/?p=<1|2|3>` (plus
 play page opens the next unfinished puzzle. The landing page's **Random game**
 spins for a random game and one of its levels (`content/levels/`), played at
 `/spin/?game=<id>&level=<level>`. Spin results stay apart from daily results,
-streaks and stats.
-
-**Temporary development aid:** the landing page's **Browse all games** link opens
-`/all-games/`, which lists every game in the published days with a link to each
-of its puzzles. Those links add `unlock=1`, so any puzzle opens without
-finishing the day's earlier ones. Remove it with `apps/web/src/app/all-games/`,
-`GameIndex.tsx`, `parseUnlockAll` in `apps/web/src/lib/day.ts`, the link in
-`Landing.tsx` and its CSS in `globals.css`.
+streaks and stats. With `NEXT_PUBLIC_PREMIUM=on`, the random game is Premium
+(`spinAccess` in `apps/web/src/lib/access.ts`).
 
 **Temporary publish-all mode:** `scripts/assemble-cdn.ts` currently disables the
 1-day `PUBLISH_AHEAD_DAYS` cutoff (`PUBLISH_ALL_SCHEDULED = true`) so every
