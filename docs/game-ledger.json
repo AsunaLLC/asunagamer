@@ -662,6 +662,20 @@
       "lessons": [
         "Passed over in the 2026-12-19 simple-rules pitch round without a stated reason; don't re-pitch without a new angle."
       ]
+    },
+    {
+      "id": "snug-fit",
+      "name": "Purrcel",
+      "aka": [
+        "Snug Fit"
+      ],
+      "concept": "Fit every piece (3 to 5 squares) into an irregular cat bed with no gaps. Drag a piece to place it, tap it in the tray to turn it (no flipping). Each put-down costs a move; par is one move per piece, with two spare.",
+      "mechanic": "puzzle",
+      "status": "testing",
+      "verdictDate": null,
+      "feedback": null,
+      "lessons": [],
+      "notes": "Built 2026-12-19 from an approved simple-rules brief (working title Snug Fit). Rules in three sentences: \"Fit every piece into the cat bed with no gaps. Drag a piece to place it, tap it to turn it. Each time you put a piece down it costs a move.\" Moves allowed: pieces + 2; par (one move per piece) is Purrfect, par+1 Good (70), par+2 Cleared (40), out of moves Knocked off. Every bed fills exactly one way (solver) and greedy left-to-right filling fails (qualityProblems). Prior art: Puzzaily (daily fill-the-board app, https://apps.apple.com/uy/app/puzzaily/id1615045504), A-Puzzle-A-Day (DragonFjord calendar polyomino puzzle), Polyomino Puzzle (Microsoft Store), Piece Division (iPad), Snug (itch.io packing puzzle, https://chiikawapuzzle.github.io/snug); pentomino tiling is public domain. Ours: irregular cat-bed shapes, no flipping, the move-cost par and our own look; no Tetris or Katamino names or look. Title: 'Snug Fit' is a common phrase and sits next to Snug (itch.io packing puzzle) and the 'Snug Game' iPad fit-the-box app, so the game is titled Purrcel (coined; web searches found no game by that name; nearest is Purrramid, a Knizia board game). USPTO not queried directly: get attorney clearance before a real launch. Bot simulation (3 levels + 40 generated beds, src/difficulty.test.ts): random 0% win; greedy left-to-right 0%; never-turns skipper 0%; typical (tightest spot first, avoids small holes, sees a dead end 55% of the time) 69% win, 36% Purrfect; strong (solver) 100% Purrfect. Levels by typical win: l1 66%, l2 55%, l3 33%. Ladder test: 150/150 random runs Knocked off."
     }
   ]
 }
