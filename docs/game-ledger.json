@@ -594,6 +594,20 @@
       "feedback": null,
       "lessons": [],
       "notes": "Built 2026-12-18 (v0.1.0): attempts model, 4 checks, feedback is only 'N of 21 pairs right'; any placement that draws the same web wins. Score ladder: solveScore 100/80/60/40 for a win on check 1/2/3/4, every loss 0; chance line: a random bot is Knocked off in 298 of 300 runs on the levels, so solving the web at all is the clear line. Sim (100 generated webs of 7 near-contemporaries; win rate, tiers): random 0%; naive era-sorter 16% (12 Purrfect); skipper (knows dates as well as strong, ignores the count) 65%; casual 46%; typical 68% (13 Purrfect, 13 Great, 18 Good, 24 Cleared); strong 97% (57 Purrfect). Levels typical win: l1 67%, l2 56%, l3 49%. Prior art (none shares the loop): JetPunk 'Could they have met?' https://www.jetpunk.com/user-quizzes/82248/could-they-have-met ; Sporcle 'Slinky Chain: Historical Lifespans' https://www.sporcle.com/games/eon/venn-chain-lifespans ; Big Map of Who Lived When https://bigthink.com/strange-maps/the-big-map-of-who-lived-when/ ; GamePix 'Who Was Alive?' (year guessing, no graph). Title clearance 2026-12-18: web searches for \"Contempurraries\" and \"Contempurraries\" game/app/trademark found nothing; no Justia hit for CONTEMPORARIES in classes 9/28/41 via search; Justia and USPTO tmsearch could not be queried directly (403 / API refused), so a direct USPTO class 9/28/41 check is still owed. Coined pun on 'contemporaries'. Dates from Wikidata P569/P570 (CC0), QIDs in the payload. Don't schedule within a week of Time Warp."
+    },
+    {
+      "id": "nap-spotter",
+      "name": "Nap Spotter",
+      "aka": [
+        "Purriscope"
+      ],
+      "concept": "Two cats nap on two of the cushions in a furnished 6x6 room. Put the lookout on a floor tile and look: it says how many cats it can see past the furniture (straight sightlines, corners block). Then put both cats on their cushions with one check.",
+      "mechanic": "deduction",
+      "status": "testing",
+      "verdictDate": null,
+      "feedback": null,
+      "lessons": [],
+      "notes": "Built from the 'Purriscope' brief (approved pick, 2026-12-18). Title: 'Purriscope' was dropped because PurrScope, a cat app on the App Store (https://apps.apple.com/cy/app/id6748849893), is a near-identical name in software; no USPTO mark for PURRISCOPE or PURRSCOPE. 'Nap Spotter': web searches (exact title; + game/app/trademark; + puzzle) found nothing, and the USPTO trademark search API found no NAP SPOTTER, NAPSPOTTER or NAP SPOT mark in any class (only a dead THE NAPSPOT, class 43). Not attorney-cleared. Prior art: Black Box (Eric Solomon; probe a hidden grid with rays from the edge, https://en.wikipedia.org/wiki/Black_Box_(game)), Mine of Sight (fixed sight hints in a Minesweeper variant, https://www.producthunt.com/products/mine-of-sight), No Blind Spots (place cameras to cover a floor plan); none puts a probe inside the room that returns only a count. Rules changed from the brief: one check instead of two (a wrong check ends it), cats only on 12-14 cushions, tries par + 1, and a quality gate that rejects rooms where unplanned looks make par more than 16 of 20 runs. Bot simulation (3 levels + 60 generated rooms, 4 runs each; re-run 2026-12-18): random 0.8%, never looks 3.6%, unplanned 40.5% (never Purrfect), naive (most-open tiles, no adapting) 31% (Purrfect 9.5%), shade-half 70.6% (Purrfect 31.7%), typical (remembers clearing looks and its last two one-cat looks) 48.4% (Purrfect 18.3%), careful (perfect memory, unplanned looks) 86.1% (Purrfect 46.4%), strong 100% (all Purrfect). Score ladder (2026-12-18): finding both within par is Purrfect (100), on the spare try Cleared (40, the slowest solve, was Good 75); a wrong check is Knocked off with no partial credit, since a random check has one cat right about 30% of the time. Ladder test: the random bot is Knocked off in 296 of 300 runs (98.7%). Deduction is crowded (Catwalk, Purrojection, Purrjury, Rule Breaker): schedule it at least five days from those."
     }
   ]
 }
