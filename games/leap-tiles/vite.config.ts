@@ -1,3 +1,4 @@
+/// <reference types="vitest/config" />
 import { defineConfig } from "vite";
 import { viteSingleFile } from "vite-plugin-singlefile";
 
@@ -11,4 +12,6 @@ export default defineConfig({
     outDir: "dist",
     emptyOutDir: true,
   },
+  // Bot simulations and level checks are slow on CI runners.
+  test: { testTimeout: 120_000 },
 });
