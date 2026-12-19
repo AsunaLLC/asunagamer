@@ -189,8 +189,8 @@ a {
 
 /* Mewtex watching from the game page's top bar */
 
+/* Not positioned: its bubble is placed in the top bar (see .watcher-bubble). */
 .watcher {
-  position: relative;
   display: flex;
   align-items: center;
 }
@@ -199,13 +199,22 @@ a {
   width: 44px;
 }
 
+/*
+ * Placed in the top bar, just under it. The Watcher measures where the cat is
+ * (--watch-left / --watch-right: its offsets from the bar's edges) and which
+ * side has room (data-side). Each edge is clamped 8px inside the bar and the
+ * width to what is left, so a stale measurement only nudges the bubble and
+ * never puts it off the screen. Opens leftward from the cat by default.
+ */
 .watcher-bubble {
+  --watch-at: max(8px, calc(var(--watch-right, 12px) - 4px));
   position: absolute;
-  top: calc(100% + 8px);
-  right: -4px;
+  top: calc(100% + 1.5px);
+  right: var(--watch-at);
   z-index: 5;
   width: max-content;
-  max-width: min(240px, 70vw);
+  max-width: min(240px, calc(100% - var(--watch-at) - 8px));
+  overflow-wrap: break-word;
   font-size: 14px;
   pointer-events: none;
   opacity: 0;
@@ -244,8 +253,9 @@ a {
 
 /* No room to the cat's left (a phone): the bubble opens to its right, tail and all. */
 .watcher-bubble[data-side="right"] {
+  --watch-at: max(8px, calc(var(--watch-left, 12px) - 4px));
   right: auto;
-  left: -4px;
+  left: var(--watch-at);
 }
 
 .watcher-bubble[data-side="right"]::before {
