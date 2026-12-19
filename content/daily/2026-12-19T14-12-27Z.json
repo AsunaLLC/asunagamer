@@ -52,58 +52,58 @@
           },
           {
             "choices": [
-              "Kiwi",
               "Emu",
               "Ostrich",
+              "Penguin",
               "Puffin"
             ],
             "odd": "Puffin",
             "connection": "Flightless birds",
-            "why": "Kiwis, emus and ostriches cannot fly. Puffins can, and they dive for fish too."
+            "why": "Emus, ostriches and penguins cannot fly. Puffins can, and they dive for fish too."
           },
           {
             "choices": [
               "Ottawa",
               "Canberra",
-              "Sydney",
+              "Melbourne",
               "Wellington"
             ],
-            "odd": "Sydney",
+            "odd": "Melbourne",
             "connection": "National capitals",
-            "why": "Ottawa, Canberra and Wellington are national capitals. Sydney is Australia's biggest city, but its capital is Canberra."
+            "why": "Ottawa, Canberra and Wellington are national capitals. Melbourne hosted Australia's parliament until 1927, but the capital is Canberra."
           },
           {
             "choices": [
-              "Tomato",
+              "Eggplant",
               "Cucumber",
-              "Pumpkin",
+              "Zucchini",
               "Potato"
             ],
             "odd": "Potato",
             "connection": "Fruits, to a botanist",
-            "why": "Tomatoes, cucumbers and pumpkins grow from flowers and hold seeds, so botanists call them fruits. A potato is a tuber, part of the stem."
+            "why": "Eggplants, cucumbers and zucchini grow from flowers and hold seeds, so botanists call them fruits. A potato is a tuber, part of the stem."
           },
           {
             "choices": [
               "Spanish",
-              "Portuguese",
+              "French",
               "Italian",
               "Greek"
             ],
             "odd": "Greek",
             "connection": "Languages that grew out of Latin",
-            "why": "Spanish, Portuguese and Italian are Romance languages that grew out of Latin. Greek is a branch of its own."
+            "why": "Spanish, French and Italian are Romance languages that grew out of Latin. Greek is a branch of its own."
           },
           {
             "choices": [
               "Hydrogen",
               "Helium",
-              "Neon",
+              "Oxygen",
               "Sulfur"
             ],
             "odd": "Sulfur",
             "connection": "Gases at room temperature",
-            "why": "Hydrogen, helium and neon are gases at room temperature. Sulfur is a yellow solid."
+            "why": "Hydrogen, helium and oxygen are gases at room temperature. Sulfur is a yellow solid."
           }
         ]
       }
