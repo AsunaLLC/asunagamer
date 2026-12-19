@@ -1,0 +1,556 @@
+/* Sell the Mews. Colours, font and the sticker look come from @purrhaps/theme/tokens.css. */
+
+/*
+ * Spacing (docs/spacing.md): the screen's parts (the bar, the chapter's board or the review)
+ * are a group apart; a card's lines are related; inline pieces sit an inline space apart.
+ */
+#app {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: var(--pp-space-group);
+  padding: var(--pp-space-group) 10px var(--pp-space-section);
+  max-width: 480px;
+  margin: 0 auto;
+}
+
+.top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--pp-space-related);
+}
+
+.top .kit-chip {
+  min-height: 44px;
+  padding: 0 14px;
+  font-size: 13px;
+  flex: none;
+}
+
+.story {
+  text-align: right;
+  min-width: 0;
+}
+
+.company {
+  margin: 0;
+  font-size: 20px;
+  font-weight: 900;
+  line-height: 1.1;
+  overflow-wrap: anywhere;
+}
+
+.window {
+  margin: 0;
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--pp-muted);
+}
+
+.play,
+.review {
+  display: flex;
+  flex-direction: column;
+  gap: var(--pp-space-group);
+}
+
+.chapter-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--pp-space-related);
+}
+
+.chapter-title {
+  margin: 0;
+  display: flex;
+  flex-direction: column;
+  font-size: 17px;
+  font-weight: 900;
+  line-height: 1.15;
+}
+
+.chapter-dates {
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--pp-muted);
+}
+
+.moves {
+  display: flex;
+  align-items: center;
+  gap: var(--pp-space-related);
+  flex: none;
+}
+
+.pips {
+  display: flex;
+  gap: var(--pp-space-inline);
+}
+
+.pip {
+  width: 14px;
+  height: 14px;
+  border: 2px solid var(--pp-ink);
+  border-radius: 50%;
+  background: var(--pp-paper);
+}
+
+.pip.on {
+  background: var(--pp-tangerine);
+}
+
+.moves-left {
+  font-size: 13px;
+  font-weight: 800;
+  color: var(--pp-muted);
+  white-space: nowrap;
+}
+
+/* The chart: a sticker card with the price line, held stretches and numbered pins. */
+.chart {
+  margin: 0;
+  border: var(--pp-outline);
+  border-radius: var(--pp-radius);
+  background: var(--pp-paper);
+  box-shadow: var(--pp-shadow-sm);
+  padding: var(--pp-space-related) 4px var(--pp-space-inline);
+}
+
+.chart-svg {
+  display: block;
+  width: 100%;
+  height: auto;
+  aspect-ratio: 320 / 150;
+}
+
+.chart .future {
+  opacity: 1;
+}
+
+.chart .hatch {
+  stroke: var(--pp-faint);
+  stroke-width: 3;
+}
+
+.chart .divider {
+  stroke: var(--pp-lilac);
+  stroke-width: 1.5;
+  stroke-dasharray: 3 3;
+}
+
+.chart .baseline {
+  stroke: var(--pp-ink);
+  stroke-width: 1.5;
+}
+
+.chart .axis {
+  font-size: 12px;
+  font-weight: 800;
+  fill: var(--pp-muted);
+}
+
+.chart .held {
+  fill: var(--pp-purple);
+  opacity: 0.16;
+}
+
+.chart .price {
+  fill: none;
+  stroke: var(--pp-ink);
+  stroke-width: 2.5;
+  stroke-linejoin: round;
+  stroke-linecap: round;
+}
+
+.chart .price.draw {
+  stroke-dasharray: var(--len) var(--len);
+  stroke-dashoffset: var(--len);
+  animation: draw 0.9s ease-out forwards;
+}
+
+@keyframes draw {
+  to {
+    stroke-dashoffset: 0;
+  }
+}
+
+.chart .price-tag {
+  font-size: 12px;
+  font-weight: 900;
+  fill: var(--pp-ink);
+  paint-order: stroke;
+  stroke: var(--pp-paper);
+  stroke-width: 3px;
+}
+
+.chart .move circle {
+  stroke: var(--pp-ink);
+  stroke-width: 2;
+}
+
+.chart .move.sell circle {
+  fill: var(--pp-tangerine);
+}
+
+.chart .move.buy circle {
+  fill: var(--pp-purple);
+}
+
+.chart .move text {
+  font-size: 10px;
+  font-weight: 900;
+  fill: var(--pp-ink);
+}
+
+.chart .move.buy text {
+  fill: #fff;
+}
+
+.chart .ghost {
+  fill: none;
+  stroke: var(--pp-purple-dark);
+  stroke-width: 2;
+  stroke-dasharray: 3 2;
+}
+
+.chart .pin-line {
+  stroke: var(--pp-lilac);
+  stroke-width: 1.5;
+  stroke-dasharray: 2 3;
+}
+
+.chart .pin circle {
+  fill: var(--pp-paper);
+  stroke: var(--pp-ink);
+  stroke-width: 2;
+}
+
+.chart .pin text {
+  font-size: 11px;
+  font-weight: 900;
+  fill: var(--pp-ink);
+}
+
+.chart .pin.picked circle {
+  fill: var(--pp-tangerine);
+}
+
+.chart .pin.picked .pin-line {
+  stroke: var(--pp-tangerine);
+  stroke-dasharray: none;
+}
+
+.money {
+  margin: 0;
+  font-size: 15px;
+  text-align: center;
+  overflow-wrap: anywhere;
+}
+
+.money b {
+  font-weight: 900;
+}
+
+.money .sep {
+  color: var(--pp-muted);
+}
+
+.recap {
+  margin: 0;
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--pp-muted);
+  text-align: center;
+}
+
+.status {
+  min-height: 2.6em;
+  margin: 0;
+  display: grid;
+  place-items: center;
+  font-size: 14px;
+  line-height: 1.3;
+  text-align: center;
+}
+
+/* Headline cards: a single tap picks one; the picked card fills and says its move. */
+.headlines {
+  display: flex;
+  flex-direction: column;
+  gap: var(--pp-space-related);
+}
+
+.headline {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  align-items: center;
+  column-gap: 10px;
+  row-gap: var(--pp-space-inline);
+  min-height: 56px;
+  width: 100%;
+  padding: var(--pp-space-related) 10px;
+  border: var(--pp-outline);
+  border-radius: var(--pp-radius-sm);
+  background: var(--pp-paper);
+  box-shadow: var(--pp-shadow-sm);
+  color: var(--pp-ink);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+  touch-action: manipulation;
+}
+
+.headline:disabled {
+  cursor: default;
+  opacity: 0.55;
+}
+
+.headline:active:not(:disabled) {
+  transform: translate(2px, 2px);
+  box-shadow: none;
+}
+
+.headline.picked {
+  background: var(--pp-tangerine);
+  box-shadow: none;
+  transform: translate(2px, 2px);
+}
+
+.headline.picked.buy {
+  background: var(--pp-purple);
+  color: #fff;
+}
+
+.pin-number {
+  width: 28px;
+  height: 28px;
+  display: grid;
+  place-items: center;
+  border: 2px solid currentColor;
+  border-radius: 50%;
+  font-size: 13px;
+  font-weight: 900;
+}
+
+.headline-body {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.headline-month {
+  font-size: 12px;
+  font-weight: 900;
+  text-transform: uppercase;
+  letter-spacing: 0.03em;
+  opacity: 0.8;
+}
+
+.headline-text {
+  font-size: 15px;
+  font-weight: 700;
+  line-height: 1.25;
+  overflow-wrap: anywhere;
+}
+
+.move-chip {
+  grid-column: 2;
+  justify-self: start;
+  padding: 2px 10px;
+  border: 2px solid currentColor;
+  border-radius: 999px;
+  font-size: 12px;
+  font-weight: 900;
+}
+
+.play-button {
+  min-height: 52px;
+}
+
+.so-far,
+.review-sub {
+  margin: 0;
+  font-size: 15px;
+  font-weight: 900;
+}
+
+.played-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: var(--pp-space-related);
+}
+
+.played {
+  display: grid;
+  grid-template-columns: 4.6em 1fr;
+  column-gap: 8px;
+  font-size: 13px;
+  line-height: 1.3;
+}
+
+.played-month {
+  font-weight: 900;
+  color: var(--pp-muted);
+}
+
+.played-text {
+  overflow-wrap: anywhere;
+}
+
+.played-price {
+  grid-column: 2;
+  font-weight: 800;
+  color: var(--pp-muted);
+}
+
+.played.sell .played-price,
+.played.buy .played-price {
+  color: var(--pp-ink);
+}
+
+.played.sell .played-price::before,
+.played.buy .played-price::before {
+  content: "";
+  display: inline-block;
+  width: 10px;
+  height: 10px;
+  margin-right: 6px;
+  border: 2px solid var(--pp-ink);
+  border-radius: 50%;
+  vertical-align: -1px;
+}
+
+.played.sell .played-price::before {
+  background: var(--pp-tangerine);
+}
+
+.played.buy .played-price::before {
+  background: var(--pp-purple);
+}
+
+/* Review */
+.review-title {
+  margin: 0;
+  font-size: 18px;
+  font-weight: 900;
+}
+
+.legend {
+  margin: 0;
+  display: flex;
+  flex-wrap: wrap;
+  row-gap: var(--pp-space-inline);
+  column-gap: 12px;
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--pp-muted);
+}
+
+.key::before {
+  content: "";
+  display: inline-block;
+  width: 12px;
+  height: 12px;
+  margin-right: 6px;
+  vertical-align: -2px;
+  border-radius: 3px;
+}
+
+.key.held::before {
+  background: rgb(123 92 255 / 0.25);
+}
+
+.key.ghost::before {
+  border: 2px dashed var(--pp-purple-dark);
+  border-radius: 50%;
+}
+
+.best-line,
+.chance-line,
+.none {
+  margin: 0;
+  font-size: 14px;
+  line-height: 1.35;
+}
+
+.chance-line {
+  color: var(--pp-muted);
+}
+
+.moves-review {
+  margin: 0;
+}
+
+.move-row {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--pp-space-inline);
+  padding: var(--pp-space-related) 0;
+  border-bottom: 2px dashed var(--pp-faint);
+}
+
+.move-text {
+  display: flex;
+  flex-direction: column;
+  font-size: 14px;
+  line-height: 1.3;
+}
+
+.move-headline {
+  overflow-wrap: anywhere;
+}
+
+.move-after {
+  color: var(--pp-muted);
+  font-weight: 700;
+}
+
+.source {
+  display: flex;
+  flex-direction: column;
+  gap: var(--pp-space-related);
+  font-size: 12px;
+  color: var(--pp-muted);
+  overflow-wrap: anywhere;
+}
+
+.source p {
+  margin: 0;
+}
+
+/* Demo */
+.demo-col {
+  display: flex;
+  flex-direction: column;
+  gap: var(--pp-space-related);
+  width: 100%;
+  max-width: 360px;
+}
+
+.demo-headlines .headline {
+  min-height: 48px;
+}
+
+.demo-points {
+  margin: 0;
+  font-size: 20px;
+  font-weight: 900;
+  text-align: center;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .chart .price.draw {
+    animation: none;
+    stroke-dashoffset: 0;
+  }
+  .headline.picked,
+  .headline:active:not(:disabled) {
+    transform: none;
+  }
+}

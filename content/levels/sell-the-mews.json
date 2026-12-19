@@ -1,0 +1,551 @@
+{
+  "game": "sell-the-mews",
+  "levels": [
+    {
+      "id": "l1",
+      "name": "Approachable: Nvidia, 2007 to 2009",
+      "puzzle": {
+        "company": "Nvidia",
+        "months": [
+          "2007-01",
+          "2007-02",
+          "2007-03",
+          "2007-04",
+          "2007-05",
+          "2007-06",
+          "2007-07",
+          "2007-08",
+          "2007-09",
+          "2007-10",
+          "2007-11",
+          "2007-12",
+          "2008-01",
+          "2008-02",
+          "2008-03",
+          "2008-04",
+          "2008-05",
+          "2008-06",
+          "2008-07",
+          "2008-08",
+          "2008-09",
+          "2008-10",
+          "2008-11",
+          "2008-12",
+          "2009-01",
+          "2009-02",
+          "2009-03",
+          "2009-04",
+          "2009-05",
+          "2009-06",
+          "2009-07",
+          "2009-08",
+          "2009-09",
+          "2009-10",
+          "2009-11",
+          "2009-12"
+        ],
+        "close": [
+          20.43,
+          20.67,
+          19.19,
+          21.93,
+          23.09,
+          27.54,
+          30.51,
+          34.11,
+          36.24,
+          35.38,
+          31.54,
+          34.02,
+          24.59,
+          21.39,
+          19.79,
+          20.55,
+          24.7,
+          18.72,
+          11.44,
+          12.64,
+          10.71,
+          8.76,
+          7.47,
+          8.07,
+          7.95,
+          8.28,
+          9.86,
+          11.48,
+          10.43,
+          11.29,
+          12.93,
+          14.52,
+          15.03,
+          11.96,
+          13.06,
+          18.68
+        ],
+        "chapters": [
+          [
+            {
+              "month": "2007-02",
+              "text": "Nvidia opens its CUDA chip toolkit to developers",
+              "tone": "good",
+              "source": "https://en.wikipedia.org/wiki/CUDA#Programming_abilities"
+            },
+            {
+              "month": "2007-04",
+              "text": "Nvidia launches GeForce 8500 and 8600 cards",
+              "tone": "good",
+              "source": "https://en.wikipedia.org/wiki/GeForce_8_series#GeForce_8500_and_8600_series"
+            },
+            {
+              "month": "2007-08",
+              "text": "US credit troubles spread to global markets",
+              "tone": "bad",
+              "source": "https://en.wikipedia.org/wiki/2008_financial_crisis"
+            },
+            {
+              "month": "2007-09",
+              "text": "A GeForce card for Mac computers arrives",
+              "tone": "good",
+              "source": "https://en.wikipedia.org/wiki/List_of_Nvidia_desktop_graphics_processing_units#GeForce_8_series"
+            },
+            {
+              "month": "2007-11",
+              "text": "A new GeForce chipset reaches PC makers",
+              "tone": "neutral",
+              "source": "https://en.wikipedia.org/wiki/List_of_Nvidia_desktop_graphics_processing_units#GeForce_7_series"
+            }
+          ],
+          [
+            {
+              "month": "2008-03",
+              "text": "The dual-chip GeForce 9800 GX2 launches",
+              "tone": "good",
+              "source": "https://en.wikipedia.org/wiki/GeForce_9_series#GeForce_9800_GX2"
+            },
+            {
+              "month": "2008-04",
+              "text": "The GeForce 9800 GTX launches",
+              "tone": "good",
+              "source": "https://en.wikipedia.org/wiki/GeForce_9_series#GeForce_9800_GTX"
+            },
+            {
+              "month": "2008-06",
+              "text": "GeForce GTX 280 and 260 arrive",
+              "tone": "good",
+              "source": "https://en.wikipedia.org/wiki/GeForce_200_series"
+            },
+            {
+              "month": "2008-07",
+              "text": "Nvidia takes a charge for faulty laptop chips",
+              "tone": "bad",
+              "source": "https://en.wikipedia.org/wiki/Nvidia#1999%E2%80%932019"
+            },
+            {
+              "month": "2008-09",
+              "text": "Nvidia is sued over the faulty chips",
+              "tone": "bad",
+              "source": "https://en.wikipedia.org/wiki/Nvidia#1999%E2%80%932019"
+            }
+          ],
+          [
+            {
+              "month": "2009-02",
+              "text": "Microsoft certifies Nvidia's Ion for Windows",
+              "tone": "good",
+              "source": "https://en.wikipedia.org/wiki/Nvidia_Ion#Description"
+            },
+            {
+              "month": "2009-04",
+              "text": "The GeForce GTX 275 launches",
+              "tone": "good",
+              "source": "https://en.wikipedia.org/wiki/GeForce_200_series"
+            },
+            {
+              "month": "2009-09",
+              "text": "Nvidia holds its first GPU Technology Conference",
+              "tone": "good",
+              "source": "https://en.wikipedia.org/wiki/Nvidia_GTC#History"
+            },
+            {
+              "month": "2009-10",
+              "text": "Budget GeForce 210 and GT 220 cards launch",
+              "tone": "good",
+              "source": "https://en.wikipedia.org/wiki/GeForce_200_series"
+            },
+            {
+              "month": "2009-11",
+              "text": "The GeForce GT 240 launches",
+              "tone": "good",
+              "source": "https://en.wikipedia.org/wiki/GeForce_200_series"
+            }
+          ]
+        ],
+        "priceSource": "Quandl WIKI Prices (public domain), month-end closes, split-adjusted"
+      }
+    },
+    {
+      "id": "l2",
+      "name": "Typical: Apple, 1999 to 2001",
+      "puzzle": {
+        "company": "Apple Computer",
+        "months": [
+          "1999-01",
+          "1999-02",
+          "1999-03",
+          "1999-04",
+          "1999-05",
+          "1999-06",
+          "1999-07",
+          "1999-08",
+          "1999-09",
+          "1999-10",
+          "1999-11",
+          "1999-12",
+          "2000-01",
+          "2000-02",
+          "2000-03",
+          "2000-04",
+          "2000-05",
+          "2000-06",
+          "2000-07",
+          "2000-08",
+          "2000-09",
+          "2000-10",
+          "2000-11",
+          "2000-12",
+          "2001-01",
+          "2001-02",
+          "2001-03",
+          "2001-04",
+          "2001-05",
+          "2001-06",
+          "2001-07",
+          "2001-08",
+          "2001-09",
+          "2001-10",
+          "2001-11",
+          "2001-12"
+        ],
+        "close": [
+          20.6,
+          17.41,
+          17.97,
+          23,
+          22.03,
+          23.16,
+          27.85,
+          32.63,
+          31.66,
+          40.06,
+          48.94,
+          51.41,
+          51.88,
+          57.31,
+          67.91,
+          62.03,
+          42,
+          52.38,
+          50.81,
+          60.94,
+          25.75,
+          19.56,
+          16.5,
+          14.88,
+          21.62,
+          18.25,
+          22.07,
+          25.49,
+          19.95,
+          23.25,
+          18.79,
+          18.55,
+          15.51,
+          17.56,
+          21.3,
+          21.9
+        ],
+        "chapters": [
+          [
+            {
+              "month": "1999-03",
+              "text": "Apple releases Mac OS X Server 1.0",
+              "tone": "good",
+              "source": "https://en.wikipedia.org/wiki/Mac_OS_X_Server#Mac_OS_X_Server_1.0"
+            },
+            {
+              "month": "1999-05",
+              "text": "Apple introduces the Lombard PowerBook G3",
+              "tone": "good",
+              "source": "https://en.wikipedia.org/wiki/PowerBook_G3#Lombard"
+            },
+            {
+              "month": "1999-07",
+              "text": "Apple unveils the iBook G3",
+              "tone": "good",
+              "source": "https://en.wikipedia.org/wiki/IBook"
+            },
+            {
+              "month": "1999-09",
+              "text": "Apple introduces its Cinema Display",
+              "tone": "good",
+              "source": "https://en.wikipedia.org/wiki/Apple_Cinema_Display#Cinema_Display"
+            },
+            {
+              "month": "1999-10",
+              "text": "Apple releases the iMac DV line",
+              "tone": "good",
+              "source": "https://en.wikipedia.org/wiki/IMac_G3#iMac_DV"
+            }
+          ],
+          [
+            {
+              "month": "2000-01",
+              "text": "Apple launches free iTools service",
+              "tone": "good",
+              "source": "https://en.wikipedia.org/wiki/MobileMe"
+            },
+            {
+              "month": "2000-03",
+              "text": "The Nasdaq index hits a record high",
+              "tone": "good",
+              "source": "https://en.wikipedia.org/wiki/Dot-com_bubble"
+            },
+            {
+              "month": "2000-05",
+              "text": "Apple holds WWDC 2000",
+              "tone": "neutral",
+              "source": "https://en.wikipedia.org/wiki/List_of_Apple_Inc._media_events#WWDC_2000_(May_15%E2%80%9319,_2000)"
+            },
+            {
+              "month": "2000-07",
+              "text": "Apple unveils the Power Mac G4 Cube",
+              "tone": "good",
+              "source": "https://en.wikipedia.org/wiki/Power_Mac_G4_Cube#Release_and_reception"
+            },
+            {
+              "month": "2000-09",
+              "text": "Apple releases the Mac OS X Public Beta",
+              "tone": "good",
+              "source": "https://en.wikipedia.org/wiki/Mac_OS_X_Public_Beta"
+            }
+          ],
+          [
+            {
+              "month": "2001-01",
+              "text": "Apple announces iTunes",
+              "tone": "good",
+              "source": "https://en.wikipedia.org/wiki/ITunes"
+            },
+            {
+              "month": "2001-02",
+              "text": "Apple releases a new iMac revision",
+              "tone": "good",
+              "source": "https://en.wikipedia.org/wiki/IMac_G3#iMac_DV"
+            },
+            {
+              "month": "2001-03",
+              "text": "Apple releases Mac OS X 10.0",
+              "tone": "good",
+              "source": "https://en.wikipedia.org/wiki/Mac_OS_X_10.0#Release"
+            },
+            {
+              "month": "2001-09",
+              "text": "Apple releases the Server G4 Quicksilver",
+              "tone": "good",
+              "source": "https://en.wikipedia.org/wiki/List_of_Apple_products#2001"
+            },
+            {
+              "month": "2001-11",
+              "text": "Apple releases the first iPod",
+              "tone": "good",
+              "source": "https://en.wikipedia.org/wiki/IPod"
+            }
+          ]
+        ],
+        "priceSource": "Quandl WIKI Prices (public domain), month-end closes, split-adjusted"
+      }
+    },
+    {
+      "id": "l3",
+      "name": "Harder: Apple, 1981 to 1984",
+      "puzzle": {
+        "company": "Apple Computer",
+        "months": [
+          "1981-04",
+          "1981-05",
+          "1981-06",
+          "1981-07",
+          "1981-08",
+          "1981-09",
+          "1981-10",
+          "1981-11",
+          "1981-12",
+          "1982-01",
+          "1982-02",
+          "1982-03",
+          "1982-04",
+          "1982-05",
+          "1982-06",
+          "1982-07",
+          "1982-08",
+          "1982-09",
+          "1982-10",
+          "1982-11",
+          "1982-12",
+          "1983-01",
+          "1983-02",
+          "1983-03",
+          "1983-04",
+          "1983-05",
+          "1983-06",
+          "1983-07",
+          "1983-08",
+          "1983-09",
+          "1983-10",
+          "1983-11",
+          "1983-12",
+          "1984-01",
+          "1984-02",
+          "1984-03"
+        ],
+        "close": [
+          28.38,
+          33.13,
+          26,
+          25,
+          20.13,
+          15.25,
+          20,
+          18.63,
+          22.13,
+          20.38,
+          18.25,
+          16.88,
+          14.75,
+          14,
+          12.75,
+          13.5,
+          18,
+          18.25,
+          25.37,
+          31.88,
+          29.87,
+          40.87,
+          45.62,
+          42.25,
+          50.5,
+          57.75,
+          48.88,
+          34.88,
+          37.25,
+          23.13,
+          22.63,
+          20.38,
+          24.38,
+          24.75,
+          26.25,
+          24.75
+        ],
+        "chapters": [
+          [
+            {
+              "month": "1981-07",
+              "text": "The US slides deeper into recession",
+              "tone": "bad",
+              "source": "https://en.wikipedia.org/wiki/Early_1980s_recession#United_States"
+            },
+            {
+              "month": "1981-08",
+              "text": "IBM enters the personal computer market",
+              "tone": "bad",
+              "source": "https://en.wikipedia.org/wiki/IBM_Personal_Computer"
+            },
+            {
+              "month": "1981-09",
+              "text": "Apple introduces its first hard drive",
+              "tone": "good",
+              "source": "https://en.wikipedia.org/wiki/Apple_ProFile"
+            },
+            {
+              "month": "1981-10",
+              "text": "Apple greets IBM with a cheeky newspaper ad",
+              "tone": "neutral",
+              "source": "https://en.wikipedia.org/wiki/History_of_Apple_Inc.#Competition_from_the_IBM_PC"
+            },
+            {
+              "month": "1981-11",
+              "text": "The Apple III returns after a redesign",
+              "tone": "good",
+              "source": "https://en.wikipedia.org/wiki/Apple_III"
+            }
+          ],
+          [
+            {
+              "month": "1982-05",
+              "text": "Apple sues Franklin over copied software",
+              "tone": "bad",
+              "source": "https://en.wikipedia.org/wiki/Apple_Computer,_Inc._v._Franklin_Computer_Corp."
+            },
+            {
+              "month": "1982-07",
+              "text": "A court refuses to halt Franklin's clones",
+              "tone": "bad",
+              "source": "https://en.wikipedia.org/wiki/Apple_Computer,_Inc._v._Franklin_Computer_Corp."
+            },
+            {
+              "month": "1982-08",
+              "text": "US stocks sink to their lowest level in years",
+              "tone": "bad",
+              "source": "https://en.wikipedia.org/wiki/Closing_milestones_of_the_S%26P_500"
+            },
+            {
+              "month": "1982-10",
+              "text": "Apple launches its own printer",
+              "tone": "good",
+              "source": "https://en.wikipedia.org/wiki/List_of_Apple_products#1980%E2%80%931983"
+            },
+            {
+              "month": "1983-01",
+              "text": "Apple unveils the Lisa and the Apple IIe",
+              "tone": "good",
+              "source": "https://en.wikipedia.org/wiki/Apple_Lisa"
+            }
+          ],
+          [
+            {
+              "month": "1983-04",
+              "text": "John Sculley becomes Apple's CEO",
+              "tone": "neutral",
+              "source": "https://en.wikipedia.org/wiki/John_Sculley"
+            },
+            {
+              "month": "1983-08",
+              "text": "Appeals court protects Apple's software",
+              "tone": "good",
+              "source": "https://en.wikipedia.org/wiki/Apple_Computer,_Inc._v._Franklin_Computer_Corp."
+            },
+            {
+              "month": "1983-10",
+              "text": "Apple drops the Apple III",
+              "tone": "bad",
+              "source": "https://en.wikipedia.org/wiki/Apple_III"
+            },
+            {
+              "month": "1983-11",
+              "text": "Microsoft announces Windows",
+              "tone": "bad",
+              "source": "https://en.wikipedia.org/wiki/Windows_1.0"
+            },
+            {
+              "month": "1984-01",
+              "text": "The Macintosh goes on sale",
+              "tone": "good",
+              "source": "https://en.wikipedia.org/wiki/History_of_Apple_Inc.#Macintosh_and_the_%221984%22_commercial"
+            }
+          ]
+        ],
+        "priceSource": "Quandl WIKI Prices (public domain), month-end closes, split-adjusted"
+      }
+    }
+  ]
+}

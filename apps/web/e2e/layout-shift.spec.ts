@@ -226,5 +226,26 @@ for (const viewport of [{ width: 320, height: 560 }, { width: 390, height: 844 }
       await settle(page, shifts);
       expectStable(shifts, "reopen");
     });
+
+    test("Sell the Mews plays its chapters and grows its story list without jumping", async ({ page, request }) => {
+      const shifts = await record(page);
+      await serveAsToday(page, request, "sell-the-mews");
+      await page.goto("/play/?p=1");
+      const game = page.frameLocator('iframe[title="Daily puzzle"]');
+      await game.getByRole("button", { name: "Start" }).tap();
+      await settle(page, shifts);
+      shifts.length = 0;
+      await game.locator(".headline").first().tap();
+      await game.getByRole("button", { name: "Play chapter", exact: true }).tap();
+      await settle(page, shifts);
+      expectStable(shifts, "a played chapter");
+
+      shifts.length = 0;
+      await game.getByRole("button", { name: "Play chapter", exact: true }).tap();
+      await game.getByRole("button", { name: "Play the last chapter" }).tap();
+      await expect(results(page)).toBeVisible();
+      await settle(page, shifts);
+      expectStable(shifts, "results");
+    });
   });
 }
