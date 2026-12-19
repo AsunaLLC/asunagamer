@@ -1,0 +1,330 @@
+/* Ripplehop. Colours, font and the sticker look come from @purrhaps/theme/tokens.css. */
+
+/* At least a screen high, never the frame's height: the frame is as tall as the game and the host page scrolls. */
+#app {
+  min-height: var(--pp-viewport-height, 100%);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--pp-space-group);
+  padding: var(--pp-space-group) var(--pp-space-group) var(--pp-space-4);
+  max-width: 460px;
+  margin: 0 auto;
+  user-select: none;
+  -webkit-user-select: none;
+}
+
+.top {
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--pp-space-related);
+}
+
+.kit-message {
+  min-height: 2.8em;
+}
+
+.kit-message.warn {
+  color: var(--pp-ink);
+}
+
+.stats {
+  margin: 0;
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: var(--pp-space-inline) var(--pp-space-related);
+}
+
+.stat {
+  border: 2px solid var(--pp-ink);
+  border-radius: 999px;
+  background: var(--pp-paper);
+  padding: 2px 10px;
+  font-size: 14px;
+  font-weight: 900;
+}
+
+/* The pond: one SVG, banks above and below. */
+
+.pond {
+  width: 100%;
+  max-width: 372px;
+  border: var(--pp-outline);
+  border-radius: var(--pp-radius);
+  box-shadow: var(--pp-shadow);
+  overflow: hidden;
+  background: var(--pp-lilac);
+  outline-offset: 4px;
+  touch-action: manipulation;
+  cursor: pointer;
+}
+
+.pond:focus-visible {
+  outline: 3px solid var(--pp-purple);
+}
+
+.pond svg {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+
+.bank {
+  fill: var(--pp-faint);
+}
+
+.bank-label {
+  font-size: 2.6px;
+  font-weight: 900;
+  fill: var(--pp-muted);
+}
+
+.pad-body {
+  fill: #5ac9a6;
+  stroke: var(--pp-ink);
+  stroke-width: 0.6;
+  stroke-linejoin: round;
+  transition: fill 0.2s, opacity 0.2s;
+}
+
+.rock-body {
+  fill: var(--pp-paper);
+  stroke: var(--pp-ink);
+  stroke-width: 0.6;
+}
+
+/* Under water on the beat shown: a dashed outline below the surface. */
+.pad.sunk .pad-body {
+  fill: var(--pp-lilac);
+  stroke: var(--pp-lilac-ink);
+  stroke-dasharray: 1 0.8;
+}
+
+.pip {
+  fill: var(--pp-paper);
+  stroke: var(--pp-ink);
+  stroke-width: 0.3;
+}
+
+.pip.on {
+  fill: var(--pp-ink);
+}
+
+.pip.now {
+  stroke: var(--pp-purple-dark);
+  stroke-width: 0.45;
+}
+
+.pip.on.now {
+  fill: var(--pp-purple-dark);
+}
+
+.target {
+  fill: none;
+  stroke: var(--pp-purple-dark);
+  stroke-width: 0.7;
+  stroke-dasharray: 1.6 1;
+  pointer-events: none;
+}
+
+.trail-line,
+.ghost-line {
+  fill: none;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  pointer-events: none;
+}
+
+.trail-line {
+  stroke: var(--pp-pink);
+  stroke-width: 1.1;
+  opacity: 0.9;
+}
+
+.ghost-line {
+  stroke: var(--pp-purple-dark);
+  stroke-width: 1.1;
+  stroke-dasharray: 2 1.2;
+}
+
+.wait-badge circle {
+  fill: var(--pp-paper);
+  stroke: var(--pp-ink);
+  stroke-width: 0.4;
+}
+
+.ghost-line-wait circle {
+  fill: var(--pp-purple-dark);
+}
+
+.ghost-line-wait text {
+  fill: #fff;
+}
+
+.wait-badge text {
+  font-size: 2.4px;
+  font-weight: 900;
+  fill: var(--pp-ink);
+}
+
+.cat {
+  pointer-events: none;
+}
+
+.cat.sinking path:first-child {
+  fill: var(--pp-pink);
+}
+
+/* Look ahead: preview the pond on a later beat. */
+
+.scrub {
+  width: 100%;
+  max-width: 372px;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  font-size: 14px;
+  font-weight: 800;
+  color: var(--pp-muted);
+}
+
+.scrub.ahead .scrub-text {
+  color: var(--pp-purple-dark);
+}
+
+.scrub-range {
+  width: 100%;
+  min-height: 44px;
+  accent-color: var(--pp-purple);
+  touch-action: manipulation;
+}
+
+.buttons {
+  display: flex;
+  gap: var(--pp-space-related);
+}
+
+.buttons .kit-btn {
+  min-height: 48px;
+}
+
+.counter {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: var(--pp-space-inline) var(--pp-space-related);
+}
+
+.tries-left {
+  margin: 0;
+  font-size: 14px;
+  font-weight: 800;
+  color: var(--pp-muted);
+}
+
+.log {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  width: 100%;
+  max-width: 372px;
+  display: flex;
+  flex-direction: column;
+  gap: var(--pp-space-related);
+}
+
+.run {
+  display: flex;
+  justify-content: space-between;
+  gap: var(--pp-space-related);
+  border: 2px solid var(--pp-ink);
+  border-radius: var(--pp-radius-sm);
+  background: var(--pp-paper);
+  padding: var(--pp-space-2) var(--pp-space-3);
+  font-size: 14px;
+  font-weight: 800;
+}
+
+.run.home {
+  background: var(--pp-hit);
+  color: var(--pp-hit-text);
+}
+
+.run.lost {
+  background: var(--pp-miss);
+  color: var(--pp-miss-text);
+}
+
+.review {
+  width: 100%;
+  max-width: 372px;
+  display: flex;
+  flex-direction: column;
+  gap: var(--pp-space-group);
+}
+
+.review-pond h2 {
+  margin: 0 0 var(--pp-space-related);
+  font-size: 16px;
+  font-weight: 900;
+}
+
+.review .pond {
+  cursor: default;
+}
+
+.review-note {
+  margin: 0;
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--pp-muted);
+}
+
+/* The how-to-play demo. */
+
+/* The demo screen is wide and short: the pond takes its full height, the note sits beside it. */
+.demo-pond {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--pp-space-group);
+  width: 100%;
+  height: 100%;
+  min-height: 0;
+}
+
+.demo-pond .pond {
+  height: 100%;
+  min-height: 0;
+  width: auto;
+  flex: none;
+  max-width: none;
+  border-width: 2px;
+  box-shadow: none;
+}
+
+.demo-pond .pond svg {
+  height: 100%;
+  width: auto;
+}
+
+.demo-note {
+  margin: 0;
+  max-width: 40%;
+  font-size: 13px;
+  font-weight: 900;
+}
+
+.demo-lives {
+  margin: var(--pp-space-section) 0;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .pad-body {
+    transition: none;
+  }
+}

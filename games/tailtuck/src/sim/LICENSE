@@ -1,0 +1,23 @@
+# Simulation word list
+
+`common-words.txt` is every 4 to 8 letter lowercase word in SCOWL size 10 and
+20 (`english-words.10` and `english-words.20` from SCOWL 2020.12.07,
+http://wordlist.aspell.net/). The difficulty simulation uses it as the
+vocabulary of a naive player. It is test-only and never bundled.
+
+SCOWL licence:
+
+    Copyright 2000-2018 by Kevin Atkinson
+
+    Permission to use, copy, modify, distribute and sell these word
+    lists, the associated scripts, the output created from the scripts,
+    and its documentation for any purpose is hereby granted without fee,
+    provided that the above copyright notice appears in all copies and
+    that both that copyright notice and this permission notice appear in
+    supporting documentation. Kevin Atkinson makes no representations
+    about the suitability of this array for any purpose. It is provided
+    "as is" without express or implied warranty.
+
+Sizes 10 and 20 are built from the public-domain Moby Words II and
+12Dicts lists and Brian Kelk's UK English Wordlist; see SCOWL's
+`Copyright` file for the full notice.

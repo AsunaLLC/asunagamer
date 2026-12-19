@@ -1,0 +1,32 @@
+{
+  "name": "@purrhaps/game-nap-spotter",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "purrhaps": {
+    "id": "nap-spotter",
+    "title": "Nap Spotter",
+    "tagline": "Two cats are napping behind the furniture. Drop a lookout, learn how many it can see, and find them both.",
+    "rules": "Two cats are napping on two of the cushions. Drag the lookout onto any floor tile and press Look: it tells you how many cats it can see. It sees along straight lines from the middle of its tile to the middle of another, in every direction, and furniture a line touches, even at a corner, blocks it. The tiles it saw are shaded. Tap a cushion to mark it no cat. When you know, drag both cats onto their cushions and press Check. You get one check: find both cats to clear it (a random guess rarely does), and a wrong check loses. Every look and the check use a try. You have Mewtex's par plus one: finish within par for Purrfect; the spare try still clears it.",
+    "maxTries": 9
+  },
+  "scripts": {
+    "build": "vite build",
+    "typecheck": "tsc -p .",
+    "test": "vitest run",
+    "rooms": "tsx src/rooms.ts"
+  },
+  "dependencies": {
+    "@purrhaps/core": "workspace:*",
+    "@purrhaps/game-kit": "workspace:*",
+    "@purrhaps/play": "workspace:*",
+    "@purrhaps/sdk": "workspace:*",
+    "@purrhaps/theme": "workspace:*"
+  },
+  "devDependencies": {
+    "typescript": "^5.9.3",
+    "vite": "^8.4.4",
+    "vite-plugin-singlefile": "^2.3.4",
+    "vitest": "^5.1.2"
+  }
+}

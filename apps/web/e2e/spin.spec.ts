@@ -23,6 +23,19 @@ test("Random game spins to a level, plays it apart from the daily, and offers Sp
   await expect(dialog.getByRole("status")).toHaveText("Picking a game…");
   const walker = dialog.locator(".spin-walker");
   await expect.poll(() => walker.evaluate((el) => el.getAnimations().map((a) => (a as CSSAnimation).animationName))).toContain("reel-walk");
+  const handoff = await walker.evaluate(async (el) => {
+    const frame = () => ({ x: el.getBoundingClientRect().x, pose: getComputedStyle(el).backgroundPosition });
+    const spin = el.closest(".spin");
+    let last = frame();
+    const start = last.x;
+    while (spin?.matches('[data-phase="spinning"]')) {
+      last = frame();
+      await new Promise(requestAnimationFrame);
+    }
+    return { start, last, rest: frame() };
+  });
+  expect(handoff.start).toBeGreaterThan(handoff.last.x);
+  expect(handoff.last).toEqual(handoff.rest);
   await expect(dialog.getByTestId("spin-reel")).toHaveAttribute("data-landed", "true", { timeout: 5000 });
   expect(await walker.evaluate((el) => el.getAnimations().length)).toBe(0);
   // It opens by itself: no Play button, and no level number to puzzle over.
@@ -83,6 +96,7 @@ test("with reduced motion the spinner lands at once; a bad level link offers ano
   await page.getByRole("button", { name: /^Random game/ }).tap();
   await expect(page.getByTestId("spin-reel")).toHaveAttribute("data-landed", "true", { timeout: 1500 });
   await expect(page.getByTestId("spin-reel")).toHaveText("Time Warp");
+  expect(await page.locator(".spin-walker").evaluate((el) => el.getAnimations().length)).toBe(0);
   await page.waitForURL(/\/spin\/\?game=time-warp&level=l[1-3]$/);
 
   await page.goto("/spin/?game=time-warp&level=l999");
