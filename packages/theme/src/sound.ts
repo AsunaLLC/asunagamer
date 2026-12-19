@@ -127,61 +127,62 @@ export const CHIRPS: Record<Mood, Phrase> = {
 
 /**
  * "Mewtex's Desk": 32 bars of 4/4 in F major, A A' B A, looping back to A.
+ * Bright and bouncy: major chords, phrases that end going up rather than
+ * sinking, and each A section signs off with the "Mew-tex" motif.
  * One bar per string; each token is `<note><octave>:<beats>` or `r:<beats>`.
  */
 export const MELODY: readonly string[] = [
   // A
   "C5:.5 A4:.5 F5:1 E5:.5 F5:.5 G5:1",
-  "A5:1.5 F5:.5 D5:2",
+  "Bb5:1 F5:.5 D5:.5 F5:1 r:1",
   "D5:.5 Bb4:.5 F5:1 D5:.5 F5:.5 G5:1",
-  "E5:1.5 C5:.5 G4:2",
+  "E5:1 C5:.5 E5:.5 G5:1 r:1",
   "C5:.5 A4:.5 F5:1 E5:.5 F5:.5 A5:1",
-  "G5:.5 F5:.5 E5:.5 D5:.5 A5:2",
-  "Bb4:.5 D5:.5 G5:1 E5:1 C5:1",
-  "F5:3 r:1",
+  "G5:.5 F5:.5 E5:.5 D5:.5 E5:.5 G5:.5 C6:1",
+  "Bb4:.5 D5:.5 F5:1 E5:1 G5:1",
+  "F5:1 C5:.5 A4:.5 F5:1 r:1",
   // A'
   "C5:.5 A4:.5 F5:1 E5:.5 F5:.5 G5:1",
-  "A5:1.5 G5:.5 E5:2",
+  "A5:1 G5:.5 E5:.5 G5:1 r:1",
   "F5:.5 D5:.5 Bb5:1 A5:.5 G5:.5 F5:1",
-  "G5:1.5 E5:.5 C5:2",
-  "D5:.5 F5:.5 A5:1 G5:.5 F5:.5 E5:1",
-  "F5:.5 G5:.5 F5:.5 D5:.5 Bb4:2",
+  "G5:1 E5:.5 G5:.5 C6:1 r:1",
+  "C5:.5 F5:.5 A5:1 G5:.5 A5:.5 C6:1",
+  "F5:.5 G5:.5 F5:.5 D5:.5 F5:1 r:1",
   "G4:.5 Bb4:.5 D5:1 C5:.5 E5:.5 G5:1",
-  "F5:2 C5:.5 A4:.5 F4:1",
-  // B: calmer, in D minor
-  "A4:2 D5:1 F5:1",
-  "D5:1.5 C5:.5 Bb4:2",
-  "A4:1 C5:1 F5:1.5 E5:.5",
-  "E5:3 r:1",
-  "A4:2 D5:1 F5:1",
-  "G5:1.5 F5:.5 D5:2",
-  "Bb4:1 D5:1 G5:1 F5:1",
+  "F5:1 C5:.5 A4:.5 F5:1 r:1",
+  // B: a sunny turn to Bb major
+  "D5:1 F5:.5 D5:.5 Bb5:1 r:1",
+  "A5:.5 G5:.5 F5:.5 C5:.5 F5:1 r:1",
+  "D5:.5 F5:.5 Bb5:1 A5:.5 G5:.5 F5:1",
   "E5:1 G5:.5 E5:.5 C5:1 r:1",
+  "D5:1 F5:.5 D5:.5 Bb5:1 r:1",
+  "C6:.5 A5:.5 F5:.5 A5:.5 C6:1 r:1",
+  "G5:.5 F5:.5 D5:.5 Bb4:.5 D5:.5 G5:.5 Bb5:1",
+  "C6:.5 G5:.5 E5:.5 G5:.5 C6:1 r:1",
   // A
   "C5:.5 A4:.5 F5:1 E5:.5 F5:.5 G5:1",
-  "A5:1.5 F5:.5 D5:2",
+  "Bb5:1 F5:.5 D5:.5 F5:1 r:1",
   "D5:.5 Bb4:.5 F5:1 D5:.5 F5:.5 G5:1",
-  "E5:1.5 C5:.5 G4:2",
+  "E5:1 C5:.5 E5:.5 G5:1 r:1",
   "C5:.5 A4:.5 F5:1 E5:.5 F5:.5 A5:1",
-  "G5:.5 F5:.5 E5:.5 D5:.5 A5:2",
-  "Bb4:.5 D5:.5 G5:1 E5:1 C5:1",
-  "F5:3 r:1",
+  "G5:.5 F5:.5 E5:.5 D5:.5 E5:.5 G5:.5 C6:1",
+  "Bb4:.5 D5:.5 F5:1 E5:1 G5:1",
+  "F5:1 C5:.5 A4:.5 F5:1 r:1",
 ];
 
-type ChordName = "F" | "Dm" | "Bb" | "C" | "Am" | "Gm";
+type ChordName = "F" | "Bb" | "C" | "Gm";
 /** Chord roots (MIDI, octave 3-4) and qualities. */
 const CHORD_TONES: Record<ChordName, { root: number; minor: boolean }> = {
   F: { root: 53, minor: false },
-  Dm: { root: 50, minor: true },
   Bb: { root: 46, minor: false },
   C: { root: 48, minor: false },
-  Am: { root: 45, minor: true },
   Gm: { root: 43, minor: true },
 };
 
-const A: ChordName[][] = [["F"], ["Dm"], ["Bb"], ["C"], ["F"], ["Dm"], ["Gm", "C"], ["F"]];
-const A2: ChordName[][] = [["F"], ["Am"], ["Bb"], ["C"], ["Dm"], ["Bb"], ["Gm", "C"], ["F"]];
-const B: ChordName[][] = [["Dm"], ["Bb"], ["F"], ["C"], ["Dm"], ["Bb"], ["Gm"], ["C"]];
+// Major chords throughout; Gm is the one minor touch, always on its way to C.
+const A: ChordName[][] = [["F"], ["Bb"], ["Bb"], ["C"], ["F"], ["C"], ["Bb", "C"], ["F"]];
+const A2: ChordName[][] = [["F"], ["C"], ["Bb"], ["C"], ["F"], ["Bb"], ["Gm", "C"], ["F"]];
+const B: ChordName[][] = [["Bb"], ["F"], ["Bb"], ["C"], ["Bb"], ["F"], ["Gm"], ["C"]];
 /** One or two chords per bar, matching `MELODY`. */
 export const CHORDS: readonly (readonly ChordName[])[] = [...A, ...A2, ...B, ...A];
 
@@ -233,6 +234,8 @@ export function barBeats(bar: string): number {
  * - full: landing page and results, with drums and a marimba countermelody;
  * - focus: while a puzzle is open, no drums and a softer lead;
  * - napping: once the day is done, a slow music-box lullaby.
+ * Full and focus share a short, bouncy toy-piano lead over an "oom-pah"
+ * (bass on 1 and 3, a short chord on 2 and 4).
  */
 export type SongVersion = "full" | "focus" | "napping";
 export const SONG_VERSIONS: readonly SongVersion[] = ["full", "focus", "napping"];
@@ -247,7 +250,7 @@ export interface Song {
 
 const BEATS_PER_BAR = 4;
 /** Swung eighths: an off-beat eighth lands this many beats late. */
-const SWING = 0.06;
+const SWING = 0.12;
 const swing = (beat: number) => (Math.abs((beat % 1) - 0.5) < 1e-9 ? beat + SWING : beat);
 
 const cache = new Map<SongVersion, Song>();
@@ -260,24 +263,26 @@ export function song(version: SongVersion): Song {
   MELODY.forEach((bar, b) => {
     const start = b * BEATS_PER_BAR;
     const chords = CHORDS[b]!;
-    // Lead.
+    // Lead: staccato toy piano, or the music box an octave up when napping.
     for (const note of parseBar(bar)) {
       if (napping) notes.push(n(start + note.at, note.midi + 12, note.len, "musicbox", 0.5));
-      else notes.push(n(start + swing(note.at), note.midi, note.len * 0.9, "toy", version === "full" ? 0.55 : 0.4));
+      else notes.push(n(start + swing(note.at), note.midi, note.len * 0.55, "toy", version === "full" ? 0.55 : 0.42));
     }
-    // Harmony: a strum per chord (3-3-2 feel), or a soft held bass when napping.
     const per = BEATS_PER_BAR / chords.length;
-    chords.forEach((name, c) => {
-      const at = start + c * per;
-      if (napping) {
-        notes.push(n(at, bassNote(name) + 12, per * 0.95, "bass", 0.18));
-        return;
+    const chordAt = (beat: number) => chords[Math.floor(beat / per)]!;
+    if (napping) {
+      // A soft bass pluck on each chord, not a held drone.
+      chords.forEach((name, c) => notes.push(n(start + c * per, bassNote(name) + 12, 0.8, "bass", 0.22)));
+    } else {
+      // Oom-pah: bass on 1 and 3 (root, then the fifth if the chord holds), a short chord on 2 and 4.
+      for (let beat = 0; beat < BEATS_PER_BAR; beat++) {
+        const name = chordAt(beat);
+        if (beat % 2 === 0) {
+          const fifth = beat === 2 && chordAt(0) === name;
+          notes.push(n(start + beat, bassNote(name) + (fifth ? 7 : 0), 0.45, "bass", 0.42));
+        } else notes.push(...triad(name).map((m, i) => n(start + beat + i * 0.012, m, 0.16, "pluck", 0.17)));
       }
-      const strums = per === 4 ? [0, 1.5, 3] : [0, 1.5];
-      for (const s of strums) notes.push(...triad(name).map((m, i) => n(at + swing(s) + i * 0.02, m, 0.45, "pluck", s === 0 ? 0.2 : 0.14)));
-      notes.push(n(at, bassNote(name), 0.9, "bass", 0.4));
-      if (per === 4) notes.push(n(at + 2, bassNote(name) + 7, 0.9, "bass", 0.32));
-    });
+    }
     if (version !== "full") return;
     // Drums: kick on 1 and 3, brush on 2 and 4, a shaker on the eighths.
     for (const k of [0, 2]) notes.push(n(start + k, 40, 0.15, "kick", 0.45));
@@ -287,14 +292,14 @@ export function song(version: SongVersion): Song {
     if (b >= 16 && b < 24) {
       const tones = triad(chords[0]!).map((m) => m + 12);
       const order = [0, 1, 2, 1, 0, 1, 2, 1];
-      order.forEach((t, e) => notes.push(n(start + swing(e / 2), tones[t]!, 0.4, "marimba", 0.16)));
+      order.forEach((t, e) => notes.push(n(start + swing(e / 2), tones[t]!, 0.3, "marimba", 0.16)));
     }
   });
   if (version === "full") {
     // Once a loop, at the end of A', Mewtex chimes in.
     notes.push(n(15 * BEATS_PER_BAR + 3, 67, 0.3, "chirp", 0.3, 4));
   }
-  const result: Song = { bpm: napping ? 72 : 100, beats: MELODY.length * BEATS_PER_BAR, notes: notes.sort((a, b) => a.at - b.at) };
+  const result: Song = { bpm: napping ? 80 : 112, beats: MELODY.length * BEATS_PER_BAR, notes: notes.sort((a, b) => a.at - b.at) };
   cache.set(version, result);
   return result;
 }

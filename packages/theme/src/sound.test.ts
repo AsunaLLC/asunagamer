@@ -39,10 +39,20 @@ describe("the theme song", () => {
     }
   });
 
-  it("loops in about 77 s, the lullaby slower", () => {
-    expect(songSeconds("full")).toBeCloseTo(76.8, 5);
-    expect(songSeconds("focus")).toBeCloseTo(76.8, 5);
-    expect(songSeconds("napping")).toBeGreaterThan(100);
+  it("loops in about 69 s, the lullaby slower", () => {
+    expect(songSeconds("full")).toBeCloseTo((128 * 60) / 112, 5);
+    expect(songSeconds("focus")).toBeCloseTo((128 * 60) / 112, 5);
+    expect(songSeconds("napping")).toBeCloseTo(96, 5);
+  });
+
+  it("stays bright: major chords, with Gm only on its way to C", () => {
+    CHORDS.forEach((bar, b) => {
+      bar.forEach((name, c) => {
+        if (name !== "Gm") return;
+        const next = bar[c + 1] ?? CHORDS[b + 1]?.[0];
+        expect(next, `bar ${b + 1}`).toBe("C");
+      });
+    });
   });
 
   it("keeps drums out of the focus and napping versions", () => {
