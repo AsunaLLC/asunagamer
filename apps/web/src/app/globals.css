@@ -3531,3 +3531,21 @@ a.wordmark {
 .result-summary:has([data-react="sweep"]) {
   overflow-x: clip;
 }
+
+/* Marks the GitHub Pages staging build (IS_STAGING in lib/config.ts). Fixed, so it never shifts layout. */
+.staging-badge {
+  position: fixed;
+  left: max(var(--pp-space-2), env(safe-area-inset-left));
+  bottom: max(var(--pp-space-2), env(safe-area-inset-bottom));
+  z-index: 50;
+  padding: var(--pp-space-inline) var(--pp-space-2);
+  border: 2px solid var(--pp-ink);
+  border-radius: var(--pp-radius-sm);
+  background: var(--pp-tangerine);
+  color: var(--pp-ink);
+  font: 800 12px/1.2 var(--pp-font);
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  pointer-events: none;
+  opacity: 0.85;
+}
