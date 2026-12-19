@@ -9,6 +9,7 @@
       "dependsOn": ["^typecheck"]
     },
     "test": {
+      "inputs": ["$TURBO_DEFAULT$", "$TURBO_ROOT$/content/**"],
       "outputs": []
     }
   }
