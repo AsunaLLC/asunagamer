@@ -12,7 +12,6 @@ import Link from "next/link";
 import { useEffect, useState } from "react";
 import { fetchCatalog, prefetchGame } from "@/lib/cdn";
 import { playPath, readDayProgress } from "@/lib/progress";
-import { HeaderAccount } from "./HeaderAccount";
 import { Wordmark } from "./Mascot";
 
 interface GamePuzzle {
@@ -91,7 +90,6 @@ export function GameIndex() {
           <Wordmark />
         </Link>
         <div className="header-end">
-          <HeaderAccount />
           <Link href="/" className="header-back-link">
             ← Today
           </Link>

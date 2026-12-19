@@ -235,10 +235,11 @@ The schema is in `supabase/migrations/`; the merge rules are `planSync` in
    secret (service role) key in the site.
 7. **Invite players to sign in** once a method works for everyone (step 5, or
    Google): set the repository variable `ACCOUNT_PROMPTS` to `on` (locally,
-   `NEXT_PUBLIC_ACCOUNT_PROMPTS=on`). That shows a Sign in button in the
-   header and, for guests with a streak of 2+ days, a "save my streak" card
-   that "Not now" hides for a week on that device. Without it, sign-in is
-   still in the profile and results dialogs.
+   `NEXT_PUBLIC_ACCOUNT_PROMPTS=on`). That shows guests with a streak of 2+
+   days a "save my streak" card that "Not now" hides for a week on that
+   device. Sign-in itself always lives in the profile (a Sign in section at
+   the top for guests) and the results dialogs; the header never has its own
+   Sign in button.
 
 ## Adding a game
 

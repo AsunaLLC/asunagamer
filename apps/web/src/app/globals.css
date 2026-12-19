@@ -599,15 +599,6 @@ a {
   gap: var(--pp-space-related);
 }
 
-.profile-account {
-  display: grid;
-  gap: var(--pp-space-related);
-}
-
-.profile-account > p {
-  margin: 0;
-}
-
 .profile-editor, .record-totals, .history, .yesterday {
   font-size: 14px;
   overflow-wrap: anywhere;
@@ -1676,11 +1667,6 @@ body:has(.shell > .topbar) {
   .site-header,
   .site-header .header-end {
     gap: var(--pp-space-related);
-  }
-
-  .site-header .header-account,
-  .site-header .header-account-space {
-    width: 4.75em;
   }
 
   .wordmark {
@@ -3305,7 +3291,7 @@ body:has(.dialog[open]) .game-slot iframe {
   text-align: center;
 }
 
-/* ---------- Account prompts (behind NEXT_PUBLIC_ACCOUNT_PROMPTS) ---------- */
+/* ---------- Header controls and account ---------- */
 
 .header-end {
   display: flex;
@@ -3318,69 +3304,48 @@ body:has(.dialog[open]) .game-slot iframe {
   min-height: 44px;
 }
 
-/* Reserve the second row before the profile loads, so the cat name fits beside the date. */
-@media (max-width: 510px) {
-  .landing-header .header-end {
-    display: grid;
-    grid-template-columns: minmax(0, 1fr) auto;
-    grid-template-rows: 44px 44px;
-    justify-items: end;
-    row-gap: var(--pp-space-inline);
-  }
-
-  .landing-header .sound-button {
-    grid-area: 1 / 2;
-  }
-
+/* The name shortens to fit beside the date; on the smallest phones the portrait stands alone (the name stays in its label). */
+@media (max-width: 360px) {
   .landing-header .profile-button {
-    grid-area: 2 / 1 / 3 / -1;
-    max-width: 100%;
+    min-width: 44px;
+    justify-content: center;
   }
 
-  .landing-header .profile-button .avatar {
-    width: 32px;
-    height: 32px;
+  .landing-header .profile-button bdi {
+    display: none;
   }
 }
 
-/* Keep the avatar and even a truncated name stationary as auth resolves. */
-.header-account-space,
-.header-account {
-  flex: none;
-  width: 5.5em;
-  min-height: 44px;
-}
-
-.header-account {
-  padding: 0;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  border: var(--pp-outline);
-  border-radius: 999px;
-  background: var(--pp-purple);
-  color: #fff;
-  box-shadow: var(--pp-shadow-sm);
-  font: inherit;
-  font-size: 14px;
-  font-weight: 800;
-  white-space: nowrap;
-  cursor: pointer;
-}
-
-.header-account:hover {
-  background: var(--pp-purple-dark);
-}
-
-.header-account:active {
-  transform: translate(2px, 2px);
-  box-shadow: none;
-}
-
-.profile-button:focus-visible,
-.header-account:focus-visible {
+.profile-button:focus-visible {
   outline: 3px solid var(--pp-pink);
   outline-offset: 3px;
+}
+
+/* A guest's way to sign in, first in the profile so it is never missed. */
+.profile-signin {
+  display: grid;
+  justify-items: center;
+  gap: var(--pp-space-related);
+  padding: var(--pp-space-group);
+  border: var(--pp-outline);
+  border-radius: var(--pp-radius);
+  background: var(--surface);
+  box-shadow: var(--pp-shadow-sm);
+  text-align: center;
+  font-size: 14px;
+}
+
+.profile-signin > * {
+  margin: 0;
+}
+
+.profile-signin p {
+  text-wrap: balance;
+}
+
+.profile-signin .primary-button {
+  width: 100%;
+  justify-content: center;
 }
 
 .streak-nudge {
