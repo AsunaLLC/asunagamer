@@ -52,21 +52,25 @@ export const TIER_META: Record<ScoreTier, { label: string; range: string }> = {
 /**
  * Totals and score tiers. `scope="game"` is one game's record (the results
  * sheet): no day streak, since days are all three games together.
+ * `tierStats` counts the Score tiers from another record: the results sheet
+ * passes every result, so the day's tiers add up from one game to the next.
  */
 export function StatsPanel({
   stats,
+  tierStats = stats,
   highlightTier,
   scope = "all",
   streak = true,
 }: {
   stats: Stats;
+  tierStats?: Stats;
   highlightTier?: ScoreTier;
   scope?: "all" | "game";
   /** Off where the page already shows the day streak (the landing's today card). */
   streak?: boolean;
 }) {
   if (!stats.played) return <p className="muted">Finish a puzzle to start your history in this browser.</p>;
-  const best = Math.max(1, ...SCORE_TIERS.map((tier) => stats.tiers[tier]));
+  const best = Math.max(1, ...SCORE_TIERS.map((tier) => tierStats.tiers[tier]));
   const tiles: [string, number, string][] = [
     ["Played", stats.played, "stat-played"],
     ["Win %", stats.winRate, "stat-winrate"],
@@ -89,10 +93,10 @@ export function StatsPanel({
       </div>
       </div>
       <div className="stats-block">
-      <h3>Score tiers</h3>
+      <h3>{scope === "game" && tierStats !== stats ? "Score tiers, all games" : "Score tiers"}</h3>
       <ol className="distribution score-tiers">
         {SCORE_TIERS.map((tier) => {
-          const count = stats.tiers[tier];
+          const count = tierStats.tiers[tier];
           const meta = TIER_META[tier];
           const isCurrent = tier === highlightTier;
           const pct = count === 0 ? 0 : Math.round((count / best) * 100);

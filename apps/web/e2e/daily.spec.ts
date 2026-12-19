@@ -238,7 +238,7 @@ test("Score tiers and custom scoreLabel render across the results sheet, landing
   const row = page.locator('section.today .day-row[data-tier="purrfect"]').first();
   await expect(row.locator(".status-pill")).toHaveCSS("background-color", purrfectBg);
   await expect(row.locator(".day-slot")).toHaveCSS("background-color", "rgb(255, 250, 240)");
-  // The sheet's stats are the game's own: the other day's result counts only if it was the same game.
+  // The sheet's tiles are the game's own: the other day's result counts there only if it was the same game.
   const sameGame = gameAt(TODAY) === gameAt(otherN);
 
   await page.goto(`/play/?n=${TODAY}&p=1`);
@@ -248,7 +248,8 @@ test("Score tiers and custom scoreLabel render across the results sheet, landing
   await expect(purrfect.getByTestId("stat-purrfects")).toHaveText("1");
   await expect(purrfect.getByTestId("tier-purrfect")).toHaveText("1");
   await expect(purrfect.getByTestId("tier-purrfect")).toHaveClass(/\bcurrent\b/);
-  await expect(purrfect.getByTestId("tier-missed")).toHaveText(sameGame ? "1" : "0");
+  // Score tiers count every result, whatever the game: the other day's loss is here too.
+  await expect(purrfect.getByTestId("tier-missed")).toHaveText("1");
   // This result's tier is marked once, by its bar's shadow: no second ring, no heavier label.
   const marked = purrfect.getByTestId("tier-purrfect");
   await expect(marked).toHaveCSS("outline-style", "none");
@@ -422,4 +423,24 @@ test("Mewtex watcher uses neutral reactions (never lives-left lines) when a game
 test("game runs in an opaque-origin sandbox", async ({ page }) => {
   await page.goto("/play/");
   await expect(page.locator('iframe[title="Daily puzzle"]')).toHaveAttribute("sandbox", "allow-scripts");
+});
+
+test("the results sheet's Score tiers add up across the day's games, not just this one", async ({ page, request }) => {
+  await page.goto("/");
+  const today = (await catalog(request)).days.find((d) => d.puzzleNumber === TODAY)!;
+  const [first, second] = today.puzzles as [(typeof today.puzzles)[number], (typeof today.puzzles)[number]];
+  expect(first.game.id).not.toBe(second.game.id);
+  await seedResults(page, [
+    finished(TODAY, 1, first.game.id, { puzzleId: first.puzzleId, outcome: "lost", tries: 6, score: 0, perfect: false, scoreLabel: "Out of tries" }),
+    finished(TODAY, 2, second.game.id, { puzzleId: second.puzzleId, score: 20, perfect: false, scoreLabel: "Solved in 6/6", completedAt: "2026-12-16T18:05:00Z" }),
+  ]);
+
+  await page.goto(`/play/?n=${TODAY}&p=2`);
+  const sheet = results(page);
+  await expect(sheet.getByTestId("tier-cleared")).toHaveText("1");
+  await expect(sheet.getByTestId("tier-cleared")).toHaveClass(/\bcurrent\b/);
+  // The first game's loss counts too: the tiers are every result, not this game's alone.
+  await expect(sheet.getByTestId("tier-missed")).toHaveText("1");
+  // The tiles above stay this game's own record.
+  await expect(sheet.getByTestId("stat-played")).toHaveText("1");
 });
