@@ -112,6 +112,10 @@ own mechanism. In short:
   - Long words wrap (`overflow-wrap: anywhere` on user-facing strings).
   - Mascot bubbles wrap and stay inside the screen.
   - Grids shrink their columns instead of overflowing.
+  - Count a row of 44px targets before you design the board: a 320px phone
+    leaves about 300px, so six targets in a row is the limit (Furlcrum's
+    seesaw was pitched with four seats a side and shipped with three). Leave
+    slack for anything that rotates or tilts: its corners swing outward.
 - **Text.** Text is 12px or larger. Fields are 16px or larger.
 - **Safe areas.** The host page handles the notch and home bar
   (`viewport-fit=cover`, `env(safe-area-inset-*)`). Overlays that a game puts

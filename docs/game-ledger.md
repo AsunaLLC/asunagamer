@@ -387,6 +387,16 @@ _None._
   - Catching all three answers still showed Knocked off: the win bar was an average score of 20 while one loose catch scored 10. Partial success must never read as a total failure; the ladder rebalance (0.8.0) clears it at two catches.
 - **Notes:** 0.7.0: typed From/To ranges (no sliders), up to 10 times wide; a catch scores 100 x (1 - log10(To/From)) less 20 per earlier miss (min 10); 3 tries per question, out of tries scores 0 and moves on; result line is points out of 300 (the average of the three); an average under 20 is Knocked off. Accepted prior-art risk: RangeGuess, Range Squeeze, Best Guess, Interval, The Range, Estimathon.
 
+#### Furlcrum (`seesaw`)
+
+- **Also called:** Seesaw
+- **Concept:** Five or six cats with their weights printed on them; drag every cat onto a seesaw seat (1 to 3 from the middle on each side, one cat per seat) so both sides push the same. Each of 4 checks shows which way it tips and by how much; the seesaw never tilts before a check.
+- **Mechanic:** puzzle
+- **Verdict:** testing
+- **Lessons:**
+  - A row of 44px targets is capped by the 320px screen: about six fit. Count them before pitching a board (this one was pitched with four seats a side and shipped with three).
+- **Notes:** Built 2026-12-19 (v0.1.0) from the simple-rules brief. Rules (three sentences): Seat every cat on the seesaw so it balances. A cat twice as far from the middle pushes twice as hard. You get 4 checks, and each shows which way it tips. Attempts model: solveScore 100/80/60/40 for a balance on check 1/2/3/4, every loss 0. Payload {weights} (5-6 cats, 1-12); qualityProblems: random seating balances at most 2% per check, at most 8 balanced seesaws (mirrors count), and neither the obvious greedy first try nor one swap from it balances. Sim (120 generated puzzles; win rate): random 4.6% (ladder test: 500 runs on l2 Knocked off at least 90%), naive (fresh greedy each check) 9.2%, skipper (balances weight, ignores seat distance) 8.8%, typical (exact one-swap search, two-swap half the time) 93% with Good+ 87% and Purrfect 16%, strong 100% Purrfect. Typical Good+ is above the 40-70% band because the bot searches every swap exactly; documented in difficulty.test.ts. Levels (typical win / Good+): l1 100%/98%, l2 94%/86%, l3 85%/73%. Prior art: Lever Physics (Novel Games, https://www.novelgames.com/en/lever) has the same goal (place every object on a lever with marked distances until it balances) with live feedback and no limit; ours hides the tilt until a limited check and is scored by checks. Also PhET Balancing Act (educational sim) and Weighted Seesaw (physics stacking, https://gamepix.com/play/weighted-seesaw). Title: SEESAW is a live US mark of Seesaw Learning (class 9, reg. 4768224; https://trademark.justia.com/owners/seesaw-learning-inc-4179579), so the game is titled Furlcrum (coined: fur + fulcrum); a web search found no game or app named Furlcrum. USPTO not queried directly: get clearance before launch.
+
 #### Purrecedence (`pecking-order`)
 
 - **Also called:** Pecking Order
@@ -534,6 +544,6 @@ _None._
 | reveal | Cold Open (rejected), Purrsona (testing), Scratch Off (cut) |
 | rhythm | Biscuit Beat (testing), Ripplehop (cut) |
 | memory | Shelf Esteem (testing) |
-| puzzle | Last Fish (rejected), Raft Ride (rejected) |
+| puzzle | Furlcrum (testing), Last Fish (rejected), Raft Ride (rejected) |
 
 <!-- ledger:end -->

@@ -36,6 +36,12 @@ complicated system. Check this before running any bot.
   route) over ones where you must decode a mechanic first.
 - **Hard comes from the instance, not the rules.** Make a day harder with a
   tougher payload (more pieces, tighter par), never with an extra rule.
+- **Gate the instance, not just the game.** A fully visible board is only as
+  hard as its payload, so `qualityProblems` rejects the easy ones by
+  measures you can compute exactly. Furlcrum (balance a seesaw of cats)
+  rejects a payload when a random seating balances more than 2% of the time,
+  when there are more than 8 balanced seesaws, or when the obvious first try
+  (heaviest cat first, keep it level) or one swap from it already balances.
 
 ### Case study: the 2026-12-19 cuts (complex rules)
 
