@@ -2,7 +2,7 @@ import { createLives, el, introButton, landInTurn, onDarkFill, onTap, placeable,
 import "@purrhaps/game-kit/kit.css";
 import "@purrhaps/game-kit/place.css";
 import "@purrhaps/game-kit/verdict.css";
-import { connectToHost, type GameClient } from "@purrhaps/sdk/game";
+import { connectToHost, type GameClient, revealInPage } from "@purrhaps/sdk/game";
 import "@purrhaps/theme/tokens.css";
 import { INTRO } from "./demo";
 import {
@@ -113,11 +113,13 @@ function start(puzzle: Puzzle, puzzleNumber: number, maxTries: number, initial: 
     },
   });
 
-  // Tapping an empty slot with nothing held: say how to fill it.
+  // Tapping an empty slot with nothing held: say how to fill it, and show the note and the titles
+  // (on a small phone they can be above the screen by the bottom cards).
   cards.addEventListener("click", (e) => {
     if ((e.target as Element).closest(".slot") && placer.held === null && !over()) {
-      note = "Drag a title onto this card, or tap a title first.";
+      note = "Pick a title first, then tap the card.";
       renderMessage();
+      revealInPage(message.getBoundingClientRect().top, rack.getBoundingClientRect().bottom);
     }
   });
 

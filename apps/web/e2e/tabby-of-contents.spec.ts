@@ -288,6 +288,36 @@ test("Tabby of Contents holds still while titles are placed, checked and reveale
   expect(await shiftSince(game)).toBeLessThan(0.01);
 });
 
+test("Tabby of Contents keeps the note and the titles in reach on a small phone", async ({ page }) => {
+  const game = await openToday(page);
+  const visibleTop = await page.locator(".topbar").evaluate((el) => el.getBoundingClientRect().bottom);
+  const screen = page.viewportSize()!.height;
+  const shown = async (box: { y: number; height: number } | null) => box!.y >= visibleTop && box!.y + box!.height <= screen;
+  const scrollY = () => page.evaluate(() => window.scrollY);
+  // Picking a title up and putting it down never scrolls the page.
+  await page.evaluate(() => window.scrollTo(0, 30));
+  await settled(page);
+  const y = await scrollY();
+  await tagFor(game, "Emu War").tap();
+  await tagFor(game, "Emu War").tap();
+  await settled(page);
+  expect(await scrollY()).toBe(y);
+  // Tapping an empty card at the bottom with nothing picked up says how to fill it, and shows the titles.
+  const slot = card(game, 5).locator(".slot");
+  const f = (await slot.boundingBox())!;
+  await page.evaluate((by) => window.scrollBy(0, by), f.y - screen / 2);
+  await settled(page);
+  // The player has stopped scrolling (the host ignores a game's scroll while the page still moves).
+  await page.waitForTimeout(300);
+  const note = game.locator(".top-message");
+  expect(await shown(await note.boundingBox())).toBe(false);
+  await slot.tap();
+  await expect(note).toHaveText("Pick a title first, then tap the card.");
+  await settled(page);
+  expect(await shown(await note.boundingBox())).toBe(true);
+  expect(await shown(await tagFor(game, "Emu War").boundingBox())).toBe(true);
+});
+
 test.describe("on a 390×844 phone", () => {
   test.use({ viewport: { width: 390, height: 844 } });
 
