@@ -14,6 +14,7 @@ import {
   soundEffectsOn,
 } from "./game";
 import { attachGame, parseCompleteResult, parseGuess, postSound, postUnits, postViewport } from "./host";
+import { revealDelta, spanToReveal } from "./keyboard";
 import { IMPERIAL, METRIC, UK } from "./units";
 import {
   isSoundCue,
@@ -372,6 +373,15 @@ describe("host <-> game handshake", () => {
       .document.documentElement.getBoundingClientRect = () => ({ bottom: 640 });
     await flush();
     expect(onSize.mock.calls).toEqual([[900], [500], [640]]);
+
+    // A game exactly one screen tall still says so after a refit: the host holds the page's height until it hears.
+    Object.assign(game, { innerHeight: 640 });
+    (game as unknown as { document: { documentElement: { getBoundingClientRect: () => { bottom: number } } } })
+      .document.documentElement.getBoundingClientRect = () => ({ bottom: 500 });
+    refitPage(game as unknown as Window);
+    Object.assign(game, { innerHeight: 500 });
+    await flush();
+    expect(onSize.mock.calls.slice(3)).toEqual([[500], [500]]);
   });
 
   it("scrolls the frame itself under a host that doesn't size it", async () => {
@@ -397,6 +407,28 @@ describe("host <-> game handshake", () => {
     for (const by of [-14.6, 1e9, -1e9, Number.POSITIVE_INFINITY, "10"]) send({ type: "scroll", by });
     expect(onSize.mock.calls).toEqual([[813], [MAX_FRAME_HEIGHT]]);
     expect(onScroll.mock.calls).toEqual([[-15], [MAX_FRAME_HEIGHT], [-MAX_FRAME_HEIGHT]]);
+  });
+
+  it("validates a game's focused field before the host sees it", () => {
+    const { host, game } = fakeWindows();
+    const onField = vi.fn();
+    attachGame({ contentWindow: game as unknown as Window }, init, { onComplete: vi.fn(), onField }, host);
+    const send = (message: object) =>
+      host.listeners.forEach((l) => l({ data: wrap({ type: "field", ...message }), source: game } as unknown as MessageEvent));
+    send({ field: { top: 400, bottom: 444 }, group: { top: 400, bottom: 500 } });
+    send({ field: { top: 400, bottom: 444 } });
+    send({ field: null });
+    send({ field: { top: 444, bottom: 400 } });
+    send({ field: { top: 400, bottom: 444 }, group: { top: -1, bottom: 1e9 } });
+    send({ field: { top: "400", bottom: 444 } });
+    expect(onField.mock.calls).toEqual([
+      [{ field: { top: 400, bottom: 444 }, group: { top: 400, bottom: 500 } }],
+      [{ field: { top: 400, bottom: 444 } }],
+      [null],
+      [null],
+      [null],
+      [null],
+    ]);
   });
 
   it("refuses to connect outside an iframe", async () => {
@@ -506,5 +538,22 @@ describe("parseGuess", () => {
     expect(parseGuess({ tries: 2, livesLeft: 1.5 }, 6)).toBeNull();
     expect(parseGuess({ tries: 2, livesLeft: "none" }, 6)).toBeNull();
     expect(parseGuess({ tries: 2, livesLeft: false }, 6)).toBeNull();
+  });
+});
+
+describe("keyboard", () => {
+  it("scrolls as little as possible to bring a stretch inside the visible band", () => {
+    expect(revealDelta(100, 150, 50, 300)).toBe(0);
+    expect(revealDelta(280, 340, 50, 300)).toBe(40);
+    expect(revealDelta(20, 60, 50, 300)).toBe(-30);
+    // Too tall to fit: its top goes to the top of the band.
+    expect(revealDelta(100, 500, 50, 300)).toBe(50);
+  });
+
+  it("keeps the field's button in view when both fit, else just the field", () => {
+    const spans = { field: { top: 400, bottom: 444 }, group: { top: 400, bottom: 520 } };
+    expect(spanToReveal(spans, 200)).toEqual(spans.group);
+    expect(spanToReveal(spans, 100)).toEqual(spans.field);
+    expect(spanToReveal({ field: spans.field }, 200)).toEqual(spans.field);
   });
 });

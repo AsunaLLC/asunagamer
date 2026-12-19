@@ -167,3 +167,26 @@ test("Rule Breaker is lost when two wrong sorts use up the tries", async ({ page
   await expect(triesLeft(game)).toBeHidden();
   await expect(game.locator(".kit-message")).toBeHidden();
 });
+
+test("Rule Breaker: scrolling down to the sort section holds while the phone's address bar slides away and back", async ({ page, request }) => {
+  const { game } = await open(page, request);
+  await start(game);
+  await settled(page);
+  const sort = game.locator(".sort-area");
+  const scrollY = () => page.evaluate(() => Math.round(window.scrollY));
+
+  await page.mouse.wheel(0, 600);
+  await expect.poll(scrollY).toBeGreaterThan(300);
+  await settled(page);
+  const down = await scrollY();
+  await expect(sort).toBeInViewport();
+
+  // Scrolling down hides the address bar (the screen grows), scrolling on shows it again: the game
+  // refits each time, and the page must never get shorter under the player and pull them back up.
+  for (const height of [616, 560]) {
+    await page.setViewportSize({ width: 320, height });
+    await page.waitForTimeout(800);
+    expect(await scrollY()).toBe(down);
+    await expect(sort).toBeInViewport();
+  }
+});

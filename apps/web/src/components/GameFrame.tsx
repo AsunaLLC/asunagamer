@@ -5,6 +5,9 @@ import { attachGame, postSound, postUnits, postViewport } from "@purrhaps/sdk/ho
 import { type Ref, useEffect, useImperativeHandle, useRef, useState } from "react";
 import { holdMusicForGame, nudgeAudio, playCue } from "@/lib/audio";
 import { hostFonts } from "@/lib/fonts";
+import { forgetFrame, setFrameField } from "@/lib/keyboard";
+import { screenEdges } from "@/lib/screen";
+import { playerScrolling, scrollPageTo } from "@/lib/scrollGuard";
 import { getSoundSettings, onSoundSettingsChange } from "@/lib/soundSettings";
 import { currentUnitPrefs, onUnitPrefsChange } from "@/lib/units";
 import { Mascot } from "./Mascot";
@@ -40,36 +43,18 @@ interface Props {
 
 /** A game that never reports its height has the screen-high frame this long after it connects. */
 const SETTLE_FALLBACK_MS = 1000;
+/** How long the slot keeps its height while a refit shrinks the frame, at most (see `refitPage`). */
+const HOLD_MS = 600;
 
 /** Games get the host's font if it is ready by then; they never wait longer for it. */
 const FONT_WAIT_MS = 1500;
-/** The shortest screen a game is given, in CSS px (a landscape phone can be shorter). */
-const MIN_SCREEN = 320;
-
-/**
- * The screen as the game sees it. Host bars that cover an edge of the screen
- * while the page scrolls under them are marked `data-screen-edge="top"` or
- * `"bottom"`. The game's screen height is what the top bar leaves (it never
- * changes as results come and go, so the game isn't refitted); bars at the
- * bottom only trim the part of the game that is on screen.
- */
-function screenEdges() {
-  const vh = window.innerHeight;
-  const top = document.querySelector<HTMLElement>('[data-screen-edge="top"]');
-  const bottom = document.querySelector<HTMLElement>('[data-screen-edge="bottom"]');
-  return {
-    top: Math.max(0, top?.getBoundingClientRect().bottom ?? 0),
-    bottom: Math.min(vh, bottom?.getBoundingClientRect().top ?? vh),
-    screen: Math.max(MIN_SCREEN, Math.floor(vh - (top?.offsetHeight ?? 0))),
-  };
-}
 
 /** Which part of the frame is on screen, in the game's px (see `ViewportInfo`). */
 function viewportOf(frame: HTMLIFrameElement): ViewportInfo {
   const edges = screenEdges();
   const box = frame.getBoundingClientRect();
-  const scroll = Math.round(edges.top - box.top);
-  const top = Math.min(box.height, Math.max(0, scroll));
+  const scroll = Math.round(edges.bar - box.top);
+  const top = Math.min(box.height, Math.max(0, Math.round(edges.top - box.top)));
   const bottom = Math.min(box.height, Math.max(top, Math.round(edges.bottom - box.top)));
   return { height: edges.screen, top, bottom, scroll };
 }
@@ -77,15 +62,17 @@ function viewportOf(frame: HTMLIFrameElement): ViewportInfo {
 /**
  * Scroll the page by a game's request, but only as far as the game's own frame
  * reaches: a game can bring more of itself on screen, never move the host past it.
+ * A request that arrives while the player is scrolling is dropped: theirs wins.
  */
 function scrollFor(frame: HTMLIFrameElement, by: number) {
+  if (playerScrolling()) return;
   const edges = screenEdges();
   const box = frame.getBoundingClientRect();
   const y = window.scrollY;
   let next = y + by;
   if (by > 0) next = Math.min(next, Math.max(y, y + box.bottom - edges.bottom));
   else next = Math.max(next, Math.min(y, y + box.top - edges.top));
-  if (next !== y) window.scrollTo({ top: next, behavior: "instant" });
+  if (next !== y) scrollPageTo(next);
 }
 
 /**
@@ -119,6 +106,13 @@ export function GameFrame({ ref, src, loadingLabel, frameTitle = "Daily puzzle",
   /** The game's content height, once it reports one. */
   const [content, setContent] = useState<number | null>(null);
   const [screen, setScreen] = useState<number | null>(null);
+  /**
+   * While the frame shrinks for the game to measure itself again, the slot
+   * keeps its height, so the page under the player never gets shorter (which
+   * would pull a scrolled-down page back up) unless the game really did.
+   */
+  const [hold, setHold] = useState<number | null>(null);
+  const frameHeight = useRef<number | null>(null);
 
   useImperativeHandle(ref, () => ({ focus: () => frameRef.current?.focus({ preventScroll: true }) }), []);
 
@@ -127,6 +121,8 @@ export function GameFrame({ ref, src, loadingLabel, frameTitle = "Daily puzzle",
     if (!frame) return;
     setConnected(false);
     setContent(null);
+    setHold(null);
+    let holdTimer: ReturnType<typeof setTimeout> | undefined;
     let live = false;
     let last = "";
     let pending = 0;
@@ -149,6 +145,10 @@ export function GameFrame({ ref, src, loadingLabel, frameTitle = "Daily puzzle",
     resize.observe(document.documentElement);
     window.addEventListener("scroll", schedule, { passive: true });
     window.addEventListener("resize", schedule);
+    // A phone keyboard opening, or the player panning a zoomed page, changes only the visual viewport.
+    const view = window.visualViewport;
+    view?.addEventListener("resize", schedule);
+    view?.addEventListener("scroll", schedule);
 
     let timer: ReturnType<typeof setTimeout> | undefined;
     let settleTimer: ReturnType<typeof setTimeout> | undefined;
@@ -177,6 +177,13 @@ export function GameFrame({ ref, src, loadingLabel, frameTitle = "Daily puzzle",
         onComplete: (r) => latest.current.onComplete(r),
         onError: (m) => latest.current.onError(m),
         onSize: (h) => {
+          const was = frameHeight.current;
+          clearTimeout(holdTimer);
+          // Shrinking to one screen: a refit, the game about to measure itself again.
+          if (was !== null && h < was && h <= screenEdges().screen) {
+            setHold((held) => Math.max(held ?? 0, was));
+            holdTimer = setTimeout(() => setHold(null), HOLD_MS);
+          } else setHold(null);
           setContent(h);
           // After the new height is laid out.
           requestAnimationFrame(() => requestAnimationFrame(settle));
@@ -188,6 +195,7 @@ export function GameFrame({ ref, src, loadingLabel, frameTitle = "Daily puzzle",
           nudgeAudio();
         },
         onMusic: (mode) => holdMusicForGame(mode === "off"),
+        onField: (spans) => setFrameField(frame, spans),
       },
     );
     // The player changed their units (in another tab, say): the game redraws in them.
@@ -206,18 +214,24 @@ export function GameFrame({ ref, src, loadingLabel, frameTitle = "Daily puzzle",
       detach();
       clearTimeout(timer);
       clearTimeout(settleTimer);
+      clearTimeout(holdTimer);
       cancelAnimationFrame(pending);
       resize.disconnect();
+      forgetFrame(frame);
       window.removeEventListener("scroll", schedule);
       window.removeEventListener("resize", schedule);
+      view?.removeEventListener("resize", schedule);
+      view?.removeEventListener("scroll", schedule);
     };
   }, [src, props.puzzleNumber]);
 
   const height = screen === null ? undefined : Math.max(screen, content ?? 0);
+  frameHeight.current = height ?? null;
+  const slotHeight = height === undefined ? undefined : Math.max(height, hold ?? 0);
   return (
     // The loader sits behind the transparent frame, so the game covers it the
     // moment it paints; it leaves once the game has connected.
-    <div className="game-slot" style={height === undefined ? undefined : { height }}>
+    <div className="game-slot" style={slotHeight === undefined ? undefined : { height: slotHeight }}>
       {!connected && <GameLoader label={loadingLabel} />}
       <iframe
         ref={frameRef}
@@ -226,6 +240,7 @@ export function GameFrame({ ref, src, loadingLabel, frameTitle = "Daily puzzle",
         src={src}
         sandbox="allow-scripts"
         referrerPolicy="no-referrer"
+        style={height === undefined || height === slotHeight ? undefined : { height }}
       />
     </div>
   );

@@ -6,6 +6,7 @@
 import {
   type CompleteResult,
   EMOJI_PATTERN,
+  parseFieldSpans,
   type GuessMeta,
   type InitMessage,
   MAX_FRAME_HEIGHT,
@@ -21,6 +22,7 @@ import {
   type ViewportInfo,
   wrap,
 } from "./protocol";
+import type { FieldSpans } from "./keyboard";
 import type { UnitPrefs } from "./units";
 
 export interface HostHandlers {
@@ -37,6 +39,8 @@ export interface HostHandlers {
   onSound?(cue: SoundCue): void;
   /** The game asks to pause ("off") or resume ("on") the background music. */
   onMusic?(mode: MusicMode): void;
+  /** The game's focused text field and its buttons (in the game's document px), or null once none has focus. */
+  onField?(spans: FieldSpans | null): void;
 }
 
 /** Tell a game the player switched sound effects on or off. */
@@ -227,6 +231,9 @@ export function attachGame(
       }
       case "music":
         if (msg.mode === "on" || msg.mode === "off") handlers.onMusic?.(msg.mode);
+        break;
+      case "field":
+        handlers.onField?.(parseFieldSpans(msg));
         break;
     }
   };

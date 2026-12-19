@@ -60,6 +60,17 @@ body {
   padding: env(safe-area-inset-top) env(safe-area-inset-right) 0 env(safe-area-inset-left);
 }
 
+/*
+ * Room below the page's end while a phone keyboard covers the screen
+ * (lib/keyboard.ts sets the inset), so a field near the bottom can still
+ * scroll up above the keyboard.
+ */
+body::after {
+  content: "";
+  display: block;
+  height: var(--pp-keyboard-inset, 0px);
+}
+
 /* 16px or more, so iOS never zooms into a field on focus. */
 input,
 textarea,

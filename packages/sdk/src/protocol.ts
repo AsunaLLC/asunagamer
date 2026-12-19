@@ -8,6 +8,7 @@
  *   host → game  init                      (puzzle payload + saved state + fonts + viewport)
  *   game → host  state | guess | complete | error
  *   game → host  size | scroll             (the frame grows to fit; the host page scrolls)
+ *   game → host  field                     (the focused text field, kept above the phone keyboard)
  *   host → game  viewport                  (screen height and the part of the game on screen)
  *   host → game  units                     (the player changed their units of measure)
  *   game → host  sound | music             (play a named cue; pause or resume the music)
@@ -31,7 +32,11 @@
  *   Old hosts ignore both messages, so an old host simply stays quiet.
  *   `init.sound` and the host's `sound` message say whether the player has
  *   sound effects on, for the one game allowed its own audio (a rhythm game).
+ * - Text fields (`field`). While a text field has focus, the game says where
+ *   it is (and its Submit button), and the host keeps them above the phone's
+ *   on-screen keyboard. Old hosts ignore it and leave it to the browser.
  */
+import type { FieldSpans } from "./keyboard";
 import type { UnitPrefs } from "./units";
 
 export const PROTOCOL = "daily-guesser";
@@ -80,6 +85,23 @@ export function parseViewport(value: unknown): ViewportInfo | null {
   if (!ok(height) || !ok(top) || !ok(bottom) || bottom < top) return null;
   if (typeof scroll !== "number" || !Number.isFinite(scroll) || Math.abs(scroll) > MAX_PAGE_OFFSET) return null;
   return { height, top, bottom, scroll };
+}
+
+/** Validate an untrusted `field` message's spans: null when no field has focus, or when malformed. */
+export function parseFieldSpans(value: unknown): FieldSpans | null {
+  if (typeof value !== "object" || value === null) return null;
+  const { field, group } = value as Record<string, unknown>;
+  const span = (s: unknown) => {
+    if (typeof s !== "object" || s === null) return null;
+    const { top, bottom } = s as Record<string, unknown>;
+    const ok = (n: unknown): n is number => typeof n === "number" && Number.isFinite(n) && n >= 0 && n <= MAX_FRAME_HEIGHT;
+    return ok(top) && ok(bottom) && bottom >= top ? { top, bottom } : null;
+  };
+  const f = span(field);
+  if (!f) return null;
+  const g = group === undefined ? null : span(group);
+  if (group !== undefined && !g) return null;
+  return g ? { field: f, group: g } : { field: f };
 }
 
 /** Most fonts a host may send, and the largest file it may send. */
@@ -206,7 +228,9 @@ export type GameToHost =
   /** Play one of `SOUND_CUES`. */
   | { type: "sound"; cue: SoundCue }
   /** Ask the host to pause ("off") or resume ("on") its background music. */
-  | { type: "music"; mode: MusicMode };
+  | { type: "music"; mode: MusicMode }
+  /** The focused text field and its buttons, in the game's document px; `field: null` once none has focus. */
+  | ({ type: "field" } & (FieldSpans | { field: null }));
 
 export interface Envelope<M> {
   protocol: typeof PROTOCOL;

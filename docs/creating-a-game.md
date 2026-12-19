@@ -234,7 +234,17 @@ the helpers from `@purrhaps/game-kit`:
     pin to the frame, not the screen. Overlays (like the how-to-play intro) go
     in the page, over the game, as tall as their content.
   - Scroll with `scrollPage` / `revealInPage` (above), never `window.scrollBy`,
-    `scrollTo` or `scrollIntoView`.
+    `scrollTo` or `scrollIntoView`. Scroll only in answer to the player (a
+    tap, a drag near the edge, the intro closing), never on a timer or a
+    viewport change: the host drops a scroll request that arrives while the
+    player is scrolling the page.
+  - **Text fields and the phone keyboard are handled for you.** While a text
+    field has focus, the SDK tells the host where it is, and the host keeps
+    it and its button above the on-screen keyboard. The button is the first
+    one after the field in a small box around it (its row or entry box), so
+    keep a field and its Submit or Guess button together; mark a different
+    box with `data-keyboard-group` if needed. Don't scroll for the keyboard
+    yourself.
 - **Readable on phones:** text fields at **16px** or more (iOS zooms into
   smaller ones), other text at **12px** or more, and no pinned bar covering a
   control even at the end of the page.

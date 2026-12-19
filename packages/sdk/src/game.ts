@@ -29,6 +29,7 @@ import {
   type ViewportInfo,
   wrap,
 } from "./protocol";
+import { fieldSpans, isTextField, revealDelta, type Span } from "./keyboard";
 import { DIMENSIONS, METRIC, parseUnitPrefs, type UnitPrefs } from "./units";
 
 export { SOUND_CUES, type MusicMode, type SoundCue, type SoundPrefs } from "./protocol";
@@ -123,10 +124,7 @@ export function scrollPage(by: number, win: Window = window): void {
 /** Scroll as little as possible to bring client y `top`..`bottom` on screen (its top, if it can't all fit). */
 export function revealInPage(top: number, bottom: number = top, win: Window = window, margin = 8): void {
   const view = pageView(win);
-  const start = view.top + margin;
-  const end = view.top + view.height - margin;
-  if (top < start || bottom - top > end - start) scrollPage(top - start, win);
-  else if (bottom > end) scrollPage(bottom - end, win);
+  scrollPage(revealDelta(top, bottom, view.top + margin, view.top + view.height - margin), win);
 }
 
 /**
@@ -163,10 +161,37 @@ function contentHeight(win: Window, doc: Document): number {
   return Math.min(MAX_FRAME_HEIGHT, Math.ceil(bottom + win.scrollY));
 }
 
+/**
+ * Tell the host where the focused text field and its buttons are, whenever
+ * that changes, so it can keep them above the phone's keyboard. Returns a
+ * function that reports again (after the layout moves).
+ */
+function reportField(win: Window, doc: Document, send: (message: GameToHost) => void): () => void {
+  if (typeof doc.addEventListener !== "function") return () => {};
+  let last = "null";
+  const toPage = (span: Span): Span => ({ top: Math.max(0, span.top + win.scrollY), bottom: Math.max(0, span.bottom + win.scrollY) });
+  const report = () => {
+    const el = doc.activeElement;
+    const spans = isTextField(el) ? fieldSpans(el) : null;
+    const message: GameToHost = spans
+      ? { type: "field", field: toPage(spans.field), ...(spans.group ? { group: toPage(spans.group) } : {}) }
+      : { type: "field", field: null };
+    const key = JSON.stringify(message);
+    if (key === last) return;
+    last = key;
+    send(message);
+  };
+  doc.addEventListener("focusin", report);
+  // Focus has not moved on yet during focusout.
+  doc.addEventListener("focusout", () => setTimeout(report, 0));
+  return report;
+}
+
 /** Tell the host the game's height whenever it changes, so it can size the frame to fit. */
 function reportSize(win: Window, send: (message: GameToHost) => void) {
   const doc = (win as Partial<Window>).document;
   if (!doc?.documentElement || typeof win.requestAnimationFrame !== "function") return;
+  const field = reportField(win, doc, send);
   let last = -1;
   let queued = false;
   /** A refit asked for a frame this tall: measurements wait until the host has applied it (or briefly, at most). */
@@ -185,6 +210,7 @@ function reportSize(win: Window, send: (message: GameToHost) => void) {
       last = height;
       send({ type: "size", height });
     }
+    field();
   };
   const schedule = () => {
     if (queued) return;
@@ -195,7 +221,8 @@ function reportSize(win: Window, send: (message: GameToHost) => void) {
     if (target !== win || !hosted || hosted.win !== win) return;
     const height = Math.ceil(hosted.view.height);
     if (win.innerHeight <= height + 1) return;
-    last = height;
+    // Measure again once the frame has shrunk, and always say so: the host holds the page's height until it hears.
+    last = -1;
     shrinking = { height, until: Date.now() + 600 };
     send({ type: "size", height });
     schedule();
