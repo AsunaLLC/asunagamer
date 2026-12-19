@@ -1,14 +1,14 @@
 {
   "name": "@purrhaps/game-ranked",
-  "version": "0.7.1",
+  "version": "0.8.0",
   "private": true,
   "type": "module",
   "purrhaps": {
     "id": "ranked",
     "title": "Ranked",
     "tagline": "Mewtex lines up eight things. Put them in order before it knocks them off the shelf.",
-    "rules": "Put eight things in order by the measure shown at the top of the list. Drag rows into place, or use the arrow buttons, then lock in. You get one try. The closer your order is to the real one, the higher your score: a perfect order scores 100, and 40 or more clears it (a random order rarely does). Afterwards you can compare your order with the real one, with every value and its source.",
-    "maxTries": 1
+    "rules": "Put eight things in order by the measure shown at the top of the list: sizes, dates, heights, populations and more. Drag rows into place, or use the arrow buttons, then submit. Rows in the right place turn purple and the rest get an X; you have three submissions. Sort it all on the first for 100, the second for 85, the third for 70. Out of submissions with one row in the wrong place still clears it with 40. Afterwards you can compare your order with the real one, with every value and its source.",
+    "maxTries": 3
   },
   "scripts": {
     "build": "vite build",

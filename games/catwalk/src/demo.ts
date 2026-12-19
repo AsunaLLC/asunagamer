@@ -1,82 +1,83 @@
 /** The how-to-play walkthrough, drawn with the game's own garden. */
 import { createLives, el, type IntroOptions } from "@purrhaps/game-kit";
-import { boardOf, DEMO, knowledge } from "./logic";
-import { createGarden } from "./view";
+import { boardOf, brokenClues, DEMO, knowledge } from "./logic";
+import { createGarden, createYard } from "./view";
 
 const board = boardOf(DEMO.puzzle);
 const first = DEMO.firstTry;
-const afterFirst = knowledge({ guesses: [first] }, board);
-const solved = knowledge({ guesses: [first, board.route] }, board);
-const none = new Map<number, boolean>();
+const known = knowledge(board);
+const broke = brokenClues(first, board);
 
-/** A garden that draws `walk` tile by tile over `known`. */
-function drawing(walk: readonly number[], known: ReadonlyMap<number, boolean>, from = 1, every = 150) {
+/** A garden with its edge clues. */
+function yard(stage: HTMLElement, path: readonly number[], note?: string) {
+  const g = createGarden("Demo garden");
+  const y = createYard(g, board.rowCounts, board.colCounts);
+  const wrap = stage.appendChild(el("div", "demo-garden"));
+  wrap.appendChild(y.node);
+  if (note) wrap.appendChild(el("p", "demo-note", note));
+  const show = (p: readonly number[]) => g.set({ start: board.start, end: board.end, known, path: p });
+  show(path);
+  return { g, y, show };
+}
+
+/** Draw `walk` tile by tile. */
+function drawing(walk: readonly number[], from = 1, every = 160) {
   return (stage: HTMLElement) => {
-    const g = createGarden("Demo garden");
-    stage.appendChild(el("div", "demo-garden")).appendChild(g.node);
+    const { g, show } = yard(stage, walk.slice(0, from));
     let n = from;
-    const show = () => g.set({ start: board.start, end: board.end, known, path: walk.slice(0, n) });
-    show();
     const timer = setInterval(() => {
       if (!g.node.isConnected || n >= walk.length) return clearInterval(timer);
       n++;
-      show();
+      show(walk.slice(0, n));
     }, every);
-  };
-}
-
-function still(known: ReadonlyMap<number, boolean>, path: readonly number[], note?: string) {
-  return (stage: HTMLElement) => {
-    const g = createGarden("Demo garden");
-    const wrap = stage.appendChild(el("div", "demo-garden"));
-    wrap.appendChild(g.node);
-    g.set({ start: board.start, end: board.end, known, path });
-    if (note) wrap.appendChild(el("p", "demo-note", note));
   };
 }
 
 export const INTRO: IntroOptions = {
   title: "Catwalk",
-  tagline: "Mewtex's cat took a secret stroll across the garden. Retrace every step.",
+  tagline: "Mewtex's cat took a secret stroll across the garden. Work out every step.",
   rules: [
     "The cat walked from the cat flap to its bowl, never using the same tile twice.",
-    "You're told how many tiles it walked. Drag from the flap to draw a walk exactly that long.",
-    "Submit your walk: tiles the cat used light up, the others go dark.",
-    "Your walk then clears, but the lit and dark tiles stay. Draw a new walk that fits them.",
-    "You have four tries. Find the walk in two for a Purrfect.",
+    "The numbers on the edges say how many tiles the walk used in each row and each column. Paw prints are tiles it surely used.",
+    "Only one walk fits every number. Drag from the flap to draw it, then submit.",
+    "A wrong walk marks the numbers it broke in pink. Fix it and try again.",
+    "You have three tries: 100 on the first, 70 on the second, 40 on the third.",
   ],
   demo: [
     {
-      caption: "The cat walked 15 tiles from the flap (left) to its bowl (right). Which ones?",
-      render: still(none, [board.start], "15 tiles"),
+      caption: "The cat walked from the flap (left) to its bowl (right). The numbers count its tiles in each row and column.",
+      render: (stage) => yard(stage, [board.start], `${board.length} tiles in all`),
     },
     {
-      caption: "Drag from the flap to draw a walk exactly 15 tiles long.",
-      duration: 3600,
-      render: drawing(first, none),
+      caption: "A paw print is a tile the cat surely stepped on. Your walk must pass it.",
+      render: (stage) => {
+        const { g } = yard(stage, [board.start]);
+        for (const c of board.given) g.tiles[c]?.classList.add("kit-pop");
+      },
     },
     {
-      caption: "Submit it. Lit tiles are on the cat's walk; dark ones are not. 8 of 15 lit.",
-      duration: 3600,
-      render: still(afterFirst, first),
+      caption: "Count as you go: draw a walk that fits every row and column, then submit.",
+      duration: 3800,
+      render: drawing(first),
     },
     {
-      caption: "Your walk clears and the clues stay. Draw a new one: use the lit tiles, avoid the dark.",
+      caption: `Not quite: this walk broke ${broke.rows.length + broke.cols.length} numbers, now pink. Rows 3 and 4 and columns 3 and 4 are off by one.`,
       duration: 4200,
-      render: drawing(board.route, afterFirst, 1, 220),
+      render: (stage) => yard(stage, first).y.setBroken(broke.rows, broke.cols),
     },
     {
-      caption: "Every tile lit: you retraced the walk in 2 tries. Purrfect!",
-      render: still(solved, board.route),
+      caption: "Fix the walk so every number fits. That's the cat's walk.",
+      duration: 4200,
+      render: drawing(board.route, 6, 200),
     },
     {
-      caption: "Each walk you submit uses one try. You have four.",
+      caption: "Each walk you submit uses one try. You have three.",
       render(stage) {
-        const lives = createLives(5);
-        lives.update(3);
+        const lives = createLives(3);
+        lives.update(2);
         lives.node.setAttribute("aria-hidden", "true");
         const counter = stage.appendChild(el("div", "demo-lives counter"));
-        counter.append(lives.node, el("p", "tries-left", "3 tries left"));
+        counter.append(lives.node, el("p", "tries-left", "2 tries left"));
       },
     },
   ],

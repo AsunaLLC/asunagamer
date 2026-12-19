@@ -1,5 +1,5 @@
 import { botRuns, describeLadder } from "@purrhaps/play/testing";
-import { addGuess, betweenQuestions, nextQuestion, type Puzzle, type Range, resultOf, type State, statusOf } from "./logic";
+import { addGuess, betweenQuestions, canTighten, lockIn, nextQuestion, type Puzzle, type Range, resultOf, type State, statusOf } from "./logic";
 
 const MAX = 9;
 const levels = Object.values(
@@ -14,6 +14,10 @@ function play(puzzle: Puzzle, pick: (q: number, answer: number, attempt: number)
   while (statusOf(state, puzzle, MAX) === "playing") {
     if (betweenQuestions(state, puzzle, MAX)) {
       state = nextQuestion(state, puzzle, MAX);
+      continue;
+    }
+    if (canTighten(state, puzzle, MAX)) {
+      state = lockIn(state, puzzle, MAX);
       continue;
     }
     const q = state.guesses.length - 1;

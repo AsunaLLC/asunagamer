@@ -2,19 +2,20 @@
  * Bots for the difficulty simulations (difficulty.test.ts, levels.test.ts).
  * Not used by the game UI.
  *
- * Each bot draws a route chosen at random from those that fit the clues it uses:
+ * Each bot draws a walk chosen at random from those that fit the clues it uses:
  *
- * - random: ignores every clue.
- * - naive: keeps to the lit tiles, ignores dark ones.
- * - skipper: uses only the most recent try's clues (doesn't combine tries,
- *   which is the inference the game is about).
- * - strong: uses every clue.
- * - typical: the strong strategy with a person's attention slips (below).
+ * - random: ignores every clue (any walk of the right length).
+ * - rows: uses only the row counts and the paw prints.
+ * - cols: uses only the column counts and the paw prints.
+ * - strong: uses every clue, which leaves one walk.
+ *
+ * Bots never repeat a walk (the game refuses repeats). A wrong try only says
+ * which clues it broke, which the clues on screen already tell a careful player.
  */
-import { type Board, boardOf, type Puzzle, resultOf, sameWalk, type State, statusOf } from "./logic";
+import { type Board, boardOf, brokenClues, type Puzzle, resultOf, sameWalk, type State, statusOf } from "./logic";
 import { routesMatching } from "./solver";
 
-export const MAX_TRIES = 4; // keep in step with package.json purrhaps.maxTries
+export const MAX_TRIES = 3; // keep in step with package.json purrhaps.maxTries
 
 export function rng(seed: number) {
   let a = seed >>> 0;
@@ -28,47 +29,62 @@ export function rng(seed: number) {
 export type Rand = () => number;
 export const pick = <T>(xs: readonly T[], r: Rand): T => xs[Math.floor(r() * xs.length)]!;
 
-const allRoutes = new Map<string, number[][]>();
-/** Every walk from the flap to the bowl of the board's length (cached). */
-export function everyRoute(board: Pick<Board, "start" | "end" | "length">): number[][] {
-  const key = `${board.start}-${board.end}-${board.length}`;
-  if (!allRoutes.has(key)) allRoutes.set(key, routesMatching(board));
-  return allRoutes.get(key)!;
+/** Cap on enumerated walks per board: plenty to sample from. */
+const CAP = 20_000;
+const cache = new Map<string, number[][]>();
+function cached(key: string, list: () => number[][]) {
+  if (!cache.has(key)) cache.set(key, list());
+  return cache.get(key)!;
 }
+
+const plain = (b: Board) => ({ start: b.start, end: b.end, length: b.length });
+/** Walks of the board's length, ignoring every clue (capped). */
+export const everyRoute = (b: Board) => cached(`any ${b.start} ${b.end} ${b.length}`, () => routesMatching(plain(b), CAP));
+const rowWalks = (b: Board) => cached(`rows ${b.route}`, () => routesMatching({ ...plain(b), rowCounts: b.rowCounts, given: b.given }, CAP));
+const colWalks = (b: Board) => cached(`cols ${b.route}`, () => routesMatching({ ...plain(b), colCounts: b.colCounts, given: b.given }, CAP));
 
 export type Bot = (board: Board, state: State, r: Rand) => number[];
 
-const clues = (board: Board, guesses: number[][]) => {
-  const known = new Map<number, boolean>();
-  for (const g of guesses) for (const c of g) known.set(c, board.onRoute.has(c));
-  return known;
+const fresh = (walks: number[][], s: State, r: Rand) => {
+  const left = walks.filter((w) => !s.guesses.some((g) => sameWalk(g, w)));
+  return pick(left.length ? left : walks, r);
 };
-const drawFrom = (board: Board, known: Map<number, boolean>, r: Rand) =>
-  known.size ? pick(routesMatching({ ...board, known }), r) : pick(everyRoute(board), r);
 
-export const randomBot: Bot = (board, _s, r) => pick(everyRoute(board), r);
-export const naiveBot: Bot = (board, s, r) => drawFrom(board, new Map([...clues(board, s.guesses)].filter(([, on]) => on)), r);
-export const skipperBot: Bot = (board, s, r) => drawFrom(board, clues(board, s.guesses.slice(-1)), r);
-export const strongBot: Bot = (board, s, r) => drawFrom(board, clues(board, s.guesses), r);
+export const randomBot: Bot = (b, s, r) => fresh(everyRoute(b), s, r);
+export const rowsBot: Bot = (b, s, r) => fresh(rowWalks(b), s, r);
+export const colsBot: Bot = (b, s, r) => fresh(colWalks(b), s, r);
+export const strongBot: Bot = (b) => b.route;
 
-/** How often a typical player overlooks a lit or dark tile while planning a walk. */
-export const TYPICAL_SLIP = 0.2;
+/** How often a typical player overlooks an edge clue while planning a walk. */
+export const TYPICAL_SLIP = 0.5;
 
 /**
- * Typical: plans each walk from the clues it noticed, overlooking each lit or
- * dark tile with probability TYPICAL_SLIP, and never draws a walk it already
- * tried (the game refuses repeats). If no walk fits what it noticed, it looks again.
+ * Typical: plans each walk from the edge clues it noticed, overlooking each
+ * with probability TYPICAL_SLIP, but never a clue an earlier try was shown to
+ * break (those turn red). Paw prints are always noticed.
  */
-export const typicalBot: Bot = (board, s, r) => {
-  const known = clues(board, s.guesses);
-  if (!known.size) return pick(everyRoute(board), r);
+export const typicalBot: Bot = (b, s, r) => {
+  const red = { rows: new Set<number>(), cols: new Set<number>() };
+  for (const g of s.guesses) {
+    const broke = brokenClues(g, b);
+    broke.rows.forEach((i) => red.rows.add(i));
+    broke.cols.forEach((i) => red.cols.add(i));
+  }
   for (let look = 0; look < 20; look++) {
-    const noticed = new Map([...known].filter(() => r() >= TYPICAL_SLIP));
-    const fits = routesMatching({ ...board, known: noticed }).filter((x) => !s.guesses.some((g) => sameWalk(g, x)));
+    const rowCounts = b.rowCounts.map((n, i) => (red.rows.has(i) || r() >= TYPICAL_SLIP ? n : Infinity));
+    const colCounts = b.colCounts.map((n, i) => (red.cols.has(i) || r() >= TYPICAL_SLIP ? n : Infinity));
+    const fits = routesMatching({ ...plain(b), rowCounts, colCounts, given: b.given }, 2000).filter(
+      (w) => !s.guesses.some((g) => sameWalk(g, w)),
+    );
     if (fits.length) return pick(fits, r);
   }
-  return drawFrom(board, known, r);
+  return b.route;
 };
+
+/** How many walks fit only the row counts and only the column counts (with the paw prints): how much each half leaves open. */
+export function openness(b: Board): { rows: number; cols: number } {
+  return { rows: rowWalks(b).length, cols: colWalks(b).length };
+}
 
 export interface Stats {
   winRate: number;

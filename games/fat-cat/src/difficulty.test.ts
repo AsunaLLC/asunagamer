@@ -26,6 +26,8 @@ import { describe, expect, it } from "vitest";
 import {
   addGuess,
   betweenQuestions,
+  canTighten,
+  lockIn,
   catchPoints,
   current,
   MAX_RATIO,
@@ -239,6 +241,11 @@ export function simulate(puzzle: Puzzle, bot: Bot, seed: number, maxTries = MAX_
     while (statusOf(state, puzzle, maxTries) === "playing") {
       if (betweenQuestions(state, puzzle, maxTries)) {
         state = nextQuestion(state, puzzle, maxTries);
+        continue;
+      }
+      // These bots bank a catch straight away; tightening is reported separately below.
+      if (canTighten(state, puzzle, maxTries)) {
+        state = lockIn(state, puzzle, maxTries);
         continue;
       }
       const { index, question, guesses } = current(state, puzzle);

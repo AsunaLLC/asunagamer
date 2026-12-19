@@ -16,7 +16,7 @@ function scene(stage: HTMLElement, ...nodes: Node[]) {
 }
 
 // Five demo estimates averaging 80.0%, a clear pass: two spot on, two close, one off.
-export const RUN = { guesses: [291, 330, 306, 255, 360], prices: [300, 300, 300, 300, 300] };
+export const RUN = { guesses: [297, 330, 303, 255, 390], prices: [300, 300, 300, 300, 300] };
 
 export const INTRO: IntroOptions = {
   title: "Price Check",
@@ -46,7 +46,7 @@ export const INTRO: IntroOptions = {
       },
     },
     {
-      caption: "Then you see the real price. 10% off scores 80%; 50% off scores nothing.",
+      caption: "Then you see the real price. 10% off scores 90%; double the price scores nothing.",
       duration: 3400,
       render(stage) {
         scene(stage, receipt([line(270)]));

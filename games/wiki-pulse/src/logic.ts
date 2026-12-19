@@ -9,24 +9,27 @@ export const GRAPHS = 5;
 /** Six subjects: one per graph plus a decoy with no graph. */
 export const SUBJECTS = 6;
 /** Tries per graph. A wrong answer uses one; running out shows the answer and moves on. */
-export const TRIES_PER_GRAPH = 2;
+export const TRIES_PER_GRAPH = 3;
 /** The most answers a game can take: the game's `maxTries` (it has no shared lives). */
 export const MAX_ANSWERS = GRAPHS * TRIES_PER_GRAPH;
 /**
- * Points per graph: 2 right on the first try, 1 right on the second, 0 when the
- * answer is shown (two wrong answers, or one that leaves a single name).
+ * Points per graph: 3 right on the first try, 2 on the second, 1 on the third, 0 when
+ * the answer is shown (three wrong answers, or one that leaves a single name).
+ * Was two tries and 2/1/0 until 0.7.0 (user, 2026-12-19: "I got everything right but
+ * the last one and got Knocked off. We should give more attempts so that the grading
+ * scale is larger").
  */
 export const POINTS_PER_GRAPH = TRIES_PER_GRAPH;
 export const MAX_POINTS = GRAPHS * POINTS_PER_GRAPH;
 /**
- * The pass bar, stated in the rules: 7 of 10 points. Random answers reach it
- * 8.3% of the time (exact, the same for every puzzle), so it is the chance line.
+ * The pass bar, stated in the rules: 12 of 15 points. Random answers reach it
+ * 4.9% of the time and 11 points 10.1% (exact, the same for every puzzle), so 11 is the chance line.
  */
-export const PASS_POINTS = 7;
+export const PASS_POINTS = 12;
 /** The chance line: one point under the pass bar. That many points is Knocked off; the score rescales the points above it. */
 export const CHANCE_POINTS = PASS_POINTS - 1;
 
-/** The 0..100 score: points above the chance line (7 is 25, Cleared; 9 is 75, Good; 10 is 100). */
+/** The 0..100 score: points above the chance line (12 is 25, Cleared; 14 is 75, Good; 15 is 100). */
 export function ladderScore(points: number): number {
   return aboveChance(points, CHANCE_POINTS, MAX_POINTS);
 }
@@ -167,8 +170,9 @@ export function decoyOf(puzzle: Puzzle): number {
 
 // --------------------------------------------------------------------- rules
 
-/** How a graph was settled: right on the first or second try, or the answer was shown. */
-export type Verdict = "first" | "later" | "revealed";
+/** How a graph was settled: right on the first, second or third try, or the answer was shown. */
+export type Verdict = "first" | "second" | "third" | "revealed";
+const RIGHT_ON: Verdict[] = ["first", "second", "third"];
 
 export interface Progress {
   /** For each graph, the subject settled for it (answered or shown), or null. */
@@ -236,7 +240,7 @@ export function progressOf(state: State, puzzle: Puzzle): Progress {
     p.attempts[g]?.push(hit);
     if (hit) {
       p.matched[g] = truth;
-      p.verdicts[g] = (p.ruledOut[g] ?? []).length === 0 ? "first" : "later";
+      p.verdicts[g] = RIGHT_ON[(p.ruledOut[g] ?? []).length] ?? "third";
     } else {
       p.ruledOut[g]?.push(answer.subject);
       p.misses++;
@@ -270,12 +274,14 @@ export function restoreState(saved: unknown, puzzle: Puzzle): State {
 
 // ------------------------------------------------------------------- scoring
 
-/** Points for one graph: 2 first try, 1 on the second try, 0 when the answer was shown. */
+/** Points for one graph: 3 first try, 2 on the second, 1 on the third, 0 when the answer was shown. */
 export function graphPoints(verdict: Verdict | null): number {
-  if (verdict === "first") return POINTS_PER_GRAPH;
-  if (verdict === "later") return POINTS_PER_GRAPH - 1;
-  return 0;
+  const at = verdict === null ? -1 : RIGHT_ON.indexOf(verdict);
+  return at < 0 ? 0 : POINTS_PER_GRAPH - at;
 }
+
+/** Was the graph answered right (on any try)? */
+export const isRight = (verdict: Verdict | null) => verdict !== null && verdict !== "revealed";
 
 export function pointsOf(p: Pick<Progress, "verdicts">): number {
   return p.verdicts.reduce((sum, v) => sum + graphPoints(v), 0);
@@ -291,7 +297,7 @@ export interface Result {
 }
 
 /**
- * Points model: each graph scores 0, 1 or 2 points out of 10, and the score
+ * Points model: each graph scores 0 to 3 points out of 15, and the score
  * rescales the points above the chance line. Null while still playing.
  */
 export function resultOf(p: Progress): Result | null {

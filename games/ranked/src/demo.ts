@@ -1,10 +1,9 @@
 /** The how-to-play walkthrough, drawn with the game's own pieces. */
-import { el, type IntroOptions } from "@purrhaps/game-kit";
+import { el, type IntroOptions, verdictMark } from "@purrhaps/game-kit";
 import { currentUnits } from "@purrhaps/sdk/game";
 import { formatQuantity } from "@purrhaps/sdk/units";
 import { mascotSvg, PAW_SVG, type Tier, tierColor } from "@purrhaps/theme";
-import { PASS_SCORE } from "./logic";
-import { type Ranked, reviewRows } from "./score";
+import { NEARLY_SCORE as PASS_SCORE, type Ranked, reviewRows, TRIES } from "./score";
 import { reviewTable } from "./view";
 
 // A demo shelf (not today's puzzle), biggest first, in centimetres.
@@ -19,12 +18,17 @@ const SHELF = [
 const shelfIn = (): Ranked[] => SHELF.map(({ label, cm, size }) => ({ label, value: formatQuantity(cm, "cm", currentUnits()), size }));
 
 /** Cards that look like the real list. `moves[i]` adds classes to row `i`. */
-function shelf(order: number[], moves: Record<number, string> = {}) {
+function shelf(order: number[], moves: Record<number, string> = {}, marked = false) {
   const list = el("ol", "demo-list");
   order.forEach((id, i) => {
     const li = list.appendChild(el("li"));
     const card = li.appendChild(el("div", "order-card"));
-    card.append(el("span", "rank", String(i + 1)), el("span", "order-grip", "⠿"), el("span", "order-label", SHELF[id]!.label));
+    const label = el("span", "order-label", SHELF[id]!.label);
+    card.append(el("span", "rank", String(i + 1)), el("span", "order-grip", "⠿"), label);
+    if (marked) {
+      card.classList.add(id === i ? "hit" : "miss");
+      label.prepend(verdictMark(id === i ? "right" : "wrong"));
+    }
     const arrows = card.appendChild(el("span", "order-moves"));
     arrows.append(el("span", "order-move demo-up-btn", "↑"), el("span", "order-move demo-down-btn", "↓"));
     if (moves[i]) li.classList.add(...moves[i].split(" "));
@@ -61,8 +65,8 @@ export const INTRO: IntroOptions = {
   rules: [
     "Put eight things in order by the measure shown at the top of the list.",
     "Drag a row up or down, or use its arrow buttons.",
-    "Lock in when you're done. You get one try.",
-    `The closer your order is to the real one, the higher your score. A perfect order scores 100; ${PASS_SCORE} or more clears it.`,
+    `Submit your order. Rows in the right place turn purple; the rest get an X. You have ${TRIES} submissions.`,
+    `Sort it all on the first submission for 100, the second for 85, the third for 70. Out of submissions with one row in the wrong place still clears it.`,
   ],
   demo: [
     {
@@ -96,15 +100,24 @@ export const INTRO: IntroOptions = {
       },
     },
     {
-      caption: "Happy with it? Lock in. You get one try.",
+      caption: "Happy with it? Submit.",
       render(stage) {
         const wrap = scene(stage);
         wrap.appendChild(shelf([0, 2, 1, 3]));
-        wrap.querySelector(".demo-head")!.appendChild(el("span", "demo-lock kit-tap", "Lock in order"));
+        wrap.querySelector(".demo-head")!.appendChild(el("span", "demo-lock kit-tap", "Submit order"));
       },
     },
     {
-      caption: "Then see your order beside the real one, with every value. Purple is the right spot, orange is one spot off. This one scores 90.",
+      caption: `Purple rows are in the right place; X rows are not. Fix them and submit again. You have ${TRIES} submissions.`,
+      duration: 4200,
+      render(stage) {
+        const wrap = scene(stage);
+        wrap.appendChild(shelf([0, 2, 1, 3], {}, true));
+        later(wrap, 2200, () => shelf([0, 1, 2, 3], { 1: "kit-pop", 2: "kit-pop" }));
+      },
+    },
+    {
+      caption: "At the end, see the real order beside your last one, with every value.",
       duration: 4200,
       render(stage) {
         const table = reviewTable(reviewRows([0, 2, 1, 3], shelfIn()));
@@ -113,7 +126,7 @@ export const INTRO: IntroOptions = {
       },
     },
     {
-      caption: `The closer to the real order, the higher your score. ${PASS_SCORE} or more clears it. A perfect order scores 100.`,
+      caption: `Sorted on the first submission scores 100, the second 85, the third 70. One row out at the end still scores ${PASS_SCORE}.`,
       duration: 4200,
       render(stage) {
         const meter = stage.appendChild(el("div", "demo-meter"));

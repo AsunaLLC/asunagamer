@@ -41,12 +41,12 @@ function pawShape(scale: number): SVGGElement {
 
 /**
  * "C" a normal lap (tap the pad of the print's colour), "F" a swap lap (tap
- * the other pad), "R" the unscored watch lap. The letters are the payload's.
+ * the other pad), "R" the count-in before the song. The letters are the payload's.
  */
 export type RingCard = "C" | "F" | "R";
 
-export const CARD_WORD: Record<RingCard, string> = { C: "TAP", F: "SWAP", R: "WATCH" };
-const CARD_SUB: Record<RingCard, string> = { C: "same colour", F: "other pad", R: "not scored" };
+export const CARD_WORD: Record<RingCard, string> = { C: "TAP", F: "SWAP", R: "READY" };
+const CARD_SUB: Record<RingCard, string> = { C: "same colour", F: "other pad", R: "count in" };
 
 export interface RingView {
   node: SVGSVGElement;
@@ -63,6 +63,8 @@ export interface RingView {
   setBeat(beat: number | null): void;
   /** Squish the print at a slot (a successful tap). */
   squish(slot: number): void;
+  /** The next pattern, small and faint inside the ring (null hides it). */
+  setNext(ring: string | null): void;
 }
 
 export function createRing(label = "Pattern ring"): RingView {
@@ -85,6 +87,13 @@ export function createRing(label = "Pattern ring"): RingView {
     const print = g.appendChild(svg("g", { class: "print" }));
     print.appendChild(pawShape(1.15));
     return { g, mark, print };
+  });
+  // The next pattern, a lap ahead: small faint prints just inside the seam.
+  const ghosts = Array.from({ length: SLOTS }, (_, k) => {
+    const p = polar(slotAngle(k), 39);
+    const g = cushion.appendChild(svg("g", { class: "ghost", transform: `translate(${p.x.toFixed(2)} ${p.y.toFixed(2)})` }));
+    g.appendChild(pawShape(0.42));
+    return g;
   });
   const tail = root.appendChild(svg("g", { class: "tail" }));
   tail.append(
@@ -149,6 +158,14 @@ export function createRing(label = "Pattern ring"): RingView {
       root.classList.add("thump");
       clearTimeout(thumpTimer);
       thumpTimer = setTimeout(() => root.classList.remove("thump"), 120);
+    },
+    setNext(next) {
+      root.classList.toggle("has-next", next !== null);
+      ghosts.forEach((g, k) => {
+        const c = next?.[k];
+        g.classList.toggle("paw-L", c === "L");
+        g.classList.toggle("paw-R", c === "R");
+      });
     },
     squish(slot) {
       const p = slots[slot]?.print;

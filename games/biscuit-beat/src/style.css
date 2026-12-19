@@ -170,6 +170,26 @@ html.fit #app {
   animation: bb-squish 0.22s ease-out;
 }
 
+/* The next pattern, a lap ahead: small and faint, so it reads as "coming up", not "tap now". */
+.ghost {
+  display: none;
+  opacity: 0.55;
+}
+
+.has-next .ghost:is(.paw-L, .paw-R) {
+  display: inline;
+}
+
+.ghost.paw-L {
+  fill: var(--pp-pink);
+  stroke: var(--pp-ink);
+  stroke-width: 0.9;
+}
+
+.ghost.paw-R {
+  fill: var(--pp-ink);
+}
+
 @keyframes bb-squish {
   40% {
     transform: scale(0.78);

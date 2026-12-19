@@ -1,7 +1,7 @@
 /** Scoring, review rows and share text for a ranked list. DOM-free. */
 import { scoreOnlyLabel } from "@purrhaps/play/labels";
 import { grade, type Graded } from "@purrhaps/play/grade";
-import { type Entry, outOfPlace, outOfPlaceScore, pairs } from "@purrhaps/play/pairs";
+import { type Entry, outOfPlace, pairs } from "@purrhaps/play/pairs";
 import { SHARE_EMOJI } from "@purrhaps/theme";
 
 export type Mark = keyof typeof SHARE_EMOJI;
@@ -38,44 +38,61 @@ export function reviewRows(order: readonly number[], entries: readonly Ranked[])
   });
 }
 
+/** Submissions allowed. */
+export const TRIES = 3;
+/** Score for sorting it all on submission 1, 2 or 3. */
+export const SOLVED_SCORES = [100, 85, 70] as const;
+/**
+ * Out of submissions with the last order one move from right still clears it. A player who
+ * knows nothing but keeps the marked rows ends there about 3% of the time (and sorts it all
+ * by the third submission about 7%); a blind shuffle each time, well under 1%.
+ */
+export const NEARLY_SCORE = 40;
+
 export interface Outcome {
   outcome: Graded["outcome"];
   pairs: number;
   total: number;
-  /** Entries in exactly the right spot. */
+  /** Entries in exactly the right spot in the last order. */
   exact: number;
-  /** Entries out of place: the fewest you'd have to move to fix the order. */
+  /** Entries out of place in the last order: the fewest you'd have to move to fix it. */
   misplaced: number;
-  /** 0..100, from `misplaced`. */
+  /** Submissions used. */
+  used: number;
+  /** 0..100. */
   score: number;
   perfect: boolean;
   scoreLabel: string;
   shareBody: string;
 }
 
+const solved = (order: readonly number[]) => order.every((id, i) => id === i);
+
 /**
- * Score a locked-in order by how many entries are out of place (the fewest
- * you'd have to move to fix it), shown to the player only as a 0..100 score.
- * Clearing it takes `pass` or fewer out of place (the chance line); more scores 0, Knocked off.
+ * Score a run of submissions. Sorting it all scores 100, 85 or 70 on the first,
+ * second or third submission; out of submissions, a last order one move from
+ * right scores 40 (Cleared), anything else 0 (Knocked off).
  */
-export function outcomeOf(order: readonly number[], pass: number): Outcome {
+export function outcomeOf(guesses: readonly (readonly number[])[]): Outcome {
+  const order = guesses.at(-1);
+  if (!order) throw new Error("no submissions");
   const total = totalPairs(order.length);
-  const got = pairs([...order]);
   const misplaced = outOfPlace(order);
-  const spots = marks(order);
-  const exact = spots.filter((m) => m === "hit").length;
-  const graded = grade({ score: misplaced <= pass ? outOfPlaceScore(misplaced) : 0, perfect: misplaced === 0 });
+  const at = guesses.findIndex(solved);
+  const raw = at >= 0 ? SOLVED_SCORES[at] ?? 0 : misplaced <= 1 ? NEARLY_SCORE : 0;
+  const graded = grade({ score: raw, perfect: at === 0 });
   const { outcome, score, perfect } = graded;
   const line = perfect ? "😻 Purrfect shelf" : outcome === "won" ? "😼 Shelf saved" : "🙀 Knocked off the shelf";
+  // One row of squares per submission, right place or not: never names, values or counts.
+  const rows = guesses.map((g) => g.map((id, i) => SHARE_EMOJI[id === i ? "hit" : "miss"]).join(""));
   return {
     ...graded,
-    pairs: got,
+    pairs: pairs([...order]),
     total,
-    exact,
+    exact: order.filter((id, i) => id === i).length,
     misplaced,
+    used: guesses.length,
     scoreLabel: scoreOnlyLabel(score),
-    // Squares per spot, never names, so the share text gives nothing away.
-    // The host header already carries the score, so the card adds no counts.
-    shareBody: `${spots.map((m) => SHARE_EMOJI[m]).join("")}\n${line}`,
+    shareBody: `${rows.join("\n")}\n${line}`,
   };
 }

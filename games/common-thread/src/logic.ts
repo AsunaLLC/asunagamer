@@ -8,13 +8,17 @@ export type Status = "playing" | "won" | "lost";
 
 /** One hidden word and the four clues it links. */
 export interface Round {
-  /** Four clue words. The first three show at the start; the fourth is the first hint. */
+  /** Four clue words. The first two show at the start; the third and fourth are the first two hints. */
   clues: string[];
   /** The hidden word. */
   answer: string;
   /** Other spellings to accept, e.g. a plural. */
   accept?: string[];
-  /** The phrase each clue makes with the answer, revealed at the end. Same order as clues. */
+  /**
+   * How each clue links to the answer, revealed at the end. Same order as clues. Either the compound
+   * word or phrase they make ("firefly", "camp fire") or, for a link by meaning, a short line that
+   * names both ("A fire is hot").
+   */
   links: string[];
 }
 
@@ -30,7 +34,7 @@ export interface State {
 
 export const ROUNDS = 3;
 export const CLUE_COUNT = 4;
-export const START_CLUES = 3;
+export const START_CLUES = 2;
 
 /** Each word's tries: the manifest's `maxTries` covers all three words. */
 export function triesPerWord(maxTries: number): number {
@@ -43,6 +47,8 @@ export function normalize(s: string): string {
 }
 
 const WORD = /^[A-Za-z][A-Za-z '-]{0,23}$/;
+/** A link: a compound, a phrase or a short line linking by meaning. */
+const LINK = /^[A-Za-z][A-Za-z ,'-]{0,47}$/;
 
 export function isValidPuzzle(p: unknown): p is Puzzle {
   if (typeof p !== "object" || p === null) return false;
@@ -56,7 +62,8 @@ export function isValidRound(p: unknown): p is Round {
   if (typeof p !== "object" || p === null) return false;
   const q = p as Round;
   const words = (xs: unknown, n: number) => Array.isArray(xs) && xs.length === n && xs.every((x) => typeof x === "string" && WORD.test(x));
-  if (!words(q.clues, CLUE_COUNT) || !words(q.links, CLUE_COUNT)) return false;
+  const links = Array.isArray(q.links) && q.links.length === CLUE_COUNT && q.links.every((x) => typeof x === "string" && LINK.test(x));
+  if (!words(q.clues, CLUE_COUNT) || !links) return false;
   if (typeof q.answer !== "string" || !/^[a-z]{2,15}$/.test(normalize(q.answer)) || !WORD.test(q.answer)) return false;
   if (q.accept !== undefined && (!Array.isArray(q.accept) || !q.accept.every((a) => typeof a === "string" && normalize(a).length > 0))) {
     return false;
@@ -124,19 +131,19 @@ export function misses(play: RoundPlay): number {
 
 export interface Hints {
   clues: string[];
-  /** Answer length, after two misses. */
+  /** Answer length, after three misses. */
   length: number | null;
-  /** First letter, after three misses. */
+  /** First letter: never shown since 0.7.0 (it made the last try a giveaway). Kept for the board's blanks. */
   first: string | null;
 }
 
-/** What the player can see of a round after `missCount` wrong guesses in it. */
+/** What the player can see of a round after `missCount` wrong guesses in it: a clue per miss, then the length. */
 export function hints(round: Round, missCount: number): Hints {
   const answer = normalize(round.answer);
   return {
-    clues: round.clues.slice(0, missCount >= 1 ? CLUE_COUNT : START_CLUES),
-    length: missCount >= 2 ? answer.length : null,
-    first: missCount >= 3 ? answer[0]!.toUpperCase() : null,
+    clues: round.clues.slice(0, Math.min(CLUE_COUNT, START_CLUES + missCount)),
+    length: missCount >= CLUE_COUNT - START_CLUES + 1 ? answer.length : null,
+    first: null,
   };
 }
 

@@ -10,7 +10,7 @@
 import type { CatalogDay, PuzzleStatus } from "@purrhaps/core";
 import Link from "next/link";
 import { useEffect, useState } from "react";
-import { fetchCatalog, prefetchGame } from "@/lib/cdn";
+import { fetchCatalog, fetchLevelCatalog, prefetchGame } from "@/lib/cdn";
 import { playPath, readDayProgress } from "@/lib/progress";
 import { HeaderAccount } from "./HeaderAccount";
 import { Wordmark } from "./Mascot";
@@ -32,8 +32,12 @@ interface GameEntry {
 
 type IndexLoad = { status: "loading" } | { status: "error"; message: string } | { status: "ready"; games: GameEntry[] };
 
-/** Group the catalog's puzzles by game, in the order each game first appears. Reads localStorage. */
-function groupByGame(days: readonly CatalogDay[]): GameEntry[] {
+/**
+ * Group the catalog's puzzles by game, in the order each game first appears. Reads localStorage.
+ * `taglines` are the games' own (from the level catalog): a day's tagline pitches only its
+ * puzzle ("Rank eight countries..."), so it is the fallback, not the game's description.
+ */
+function groupByGame(days: readonly CatalogDay[], taglines: ReadonlyMap<string, string> = new Map()): GameEntry[] {
   const games = new Map<string, GameEntry>();
   for (const day of days) {
     for (const p of readDayProgress(day.puzzleNumber, day.puzzles)) {
@@ -46,7 +50,9 @@ function groupByGame(days: readonly CatalogDay[]): GameEntry[] {
       // The latest appearance names the game and its current version.
       entry.title = title;
       entry.version = game.version;
-      if (tagline) entry.tagline = tagline;
+      const own = taglines.get(game.id);
+      if (own) entry.tagline = own;
+      else if (tagline) entry.tagline = tagline;
       entry.puzzles.push({ puzzleNumber: day.puzzleNumber, slot, version: game.version, status: p.status });
     }
   }
@@ -66,9 +72,12 @@ export function GameIndex() {
   useEffect(() => {
     let cancelled = false;
     const refresh = () =>
-      fetchCatalog()
-        .then((catalog) => {
-          if (!cancelled) setLoad({ status: "ready", games: groupByGame(catalog.days) });
+      Promise.all([fetchCatalog(), fetchLevelCatalog().catch(() => null)])
+        .then(([catalog, levels]) => {
+          const taglines = new Map(
+            (levels?.games ?? []).flatMap((g) => (g.tagline ? [[g.game.id, g.tagline] as const] : [])),
+          );
+          if (!cancelled) setLoad({ status: "ready", games: groupByGame(catalog.days, taglines) });
         })
         .catch((err: Error) => {
           if (!cancelled) setLoad({ status: "error", message: err.message });

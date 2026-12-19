@@ -61,6 +61,7 @@ export function intro(maxTries: number): IntroOptions {
       "For each, type a range: the lowest and highest you think the answer could be.",
       "If the answer is in it, you catch it: up to 100 points, more for a narrower range. To can be at most 10 times From.",
       `If not, that range is crossed out. Each question has ${tries} tries, and each miss costs ${MISS_COST} points.`,
+      `A catch keeps the answer hidden. Lock it in, or use a try left to tighten it: a narrower range inside your catch scores more, and a miss keeps your catch, less ${MISS_COST}.`,
       `Your score is the average of the three questions. Catch at least ${CATCHES_TO_CLEAR} of the 3 answers to clear it.`,
     ],
     demo: [
@@ -77,7 +78,16 @@ export function intro(maxTries: number): IntroOptions {
         render: scene(m, [MISS], CATCH, `Worth ${catchPoints(CATCH, 1)} points if the answer is in it.`),
       },
       {
-        caption: `Caught! ${catchPoints(CATCH, 1)} points, and the fat cat gets the cream.`,
+        caption: `Caught! The answer is still hidden. Lock in ${catchPoints(CATCH, 1)} points, or tighten it with a narrower range inside it.`,
+        duration: 3600,
+        render(stage) {
+          scene(m, [MISS], CATCH, `Caught: worth ${catchPoints(CATCH, 1)} points.`)(stage);
+          const row = (stage.lastElementChild as HTMLElement).appendChild(el("div", "demo-actions"));
+          row.append(el("span", "kit-btn primary", "Tighten"), el("span", "kit-btn kit-tap", `Lock in ${catchPoints(CATCH, 1)} points`));
+        },
+      },
+      {
+        caption: `Locked in: ${catchPoints(CATCH, 1)} points, and the fat cat gets the cream.`,
         duration: 3400,
         render(stage) {
           const wrap = stage.appendChild(el("div", "demo"));

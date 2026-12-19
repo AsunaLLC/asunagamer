@@ -22,6 +22,7 @@ import {
   CALIBRATION_BEATS,
   CALIBRATION_COUNT_IN,
   calibrationOffset,
+  COUNT_IN_BARS,
   type Grade,
   isValidPuzzle,
   judgedStartMs,
@@ -153,12 +154,16 @@ function start(puzzle: Puzzle, puzzleNumber: number, state: State, client: GameC
     }
     const now = songMs(heard);
     engine.knead(paw, puzzle, Math.floor(now / bar));
-    const s = live;
-    const rel = now - (state.offsetMs ?? 0) - judgedStartMs(puzzle, s);
-    const span = sectionSpan(puzzle, s);
-    if (rel < span.from || rel >= span.to) return;
-    takesFor(s).push([Math.round(rel * 10) / 10, pawIndex(paw)]);
-    save();
+    // Patterns run back to back: a tap just before the next one starts belongs to it.
+    for (const s of [live, live + 1]) {
+      if (s >= n) break;
+      const rel = now - (state.offsetMs ?? 0) - judgedStartMs(puzzle, s);
+      const span = sectionSpan(puzzle, s);
+      if (rel < span.from || rel >= span.to) continue;
+      takesFor(s).push([Math.round(rel * 10) / 10, pawIndex(paw)]);
+      save();
+      return;
+    }
   }
 
   for (const paw of ["L", "R"] as const) {
@@ -220,7 +225,7 @@ function start(puzzle: Puzzle, puzzleNumber: number, state: State, client: GameC
     showPanel(
       fresh ? "Ready to play" : `Pattern ${s + 1} of ${n} is next`,
       fresh
-        ? `${n} patterns in one take, with no pausing. Each pattern starts with a lap you just watch.`
+        ? `${n} patterns in one take, with no pausing. A count-in starts it, then every lap is played.`
         : "The game doesn't pause. A pattern counts as played once its scored laps start.",
       [onTap(fresh ? "Start" : "Continue", "kit-btn primary", () => void play()), onTap("Recalibrate", "kit-btn", () => showCalibrate())],
       "No sound? Check your silent switch. Every beat is shown, so you can play muted too.",
@@ -312,11 +317,13 @@ function start(puzzle: Puzzle, puzzleNumber: number, state: State, client: GameC
 
   // ------------------------------------------------------------ the song
 
+  /** The bar the song (re)starts from: one count-in bar before the next pattern to play. */
+  let countInBar = 0;
+
   function cueFor(b: number): Cue {
+    if (b === countInBar) return "read";
     for (let s = 0; s < n; s++) {
-      const startBar = sectionStartBar(puzzle, s);
-      if (b === startBar) return "read";
-      const lap = b - startBar - 1;
+      const lap = b - sectionStartBar(puzzle, s);
       const section = puzzle.sections[s]!;
       if (lap >= 0 && lap < lapsOf(section)) return section.cards[lap] === "F" ? "flip" : "copy";
     }
@@ -337,7 +344,8 @@ function start(puzzle: Puzzle, puzzleNumber: number, state: State, client: GameC
       revealInPage(box.top, box.bottom);
     });
     const s = state.sections.length;
-    const fromBar = sectionStartBar(puzzle, s);
+    const fromBar = sectionStartBar(puzzle, s) - COUNT_IN_BARS;
+    countInBar = fromBar;
     fromMs = fromBar * bar;
     origin = e.ctx.currentTime + 0.35;
     stopAudio?.();
@@ -346,7 +354,7 @@ function start(puzzle: Puzzle, puzzleNumber: number, state: State, client: GameC
     requestAnimationFrame(frame);
   }
 
-  /** Show a new pattern for its watch lap. It isn't recorded (or spent) until its first judged lap. */
+  /** Show a new pattern (during the count-in, or as its first lap starts). It isn't recorded (or spent) until its first judged lap. */
   function openSection(s: number) {
     live = s;
     lastLap = -2;
@@ -375,7 +383,7 @@ function start(puzzle: Puzzle, puzzleNumber: number, state: State, client: GameC
     showReady(
       state.sections.length > live
         ? `Stopped mid-pattern. Pattern ${live + 1} counts as played.`
-        : "Stopped on the watch lap. Nothing lost.",
+        : "Stopped during the count-in. Nothing lost.",
     );
   }
 
@@ -388,13 +396,13 @@ function start(puzzle: Puzzle, puzzleNumber: number, state: State, client: GameC
       save();
       return finish(true);
     }
-    // Move on to the next section at its reading lap.
+    // Move on to the next section as its first lap starts.
     const nextStart = sectionStartBar(puzzle, live + 1);
     if (b >= nextStart && live + 1 < n) openSection(live + 1);
 
     const s = live;
     const section = puzzle.sections[s]!;
-    const lap = b - sectionStartBar(puzzle, s) - 1;
+    const lap = b - sectionStartBar(puzzle, s);
     const laps = lapsOf(section);
     const phaseInBar = Math.max(0, (now - b * bar) / bar);
     ring.setAngle(now < fromMs ? 0 : phaseInBar * 360);
@@ -405,16 +413,30 @@ function start(puzzle: Puzzle, puzzleNumber: number, state: State, client: GameC
       ring.setBeat(beatNow >= 0 ? beatNow : null);
     }
     const card: RingCard = lap < 0 ? "R" : (section.cards[lap] as RingCard);
-    const upcoming: RingCard = lap + 1 < laps ? (section.cards[lap + 1] as RingCard) : "R";
-    ring.setCard(card, upcoming);
+    const nextSection = puzzle.sections[s + 1];
+    const upcoming: RingCard | null =
+      lap + 1 < laps ? (section.cards[lap + 1] as RingCard) : nextSection ? (nextSection.cards[0] as RingCard) : null;
+    if (lap < 0) {
+      // The count-in: a number per beat in the middle, like calibration.
+      ring.setHub(beatNow <= 0 ? "READY" : String(4 - beatNow), "count in");
+    } else ring.setCard(card, upcoming);
+    // The last lap of a pattern shows the next one, small and faint, so the change never surprises.
+    const last = lap === laps - 1 && nextSection !== undefined;
+    ring.setNext(last ? nextSection.ring : null);
 
     if (lap !== lastLap) {
       lastLap = lap;
       if (lap >= 0) takesFor(s);
       save();
-      progress.textContent = lap < 0 ? `Pattern ${s + 1}/${n} · watch lap` : `Pattern ${s + 1}/${n} · lap ${lap + 1}/${laps}`;
+      progress.textContent = lap < 0 ? `Pattern ${s + 1}/${n} · count-in` : `Pattern ${s + 1}/${n} · lap ${lap + 1}/${laps}`;
       message.textContent =
-        lap < 0 ? "New pattern: just watch this lap." : card === "F" ? "SWAP: tap the other pad!" : "Tap the pad that matches each print's colour.";
+        lap < 0
+          ? "Get ready: tapping starts after the count-in."
+          : last
+            ? "Last lap of this pattern. The next one is in the middle: it starts straight after."
+            : card === "F"
+              ? "SWAP: tap the other pad!"
+              : "Tap the pad that matches each print's colour.";
     }
 
     const rel = now - (state.offsetMs ?? 0) - judgedStartMs(puzzle, s);

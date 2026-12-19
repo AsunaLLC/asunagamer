@@ -2,6 +2,9 @@ import { describe, expect, it } from "vitest";
 import { contentKeys, parsePuzzle } from "./content";
 import {
   addGuess,
+  canTighten,
+  insideCatch,
+  lockIn,
   alreadyCrossedOut,
   averageScore,
   betweenQuestions,
@@ -41,6 +44,8 @@ function play(rounds: Range[][], p = P, max = MAX): State {
   for (const round of rounds) {
     if (betweenQuestions(state, p, max)) state = nextQuestion(state, p, max);
     for (const r of round) state = addGuess(state, p, max, r);
+    // Bank a catch, as pressing Lock in does.
+    state = lockIn(state, p, max);
   }
   return state;
 }
@@ -172,6 +177,46 @@ describe("three questions, three tries each", () => {
   });
 });
 
+describe("tightening a catch", () => {
+  // Question 1's answer is 100.
+  it("keeps the answer hidden after a catch with tries left: lock in or tighten", () => {
+    const state = addGuess({ guesses: [[]] }, P, MAX, [50, 200]);
+    expect(canTighten(state, P, MAX)).toBe(true);
+    expect(betweenQuestions(state, P, MAX)).toBe(false);
+    const locked = lockIn(state, P, MAX);
+    expect(betweenQuestions(locked, P, MAX)).toBe(true);
+    expect(questionScore(locked.guesses[0]!, 100)).toBe(pointsFor([50, 200]));
+  });
+  it("ends the question by itself when the catch is already worth full points", () => {
+    const exact = addGuess({ guesses: [[]] }, P, MAX, [100, 100]);
+    expect(canTighten(exact, P, MAX)).toBe(false);
+    expect(betweenQuestions(exact, P, MAX)).toBe(true);
+    expect(questionScore(exact.guesses[0]!, 100)).toBe(100);
+  });
+  it("only takes a narrower range inside the catch", () => {
+    expect(insideCatch([80, 120], [50, 200])).toBe(true);
+    expect(insideCatch([50, 200], [50, 200])).toBe(false);
+    expect(insideCatch([40, 120], [50, 200])).toBe(false);
+    const state = addGuess({ guesses: [[]] }, P, MAX, [50, 200]);
+    expect(addGuess(state, P, MAX, [40, 120])).toBe(state);
+    expect(addGuess(state, P, MAX, [80, 120])).not.toBe(state);
+  });
+  it("scores a tighter catch higher, and a missed tighten keeps the catch less 20", () => {
+    let state = addGuess({ guesses: [[]] }, P, MAX, [50, 200]);
+    const wide = pointsFor([50, 200]);
+    const tight = addGuess(state, P, MAX, [90, 110]);
+    expect(questionScore(tight.guesses[0]!, 100)).toBe(pointsFor([90, 110]));
+    expect(pointsFor([90, 110])).toBeGreaterThan(wide);
+    state = addGuess(state, P, MAX, [120, 190]);
+    expect(questionScore(state.guesses[0]!, 100)).toBe(wide - 20);
+    // The question goes on: one try left to tighten again, or lock in.
+    expect(canTighten(state, P, MAX)).toBe(true);
+    state = addGuess(state, P, MAX, [60, 110]);
+    expect(betweenQuestions(state, P, MAX)).toBe(true);
+    expect(questionScore(state.guesses[0]!, 100)).toBe(Math.max(10, pointsFor([60, 110]) - 20));
+  });
+});
+
 describe("restore", () => {
   it("starts fresh from nothing, junk or older one-number shapes", () => {
     for (const saved of [null, {}, { guesses: "x" }, { guesses: [5, 7] }, { guesses: [[5, 100]] }]) {
@@ -187,8 +232,15 @@ describe("restore", () => {
     const saved = { guesses: [[[1, 2], [3, 4], [5, 6], [7, 8]], [[900, 1100]]] };
     expect(restoreState(saved, P, MAX)).toEqual({ guesses: [[[1, 2], [3, 4], [5, 6]], [[900, 1100]]] });
   });
-  it("keeps a done question waiting for Next", () => {
-    expect(betweenQuestions(restoreState({ guesses: [[[90, 110]]] }, P, MAX), P, MAX)).toBe(true);
+  it("keeps a locked-in question waiting for Next, and a caught one open to tighten", () => {
+    expect(betweenQuestions(restoreState({ guesses: [[[90, 110]]], locked: true }, P, MAX), P, MAX)).toBe(true);
+    const open = restoreState({ guesses: [[[50, 200]]] }, P, MAX);
+    expect(open).toEqual({ guesses: [[[50, 200]]] });
+    expect(canTighten(open, P, MAX)).toBe(true);
+  });
+  it("keeps tightened ranges inside the catch and drops the rest", () => {
+    const saved = { guesses: [[[50, 200], [80, 120], [300, 400]]] };
+    expect(restoreState(saved, P, MAX)).toEqual({ guesses: [[[50, 200], [80, 120]]] });
   });
 });
 

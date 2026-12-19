@@ -1,14 +1,15 @@
 {
   "name": "@purrhaps/game-price-check",
-  "version": "0.7.1",
+  "version": "0.8.0",
   "private": true,
   "type": "module",
   "purrhaps": {
     "id": "price-check",
     "title": "Price Check",
     "tagline": "Estimate the prices of five everyday items. Closest guesses win.",
-    "rules": "Guess the price of five items in US dollars, one at a time. The place and month the prices are from are shown at the top. Each item scores 100% minus twice your percentage error, with a floor of zero: 10% off scores 80%. Your accuracy is the average of all five, to one decimal; over 30% clears it (random guesses rarely do), and 65% or better is Good. Each real price is shown after your guess, with its source at the bottom.",
-    "maxTries": 5
+    "rules": "Guess the price of five items in US dollars, one at a time. The place and month the prices are from are shown at the top. You get one guess per item. Each item scores 100% minus your percentage error, with a floor of zero: 10% off scores 90%. Your accuracy is the average of all five, to one decimal; over 48% clears it (random guesses rarely do), and 80% or better is Good. Each real price is shown after your guess, with its source at the bottom.",
+    "maxTries": 5,
+    "lives": false
   },
   "scripts": {
     "build": "vite build",

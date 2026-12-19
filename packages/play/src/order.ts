@@ -31,6 +31,10 @@ export interface OrderSummary {
   size: number;
   /** The puzzle's content seed (see `PlayContext.seed`). */
   seed: number;
+  /** Every submitted order, first to last; `order` is the last one. One entry in a one-try game. */
+  guesses: readonly (readonly number[])[];
+  /** Submissions allowed (`OrderGameOptions.tries`). */
+  tries: number;
 }
 
 export interface OrderPuzzle {
@@ -57,6 +61,11 @@ export interface OrderGameOptions {
    * (same labels, same order). The answer list and review redraw; nothing is rescored.
    */
   relabel?: (units: UnitPrefs) => Entry[];
+  /**
+   * Submissions allowed (default 1). With more than one, each submission that isn't
+   * fully right marks the rows already in the right place and the player tries again.
+   */
+  tries?: number;
 }
 
 /** The review's pick pill: a paw when exact, otherwise ~ or X and where the player put it. */
@@ -72,23 +81,29 @@ export function summarizeOrder(
   order: readonly number[],
   entries: readonly Entry[],
   seed: number,
+  guesses: readonly (readonly number[])[] = [order],
+  tries = 1,
 ): OrderSummary {
   const size = entries.length;
   const totalPairs = (size * (size - 1)) / 2;
   const copy = [...order];
   const correctPairs = pairs(copy);
   const exactPositions = copy.filter((id, i) => id === i).length;
-  return { order: copy, entries, correctPairs, totalPairs, exactPositions, size, seed };
+  return { order: copy, entries, correctPairs, totalPairs, exactPositions, size, seed, guesses: guesses.map((g) => [...g]), tries };
 }
 
 const HINT = "Drag rows to reorder, or use the arrow buttons.";
+
+const inPlace = (order: readonly number[]) => order.filter((id, i) => id === i).length;
 
 /** A sort-it-into-order game. `parse` validates the day's payload into its entries, listed in answer order. */
 export function orderGame(
   parse: ParsePuzzle<OrderPuzzle>,
   options: OrderGameOptions = {},
 ) {
-  start(1, parse, (resolved, saved, client, { introButton, seed }) => {
+  // The manifest's maxTries must match the submissions the game allows.
+  const tries = Math.max(1, Math.floor(options.tries ?? 1));
+  start(tries, parse, (resolved, saved, client, { introButton, seed }) => {
     const { title } = resolved;
     let { entries } = resolved;
     const size = entries.length;
@@ -96,12 +111,26 @@ export function orderGame(
     let order = seededShuffle(entries.map((_, i) => i), seed);
     if (pairs(order) === total) order.reverse();
     let locked = false;
+    let guesses: number[][] = [];
     if (saved !== null) {
       if (!record(saved) || !permutation(saved.order, size) || typeof saved.locked !== "boolean") {
         throw new Error("Invalid saved order.");
       }
       order = [...saved.order];
       locked = saved.locked;
+      if (saved.guesses !== undefined) {
+        const list = saved.guesses;
+        if (!Array.isArray(list) || list.length > tries || !list.every((g) => permutation(g, size))) {
+          throw new Error("Invalid saved submissions.");
+        }
+        guesses = list.map((g: number[]) => [...g]);
+      } else if (locked) {
+        // Saved by the one-try engine: the locked order was the only submission.
+        guesses = [[...order]];
+      }
+      const last = guesses.at(-1);
+      const finished = last !== undefined && (inPlace(last) === size || guesses.length >= tries);
+      if (locked !== finished) throw new Error("Invalid saved order.");
     }
 
     const main = document.querySelector("main")!;
@@ -116,12 +145,13 @@ export function orderGame(
     review.setAttribute("aria-label", "Results review");
     review.hidden = true;
     const list = element("ol", "", "order-list");
-    const lock = element("button", "Lock in order", "primary");
+    const lock = element("button", tries > 1 ? "Submit order" : "Lock in order", "primary");
     if (topBar) main.append(topBar);
     main.append(heading, hint, review, list, lock);
 
     const labelOf = (id: number) => entries[id]?.label ?? "";
-    const save = () => client.saveState({ order: [...order], locked });
+    const save = () => client.saveState(tries > 1 ? { order: [...order], locked, guesses } : { order: [...order], locked });
+    const MARKED = ["hit", "miss"];
 
     const sortable = sortableList(list, {
       labels: entries.map((entry) => entry.label),
@@ -133,13 +163,27 @@ export function orderGame(
         save();
         hint.textContent = `Moved ${labelOf(id)} to #${to + 1}.`;
       },
+      // With retries, a row keeps the mark from the last submission while it sits where it was marked.
+      decorate(card, id, pos) {
+        card.classList.remove(...MARKED);
+        card.querySelector(".order-label > .kit-mark")?.remove();
+        const last = guesses.at(-1);
+        if (tries < 2 || locked || !last || last[pos] !== id) return;
+        const right = id === pos;
+        card.classList.add(right ? "hit" : "miss");
+        card.querySelector(".order-label")?.prepend(verdictMark(right ? "right" : "wrong"));
+        card.setAttribute(
+          "aria-label",
+          `${pos + 1} of ${size}: ${labelOf(id)}, ${right ? "right place" : "not the right place"}. Drag or press Up or Down arrow to reorder.`,
+        );
+      },
     });
 
     function renderLocked(report = true) {
       sortable.setLocked(true);
       list.setAttribute("aria-label", "Correct order");
       hint.textContent = "Correct order shown with your picks.";
-      const summary = summarizeOrder(order, entries, seed);
+      const summary = summarizeOrder(order, entries, seed, guesses, tries);
       const buildResult = options.result ?? resolved.result;
       const finalResult: OrderResult = buildResult
         ? buildResult(summary)
@@ -169,24 +213,29 @@ export function orderGame(
         });
       }
       // The host's results sheet shows Mewtex's reaction; the game keeps its own question in view.
-      heading.replaceChildren(title, lives(1, 1));
-      if (report) client.complete({ ...finalResult, tries: 1 });
+      heading.replaceChildren(title, lives(tries, guesses.length));
+      if (report) client.complete({ ...finalResult, tries: guesses.length });
     }
 
     function render() {
-      heading.replaceChildren(title, lives(1, Number(locked)));
+      heading.replaceChildren(title, lives(tries, guesses.length));
       lock.hidden = locked;
       if (locked) {
         renderLocked();
         return;
       }
-      hint.textContent = HINT;
+      const last = guesses.at(-1);
+      const left = tries - guesses.length;
+      hint.textContent = last
+        ? `${inPlace(last)} of ${size} in the right place. ${left} ${left === 1 ? "try" : "tries"} left.`
+        : HINT;
       hint.hidden = false;
       review.hidden = true;
       list.hidden = false;
       list.setAttribute("aria-label", "Sortable order");
       sortable.setOrder(order);
       sortable.setLocked(false);
+      sortable.refresh();
     }
 
     if (options.relabel) {
@@ -199,10 +248,12 @@ export function orderGame(
 
     lock.onclick = () => {
       sortable.endDrag(true);
-      playSound("submit");
-      locked = true;
+      guesses.push([...order]);
+      const right = inPlace(order);
+      locked = right === size || guesses.length >= tries;
+      playSound(tries < 2 ? "submit" : right === size ? "correct" : right > 0 ? "close" : "wrong");
       save();
-      client.reportGuess(1);
+      client.reportGuess(guesses.length);
       render();
     };
     render();

@@ -80,8 +80,8 @@ export const INTRO: IntroOptions = {
   rules: [
     "Five graphs, one at a time. Each shows a few years of Wikipedia views for one of six names. One name is a decoy with no graph.",
     "Drag across a graph to read the dates. Spikes are when the world got curious.",
-    "Each graph has two tries: right first time scores 2 points, right on the second 1. A wrong answer crosses that name off.",
-    "Miss twice (or leave only one name) and the answer is shown for 0. Tap Next for the next graph. Score 7 of 10 points to clear it.",
+    "Each graph has three tries: right first time scores 3 points, on the second 2, on the third 1. A wrong answer crosses that name off.",
+    "Miss three times (or leave only one name) and the answer is shown for 0. Tap Next for the next graph. Score 12 of 15 points to clear it.",
   ],
   demo: [
     {
@@ -129,22 +129,22 @@ export const INTRO: IntroOptions = {
       },
     },
     {
-      caption: "Wrong? That name is crossed off. Each graph has its own two tries; miss both and the answer is shown.",
+      caption: "Wrong? That name is crossed off. Each graph has its own three tries; miss them all and the answer is shown.",
       duration: 3800,
       render(stage) {
         const col = stage.appendChild(el("div", "demo-col"));
         stepsRow(col, 1, ["right"]);
         subjectsScene(col, null, [HALLOWEEN], { [SUPER_BOWL]: "A" });
-        triesRow(col, 1);
+        triesRow(col, 2);
       },
     },
     {
-      caption: "2 points for a first-try answer, 1 for a second. Score 7 of 10 to clear it. One name is a decoy.",
+      caption: "3 points first try, 2 on the second, 1 on the third. Score 12 of 15 to clear it. One name is a decoy.",
       duration: 3800,
       render(stage) {
         const col = stage.appendChild(el("div", "demo-col"));
         stepsRow(col, 4, ["right", "shown", "right", "right", "right"]);
-        col.appendChild(el("p", "demo-points kit-pop", "8/10 points"));
+        col.appendChild(el("p", "demo-points kit-pop", "12/15 points"));
       },
     },
   ],

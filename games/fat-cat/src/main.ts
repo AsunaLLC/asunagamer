@@ -8,9 +8,17 @@ import {
   addGuess,
   alreadyCrossedOut,
   betweenQuestions,
+  canTighten,
   catches,
   catchPoints,
+  crossedOut,
   current,
+  insideCatch,
+  latestCatch,
+  lockIn,
+  missesOf,
+  MISS_COST,
+  questionScore,
   isValidPuzzle,
   MAX_RATIO,
   nextQuestion,
@@ -29,7 +37,7 @@ import {
 } from "./logic";
 import "./style.css";
 import { measureOf } from "./units";
-import { numberLine, questionCard, rangeRow, shownMarks, summary, triesLeft } from "./view";
+import { numberLine, questionCard, rangeRow, rangeText, shownMarks, summary, triesLeft } from "./view";
 
 const app = document.getElementById("app")!;
 
@@ -66,6 +74,8 @@ function start(puzzle: Puzzle, puzzleNumber: number, maxTries: number, saved: St
   const worth = form.appendChild(el("p", "worth"));
   worth.setAttribute("aria-live", "polite");
   const button = form.appendChild(onTap("Check range", "kit-btn primary check", () => submit()));
+  // After a catch with tries left: bank it, or tighten it with the boxes above.
+  const lock = form.appendChild(onTap("Lock in", "kit-btn lock", () => bank()));
 
   const message = el("p", "kit-message");
   message.setAttribute("aria-live", "polite");
@@ -94,22 +104,28 @@ function start(puzzle: Puzzle, puzzleNumber: number, maxTries: number, saved: St
   }
 
   function preview() {
-    const { guesses } = current(state, puzzle);
+    const { guesses, question } = current(state, puzzle);
+    const crossed = crossedOut(guesses, question.answer);
+    const caught = latestCatch(guesses, question.answer);
+    const misses = missesOf(guesses, question.answer);
     const range = typed();
     let pending: Range | null = null;
-    if (!range) worth.textContent = "Type the lowest and highest the answer could be.";
+    if (!range) worth.textContent = caught ? "Type a narrower range inside your catch." : "Type the lowest and highest the answer could be.";
     else {
       const problem = rangeProblem(range[0], range[1]);
       if (problem === "order") worth.textContent = "From must be lower than To.";
       else if (problem === "wide") worth.textContent = `Too wide: To can be at most ${MAX_RATIO} times From.`;
-      else if (alreadyCrossedOut(guesses, range)) worth.textContent = "That range is already crossed out.";
+      else if (alreadyCrossedOut(crossed, range)) worth.textContent = "That range is already crossed out.";
+      else if (caught && !insideCatch(range, caught)) worth.textContent = `To tighten, stay inside ${rangeText(caught, measure())} and make it narrower.`;
       else {
         pending = range;
-        worth.textContent = `Worth ${catchPoints(range, guesses.length)} points if the answer is in it.`;
+        worth.textContent = caught
+          ? `Worth ${catchPoints(range, misses)} points if the answer is in it. A miss keeps your catch, less ${MISS_COST}.`
+          : `Worth ${catchPoints(range, misses)} points if the answer is in it.`;
       }
     }
     worth.classList.toggle("problem", !!range && !pending);
-    line.replaceChildren(numberLine(shownMarks(measure(), { crossed: guesses, pending })));
+    line.replaceChildren(numberLine(shownMarks(measure(), { crossed, pending, caught })));
   }
 
   from.input.addEventListener("input", preview);
@@ -131,16 +147,28 @@ function start(puzzle: Puzzle, puzzleNumber: number, maxTries: number, saved: St
     state = after;
     const hit = catches(range, question.answer);
     playSound(hit ? "correct" : "wrong");
-    if (!hit) {
-      // Keep the range in the boxes so it's easy to shift or widen.
-      from.input.select();
-    } else {
-      from.input.value = "";
-      to.input.value = "";
-    }
+    // Keep the range in the boxes: after a miss it's easy to shift or widen, after a catch to narrow.
+    from.input.select();
     client.saveState(state);
     client.reportGuess(triesUsed(state));
     render(hit ? "caught" : "missed");
+    if (betweenQuestions(state, puzzle, maxTries)) {
+      next.focus({ preventScroll: true });
+      const box = solvedCard.getBoundingClientRect();
+      revealInPage(box.top, box.bottom);
+    }
+    const result = resultOf(state, puzzle, maxTries);
+    if (result) setTimeout(() => client.complete(result), 900);
+  }
+
+  function bank() {
+    const after = lockIn(state, puzzle, maxTries);
+    if (after === state) return;
+    state = after;
+    from.input.value = "";
+    to.input.value = "";
+    client.saveState(state);
+    render();
     if (betweenQuestions(state, puzzle, maxTries)) {
       next.focus({ preventScroll: true });
       const box = solvedCard.getBoundingClientRect();
@@ -195,13 +223,18 @@ function start(puzzle: Puzzle, puzzleNumber: number, maxTries: number, saved: St
       f.name.textContent = `${f === from ? "From" : "To"}${m.unit ? ` (${m.unit})` : ""}`;
     }
     button.disabled = !playing;
+    const tightening = playing && canTighten(state, puzzle, maxTries);
+    const banked = questionScore(guesses, question.answer);
+    lock.hidden = !tightening;
+    lock.textContent = `Lock in ${banked} points`;
+    button.textContent = tightening ? "Tighten" : "Check range";
     if (playing) preview();
 
     lives.update(remaining);
     left.textContent = `${triesLeft(remaining)} on this question`;
     counter.hidden = !playing;
 
-    const crossed = guesses.filter((g) => !catches(g, question.answer));
+    const crossed = crossedOut(guesses, question.answer);
     crossedList.hidden = !playing || crossed.length === 0;
     // The newest crossed-out range sits nearest the boxes.
     crossedList.replaceChildren(...crossed.map((g) => rangeRow(g, question.answer, m)).reverse());
@@ -213,7 +246,11 @@ function start(puzzle: Puzzle, puzzleNumber: number, maxTries: number, saved: St
       const how = solved(guesses, question.answer) ? "Caught it." : "Out of tries on this one.";
       message.textContent = `${how} ${index === QUESTIONS - 2 ? "One question to go." : "On to the next one."}`;
     }
-    else if (last === "missed") message.textContent = "Not in here. It's crossed out: try another range.";
+    else if (tightening) {
+      const caught = latestCatch(guesses, question.answer)!;
+      const missedTighten = last === "missed";
+      message.textContent = `${missedTighten ? "Not in that one: it's crossed out, and your catch drops to" : "Caught! The answer is somewhere in"} ${missedTighten ? `${banked} points.` : `${rangeText(caught, m)}, worth ${banked} points.`} Lock it in, or tighten it with a narrower range inside it.`;
+    } else if (last === "missed") message.textContent = "Not in here. It's crossed out: try another range.";
     else message.textContent = guesses.length ? "" : `Question ${index + 1} of ${QUESTIONS}. Catch the answer in a range.`;
 
     solvedCard.hidden = !waiting;

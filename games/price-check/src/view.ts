@@ -1,17 +1,17 @@
 /** The game's pieces, shared by the live game and the how-to-play demo. */
 import { verdictMark, type Verdict } from "@purrhaps/game-kit";
-import { element, lives } from "@purrhaps/play";
+import { element } from "@purrhaps/play";
 import { VERDICT_WORDS } from "@purrhaps/theme";
 import { accuracy, band, type Band, rounds } from "./logic";
 
 export const dollars = (cents: number) => `$${(cents / 100).toFixed(2)}`;
 
-/** "Item 2 of 5", one paw per item still to price, the item's name and its unit. */
+/**
+ * "Item 2 of 5", the item's name and its unit. No paws: every item gets one guess, so there are no
+ * lives to count (user, 2026-12-19: "Why do we have paws/lives if each item has only 1 attempt?").
+ */
 export function itemCard(name: string, unit: string, index: number) {
-  const progress = element("p", `Item ${index + 1} of ${rounds}  `, "gold");
-  const left = lives(rounds, index);
-  left.setAttribute("aria-label", `${rounds - index} ${rounds - index === 1 ? "item" : "items"} left to price`);
-  progress.append(left);
+  const progress = element("p", `Item ${index + 1} of ${rounds}`, "gold");
   return [progress, element("h2", name), element("p", unit)];
 }
 

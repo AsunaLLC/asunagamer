@@ -106,7 +106,7 @@ export const INTRO: IntroOptions = {
   rules: [
     "When the tail reaches a paw print, tap the pad of the same colour: pink or dark.",
     "On SWAP laps, tap the other pad instead. The middle of the ring warns you a lap ahead.",
-    "Each new pattern starts with a lap you just watch. One take, no pausing.",
+    "A count-in starts the song; after that, every lap is played. On a pattern's last lap, the next one shows small in the middle. One take, no pausing.",
     "Taps are graded Perfect, Good, OK or Miss. Wrong or extra taps lose points. Score over 20% to clear it.",
   ],
   demo: [
@@ -148,12 +148,13 @@ export const INTRO: IntroOptions = {
       },
     },
     {
-      caption: "Each new pattern starts with a WATCH lap: just watch. The middle warns you when SWAP is next.",
-      duration: 3600,
+      caption: "Every lap is played. On a pattern's last lap, the next pattern shows small in the middle: it starts straight after.",
+      duration: 4200,
       render(stage) {
-        const { ring } = scene(stage, false);
-        animate(ring, null, { card: "R" });
-        ring.setCard("R", "F");
+        const { ring, pads } = scene(stage, true);
+        animate(ring, pads, { card: "C", knead: true });
+        ring.setCard("C", "F");
+        ring.setNext("R.L.R.LL");
       },
     },
     {

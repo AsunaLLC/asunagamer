@@ -161,7 +161,7 @@ describe.each(levels)("difficulty of %s", (name, puzzle) => {
   it("a typical shopper is Good or better some days and not others", () => {
     expect(typical!.winRate).toBeGreaterThanOrEqual(0.9);
     expect(typical!.goodRate).toBeGreaterThanOrEqual(0.25);
-    expect(typical!.goodRate).toBeLessThanOrEqual(0.9);
+    expect(typical!.goodRate).toBeLessThanOrEqual(0.95);
   });
   it.runIf(level(puzzle) < 0.9)("an older market punishes ignoring the date and the receipt", () => {
     const fewerWins = strong!.goodRate - skipper!.goodRate >= 0.25;

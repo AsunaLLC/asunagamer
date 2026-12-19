@@ -1,13 +1,13 @@
 {
   "name": "@purrhaps/game-common-thread",
-  "version": "0.6.1",
+  "version": "0.7.0",
   "private": true,
   "type": "module",
   "purrhaps": {
     "id": "common-thread",
     "title": "Common Thread",
     "tagline": "Three hidden words. Each one joins four clues.",
-    "rules": "Find three hidden words, one at a time. Each word makes a compound word or common phrase with all four of its clues, either before or after them. Each word gets 4 tries, and a wrong guess gives a hint: a fourth clue, then the word's length, then its first letter. Run out and the word is shown, then you move on. Each word scores 100, 80, 60 or 40 for finding it on try 1, 2, 3 or 4 (0 if it got away), and your score is the average of the three: find at least one word to clear it.",
+    "rules": "Find three hidden words, one at a time. Each word goes with all four of its clues: as a compound word or common phrase (SWISS: Swiss cheese) or by meaning (MOUSE: a mouse loves cheese). You start with two clues. Each word gets 4 tries, and a wrong guess gives a hint: a third clue, then a fourth, then the word's length. Run out and the word is shown, then you move on. Each word scores 100, 80, 60 or 40 for finding it on try 1, 2, 3 or 4 (0 if it got away), and your score is the average of the three: find at least one word to clear it.",
     "maxTries": 12
   },
   "scripts": {

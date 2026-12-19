@@ -43,80 +43,80 @@
     },
     {
       "id": "l2",
-      "name": "Online firsts",
+      "name": "Pop culture",
       "puzzle": {
         "entries": [
           {
-            "label": "CERN makes the Web free for anyone to use",
-            "date": "1993-04-30"
+            "label": "The Beatles play The Ed Sullivan Show",
+            "date": "1964-02-09"
           },
           {
-            "label": "Amazon.com opens for business",
-            "date": "1995-07-16"
+            "label": "Jaws opens in cinemas",
+            "date": "1975-06-20"
           },
           {
-            "label": "Google is incorporated",
-            "date": "1998-09-04"
+            "label": "Star Wars opens in cinemas",
+            "date": "1977-05-25"
           },
           {
-            "label": "Wikipedia launches",
-            "date": "2001-01-15"
+            "label": "MTV goes on the air",
+            "date": "1981-08-01"
           },
           {
-            "label": "Gmail launches",
-            "date": "2004-04-01"
+            "label": "The Live Aid concerts are held",
+            "date": "1985-07-13"
           },
           {
-            "label": "The first tweet is posted",
-            "date": "2006-03-21"
+            "label": "The first Harry Potter book is published",
+            "date": "1997-06-26"
           },
           {
-            "label": "Bitcoin's first block is mined",
-            "date": "2009-01-03"
+            "label": "Apple unveils the first iPod",
+            "date": "2001-10-23"
           },
           {
-            "label": "Gangnam Style hits a billion views",
-            "date": "2012-12-21"
+            "label": "Facebook launches",
+            "date": "2004-02-04"
           }
         ]
       }
     },
     {
       "id": "l3",
-      "name": "Space race",
+      "name": "The '80s and '90s",
       "puzzle": {
         "entries": [
           {
-            "label": "Sputnik 1 reaches orbit",
-            "date": "1957-10-04"
+            "label": "John Lennon is shot in New York",
+            "date": "1980-12-08"
           },
           {
-            "label": "Explorer 1 is the first US satellite",
-            "date": "1958-01-31"
+            "label": "Prince Charles marries Lady Diana Spencer",
+            "date": "1981-07-29"
           },
           {
-            "label": "Gagarin is the first human in space",
-            "date": "1961-04-12"
+            "label": "The Chernobyl nuclear disaster",
+            "date": "1986-04-26"
           },
           {
-            "label": "Shepard is the first American in space",
-            "date": "1961-05-05"
+            "label": "Nelson Mandela walks free from prison",
+            "date": "1990-02-11"
           },
           {
-            "label": "Glenn is the first American in orbit",
-            "date": "1962-02-20"
+            "label": "The Soviet Union is dissolved",
+            "date": "1991-12-26"
           },
           {
-            "label": "Tereshkova is the first woman in space",
-            "date": "1963-06-16"
+            "label": "Windows 95 goes on sale",
+            "date": "1995-08-24"
           },
           {
-            "label": "Leonov makes the first spacewalk",
-            "date": "1965-03-18"
+            "label": "Dolly the sheep is born",
+            "date": "1996-07-05"
           },
           {
-            "label": "Apollo 8's crew orbits the Moon",
-            "date": "1968-12-24"
+            "label": "Princess Diana dies in Paris",
+            "date": "1997-08-31"
           }
         ]
       }

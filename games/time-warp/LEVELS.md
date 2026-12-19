@@ -8,14 +8,22 @@ None reuses a queued day's answer, content or single milestone
 | id | Level | Span | Closest call |
 | --- | --- | --- | --- |
 | l1 | Big moments (approachable) | 1969 to 2010 | Channel Tunnel and Hong Kong handover, 3 years apart |
-| l2 | Online firsts (typical) | 1993 to 2012 | Gmail and the first tweet, 2 years apart |
-| l3 | Space race (hard) | 1957 to 1968 | Gagarin and Shepard, 23 days apart |
+| l2 | Pop culture (typical) | 1964 to 2004 | Jaws and Star Wars, 2 years apart |
+| l3 | The '80s and '90s (hard) | 1980 to 1997 | Windows 95, Dolly the sheep and Diana's death, a year apart each |
+
+Every entry is a widely known event a player can place roughly but not pin
+down at once (user, 2026-12-19: "they should be generic events people would
+know but cannot immediately pinpoint when and have to think. the 1st level is
+good in this sense"). The old l2 (online firsts) and l3 (space race, three
+events within 23 days) were replaced for being too hard, and so were the
+queued space and travel days (Voyager 1 and 2 two weeks apart, two 1869
+events).
 
 ## Sources
 
 - **Big moments:** Apollo 11 Moon walk 20 Jul 1969; Sony Walkman on sale in Japan 1 Jul 1979 (Nippon.com); first Macintosh 24 Jan 1984; Berlin Wall falls 9 Nov 1989; Channel Tunnel opens 6 May 1994; Hong Kong handover 1 Jul 1997; euro cash 1 Jan 2002; Burj Khalifa opens 4 Jan 2010.
-- **Online firsts:** CERN puts the Web in the public domain 30 Apr 1993 (CERN; Pew Research); Amazon.com opens 16 Jul 1995; Google incorporated 4 Sep 1998 (Wikipedia); Wikipedia launches 15 Jan 2001; Gmail 1 Apr 2004; first tweet 21 Mar 2006; Bitcoin genesis block 3 Jan 2009; Gangnam Style reaches a billion views 21 Dec 2012 (History.com).
-- **Space race:** Sputnik 1 4 Oct 1957 and Explorer 1 31 Jan 1958 (US National Archives); Gagarin 12 Apr 1961 (ESA); Shepard 5 May 1961; Glenn 20 Feb 1962; Tereshkova 16 Jun 1963 and Apollo 8 24 Dec 1968 (Britannica); Leonov 18 Mar 1965.
+- **Pop culture:** The Beatles on The Ed Sullivan Show 9 Feb 1964; Jaws 20 Jun 1975; Star Wars 25 May 1977; MTV launches 1 Aug 1981; Live Aid 13 Jul 1985; Harry Potter and the Philosopher's Stone published 26 Jun 1997; first iPod unveiled 23 Oct 2001; Facebook launches 4 Feb 2004.
+- **The '80s and '90s:** John Lennon shot 8 Dec 1980; Charles and Diana marry 29 Jul 1981; Chernobyl 26 Apr 1986; Mandela released 11 Feb 1990; Soviet Union dissolved 26 Dec 1991; Windows 95 on sale 24 Aug 1995; Dolly the sheep born 5 Jul 1996; Diana dies 31 Aug 1997.
 
 ## Simulation
 
@@ -31,15 +39,16 @@ rate and median score.
 
 | Level | random | skipper | naive | casual | strong (perfect) |
 | --- | --- | --- | --- | --- | --- |
-| l1 Big moments | 2%, 20 | 0%, 20 | 25%, 30 | 92%, 85 | 100% (100%), 100 |
-| l2 Online firsts | 2%, 20 | 0%, 10 | 10%, 20 | 52%, 65 | 100% (94%), 100 |
-| l3 Space race | 2%, 20 | 0%, 20 | 5%, 20 | 21%, 30 | 95% (17%), 85 |
-| *Queued daily payloads (3)* | 2%, 20 | 0%, 20 | 43%, 30 | 85%, 85 | 100% (60%), 100 |
-| *60 generated timelines* | 2%, 20 | 0%, 20 | 6%, 20 | 25%, 30 | 89% (21%), 85 |
+| l1 Big moments | 2%, 0 | 0%, 0 | 25%, 0 | 92%, 80 | 100% (100%), 100 |
+| l2 Pop culture | 2%, 0 | 0%, 0 | 25%, 0 | 87%, 40 | 100% (96%), 100 |
+| l3 The '80s and '90s | 2%, 0 | 0%, 0 | 9%, 0 | 43%, 0 | 100% (48%), 80 |
+| *Queued daily payloads (3)* | 2%, 0 | 0%, 0 | 46%, 0 | 85%, 80 | 100% (86%), 100 |
+| *60 generated timelines* | 2%, 0 | 0%, 0 | 6%, 0 | 25%, 0 | 89% (21%), 80 |
 
 Every level passes the gates (random rarely wins, the dealt order loses, naive
 recall usually loses, strong recall wins at least 85% and sometimes perfectly,
-three or more tiers), and the casual win rate falls 92% → 52% → 21%.
+three or more tiers), and the casual win rate falls 92% → 87% → 43%.
 
-The bots only model recall. On l3, reasoning ("first American in space" before
-"first American in orbit") should lift real players above the casual bot.
+The bots only model recall. On l3, reasoning (Diana married before she died,
+Mandela walked free before the Soviet Union ended) should lift real players
+above the casual bot.

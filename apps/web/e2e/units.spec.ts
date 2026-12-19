@@ -35,7 +35,7 @@ test.describe("Fat Cat in each system", () => {
       await expect(game.getByRole("textbox", { name: "From (km)" })).toBeVisible();
       await range(384_400, 384_400);
       await expect(game.locator(".solved .answer")).toHaveText("384,400 km");
-      await expect(game.locator(".solved")).toContainText("on try 1: 100 points");
+      await expect(game.locator(".solved")).toContainText(": 100 points.");
     });
   });
 
@@ -48,7 +48,7 @@ test.describe("Fat Cat in each system", () => {
       // 384,400 km is 238,855 mi, shown as 239,000 mi: typing what's shown is exact.
       await range(239_000, 239_000);
       await expect(game.locator(".solved .answer")).toHaveText("239,000 mi");
-      await expect(game.locator(".solved")).toContainText("on try 1: 100 points");
+      await expect(game.locator(".solved")).toContainText(": 100 points.");
       // Saved in kilometres, whatever the player typed.
       const saved = () => page.evaluate(() => JSON.parse(localStorage.getItem("dg:v3:state:fat-cat") ?? "null")?.guesses?.[0] ?? null);
       await expect.poll(saved).toEqual([[384_400, 384_400]]);
@@ -99,7 +99,11 @@ test.describe("region default, then a choice", () => {
     await page.locator("section.today").getByRole("link", { name: "Play", exact: true }).tap();
     const game = page.frameLocator("iframe");
     await game.getByRole("button", { name: "Start" }).click();
-    await game.getByText("Lock in order").tap();
+    // Ranked takes up to three submissions; the dealt order is never right, so three end the game.
+    for (let left = 2; left >= 0; left--) {
+      await game.getByRole("button", { name: "Submit order" }).tap();
+      if (left) await expect(game.getByText(`${left} ${left === 1 ? "try" : "tries"} left.`, { exact: false })).toBeVisible();
+    }
     const truth = game.getByRole("table", { name: "Your order beside the real order" }).locator(".review-truth");
     await expect(truth.first()).toContainText("142,984 km");
 

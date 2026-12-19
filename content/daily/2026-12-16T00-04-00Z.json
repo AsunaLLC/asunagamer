@@ -1,44 +1,36 @@
 {
   "queued": "2026-12-16T00:04:00Z",
-  "note": "Landmarks, three hidden words and a secret rule. Bet you crack two at most.",
+  "note": "A shelf to remember, three hidden words and five fibbing cats. Bet you crack two at most.",
   "puzzles": [
     {
-      "game": "pecking-order",
+      "game": "shelf-esteem",
       "puzzle": {
-        "prompt": "Sort these landmarks by the year they opened.",
-        "top": "Earliest",
-        "bottom": "Latest",
-        "items": [
-          {
-            "label": "Golden Gate Bridge",
-            "value": 1937,
-            "display": "1937"
-          },
-          {
-            "label": "Statue of Liberty",
-            "value": 1886,
-            "display": "1886"
-          },
-          {
-            "label": "Sydney Opera House",
-            "value": 1973,
-            "display": "1973"
-          },
-          {
-            "label": "Brooklyn Bridge",
-            "value": 1883,
-            "display": "1883"
-          },
-          {
-            "label": "Empire State Building",
-            "value": 1931,
-            "display": "1931"
-          },
-          {
-            "label": "Eiffel Tower",
-            "value": 1889,
-            "display": "1889"
-          }
+        "seconds": 15,
+        "shelf": [
+          [
+            "yarn-tangerine",
+            null,
+            "clock-pink",
+            null
+          ],
+          [
+            "fish-lilac",
+            null,
+            "bowl-purple",
+            "mug-pink"
+          ],
+          [
+            null,
+            "catnip-purple",
+            null,
+            "bell-lilac"
+          ]
+        ],
+        "decoys": [
+          "yarn-lilac",
+          "clock-purple",
+          "fish-tangerine",
+          "bowl-pink"
         ]
       }
     },
@@ -95,108 +87,89 @@
       }
     },
     {
-      "game": "rule-breaker",
+      "game": "purrjury",
       "puzzle": {
-        "rule": {
-          "any": [
-            {
-              "attr": "count",
-              "in": [
-                2
-              ]
-            },
-            {
-              "attr": "color",
-              "in": [
-                "purple"
-              ]
-            }
-          ]
-        },
-        "explanation": "Exactly two shapes, or anything purple.",
-        "follows": [
+        "scene": "Someone dug up the potted fern.",
+        "cats": [
+          "Clementine",
+          "Bagel",
+          "Smudge",
+          "Tofu",
+          "Rascal"
+        ],
+        "clues": [
           {
-            "count": 3,
-            "color": "purple",
-            "fill": "solid",
-            "shape": "square"
+            "text": "soil on the windowsill",
+            "there": false
           },
           {
-            "count": 2,
-            "color": "purple",
-            "fill": "solid",
-            "shape": "square"
+            "text": "leaves on the sofa",
+            "there": true
           },
           {
-            "count": 2,
-            "color": "purple",
-            "fill": "hollow",
-            "shape": "circle"
+            "text": "trail of crumbs",
+            "there": true
           },
           {
-            "count": 2,
-            "color": "purple",
-            "fill": "hollow",
-            "shape": "triangle"
+            "text": "petals in the water bowl",
+            "there": false
           }
         ],
-        "breaks": [
+        "statements": [
           {
-            "count": 1,
-            "color": "tangerine",
-            "fill": "hollow",
-            "shape": "circle"
+            "kind": "honest",
+            "cat": 3,
+            "is": true
           },
           {
-            "count": 1,
-            "color": "tangerine",
-            "fill": "hollow",
-            "shape": "square"
+            "kind": "liars",
+            "count": 0
           },
           {
-            "count": 1,
-            "color": "pink",
-            "fill": "solid",
-            "shape": "square"
+            "kind": "culprit",
+            "cat": 3,
+            "is": false
+          },
+          {
+            "kind": "honest",
+            "cat": 2,
+            "is": true
+          },
+          {
+            "kind": "culprit",
+            "cat": 4,
+            "is": true
+          },
+          {
+            "kind": "clue",
+            "clue": 0,
+            "is": false
+          },
+          {
+            "kind": "honest",
+            "cat": 0,
+            "is": true
+          },
+          {
+            "kind": "liars",
+            "count": 1
+          },
+          {
+            "kind": "clue",
+            "clue": 3,
+            "is": true
+          },
+          {
+            "kind": "clue",
+            "clue": 1,
+            "is": false
           }
         ],
-        "mystery": [
-          {
-            "count": 2,
-            "color": "tangerine",
-            "fill": "hollow",
-            "shape": "triangle"
-          },
-          {
-            "count": 1,
-            "color": "purple",
-            "fill": "hollow",
-            "shape": "square"
-          },
-          {
-            "count": 3,
-            "color": "tangerine",
-            "fill": "solid",
-            "shape": "square"
-          },
-          {
-            "count": 1,
-            "color": "pink",
-            "fill": "solid",
-            "shape": "triangle"
-          },
-          {
-            "count": 3,
-            "color": "pink",
-            "fill": "hollow",
-            "shape": "triangle"
-          },
-          {
-            "count": 2,
-            "color": "tangerine",
-            "fill": "hollow",
-            "shape": "circle"
-          }
+        "culprit": 4,
+        "liars": [
+          0,
+          3,
+          4
         ]
       }
     }

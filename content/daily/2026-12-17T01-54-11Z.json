@@ -1,6 +1,6 @@
 {
   "queued": "2026-12-17T01:54:11Z",
-  "note": "Five new toys from my workshop. Three today: a slippery floor, a shedding ladder and a fort you can only see from the side.",
+  "note": "Three toys from my workshop: a slippery floor, a shedding ladder and a hidden walk.",
   "puzzles": [
     {
       "game": "slippurry",
@@ -104,32 +104,88 @@
       }
     },
     {
-      "game": "purrojection",
+      "game": "catwalk",
       "puzzle": {
-        "fort": [
+        "route": [
           [
-            0,
-            2,
             4,
             0
           ],
           [
-            0,
-            0,
-            2,
-            3
+            3,
+            0
           ],
           [
             2,
+            0
+          ],
+          [
+            1,
+            0
+          ],
+          [
+            1,
+            1
+          ],
+          [
             0,
-            3,
+            1
+          ],
+          [
+            0,
+            2
+          ],
+          [
+            0,
+            3
+          ],
+          [
+            0,
             4
           ],
           [
             1,
-            0,
+            4
+          ],
+          [
+            1,
+            3
+          ],
+          [
+            1,
+            2
+          ],
+          [
+            2,
+            2
+          ],
+          [
+            2,
+            3
+          ],
+          [
+            3,
+            3
+          ],
+          [
+            3,
+            4
+          ],
+          [
             4,
             4
+          ],
+          [
+            5,
+            4
+          ],
+          [
+            5,
+            5
+          ],
+          [
+            4,
+            5
           ]
         ]
       }
