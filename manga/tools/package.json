@@ -1,0 +1,12 @@
+{
+  "name": "@purrhaps/manga-tools",
+  "private": true,
+  "type": "module",
+  "description": "Manga chapter page renderer (SVG layout + lettering) for manga/<chapter>/. See manga/README.md.",
+  "scripts": {
+    "render": "node render.mjs"
+  },
+  "dependencies": {
+    "playwright-core": "^1.66.0"
+  }
+}

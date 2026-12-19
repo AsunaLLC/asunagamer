@@ -25,6 +25,11 @@ intuitive interactions, theme and Mewtex, and testing.
 manually; `.claude/skills/mewtex-daily/SKILL.md`). It picks three existing
 games, writes new content for each, and validates the day.
 
+**Making a manga chapter?** Read `manga/README.md` and follow the four skills in
+order: `manga-script`, `manga-panel-art`, `manga-in-world-text`, `manga-page-layout`
+(`.claude/skills/manga-*/SKILL.md`). Only text is committed; panel art, model sheets
+and rendered pages stay local and are gitignored.
+
 ## Commands
 
 ```sh

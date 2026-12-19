@@ -1,0 +1,4 @@
+# Python deps for bake.py, quads.py, grid.py, export.py
+numpy>=1.26
+pillow>=10
+opencv-python-headless>=4.9
