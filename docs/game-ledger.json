@@ -503,6 +503,18 @@
       "feedback": null,
       "lessons": [],
       "notes": "Built from a five-idea pitch. Prior art: Whodunnit Daily (the culprit lies), Clues by Sam, LogicPuzzleDaily, Murdle, a Devpost 'Alibi' daily; knights-and-knaves logic is public domain (Smullyan). Borderline on the genre: flagged in the hand-off. Title: 'Alibi' is taken, Purrjury has no hits. USPTO TESS was not queried directly (only trademark aggregators): get attorney clearance before a real launch. Every case: the statements alone leave at least 4 answers, all clues sniffed leave one, and par leaves at least two clues unsniffed. Bot simulation: random 0.6%, never sniffs 28%, sniffs everything 100% but 0% Purrfect, sniffs at random until sure 100% (Purrfect 36 / Great 38 / Good 27), strong 100% Purrfect. Made harder (v0.2.0, 2026-12-17): paws are par + 2, so sniffs stop at par + 1; the spare sniff scores 65 (Good). Verdict lands cat by cat. Sim: random 1.6%, never sniffs 27%, sniffs everything 88% (all Good), sniffs at random until sure 83% (Purrfect 38%), strong 100% Purrfect."
+    },
+    {
+      "id": "purrabola",
+      "name": "Purrabola",
+      "aka": [],
+      "concept": "A looping juggling pattern of 7 to 9 beats with gaps: deal throw-height cards from a hand (with decoys) into the gaps so every beat catches exactly one ball, then press Juggle to watch the loop and see any crashes. Two runs.",
+      "mechanic": "deduction",
+      "status": "testing",
+      "verdictDate": null,
+      "feedback": null,
+      "lessons": [],
+      "notes": "Built from an approved brief (one of eight built in parallel). Mechanic: a juggling siteswap puzzle; filed under deduction (no timing, so not rhythm). Prior art: Juggling Lab's siteswap generator (https://jugglinglab.org/html/ssgenerator.html, a tool, no puzzle), juggling arcade apps such as Easy Juggling (https://apps.apple.com/us/app/easy-juggling/id1315518305, real-time reflex), and university siteswap handouts (https://faculty.washington.edu/etou/documents/TouE-GeneralJugglingTalk.pdf, worksheets); no game found that deals throw heights into a looping pattern's gaps. Title clearance (2026-12-18): web searches for \"Purrabola\" game and app/trademark found nothing; the USPTO trademark search API returned 0 records for PURRABOLA (and PURABOLA, PURRABOLLA) in any class, so classes 9, 28 and 41 are clear; nearest marks are PARABOLA (live, class 9, See Water Inc.) and THE PURRGOLA (class 20, cat enclosure). The web-search budget ran out before more title searches; get attorney clearance before a real launch. Rule changes from the brief after the bot sims: two runs, not three (three let the typical counter win 77-85%); a run plays the whole loop and marks every crash and empty beat instead of stopping at the first crash (stopping left Purrfect at half the typical wins); score 100 / 70 instead of 100 / 75 / 50 (then 100 / 40 under the score ladder, 2026-12-18: a second-run solve is the slowest solve, so Cleared; every loss scores 0; the chance line is a solve in two runs, which random dealing manages 0.7% of puzzles, 1 in 300 ladder-test runs); daily puzzles need plodding left to right to work at most 5% and 120+ ways to deal the hand (unfiltered, that plodding won 54%). Bot simulation (300 puzzles, 2 runs): random 0.7%, plodding left to right (naive) 8.7%, crash-mark reader that never counts 0%, typical counter (slips 5% inside the loop, 20% when a count wraps) 60% (Purrfect 68 / Cleared 112 / missed 120: Purrfect 38% of wins), strong solver 100% Purrfect. Levels l1/l2/l3: typical 77% / 58% / 31%."
     }
   ]
 }
