@@ -1,0 +1,240 @@
+{
+  "queued": "2026-12-19T14:41:54Z",
+  "note": "Eight landmarks, five sneaky weights, and a stock story full of headlines I chose to mislead you. Sell early. Or don't.",
+  "puzzles": [
+    {
+      "game": "time-warp",
+      "tagline": "Put eight famous landmarks in the order they opened.",
+      "puzzle": {
+        "entries": [
+          {
+            "label": "Brooklyn Bridge opens",
+            "date": "1883-05-24"
+          },
+          {
+            "label": "Statue of Liberty is dedicated",
+            "date": "1886-10-28"
+          },
+          {
+            "label": "Eiffel Tower is inaugurated",
+            "date": "1889-03-31"
+          },
+          {
+            "label": "Tower Bridge opens in London",
+            "date": "1894-06-30"
+          },
+          {
+            "label": "Empire State Building opens",
+            "date": "1931-05-01"
+          },
+          {
+            "label": "Sydney Harbour Bridge opens",
+            "date": "1932-03-19"
+          },
+          {
+            "label": "Golden Gate Bridge opens",
+            "date": "1937-05-27"
+          },
+          {
+            "label": "Burj Khalifa opens in Dubai",
+            "date": "2010-01-04"
+          }
+        ]
+      }
+    },
+    {
+      "game": "tip-the-scale",
+      "puzzle": {
+        "weights": [
+          2,
+          4,
+          5,
+          1,
+          3
+        ]
+      }
+    },
+    {
+      "game": "sell-the-mews",
+      "tagline": "Apple, 2007 to 2009: the iPhone years. Time your three moves.",
+      "puzzle": {
+        "company": "Apple",
+        "months": [
+          "2007-01",
+          "2007-02",
+          "2007-03",
+          "2007-04",
+          "2007-05",
+          "2007-06",
+          "2007-07",
+          "2007-08",
+          "2007-09",
+          "2007-10",
+          "2007-11",
+          "2007-12",
+          "2008-01",
+          "2008-02",
+          "2008-03",
+          "2008-04",
+          "2008-05",
+          "2008-06",
+          "2008-07",
+          "2008-08",
+          "2008-09",
+          "2008-10",
+          "2008-11",
+          "2008-12",
+          "2009-01",
+          "2009-02",
+          "2009-03",
+          "2009-04",
+          "2009-05",
+          "2009-06",
+          "2009-07",
+          "2009-08",
+          "2009-09",
+          "2009-10",
+          "2009-11",
+          "2009-12"
+        ],
+        "close": [
+          85.73,
+          84.61,
+          92.91,
+          99.8,
+          121.19,
+          122.04,
+          131.76,
+          138.48,
+          153.47,
+          189.95,
+          182.22,
+          198.08,
+          135.36,
+          125.02,
+          143.5,
+          173.95,
+          188.75,
+          167.44,
+          158.95,
+          169.53,
+          113.66,
+          107.59,
+          92.67,
+          85.35,
+          90.13,
+          89.31,
+          105.12,
+          125.83,
+          135.81,
+          142.43,
+          163.39,
+          168.21,
+          185.35,
+          188.5,
+          199.91,
+          210.73
+        ],
+        "chapters": [
+          [
+            {
+              "month": "2007-02",
+              "text": "Apple and Cisco settle the iPhone name fight",
+              "tone": "good",
+              "source": "https://en.wikipedia.org/wiki/IPhone_(trademark)#Apple"
+            },
+            {
+              "month": "2007-03",
+              "text": "Apple updates iTunes for Windows Vista",
+              "tone": "good",
+              "source": "https://en.wikipedia.org/wiki/History_of_iTunes"
+            },
+            {
+              "month": "2007-04",
+              "text": "EMI plans copy-protection-free songs on iTunes",
+              "tone": "good",
+              "source": "https://en.wikipedia.org/wiki/Apple_Inc."
+            },
+            {
+              "month": "2007-06",
+              "text": "The first iPhone goes on sale in the US",
+              "tone": "good",
+              "source": "https://en.wikipedia.org/wiki/IPhone_(1st_generation)"
+            },
+            {
+              "month": "2007-10",
+              "text": "Apple releases Mac OS X Leopard",
+              "tone": "good",
+              "source": "https://en.wikipedia.org/wiki/Mac_OS_X_Leopard"
+            }
+          ],
+          [
+            {
+              "month": "2008-01",
+              "text": "Apple introduces the MacBook Air",
+              "tone": "good",
+              "source": "https://en.wikipedia.org/wiki/MacBook_Air"
+            },
+            {
+              "month": "2008-02",
+              "text": "Apple TV no longer needs a computer",
+              "tone": "good",
+              "source": "https://en.wikipedia.org/wiki/Apple_TV_(device)#Software"
+            },
+            {
+              "month": "2008-03",
+              "text": "Apple lets outside developers build iPhone apps",
+              "tone": "good",
+              "source": "https://en.wikipedia.org/wiki/IOS_SDK#History"
+            },
+            {
+              "month": "2008-09",
+              "text": "Lehman Brothers files for bankruptcy",
+              "tone": "bad",
+              "source": "https://en.wikipedia.org/wiki/Bankruptcy_of_Lehman_Brothers"
+            },
+            {
+              "month": "2008-12",
+              "text": "Apple says it will quit the Macworld show",
+              "tone": "bad",
+              "source": "https://en.wikipedia.org/wiki/Macworld/iWorld"
+            }
+          ],
+          [
+            {
+              "month": "2009-01",
+              "text": "Apple unveils a 17-inch unibody MacBook Pro",
+              "tone": "good",
+              "source": "https://en.wikipedia.org/wiki/MacBook_Pro"
+            },
+            {
+              "month": "2009-02",
+              "text": "A public test of Safari 4 opens",
+              "tone": "neutral",
+              "source": "https://en.wikipedia.org/wiki/Safari_(web_browser)#Safari_4"
+            },
+            {
+              "month": "2009-03",
+              "text": "Apple announces iPhone OS 3",
+              "tone": "good",
+              "source": "https://en.wikipedia.org/wiki/IPhone_OS_3"
+            },
+            {
+              "month": "2009-06",
+              "text": "Apple unveils the iPhone 3GS",
+              "tone": "good",
+              "source": "https://en.wikipedia.org/wiki/IPhone_3GS"
+            },
+            {
+              "month": "2009-10",
+              "text": "Apple gives the iMac wider screens",
+              "tone": "good",
+              "source": "https://en.wikipedia.org/wiki/IMac_(Intel-based)"
+            }
+          ]
+        ],
+        "priceSource": "Quandl WIKI Prices (public domain), month-end closes, split-adjusted"
+      }
+    }
+  ]
+}

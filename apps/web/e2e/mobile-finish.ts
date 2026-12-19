@@ -25,6 +25,8 @@ export const FINISHED_BOARDS: Record<string, (puzzle: unknown, maxTries: number)
   },
   // Every section played with no taps.
   "biscuit-beat": (puzzle) => ({ ...biscuitState(), offsetMs: 0, sections: (puzzle as BiscuitPuzzle).sections.map(() => []) }),
+  // Three chapters played without a move: holding all the way.
+  "sell-the-mews": () => ({ chapters: [[], [], []] }),
   // A cent for everything: 0% each.
   "price-check": (puzzle) => (puzzle as PricePuzzle).items.map(() => 1),
   // Every pin on the chart's first month, checked twice.

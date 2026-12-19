@@ -1,0 +1,35 @@
+{
+  "name": "@purrhaps/game-sell-the-mews",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "purrhaps": {
+    "id": "sell-the-mews",
+    "title": "Sell the Mews",
+    "tagline": "A real stock story in three chapters. Read the headlines, pick when to sell and buy back, then see what the price really did.",
+    "rules": "You own $100 of a real company's stock as its story plays out in three chapters. Before each chapter, read its dated headlines and tap the ones to act on: the first move sells, the next buys back, the next sells again. You have 3 moves for the whole story, and each trades at that month's closing price. Tap Play chapter to see what the price did. You're scored on how much of the best possible run's money you end with; beat what random moves get on the story to clear it, and match the best run for Purrfect.",
+    "maxTries": 3,
+    "lives": false
+  },
+  "scripts": {
+    "build": "vite build",
+    "typecheck": "tsc -p .",
+    "test": "vitest run",
+    "story": "tsx scripts/story.ts"
+  },
+  "dependencies": {
+    "@purrhaps/core": "workspace:*",
+    "@purrhaps/game-kit": "workspace:*",
+    "@purrhaps/play": "workspace:*",
+    "@purrhaps/sdk": "workspace:*",
+    "@purrhaps/theme": "workspace:*"
+  },
+  "devDependencies": {
+    "@types/node": "^22.10.0",
+    "typescript": "^5.9.3",
+    "vite": "^8.4.4",
+    "vite-plugin-singlefile": "^2.3.4",
+    "vitest": "^5.1.2",
+    "tsx": "^4.23.16"
+  }
+}
