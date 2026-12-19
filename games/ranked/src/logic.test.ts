@@ -6,7 +6,7 @@ import library from "../../../content/levels/ranked.json";
 import pkg from "../package.json";
 import { INTRO } from "./demo";
 import { contentKeys, parsePuzzle } from "./content";
-import { PASS_OUT_OF_PLACE, PASS_SCORE, shelf } from "./logic";
+import { shelf } from "./logic";
 
 const PUZZLE = parsePuzzle({
   title: "Equatorial diameter: largest first",
@@ -19,7 +19,7 @@ const PUZZLE = parsePuzzle({
     { label: "Mars", value: 6792 }, { label: "Mercury", value: 4880 },
   ],
 });
-import { outcomeOf, reviewRows } from "./score";
+import { NEARLY_SCORE, outcomeOf, reviewRows, SOLVED_SCORES, TRIES } from "./score";
 
 const { entries } = shelf(PUZZLE);
 const ids = (names: string[]) => names.map((name) => entries.findIndex((e) => e.label === name));
@@ -31,38 +31,35 @@ it("gives full credit for decreasing diameter, not distance from the Sun", () =>
   expect(pairs(ids(FROM_SUN))).toBe(8);
 });
 
-it("shows a plain score from planets out of place: 100 at none, passing at 2 or fewer", () => {
-  expect(outcomeOf(ids(BY_SIZE), PASS_OUT_OF_PLACE)).toMatchObject({
-    outcome: "won", perfect: true, score: 100, scoreLabel: "Score 100",
-  });
+it("scores by the submission that sorts it all: 100, 85, 70", () => {
+  const right = ids(BY_SIZE);
+  expect(outcomeOf([right])).toMatchObject({ outcome: "won", perfect: true, score: 100, scoreLabel: "Score 100", used: 1 });
+  expect(outcomeOf([ids(FROM_SUN), right])).toMatchObject({ outcome: "won", perfect: false, score: 85, used: 2 });
+  expect(outcomeOf([ids(FROM_SUN), ids(FROM_SUN), right])).toMatchObject({ outcome: "won", score: 70, used: 3 });
+  expect(SOLVED_SCORES).toEqual([100, 85, 70]);
+  expect(TRIES).toBe(3);
+});
+
+it("out of submissions, one row out of place still clears it and anything worse is Knocked off", () => {
+  const wrong = [7, 6, 5, 4, 3, 2, 1, 0];
+  // Jupiter dropped to the end is one to move, however far it pushes the rest.
+  expect(outcomeOf([wrong, wrong, [1, 2, 3, 4, 5, 6, 7, 0]])).toMatchObject({ outcome: "won", misplaced: 1, score: NEARLY_SCORE });
   // Both classic mix-ups: Uranus/Neptune and Earth/Venus.
   const close = ids(["Jupiter", "Saturn", "Neptune", "Uranus", "Venus", "Earth", "Mars", "Mercury"]);
-  expect(outcomeOf(close, PASS_OUT_OF_PLACE)).toMatchObject({ outcome: "won", perfect: false, misplaced: 2, score: 40, scoreLabel: "Score 40" });
-  expect(outcomeOf([0, 1, 2, 3, 7, 6, 5, 4], PASS_OUT_OF_PLACE)).toMatchObject({ outcome: "lost", misplaced: 3, score: 0 });
-  expect(outcomeOf([7, 6, 5, 4, 3, 2, 1, 0], PASS_OUT_OF_PLACE)).toMatchObject({ outcome: "lost", misplaced: 7, score: 0, scoreLabel: "Score 0" });
-  expect(outcomeOf(ids(FROM_SUN), PASS_OUT_OF_PLACE)).toMatchObject({ outcome: "lost", misplaced: 4, score: 0 });
+  expect(outcomeOf([wrong, wrong, close])).toMatchObject({ outcome: "lost", misplaced: 2, score: 0, scoreLabel: "Score 0" });
+  expect(outcomeOf([wrong, wrong, ids(FROM_SUN)])).toMatchObject({ outcome: "lost", misplaced: 4, score: 0 });
 });
 
-it("draws the pass line between 2 and 3 out of place", () => {
-  // Jupiter dropped to the end is one to move, however far it pushes the rest.
-  expect(outcomeOf([1, 2, 3, 4, 5, 6, 7, 0], PASS_OUT_OF_PLACE)).toMatchObject({ outcome: "won", misplaced: 1, score: 80 });
-  expect(outcomeOf([2, 1, 0, 3, 4, 5, 6, 7], PASS_OUT_OF_PLACE)).toMatchObject({ outcome: "won", misplaced: 2 });
-  expect(outcomeOf([3, 2, 1, 0, 4, 5, 6, 7], PASS_OUT_OF_PLACE)).toMatchObject({ outcome: "lost", misplaced: 3 });
-  // Players see the same line as a score.
-  expect(PASS_SCORE).toBe(40);
-  expect(outcomeOf([2, 1, 0, 3, 4, 5, 6, 7], PASS_OUT_OF_PLACE).score).toBe(PASS_SCORE);
-});
-
-it("shares squares per spot and a cat line, never a planet, diameter, count or the header's score", () => {
-  const order = ids(["Saturn", "Jupiter", "Uranus", "Neptune", "Earth", "Venus", "Mercury", "Mars"]);
-  const { shareBody, exact } = outcomeOf(order, PASS_OUT_OF_PLACE);
+it("shares one row of squares per submission and a cat line, never a planet, diameter, count or the header's score", () => {
+  const first = ids(["Saturn", "Jupiter", "Uranus", "Neptune", "Earth", "Venus", "Mercury", "Mars"]);
+  const { shareBody, exact } = outcomeOf([first]);
   expect(exact).toBe(4);
-  expect(shareBody).toBe("🟧🟧🟪🟪🟪🟪🟧🟧\n😼 Shelf saved");
-  expect(outcomeOf(ids(BY_SIZE), PASS_OUT_OF_PLACE).shareBody).toBe("🟪🟪🟪🟪🟪🟪🟪🟪\n😻 Purrfect shelf");
-  expect(outcomeOf([7, 6, 5, 4, 3, 2, 1, 0], PASS_OUT_OF_PLACE).shareBody).toBe("⬛⬛⬛🟧🟧⬛⬛⬛\n🙀 Knocked off the shelf");
+  expect(outcomeOf([first, ids(BY_SIZE)]).shareBody).toBe("⬛⬛🟪🟪🟪🟪⬛⬛\n🟪🟪🟪🟪🟪🟪🟪🟪\n😼 Shelf saved");
+  expect(outcomeOf([ids(BY_SIZE)]).shareBody).toBe("🟪🟪🟪🟪🟪🟪🟪🟪\n😻 Purrfect shelf");
+  const wrong = [7, 6, 5, 4, 3, 2, 1, 0];
+  expect(outcomeOf([wrong, wrong, wrong]).shareBody).toBe(`${"⬛".repeat(8)}\n`.repeat(3) + "🙀 Knocked off the shelf");
   expect(shareBody).not.toMatch(/pair|out of place|score|\d/i);
   for (const { label } of entries) expect(shareBody).not.toContain(label);
-  expect(shareBody).not.toMatch(/km|\d{3}/);
 });
 
 it("puts each pick beside the answer with both diameters", () => {
@@ -103,11 +100,11 @@ it("lists NASA's equatorial diameters, largest first", () => {
 
 it("keeps emoji out of everything but the share card", () => {
   const emoji = /\p{Extended_Pictographic}/u;
-  const labels = [[0, 1, 2, 3, 4, 5, 6, 7], [7, 6, 5, 4, 3, 2, 1, 0]].map((o) => outcomeOf(o, PASS_OUT_OF_PLACE).scoreLabel);
+  const labels = [[0, 1, 2, 3, 4, 5, 6, 7], [7, 6, 5, 4, 3, 2, 1, 0]].map((o) => outcomeOf([o]).scoreLabel);
   const text = [INTRO.title, INTRO.tagline, ...INTRO.rules, ...INTRO.demo.map((s) => s.caption), ...labels,
     pkg.purrhaps.title, pkg.purrhaps.tagline, pkg.purrhaps.rules];
   for (const line of text) expect(line).not.toMatch(emoji);
-  expect(outcomeOf([0, 1, 2, 3, 4, 5, 6, 7], PASS_OUT_OF_PLACE).shareBody).toMatch(emoji);
+  expect(outcomeOf([[0, 1, 2, 3, 4, 5, 6, 7]]).shareBody).toMatch(emoji);
 });
 
 it("levels are valid puzzles that repeat no daily or each other", () => {
@@ -132,8 +129,7 @@ it("tells players their score plainly: no pairs, no out-of-place counts", () => 
   const text = [...INTRO.rules, ...INTRO.demo.map((s) => s.caption), pkg.purrhaps.rules];
   for (const line of text) expect(line).not.toMatch(/\bpairs?\b|out of place|purrfect/i);
   const rules = [...INTRO.rules, pkg.purrhaps.rules].join(" ");
-  expect(rules).toContain("closer your order is to the real one, the higher your score");
-  expect(rules).toContain("scores 100");
-  expect(rules).toContain(`${PASS_SCORE} or more clears it`);
-  expect(pkg.purrhaps.rules).toContain(`${PASS_SCORE} or more clears it`);
+  expect(rules).toContain("first for 100, the second for 85, the third for 70");
+  expect(rules).toContain("one row in the wrong place still clears it");
+  expect(pkg.purrhaps.maxTries).toBe(TRIES);
 });

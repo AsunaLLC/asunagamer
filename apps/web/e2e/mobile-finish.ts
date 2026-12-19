@@ -1,16 +1,12 @@
 import { newState as biscuitState, type Puzzle as BiscuitPuzzle } from "../../../games/biscuit-beat/src/logic";
 import { boardOf as catwalkBoard, type Puzzle as CatwalkPuzzle } from "../../../games/catwalk/src/logic";
 import { routesMatching } from "../../../games/catwalk/src/solver";
-import type { Puzzle as DeepPuzzle } from "../../../games/deep-scratch/src/logic";
 import type { Puzzle as PricePuzzle } from "../../../games/price-check/src/content";
-import { apply as build, boardOf as fortBoard, type Puzzle as FortPuzzle, type State as FortState } from "../../../games/purrojection/src/logic";
-import { choicesOf, decoysOf, pawsOf, type Puzzle as PatentPuzzle } from "../../../games/purrtent-pending/src/logic";
 import { pounce as shed, type Puzzle as LadderPuzzle, type State as LadderState } from "../../../games/shedding-season/src/logic";
 import {
   boardOf as shelfBoard, canPlace, CUBBIES, emptyLayout, type Layout, lockedLayout, markOf, type Puzzle as ShelfPuzzle,
 } from "../../../games/shelf-esteem/src/logic";
 import { ARTICLE_COUNT } from "../../../games/tabby-of-contents/src/logic";
-import { type Puzzle as ScalePuzzle, type State as ScaleState, statusOf as scaleStatus } from "../../../games/tip-the-scale/src/logic";
 
 /**
  * A finished (lost) board for games a blind player can't end, built with each
@@ -22,28 +18,17 @@ export const FINISHED_BOARDS: Record<string, (puzzle: unknown, maxTries: number)
   // Five walks that fit the clues but leave the real route.
   catwalk: (puzzle, max) => {
     const board = catwalkBoard(puzzle as CatwalkPuzzle);
-    const wrong = routesMatching(board, 2000).filter((r) => r.some((c) => !board.onRoute.has(c)));
+    // Any walk from flap to bowl through every paw print, ignoring the edge clues, that isn't the cat's.
+    const wrong = routesMatching({ start: board.start, end: board.end, length: board.length }, 2000)
+      .filter((r) => board.given.every((g) => r.includes(g)) && r.some((c) => !board.onRoute.has(c)));
     return { guesses: wrong.filter((_, i) => i % Math.max(1, Math.floor(wrong.length / max)) === 0).slice(0, max) };
   },
   // Every section played with no taps.
   "biscuit-beat": (puzzle) => ({ ...biscuitState(), offsetMs: 0, sections: (puzzle as BiscuitPuzzle).sections.map(() => []) }),
-  // Real names that aren't on the list, one per try.
-  "deep-scratch": (puzzle, max) => ({
-    pounces: (puzzle as DeepPuzzle).others
-      .flatMap((o, i) => (o.costly ? [{ kind: "wrong", other: i }] : []))
-      .slice(0, max),
-  }),
   // A cent for everything: 0% each.
   "price-check": (puzzle) => (puzzle as PricePuzzle).items.map(() => 1),
-  // Wrong full answers until the tries run out.
-  "tip-the-scale": (puzzle, max) => {
-    const { weights } = puzzle as ScalePuzzle;
-    let state: ScaleState = { actions: [] };
-    for (let k = 1; scaleStatus(state, puzzle as ScalePuzzle, max) === "playing" && k < weights.length; k++) {
-      state = { actions: [...state.actions, { kind: "answer", weights: weights.map((_, i) => weights[(i + k) % weights.length]!) }] };
-    }
-    return state;
-  },
+  // Every pin on the chart's first month, checked twice.
+  purrcession: () => ({ pins: [0, 0, 0, 0], checks: [[0, 0, 0, 0], [0, 0, 0, 0]] }),
   // Checks that put the decoys up first and never restore the shelf.
   "shelf-esteem": (puzzle, max) => {
     const board = shelfBoard(puzzle as ShelfPuzzle);
@@ -79,27 +64,6 @@ export const FINISHED_BOARDS: Record<string, (puzzle: unknown, maxTries: number)
     for (let k = 0; state.pounces.length < max && k < 50; k++) {
       const w = [0, 1, 2].map((d) => pool[(k + d) % pool.length]).join("");
       if (w !== p.rungs[bottom]!.word) state = shed(state, p, max, bottom, w);
-    }
-    return state;
-  },
-  // Every machine run with a decoy part first, three times each: all jam, none repeats.
-  "purrtent-pending": (puzzle, max) => {
-    const p = puzzle as PatentPuzzle;
-    const runs = p.machines.flatMap((m, machine) => {
-      const others = choicesOf(m);
-      return decoysOf(m)
-        .flatMap((decoy) => others.filter((o) => o !== decoy).map((second) => [decoy, second, ...others.filter((o) => o !== decoy && o !== second)].slice(0, m.chain.length)))
-        .slice(0, 3)
-        .map((links) => ({ machine, links }));
-    });
-    return { runs: runs.slice(0, pawsOf(p, max)) };
-  },
-  // Forts that fit the shadows but aren't Mewtex's.
-  purrojection: (puzzle, max) => {
-    const board = fortBoard(puzzle as FortPuzzle);
-    let state: FortState = { moves: [] };
-    for (const fort of board.candidates.filter((f) => f.some((h, i) => h !== board.heights[i])).slice(0, max)) {
-      state = build(state, board, max, { build: fort });
     }
     return state;
   },

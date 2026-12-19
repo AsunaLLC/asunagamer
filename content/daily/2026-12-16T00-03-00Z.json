@@ -1,94 +1,32 @@
 {
   "queued": "2026-12-16T00:03:00Z",
-  "note": "Movies, planets and the Moon. I compiled the whole universe for you.",
+  "note": "A shedding ladder, planets and the Moon. I compiled the whole universe for you.",
   "puzzles": [
     {
-      "game": "six-degrees",
-      "tagline": "From Toy Story to Barbie in four links. The cat knows the cast.",
+      "game": "shedding-season",
       "puzzle": {
-        "start": "Toy Story",
-        "goal": "Barbie",
-        "cast": {
-          "Toy Story": [
-            "Tom Hanks",
-            "Tim Allen",
-            "Don Rickles",
-            "Annie Potts"
-          ],
-          "Galaxy Quest": [
-            "Tim Allen",
-            "Sigourney Weaver",
-            "Alan Rickman",
-            "Sam Rockwell"
-          ],
-          "Love Actually": [
-            "Hugh Grant",
-            "Emma Thompson",
-            "Alan Rickman",
-            "Bill Nighy"
-          ],
-          "About Time": [
-            "Domhnall Gleeson",
-            "Rachel McAdams",
-            "Bill Nighy",
-            "Margot Robbie"
-          ],
-          "Barbie": [
-            "Margot Robbie",
-            "Ryan Gosling"
-          ],
-          "Catch Me If You Can": [
-            "Leonardo DiCaprio",
-            "Tom Hanks",
-            "Christopher Walken",
-            "Amy Adams"
-          ],
-          "The Green Mile": [
-            "Tom Hanks",
-            "Michael Clarke Duncan",
-            "Sam Rockwell",
-            "David Morse"
-          ],
-          "Ghostbusters": [
-            "Bill Murray",
-            "Dan Aykroyd",
-            "Sigourney Weaver",
-            "Annie Potts"
-          ],
-          "Die Hard": [
-            "Bruce Willis",
-            "Alan Rickman",
-            "Bonnie Bedelia"
-          ],
-          "Sense and Sensibility": [
-            "Emma Thompson",
-            "Kate Winslet",
-            "Hugh Grant",
-            "Alan Rickman"
-          ],
-          "Titanic": [
-            "Leonardo DiCaprio",
-            "Kate Winslet",
-            "Billy Zane",
-            "Kathy Bates"
-          ],
-          "Notting Hill": [
-            "Julia Roberts",
-            "Hugh Grant",
-            "Rhys Ifans"
-          ],
-          "Mean Girls": [
-            "Lindsay Lohan",
-            "Rachel McAdams",
-            "Tina Fey",
-            "Amanda Seyfried"
-          ],
-          "Ex Machina": [
-            "Domhnall Gleeson",
-            "Alicia Vikander",
-            "Oscar Isaac"
-          ]
-        }
+        "rungs": [
+          {
+            "word": "STAPLER",
+            "clue": "Desk tool that pins pages together"
+          },
+          {
+            "word": "PLATES",
+            "clue": "Dinner dishes"
+          },
+          {
+            "word": "LEAPT",
+            "clue": "Jumped"
+          },
+          {
+            "word": "TAPE",
+            "clue": "Sticky roll"
+          },
+          {
+            "word": "APE",
+            "clue": "Gorilla, for one"
+          }
+        ]
       }
     },
     {

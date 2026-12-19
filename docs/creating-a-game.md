@@ -11,7 +11,7 @@ A game is a folder under `games/` that builds to **one self-contained
 - it has **no** access to `localStorage`, cookies, or the host page. Persist
   state with `client.saveState()` instead;
 - fetching other files needs CORS. Inline everything (see `vite-plugin-singlefile`
-  in `games/tip-the-scale/vite.config.ts`);
+  in `games/odd-one-out/vite.config.ts`);
 - it must not load third-party scripts, trackers, or remote assets.
 
 **Never stack modals.** Show only one dialog at a time, with one close button
@@ -337,9 +337,9 @@ Helpers in `@purrhaps/play/grade`:
 Partial success is the usual source of a wrong Knocked off. When a game has
 parts (machines, rungs, picks, catches), ask what a player who got some of
 them right has earned. If random play can't do it, it is a Cleared: more than
-half the machines working (Purrtent Pending), any rung solved (Shedding
-Season), any answer named (Deep Scratch), the right culprit with one cat
-misjudged (Purrjury), a last order nearly sorted (Pecking Order).
+two catches of three (Fat Cat), any rung solved (Shedding Season), the
+right culprit with one cat misjudged (Purrjury), a last order nearly sorted
+(Ranked).
 
 **The ladder test.** Every game has a `src/ladder.test.ts` built on
 `describeLadder` from `@purrhaps/play/testing`. It plays scripted runs through
@@ -556,9 +556,9 @@ switch with `soundEffectsOn` / `onSoundChange` and pauses the theme with
 - **Copy arrays before saving them into state.** If live UI state is pushed
   into `State`, later edits silently rewrite history.
 
-`games/tip-the-scale` (Tip the Scale) is the reference implementation for the
-contract and the game-kit how-to-play intro; it and `games/rule-breaker` show
-games with more than one kind of move (each move costs a life).
+`games/odd-one-out` (Odd One Out) is the reference implementation for the
+contract and the game-kit how-to-play intro; `games/shelf-esteem` shows a game
+with more than one kind of move.
 `games/common-thread` is the simplest typed-guess game.
 
 ## Content: `src/content.ts`
@@ -650,7 +650,7 @@ onUnitsChange((units) => redraw(units));
    catalog (`findGame` / `serveAsToday` in `apps/web/e2e/queue.ts`), never by
    a hard-coded day or slot.
 
-Keep game rules in a DOM-free module (like `games/tip-the-scale/src/logic.ts`) with
+Keep game rules in a DOM-free module (like `games/odd-one-out/src/logic.ts`) with
 Vitest tests next to it.
 
 ## Game QA checklist

@@ -112,6 +112,7 @@
 }
 
 .check,
+.lock,
 .next {
   width: 100%;
   min-height: 48px;
@@ -499,4 +500,11 @@
 .demo .kit-paw {
   width: 12px;
   height: 12px;
+}
+
+/* The intro's Lock in / Tighten choice. */
+.demo-actions {
+  display: flex;
+  gap: var(--pp-space-related);
+  justify-content: center;
 }

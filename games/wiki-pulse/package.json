@@ -1,14 +1,14 @@
 {
   "name": "@purrhaps/game-wiki-pulse",
-  "version": "0.6.3",
+  "version": "0.7.0",
   "private": true,
   "type": "module",
   "purrhaps": {
     "id": "wiki-pulse",
     "title": "Wiki Pulse",
     "tagline": "Five mystery Wikipedia traffic graphs, six famous names. Read the spikes and match who's who.",
-    "rules": "Five graphs, one at a time. Each shows a few years of weekly Wikipedia views for one of six names; one name is a decoy with no graph. Drag across a graph to read the dates, pick a name and tap Submit. Each graph has its own two tries: right on the first try scores 2 points, right on the second 1. A wrong answer crosses that name off; miss twice, or leave only one name, and the answer is shown for 0 points. Tap Next for the next graph, so you always see all five. Score 7 of 10 points to clear it (random picks rarely do); 10 is Purrfect.",
-    "maxTries": 10,
+    "rules": "Five graphs, one at a time. Each shows a few years of weekly Wikipedia views for one of six names; one name is a decoy with no graph. Drag across a graph to read the dates, pick a name and tap Submit. Each graph has its own three tries: right on the first try scores 3 points, on the second 2, on the third 1. A wrong answer crosses that name off; miss three times, or leave only one name, and the answer is shown for 0 points. Tap Next for the next graph, so you always see all five. Score 12 of 15 points to clear it (random picks rarely do); 15 is Purrfect.",
+    "maxTries": 15,
     "lives": false
   },
   "scripts": {

@@ -141,6 +141,18 @@ _Generated from [`game-ledger.json`](game-ledger.json) by `pnpm ledger`. Edit th
   - Depth has to come from thinking about a simple goal, not from learning a complicated system. Passing the bot depth gates does not make a game easy to understand: judge rule complexity before building.
 - **Notes:** Built 2026-12-18 (v0.1.0): attempts model, 4 checks, feedback is only 'N of 21 pairs right'; any placement that draws the same web wins. Score ladder: solveScore 100/80/60/40 for a win on check 1/2/3/4, every loss 0; chance line: a random bot is Knocked off in 298 of 300 runs on the levels, so solving the web at all is the clear line. Sim (100 generated webs of 7 near-contemporaries; win rate, tiers): random 0%; naive era-sorter 16% (12 Purrfect); skipper (knows dates as well as strong, ignores the count) 65%; casual 46%; typical 68% (13 Purrfect, 13 Great, 18 Good, 24 Cleared); strong 97% (57 Purrfect). Levels typical win: l1 67%, l2 56%, l3 49%. Prior art (none shares the loop): JetPunk 'Could they have met?' https://www.jetpunk.com/user-quizzes/82248/could-they-have-met ; Sporcle 'Slinky Chain: Historical Lifespans' https://www.sporcle.com/games/eon/venn-chain-lifespans ; Big Map of Who Lived When https://bigthink.com/strange-maps/the-big-map-of-who-lived-when/ ; GamePix 'Who Was Alive?' (year guessing, no graph). Title clearance 2026-12-18: web searches for "Contempurraries" and "Contempurraries" game/app/trademark found nothing; no Justia hit for CONTEMPORARIES in classes 9/28/41 via search; Justia and USPTO tmsearch could not be queried directly (403 / API refused), so a direct USPTO class 9/28/41 check is still owed. Coined pun on 'contemporaries'. Dates from Wikidata P569/P570 (CC0), QIDs in the payload. Don't schedule within a week of Time Warp.
 
+#### Deep Scratch (`deep-scratch`)
+
+- **Also called:** Deep Cut
+- **Concept:** Name five answers to a category; the less-read their Wikipedia articles, the more each scores.
+- **Mechanic:** trivia
+- **Verdict:** cut on 2026-12-19
+- **Feedback:** Legal-risk review of clones: the user chose "Rework it" because "I am mostly worried about being sued". It has Krillion's core loop (name valid answers; rarer answers score more). Krillion is new, has a paid tier and is the most likely source of a complaint. Feedback round 2026-12-19: "Clone of Krillion, redesign it so its focused less on "giving least popular answer"". Offered three redesigns (hit popularity bands, climb a popularity ladder, find a hidden top-10 list), the user chose: "lets just delete this game for now".
+- **Lessons:**
+  - Matching a specific existing game's exact rules (Krillion and BBC Pointless) is a clone even when the subject differs. Rework the core loop, not the numbers.
+  - If every rework of a cloned loop still revolves around the same scoring idea (how popular an answer is), drop the game rather than reskin the scoring.
+- **Notes:** Rework in design: keep the id, change the core loop, bump the version. 0.3.1: the PTS label is at least 12px (mobile audit).
+
 #### Mewlingual (`mewlingual`)
 
 - **Also called:** Hissperanto
@@ -209,6 +221,56 @@ _Generated from [`game-ledger.json`](game-ledger.json) by `pnpm ledger`. Edit th
   - Depth has to come from thinking about a simple goal, not from learning a complicated system. Passing the bot depth gates does not make a game easy to understand: judge rule complexity before building.
 - **Notes:** Built from an approved brief (one of eight built in parallel). Mechanic: a juggling siteswap puzzle; filed under deduction (no timing, so not rhythm). Prior art: Juggling Lab's siteswap generator (https://jugglinglab.org/html/ssgenerator.html, a tool, no puzzle), juggling arcade apps such as Easy Juggling (https://apps.apple.com/us/app/easy-juggling/id1315518305, real-time reflex), and university siteswap handouts (https://faculty.washington.edu/etou/documents/TouE-GeneralJugglingTalk.pdf, worksheets); no game found that deals throw heights into a looping pattern's gaps. Title clearance (2026-12-18): web searches for "Purrabola" game and app/trademark found nothing; the USPTO trademark search API returned 0 records for PURRABOLA (and PURABOLA, PURRABOLLA) in any class, so classes 9, 28 and 41 are clear; nearest marks are PARABOLA (live, class 9, See Water Inc.) and THE PURRGOLA (class 20, cat enclosure). The web-search budget ran out before more title searches; get attorney clearance before a real launch. Rule changes from the brief after the bot sims: two runs, not three (three let the typical counter win 77-85%); a run plays the whole loop and marks every crash and empty beat instead of stopping at the first crash (stopping left Purrfect at half the typical wins); score 100 / 70 instead of 100 / 75 / 50 (then 100 / 40 under the score ladder, 2026-12-18: a second-run solve is the slowest solve, so Cleared; every loss scores 0; the chance line is a solve in two runs, which random dealing manages 0.7% of puzzles, 1 in 300 ladder-test runs); daily puzzles need plodding left to right to work at most 5% and 120+ ways to deal the hand (unfiltered, that plodding won 54%). Bot simulation (300 puzzles, 2 runs): random 0.7%, plodding left to right (naive) 8.7%, crash-mark reader that never counts 0%, typical counter (slips 5% inside the loop, 20% when a count wraps) 60% (Purrfect 68 / Cleared 112 / missed 120: Purrfect 38% of wins), strong solver 100% Purrfect. Levels l1/l2/l3: typical 77% / 58% / 31%.
 
+#### Purrecedence (`pecking-order`)
+
+- **Also called:** Pecking Order
+- **Concept:** Sort six items by a measure over several submissions, with right / one-off / far feedback per item.
+- **Mechanic:** ordering
+- **Verdict:** cut on 2026-12-19
+- **Feedback:** Fix (speedrun 2026-12-17, v0.4.0, "Bugs or controls"): "why does this use different reordering UX than other games, standardize this". Fixed in 0.5.0: the rows are now the shared drag-to-reorder list from @purrhaps/play (sortableList, the same rows, arrows, keys and lift as Ranked and Time Warp), with the game's own submissions, colour marks and review, and plain-language copy. Feedback round 2026-12-19: "Same as Ranked? We should merge". The user chose "Ranked + retries": Ranked keeps its name, id and categories and gains up to three submissions with right-place marks; Purrecedence is cut into it.
+- **Lessons:**
+  - Every ordering game uses the shared sortable list from @purrhaps/play. A game-specific drag control, however good, reads as a different UX next to the others; if the shared list lacks something, extend it instead of forking it.
+  - Two games in the same mechanic family with the same core move (sort by a hidden measure) read as one game twice. Merge them and keep the best twist of each, rather than scheduling both.
+- **Notes:** Renamed from Pecking Order on 2026-12-16 to avoid a title trademark risk (legal review). Winning Moves holds a "Pecking Order" mark for board games. Closest existing games: RUNDLE, Rough Draft. Made harder (v0.6.0, 2026-12-17): three submissions, and marks say only right place or not (no orange one-off). Sim: knowledgeable and reads marks 96-99% (mostly Good, 5-16% Purrfect); ignores marks 8-25%; no knowledge 7-21%. Merged into Ranked (2026-12-19): its retry loop (three submissions, right-place marks) lives on in Ranked 0.8.0, and its landmark puzzle moved to Ranked.
+
+#### Purrojection (`purrojection`)
+
+- **Also called:** Box Fort
+- **Concept:** A cat built a box fort on a 4x4 floor. You see only its shadows from the front and side plus the total; light a lamp to reveal a whole row or column, then rebuild the fort exactly.
+- **Mechanic:** deduction
+- **Verdict:** cut on 2026-12-19
+- **Feedback:** Feedback round 2026-12-19: "Remove this game".
+- **Lessons:**
+  - Cut with no feedback on record. Passing the bot depth gate (random 3.8%, strong 98%) does not make a game a keeper.
+- **Notes:** Built from a five-idea pitch. Prior art: Daily Build, 3D Grid Builder (itch), GeoGebra projection puzzles; none is a daily deduce-the-heightmap-from-projections game with paid peeks. Title: 'Box Fort' collides with Box Fort Blast and Purrspective exists on itch, so it is Purrojection (no hits). USPTO TESS was not queried directly (only trademark aggregators): get attorney clearance before a real launch. First version leaked: 'N stacks right' on a wrong build let guess-and-check win 98% and random 34% (the Tip the Scale lesson), so a wrong build now says only 'wrong'. Forts need 40-1500 fits and par 2-3 lamps. Bot simulation: random 3.3%, lamp-skipper 3.3%, typical 96.1% (Purrfect 64 / Great 29 / Good 3), strong 100%. Made harder (v0.2.0, 2026-12-17): you can spend only par (a right build is free), so lamps lit at random run out. Sim: random 3.8%, never peeks 3.8%, random lamps with perfect elimination 61% (every win Purrfect), strong 98%.
+
+#### Purrtent Pending (`purrtent-pending`)
+
+- **Also called:** Patent Sketch
+- **Concept:** Trace how old patent machines work: on each real patent drawing, lay out the parts the motion passes through from the handle to the job, past decoy parts that never move; a run turns every right part and jams at the first wrong one.
+- **Mechanic:** deduction
+- **Verdict:** cut on 2026-12-19
+- **Feedback:** Fix (issue #13, v0.1.0, 4/5 filings): "Not fun, Too easy" and "I don't really like the design of just relabelling all of them. also some of these are wayyy to easy like mousetrap/slinky/straw." Fixed in 0.2.0: the five-name matching was replaced by tracing the motion through lesser-known machines (coffee mill, geared egg beater, rocking churn), and the famous inventions were dropped. Feedback round 2026-12-19: "Remove this game".
+- **Lessons:**
+  - A recognition quiz on famous things is solved at a glance: an expert knows them all, so there is nothing to think about. Make the player read and reason about the content, not just name it.
+  - Matching N items to N labels feels like relabelling, even with decoys and lean feedback. Give each item its own puzzle (here, a chain of parts per machine).
+  - Patent drawings are better at showing how something works than what it is: lettered parts and the patent text give a checkable answer to a how question.
+  - Cut after its rework from name-matching to tracing motion. A rework that fixes the stated complaint still needs a fresh "is this fun" check before more polish.
+- **Notes:** 0.2.0 carries its drawings in the payload (no built-in bank). Author machines in games/purrtent-pending/tools/machines.json. 0.4.0 plain-language pass after the speedrun note that the cat theme should not hide the gameplay: a Run button, a visible tries counter, and tries, not paws, in rules, intro and status; no inner scroll containers. 0.4.1 follows the one-scrolling-page rule: sized from the screen, not the frame, and the zoom sits in the page. 0.4.2 drops the last vh fallback. 0.4.3 passes the mobile audit: 44px tabs, 12px text, a 48px nearest-badge tap on the drawing (the part buttons stay the accessible controls) and an inert game behind the zoom. 0.4.4 drops its end-of-game Mewtex line: the results sheet has it. 0.4.9: levels l1-l3 verified for the random spin, qualityProblems runs the bot depth bar in pnpm mewtex check, and the tagline no longer promises three machines (l1 has two). 0.4.12 keeps its own purple look and adds the verdict marks only (the user: "just use the purple paw for correct and red x for wrong" and "leave the cards and stuff like that the same as before"): a red X on a part that jammed, a paw or X on run results, the solved tab and the review pill. 0.4.14 takes every vertical space from the spacing tokens (inline within an item, related within a control, group between screen blocks and review cards); the drawing gives back the added height so Run stays on the first screen.
+
+#### Reel Prowl (`six-degrees`)
+
+- **Also called:** Six Degrees
+- **Concept:** Link two movies through shared cast members; after each pick you see how many links away the goal is, and you can undo wrong turns.
+- **Mechanic:** connections
+- **Verdict:** cut on 2026-12-19
+- **Feedback:** Speedrun verdict Fix: "Not fun". "i think if you get off track it is unplayable". Feedback round 2026-12-19: "Get rid of this game".
+- **Lessons:**
+  - A wrong move should cost score, not end the game. Give a way back (undo at a cost) and feedback that shows whether a move helped.
+  - Check what random play wins on the actual scheduled puzzle, not only on new ones: the live Toy Story to Barbie day let random picks win 56%.
+  - Cut after its 0.6-0.7 fixes (undo, distance hints, a quality gate). Earlier feedback was "if you get off track it is unplayable": a game that needs that much rescue machinery is a weak base.
+- **Notes:** Renamed from Six Degrees on 2026-12-16 to avoid a title trademark risk (legal review). "SIX DEGREES" is a registered US mark and "Six Degrees of Kevin Bacon" a published board game. The mechanic is also close to Typecasted's "Make the Cut" and Hollywoodle. Fixed in 0.6.0 (2026-12-17): undo (the pick still counts), the distance to the goal after every pick, seven picks, an always-four-link shortest trail and a qualityProblems gate on every day. Back to testing for a replay. Made harder (v0.7.0, 2026-12-17): five picks, one more than the shortest trail (was seven). Sim: film fan who reads the distance 51% win (25% Purrfect); skipper 15-25%; strong 100%. The quality gate now wants the fan between 30% and 85%.
+
 #### Ripplehop (`ripplehop`)
 
 - **Also called:** Pawddle
@@ -220,6 +282,19 @@ _Generated from [`game-ledger.json`](game-ledger.json) by `pnpm ledger`. Edit th
   - Rules must be understood in one read: if the how-to-play needs more than two or three short sentences (a made-up grammar, siteswap timing, beat cycles, sightline geometry, letter-order graphs), the game is too complex, however well its bots score.
   - Depth has to come from thinking about a simple goal, not from learning a complicated system. Passing the bot depth gates does not make a game easy to understand: judge rule complexity before building.
 - **Notes:** Built from the approved 'Pawddle' brief (one of eight built in parallel). Renamed: USPTO shows a live PAWDLE mark (classes 24, 28) and a dead PAW-DLE BOARD (28), and 'Pawddle' reads as a '-dle' title. Title clearance for Ripplehop: USPTO trademark search API (tmsearch.uspto.gov), all classes, for RIPPLEHOP, RIPPLE HOP, RIPPLEHOP*, RIPPLE*HOP: no records. The general web search ('Ripplehop game / app / trademark') could not be run (session search budget used up): run it before launch. Prior art: Frog Adventure (store.steampowered.com/app/4879200), Swamp Frenzy (rawg.io/games/swamp-frenzy), Rhythm Stones (store.steampowered.com/app/2175450), and turn-based Frogger-style puzzles (Frogger: no frog, logs, cars or roads here). Rules changed from the brief: moves are played live (no drawn route, no Undo), the pond shows the next beat and refuses a hop onto a pad that will be under water, a run ends as soon as the far bank can't be reached within par + 3, the first run home scores (score ladder: par 100, then 80/60/40 over par, so the slowest finish at par + 3 is Cleared; a loss is 0). Mechanic family filed as rhythm (beat cycles); it is turn-based planning, not tapping in time, so it can share a day with anything but Biscuit Beat. Quality gate: the map's shortest route fails, a greedy player (always closer, else wait) and a player planning 3 beats ahead both finish no better than par + 2, par needs a wait. Chance line: random hops (any allowed move) on the levels finish 0 of 300 times (ladder test). Bot simulation (3 levels + 57 generated ponds, 3 runs): random 0%, naive map-follower 20% (Good 10, Cleared 2), skipper (2-beat safety, ignores cycles) 28%, typical (plans 3 beats, slips 1 in 10, looks further after a lost run) 65% win with Purrfect on 12 of 39 wins (Great 3, Good 11, Cleared 13), strong solver 100% Purrfect. Typical win rate by level: 86% / 72% / 28%.
+
+#### Rule Breaker (`rule-breaker`)
+
+- **Concept:** Discover a secret rule by testing tiles you build, then sort six mystery tiles by it.
+- **Mechanic:** deduction
+- **Verdict:** cut on 2026-12-19
+- **Feedback:** Speedrun playtest, 2026-12-17: verdict Fix, "Not fun, Confusing rules, Too easy" (Purrfect on Warm-up after 2 tests). Fixed in 0.4.0 (back to testing): a sort says only right or wrong and a wrong one costs 3 tries, so testing tiles is the only way to find the rule; every puzzle must pass a quality gate so the examples alone never point at the answer; one page with numbered "Test a tile" and "Sort the mystery tiles" steps, drag tiles into Follows or Breaks, then Check sort. Plain-language pass in the same version, after "i'm fine with cat themed games but I don't want the cat theme to make the gameplay more difficult to understand you know like does the submit button really need to be called pounce.": rules, intro and status count tries, not paws, with a "5 tries left" counter beside the paw icons. Feedback round 2026-12-19: "Get rid of this game".
+- **Lessons:**
+  - If a final answer reports a partial score ("4 of 6 right"), players use it as a cheap test and skip the core mechanic. Answer feedback must be right or wrong, and a wrong answer must cost more than a test.
+  - In rule-finding games the examples must not give the answer away: check that the obvious rule sorts the mystery tiles wrong, and gate it in content (qualityProblems), not by eye.
+  - Two tabs hid half the game. Show the whole loop on one page as numbered steps, each saying what it does and what it costs.
+  - Cut after the 0.4.0 fix pass for "Not fun, Confusing rules, Too easy". A game that needs a two-step page and anti-shortcut gates to be fair is a weak base; prefer one core move.
+- **Notes:** Bot sims and level stats in games/rule-breaker/LEVELS.md. Par 3 (two tests and a right sort), 8 tries; strong bot wins every puzzle in 5-6 tries and never Purrfect.
 
 #### Runout (`runout`)
 
@@ -269,6 +344,18 @@ _Generated from [`game-ledger.json`](game-ledger.json) by `pnpm ledger`. Edit th
   - Depth has to come from thinking about a simple goal, not from learning a complicated system. Passing the bot depth gates does not make a game easy to understand: judge rule complexity before building.
 - **Notes:** Building from the 'Purramid' brief (renamed: the judge flagged collisions with the Pyramid game show and solitaire). Score ladder: a hit within 2% in 5 tries clears it (par 2 Purrfect, then 80/60/40); every miss scores 0 (a near miss used to earn up to 20). Random stacks are Knocked off in 286 of 300 runs on the levels (95%); generated pool win rates: random 3%, naive 31%, skipper 61%, typical 70%, strong 99%.
 
+#### Tip the Scale (`tip-the-scale`)
+
+- **Concept:** Deduce five shapes' secret weights with as few balance-scale weighings as possible.
+- **Mechanic:** deduction
+- **Verdict:** cut on 2026-12-19
+- **Feedback:** Speedrun playtest, verdict Fix: "why do we have 6 weights and only 5 shapes?" Feedback round 2026-12-19: "Get rid of this game".
+- **Lessons:**
+  - What the player sees must match the puzzle: as many weight values (and answer buttons) as shapes, with nothing left over to explain.
+  - If answer feedback tells you more than the core move, players skip the core move. Per-shape answer marks let a bot win Purrfect without weighing; a plain right or wrong answer that costs 3 tries fixed it.
+  - Cut after two rounds of fixes that closed shortcuts (hidden answer marks, costly answers). Closing leaks makes a game fair, not wanted: check the fixed version is fun before more patches.
+- **Notes:** Fixed in 0.4.0: weights 1 to 5 for five shapes, answers say only right or wrong, a wrong answer costs 3 tries, par 6, plain-language copy. Bot sims in games/tip-the-scale/LEVELS.md. Still open from the agent review: tap-to-cycle placement could be drag onto the pan. Made harder (v0.5.0, 2026-12-17): seven tries instead of ten (par 6). Sim over all 120 puzzles: best weighings always win Purrfect; answering early (gambler) 78%; weighing one against one 7%.
+
 ### Rejected ideas (never built)
 
 #### Cold Open (`cold-open`)
@@ -309,27 +396,7 @@ _Generated from [`game-ledger.json`](game-ledger.json) by `pnpm ledger`. Edit th
 
 ### Fix
 
-#### Deep Scratch (`deep-scratch`)
-
-- **Also called:** Deep Cut
-- **Concept:** Name five answers to a category; the less-read their Wikipedia articles, the more each scores.
-- **Mechanic:** trivia
-- **Verdict:** fix on 2026-12-16
-- **Feedback:** Legal-risk review of clones: the user chose "Rework it" because "I am mostly worried about being sued". It has Krillion's core loop (name valid answers; rarer answers score more). Krillion is new, has a paid tier and is the most likely source of a complaint.
-- **Lessons:**
-  - Matching a specific existing game's exact rules (Krillion and BBC Pointless) is a clone even when the subject differs. Rework the core loop, not the numbers.
-- **Notes:** Rework in design: keep the id, change the core loop, bump the version. 0.3.1: the PTS label is at least 12px (mobile audit).
-
-#### Tip the Scale (`tip-the-scale`)
-
-- **Concept:** Deduce five shapes' secret weights with as few balance-scale weighings as possible.
-- **Mechanic:** deduction
-- **Verdict:** fix on 2026-12-16
-- **Feedback:** Speedrun playtest, verdict Fix: "why do we have 6 weights and only 5 shapes?"
-- **Lessons:**
-  - What the player sees must match the puzzle: as many weight values (and answer buttons) as shapes, with nothing left over to explain.
-  - If answer feedback tells you more than the core move, players skip the core move. Per-shape answer marks let a bot win Purrfect without weighing; a plain right or wrong answer that costs 3 tries fixed it.
-- **Notes:** Fixed in 0.4.0: weights 1 to 5 for five shapes, answers say only right or wrong, a wrong answer costs 3 tries, par 6, plain-language copy. Bot sims in games/tip-the-scale/LEVELS.md. Still open from the agent review: tap-to-cycle placement could be drag onto the pan. Made harder (v0.5.0, 2026-12-17): seven tries instead of ten (par 6). Sim over all 120 puzzles: best weighings always win Purrfect; answering early (gambler) 78%; weighing one against one 7%.
+_None._
 
 ### Live (keep)
 
@@ -342,41 +409,42 @@ _None._
 - **Concept:** Rhythm: a cat-tail hand sweeps a ring of paw prints once per bar; tap the pad of the same colour as each print on the beat, and the other pad on laps marked SWAP.
 - **Mechanic:** rhythm
 - **Verdict:** testing on 2026-12-17
-- **Feedback:** Speedrun playtest, 2026-12-17: verdict Fix, "Confusing rules". Note: "idk what copy means". Fixed in 0.3.0 (back to testing).
+- **Feedback:** Speedrun playtest, 2026-12-17: verdict Fix, "Confusing rules". Note: "idk what copy means". Fixed in 0.3.0 (back to testing). Feedback round 2026-12-19: "We can make the loop more intuitive. Its unclear when you need to hit beat or when its a pattern you should remember. Redesign accordingly". The user chose "Always tap".
 - **Lessons:**
   - Name the action, not a metaphor for it. A lap card called COPY meant nothing to a first-time player; the normal case needs no named card at all, only the exception (SWAP: tap the other pad).
   - Don't label pieces with something the rules can contradict: L/R letters on prints read as 'tap Left' even on laps where the rule says tap the other pad. Colour-matching (pink print, pink pad) needs no letters.
   - Say the instruction where the eye already is (the middle of the ring), warn a lap ahead when the rule changes, and make the intro demo visibly press the right pad.
-- **Notes:** User asked for a rhythm game. Call-and-response from memory was dropped at the originality gate (Simon, PaRappa): the pattern stays visible, and the skill is timing plus the SWAP rule. Bot simulation (80 days): random 0%, every-beat 0%, masher 0%, ignores SWAP 2.5% (median 34), strong 100% (median 100); timing ladder sigma 20/30/45/60/80 ms scores 97/90/77/66/50. 0.3.0: plain-language pass and the speedrun fix: COPY/FLIP/READ cards became a plain hub instruction (TAP same colour / SWAP other pad / WATCH not scored), knead became tap, print letters removed, timing grades Perfect/Good/OK/Miss, tuning renamed calibration. 0.3.2: the review tally is at least 12px (mobile audit).
+  - A rhythm game must never ask the player to tell watch bars from tap bars. Make every bar a tap bar and use a short, labelled count-in to change patterns.
+- **Notes:** User asked for a rhythm game. Call-and-response from memory was dropped at the originality gate (Simon, PaRappa): the pattern stays visible, and the skill is timing plus the SWAP rule. Bot simulation (80 days): random 0%, every-beat 0%, masher 0%, ignores SWAP 2.5% (median 34), strong 100% (median 100); timing ladder sigma 20/30/45/60/80 ms scores 97/90/77/66/50. 0.3.0: plain-language pass and the speedrun fix: COPY/FLIP/READ cards became a plain hub instruction (TAP same colour / SWAP other pad / WATCH not scored), knead became tap, print letters removed, timing grades Perfect/Good/OK/Miss, tuning renamed calibration. 0.3.2: the review tally is at least 12px (mobile audit). 0.5.0 (2026-12-19): every bar is judged; each section has a one-bar count-in (READY, 3, 2, 1) and its laps run back to back, and ghost prints preview the next section's ring.
 
 #### Catwalk (`catwalk`)
 
 - **Concept:** Retrace the cat's hidden walk across a 6x6 garden: draw a walk of the stated length, see which tiles it really stepped on, and find it within five tries.
 - **Mechanic:** deduction
 - **Verdict:** testing on 2026-12-17
-- **Feedback:** Fix (speedrun, v0.2.0): "Bugs or controls" and "after the user submits a path and sees the tiles that are in/out, then it should clear the previous path so the user knows it is time to draw a new path". Fixed in 0.3.0: each scored try clears the drawn walk while its lit and dark tiles stay, the cat flap pulses where the next walk starts, the status line says which try to draw next, and earlier walks stay in the try list. Plain words too: Submit walk, not Send the cat, and a "4 tries left" counter beside the paw icons.
+- **Feedback:** Fix (speedrun, v0.2.0): "Bugs or controls" and "after the user submits a path and sees the tiles that are in/out, then it should clear the previous path so the user knows it is time to draw a new path". Fixed in 0.3.0: each scored try clears the drawn walk while its lit and dark tiles stay, the cat flap pulses where the next walk starts, the status line says which try to draw next, and earlier walks stay in the try list. Plain words too: Submit walk, not Send the cat, and a "4 tries left" counter beside the paw icons. Feedback round 2026-12-19: "Takes no skill, is just guess and try again. Redesign". The user chose "Edge-count logic".
 - **Lessons:**
   - After a try is scored, reset the input so the board clearly asks for a new attempt. Keep the old attempt in the try history, not on the board where it looks unfinished.
-- **Notes:** First game made end to end with the purrhaps-game-generation skill. Bot simulation (60 routes): random 0%, ignores dark tiles 25%, uses only the latest try 73%, uses every clue 100% (median 3 of 5 tries). Deduction is getting crowded (Tip the Scale, Rule Breaker, Cat Scan); Catwalk is the only spatial one. Made harder (v0.4.0, 2026-12-17): four tries instead of five. Sim: only-uses-latest-try 40-75% win, strong 92-98%.
+- **Notes:** First game made end to end with the purrhaps-game-generation skill. Bot simulation (60 routes): random 0%, ignores dark tiles 25%, uses only the latest try 73%, uses every clue 100% (median 3 of 5 tries). Deduction is getting crowded (Tip the Scale, Rule Breaker, Cat Scan); Catwalk is the only spatial one. Made harder (v0.4.0, 2026-12-17): four tries instead of five. Sim: only-uses-latest-try 40-75% win, strong 92-98%. 0.6.0 (2026-12-19): redesigned as a logic puzzle. Every row and column shows how many walk tiles it holds, the counts allow exactly one walk, a few puzzles show paw-print tiles, and a wrong walk stays on the board with the clues it broke in pink. Three tries scoring 100/70/40.
 
 #### Common Thread (`common-thread`)
 
 - **Concept:** Three hidden words in a row; each forms a compound word or phrase with all four of its clues. Each word has its own tries and scores on its own; the puzzle scores their average.
 - **Mechanic:** word
 - **Verdict:** testing on 2026-12-17
-- **Feedback:** Speedrun playtest, 2026-12-17: verdict Fix. Note: "3 rounds instead of 1". Fixed in 0.4.0 (back to testing): a puzzle is three words in a row sharing 7 tries, scored together (Solved in N/7, 100 at three first-guess finds). Plain-language pass in the same version, after "i'm fine with cat themed games but I don't want the cat theme to make the gameplay more difficult to understand you know like does the submit button really need to be called pounce.": the button is Guess, a "5 tries left" counter sits beside the paw icons, and rules and intro count tries, not paws. User, 2026-12-18 (for games like Fat Cat): "guesses should be per question, they shouldn't be unable to get to the last question due to using all guesses on previous questions. score should just be based on how well they do on each individual question". Fixed in 0.5.0: each word gets its own 4 tries, running out shows the word and moves on, each word scores 100/80/60/40 by try (0 if missed) and the puzzle scores their average (a pass at 40).
+- **Feedback:** Speedrun playtest, 2026-12-17: verdict Fix. Note: "3 rounds instead of 1". Fixed in 0.4.0 (back to testing): a puzzle is three words in a row sharing 7 tries, scored together (Solved in N/7, 100 at three first-guess finds). Plain-language pass in the same version, after "i'm fine with cat themed games but I don't want the cat theme to make the gameplay more difficult to understand you know like does the submit button really need to be called pounce.": the button is Guess, a "5 tries left" counter sits beside the paw icons, and rules and intro count tries, not paws. User, 2026-12-18 (for games like Fat Cat): "guesses should be per question, they shouldn't be unable to get to the last question due to using all guesses on previous questions. score should just be based on how well they do on each individual question". Fixed in 0.5.0: each word gets its own 4 tries, running out shows the word and moves on, each word scores 100/80/60/40 by try (0 if missed) and the puzzle scores their average (a pass at 40). Feedback round 2026-12-19: "Too easy, we should also be able to have words based on association like NYT connections (just an example)".
 - **Lessons:**
   - One association puzzle is over in a minute: a found word feels good, but a day needs a short run of them. Three words that share one budget of tries give pacing, a comeback after a slow word and a spread of scores.
   - When rounds share tries, give each round its own hint ladder and let the solved board sit until the player taps Next, so every find gets its moment.
   - Multi-question puzzles give each question its own tries and score: a slow first question must never lock the player out of the last one. Score the average of the per-question scores, and let the review show what each question earned.
-- **Notes:** 0.5.0 payload: { rounds: [3 x { clues, answer, accept?, links }] }. contentKeys answer is the three words sorted; logic.test.ts also rejects any single word or clue set that comes back. maxTries 12 = 3 words x 4 tries (the hint ladder needs 3 misses, then a last guess). Result line countLabel (N/300 points), score = their average, pass at 40. Levels l1-l3 (Loose knot, Double knot, Tangled yarn) and sim numbers in games/common-thread/LEVELS.md.
+- **Notes:** 0.5.0 payload: { rounds: [3 x { clues, answer, accept?, links }] }. contentKeys answer is the three words sorted; logic.test.ts also rejects any single word or clue set that comes back. maxTries 12 = 3 words x 4 tries (the hint ladder needs 3 misses, then a last guess). Result line countLabel (N/300 points), score = their average, pass at 40. Levels l1-l3 (Loose knot, Double knot, Tangled yarn) and sim numbers in games/common-thread/LEVELS.md. 0.7.0 (2026-12-19): links can be by meaning as well as compound or phrase (MOUSE: a mouse loves cheese); a word starts on two clues, and the hints are a third clue, a fourth, then the length (no first letter).
 
 #### Fat Cat (`fat-cat`)
 
 - **Concept:** Three numeric questions in a row, three tries each; type a range (From and To) to catch each answer, narrower ranges score more, a miss crosses that range out and costs 20 points; the score is the average of the three questions.
 - **Mechanic:** estimation
 - **Verdict:** testing on 2026-12-17
-- **Feedback:** Legal-risk review of clones: the user chose "Rework it" because "I am mostly worried about being sued". It copies Costcodle's exact rules (six tries, higher or lower, "close" within 25%, win within 5%) on HowMany's trivia numbers, and halving the range always wins. Speedrun 2026-12-17, Fix, "Too easy": "i think we should have 3 rounds of this instead of just 1 round". Legal rework 2026-12-17: the user chose "Rework the feedback into something original (e.g. a number-line bracket or range guesses, no arrows or 5%/25% bands)". The prior-art search then found the bracket loop in RangeGuess, Range Squeeze, Best Guess, Interval, Gatherilla's The Range and Jane Street's Estimathon; shown that, the user chose "Ranges with our twists (accept prior-art risk)". Per-question rework 2026-12-18, user: "For games like fat cat, guesses should be per question, they shouldn't be unable to get to the last question due to using all guesses on previous questions. score should just be based on how well they do on each individual question".
+- **Feedback:** Legal-risk review of clones: the user chose "Rework it" because "I am mostly worried about being sued". It copies Costcodle's exact rules (six tries, higher or lower, "close" within 25%, win within 5%) on HowMany's trivia numbers, and halving the range always wins. Speedrun 2026-12-17, Fix, "Too easy": "i think we should have 3 rounds of this instead of just 1 round". Legal rework 2026-12-17: the user chose "Rework the feedback into something original (e.g. a number-line bracket or range guesses, no arrows or 5%/25% bands)". The prior-art search then found the bracket loop in RangeGuess, Range Squeeze, Best Guess, Interval, Gatherilla's The Range and Jane Street's Estimathon; shown that, the user chose "Ranges with our twists (accept prior-art risk)". Per-question rework 2026-12-18, user: "For games like fat cat, guesses should be per question, they shouldn't be unable to get to the last question due to using all guesses on previous questions. score should just be based on how well they do on each individual question". Feedback round 2026-12-19: "If you catch range with a broad range, you should have option to tighten the range. we shouldnt just immediately give answer away".
 - **Lessons:**
   - Matching a specific existing game's exact rules (Costcodle and HowMany) is a clone even when the subject differs. Rework the core loop, not the numbers.
   - One estimate with generous lives is won by halving the range, whatever the question. Chain several questions on one shared pool of tries so every wasted guess costs you later, and size the pool from the strong bot.
@@ -385,18 +453,29 @@ _None._
   - Feedback that only says 'not here' (no direction) makes knowledge matter, but demanding a precise answer from it turns into a lottery: let the player choose the precision (a range) instead of fixing it (a digit or band).
   - In a multi-question game, give each question its own tries and average the per-question scores: a shared pool of tries can lock players out of later questions, and a total that only counts catches makes misses free (bold play beat careful play in the 0.6 sims).
   - Catching all three answers still showed Knocked off: the win bar was an average score of 20 while one loose catch scored 10. Partial success must never read as a total failure; the ladder rebalance (0.8.0) clears it at two catches.
-- **Notes:** 0.7.0: typed From/To ranges (no sliders), up to 10 times wide; a catch scores 100 x (1 - log10(To/From)) less 20 per earlier miss (min 10); 3 tries per question, out of tries scores 0 and moves on; result line is points out of 300 (the average of the three); an average under 20 is Knocked off. Accepted prior-art risk: RangeGuess, Range Squeeze, Best Guess, Interval, The Range, Estimathon.
+- **Notes:** 0.7.0: typed From/To ranges (no sliders), up to 10 times wide; a catch scores 100 x (1 - log10(To/From)) less 20 per earlier miss (min 10); 3 tries per question, out of tries scores 0 and moves on; result line is points out of 300 (the average of the three); an average under 20 is Knocked off. Accepted prior-art risk: RangeGuess, Range Squeeze, Best Guess, Interval, The Range, Estimathon. 0.9.0 (2026-12-19): a catch no longer reveals the answer. The player can lock in its points or tighten inside it with the tries left; a missed tighten keeps the catch less 20.
 
-#### Purrecedence (`pecking-order`)
+#### Price Check (`price-check`)
 
-- **Also called:** Pecking Order
-- **Concept:** Sort six items by a measure over several submissions, with right / one-off / far feedback per item.
-- **Mechanic:** ordering
+- **Concept:** Estimate the 2024 US average prices of five groceries; scored by percentage error.
+- **Mechanic:** estimation
 - **Verdict:** testing
-- **Feedback:** Fix (speedrun 2026-12-17, v0.4.0, "Bugs or controls"): "why does this use different reordering UX than other games, standardize this". Fixed in 0.5.0: the rows are now the shared drag-to-reorder list from @purrhaps/play (sortableList, the same rows, arrows, keys and lift as Ranked and Time Warp), with the game's own submissions, colour marks and review, and plain-language copy.
+- **Feedback:** Feedback round 2026-12-19: "Why do we have paws/lives if each item has only 1 attempt? I think this game is too hard due to the unforgiving scoring requiring you to get very close to actual answer on first attempt for each item."
 - **Lessons:**
-  - Every ordering game uses the shared sortable list from @purrhaps/play. A game-specific drag control, however good, reads as a different UX next to the others; if the shared list lacks something, extend it instead of forking it.
-- **Notes:** Renamed from Pecking Order on 2026-12-16 to avoid a title trademark risk (legal review). Winning Moves holds a "Pecking Order" mark for board games. Closest existing games: RUNDLE, Rough Draft. Made harder (v0.6.0, 2026-12-17): three submissions, and marks say only right place or not (no orange one-off). Sim: knowledgeable and reads marks 96-99% (mostly Good, 5-16% Purrfect); ignores marks 8-25%; no knowledge 7-21%.
+  - Don't show paws or lives when every round gets exactly one guess: the icons promise retries the game doesn't have.
+- **Notes:** Made harder (v0.6.0, 2026-12-17): each item scores 100 minus twice the percentage error (10% off is 80); 65% average passes. Sim: typical shopper (prices known to ±15%) 48-88% win by market, expert (±6%) 78-100%; old markets stay hard because single items drift from inflation. 0.8.0 (2026-12-19): no paws (lives: false; one guess per item, so there are no lives to count), and each item scores 100% minus the percentage error (was twice it). Chance line 48% (random p90), Good at 80%.
+
+#### Purrcession (`purrcession`)
+
+- **Also called:** Crash Course
+- **Concept:** One real monthly data chart (unemployment, inflation, oil, interest rates) with the dates scrubbed off: drag four events onto the line where they happened. One check marks each pin right, close or off, then a final check scores the months off.
+- **Mechanic:** estimation
+- **Verdict:** testing on 2026-12-19
+- **Feedback:** Pitched as Crash Course from "ok what other wikipedia data could we use to create a game? maybe something involving stocks". The user approved building it and confirmed that scoring a pin by distance is fine here (Pinpoint, a map pin scored by distance, was rejected without a reason).
+- **Lessons:**
+  - Market data is rarely free to republish: S&P 500, Dow, NASDAQ, Shiller's S&P column, Coinbase bitcoin and EIA's WTI/Brent spot prices all forbid reproduction without permission, and FRED's own terms are personal and non-commercial. Take series from the US government publisher (BLS, Fed Board, EIA's own surveys) and cite it.
+  - A title that is a common phrase is usually taken: "Crash Course" is a famous YouTube channel with live class 41 marks. Clear the title before the brief, not after.
+- **Notes:** Built 2026-12-19 (v0.1.0). Accuracy model: each pin 100 within a month, minus 4 a month after; the board is the mean; bandScore with chance 34 and Good 75; Purrfect = every pin within a month. Two checks: the first marks right (6 months) / close (2 years) / off, the second is final. Sim (63 boards x 25): random 98% Knocked off, blind mark-reader 91%, era-only 1% Good+, skipper (ignores marks) 38% Good+, typical 65% Good+ (1% Purrfect), strong 100% wins, 7% Purrfect. Levels, typical Good+: l1 100%, l2 68%, l3 32%. Data: BLS (LNS14000000, CUUR0000SA0), EIA refiner acquisition cost, Fed H.15 effective funds rate; all US public domain. Stocks left out: the OECD share-price index licence for third-party index data could not be confirmed. Prior art (none shares the loop): Chart Duels, CurvGuessr, Extraplot, Chronophoto, WhenTaken, Wikitrivia, Guess the Chart, Stockdle. Title: 0 USPTO records for PURRCESSION in any class (tmsearch, 2026-12-19); no web hits. Don't schedule within a week of Time Warp or Wiki Pulse.
 
 #### Purrlap (`purrlap`)
 
@@ -409,30 +488,13 @@ _None._
   - Never put a label that reads as a verdict ("all right") next to the player's own guess, and never dress the answer up as one: the finished screen showed the answer with "all right" beside every loop, and the user said "it says all right next to all 3 of the a/b/c at the end ... its confusing bc I thought it meant my last guess was correct but it wasn't". Counts say what they count ("0 on wrong side", with a tick or cross, not colour alone), the answer is titled "The answer" with no counts, and the review lists each thing as "Your pick: X · Answer: Y" marked Right or how many loops are wrong.
 - **Notes:** Built from a five-idea pitch. Prior art: Venndetta (daily Venn where you guess the labels from the items: the inverse), GeoVenn, Mindset GO, Sporcle Venn sorting quizzes. The per-loop wrong-side count is the twist. Title: 'Three Rings' is a studio name, so it is Purrlap (no hits). USPTO TESS was not queried directly (only trademark aggregators): get attorney clearance before a real launch. Bot simulation (4 pounces): random 0%, counts-only reasoner 1.6%, knows 75% but ignores counts 17%, typical (75% + counts) 90% spread over Great 39 / Good 31 / Cleared 18, expert 100%. 0.1.1: the button is Check, not Pounce, in the game, intro and messages. Made harder (v0.2.0, 2026-12-17): one graded check (confirmed) over 24 placements; 24 is Purrfect, 21 passes, each slip costs 8.5. Sim: typical (75% per placement) 64% win, 2% Purrfect; expert (95%) 99%, 49% Purrfect. 0.2.1: clearer feedback: loop counts read "N on wrong side" with a tick or cross; the finished diagram is titled "The answer" without counts, and each thing shows the pick against the answer, marked Right or N loops wrong.
 
-#### Purrtent Pending (`purrtent-pending`)
+#### Ranked (`ranked`)
 
-- **Also called:** Patent Sketch
-- **Concept:** Trace how old patent machines work: on each real patent drawing, lay out the parts the motion passes through from the handle to the job, past decoy parts that never move; a run turns every right part and jams at the first wrong one.
-- **Mechanic:** deduction
-- **Verdict:** testing on 2026-12-16
-- **Feedback:** Fix (issue #13, v0.1.0, 4/5 filings): "Not fun, Too easy" and "I don't really like the design of just relabelling all of them. also some of these are wayyy to easy like mousetrap/slinky/straw." Fixed in 0.2.0: the five-name matching was replaced by tracing the motion through lesser-known machines (coffee mill, geared egg beater, rocking churn), and the famous inventions were dropped.
-- **Lessons:**
-  - A recognition quiz on famous things is solved at a glance: an expert knows them all, so there is nothing to think about. Make the player read and reason about the content, not just name it.
-  - Matching N items to N labels feels like relabelling, even with decoys and lean feedback. Give each item its own puzzle (here, a chain of parts per machine).
-  - Patent drawings are better at showing how something works than what it is: lettered parts and the patent text give a checkable answer to a how question.
-- **Notes:** 0.2.0 carries its drawings in the payload (no built-in bank). Author machines in games/purrtent-pending/tools/machines.json. 0.4.0 plain-language pass after the speedrun note that the cat theme should not hide the gameplay: a Run button, a visible tries counter, and tries, not paws, in rules, intro and status; no inner scroll containers. 0.4.1 follows the one-scrolling-page rule: sized from the screen, not the frame, and the zoom sits in the page. 0.4.2 drops the last vh fallback. 0.4.3 passes the mobile audit: 44px tabs, 12px text, a 48px nearest-badge tap on the drawing (the part buttons stay the accessible controls) and an inert game behind the zoom. 0.4.4 drops its end-of-game Mewtex line: the results sheet has it. 0.4.9: levels l1-l3 verified for the random spin, qualityProblems runs the bot depth bar in pnpm mewtex check, and the tagline no longer promises three machines (l1 has two). 0.4.12 keeps its own purple look and adds the verdict marks only (the user: "just use the purple paw for correct and red x for wrong" and "leave the cards and stuff like that the same as before"): a red X on a part that jammed, a paw or X on run results, the solved tab and the review pill. 0.4.14 takes every vertical space from the spacing tokens (inline within an item, related within a control, group between screen blocks and review cards); the drawing gives back the added height so Run stays on the first screen.
-
-#### Reel Prowl (`six-degrees`)
-
-- **Also called:** Six Degrees
-- **Concept:** Link two movies through shared cast members; after each pick you see how many links away the goal is, and you can undo wrong turns.
-- **Mechanic:** connections
-- **Verdict:** testing on 2026-12-17
-- **Feedback:** Speedrun verdict Fix: "Not fun". "i think if you get off track it is unplayable".
-- **Lessons:**
-  - A wrong move should cost score, not end the game. Give a way back (undo at a cost) and feedback that shows whether a move helped.
-  - Check what random play wins on the actual scheduled puzzle, not only on new ones: the live Toy Story to Barbie day let random picks win 56%.
-- **Notes:** Renamed from Six Degrees on 2026-12-16 to avoid a title trademark risk (legal review). "SIX DEGREES" is a registered US mark and "Six Degrees of Kevin Bacon" a published board game. The mechanic is also close to Typecasted's "Make the Cut" and Hollywoodle. Fixed in 0.6.0 (2026-12-17): undo (the pick still counts), the distance to the goal after every pick, seven picks, an always-four-link shortest trail and a qualityProblems gate on every day. Back to testing for a replay. Made harder (v0.7.0, 2026-12-17): five picks, one more than the shortest trail (was seven). Sim: film fan who reads the distance 51% win (25% Purrfect); skipper 15-25%; strong 100%. The quality gate now wants the fan between 30% and 85%.
+- **Concept:** Rank eight items by a measure (sizes, dates, heights, populations and more) in up to three submissions, with right-place marks after each.
+- **Mechanic:** ordering
+- **Verdict:** testing
+- **Feedback:** Feedback round 2026-12-19: "Description scopes it to countries but its multiple categories, not just countries..." and, on Purrecedence, "Same as Ranked? We should merge".
+- **Notes:** Made harder (v0.6.0, 2026-12-17): passes at 2 or fewer out of place (scores 100/85/65, then 30). Sim, typical (±35% value sense): 37-81% win per level (one easy level 99.8%), Purrfect 1-9%; strong (±10%) 84-100%. 0.8.0 (2026-12-19): merged with Purrecedence. Up to three submissions with right-place marks; solved on submission 1/2/3 scores 100/85/70, one row out at the end 40. The All games page now shows each game's own tagline, not the latest puzzle's (which said countries).
 
 #### Ricochet (`ricochet`)
 
@@ -444,18 +506,6 @@ _None._
   - One shot is one decision: no board layout makes a single launch deep. Give the player several shots that depend on each other.
   - Gate Purrfect with a bot that plans like a player and aims with human error, not only random and naive bots: a full clear should need a route the player has to work out.
 - **Notes:** Reworked in 0.7.0: twelve numbered prints light only in order, four shots, and the ball stays where it stops, so each shot sets up the next. Payloads carry Mewtex's full-clear route (the quality gate replays it). Sims in games/ricochet/LEVELS.md. Back in testing with 0.7.0; awaiting the user's replay. Made harder (v0.8.0, 2026-12-17): win at 7 of 12 prints (was 6). Sim: planner with aim error 35-72% by board; random 0%.
-
-#### Rule Breaker (`rule-breaker`)
-
-- **Concept:** Discover a secret rule by testing tiles you build, then sort six mystery tiles by it.
-- **Mechanic:** deduction
-- **Verdict:** testing on 2026-12-17
-- **Feedback:** Speedrun playtest, 2026-12-17: verdict Fix, "Not fun, Confusing rules, Too easy" (Purrfect on Warm-up after 2 tests). Fixed in 0.4.0 (back to testing): a sort says only right or wrong and a wrong one costs 3 tries, so testing tiles is the only way to find the rule; every puzzle must pass a quality gate so the examples alone never point at the answer; one page with numbered "Test a tile" and "Sort the mystery tiles" steps, drag tiles into Follows or Breaks, then Check sort. Plain-language pass in the same version, after "i'm fine with cat themed games but I don't want the cat theme to make the gameplay more difficult to understand you know like does the submit button really need to be called pounce.": rules, intro and status count tries, not paws, with a "5 tries left" counter beside the paw icons.
-- **Lessons:**
-  - If a final answer reports a partial score ("4 of 6 right"), players use it as a cheap test and skip the core mechanic. Answer feedback must be right or wrong, and a wrong answer must cost more than a test.
-  - In rule-finding games the examples must not give the answer away: check that the obvious rule sorts the mystery tiles wrong, and gate it in content (qualityProblems), not by eye.
-  - Two tabs hid half the game. Show the whole loop on one page as numbered steps, each saying what it does and what it costs.
-- **Notes:** Bot sims and level stats in games/rule-breaker/LEVELS.md. Par 3 (two tests and a right sort), 8 tries; strong bot wins every puzzle in 5-6 tries and never Purrfect.
 
 #### Shedding Season (`shedding-season`)
 
@@ -491,29 +541,36 @@ _None._
   - Judge a phone layout at the height a phone really shows (about 390x660 in Safari, 320x560), not the full 844: put the pool of options above the targets, so the first screen shows both.
 - **Notes:** Made harder (v0.4.0, 2026-12-17): one graded check (confirm with a second tap); 6/6 is Purrfect, 4/6 passes (Good), fewer is a loss. Sim: random 2%, naive 40%, pair-spotting 46% (Purrfect 11%), strong 97% (Purrfect 91%).
 
+#### Time Warp (`time-warp`)
+
+- **Concept:** Put eight pop culture milestones in chronological order; one point per correctly ordered pair.
+- **Mechanic:** ordering
+- **Verdict:** testing
+- **Feedback:** Feedback round 2026-12-19: "some of our levels are way too hard, they should be generic events people would know but cannot immediately pinpoint when and have to think. the 1st level is good in this sense".
+- **Lessons:**
+  - Timeline entries should be events most players have heard of but can't date at once. Obscure firsts or events weeks apart (Gagarin and Shepard, Voyager 1 and 2) turn reasoning into a coin flip.
+- **Notes:** Made harder (v0.6.0, 2026-12-17): passes at 2 or fewer out of place (scores 100/85/65, then 30). Sim, casual: 11-85% win by level; strong 88-100%. Content reworked 2026-12-19: levels l2 (Pop culture) and l3 (The '80s and '90s) and the queued space and travel days now use widely known events, a few years apart, instead of near-simultaneous firsts. Sim, casual: 92/87/43% by level.
+
 #### Wiki Pulse (`wiki-pulse`)
 
 - **Concept:** Match five mystery Wikipedia page-view graphs, one at a time, to six famous names (one a decoy) by reading their spikes and dates.
 - **Mechanic:** matching
 - **Verdict:** testing on 2026-12-17
-- **Feedback:** Fix (speedrun playtest, v0.2.0): "Bugs or controls" and "after selecting one and getting correct we should have a button or obvious way to go to the next puzzle without having to click on it in the top, should be more like 5 questions than being able to go back and forth". Fixed in 0.3.0: the graph tabs are gone; the five graphs are questions answered in order with a 1 / 5 progress counter, a right answer shows its story until an obvious Next button, and the last one ends on See results. Plain-language pass: Submit (not Pounce), "2 tries left" next to the paw icons.
+- **Feedback:** Fix (speedrun playtest, v0.2.0): "Bugs or controls" and "after selecting one and getting correct we should have a button or obvious way to go to the next puzzle without having to click on it in the top, should be more like 5 questions than being able to go back and forth". Fixed in 0.3.0: the graph tabs are gone; the five graphs are questions answered in order with a 1 / 5 progress counter, a right answer shows its story until an obvious Next button, and the last one ends on See results. Plain-language pass: Submit (not Pounce), "2 tries left" next to the paw icons. Feedback round 2026-12-19: "I got everything right but the last one and got \"Knocked off\". We should give more attempts so that the grading scale is larger".
 - **Lessons:**
   - A matching set reads as a list of questions: show one item at a time with a clear Next button and progress (2 / 5), not tabs the player has to navigate back and forth.
   - After a right answer, keep the reveal on screen and let the player move on with one obvious button; don't make them find the next item themselves.
   - In a game of several questions, give each question its own tries and score each one: a shared pool lets an early stumble lock the player out of the rest, and the result should say how they did on every question.
-- **Notes:** Built as Curiosity, renamed to free that id for Infobox Peek. Agent review (purrhaps-game-generation skill): five subjects with four paws let random play win about 16%, so the rules became six subjects (one decoy) and three paws; random now wins about 2%, a shape reader 87%. Not a user verdict. Made harder (v0.4.0, 2026-12-17): two tries instead of three. Sim: typical player 100% / 74% / 33% win on Approachable / Typical / Hard (Purrfect 50 / 26 / 8%); shape-only reader 50%. Tries per graph (v0.5.0, 2026-12-18), per the user's rule for multi-question games: "For games like fat cat, guesses should be per question, they shouldn't be unable to get to the last question due to using all guesses on previous questions. score should just be based on how well they do on each individual question". Each graph has two tries and scores 2 / 1 / 0 points (shown answer); the score is the five graphs' average and 7 of 10 wins. Sim: random 8.3% (exact), typical player 100% / 100% / 75% win, Purrfect 50 / 26 / 9%.
+  - Check the ladder against what real players actually do: a near-perfect run must never land at Knocked off. With few graphs and a chance line near the top, one miss cost everything.
+- **Notes:** Built as Curiosity, renamed to free that id for Infobox Peek. Agent review (purrhaps-game-generation skill): five subjects with four paws let random play win about 16%, so the rules became six subjects (one decoy) and three paws; random now wins about 2%, a shape reader 87%. Not a user verdict. Made harder (v0.4.0, 2026-12-17): two tries instead of three. Sim: typical player 100% / 74% / 33% win on Approachable / Typical / Hard (Purrfect 50 / 26 / 8%); shape-only reader 50%. Tries per graph (v0.5.0, 2026-12-18), per the user's rule for multi-question games: "For games like fat cat, guesses should be per question, they shouldn't be unable to get to the last question due to using all guesses on previous questions. score should just be based on how well they do on each individual question". Each graph has two tries and scores 2 / 1 / 0 points (shown answer); the score is the five graphs' average and 7 of 10 wins. Sim: random 8.3% (exact), typical player 100% / 100% / 75% win, Purrfect 50 / 26 / 9%. 0.7.0 (2026-12-19): three tries per graph scoring 3/2/1/0, out of 15. Chance line 11 (random reaches 12 4.9% of the time); four right first try and the last missed is 12, Cleared.
 
 | Game | Id | Mechanic | Concept | Notes |
 | --- | --- | --- | --- | --- |
 | Littermates (Closest Kin) | `littermates` | trivia | Six rounds of four species: find the two closest living relatives. Each round has its own 3 tries and scores 3/2/1 points; a miss only rules out that pair. | Trees verified against Open Tree of Life (games/littermates/SOURCES.md). Per-round tries (0.4.0): every round is played, score = average of the rounds, win at 60 (11/18 points). Bot sims: random 5.9%, naive 0.3%, typical 63%, one-littermate hunches 50%, keen 100%, strong 100% Purrfect. |
 | Odd One Out | `odd-one-out` | connections | Six rounds of four items: three share a hidden connection, pick the misfit. | Harder content (2026-12-17): the mewtex-daily skill asks for more red herrings and rounds a typical player gets right about 70% of the time; the rules are unchanged. |
-| Price Check | `price-check` | estimation | Estimate the 2024 US average prices of five groceries; scored by percentage error. | Made harder (v0.6.0, 2026-12-17): each item scores 100 minus twice the percentage error (10% off is 80); 65% average passes. Sim: typical shopper (prices known to ±15%) 48-88% win by market, expert (±6%) 78-100%; old markets stay hard because single items drift from inflation. |
 | Purrjury (Alibi) | `purrjury` | deduction | One cat knocked something off the counter. Five cats each make two statements; truthful cats say only true things, liars only false ones. Sniff scene clues for paws, then accuse once: the culprit and every liar. | Built from a five-idea pitch. Prior art: Whodunnit Daily (the culprit lies), Clues by Sam, LogicPuzzleDaily, Murdle, a Devpost 'Alibi' daily; knights-and-knaves logic is public domain (Smullyan). Borderline on the genre: flagged in the hand-off. Title: 'Alibi' is taken, Purrjury has no hits. USPTO TESS was not queried directly (only trademark aggregators): get attorney clearance before a real launch. Every case: the statements alone leave at least 4 answers, all clues sniffed leave one, and par leaves at least two clues unsniffed. Bot simulation: random 0.6%, never sniffs 28%, sniffs everything 100% but 0% Purrfect, sniffs at random until sure 100% (Purrfect 36 / Great 38 / Good 27), strong 100% Purrfect. Made harder (v0.2.0, 2026-12-17): paws are par + 2, so sniffs stop at par + 1; the spare sniff scores 65 (Good). Verdict lands cat by cat. Sim: random 1.6%, never sniffs 27%, sniffs everything 88% (all Good), sniffs at random until sure 83% (Purrfect 38%), strong 100% Purrfect. |
-| Purrojection (Box Fort) | `purrojection` | deduction | A cat built a box fort on a 4x4 floor. You see only its shadows from the front and side plus the total; light a lamp to reveal a whole row or column, then rebuild the fort exactly. | Built from a five-idea pitch. Prior art: Daily Build, 3D Grid Builder (itch), GeoGebra projection puzzles; none is a daily deduce-the-heightmap-from-projections game with paid peeks. Title: 'Box Fort' collides with Box Fort Blast and Purrspective exists on itch, so it is Purrojection (no hits). USPTO TESS was not queried directly (only trademark aggregators): get attorney clearance before a real launch. First version leaked: 'N stacks right' on a wrong build let guess-and-check win 98% and random 34% (the Tip the Scale lesson), so a wrong build now says only 'wrong'. Forts need 40-1500 fits and par 2-3 lamps. Bot simulation: random 3.3%, lamp-skipper 3.3%, typical 96.1% (Purrfect 64 / Great 29 / Good 3), strong 100%. Made harder (v0.2.0, 2026-12-17): you can spend only par (a right build is free), so lamps lit at random run out. Sim: random 3.8%, never peeks 3.8%, random lamps with perfect elimination 61% (every win Purrfect), strong 98%. |
 | Purrsona (Curiosity, Infobox Peek) | `curiosity` | reveal | A famous person's Wikipedia-style fact file (Wikidata facts) with every fact hidden; peek at as few rows as possible, then name them. | Renamed from Curiosity on 2026-12-16 to avoid a title trademark risk (legal review). "Curiosity" also collides with NASA's rover (22cans had to rename a game for that). The mechanic is close to Whokipedia; the user kept it. |
-| Ranked | `ranked` | ordering | Rank eight items by a hidden measure (planets by diameter); one point per correctly ordered pair. | Made harder (v0.6.0, 2026-12-17): passes at 2 or fewer out of place (scores 100/85/65, then 30). Sim, typical (±35% value sense): 37-81% win per level (one easy level 99.8%), Purrfect 1-9%; strong (±10%) 84-100%. |
 | Slippurry (Zoomies) | `slippurry` | physics | A cat with the zoomies slides on a slippery floor until it hits something. Place a few cushions as stoppers first, then steer it through every food bowl within a dash budget. | Built from a five-idea pitch with the purrhaps-game-generation skill. Prior art: Sliiide, Flurdle, Puzzle Retreat, Slip 'n Slime and the classic ice-sliding puzzle (genre); none has the place-stoppers-then-slide-to-collect daily loop. Title: 'Zoomies' collided with several cat games and apps, so it was renamed; no game named Slippurry found; only dead SLIPPURRS/SLIPURRS clothing marks (class 25). USPTO TESS was not queried directly (only trademark aggregators): get attorney clearance before a real launch. Every room must be impossible without cushions; par 5-12 dashes, budget par+3, 3 runs; every dash in every run counts toward the par result line. Bot simulation (51 rooms): random 0%, naive 0%, cushion-skipper 7.8%, hunch 23.5%, careful 52.9% (Purrfect 11 / Great 5 / Cleared 11 of 51), strong 100% all Purrfect. |
-| Time Warp | `time-warp` | ordering | Put eight pop culture milestones in chronological order; one point per correctly ordered pair. | Made harder (v0.6.0, 2026-12-17): passes at 2 or fewer out of place (scores 100/85/65, then 30). Sim, casual: 11-85% win by level; strong 88-100%. |
 
 ### In development
 
@@ -523,13 +580,13 @@ _None._
 
 | Mechanic | Games |
 | --- | --- |
-| ordering | Purrecedence (testing), Ranked (testing), Time Warp (testing) |
-| estimation | Fat Cat (testing), Pinpoint (rejected), Price Check (testing), Tallywhisker (cut) |
+| ordering | Purrecedence (cut), Ranked (testing), Time Warp (testing) |
+| estimation | Fat Cat (testing), Pinpoint (rejected), Price Check (testing), Purrcession (testing), Tallywhisker (cut) |
 | physics | One Under (cut), Ricochet (testing), Runout (cut), Slippurry (testing) |
-| deduction | Cat Scan (cut), Catwalk (testing), Nap Spotter (cut), Purrabola (cut), Purrjury (testing), Purrojection (testing), Purrtent Pending (testing), Rule Breaker (testing), Tip the Scale (fix) |
+| deduction | Cat Scan (cut), Catwalk (testing), Nap Spotter (cut), Purrabola (cut), Purrjury (testing), Purrojection (cut), Purrtent Pending (cut), Rule Breaker (cut), Tip the Scale (cut) |
 | word | Common Thread (testing), Mewlingual (cut), Mewphabet (cut), Pounce (cut), Shedding Season (testing), Tailtuck (cut) |
-| trivia | Deep Scratch (fix), Littermates (testing), Purrlap (testing) |
-| connections | Contempurraries (cut), Odd One Out (testing), Reel Prowl (testing) |
+| trivia | Deep Scratch (cut), Littermates (testing), Purrlap (testing) |
+| connections | Contempurraries (cut), Odd One Out (testing), Reel Prowl (cut) |
 | matching | Tabby of Contents (testing), Wiki Pulse (testing) |
 | reveal | Cold Open (rejected), Purrsona (testing), Scratch Off (cut) |
 | rhythm | Biscuit Beat (testing), Ripplehop (cut) |

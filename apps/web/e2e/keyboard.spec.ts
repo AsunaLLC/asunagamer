@@ -86,7 +86,6 @@ const KEYBOARD_GAMES: {
       await game.getByRole("button", { name: /^Reveal Died/ }).tap();
     },
   },
-  { id: "deep-scratch", field: /^Your answer/, action: /^Submit$/, away: ".running" },
   { id: "fat-cat", field: /^To/, action: /^Check range$/, away: ".tries-left" },
   { id: "price-check", field: /^Your estimate/, action: /^Check price$/, away: ".source" },
   {

@@ -12,6 +12,7 @@ import {
   decoyOf,
   GRAPHS,
   graphPoints,
+  isRight,
   isValidPuzzle,
   MAX_ANSWERS,
   type Progress,
@@ -253,8 +254,8 @@ function start(puzzle: Puzzle, puzzleNumber: number, initial: State, client: Gam
       const item = review.appendChild(el("article", "review-card"));
       const subject = subjects[g.subject];
       const v = p.verdicts[i] ?? null;
-      const right = v === "first" || v === "later";
-      const label = v === "first" ? "Right first try" : v === "later" ? "Right on try 2" : "Answer shown";
+      const right = isRight(v);
+      const label = v === "first" ? "Right first try" : v === "second" ? "Right on try 2" : v === "third" ? "Right on try 3" : "Answer shown";
       const verdict = `${label} · ${pointsText(graphPoints(v))}`;
       const row = item.appendChild(el("div", "review-row"));
       row.appendChild(el("b", `review-letter ${right ? "hit" : "miss"}`, letter(i)));
@@ -262,7 +263,7 @@ function start(puzzle: Puzzle, puzzleNumber: number, initial: State, client: Gam
       const id = who.appendChild(el("div", "review-id"));
       id.appendChild(el("b", "", subject?.name ?? ""));
       id.appendChild(el("span", "", subject?.kind ?? ""));
-      const pill = who.appendChild(el("span", `verdict ${v === "first" ? "hit" : v === "later" ? "near" : "miss"}`));
+      const pill = who.appendChild(el("span", `verdict ${v === "first" ? "hit" : right ? "near" : "miss"}`));
       pill.append(markIcon(right ? "hit" : "miss"), el("span", "", verdict));
 
       const c = createChart("Review graph");

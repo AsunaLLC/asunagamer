@@ -68,7 +68,8 @@ function play(p: Puzzle, bot: Bot, seed: number) {
 }
 
 describe("difficulty", () => {
-  const puzzles = [SAMPLE, ...scheduled, ...generate(RUNS, 3)];
+  // Scheduled cases go last, so adding one never reshuffles the bot seeds of the generated ones.
+  const puzzles = [SAMPLE, ...generate(RUNS, 3), ...scheduled];
   const table = Object.fromEntries(
     Object.entries(BOTS).map(([name, bot]) => {
       const results = puzzles.flatMap((p, i) => [0, 1, 2].map((k) => play(p, bot, i * 3 + k + 1)));

@@ -16,7 +16,7 @@
  * Usage (from the repo root, after building):
  *   pnpm build:games && pnpm assemble && pnpm --filter @purrhaps/web build
  *   node scripts/serve-static.mjs apps/web/out --port 3200 &
- *   node .claude/skills/purrhaps-game-generation/scripts/playthrough.mjs --games tip-the-scale,fat-cat [--out <dir>]
+ *   node .claude/skills/purrhaps-game-generation/scripts/playthrough.mjs --games odd-one-out,fat-cat [--out <dir>]
  *   (or --days 3,4 for puzzle numbers; --base defaults to http://localhost:3200)
  *
  * Exit code 1 if any day has errors, overflow or a missing intro.

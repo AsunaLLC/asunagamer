@@ -126,3 +126,11 @@ main .order-move {
 /* Short screens (whenShortScreen in sortable.ts), not a height media query: the frame grows with the game. */
 :where(.order-short-screen) .ordering { gap: var(--pp-space-1); padding-block: var(--pp-space-2); }
 :where(.order-short-screen) .ordering p { font-size: 13px; }
+
+/* Retries: marks from the last submission, on rows still sitting where they were marked. */
+.order-card.hit { background: var(--pp-hit); color: var(--pp-hit-text); }
+.order-card.miss { background: var(--pp-miss); color: var(--pp-miss-text); }
+.ordering .order-card:is(.hit, .miss) :is(.rank, .order-grip) { color: inherit; }
+/* The mark before the label: a paw (white on purple) or a red X. */
+.order-label > .kit-mark { width: 15px; height: 15px; margin-right: var(--pp-space-inline); vertical-align: -2px; }
+.order-card.hit .order-label > .kit-mark { color: inherit; }

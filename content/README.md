@@ -11,11 +11,11 @@ Write new days with the `mewtex-daily` skill (`/mewtex-daily` in Claude Code;
 ```json
 {
   "queued": "2026-12-16T10:05:00Z",
-  "note": "Landmarks, a hidden word and a secret rule. Bet you crack two at most.",
+  "note": "Landmarks, three hidden words and five fibbing cats. Bet you crack two at most.",
   "puzzles": [
-    { "game": "pecking-order", "puzzle": { "prompt": "…", "top": "Earliest", "bottom": "Latest", "items": [] } },
-    { "game": "common-thread", "puzzle": { "clues": ["CEASE", "BRAND", "FLY", "CAMP"], "answer": "FIRE", "links": [] } },
-    { "game": "rule-breaker", "tagline": "Optional pitch for this puzzle.", "puzzle": { } }
+    { "game": "ranked", "puzzle": { "title": "…", "unit": "m", "source": "…", "entries": [] } },
+    { "game": "common-thread", "puzzle": { "rounds": [] } },
+    { "game": "purrjury", "tagline": "Optional pitch for this puzzle.", "puzzle": { } }
   ]
 }
 ```

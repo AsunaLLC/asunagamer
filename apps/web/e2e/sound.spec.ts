@@ -35,7 +35,11 @@ test("a game plays through with sound on and nothing breaks", async ({ page, req
   await page.locator("section.today").getByRole("link", { name: "Play", exact: true }).tap();
   const game = page.frameLocator("iframe");
   await game.getByRole("button", { name: "Start" }).click();
-  await game.getByText("Lock in order").tap();
+  // Ranked takes up to three submissions; the dealt order is never right, so three end the game.
+  for (let left = 2; left >= 0; left--) {
+    await game.getByRole("button", { name: "Submit order" }).tap();
+    if (left) await expect(game.getByText(`${left} ${left === 1 ? "try" : "tries"} left.`, { exact: false })).toBeVisible();
+  }
   await expect(page.locator(".results-bar")).toBeVisible();
   // The finish stinger and the music have had their moment.
   await page.waitForTimeout(1500);

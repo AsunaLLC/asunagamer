@@ -82,11 +82,11 @@ describe("puzzle validation", () => {
 });
 
 describe("timeline", () => {
-  it("gives each section a free lap, then its judged laps", () => {
-    expect(sectionStartBar(PUZZLE, 0)).toBe(0);
+  it("opens with one count-in bar, then plays every section's judged laps back to back", () => {
+    expect(sectionStartBar(PUZZLE, 0)).toBe(1);
     expect(sectionStartBar(PUZZLE, 1)).toBe(3);
-    expect(judgedStartMs(PUZZLE, 1)).toBe(4 * barMs(100));
-    expect(totalBars(PUZZLE)).toBe(13);
+    expect(judgedStartMs(PUZZLE, 1)).toBe(3 * barMs(100));
+    expect(totalBars(PUZZLE)).toBe(10);
     expect(totalBeats(PUZZLE)).toBe(4 * 2 + 2 * 2 + 3 * 2 + 2 * 2);
   });
   it("swaps paws on flip laps only", () => {

@@ -1,0 +1,157 @@
+main { gap: var(--pp-space-section); }
+.top { display: flex; align-items: center; justify-content: space-between; column-gap: var(--pp-space-3); text-align: left; }
+.top .kit-chip { flex: none; white-space: nowrap; min-height: 44px; padding-inline: 14px; font-size: 13px; }
+.status { font-size: 14px; text-align: right; overflow-wrap: anywhere; min-height: 2.8em; display: flex; align-items: center; justify-content: flex-end; }
+
+.play, .review { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--pp-space-group); }
+.play[hidden], .review[hidden] { display: none; }
+
+/* Event cards: two columns, each a button that can be dragged onto the chart or tapped to pick. */
+.tray { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--pp-space-related); }
+main button.card, .demo .card {
+  position: relative;
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  align-items: center;
+  column-gap: 8px;
+  min-height: 56px;
+  padding: var(--pp-space-2) 10px;
+  font: 800 14px/1.2 var(--pp-font);
+  text-align: left;
+  color: var(--text);
+  background: var(--surface);
+  border: var(--pp-outline);
+  border-radius: var(--pp-radius-sm);
+  box-shadow: var(--pp-shadow-sm);
+  touch-action: none;
+  cursor: grab;
+  -webkit-user-select: none;
+  user-select: none;
+}
+.card .label { overflow-wrap: anywhere; }
+.card .letter, .badge, .pin-tag {
+  display: inline-grid;
+  place-items: center;
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  font: 1000 13px/1 var(--pp-font);
+  color: var(--pp-hit-text);
+  background: var(--pp-ink);
+}
+.card.placed { background: var(--pp-cream); box-shadow: none; }
+.card.placed .letter { background: var(--pp-purple-dark); }
+main button.card.selected, .demo .card.selected { outline: 3px solid var(--pp-purple); outline-offset: 2px; }
+.card .kit-mark { position: absolute; top: -9px; right: -9px; width: 22px; height: 22px; }
+.card.lifted { opacity: 0.35; }
+.card.ghost {
+  position: fixed;
+  z-index: 1000;
+  margin: 0;
+  pointer-events: none;
+  rotate: -2deg;
+  box-shadow: var(--pp-shadow);
+}
+.key { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; column-gap: 4px; row-gap: var(--pp-space-1); font-size: 13px; }
+.key .kit-mark { width: 18px; height: 18px; }
+.key[hidden] { display: none; }
+
+/* The chart. Padding keeps edge badges inside the figure. */
+.chart { margin: 0; padding-inline: 12px; display: grid; grid-template-columns: minmax(0, 1fr); text-align: left; }
+.chart-title { font-size: 13px; color: var(--muted); overflow-wrap: anywhere; }
+.chart-title strong { font-size: 15px; }
+.rail { position: relative; height: 54px; }
+.badge { position: absolute; bottom: 0; transform: translateX(-50%); border: 2px solid var(--pp-paper); }
+.badge[data-row="1"] { bottom: 27px; }
+.badge.selected { background: var(--pp-purple); outline: 3px solid var(--pp-purple); }
+.badge.right { background: var(--pp-hit); }
+.badge.close { background: var(--pp-near); color: var(--pp-near-text); }
+.badge.off { background: var(--pp-wrong); }
+.badge.answer { background: var(--pp-purple-dark); }
+.plot {
+  position: relative;
+  height: clamp(140px, 40vw, 200px);
+  background: var(--surface);
+  border: var(--pp-outline);
+  border-radius: var(--pp-radius-sm);
+  touch-action: pan-y;
+  cursor: crosshair;
+  -webkit-user-select: none;
+  user-select: none;
+}
+.plot svg, .zoom-plot svg { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; }
+.grid { stroke: var(--pp-lilac); stroke-width: 2; }
+.line { fill: none; stroke: var(--pp-ink); stroke-width: 2.5; stroke-linejoin: round; }
+.axis { position: absolute; left: 4px; font-size: 12px; font-weight: 800; color: var(--muted); background: var(--surface); padding-inline: 2px; pointer-events: none; }
+.axis.hi { top: 2px; }
+.axis.lo { bottom: 2px; }
+.pin-line { position: absolute; top: 0; bottom: 0; width: 0; border-left: 3px solid var(--pp-ink); transform: translateX(-1.5px); pointer-events: none; }
+.plot .pin-line { top: -10px; }
+.pin-line.selected { border-left-color: var(--pp-purple); }
+.pin-line.right { border-left-color: var(--pp-hit); }
+.pin-line.close { border-left-color: var(--pp-near); }
+.pin-line.off { border-left-color: var(--pp-wrong); }
+.pin-line.preview { border-left: 3px dashed var(--pp-purple); }
+.answer-line { position: absolute; top: -10px; bottom: 0; width: 0; border-left: 3px solid var(--pp-purple-dark); transform: translateX(-1.5px); }
+.pin-line.yours { border-left: 2px dashed var(--pp-ink); top: 0; }
+.pin-tag { position: absolute; bottom: 2px; left: 0; transform: translateX(-50%); width: 22px; height: 22px; font-size: 12px; background: var(--pp-ink); }
+.zoom-plot .pin-tag { top: 2px; bottom: auto; background: var(--pp-purple); }
+.years { position: relative; height: 18px; }
+.years span { position: absolute; transform: translateX(-50%); font-size: 12px; font-weight: 800; color: var(--muted); }
+.years span.first { transform: translateX(-12px); }
+.years span.last { transform: translateX(calc(-100% + 12px)); }
+
+/* The fine-tune strip: five years around the selected pin. */
+.zoom { display: flex; align-items: stretch; column-gap: var(--pp-space-2); }
+.zoom-box { flex: 1; min-width: 0; }
+.zoom-plot {
+  position: relative;
+  height: 64px;
+  background: var(--surface);
+  border: var(--pp-outline);
+  border-radius: var(--pp-radius-sm);
+  touch-action: pan-y;
+  cursor: ew-resize;
+  overflow: hidden;
+}
+.zoom-plot .grid { stroke-width: 1.5; }
+.zoom-plot.empty { display: grid; place-items: center; cursor: default; background: var(--pp-cream); }
+.zoom-hint { font-size: 13px; color: var(--muted); text-align: center; padding-inline: 6px; }
+main button.nudge { flex: none; width: 44px; padding: 0; font-size: 26px; line-height: 1; }
+main button.check { width: 100%; }
+
+.review-title { font-size: clamp(20px, 6vw, 26px); }
+.review .kit-verdicts { text-align: left; }
+.source { font-size: 12px; overflow-wrap: anywhere; }
+.score { font-size: clamp(26px, 8vw, 36px); font-weight: 1000; color: var(--text); text-align: center; }
+
+/* How-to-play demo scenes: pictures of the game, small enough for the 16:10 player. */
+.demo { width: min(100%, 340px); display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--pp-space-related); }
+.demo.compact .chart-title { display: none; }
+.demo .chart-title { font-size: 11px; }
+.demo .chart-title strong { font-size: 12px; }
+.demo .rail { height: 28px; }
+.demo .plot { height: 64px; }
+.demo .years { height: 16px; }
+.demo .years span { font-size: 10px; }
+.demo .zoom-plot { height: 44px; }
+main .demo button.card, .demo .card { min-height: 34px; font-size: 12px; padding: var(--pp-space-1) 8px; }
+.demo .card .letter { width: 20px; height: 20px; font-size: 11px; }
+.demo .card .kit-mark { width: 18px; height: 18px; top: -7px; right: -7px; }
+.demo .key { font-size: 12px; }
+.demo .score { font-size: 22px; }
+.demo .tray { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.demo .card.ghost-demo { rotate: -3deg; box-shadow: var(--pp-shadow); }
+.demo button.check {
+  font: 900 16px var(--pp-font);
+  color: var(--text);
+  background: var(--accent);
+  border: var(--pp-outline);
+  border-radius: 999px;
+  box-shadow: var(--pp-shadow-sm);
+  min-height: 44px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .card.ghost, .demo .card.ghost-demo { rotate: none; }
+}

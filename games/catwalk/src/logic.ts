@@ -2,17 +2,15 @@
  * Pure rules for Catwalk. No DOM here, so it is easy to test.
  *
  * Mewtex hid the exact route a cat walked across a 6×6 garden, from the cat
- * flap (left edge) to the food bowl (right edge), and says how many steps it
- * took. Each try, the player draws a whole route of exactly that many steps.
- * Every tile on their route lights up if the cat stepped there, or goes dark
- * if it didn't. Find the walk in four tries.
+ * flap (left edge) to the food bowl (right edge). The edges of the garden say
+ * how many tiles the walk uses in each row and each column, and a few paw
+ * prints mark tiles it certainly used. Exactly one walk fits every clue
+ * (content.ts checks it), so the puzzle is solved by reasoning, not guessing.
+ * The player has three tries; a wrong walk shows which row and column counts
+ * it broke.
  *
- * Design notes (from the difficulty simulation, see difficulty.test.ts):
- * - Guesses must be exactly the route's length. Without that, one snake
- *   covering the whole garden reveals every tile and wins on try 2.
- * - Feedback is on/off per tile. A third "next to the route" mark added
- *   nothing a strong player used, so it was cut. A bare count of lit tiles
- *   (no positions) made it too hard: a strong bot won only 38%.
+ * Reworked in 0.6.0 from "draw a walk, see which tiles light up": that loop
+ * played as guess and try again.
  */
 import { grade, solveScore } from "@purrhaps/play/grade";
 import { OUT_OF_TRIES, triesLabel } from "@purrhaps/play/labels";
@@ -28,10 +26,15 @@ export const MIN_TURNS = 4;
 
 export type Status = "playing" | "won" | "lost";
 
-/** The payload: the hidden route as [row, col] pairs, cat flap first. */
+/** The payload: the hidden route as [row, col] pairs, cat flap first, and the paw-print tiles shown from the start. */
 export interface Puzzle {
   route: [number, number][];
+  /** Route tiles (not the flap or bowl) shown as paw prints, so that only one walk fits. */
+  given?: [number, number][];
 }
+
+/** At most this many paw prints. */
+export const MAX_GIVEN = 4;
 
 /** The puzzle in cell indexes (row * SIZE + col), as the game uses it. */
 export interface Board {
@@ -40,6 +43,11 @@ export interface Board {
   length: number;
   route: number[];
   onRoute: ReadonlySet<number>;
+  /** How many route tiles each row and column holds: the edge clues. */
+  rowCounts: number[];
+  colCounts: number[];
+  /** Paw-print tiles: on the route, shown from the start. */
+  given: number[];
 }
 
 export interface State {
@@ -97,6 +105,16 @@ export function puzzleProblem(p: unknown): string | null {
   if (colOf(cells[0]!) !== 0) return "route must start on the left edge (the cat flap)";
   if (colOf(cells.at(-1)!) !== SIZE - 1) return "route must end on the right edge (the bowl)";
   if (turns(cells) < MIN_TURNS) return `route needs at least ${MIN_TURNS} turns`;
+  const given = (p as Puzzle).given ?? [];
+  if (!Array.isArray(given) || given.length > MAX_GIVEN) return `given must be a list of at most ${MAX_GIVEN} [row, col] pairs`;
+  if (!(given as unknown[]).every((x) => Array.isArray(x) && x.length === 2 && x.every((n) => Number.isInteger(n) && n >= 0 && n < SIZE))) {
+    return "given must be [row, col] pairs inside the garden";
+  }
+  const shown = given.map(([r, c]) => cell(r, c));
+  if (new Set(shown).size !== shown.length) return "given tiles must be distinct";
+  for (const c of shown) {
+    if (!cells.includes(c) || c === cells[0] || c === cells.at(-1)) return "given tiles must be on the route, not the flap or bowl";
+  }
   return null;
 }
 
@@ -106,7 +124,37 @@ export function isValidPuzzle(p: unknown): p is Puzzle {
 
 export function boardOf(puzzle: Puzzle): Board {
   const route = puzzle.route.map(([r, c]) => cell(r, c));
-  return { start: route[0]!, end: route.at(-1)!, length: route.length, route, onRoute: new Set(route) };
+  const rowCounts = Array<number>(SIZE).fill(0);
+  const colCounts = Array<number>(SIZE).fill(0);
+  for (const c of route) {
+    rowCounts[rowOf(c)]!++;
+    colCounts[colOf(c)]!++;
+  }
+  const given = (puzzle.given ?? []).map(([r, c]) => cell(r, c));
+  return { start: route[0]!, end: route.at(-1)!, length: route.length, route, onRoute: new Set(route), rowCounts, colCounts, given };
+}
+
+/** The rows and columns whose counts a walk breaks. */
+export function brokenClues(walk: readonly number[], board: Board): { rows: number[]; cols: number[] } {
+  const rows = Array<number>(SIZE).fill(0);
+  const cols = Array<number>(SIZE).fill(0);
+  for (const c of walk) {
+    rows[rowOf(c)]!++;
+    cols[colOf(c)]!++;
+  }
+  const off = (have: number[], want: number[]) => have.flatMap((n, i) => (n === want[i] ? [] : [i]));
+  return { rows: off(rows, board.rowCounts), cols: off(cols, board.colCounts) };
+}
+
+/** How many of the twelve edge clues a walk keeps. */
+export function cluesKept(walk: readonly number[], board: Board): number {
+  const { rows, cols } = brokenClues(walk, board);
+  return SIZE * 2 - rows.length - cols.length;
+}
+
+/** Paw-print tiles a walk misses. */
+export function missedGiven(walk: readonly number[], board: Board): number[] {
+  return board.given.filter((c) => !walk.includes(c));
 }
 
 /** A finished guess: flap to bowl, exactly the right length, a proper walk. */
@@ -138,16 +186,9 @@ export function sameWalk(a: readonly number[], b: readonly number[]): boolean {
   return a.length === b.length && a.every((c, i) => c === b[i]);
 }
 
-/** On/off-route for each tile of a guess. */
-export function marks(guess: readonly number[], board: Board): boolean[] {
-  return guess.map((c) => board.onRoute.has(c));
-}
-
-/** Everything the player has learned: tile → on the route? */
-export function knowledge(state: State, board: Board): Map<number, boolean> {
-  const known = new Map<number, boolean>();
-  for (const g of state.guesses) for (const c of g) known.set(c, board.onRoute.has(c));
-  return known;
+/** What the garden shows from the start: the paw-print tiles (on the route). */
+export function knowledge(board: Board): Map<number, boolean> {
+  return new Map(board.given.map((c) => [c, true]));
 }
 
 function solves(guess: readonly number[], board: Board): boolean {
@@ -159,24 +200,19 @@ export function statusOf(state: State, board: Board, maxTries: number): Status {
   return state.guesses.length >= maxTries ? "lost" : "playing";
 }
 
-/** Attempts model: two tries is purrfect (the first is a shot in the dark), falling to 40 (Cleared) on the last try. */
+/** Attempts model: the first try is Purrfect (the clues are enough), falling to 40 (Cleared) on the last try. */
 export function scoreFor(tries: number, maxTries: number): number {
-  return solveScore(true, tries, 2, maxTries);
+  return solveScore(true, tries, 1, maxTries);
 }
 
-export function hitsOf(guess: readonly number[], board: Board): number {
-  return guess.filter((c) => board.onRoute.has(c)).length;
-}
-
-/** One 10-square bar per try, filled by the share of tiles lit: progress, never positions. */
+/** One row per try: a square per edge clue (six rows, then six columns), kept or broken. Never positions. */
 export function shareBody(state: State, board: Board): string {
   const rows = state.guesses.map((g) => {
-    const hits = hitsOf(g, board);
-    // Floor, so only a perfect walk shows a full bar.
-    const filled = hits === g.length ? 10 : Math.min(9, Math.floor((hits / g.length) * 10));
-    return `${SHARE_EMOJI.hit.repeat(filled)}${SHARE_EMOJI.miss.repeat(10 - filled)} ${hits}/${g.length}`;
+    const { rows: br, cols: bc } = brokenClues(g, board);
+    const mark = (broken: number[]) => Array.from({ length: SIZE }, (_, i) => SHARE_EMOJI[broken.includes(i) ? "miss" : "hit"]).join("");
+    return `${mark(br)} ${mark(bc)}`;
   });
-  return [`${PAW} ${board.length}-step walk`, ...rows].join("\n");
+  return [`${PAW} ${board.length}-tile walk`, ...rows].join("\n");
 }
 
 export function resultOf(state: State, board: Board, maxTries: number): CompleteResult | null {
@@ -198,12 +234,13 @@ export function restoreState(saved: unknown, board: Board, maxTries: number): St
   return { guesses: clean.slice(0, maxTries).map((g) => [...g]) };
 }
 
-/** The how-to-play demo (not today's puzzle): a 15-tile walk and a first try. */
+/** The how-to-play demo (not today's puzzle): a 15-tile walk, and a first try that breaks two clues. */
 export const DEMO = {
   puzzle: {
     route: [[2, 0], [2, 1], [1, 1], [1, 2], [1, 3], [2, 3], [3, 3], [3, 2], [4, 2], [5, 2], [5, 3], [5, 4], [4, 4], [3, 4], [3, 5]],
+    given: [[1, 2], [5, 3]],
   } as Puzzle,
-  firstTry: [[2, 0], [2, 1], [2, 2], [2, 3], [1, 3], [0, 3], [0, 4], [1, 4], [2, 4], [3, 4], [4, 4], [5, 4], [5, 5], [4, 5], [3, 5]].map(
+  firstTry: [[2, 0], [2, 1], [1, 1], [1, 2], [1, 3], [2, 3], [2, 2], [3, 2], [4, 2], [5, 2], [5, 3], [5, 4], [4, 4], [3, 4], [3, 5]].map(
     ([r, c]) => cell(r!, c!),
   ),
 };

@@ -304,18 +304,21 @@ test("the Purr Meter's total can't be mistaken for a game's own N/300 line", asy
 });
 
 /** The element's box, fully inside the screen (and `within`, if given) for every line it shows. */
+/** Sub-pixel layout rounding (a box can land 0.00003px past an edge it sits on): not a clipped bubble. */
+const EDGE_SLACK = 1;
+
 async function expectBubbleFits(bubble: Locator, lines: readonly string[], within?: Locator) {
   for (const line of lines) {
     await bubble.evaluate((el, l) => (el.textContent = l), line);
     const b = await box(bubble);
     const width = await bubble.evaluate(() => window.innerWidth);
-    expect(b.x, `left edge on screen: ${line}`).toBeGreaterThanOrEqual(0);
-    expect(b.x + b.width, `right edge on screen: ${line}`).toBeLessThanOrEqual(width);
+    expect(b.x, `left edge on screen: ${line}`).toBeGreaterThanOrEqual(-EDGE_SLACK);
+    expect(b.x + b.width, `right edge on screen: ${line}`).toBeLessThanOrEqual(width + EDGE_SLACK);
     expect(await bubble.evaluate((el) => el.scrollWidth <= el.clientWidth), `text fits: ${line}`).toBe(true);
     if (within) {
       const w = await box(within);
-      expect(b.x, `inside the sheet: ${line}`).toBeGreaterThanOrEqual(w.x);
-      expect(b.x + b.width, `inside the sheet: ${line}`).toBeLessThanOrEqual(w.x + w.width);
+      expect(b.x, `inside the sheet: ${line}`).toBeGreaterThanOrEqual(w.x - EDGE_SLACK);
+      expect(b.x + b.width, `inside the sheet: ${line}`).toBeLessThanOrEqual(w.x + w.width + EDGE_SLACK);
     }
   }
 }

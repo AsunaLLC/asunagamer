@@ -4,6 +4,7 @@ import {
   currentRound,
   hints,
   isCorrect,
+  isValidRound,
   isValidPuzzle,
   normalize,
   type Puzzle,
@@ -63,11 +64,16 @@ describe("guessing", () => {
     expect(isCorrect("cheeses", cheese)).toBe(false);
     expect(isCorrect("cheeses", { ...cheese, accept: ["cheeses"] })).toBe(true);
   });
-  it("adds a hint for each miss in the round", () => {
-    expect(hints(cheese, 0)).toEqual({ clues: ["CAKE", "SWISS", "BLUE"], length: null, first: null });
-    expect(hints(cheese, 1).clues).toHaveLength(4);
-    expect(hints(cheese, 2)).toMatchObject({ length: 6, first: null });
-    expect(hints(cheese, 3)).toMatchObject({ length: 6, first: "C" });
+  it("starts on two clues and adds a hint for each miss: a clue, a clue, then the length", () => {
+    expect(hints(cheese, 0)).toEqual({ clues: ["CAKE", "SWISS"], length: null, first: null });
+    expect(hints(cheese, 1)).toEqual({ clues: ["CAKE", "SWISS", "BLUE"], length: null, first: null });
+    expect(hints(cheese, 2)).toEqual({ clues: ["CAKE", "SWISS", "BLUE", "COTTAGE"], length: null, first: null });
+    expect(hints(cheese, 3)).toMatchObject({ length: 6, first: null });
+  });
+  it("accepts a link by meaning: a short line naming the clue and the answer", () => {
+    const moon = { clues: ["CRATER", "TIDE", "HONEY", "BLUE"], answer: "MOON", links: ["The Moon has craters", "The Moon pulls the tide", "honeymoon", "blue moon"] };
+    expect(isValidRound(moon)).toBe(true);
+    expect(isValidRound({ ...moon, links: ["The Sun has craters", ...moon.links.slice(1)] })).toBe(false);
   });
   it("splits the manifest's tries evenly across the three words", () => {
     expect(triesPerWord(12)).toBe(4);

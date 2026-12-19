@@ -3,7 +3,10 @@
  *
  * The day is a short song of sections. Each section shows one ring of eight
  * slots (eighth notes of a 4/4 bar) holding left (L) or right (R) paw prints.
- * A section opens with one free reading lap, then plays its judged laps; each
+ * The song opens with one count-in bar, then plays every section's judged laps
+ * back to back (0.4.0 dropped the free watch lap before each section: players
+ * couldn't tell a lap to watch from a lap to tap). The next section's pattern
+ * shows faintly during the last lap of the one before. Each
  * lap carries a card: C (copy: knead each print with its own paw) or F (flip:
  * knead it with the other paw). Taps are judged against the beat.
  *
@@ -123,15 +126,18 @@ export const stepMs = (tempo: number) => barMs(tempo) / SLOTS;
 export const beatMs = (tempo: number) => 60_000 / tempo;
 export const lapsOf = (section: Section) => section.cards.length;
 
-/** Bar index of section `s`'s free reading lap (bar 0 is the first section's). */
+/** Bars of count-in before the first judged lap (bar 0). */
+export const COUNT_IN_BARS = 1;
+
+/** Bar index of section `s`'s first judged lap (bar 0 is the count-in). */
 export function sectionStartBar(puzzle: Puzzle, s: number): number {
-  let bar = 0;
-  for (let i = 0; i < s && i < puzzle.sections.length; i++) bar += 1 + lapsOf(puzzle.sections[i]!);
+  let bar = COUNT_IN_BARS;
+  for (let i = 0; i < s && i < puzzle.sections.length; i++) bar += lapsOf(puzzle.sections[i]!);
   return bar;
 }
 
 /** Song time (ms from bar 0) at which section `s`'s first judged lap starts. */
-export const judgedStartMs = (puzzle: Puzzle, s: number) => (sectionStartBar(puzzle, s) + 1) * barMs(puzzle.tempo);
+export const judgedStartMs = (puzzle: Puzzle, s: number) => sectionStartBar(puzzle, s) * barMs(puzzle.tempo);
 
 /** Bars in the whole song, plus one closing bar. */
 export const totalBars = (puzzle: Puzzle) => sectionStartBar(puzzle, puzzle.sections.length) + 1;

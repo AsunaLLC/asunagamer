@@ -7,10 +7,9 @@
 import { findRepeats } from "@purrhaps/core";
 import { describe, expect, it } from "vitest";
 import library from "../../../content/levels/catwalk.json";
-import { contentKeys, parsePuzzle } from "./content";
-import { boardOf, DEMO, type Puzzle, puzzleProblem } from "./logic";
-import { routesMatching } from "./solver";
-import { type Bot, MAX_TRIES, naiveBot, randomBot, simulate, skipperBot, type Stats, strongBot, typicalBot } from "./sim";
+import { contentKeys, contentProblem, parsePuzzle } from "./content";
+import { DEMO, type Puzzle } from "./logic";
+import { type Bot, colsBot, randomBot, rowsBot, simulate, type Stats, typicalBot } from "./sim";
 
 const RUNS = 200;
 
@@ -25,16 +24,10 @@ const dailies = Object.values(days)
 
 const levels = library.levels.map((level) => ({ ...level, puzzle: level.puzzle as Puzzle }));
 
-function measure(puzzle: Puzzle): Record<"random" | "naive" | "skipper" | "strong" | "typical", Stats> {
+function measure(puzzle: Puzzle): Record<"random" | "rows" | "cols" | "typical", Stats> {
   const runs = Array<Puzzle>(RUNS).fill(puzzle);
   const bot = (b: Bot, seed: number) => simulate(runs, b, seed);
-  return {
-    random: bot(randomBot, 11),
-    naive: bot(naiveBot, 12),
-    skipper: bot(skipperBot, 13),
-    strong: bot(strongBot, 14),
-    typical: bot(typicalBot, 15),
-  };
+  return { random: bot(randomBot, 11), rows: bot(rowsBot, 12), cols: bot(colsBot, 13), typical: bot(typicalBot, 15) };
 }
 
 describe("levels", () => {
@@ -45,8 +38,8 @@ describe("levels", () => {
     expect(new Set(levels.map((l) => l.name)).size).toBe(3);
   });
 
-  it.each(levels.map((l) => [l.name, l.puzzle] as const))("%s passes puzzle validation", (_, puzzle) => {
-    expect(puzzleProblem(puzzle)).toBeNull();
+  it.each(levels.map((l) => [l.name, l.puzzle] as const))("%s passes puzzle validation, one walk fits", (_, puzzle) => {
+    expect(contentProblem(puzzle)).toBeNull();
     expect(() => parsePuzzle(puzzle)).not.toThrow();
   });
 
@@ -60,42 +53,24 @@ describe("levels", () => {
     }));
     expect(findRepeats(keyed)).toEqual([]);
   });
-
-  it.each(levels.map((l) => [l.name, l.puzzle] as const))("%s has plenty of routes that look like it", (_, puzzle) => {
-    expect(routesMatching(boardOf(puzzle), 2000).length).toBe(2000);
-  });
 });
 
 describe("level difficulty", { timeout: 180_000 }, () => {
   const results = levels.map((l) => ({ name: l.name, ...measure(l.puzzle) }));
   for (const { name, ...bots } of results) console.table({ [`== ${name} ==`]: {}, ...bots });
 
-  // The same gates as difficulty.test.ts, per level.
-  describe.each(results)("$name", ({ random, naive, skipper, strong, typical }) => {
-    it("random play rarely wins", () => expect(random.winRate).toBeLessThanOrEqual(0.05));
-    it("ignoring dark tiles often fails", () => expect(naive.winRate).toBeLessThanOrEqual(0.4));
-    it("combining clues across tries is necessary", () => {
-      expect(strong.winRate - skipper.winRate).toBeGreaterThanOrEqual(0.2);
+  describe.each(results)("$name", ({ random, rows, cols, typical }) => {
+    it("random play never wins", () => expect(random.winRate).toBeLessThanOrEqual(0.02));
+    it("both halves of the clues matter", () => {
+      expect(rows.winRate).toBeLessThanOrEqual(0.5);
+      expect(cols.winRate).toBeLessThanOrEqual(0.5);
     });
-    it("is fair: a strong player wins with a try to spare and sometimes goes purrfect", () => {
-      expect(strong.winRate).toBeGreaterThanOrEqual(0.9); // four tries: tight on purpose
-      expect(MAX_TRIES - strong.medianTries).toBeGreaterThanOrEqual(1);
-      expect(strong.perfectRate).toBeGreaterThan(0);
-    });
-    it("a typical player wins more often than not", () => expect(typical.winRate).toBeGreaterThanOrEqual(0.5));
-    it("results spread across at least three Score tiers", () => {
-      const seen = new Set([random, naive, skipper, strong, typical].flatMap((s) => Object.keys(s.tiers)));
-      expect(seen.size).toBeGreaterThanOrEqual(3);
-    });
+    it("a typical player wins", () => expect(typical.winRate).toBeGreaterThanOrEqual(0.9));
   });
 
   it("gets harder in order: approachable, typical, hard", () => {
     const [easy, mid, hard] = results;
-    expect(easy!.typical.winRate - mid!.typical.winRate).toBeGreaterThanOrEqual(0.05);
-    expect(mid!.typical.winRate - hard!.typical.winRate).toBeGreaterThanOrEqual(0.05);
-    expect(easy!.strong.perfectRate).toBeGreaterThan(mid!.strong.perfectRate);
-    expect(mid!.strong.perfectRate).toBeGreaterThan(hard!.strong.perfectRate);
-    expect(easy!.strong.meanTries).toBeLessThan(mid!.strong.meanTries);
-    expect(mid!.strong.meanTries).toBeLessThan(hard!.strong.meanTries);
+    expect(easy!.typical.perfectRate - mid!.typical.perfectRate).toBeGreaterThanOrEqual(0.05);
+    expect(mid!.typical.perfectRate - hard!.typical.perfectRate).toBeGreaterThanOrEqual(0.05);
   });
 });

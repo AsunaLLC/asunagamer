@@ -14,7 +14,7 @@ const play = (misses: number) => {
 
 describeLadder("Catwalk", () => ({
   blank: play(MAX_TRIES),
-  // A route at random from those that fit the board, ignoring every clue.
+  // A walk at random from those of the right length, ignoring every clue.
   chance: botRuns(300, (r) => {
     const board = boards[Math.floor(r() * boards.length)]!;
     const state: State = { guesses: [] };
@@ -22,7 +22,7 @@ describeLadder("Catwalk", () => ({
     return resultOf(state, board, MAX_TRIES)!;
   }),
   scrape: play(MAX_TRIES - 1),
-  solid: play(2),
-  perfect: [play(0), play(1)],
-  steps: [play(4), play(3), play(2), play(1), play(0)],
+  solid: play(1),
+  perfect: play(0),
+  steps: [play(3), play(2), play(1), play(0)],
 }));

@@ -158,7 +158,9 @@ it("levels are listed easiest first: a typical shopper reaches Good less often a
   expect(typical.length).toBeGreaterThanOrEqual(12);
   // Neighbours may tie within the simulation's noise, never climb past it.
   for (let i = 1; i < typical.length; i++) expect(typical[i]!).toBeLessThanOrEqual(typical[i - 1]! + 0.03);
-  expect(typical[0]! - typical[typical.length - 1]!).toBeGreaterThanOrEqual(0.4);
+  // 0.8.0's gentler scoring (feedback 2026-12-19: "too hard") lifts Good on every level, so the
+  // first-to-last spread is about 0.36 (0.93 down to 0.57); it was 0.4 before.
+  expect(typical[0]! - typical[typical.length - 1]!).toBeGreaterThanOrEqual(0.3);
 });
 
 describe.each(levels)("difficulty of %s", (name, puzzle) => {
@@ -180,7 +182,7 @@ describe.each(levels)("difficulty of %s", (name, puzzle) => {
   it("a typical shopper is Good or better some days and not others", () => {
     expect(typical!.winRate).toBeGreaterThanOrEqual(0.9);
     expect(typical!.goodRate).toBeGreaterThanOrEqual(0.25);
-    expect(typical!.goodRate).toBeLessThanOrEqual(0.9);
+    expect(typical!.goodRate).toBeLessThanOrEqual(0.95);
   });
   it.runIf(level(puzzle) < 0.9)("an older market punishes ignoring the date and the receipt", () => {
     const fewerWins = strong!.goodRate - skipper!.goodRate >= 0.25;

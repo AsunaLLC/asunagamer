@@ -1,6 +1,6 @@
 /** Drawing helpers shared by the game and its how-to-play demo. */
 import { el, verdictMark, verdictOf } from "@purrhaps/game-kit";
-import { catches, catchPoints, formatNumber, type Question, type Range } from "./logic";
+import { catches, catchPoints, formatNumber, latestCatch, missesOf, type Question, questionScore, type Range } from "./logic";
 import type { Measure } from "./units";
 
 export function withUnit(n: number, unit: string, precise = false): string {
@@ -64,7 +64,6 @@ export function numberLine({ crossed = [], pending = null, caught = null, answer
   return wrap;
 }
 
-/** One checked range in a list: crossed out, or the catch with its points (less 20 per earlier miss). */
 /** The ranges and answer of a number line, in the player's units. */
 export function shownMarks(m: Measure, marks: LineMarks): LineMarks {
   const range = (r: Range): Range => [m.show(r[0]), m.show(r[1])];
@@ -76,10 +75,9 @@ export function shownMarks(m: Measure, marks: LineMarks): LineMarks {
   };
 }
 
-/** One checked range in a list: in the player's units (`m`), crossed out or the catch with its points. */
-export function rangeRow(range: Range, answer: number, m: Measure, tryNumber?: number): HTMLElement {
+/** One checked range in a list: in the player's units (`m`), crossed out or a catch with its points (less 20 per miss). */
+export function rangeRow(range: Range, answer: number, m: Measure, tryNumber?: number, misses = 0): HTMLElement {
   const hit = catches(range, answer);
-  const misses = (tryNumber ?? 1) - 1;
   const row = el("li", `range-row ${hit ? "caught" : "crossed"}`);
   if (tryNumber !== undefined) row.appendChild(el("span", "range-try", String(tryNumber)));
   const verdict = hit ? `Caught: ${catchPoints(range, misses)} points` : "Not in here";
@@ -102,18 +100,21 @@ export function summary(q: Question, m: Measure, guesses: readonly Range[], labe
   head.appendChild(el("p", "answer-label", label));
   if (full) head.appendChild(el("p", "review-question", m.text));
   head.appendChild(el("p", "answer", withUnit(m.answer, m.unit, true)));
-  const hit = guesses.find((g) => catches(g, q.answer));
+  const hit = latestCatch(guesses, q.answer);
   const n = guesses.length;
+  const misses = missesOf(guesses, q.answer);
+  const tightened = guesses.filter((g) => catches(g, q.answer)).length > 1;
   const verdict = hit
-    ? `Caught with ${rangeText(hit, m)} on try ${n}: ${catchPoints(hit, n - 1)} points.`
+    ? `Caught with ${rangeText(hit, m)}${tightened ? " (tightened)" : ""}: ${questionScore(guesses, q.answer)} points.`
     : `Not caught in ${n} ${n === 1 ? "try" : "tries"}: 0 points.`;
   head.appendChild(el("p", "verdict", verdict));
-  if (n) card.appendChild(numberLine(shownMarks(m, { crossed: guesses.filter((g) => g !== hit), caught: hit ?? null, answer: q.answer })));
+  const crossed = guesses.filter((g) => !catches(g, q.answer));
+  if (n) card.appendChild(numberLine(shownMarks(m, { crossed, caught: hit, answer: q.answer })));
   if (q.source) card.appendChild(el("p", "source", `Source: ${q.source}`));
   if (full && n) {
     const list = card.appendChild(el("ol", "ranges"));
     list.setAttribute("aria-label", "Your ranges");
-    list.append(...guesses.map((g, i) => rangeRow(g, q.answer, m, i + 1)));
+    list.append(...guesses.map((g, i) => rangeRow(g, q.answer, m, i + 1, misses)));
   }
   return card;
 }

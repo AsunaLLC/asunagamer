@@ -10,10 +10,11 @@ import {
   colOf,
   type ExtendProblem,
   extendProblem,
-  hitsOf,
+  brokenClues,
   isCompleteGuess,
   isValidPuzzle,
   knowledge,
+  missedGiven,
   type Puzzle,
   restoreState,
   resultOf,
@@ -24,7 +25,7 @@ import {
   statusOf,
 } from "./logic";
 import "./style.css";
-import { createGarden, tryRow } from "./view";
+import { createGarden, createYard, tryRow } from "./view";
 
 const app = document.getElementById("app")!;
 
@@ -49,8 +50,8 @@ const triesText = (left: number) => `${left} ${left === 1 ? "try" : "tries"} lef
 
 function start(puzzle: Puzzle, puzzleNumber: number, maxTries: number, state: State, client: GameClient<State>) {
   const board = boardOf(puzzle);
-  // The walk being drawn. Each scored try clears it (its lit and dark tiles stay), so the next walk starts at the flap.
-  let path: number[] = [board.start];
+  // The walk being drawn. A wrong try stays on the board, with the clues it broke marked, so it can be fixed.
+  let path: number[] = [...(state.guesses.at(-1) ?? [board.start])];
   let dragging = false;
   let lastProblemTile = -1;
 
@@ -64,6 +65,7 @@ function start(puzzle: Puzzle, puzzleNumber: number, maxTries: number, state: St
 
   const garden = createGarden(`The garden: drag from the cat flap to draw a ${board.length}-tile walk to the bowl`);
   garden.node.tabIndex = 0;
+  const yard = createYard(garden, board.rowCounts, board.colCounts);
 
   const buttons = el("div", "buttons");
   const undoButton = buttons.appendChild(onTap("Undo", "kit-btn", undo));
@@ -80,7 +82,7 @@ function start(puzzle: Puzzle, puzzleNumber: number, maxTries: number, state: St
   log.setAttribute("aria-label", "Your tries");
 
   const play = el("div", "board");
-  play.append(top, meter, garden.node, buttons, counter);
+  play.append(top, meter, yard.node, buttons, counter);
   app.replaceChildren(play, log);
 
   const over = () => statusOf(state, board, maxTries) !== "playing";
@@ -181,17 +183,20 @@ function start(puzzle: Puzzle, puzzleNumber: number, maxTries: number, state: St
     if (!isCompleteGuess(path, board)) {
       return flash(`Draw all ${board.length} tiles, from the cat flap to the bowl, then submit.`);
     }
+    if (missedGiven(path, board).length) {
+      return flash("Your walk has to pass every paw print.");
+    }
     if (state.guesses.some((g) => sameWalk(g, path))) {
       return flash("You already tried that walk. Change at least one tile.");
     }
     state.guesses.push(structuredClone(path));
     client.saveState(state);
     client.reportGuess(state.guesses.length);
-    path = [board.start];
     fresh = true;
     render();
     const result = resultOf(state, board, maxTries);
     if (result?.outcome === "won") playSound("correct");
+    else if (!result) playSound("wrong");
     if (result) setTimeout(() => client.complete(result), 900);
   }
 
@@ -208,7 +213,7 @@ function start(puzzle: Puzzle, puzzleNumber: number, maxTries: number, state: St
   function render() {
     const status = statusOf(state, board, maxTries);
     const done = status !== "playing";
-    const known = knowledge(state, board);
+    const known = knowledge(board);
     const last = state.guesses.at(-1);
 
     garden.set({
@@ -241,7 +246,14 @@ function start(puzzle: Puzzle, puzzleNumber: number, maxTries: number, state: St
     // Finished: the host's results sheet has the score and Mewtex's reaction; the review is the real walk and the tries.
     counter.hidden = done;
     message.hidden = done;
-    const rows = state.guesses.map((g, i) => tryRow(i + 1, g, board.onRoute, board.start, board.end));
+    const broken = (g: number[]) => {
+      const b = brokenClues(g, board);
+      return b.rows.length + b.cols.length;
+    };
+    const rows = state.guesses.map((g, i) => tryRow(i + 1, g, broken(g), board.start, board.end));
+    // The clues the last try broke stay red while the walk on the board is still that try.
+    const lastBroke = last && !done && sameWalk(last, path) ? brokenClues(last, board) : { rows: [], cols: [] };
+    yard.setBroken(lastBroke.rows, lastBroke.cols);
     if (fresh) rows.at(-1)?.classList.add("new");
     log.replaceChildren(...rows.reverse());
     fresh = false;
@@ -249,10 +261,13 @@ function start(puzzle: Puzzle, puzzleNumber: number, maxTries: number, state: St
     message.classList.remove("warn");
     const n = state.guesses.length;
     if (done) message.textContent = "";
-    else if (complete) message.textContent = `All ${board.length} tiles drawn. Tap Submit walk.`;
-    else if (path.length === 1 && last) {
-      message.textContent = `Try ${n}: ${hitsOf(last, board)} of ${board.length} tiles lit. Draw try ${n + 1} from the cat flap.`;
-    } else if (path.length === 1) message.textContent = `Drag from the cat flap to draw a ${board.length}-tile walk to the bowl.`;
+    else if (last && sameWalk(last, path)) {
+      const b = broken(last);
+      message.textContent = `Try ${n} broke ${b} ${b === 1 ? "clue" : "clues"}, marked in pink. Fix your walk and submit try ${n + 1}.`;
+    } else if (complete) message.textContent = `All ${board.length} tiles drawn. Tap Submit walk.`;
+    else if (path.length === 1) {
+      message.textContent = `Draw a ${board.length}-tile walk from the cat flap to the bowl that fits the numbers on the edges.`;
+    }
     else message.textContent = "Keep going. Drag back to undo.";
   }
 

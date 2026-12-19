@@ -6,12 +6,12 @@ export type { Item } from "./content";
 
 export const rounds = 5;
 /**
- * The chance line: random prices from 25 cents to $25 average 30% accuracy or less in 9 games of 10.
+ * The chance line: random prices from 25 cents to $25 average 48% accuracy or less in 9 games of 10.
  * That much is Knocked off.
  */
-export const CHANCE_ACCURACY = 30;
-/** An average this accurate (17.5% off) is Good, and an item this accurate counts as close on the share card. */
-export const CLOSE_ACCURACY = 65;
+export const CHANCE_ACCURACY = 48;
+/** An average this accurate (20% off) is Good, and an item this accurate counts as close on the share card. */
+export const CLOSE_ACCURACY = 80;
 
 /**
  * The 0..100 score for a mean accuracy: 0 at the chance line or under, rising to 60 (Good) at
@@ -22,8 +22,12 @@ export function accuracyScore(mean: number): number {
 }
 /** An item this accurate or better (5% off) counts as spot on. */
 export const SPOT_ACCURACY = 90;
-/** Each 1% off costs this much accuracy: 10% off scores 80, 50% off scores 0. */
-export const PENALTY = 2;
+/**
+ * Each 1% off costs this much accuracy: 10% off scores 90, 100% off scores 0. Was 2 until 0.8.0
+ * (10% off scored 80): user, 2026-12-19, "too hard due to the unforgiving scoring requiring you to get
+ * very close to actual answer on first attempt for each item".
+ */
+export const PENALTY = 1;
 
 export function parsePrice(text: string) {
   const value = text.trim().replace(",", ".");
@@ -34,7 +38,7 @@ export function parsePrice(text: string) {
 
 const tenths = (n: number) => Math.round(n * 10) / 10;
 
-/** 100% minus twice the absolute percentage error, floored at zero, to one decimal. */
+/** 100% minus the absolute percentage error, floored at zero, to one decimal. */
 export function accuracy(guess: number, actual: number) {
   return tenths(raw(guess, actual));
 }

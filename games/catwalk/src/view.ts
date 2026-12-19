@@ -14,7 +14,7 @@ export const tileName = (c: number) => `row ${rowOf(c) + 1}, column ${colOf(c) +
 export interface GardenView {
   start: number;
   end: number;
-  /** Tile → lit (on the route) or dark (not). */
+  /** Tile → a paw print (on the route). */
   known: ReadonlyMap<number, boolean>;
   /** The walk being drawn, flap first. */
   path: readonly number[];
@@ -62,7 +62,7 @@ export function createGarden(label = "The garden"): Garden {
       t.className = `tile ${kind}${onPath.has(c) ? " on-path" : ""}${c === v.path.at(-1) ? " head" : ""}${v.truth?.includes(c) ? " truth" : ""}`;
       face.innerHTML = kind === "flap" ? FLAP_SVG : kind === "bowl" ? BOWL_SVG : kind === "lit" ? PAW_SVG : kind === "dark" ? DARK_SVG : "";
       const step = v.path.indexOf(c);
-      const state = kind === "flap" ? "the cat flap" : kind === "bowl" ? "the bowl" : k === true ? "lit, the cat stepped here" : k === false ? "dark, the cat never came here" : "no clue yet";
+      const state = kind === "flap" ? "the cat flap" : kind === "bowl" ? "the bowl" : k === true ? "a paw print, the cat stepped here" : "grass";
       t.setAttribute("aria-label", `${tileName(c)}: ${state}${step >= 0 ? `, step ${step + 1} of your walk` : ""}`);
     });
     svg.replaceChildren();
@@ -90,8 +90,40 @@ export function createGarden(label = "The garden"): Garden {
   return { node, tiles, set, tileAt };
 }
 
-/** A small picture of one try: its walk, lit and dark. For the log and review. */
-export function tryThumb(guess: readonly number[], onRoute: ReadonlySet<number>, start: number, end: number): SVGSVGElement {
+export interface Yard {
+  node: HTMLElement;
+  /** Mark the row and column clues the last walk broke (none to clear them). */
+  setBroken(rows: readonly number[], cols: readonly number[]): void;
+}
+
+/** The garden with its edge clues: tiles per column along the top, tiles per row down the left. */
+export function createYard(garden: Garden, rowCounts: readonly number[], colCounts: readonly number[]): Yard {
+  const node = el("div", "yard");
+  node.appendChild(el("span", "yard-corner"));
+  const top = node.appendChild(el("div", "clues clues-cols"));
+  const side = node.appendChild(el("div", "clues clues-rows"));
+  node.appendChild(garden.node);
+  const clue = (parent: HTMLElement, n: number, what: string) => {
+    const c = parent.appendChild(el("span", "clue", String(n)));
+    c.setAttribute("aria-label", `${what}: ${n} ${n === 1 ? "tile" : "tiles"}`);
+    return c;
+  };
+  const cols = colCounts.map((n, i) => clue(top, n, `Column ${i + 1}`));
+  const rows = rowCounts.map((n, i) => clue(side, n, `Row ${i + 1}`));
+  top.setAttribute("role", "list");
+  side.setAttribute("role", "list");
+  for (const c of [...cols, ...rows]) c.setAttribute("role", "listitem");
+  return {
+    node,
+    setBroken(br, bc) {
+      rows.forEach((c, i) => c.classList.toggle("broken", br.includes(i)));
+      cols.forEach((c, i) => c.classList.toggle("broken", bc.includes(i)));
+    },
+  };
+}
+
+/** A small picture of one try: its walk. For the log and review. */
+export function tryThumb(guess: readonly number[], start: number, end: number): SVGSVGElement {
   const svg = document.createElementNS(SVG, "svg");
   svg.setAttribute("viewBox", `0 0 ${SIZE} ${SIZE}`);
   svg.setAttribute("class", "thumb");
@@ -104,7 +136,7 @@ export function tryThumb(guess: readonly number[], onRoute: ReadonlySet<number>,
     rect.setAttribute("height", "0.88");
     rect.setAttribute("rx", "0.15");
     const inGuess = guess.includes(c);
-    const kind = c === start || c === end ? "end" : !inGuess ? "off" : onRoute.has(c) ? "lit" : "dark";
+    const kind = c === start || c === end ? "end" : !inGuess ? "off" : "lit";
     rect.setAttribute("class", `t-${kind}`);
     svg.appendChild(rect);
   }
@@ -112,12 +144,12 @@ export function tryThumb(guess: readonly number[], onRoute: ReadonlySet<number>,
   return svg;
 }
 
-export function tryRow(n: number, guess: readonly number[], onRoute: ReadonlySet<number>, start: number, end: number): HTMLElement {
+/** One try in the log: its walk and how many edge clues it broke. */
+export function tryRow(n: number, guess: readonly number[], broken: number, start: number, end: number): HTMLElement {
   const li = el("li", "try");
-  const hits = guess.filter((c) => onRoute.has(c)).length;
-  li.appendChild(tryThumb(guess, onRoute, start, end));
+  li.appendChild(tryThumb(guess, start, end));
   const text = li.appendChild(el("span", "try-text"));
   text.appendChild(el("b", "", `Try ${n}`));
-  text.appendChild(el("span", "", hits === guess.length ? "Every tile lit!" : `${hits} of ${guess.length} tiles lit`));
+  text.appendChild(el("span", "", broken === 0 ? "The cat's walk!" : `Broke ${broken} ${broken === 1 ? "clue" : "clues"}`));
   return li;
 }

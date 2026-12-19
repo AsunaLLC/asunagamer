@@ -1,5 +1,6 @@
 import { expect, test } from "./fixtures";
-import { catalog, findGame, FROZEN_NOW, reloadAfterSave } from "./queue";
+import { pounce, type Puzzle as LadderPuzzle, resultOf, type State as LadderState } from "../../../games/shedding-season/src/logic";
+import { catalog, findGame, FROZEN_NOW, manifest, reloadAfterSave } from "./queue";
 import { results } from "./results";
 
 test.use({ viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true });
@@ -12,10 +13,12 @@ test("landing → browser lists every published day, plays one of its puzzles, a
   const { days } = await catalog(request);
   const total = days.length;
   const first = days[0]!;
-  // Reel Prowl opens its day, so it can be played straight from the browser.
-  const found = (await findGame(request, "six-degrees"))!;
+  // Shedding Season opens its day, so it can be played straight from the browser.
+  const found = (await findGame(request, "shedding-season"))!;
   expect(found.slot.slot).toBe(1);
   const n = found.day.puzzleNumber;
+  const ladder = (await manifest(request, n)).puzzles[0]!.puzzle as LadderPuzzle;
+  const words = ladder.rungs.map((r) => r.word);
   const consoleErrors: string[] = [];
   page.on("pageerror", (err) => consoleErrors.push(err.message));
 
@@ -46,20 +49,26 @@ test("landing → browser lists every published day, plays one of its puzzles, a
 
   const dayRow = page.locator(`.game-row[data-puzzle-number="${n}"]`);
   await expect(dayRow).toContainText(`#${n}`);
-  await expect(dayRow).toContainText("Reel Prowl");
+  await expect(dayRow).toContainText("Shedding Season");
   await expect(dayRow).toContainText("Not played");
 
   // Launch the day from the browser: it opens on its first puzzle.
   await dayRow.click();
   await expect(page).toHaveURL(new RegExp(`/play/\\?n=${n}&p=1$`));
   await expect(page.locator("main[data-puzzle-number]")).toHaveAttribute("data-puzzle-number", String(n));
-  await expect(page.locator(".puzzle-meta")).toContainText(`#${n} · 1/3 · Reel Prowl`);
+  await expect(page.locator(".puzzle-meta")).toContainText(`#${n} · 1/3 · Shedding Season`);
   await expect(page.locator('iframe[title="Daily puzzle"]')).toHaveAttribute("sandbox", "allow-scripts");
 
   // Make one move so state saves as in-progress, then return via the topbar's All days link.
   const game = page.frameLocator('iframe[title="Daily puzzle"]');
-  await game.getByRole("button", { name: "Start" }).tap();
-  await game.getByText("Galaxy Quest").tap();
+  const typeRung = async (frame: typeof game, i: number) => {
+    await frame.getByRole("button", { name: new RegExp(`^Rung ${i + 1},`) }).tap();
+    const box = frame.getByRole("textbox", { name: "Your word for the selected rung" });
+    await box.fill(words[i]!);
+    await box.press("Enter");
+  };
+  await game.getByRole("button", { name: "Start", exact: true }).tap();
+  await typeRung(game, 0);
   await reloadAfterSave(page, found.slot.puzzleId);
 
   await page.getByRole("link", { name: "All days", exact: true }).click();
@@ -70,12 +79,11 @@ test("landing → browser lists every published day, plays one of its puzzles, a
   // Reopen the day (resuming skips the intro) and complete its first puzzle.
   await dayRow.click();
   const resumed = page.frameLocator('iframe[title="Daily puzzle"]');
-  await resumed.getByText("Love Actually").tap();
-  await resumed.getByText("About Time").tap();
-  await resumed.getByRole("button", { name: /Barbie/ }).tap();
+  for (let i = 1; i < words.length; i++) await typeRung(resumed, i);
 
+  const state = words.reduce<LadderState>((s, w, i) => pounce(s, ladder, 4, i, w), { pounces: [] });
   const sheet = results(page);
-  await expect(sheet).toContainText("4 picks · par 4");
+  await expect(sheet).toContainText(resultOf(state, ladder, 4)!.scoreLabel!);
   // The sheet doesn't repeat the top bar's way back to all days.
   await expect(sheet.getByRole("link", { name: /Browse all days/ })).toHaveCount(0);
   await page.getByRole("link", { name: "All days", exact: true }).click();

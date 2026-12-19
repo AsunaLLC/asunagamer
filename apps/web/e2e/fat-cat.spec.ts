@@ -1,5 +1,6 @@
 import { type FrameLocator, type Page } from "@playwright/test";
 import { expect, test } from "./fixtures";
+import { pointsFor, TIGHT_POINTS } from "../../../games/fat-cat/src/logic";
 import { FROZEN_NOW, serveAsToday } from "./queue";
 import { collapseResults, results } from "./results";
 import { sharedBody } from "./share";
@@ -30,10 +31,10 @@ async function open(page: Page, request: Parameters<typeof serveAsToday>[1]) {
   return { game, questions, maxTries: manifest.maxTries };
 }
 
-async function range(game: FrameLocator, low: number, high: number) {
+async function range(game: FrameLocator, low: number, high: number, button = "Check range") {
   await game.getByRole("textbox", { name: /^From/ }).fill(String(low));
   await game.getByRole("textbox", { name: /^To/ }).fill(String(high));
-  await game.getByRole("button", { name: "Check range", exact: true }).tap();
+  await game.getByRole("button", { name: button, exact: true }).tap();
 }
 
 test("Fat Cat: a crossed-out range, exact catches, a resume between questions and the review", async ({ page, request }) => {
@@ -64,20 +65,29 @@ test("Fat Cat: a crossed-out range, exact catches, a resume between questions an
   await expect(game.getByRole("heading", { name: q2!.question })).toBeVisible();
   await expect(game.getByText(`${perQuestion} tries left on this question`)).toBeVisible();
 
-  await range(game, q2!.answer, q2!.answer);
+  // A broad catch keeps the answer hidden: lock it in, or tighten inside it.
+  const broad: [number, number] = [Math.round(q2!.answer / 2), q2!.answer * 2];
+  await range(game, ...broad);
+  await expect(game.getByText("Caught! The answer is somewhere in", { exact: false })).toBeVisible();
+  await expect(game.getByRole("button", { name: /^Lock in \d+ points$/ })).toBeVisible();
+  await expect(game.getByRole("button", { name: "Next question" })).toBeHidden();
+  // An exact range is worth full points, so it ends the question by itself.
+  await range(game, q2!.answer, q2!.answer, "Tighten");
   await game.getByRole("button", { name: "Next question" }).tap();
   await range(game, q3!.answer, q3!.answer);
 
   const sheet = results(page);
   await expect(sheet).toContainText("280/300 points");
-  expect(await sharedBody(page)).toBe("🐾⬛🟪🥛\n🐾🟪🥛\n🐾🟪🥛");
+  const broadMark = pointsFor(broad) >= TIGHT_POINTS ? "🟪" : "🟧";
+  expect(await sharedBody(page)).toBe(`🐾⬛🟪🥛\n🐾${broadMark}🟪🥛\n🐾🟪🥛`);
   await collapseResults(page);
 
   const review = game.getByRole("region", { name: /^Question \d$/ });
   await expect(review).toHaveCount(3);
   await expect(review.first()).toContainText(q1!.question);
-  await expect(review.first()).toContainText("on try 2: 80 points");
-  await expect(review.nth(2)).toContainText("on try 1: 100 points");
+  // A miss first: the catch scores 100 less 20.
+  await expect(review.first()).toContainText("Caught: 80 points");
+  await expect(review.nth(2)).toContainText("Caught: 100 points");
 
   await page.reload();
   await expect(sheet).toContainText("280/300 points");

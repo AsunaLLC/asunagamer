@@ -47,12 +47,54 @@
   color: var(--pp-purple-dark);
 }
 
+/* The garden with its edge clues: tiles per column on top, tiles per row on the left. */
+
+.yard {
+  display: grid;
+  grid-template-columns: auto auto;
+  grid-template-rows: auto auto;
+  gap: var(--pp-space-1);
+}
+
+.clues {
+  display: grid;
+  padding: calc(3px + var(--pp-space-1)); /* spacing: the garden's 3px outline plus its inset, so each clue lines up with its row or column of tiles */
+}
+
+.clues-cols {
+  grid-template-columns: repeat(6, 1fr);
+  padding-block: 0;
+}
+
+.clues-rows {
+  grid-template-rows: repeat(6, 1fr);
+  padding-inline: 0;
+}
+
+.clue {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 22px;
+  min-height: 22px;
+  font-weight: 900;
+  font-size: 17px;
+  color: var(--pp-ink);
+}
+
+/* A clue the last walk broke. */
+.clue.broken {
+  background: var(--pp-pink);
+  border: 2px solid var(--pp-ink);
+  border-radius: 6px;
+}
+
 /* The garden: a 6x6 grid with the walk drawn over it. */
 
 .garden {
   position: relative;
   /* Fit the screen's height too, so the buttons stay on screen on small phones. */
-  width: min(100%, 372px, calc(var(--pp-viewport-height, 100dvh) - 210px));
+  width: min(calc(100vw - 52px), 372px, calc(var(--pp-viewport-height, 100dvh) - 240px));
   min-width: 240px;
   aspect-ratio: 1;
   border: var(--pp-outline);
@@ -299,14 +341,20 @@
   flex-direction: column;
   align-items: center;
   gap: var(--pp-space-related);
-  width: min(170px, 100%);
+  width: min(200px, 100%);
 }
 
 .demo-garden .garden {
-  width: 100%;
+  width: 170px;
   min-width: 0;
   box-shadow: var(--pp-shadow-sm);
   cursor: default;
+}
+
+.demo-garden .clue {
+  min-width: 16px;
+  min-height: 16px;
+  font-size: 13px;
 }
 
 .demo-note {

@@ -1,6 +1,6 @@
 {
   "queued": "2026-12-16T14:09:32Z",
-  "note": "Cousins, a famous fact file and five shapes on a scale. Curiosity is allowed. Mostly.",
+  "note": "Cousins, a famous fact file and eight tall landmarks. Curiosity is allowed. Mostly.",
   "puzzles": [
     {
       "game": "littermates",
@@ -293,14 +293,44 @@
       }
     },
     {
-      "game": "tip-the-scale",
+      "game": "ranked",
       "puzzle": {
-        "weights": [
-          3,
-          5,
-          1,
-          2,
-          4
+        "title": "Height: tallest first",
+        "unit": "m",
+        "source": "Owners' and Britannica figures: buildings to the tip, bridges by tower height above the water, the statue ground to torch",
+        "entries": [
+          {
+            "label": "Burj Khalifa",
+            "value": 828
+          },
+          {
+            "label": "Empire State Building",
+            "value": 443
+          },
+          {
+            "label": "Eiffel Tower",
+            "value": 330
+          },
+          {
+            "label": "Golden Gate Bridge",
+            "value": 227
+          },
+          {
+            "label": "Big Ben's tower",
+            "value": 96
+          },
+          {
+            "label": "Statue of Liberty",
+            "value": 93
+          },
+          {
+            "label": "Brooklyn Bridge",
+            "value": 84
+          },
+          {
+            "label": "Sydney Opera House",
+            "value": 65
+          }
         ]
       }
     }
