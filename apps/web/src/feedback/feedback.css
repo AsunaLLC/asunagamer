@@ -29,7 +29,7 @@
 }
 
 .feedback-toggle:focus-visible {
-  outline: 3px solid var(--pp-pink);
+  outline: 3px solid var(--pp-focus);
   outline-offset: 3px;
 }
 
@@ -190,7 +190,7 @@
 }
 
 .feedback-chip input:focus-visible + span {
-  outline: 3px solid var(--pp-pink);
+  outline: 3px solid var(--pp-focus);
   outline-offset: 2px;
 }
 
@@ -222,7 +222,7 @@
 }
 
 .feedback-note textarea:focus-visible {
-  outline: 3px solid var(--pp-pink);
+  outline: 3px solid var(--pp-focus);
   outline-offset: 2px;
 }
 

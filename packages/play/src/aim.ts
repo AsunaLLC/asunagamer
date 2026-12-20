@@ -139,6 +139,11 @@ export function aim(game: Controls) {
     moving = slider.disabled = left.disabled = right.disabled = fire.disabled = true;
     playSound("submit");
     const frames = game.play(shot());
+    // Reduced motion: draw every frame at once, so the shot lands where it ends without the flight.
+    if (matchMedia("(prefers-reduced-motion: reduce)").matches) {
+      for (const frame of frames) frame(ctx);
+      return ready();
+    }
     const start = performance.now();
     function animate(now: number) {
       const frame = frames[Math.max(0, Math.floor((now - start) * .06))];

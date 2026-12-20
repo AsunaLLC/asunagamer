@@ -29,7 +29,7 @@
   transition: transform 120ms ease-out, box-shadow 120ms ease-out;
 }
 .order-card:focus-visible {
-  outline: 3px solid var(--pp-pink);
+  outline: 3px solid var(--pp-focus);
   outline-offset: 2px;
 }
 /* When the rows overflow the frame, a swipe on a row scrolls it; the rank and
