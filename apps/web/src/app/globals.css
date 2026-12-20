@@ -983,6 +983,44 @@ button:disabled {
   filter: brightness(1.04);
 }
 
+/*
+ * Premium-only and the player has none: greyed out with a lock, still a
+ * button (it opens the Premium sheet). Ink text on the grey keeps AA contrast.
+ */
+.spin-banner[data-locked],
+.game-row[data-premium] {
+  background: var(--pp-cream);
+  border-color: var(--pp-muted);
+  box-shadow: 4px 4px 0 var(--pp-muted);
+}
+
+.spin-banner[data-locked] .browse-banner-title,
+.spin-banner[data-locked] .browse-banner-sub {
+  color: var(--pp-muted);
+}
+
+.spin-banner[data-locked] .spin-banner-cta,
+.spin-next-button[data-locked],
+.spin-next-button[data-locked]:hover {
+  background: var(--pp-faint);
+  color: var(--pp-ink);
+}
+
+.spin-banner[data-locked]:hover .lock-icon,
+.spin-next-button[data-locked]:hover .lock-icon {
+  transform: none;
+}
+
+.lock-icon {
+  flex: none;
+}
+
+.spin-banner-cta .lock-icon {
+  width: 20px;
+  height: 20px;
+  margin-block: -3px;
+}
+
 .spin {
   display: grid;
   gap: var(--pp-space-group);
@@ -1338,9 +1376,18 @@ button:disabled {
 
 /* A past day that needs Premium (/games/). */
 .status-pill-premium {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--pp-space-inline);
   margin-left: 6px;
-  background: var(--pp-purple-dark);
-  color: #fff;
+  background: var(--pp-faint);
+  color: var(--pp-ink);
+}
+
+/* A past day that needs Premium: greyed out (with the Random game banner, above), the lock on its Premium pill. */
+.game-row[data-premium] .game-title,
+.game-row[data-premium] .game-stamp {
+  color: var(--pp-muted);
 }
 
 /* The day's puzzles, in play order (landing card, results sheet, Statistics, locked notice). */
