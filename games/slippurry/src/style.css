@@ -136,7 +136,7 @@ button.cushion {
 /* Keyboard focus on a free tile (placing a cushion) or a cushion. */
 .tile:focus-visible,
 button.cushion:focus-visible {
-  outline: 3px solid var(--pp-tangerine);
+  outline: 3px solid var(--pp-focus, var(--pp-ink));
   outline-offset: 2px;
 }
 

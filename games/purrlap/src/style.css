@@ -257,7 +257,7 @@
 .toggle:focus-visible,
 .kit-btn:focus-visible,
 .kit-chip:focus-visible {
-  outline: 3px solid var(--pp-tangerine);
+  outline: 3px solid var(--pp-focus, var(--pp-ink));
   outline-offset: 2px;
 }
 

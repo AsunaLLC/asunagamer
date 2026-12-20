@@ -526,7 +526,7 @@
 
 /* Keyboard focus: an outline only, so nothing moves. Headings that take focus after a chapter show no ring. */
 button:focus-visible {
-  outline: 3px solid var(--pp-tangerine);
+  outline: 3px solid var(--pp-focus, var(--pp-ink));
   outline-offset: 2px;
 }
 

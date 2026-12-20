@@ -328,6 +328,6 @@ button.letter:focus-visible,
 .rung:focus-visible,
 .word-input:focus-visible,
 .entry .kit-btn:focus-visible {
-  outline: 3px solid var(--pp-tangerine);
+  outline: 3px solid var(--pp-focus, var(--pp-ink));
   outline-offset: 2px;
 }
