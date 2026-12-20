@@ -1,0 +1,5 @@
+# Cloudflare Pages (purrhaps.io) response headers. GitHub Pages ignores this file.
+# Next.js puts a content hash (or the build id) in every /_next/static/ path, so a
+# file there never changes: daily players reuse it without revalidating.
+/_next/static/*
+  Cache-Control: public, max-age=31536000, immutable

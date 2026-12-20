@@ -84,10 +84,16 @@ export function Landing() {
         refresh(manifest);
         const progress = readDayProgress(n, manifest.puzzles);
         setToday({ status: "ready", manifest, progress });
-        // Have the next game ready before the player taps Play.
+        // Have the next game ready before the player taps Play, once the card
+        // above has painted (so the download doesn't hold up its first paint).
         const next = manifest.puzzles.find((p) => p.slot === (nextSlot(progress) ?? 1));
-        if (next) prefetchGame(next.game);
-        void hostFonts();
+        requestAnimationFrame(() =>
+          requestAnimationFrame(() => {
+            if (cancelled) return;
+            if (next) prefetchGame(next.game);
+            void hostFonts();
+          }),
+        );
       })
       .catch((err: Error) => {
         if (cancelled) return;

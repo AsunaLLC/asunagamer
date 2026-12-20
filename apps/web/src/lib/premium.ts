@@ -36,7 +36,7 @@ function clearCheckoutReturn(): void {
 let cache: { key: string; promise: Promise<PremiumStatus> } | null = null;
 
 async function fetchPremiumStatus(): Promise<PremiumStatus> {
-  const supabase = getSupabase();
+  const supabase = await getSupabase();
   if (!supabase) return { premium: false };
   const { data, error } = await supabase.rpc("premium_status");
   if (error) throw new Error(error.message);

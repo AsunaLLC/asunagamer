@@ -1,4 +1,3 @@
-import { FunctionsHttpError } from "@supabase/supabase-js";
 import { getSupabase } from "./supabase";
 
 /**
@@ -19,11 +18,13 @@ export function stripePageUrl(value: unknown): string | null {
 }
 
 async function callBilling(body: Record<string, unknown>): Promise<Record<string, unknown>> {
-  const supabase = getSupabase();
+  const supabase = await getSupabase();
   if (!supabase) throw new Error("Accounts are not available.");
   const { data, error } = await supabase.functions.invoke("billing", { body });
   if (error) {
     let message = "Billing is unavailable. Try again in a minute.";
+    // Already loaded with the client above.
+    const { FunctionsHttpError } = await import("@supabase/supabase-js");
     if (error instanceof FunctionsHttpError) {
       const reply: unknown = await error.context.json().catch(() => null);
       if (typeof reply === "object" && reply !== null && typeof (reply as { error?: unknown }).error === "string") {
