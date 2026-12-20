@@ -3,21 +3,23 @@ import { expect, test } from "./fixtures";
 
 test.use({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true });
 
-// Run against an account-enabled export. Only the network is mocked: the
-// browser client still generates a verifier and handles the callback itself.
-test("email sign-in uses the newest link, not a passcode, and updates the original tab", async ({ page, context }) => {
+// Run against an account-enabled export. Only the network is mocked.
+test("email sign-in asks for the emailed code and signs in on this device", async ({ page, context }) => {
   const email = "river@example.com";
-  const requests: string[] = [];
+  let sent = 0;
   await context.route("**/auth/v1/settings", (route) => route.fulfill({ json: { external: {} } }));
   await context.route("**/auth/v1/otp*", (route) => {
-    const request = route.request();
-    expect(request.postDataJSON()).toMatchObject({ email, code_challenge: expect.any(String) });
-    requests.push(new URL(request.url()).searchParams.get("redirect_to") ?? "");
+    expect(route.request().postDataJSON()).toMatchObject({ email });
+    sent += 1;
     return route.fulfill({ json: {} });
   });
   await context.route("**/rest/v1/**", (route) => route.fulfill({ json: [] }));
-  await context.route("**/auth/v1/token?grant_type=pkce", (route) => {
-    expect(route.request().postDataJSON()).toMatchObject({ auth_code: "fixture", code_verifier: expect.any(String) });
+  await context.route("**/auth/v1/verify*", (route) => {
+    const body = route.request().postDataJSON() as { token?: string };
+    if (body.token !== "123456") {
+      return route.fulfill({ status: 403, json: { code: 403, error_code: "otp_expired", msg: "Token has expired or is invalid" } });
+    }
+    expect(body).toMatchObject({ email, type: "email" });
     return route.fulfill({
       json: {
         access_token: "fixture", refresh_token: "fixture", expires_in: 3600,
@@ -28,7 +30,6 @@ test("email sign-in uses the newest link, not a passcode, and updates the origin
 
   await page.clock.install();
   await page.goto("./");
-  const home = page.url();
   const profile = page.getByRole("button", { name: /Open Profile$/ });
   await profile.tap();
   const dialog = page.locator("dialog[open]");
@@ -36,33 +37,28 @@ test("email sign-in uses the newest link, not a passcode, and updates the origin
   test.skip(!(await account.isVisible()), "Guest-only export");
   await account.tap();
   await dialog.getByLabel("Email address").fill(email);
-  await dialog.getByRole("button", { name: "Email me a sign-in link" }).tap();
+  await dialog.getByRole("button", { name: "Email me a code" }).tap();
   await expect(dialog).toHaveCount(1);
-  await expect(dialog.getByRole("status")).toContainText(`We sent a sign-in link to ${email}`);
-  await expect(dialog).toContainText("this browser on this device");
+  await expect(dialog.getByRole("status")).toContainText(`We sent a 6-digit code to ${email}`);
   await expect(dialog).toContainText("spam");
-  await expect(dialog.locator("input:visible")).toHaveCount(0);
-  const resend = dialog.getByRole("button", { name: /^Resend link/ });
+  const resend = dialog.getByRole("button", { name: /^Send a new code/ });
   await expect(resend).toBeDisabled();
-  await page.clock.fastForward(50_000);
-  await expect(resend).toBeDisabled();
-  await page.clock.fastForward(10_000);
+  await page.clock.fastForward(60_000);
   await resend.tap();
   await expect(resend).toBeDisabled();
-  const callback = `${home}auth/callback/`;
-  expect(requests).toEqual([callback, callback]);
-  const before = await profile.boundingBox();
-  const link = await context.newPage();
-  await link.goto(`${callback}?code=fixture`);
-  await expect(link).toHaveURL(home);
+  expect(sent).toBe(2);
+
+  const code = dialog.getByLabel("Code from the email");
+  await code.fill("000000");
+  await dialog.getByRole("button", { name: "Sign in" }).tap();
+  await expect(dialog.getByRole("alert")).toContainText("That code didn't work");
+  await expect(dialog).not.toContainText("Token has expired");
+
+  // A pasted code, spaces and all, is checked without pressing Sign in.
+  await code.fill("");
+  await code.fill("123 456");
   await expect(dialog).toHaveAccessibleName("Your account");
   await expect(dialog).toContainText(`Signed in as ${email}`);
-  await dialog.getByRole("button", { name: "Close" }).tap();
-  await expect(page.locator(".site-header")).not.toContainText(/Synced|Sign in|Profile/);
-  expect(await profile.boundingBox()).toEqual(before);
-  await profile.tap();
-  await expect(account).toHaveText("Account");
-  await expect(dialog).not.toContainText("Your name and avatar stay in this browser.");
 });
 
 test("switching addresses clears the previous email without opening another dialog", async ({ page }) => {
@@ -76,7 +72,7 @@ test("switching addresses clears the previous email without opening another dial
   await account.tap();
   const email = dialog.getByLabel("Email address");
   await email.fill("river@example.com");
-  await dialog.getByRole("button", { name: "Email me a sign-in link" }).tap();
+  await dialog.getByRole("button", { name: "Email me a code" }).tap();
   await dialog.getByRole("button", { name: "Use a different email" }).tap();
   await expect(email).toHaveValue("");
   await expect(dialog).toHaveCount(1);

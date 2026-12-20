@@ -1,7 +1,7 @@
 /** Display name of the platform. */
 export const SITE_NAME = "Purrhaps";
 
-export const SITE_TAGLINE = "One puzzle a day, for everyone. Purrhaps you'll get it.";
+export const SITE_TAGLINE = "Play three free daily puzzles with Mewtex the cat. Everyone gets the same set at midnight Pacific. Finish all three to keep your streak.";
 
 export const BASE_PATH = process.env.NEXT_PUBLIC_BASE_PATH ?? "";
 
@@ -12,6 +12,13 @@ export const BASE_PATH = process.env.NEXT_PUBLIC_BASE_PATH ?? "";
  * leave it unset.
  */
 export const IS_STAGING = process.env.NEXT_PUBLIC_SITE_ENV === "staging";
+
+/**
+ * In-site playtest feedback: the results screen's "Something off? Tell us"
+ * panel, which files public GitHub issues. Staging only for now; production
+ * gets it once there's a real feedback store. Off renders nothing at all.
+ */
+export const FEEDBACK_ENABLED = IS_STAGING;
 
 /**
  * Where game bundles and daily manifests are served from. Defaults to the

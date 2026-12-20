@@ -1,11 +1,9 @@
-import type { Metadata } from "next";
+import { pageMetadata } from "@/lib/seo";
 import { CONTACT_URL, LegalPage } from "@/components/LegalPage";
 import { BASE_PATH, SITE_NAME } from "@/lib/config";
 
-export const metadata: Metadata = {
-  title: `Privacy · ${SITE_NAME}`,
-  description: `What ${SITE_NAME} stores about you, where, and how to delete it.`,
-};
+export const metadata = pageMetadata("/privacy/", `Privacy · ${SITE_NAME}`,
+  `What ${SITE_NAME} stores about you, where, and how to delete it.`);
 
 export default function PrivacyPage() {
   return (

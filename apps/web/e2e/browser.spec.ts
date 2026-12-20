@@ -1,4 +1,5 @@
 import { expect, test } from "./fixtures";
+import { signInAs } from "./tiers";
 import { pounce, type Puzzle as LadderPuzzle, resultOf, type State as LadderState } from "../../../games/shedding-season/src/logic";
 import { catalog, findGame, FROZEN_NOW, manifest, reloadAfterSave } from "./queue";
 import { results } from "./results";
@@ -9,7 +10,9 @@ test.beforeEach(async ({ page }) => {
   await page.clock.setFixedTime(FROZEN_NOW);
 });
 
-test("landing → browser lists every published day, plays one of its puzzles, and tracks local status", async ({ page, request }) => {
+test("landing → browser lists every published day, plays one of its puzzles, and tracks local status", async ({ page, request, context }) => {
+  // On an accounts export, days after today open only to the dev tier.
+  await signInAs(context, "dev");
   const { days } = await catalog(request);
   const total = days.length;
   const first = days[0]!;

@@ -1,5 +1,6 @@
 import { type FrameLocator } from "@playwright/test";
 import { expect, test } from "./fixtures";
+import { signInAs } from "./tiers";
 import { catalog, findGame, finished, FROZEN_NOW, queuedDayFiles, seedResults, serveAsToday, TODAY } from "./queue";
 import { results } from "./results";
 
@@ -219,7 +220,9 @@ test("finishing all three keeps the streak and shares one card for the day", asy
   await expect(row).not.toContainText("beaten");
 });
 
-test("Score tiers and custom scoreLabel render across the results sheet, landing, and browser on 320px mobile", async ({ page, request }) => {
+test("Score tiers and custom scoreLabel render across the results sheet, landing, and browser on 320px mobile", async ({ page, request, context }) => {
+  // On an accounts export, days after today open only to the dev tier.
+  await signInAs(context, "dev");
   await page.setViewportSize({ width: 320, height: 640 });
   await page.goto("/");
   const days = (await catalog(request)).days;
@@ -311,7 +314,9 @@ test("stale results from a game that used to sit in a slot are ignored", async (
   await expect(results(page)).toHaveCount(0);
 });
 
-test("/play/?n= loads a published day and falls back to today for invalid params", async ({ page, request }) => {
+test("/play/?n= loads a published day and falls back to today for invalid params", async ({ page, request, context }) => {
+  // On an accounts export, days after today open only to the dev tier.
+  await signInAs(context, "dev");
   await page.goto("/");
   const today = await page.locator("[data-puzzle-number]").getAttribute("data-puzzle-number");
   const { day } = (await findGame(request, "fat-cat"))!;

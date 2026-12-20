@@ -20,6 +20,7 @@ import {
   VERDICTS,
 } from "@purrhaps/core";
 import { useEffect, useId, useState } from "react";
+import { FEEDBACK_ENABLED } from "@/lib/config";
 import { FEEDBACK_REPO, getFeedbackStore, SITE_COMMIT } from "./store";
 import "./feedback.css";
 
@@ -34,12 +35,19 @@ interface Props {
 }
 
 /**
- * Playtest feedback on the results screen. Every game counts as a keep, so
- * this stays a small "Something off?" control until a tester opens it to say
- * what's wrong. Answers are saved on the device as they go; "Send" opens a
- * prefilled GitHub issue.
+ * Playtest feedback on the results screen, where FEEDBACK_ENABLED is on
+ * (staging). Elsewhere it renders nothing: no control, no gap.
  */
-export function FeedbackPanel({ manifest, result, target }: Props) {
+export function FeedbackPanel(props: Props) {
+  return FEEDBACK_ENABLED ? <Panel {...props} /> : null;
+}
+
+/**
+ * Every game counts as a keep, so this stays a small "Something off?" control
+ * until a tester opens it to say what's wrong. Answers are saved on the device
+ * as they go; "Send" opens a prefilled GitHub issue.
+ */
+function Panel({ manifest, result, target }: Props) {
   const [feedback, setFeedback] = useState<SavedFeedback | null>(null);
   const [ready, setReady] = useState(false);
   const [open, setOpen] = useState(false);

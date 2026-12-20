@@ -76,7 +76,7 @@ for (const [name, phone] of Object.entries(PHONES)) {
       expect(await page.evaluate(() => getComputedStyle(document.documentElement).touchAction)).toBe("manipulation");
     });
 
-    // Sign-in lives in the profile, so the header is the same for guests and accounts: one row, whatever the name.
+    // A guest's Sign in button (account-enabled builds, home only) still fits the one row, whatever the name.
     test("header controls share one row", async ({ page }) => {
       await page.addInitScript(() => localStorage.setItem("dg:v2:profile", JSON.stringify({
         id: "06250000-0000-4000-8000-000000000009", displayName: "Sir Reginald Fluffington", avatar: "ginger",
@@ -91,7 +91,7 @@ for (const [name, phone] of Object.entries(PHONES)) {
           .filter((r) => r.width > 0 && r.height > 0)
           .map((r) => Math.round(r.top + r.height / 2)));
         expect(Math.max(...rows) - Math.min(...rows), `${path} header controls at ${page.viewportSize()!.width}px`).toBeLessThanOrEqual(2);
-        await expect(header.getByText("Sign in")).toHaveCount(0);
+        if (path !== "/") await expect(header.getByText("Sign in")).toHaveCount(0);
       }
     });
 

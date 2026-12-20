@@ -6,12 +6,14 @@ import {
   deleteAccount,
   expectedProviderCount,
   type OAuthProvider,
-  sendSignInLink,
+  sendSignInEmail,
   signInWithProvider,
   signOut,
   useAccount,
   useEnabledProviders,
+  verifyEmailCode,
 } from "@/lib/account";
+import { CODE_MAX, CODE_MIN, cleanCode } from "@/lib/authErrors";
 import { openBillingPortal, startCheckout } from "@/lib/billing";
 import { BASE_PATH, PREMIUM_ENABLED, PREMIUM_PRICE_LABEL } from "@/lib/config";
 import { currentPuzzleNumber } from "@/lib/day";
@@ -21,7 +23,7 @@ import { MewtexSays } from "./MewtexSays";
 
 type Step =
   | { kind: "choose" }
-  | { kind: "sent"; email: string; resendAt: number }
+  | { kind: "code"; email: string; resendAt: number }
   | { kind: "confirm-delete" };
 
 const PROVIDERS: { id: OAuthProvider; label: string }[] = [
@@ -51,6 +53,7 @@ export function AccountPanel({ onClose }: { onClose(): void }) {
   const premium = usePremium();
   const [step, setStep] = useState<Step>({ kind: "choose" });
   const [email, setEmail] = useState("");
+  const [code, setCode] = useState("");
   const [secondsLeft, setSecondsLeft] = useState(0);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -62,7 +65,7 @@ export function AccountPanel({ onClose }: { onClose(): void }) {
 
   const signedIn = account.status === "signed-in";
   useEffect(() => {
-    if (signedIn || step.kind !== "sent") return;
+    if (signedIn || step.kind !== "code") return;
     // A mail app can leave this tab suspended for most of the cooldown.
     const timer = window.setInterval(() => {
       const remaining = Math.max(0, Math.ceil((step.resendAt - Date.now()) / 1000));
@@ -86,19 +89,32 @@ export function AccountPanel({ onClose }: { onClose(): void }) {
     }
   }
 
-  function sendLink(address: string) {
+  function sendCode(address: string) {
     void run(
-      () => sendSignInLink(address),
+      () => sendSignInEmail(address),
       () => {
+        setCode("");
         setSecondsLeft(RESEND_SECONDS);
-        setStep({ kind: "sent", email: address, resendAt: Date.now() + RESEND_SECONDS * 1000 });
+        setStep({ kind: "code", email: address, resendAt: Date.now() + RESEND_SECONDS * 1000 });
       },
     );
   }
 
   function submitEmail(e: SubmitEvent<HTMLFormElement>) {
     e.preventDefault();
-    sendLink(email.trim());
+    sendCode(email.trim());
+  }
+
+  function checkCode(value: string) {
+    if (step.kind !== "code" || busy) return;
+    void run(() => verifyEmailCode(step.email, value));
+  }
+
+  function changeCode(raw: string) {
+    const next = cleanCode(raw);
+    setCode(next);
+    // A pasted or autofilled code arrives all at once: check it straight away.
+    if (next.length >= CODE_MIN && next.length - code.length > 1) checkCode(next);
   }
 
   return (
@@ -196,6 +212,8 @@ export function AccountPanel({ onClose }: { onClose(): void }) {
               className="account-input"
               type="email"
               autoComplete="email"
+              autoCapitalize="off"
+              spellCheck={false}
               disabled={busy}
               required
               placeholder="you@example.com"
@@ -203,7 +221,7 @@ export function AccountPanel({ onClose }: { onClose(): void }) {
               onChange={(e) => setEmail(e.target.value)}
             />
             <button type="submit" className="primary-button account-wide" disabled={busy}>
-              Email me a sign-in link
+              Email me a code
             </button>
           </form>
           <p className="muted account-legal">
@@ -213,21 +231,47 @@ export function AccountPanel({ onClose }: { onClose(): void }) {
         </>
       )}
 
-      {!signedIn && step.kind === "sent" && (
+      {!signedIn && step.kind === "code" && (
         <>
           <MewtexSays mood="smug" line="Check your email." />
           <p className="account-email" role="status">
-            We sent a sign-in link to <bdi>{step.email}</bdi>
+            We sent a {CODE_MIN}-digit code to <bdi>{step.email}</bdi>
           </p>
-          <p>Open the latest link in this browser on this device.</p>
+          <form
+            className="account-form"
+            onSubmit={(e) => {
+              e.preventDefault();
+              checkCode(code);
+            }}
+          >
+            <label htmlFor="account-code">Code from the email</label>
+            <input
+              id="account-code"
+              className="account-input account-code"
+              type="text"
+              inputMode="numeric"
+              autoComplete="one-time-code"
+              autoFocus
+              disabled={busy}
+              required
+              minLength={CODE_MIN}
+              maxLength={CODE_MAX}
+              pattern={`[0-9]{${CODE_MIN},${CODE_MAX}}`}
+              value={code}
+              onChange={(e) => changeCode(e.target.value)}
+            />
+            <button type="submit" className="primary-button account-wide" disabled={busy || code.length < CODE_MIN}>
+              Sign in
+            </button>
+          </form>
           <p className="muted">No email yet? Check your spam folder.</p>
           <button
             type="button"
             className="ghost-button account-wide"
             disabled={busy || secondsLeft > 0}
-            onClick={() => sendLink(step.email)}
+            onClick={() => sendCode(step.email)}
           >
-            {secondsLeft > 0 ? `Resend link in ${secondsLeft}s` : "Resend link"}
+            {secondsLeft > 0 ? `Send a new code in ${secondsLeft}s` : "Send a new code"}
           </button>
           <button
             type="button"
@@ -235,6 +279,7 @@ export function AccountPanel({ onClose }: { onClose(): void }) {
             disabled={busy}
             onClick={() => {
               setEmail("");
+              setCode("");
               setError(null);
               setStep({ kind: "choose" });
             }}

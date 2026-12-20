@@ -1,6 +1,6 @@
 import { defineConfig, devices } from "@playwright/test";
 
-// Runs against the static export in out/. Build first: `pnpm build` at the repo root.
+// Runs against the static export in out/. Build first: `pnpm build:all` at the repo root (every queued day published).
 export default defineConfig({
   testDir: "e2e",
   timeout: 30_000,
