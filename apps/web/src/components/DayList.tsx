@@ -87,7 +87,7 @@ export function DayList({
         return (
           <li key={slot} data-slot={slot} data-game-id={p.summary.game.id} data-status={tone(p)} data-tier={tier}>
             {p.locked ? (
-              <span className={className} data-tier={tier}>
+              <span className={className} data-tier={tier} aria-disabled="true">
                 {body}
               </span>
             ) : (
