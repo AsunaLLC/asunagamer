@@ -109,8 +109,9 @@ function start(puzzle: Puzzle, puzzleNumber: number, state: State, client: GameC
   function renderSound() {
     soundBtn.innerHTML = muted ? SPEAKER_OFF : SPEAKER_ON;
     soundBtn.appendChild(el("span", "", muted ? "Sound off" : "Sound on"));
-    soundBtn.setAttribute("aria-label", "Sound");
-    soundBtn.setAttribute("aria-pressed", String(!muted));
+    // The name is the words it shows (they hide on narrow phones, so the label repeats them); the words carry the state.
+    soundBtn.setAttribute("aria-label", muted ? "Sound off" : "Sound on");
+    soundBtn.classList.toggle("off", muted);
   }
 
   function toggleSound() {
@@ -180,6 +181,8 @@ function start(puzzle: Puzzle, puzzleNumber: number, state: State, client: GameC
   }
   document.addEventListener("keydown", (e) => {
     if (e.repeat || e.metaKey || e.ctrlKey || e.altKey) return;
+    // Not while the how-to-play dialog (reopened) or a form field has the keys.
+    if (e.target instanceof Element && e.target.closest("[role=dialog], input, select, textarea")) return;
     const paw = KEYS[e.key];
     if (paw) {
       e.preventDefault();
@@ -492,7 +495,15 @@ function start(puzzle: Puzzle, puzzleNumber: number, state: State, client: GameC
     message.textContent = "";
     // The host's results sheet shows the score, tier and Mewtex's reaction; this is just the review.
     review.replaceChildren(reviewView(puzzle, summary));
-    if (fresh) setTimeout(() => client.complete(result), 900);
+    if (fresh) {
+      // The pads just hid: keep keyboard focus on the page, on the review's title.
+      const title = review.querySelector<HTMLElement>(".review-title");
+      if (title) {
+        title.tabIndex = -1;
+        title.focus({ preventScroll: true });
+      }
+      setTimeout(() => client.complete(result), 900);
+    }
     else client.complete(result);
   }
 

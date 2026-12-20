@@ -49,7 +49,7 @@ html.fit #app {
   color: var(--pp-muted);
 }
 
-.kit-chip.sound[aria-pressed="false"] {
+.kit-chip.sound.off {
   background: var(--pp-faint);
 }
 
