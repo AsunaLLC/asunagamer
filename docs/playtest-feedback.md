@@ -7,9 +7,23 @@ when something is off; those reports land as GitHub issues, and `pnpm feedback`
 turns them into a per-game summary that the game ledger (and later an agent
 reviewer) can use.
 
+## Where it shows
+
+Only on **staging** (https://asunallc.github.io/asunagamer/, built with
+`NEXT_PUBLIC_SITE_ENV=staging`). Production (purrhaps.io) and local builds render
+none of it: no control, no panel, no gap. Feedback still files public GitHub
+issues, so it waits for a real feedback store before it goes to players. One
+flag decides it: `FEEDBACK_ENABLED` in `apps/web/src/lib/config.ts`. To try the
+panel locally, build or run the site with `NEXT_PUBLIC_SITE_ENV=staging`.
+
+The e2e specs check whichever build is served: on a staging build the panel is
+there and works, on any other build it is absent (`e2e/site.ts` tells them apart
+by the Staging badge). CI builds without the staging setting, so the full
+feedback flow runs only against a staging build.
+
 ## Sending feedback (testers)
 
-1. Finish any game: today's puzzle, one from `/games/`, or a random spin.
+1. On staging, finish any game: today's puzzle, one from `/games/`, or a random spin.
 2. If anything about it was off, press **Something off? Tell us** on the results
    screen (it stays collapsed otherwise). Pick what's wrong (Not fun, Confusing
    rules, Too easy, Too hard, Bugs or controls, Feels like a clone, Too long;

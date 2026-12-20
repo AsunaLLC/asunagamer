@@ -1,5 +1,6 @@
 import type { Session } from "@supabase/supabase-js";
 import { useEffect, useState, useSyncExternalStore } from "react";
+import { authErrorMessage } from "./authErrors";
 import { cancelSubscriptions } from "./billing";
 import { ACCOUNTS_ENABLED, BASE_PATH, PREMIUM_ENABLED, SUPABASE_PUBLISHABLE_KEY, SUPABASE_URL } from "./config";
 import { getResultStore } from "./storage";
@@ -169,18 +170,33 @@ export async function signInWithProvider(provider: OAuthProvider): Promise<void>
   } catch {
     // Not fatal: the callback falls back to the home page.
   }
-  const { error } = await supabase.auth.signInWithOAuth({ provider, options: { redirectTo: callbackUrl() } });
-  if (error) throw new Error(error.message);
+  const { error } = await supabase.auth.signInWithOAuth({
+    provider,
+    // Let players with several Google accounts pick one instead of silently reusing the last.
+    options: { redirectTo: callbackUrl(), queryParams: provider === "google" ? { prompt: "select_account" } : undefined },
+  });
+  if (error) throw new Error(authErrorMessage(error));
 }
 
-/** The email template sends a link. Supabase completes PKCE on the callback page. */
-export async function sendSignInLink(email: string): Promise<void> {
+/**
+ * Email a sign-in code ({{ .Token }} in the Supabase templates). Creates the
+ * account on first use. The email's link still works as a fallback in this
+ * browser: Supabase completes PKCE on the callback page.
+ */
+export async function sendSignInEmail(email: string): Promise<void> {
   const supabase = requireClient();
   const { error } = await supabase.auth.signInWithOtp({
     email,
     options: { shouldCreateUser: true, emailRedirectTo: callbackUrl() },
   });
-  if (error) throw new Error(error.message);
+  if (error) throw new Error(authErrorMessage(error));
+}
+
+/** Sign in with the code from that email. Works on any device, unlike the link. */
+export async function verifyEmailCode(email: string, code: string): Promise<void> {
+  const supabase = requireClient();
+  const { error } = await supabase.auth.verifyOtp({ email, token: code, type: "email" });
+  if (error) throw new Error(authErrorMessage(error));
 }
 
 /**

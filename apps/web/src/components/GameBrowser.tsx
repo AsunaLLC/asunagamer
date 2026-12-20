@@ -3,7 +3,7 @@
 import { type CatalogDay, PUZZLES_PER_DAY, scoreTier, type ScoreTier, TIER_LABELS } from "@purrhaps/core";
 import { CHARACTER, type Mood } from "@purrhaps/theme";
 import Link from "next/link";
-import { useCallback, useEffect, useRef, useState } from "react";
+import { type ReactNode, useCallback, useEffect, useRef, useState } from "react";
 import { fetchCatalog, prefetchPuzzle, recheckCatalog } from "@/lib/cdn";
 import { dayAccess } from "@/lib/access";
 import { PREMIUM_ENABLED, SITE_NAME } from "@/lib/config";
@@ -13,6 +13,7 @@ import { formatPuzzleDate } from "@/lib/format";
 import { dayComplete, dayTier, nextSlot, playPath, readDayProgress, type SlotProgress } from "@/lib/progress";
 import { usePremium } from "@/lib/premium";
 import { RESULTS_CHANGED } from "@/lib/sync";
+import { LockIcon } from "./LockIcon";
 import { PawIcon, Wordmark } from "./Mascot";
 import { MewtexSays } from "./MewtexSays";
 import { SoundButton } from "./SoundButton";
@@ -68,7 +69,7 @@ function browserReaction(total: number, complete: number, inProgress: number): {
   return { mood: "smug", line: `${total * PUZZLES_PER_DAY} puzzles, zero mercy. Pick a day and try to beat me.` };
 }
 
-export function GameBrowser() {
+export function GameBrowser({ children }: { children: ReactNode }) {
   const [todayNumber, setTodayNumber] = useState<number | null>(null);
   const premium = usePremium();
   useMusicScene("full");
@@ -204,6 +205,7 @@ export function GameBrowser() {
               </span>
             )}
           </div>
+          {children}
           {reaction && <MewtexSays mood={reaction.mood} line={reaction.line} />}
         </section>
 
@@ -319,7 +321,12 @@ export function GameBrowser() {
                             <span className={`status-pill status-pill-${badge.tone}`} data-tier={badge.tier}>
                               {badge.label}
                             </span>
-                            {needsPremium && <span className="status-pill status-pill-premium">Premium</span>}
+                            {needsPremium && (
+                              <span className="status-pill status-pill-premium">
+                                <LockIcon size={12} />
+                                Premium
+                              </span>
+                            )}
                           </span>
                           {day.note && <span className="game-tagline">{day.note}</span>}
                           <span className="game-meta">

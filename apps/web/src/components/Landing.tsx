@@ -149,7 +149,7 @@ export function Landing() {
     <div className="page" data-loading={loading || undefined}>
       <header className="site-header landing-header">
         <div>
-          <h1 className="wordmark"><Wordmark /></h1>
+          <h1 className="wordmark"><Wordmark /><span className="visually-hidden"> daily puzzles</span></h1>
           {/* The line is there from the first paint, so the date filling it in moves nothing. */}
           <div className="muted">{puzzleNumber !== null ? formatPuzzleDate(puzzleNumber) : "\u00a0"}</div>
         </div>
@@ -227,25 +227,6 @@ export function Landing() {
 
         {!allDone && <SpinBanner />}
 
-        <StreakNudge streak={streak} />
-
-        {player && (
-          <>
-            <Yesterday personal={player.personal} />
-            <section className="personal" aria-labelledby="personal-title">
-              <h2 id="personal-title"><Avatar id={player.profile.avatar} small />Stats &amp; history</h2>
-              <div className="personal-body">
-                <StatsPanel
-                  stats={player.allStats}
-                  streak={false}
-                  highlights={{ results: player.personal.history, today: player.today, ready: total !== null }}
-                />
-                <PersonalHistory history={player.history} stats={player.allStats} shownAbove={shownAbove} />
-              </div>
-            </section>
-          </>
-        )}
-
         <Link href="/games/" className="browse-banner">
           <span className="browse-banner-copy">
             <span className="browse-banner-title">Browse all days</span>
@@ -267,6 +248,29 @@ export function Landing() {
             {catalogSummary ? `${catalogSummary.total} →` : "→"}
           </span>
         </Link>
+
+        <StreakNudge streak={streak} />
+
+        {player && (
+          <>
+            <Yesterday personal={player.personal} />
+            <section className="personal" aria-labelledby="personal-title">
+              <h2 id="personal-title"><Avatar id={player.profile.avatar} small />Stats &amp; history</h2>
+              <div className="personal-body">
+                <StatsPanel
+                  stats={player.allStats}
+                  streak={false}
+                  highlights={{ results: player.personal.history, today: player.today, ready: total !== null }}
+                />
+                <PersonalHistory history={player.history} stats={player.allStats} shownAbove={shownAbove} />
+              </div>
+            </section>
+          </>
+        )}
+
+        <p className="daily-intro muted">
+          Mewtex the cat sets three free puzzles for everyone at midnight Pacific. Finish all three to keep your streak.
+        </p>
       </main>
       <LegalFooter />
     </div>

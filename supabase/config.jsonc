@@ -186,11 +186,12 @@
     "enabled": true,
     // The base URL of your website. Used as an allow-list for redirects and for constructing URLs used
     // in emails.
-    "site_url": "https://asunallc.github.io/asunagamer/",
+    "site_url": "https://purrhaps.io",
     // The public URL that Auth serves on. Defaults to the API external URL with `/auth/v1` appended.
     // "external_url": "",
     // A list of *exact* URLs that auth providers are permitted to redirect to post authentication.
     "additional_redirect_urls": [
+      "https://purrhaps.io/auth/callback/",
       "https://asunallc.github.io/asunagamer/auth/callback/",
       "http://localhost:3000/auth/callback/",
       "http://127.0.0.1:3000/auth/callback/"
@@ -286,18 +287,21 @@
       //   "sender_name": "Admin"
       // },
 
-      // The default templates send a link. If customizing either email,
-      // keep {{ .ConfirmationURL }} for new and returning players alike.
-      // "template": {
-      //   "magic_link": {
-      //     "subject": "Your Purrhaps sign-in link",
-      //     "content_path": "./supabase/templates/sign-in-link.html"
-      //   },
-      //   "confirmation": {
-      //     "subject": "Your Purrhaps sign-in link",
-      //     "content_path": "./supabase/templates/sign-in-link.html"
-      //   }
-      // },
+      // Purrhaps signs in with a typed code ({{ .Token }}), so both emails a
+      // new or returning player can get must show it. On the Free plan,
+      // Supabase only lets you change templates once custom SMTP is set up.
+      // The hosted project's templates are set in the dashboard (or with
+      // `supabase config push`); keep them in step with this file.
+      "template": {
+        "magic_link": {
+          "subject": "Your Purrhaps sign-in code",
+          "content_path": "./supabase/templates/sign-in-code.html"
+        },
+        "confirmation": {
+          "subject": "Your Purrhaps sign-in code",
+          "content_path": "./supabase/templates/sign-in-code.html"
+        }
+      },
 
       // Uncomment to customize notification email template
       // "notification": {

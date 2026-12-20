@@ -4,6 +4,7 @@ import { settled } from "./layout";
 import { FROZEN_NOW, finished, manifest, serveAsToday, TODAY } from "./queue";
 import { collapseResults, expandResults, results } from "./results";
 import { sharedText } from "./share";
+import { isStagingBuild } from "./site";
 import { type LineKind, linesOf } from "@purrhaps/theme";
 
 test.use({ viewport: { width: 320, height: 560 }, hasTouch: true, isMobile: true });
@@ -124,7 +125,7 @@ test("results dock under the game: collapse to see the review beside the score b
   expect(await ring(page)).toEqual({ block: "none", chevron: "none" });
   await expect(sheet.locator(".results-toggle")).toHaveCSS("background-color", "rgba(0, 0, 0, 0)");
   await expect(sheet.getByTestId("stat-played")).toHaveText("1");
-  await expect(sheet.getByRole("button", { name: "Something off? Tell us" })).toBeVisible();
+  await expect(sheet.getByRole("button", { name: "Something off? Tell us" })).toHaveCount((await isStagingBuild(request)) ? 1 : 0);
   // Mid-day the countdown to tomorrow would compete with Next: it waits until all three are done.
   await expect(sheet).not.toContainText("Next puzzles in");
   // So does the random game: Next is the next step until the day is done.

@@ -125,7 +125,7 @@ hand-number a file.
 2. `pnpm mewtex status` again: confirm the new day is last and its answers are
    listed.
 3. `pnpm check`: the whole repo, including the build.
-4. **Play it.** `pnpm build`, then serve `apps/web/out` and open
+4. **Play it.** `pnpm build:all` (publishes every queued day), then serve `apps/web/out` and open
    `/play/?n=<n>&p=1`, solve it (the answers are in the file), then continue to
    2 and 3. At least make sure each puzzle loads past its intro without an
    error, at 390×780 and 320×560, and **look at** the screenshots: long labels,

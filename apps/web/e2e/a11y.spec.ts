@@ -33,7 +33,7 @@ test("every page passes axe: home, today's play, a locked puzzle, all days, lega
   }
   // One page heading everywhere, and the home page's is its wordmark.
   await page.goto("/");
-  await expect(page.getByRole("heading", { level: 1, name: "Purrhaps" })).toBeVisible();
+  await expect(page.getByRole("heading", { level: 1, name: /^Purrhaps/ })).toBeVisible();
 });
 
 test("a finished day passes axe on the home page and the day list", async ({ page, request }) => {
