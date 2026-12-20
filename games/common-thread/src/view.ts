@@ -26,8 +26,13 @@ export function threadBoard(h: Hints, answer?: string, freshFrom = 0, links?: st
   if (answer) knot.appendChild(el("span", "knot-word", answer.toUpperCase()));
   else if (h.length !== null) {
     const blanks = knot.appendChild(el("span", "blanks"));
+    blanks.setAttribute("role", "img");
     blanks.setAttribute("aria-label", `${h.length} letters${h.first ? `, starting with ${h.first}` : ""}`);
     for (let i = 0; i < h.length; i++) blanks.appendChild(el("span", "blank", i === 0 && h.first ? h.first : ""));
-  } else knot.appendChild(el("span", "knot-word", "?"));
+  } else {
+    const unknown = knot.appendChild(el("span", "knot-word", "?"));
+    unknown.setAttribute("role", "img");
+    unknown.setAttribute("aria-label", "The hidden word");
+  }
   return board;
 }
