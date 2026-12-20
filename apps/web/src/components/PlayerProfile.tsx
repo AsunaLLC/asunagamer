@@ -3,7 +3,8 @@ import { useAccount } from "@/lib/account";
 import { AVATARS } from "@/lib/avatars";
 import { withoutEmoji } from "@/lib/format";
 import { type Profile, saveProfile, validName } from "@/lib/profile";
-import { AccountButton, DialogWithAccount, SignInSection } from "./AccountButton";
+import { AccountDialog } from "./AccountDialog";
+import { AccountSection, DialogWithAccount, SignInSection, usePrefetchProviders } from "./AccountButton";
 import { Avatar, avatarLabel } from "./Avatar";
 import { SoundSetting } from "./SoundSetting";
 import { UnitsSetting } from "./UnitsSetting";
@@ -13,21 +14,50 @@ interface Props {
   refresh(): void;
 }
 
+/**
+ * The header's player: a Sign in button beside the cat for guests, and a
+ * ringed, badged cat with "Signed in" under the name once signed in. Hidden
+ * (not removed) while the session loads, so nothing visible moves.
+ */
 export function PlayerProfile(props: Props) {
+  const account = useAccount();
   const [open, setOpen] = useState(false);
+  const [signInOpen, setSignInOpen] = useState(false);
   const name = props.profile.displayName;
+  const signedIn = account.status === "signed-in";
+  usePrefetchProviders(account.status === "guest");
   return (
     <>
-      <button
-        type="button"
-        className="profile-button"
-        onClick={() => setOpen(true)}
-        aria-haspopup="dialog"
-        aria-label={`${name}: Open Profile`}
-      >
-        <Avatar id={props.profile.avatar} />
-        <bdi>{name}</bdi>
-      </button>
+      <div className="header-player" data-pending={account.status === "loading" || undefined}>
+        {account.status === "guest" && (
+          <button type="button" className="primary-button header-signin" aria-haspopup="dialog" onClick={() => setSignInOpen(true)}>
+            Sign in
+          </button>
+        )}
+        <button
+          type="button"
+          className="profile-button"
+          data-signed-in={signedIn || undefined}
+          onClick={() => setOpen(true)}
+          aria-haspopup="dialog"
+          aria-label={signedIn ? `${name}, signed in: Open Profile` : `${name}: Open Profile`}
+        >
+          <span className="profile-portrait">
+            <Avatar id={props.profile.avatar} />
+            {signedIn && (
+              <svg className="profile-badge" viewBox="0 0 16 16" aria-hidden="true" focusable="false">
+                <circle cx="8" cy="8" r="7" />
+                <path d="M4.5 8.3l2.2 2.2 4.8-4.8" />
+              </svg>
+            )}
+          </span>
+          <span className="profile-text">
+            <bdi>{name}</bdi>
+            {signedIn && <span className="profile-status">Signed in</span>}
+          </span>
+        </button>
+      </div>
+      {signInOpen && <AccountDialog open onClose={() => setSignInOpen(false)} />}
       {open && (
         <DialogWithAccount title="Your profile" centered onClose={() => setOpen(false)}>
           <ProfileEditor {...props} close={() => setOpen(false)} />
@@ -38,7 +68,6 @@ export function PlayerProfile(props: Props) {
 }
 
 function ProfileEditor({ profile, refresh, close }: Props & { close(): void }) {
-  const account = useAccount();
   const [name, setName] = useState(profile.displayName);
   const [avatar, setAvatar] = useState(profile.avatar);
   const [message, setMessage] = useState("");
@@ -47,6 +76,7 @@ function ProfileEditor({ profile, refresh, close }: Props & { close(): void }) {
   return (
     <>
       <SignInSection />
+      <AccountSection />
       <form className="profile-editor" onSubmit={(event) => {
         event.preventDefault();
         if (!validName(displayName)) return;
@@ -81,7 +111,6 @@ function ProfileEditor({ profile, refresh, close }: Props & { close(): void }) {
         <button type="submit" className="primary-button" disabled={!validName(displayName)}>Save profile</button>
         {message && <span role="alert">{message}</span>}
       </form>
-      {account.status === "signed-in" && <AccountButton />}
       <UnitsSetting />
       <SoundSetting />
     </>

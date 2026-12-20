@@ -108,3 +108,30 @@ export function usePrefetchProviders(guest: boolean) {
     if (guest) void loadEnabledProviders();
   }, [guest]);
 }
+
+/** The profile's account card for signed-in players, first so it shows who is signed in. */
+export function AccountSection() {
+  const account = useAccount();
+  const openStep = useContext(OpenAccount);
+  const [open, setOpen] = useState(false);
+  if (account.status !== "signed-in") return null;
+
+  return (
+    <section className="profile-signin profile-signed-in" aria-label="Your account">
+      <p>
+        Signed in{account.email ? " as " : ""}
+        {account.email && <bdi>{account.email}</bdi>}
+      </p>
+      <p className="muted">Your results and streak sync to every device you sign in on.</p>
+      <button
+        type="button"
+        className="ghost-button"
+        data-testid="account-link"
+        onClick={(e) => openStep ? openStep(e.currentTarget) : setOpen(true)}
+      >
+        Account
+      </button>
+      {open && <AccountDialog open onClose={() => setOpen(false)} />}
+    </section>
+  );
+}

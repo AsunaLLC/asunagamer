@@ -592,8 +592,9 @@ a {
 .profile-button {
   display: flex;
   align-items: center;
+  justify-content: center;
   gap: var(--pp-space-2);
-  min-width: 0;
+  min-width: 44px;
   min-height: 44px;
   padding: 0;
   color: var(--text);
@@ -608,6 +609,78 @@ a {
   text-overflow: ellipsis;
   white-space: nowrap;
   font-weight: 600;
+}
+
+/* The header's player: Sign in beside the cat for guests, a ringed and badged cat once signed in. */
+.header-player {
+  display: flex;
+  align-items: center;
+  gap: var(--pp-space-related);
+  min-width: 0;
+}
+
+/* Held invisible while the session loads, so the header never flips from guest to signed in on screen. */
+.header-player[data-pending] {
+  visibility: hidden;
+}
+
+.header-signin {
+  flex: none;
+  min-width: 0;
+  height: 44px;
+  padding: 0 16px;
+  font-size: 14px;
+}
+
+/* A guest's random name says nothing about signing in: beside Sign in, the cat stands alone (the name stays in its label). */
+.header-signin + .profile-button .profile-text {
+  display: none;
+}
+
+.profile-portrait {
+  position: relative;
+  flex: none;
+  display: inline-flex;
+  border-radius: 50%;
+}
+
+.profile-button[data-signed-in] .profile-portrait {
+  box-shadow: 0 0 0 3px var(--pp-purple);
+}
+
+.profile-badge {
+  position: absolute;
+  right: -5px;
+  bottom: -5px;
+  width: 18px;
+  height: 18px;
+}
+
+.profile-badge circle {
+  fill: var(--pp-purple);
+  stroke: #fff;
+  stroke-width: 1.5;
+}
+
+.profile-badge path {
+  fill: none;
+  stroke: #fff;
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.profile-text {
+  display: grid;
+  min-width: 0;
+  text-align: start;
+  line-height: 1.2;
+}
+
+.profile-status {
+  font-size: 12px;
+  font-weight: 800;
+  color: var(--pp-purple-dark);
 }
 
 .profile-button:hover bdi {
@@ -3301,6 +3374,13 @@ body:has(.dialog[open]) .game-slot iframe {
   font-size: 16px; /* 16px stops iOS zooming into the field */
 }
 
+.account-code {
+  font-size: 24px;
+  font-weight: 800;
+  letter-spacing: 0.3em;
+  font-variant-numeric: tabular-nums;
+}
+
 .account-input:focus-visible {
   outline: 3px solid var(--pp-pink);
   outline-offset: 2px;
@@ -3370,7 +3450,7 @@ body:has(.dialog[open]) .game-slot iframe {
     justify-content: center;
   }
 
-  .landing-header .profile-button bdi {
+  .landing-header .profile-text {
     display: none;
   }
 }
@@ -3402,7 +3482,14 @@ body:has(.dialog[open]) .game-slot iframe {
   text-wrap: balance;
 }
 
-.profile-signin .primary-button {
+.profile-signin bdi {
+  display: block;
+  font-weight: 900;
+  overflow-wrap: anywhere;
+}
+
+.profile-signin .primary-button,
+.profile-signin .ghost-button {
   width: 100%;
   justify-content: center;
 }
