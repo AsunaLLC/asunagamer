@@ -246,10 +246,14 @@ Workspace packages are consumed **as TypeScript source** (`exports` points at
 Two static deployments of the same build:
 
 - **Production: `https://purrhaps.io`** on Cloudflare Pages (project
-  `purrhaps`), via `.github/workflows/production.yml`. Promote a commit by
-  running that workflow by hand; it moves the `production` branch there and
-  deploys it. A daily run rebuilds `production` so upcoming puzzles keep
-  publishing. No base path. The domain is registered at Spaceship; its DNS is
+  `purrhaps`), via `.github/workflows/production.yml`. It deploys `main`
+  automatically once a day (00:05 UTC), which also publishes upcoming
+  puzzles, so **anything merged to `main` is live on purrhaps.io within a
+  day**. Deploy sooner (or roll back to an older ref) by running the workflow
+  by hand: Actions → "Deploy production" → Run workflow, or
+  `gh workflow run production.yml -f ref=main`. Every run moves the
+  `production` branch to the commit it deployed. A rollback only lasts until
+  the next daily run, so fix or revert on `main`. No base path. The domain is registered at Spaceship; its DNS is
   on Cloudflare.
 - **Staging: `https://asunallc.github.io/asunagamer/`** on GitHub Pages via
   `.github/workflows/pages.yml`: on push to `main`, daily, and on manual
