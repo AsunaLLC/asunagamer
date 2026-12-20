@@ -91,6 +91,33 @@ export function bedView(board: Board, label: string): BedView {
   };
 }
 
+/** Columns as words: "column 2", "columns 1 to 3", "columns 1 and 3". */
+function columnsText(cols: number[]): string {
+  const runs: string[] = [];
+  for (let i = 0; i < cols.length; ) {
+    let j = i;
+    while (j + 1 < cols.length && cols[j + 1] === cols[j]! + 1) j++;
+    runs.push(j === i ? String(cols[i]! + 1) : j === i + 1 ? `${cols[i]! + 1}, ${cols[j]! + 1}` : `${cols[i]! + 1} to ${cols[j]! + 1}`);
+    i = j + 1;
+  }
+  return `${cols.length === 1 ? "column" : "columns"} ${runs.join(", ")}`;
+}
+
+/** Squares row by row for screen readers: "Row 1: columns 1 to 3. Row 2: column 2." Rows with none are skipped. */
+export function describeRows(cells: readonly Cell[]): string {
+  const rows = [...new Set(cells.map(([r]) => r))].sort((a, b) => a - b);
+  return rows
+    .map((r) => `Row ${r + 1}: ${columnsText(cells.filter(([rr]) => rr === r).map(([, c]) => c).sort((a, b) => a - b))}.`)
+    .join(" ");
+}
+
+/** A piece read for screen readers: "3 wide, 2 tall. Row 1: columns 1 to 3. Row 2: column 2." */
+export function describeShape(cells: readonly Cell[]): string {
+  const rows = Math.max(...cells.map(([r]) => r)) + 1;
+  const cols = Math.max(...cells.map(([, c]) => c)) + 1;
+  return `${cols} wide, ${rows} tall. ${describeRows(cells)}`;
+}
+
 /** Squares a piece would cover at a spot, clipped to the bed (for the drop preview). */
 export function previewSquares(board: Board, piece: number, turn: number, spot: Spot): number[] {
   const exact = coverAt(board, piece, turn, spot);
