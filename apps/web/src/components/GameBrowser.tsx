@@ -13,6 +13,7 @@ import { formatPuzzleDate } from "@/lib/format";
 import { dayComplete, dayTier, nextSlot, playPath, readDayProgress, type SlotProgress } from "@/lib/progress";
 import { usePremium } from "@/lib/premium";
 import { RESULTS_CHANGED } from "@/lib/sync";
+import { LockIcon } from "./LockIcon";
 import { PawIcon, Wordmark } from "./Mascot";
 import { MewtexSays } from "./MewtexSays";
 import { SoundButton } from "./SoundButton";
@@ -320,7 +321,12 @@ export function GameBrowser({ children }: { children: ReactNode }) {
                             <span className={`status-pill status-pill-${badge.tone}`} data-tier={badge.tier}>
                               {badge.label}
                             </span>
-                            {needsPremium && <span className="status-pill status-pill-premium">Premium</span>}
+                            {needsPremium && (
+                              <span className="status-pill status-pill-premium">
+                                <LockIcon size={12} />
+                                Premium
+                              </span>
+                            )}
                           </span>
                           {day.note && <span className="game-tagline">{day.note}</span>}
                           <span className="game-meta">

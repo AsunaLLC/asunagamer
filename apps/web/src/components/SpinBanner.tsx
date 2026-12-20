@@ -1,6 +1,8 @@
 "use client";
 
 import { useState } from "react";
+import { useSpinLocked } from "@/lib/spin-lock";
+import { LockIcon } from "./LockIcon";
 import { SpinDialog } from "./SpinDialog";
 
 /** A pair of tumbling dice, drawn in the site's chunky outlined style. */
@@ -28,27 +30,48 @@ function SpinIcon() {
  * The landing page's way into the random spin: a game and level outside
  * today's three. A quiet card while today's puzzles are the next step
  * (`banner`); once they're all done, the obvious next action (`next`).
+ * Without Premium it is greyed out with a lock in place of the dice, and
+ * opens the Premium sheet.
  */
 export function SpinBanner({ variant = "banner" }: { variant?: "banner" | "next" }) {
   const [open, setOpen] = useState(false);
+  const locked = useSpinLocked();
+  const icon = locked ? <LockIcon /> : <SpinIcon />;
+  const premiumNote = locked ? <span className="visually-hidden"> (Premium)</span> : null;
   return (
     <>
       {variant === "next" ? (
         <div className="spin-next">
           <p className="spin-next-line">Want more?</p>
-          <button type="button" className="primary-button spin-next-button" onClick={() => setOpen(true)} data-testid="random-game">
-            <SpinIcon />
+          <button
+            type="button"
+            className="primary-button spin-next-button"
+            onClick={() => setOpen(true)}
+            data-testid="random-game"
+            data-locked={locked || undefined}
+          >
+            {icon}
             Spin a random game
+            {premiumNote}
           </button>
         </div>
       ) : (
-        <button type="button" className="browse-banner spin-banner" onClick={() => setOpen(true)} data-testid="random-game">
+        <button
+          type="button"
+          className="browse-banner spin-banner"
+          onClick={() => setOpen(true)}
+          data-testid="random-game"
+          data-locked={locked || undefined}
+        >
           <span className="browse-banner-copy">
-            <span className="browse-banner-title">Random game</span>
+            <span className="browse-banner-title">
+              Random game
+              {premiumNote}
+            </span>
             <span className="browse-banner-sub">A random game and level, any time. Doesn&apos;t touch your streak.</span>
           </span>
           <span className="browse-banner-cta spin-banner-cta" aria-hidden="true">
-            <SpinIcon />
+            {icon}
             Spin
           </span>
         </button>
