@@ -43,5 +43,12 @@ export const ACCOUNT_PROMPTS = ACCOUNTS_ENABLED && process.env.NEXT_PUBLIC_ACCOU
  */
 export const PREMIUM_ENABLED = ACCOUNTS_ENABLED && process.env.NEXT_PUBLIC_PREMIUM === "on";
 
+/**
+ * The dev tier (`is_dev()` in the database): Browse all games, `?unlock=1`
+ * and days after today. On whenever accounts are; then days after today are
+ * hidden from everyone else. Guest-only builds (local, CI) keep every day open.
+ */
+export const DEV_TIER_ENABLED = ACCOUNTS_ENABLED;
+
 /** The price as players read it. Keep in step with the Stripe price. */
 export const PREMIUM_PRICE_LABEL = "$3 a month";

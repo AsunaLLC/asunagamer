@@ -3,12 +3,13 @@
 import { type CatalogDay, PUZZLES_PER_DAY, scoreTier, type ScoreTier, TIER_LABELS } from "@purrhaps/core";
 import { CHARACTER, type Mood } from "@purrhaps/theme";
 import Link from "next/link";
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { fetchCatalog, prefetchPuzzle, recheckCatalog } from "@/lib/cdn";
-import { dayAccess } from "@/lib/access";
+import { dayAccess, showsDay } from "@/lib/access";
 import { PREMIUM_ENABLED, SITE_NAME } from "@/lib/config";
 import { useMusicScene } from "@/lib/useSound";
 import { currentPuzzleNumber } from "@/lib/day";
+import { useDevTier } from "@/lib/dev";
 import { formatPuzzleDate } from "@/lib/format";
 import { dayComplete, dayTier, nextSlot, playPath, readDayProgress, type SlotProgress } from "@/lib/progress";
 import { usePremium } from "@/lib/premium";
@@ -71,6 +72,7 @@ function browserReaction(total: number, complete: number, inProgress: number): {
 export function GameBrowser() {
   const [todayNumber, setTodayNumber] = useState<number | null>(null);
   const premium = usePremium();
+  const devTier = useDevTier();
   useMusicScene("full");
   const [load, setLoad] = useState<BrowserLoad>({ status: "loading" });
   const [filter, setFilter] = useState<Filter>("all");
@@ -128,7 +130,14 @@ export function GameBrowser() {
     };
   }, []);
 
-  const days = load.status === "ready" ? load.days : [];
+  // Days after today are listed for the dev tier only (kept stable: the prefetch effect below watches `days`).
+  const { enabled: devTierOn, dev } = devTier;
+  const isDev = dev.status === "ready" && dev.dev;
+  const days = useMemo(() => {
+    if (load.status !== "ready") return [];
+    const tier = { enabled: devTierOn, dev: { status: "ready", dev: isDev } } as const;
+    return load.days.filter((d) => showsDay(d.puzzleNumber, todayNumber ?? 0, tier));
+  }, [load, todayNumber, devTierOn, isDev]);
   const progress = load.status === "ready" ? load.progress : {};
   const list = useRef<HTMLOListElement>(null);
 
@@ -295,7 +304,9 @@ export function GameBrowser() {
                       today: todayNumber,
                       progress: dayProgress ?? [],
                       premium,
+                      devTier,
                     }) === "premium";
+                  const upcoming = todayNumber !== null && day.puzzleNumber > todayNumber;
 
                   return (
                     <li key={day.puzzleNumber}>
@@ -311,6 +322,7 @@ export function GameBrowser() {
                         data-status={dayStatus(dayProgress)}
                         data-tier={badge.tier}
                         data-premium={needsPremium || undefined}
+                        data-upcoming={upcoming || undefined}
                       >
                         <span className="game-stamp">#{day.puzzleNumber}</span>
                         <span className="game-info">
@@ -337,6 +349,7 @@ export function GameBrowser() {
                               </span>
                             )}
                             {isToday && <span className="today-tag">Today</span>}
+                            {upcoming && <span className="today-tag">Upcoming</span>}
                           </span>
                         </span>
                         <span className="game-go" aria-hidden="true">
