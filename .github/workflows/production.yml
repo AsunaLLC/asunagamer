@@ -1,11 +1,13 @@
 name: Deploy production (purrhaps.io)
 
 # Production is Cloudflare Pages at purrhaps.io; staging is GitHub Pages
-# (pages.yml). Promote a commit by running this workflow by hand (Actions →
-# "Deploy production" → Run workflow): it moves the `production` branch to
-# that commit and deploys it. The daily run rebuilds the `production` branch
-# so upcoming puzzles keep publishing (PUBLISH_AHEAD_DAYS in
-# scripts/assemble-cdn.ts) without shipping unpromoted code.
+# (pages.yml). Production ships `main` once a day (the scheduled run), which
+# also publishes upcoming puzzles (PUBLISH_AHEAD_DAYS in
+# scripts/assemble-cdn.ts). To deploy now, or to roll back, run this workflow
+# by hand (Actions → "Deploy production" → Run workflow, or
+# `gh workflow run production.yml -f ref=<branch|tag|sha>`). Every run moves
+# the `production` branch to the commit it deployed. A rollback lasts until
+# the next daily run ships `main` again, so revert on `main` to make it stick.
 #
 # Needs repository secrets CLOUDFLARE_API_TOKEN (Account → Cloudflare Pages →
 # Edit) and CLOUDFLARE_ACCOUNT_ID. The first run creates the Cloudflare Pages
@@ -14,14 +16,14 @@ on:
   workflow_dispatch:
     inputs:
       ref:
-        description: Branch, tag or commit to promote to production
+        description: Branch, tag or commit to deploy to production
         required: true
         default: main
   schedule:
     - cron: "5 0 * * *"
 
 permissions:
-  contents: write # moves the production branch on promotion
+  contents: write # moves the production branch to the deployed commit
 
 concurrency:
   group: production
@@ -36,7 +38,7 @@ jobs:
     steps:
       - uses: actions/checkout@v7
         with:
-          ref: ${{ github.event_name == 'workflow_dispatch' && inputs.ref || 'production' }}
+          ref: ${{ github.event_name == 'workflow_dispatch' && inputs.ref || 'main' }}
       - id: commit
         run: echo "sha=$(git rev-parse HEAD)" >> "$GITHUB_OUTPUT"
       - uses: pnpm/action-setup@v6
@@ -55,10 +57,9 @@ jobs:
           NEXT_PUBLIC_ACCOUNT_PROMPTS: ${{ vars.ACCOUNT_PROMPTS }}
           # "on" puts past days and the random game behind Premium (lib/config.ts).
           NEXT_PUBLIC_PREMIUM: ${{ vars.PREMIUM }}
-      # Record the promotion only once the build passed, so `production`
-      # always names a commit that built.
-      - if: github.event_name == 'workflow_dispatch'
-        run: git push --force origin "${{ steps.commit.outputs.sha }}:refs/heads/production"
+      # Record the deploy only once the build passed, so `production`
+      # always names the commit live on purrhaps.io.
+      - run: git push --force origin "${{ steps.commit.outputs.sha }}:refs/heads/production"
       # The first run creates the Pages project; later runs find it.
       - run: |
           if ! pnpm dlx wrangler@4 pages project list | grep -qw purrhaps; then

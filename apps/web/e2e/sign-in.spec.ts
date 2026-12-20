@@ -1,3 +1,4 @@
+import type { Page } from "@playwright/test";
 import { expect, test } from "./fixtures";
 
 test.use({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true });
@@ -92,4 +93,67 @@ test("email callback explains missing browser state and expired links", async ({
   await expect(failure).toContainText("expired or was already used");
   await failure.getByRole("link", { name: "Back to today" }).tap();
   await expect(page.locator(".site-header")).toBeVisible();
+});
+
+/** Shifts the player didn't cause, summed (the CLS for that stretch), and since when to count them. */
+async function watchShifts(page: Page) {
+  await page.addInitScript(() => {
+    const w = window as unknown as { __shifts: number[] };
+    w.__shifts = [];
+    new PerformanceObserver((list) => {
+      for (const e of list.getEntries() as (PerformanceEntry & { value: number; hadRecentInput: boolean })[]) {
+        if (!e.hadRecentInput) w.__shifts.push(e.value);
+      }
+    }).observe({ type: "layout-shift", buffered: true });
+  });
+  return {
+    reset: () => page.evaluate(() => ((window as unknown as { __shifts: number[] }).__shifts.length = 0)),
+    total: () => page.evaluate(() => (window as unknown as { __shifts: number[] }).__shifts.reduce((a, b) => a + b, 0)),
+  };
+}
+
+// The providers check answers late (or fails) after sign-in opens: the email form must not move either way.
+for (const [name, answer] of [
+  ["Google loads late", { status: 200, json: { external: { google: true } } }],
+  ["the providers check fails", { status: 500, json: {} }],
+] as const) {
+  test(`opening sign-in moves nothing when ${name}`, async ({ page }) => {
+    let release!: () => void;
+    const held = new Promise<void>((resolve) => (release = resolve));
+    await page.route("**/auth/v1/settings", async (route) => {
+      await held;
+      await route.fulfill(answer);
+    });
+    const shifts = await watchShifts(page);
+    await page.goto("./");
+    await page.getByRole("button", { name: /Open Profile$/ }).tap();
+    const dialog = page.locator("dialog[open]");
+    const account = dialog.getByTestId("account-link");
+    test.skip(!(await account.isVisible()), "Guest-only export");
+    await account.tap();
+    const email = dialog.getByLabel("Email address");
+    await expect(email).toBeVisible();
+    const before = (await email.boundingBox())!;
+    await page.waitForTimeout(600); // past the tap's input window, so any shift from here counts
+    await shifts.reset();
+    release();
+    if (answer.status === 200) await expect(dialog.getByRole("button", { name: "Continue with Google" })).toBeVisible();
+    await page.waitForTimeout(500);
+    expect(await email.boundingBox()).toEqual(before);
+    expect(await shifts.total()).toBeLessThanOrEqual(0.01);
+  });
+}
+
+test("a second sign-in draws its provider buttons from the first paint", async ({ page }) => {
+  await page.route("**/auth/v1/settings", (route) => route.fulfill({ json: { external: { google: true } } }));
+  await page.goto("./");
+  await page.getByRole("button", { name: /Open Profile$/ }).tap();
+  const dialog = page.locator("dialog[open]");
+  const account = dialog.getByTestId("account-link");
+  test.skip(!(await account.isVisible()), "Guest-only export");
+  await expect.poll(() => page.evaluate(() => localStorage.getItem("dg:auth-providers"))).toBe("1");
+  await account.tap();
+  // The profile asked already, so Google is there the moment the sign-in step opens.
+  expect(await dialog.getByRole("button", { name: "Continue with Google" }).count()).toBe(1);
+  await expect(dialog.locator(".account-provider-slot")).toHaveCount(0);
 });

@@ -4,6 +4,7 @@ import { pickLine } from "@purrhaps/theme";
 import { type SubmitEvent, useEffect, useState } from "react";
 import {
   deleteAccount,
+  expectedProviderCount,
   type OAuthProvider,
   sendSignInLink,
   signInWithProvider,
@@ -43,6 +44,10 @@ export function AccountDialog({ open, onClose }: { open: boolean; onClose(): voi
 export function AccountPanel({ onClose }: { onClose(): void }) {
   const account = useAccount();
   const enabled = useEnabledProviders();
+  // Room for the provider buttons while their check runs, so the email form never jumps when they
+  // arrive (or doesn't, if the check fails). This panel opens on a tap, so it is never prerendered.
+  const [reserved] = useState(() => (enabled === null ? expectedProviderCount() : 0));
+  const providers = PROVIDERS.filter((p) => enabled?.includes(p.id));
   const premium = usePremium();
   const [step, setStep] = useState<Step>({ kind: "choose" });
   const [email, setEmail] = useState("");
@@ -168,7 +173,7 @@ export function AccountPanel({ onClose }: { onClose(): void }) {
             Optional. Without an account, your results stay on this device. Sign in to keep your streak on every
             device.
           </p>
-          {PROVIDERS.filter((p) => enabled?.includes(p.id)).map((p) => (
+          {providers.map((p) => (
             <button
               key={p.id}
               type="button"
@@ -178,6 +183,11 @@ export function AccountPanel({ onClose }: { onClose(): void }) {
             >
               {p.label}
             </button>
+          ))}
+          {Array.from({ length: Math.max(0, reserved - providers.length) }, (_, i) => (
+            <span key={`slot-${i}`} className="ghost-button account-wide account-provider-slot" aria-hidden="true">
+              {PROVIDERS[0]!.label}
+            </span>
           ))}
           <form className="account-form" onSubmit={submitEmail}>
             <label htmlFor="account-email">Email address</label>
