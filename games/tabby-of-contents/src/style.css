@@ -131,7 +131,9 @@
 }
 
 .tag:focus-visible,
-.slot:focus-visible {
+.slot:focus-visible,
+.check:focus-visible,
+.top .kit-chip:focus-visible {
   outline: 3px solid var(--pp-purple);
   outline-offset: 2px;
 }
@@ -657,3 +659,6 @@
   background: var(--pp-pink);
   color: var(--pp-ink);
 }
+
+/* The review list takes focus after the last check (for keyboard and screen-reader players), without a ring. */
+.cards[tabindex="-1"]:focus { outline: none; }
