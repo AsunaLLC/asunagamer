@@ -217,6 +217,13 @@ export function orderGame(
       }
       // The host's results sheet shows Mewtex's reaction; the game keeps its own question in view.
       heading.replaceChildren(title, lives(tries, guesses.length));
+      // The final submit hid the focused button: keep focus in the game, on what replaced it
+      // (the host then moves it to its results, which say the outcome). No scroll: the host decides.
+      if (report && (document.activeElement === lock || document.activeElement === document.body)) {
+        const shown = review.hidden ? list : review;
+        shown.tabIndex = -1;
+        shown.focus({ preventScroll: true });
+      }
       if (report) client.complete({ ...finalResult, tries: guesses.length });
     }
 
