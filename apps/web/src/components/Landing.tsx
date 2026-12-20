@@ -20,6 +20,7 @@ import { PurrMeter } from "./PurrMeter";
 import { MewtexSays } from "./MewtexSays";
 import { PlayerProfile } from "./PlayerProfile";
 import { SoundButton } from "./SoundButton";
+import { ShareStatus } from "./ShareStatus";
 import { SpinBanner } from "./SpinBanner";
 import { StreakNudge } from "./StreakNudge";
 import { PersonalHistory, StatsPanel, Yesterday } from "./StatsPanel";
@@ -148,7 +149,7 @@ export function Landing() {
     <div className="page" data-loading={loading || undefined}>
       <header className="site-header landing-header">
         <div>
-          <span className="wordmark"><Wordmark /></span>
+          <h1 className="wordmark"><Wordmark /></h1>
           {/* The line is there from the first paint, so the date filling it in moves nothing. */}
           <div className="muted">{puzzleNumber !== null ? formatPuzzleDate(puzzleNumber) : "\u00a0"}</div>
         </div>
@@ -214,6 +215,7 @@ export function Landing() {
                   <button type="button" className="primary-button" onClick={() => share(puzzleNumber, today.progress)}>
                     {shareLabel}
                   </button>
+                  <ShareStatus label={shareLabel} />
                 </div>
                 <p className="share-note">{shareNote(entriesOf(today.progress))}</p>
               </div>

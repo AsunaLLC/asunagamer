@@ -1,5 +1,6 @@
 import { type IntroOptions, type Verdict, verdictMark } from "@purrhaps/game-kit";
 import type { CompleteResult, UnitPrefs } from "@purrhaps/sdk";
+import { VERDICT_WORDS } from "@purrhaps/theme";
 import { onUnitsChange, playSound } from "@purrhaps/sdk/game";
 import { element, lives, type ParsePuzzle, record, start } from "./game";
 import { type Entry, pairs, permutation } from "./pairs";
@@ -72,7 +73,9 @@ export interface OrderGameOptions {
 function pickBadge(position: number, truth: number): HTMLElement {
   const exact = position === truth;
   const pill = element("span", "", exact ? "pick exact" : "pick off");
-  pill.append(verdictMark(placeVerdict(position - truth)));
+  const verdict = placeVerdict(position - truth);
+  // Named, so a screen reader hears "Right" on an exact pick, not nothing.
+  pill.append(verdictMark(verdict, VERDICT_WORDS[verdict]));
   if (!exact) pill.append(`You #${position + 1}`);
   return pill;
 }
@@ -174,7 +177,7 @@ export function orderGame(
         card.querySelector(".order-label")?.prepend(verdictMark(right ? "right" : "wrong"));
         card.setAttribute(
           "aria-label",
-          `${pos + 1} of ${size}: ${labelOf(id)}, ${right ? "right place" : "not the right place"}. Drag or press Up or Down arrow to reorder.`,
+          `${pos + 1} of ${size}: ${labelOf(id)}, ${right ? "right place" : "not the right place"}. Drag, or press the arrow keys, Home or End to reorder.`,
         );
       },
     });

@@ -62,9 +62,18 @@ function ProfileEditor({ profile, refresh, close }: Props & { close(): void }) {
           <label htmlFor="display-name">Display name</label>
           <div className="name-row">
             <Avatar id={avatar} />
-            <input id="display-name" value={name} onChange={(e) => setName(withoutEmoji(e.target.value))} maxLength={24} required />
+            <input
+              id="display-name"
+              value={name}
+              onChange={(e) => setName(withoutEmoji(e.target.value))}
+              maxLength={24}
+              required
+              autoComplete="nickname"
+              aria-invalid={!validName(displayName) || undefined}
+              aria-describedby={validName(displayName) ? undefined : "display-name-error"}
+            />
           </div>
-          {!validName(displayName) && <span role="alert">Enter a name with 1 to 24 visible characters.</span>}
+          {!validName(displayName) && <span id="display-name-error" role="alert">Enter a name with 1 to 24 visible characters.</span>}
         </div>
         <fieldset>
           <legend>Choose a cat</legend>

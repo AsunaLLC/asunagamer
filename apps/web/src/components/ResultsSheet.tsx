@@ -67,6 +67,7 @@ export function ResultsSheet({ tier, tierLabel, score, expanded, onExpandedChang
   const slot = useRef<HTMLDivElement>(null);
   const toggle = useRef<HTMLButtonElement>(null);
   const bodyId = useId();
+  const summaryId = useId();
   const [phone, setPhone] = useState(false);
   /** Phones: the bar's spot is below the screen, so the bar is pinned to the screen's bottom edge. */
   const [stuck, setStuck] = useState(false);
@@ -140,6 +141,8 @@ export function ResultsSheet({ tier, tierLabel, score, expanded, onExpandedChang
         data-expanded={showing}
         data-tier={tier}
         aria-label="Results"
+        // Focus lands here on a fresh finish: say the tier and score with it, not just "Results".
+        aria-describedby={summaryId}
         tabIndex={-1}
         onKeyDown={(e) => {
           if (e.key !== "Escape" || !expanded) return;
@@ -148,6 +151,8 @@ export function ResultsSheet({ tier, tierLabel, score, expanded, onExpandedChang
           toggle.current?.focus({ preventScroll: true });
         }}
       >
+        {/* For heading navigation; the bar shows the same thing. */}
+        <h2 className="visually-hidden">Results</h2>
         <div ref={slot} className="results-bar-slot">
           <div className="results-bar" data-stuck={stuck} data-screen-edge={phone ? "bottom" : undefined} data-play={play || undefined}>
             <button
@@ -164,7 +169,7 @@ export function ResultsSheet({ tier, tierLabel, score, expanded, onExpandedChang
               onClick={() => (showing ? onExpandedChange(false) : show())}
             >
               <span className="visually-hidden">{showing ? "Hide results: " : "Show results: "}</span>
-              <span className="results-bar-text">
+              <span id={summaryId} className="results-bar-text">
                 <span className="results-tier" data-tier={tier}>
                   {tierLabel}
                 </span>{" "}

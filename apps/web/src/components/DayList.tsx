@@ -73,6 +73,8 @@ export function DayList({
               {slot}
             </span>
             <span className="day-info">
+              {/* The name is the visible text: voice control users say what they see. */}
+              <span className="visually-hidden">Puzzle {slot}: </span>
               <span className="day-title">{title}</span>
               {showTaglines && !feature && tagline && !p.result && <span className="day-tagline">{tagline}</span>}
               <span className={`status-pill status-pill-${tone(p)}`} data-tier={tier}>
@@ -85,7 +87,7 @@ export function DayList({
         return (
           <li key={slot} data-slot={slot} data-game-id={p.summary.game.id} data-status={tone(p)} data-tier={tier}>
             {p.locked ? (
-              <span className={className} data-tier={tier} aria-disabled="true" aria-label={`Puzzle ${slot}: ${title}, locked`}>
+              <span className={className} data-tier={tier}>
                 {body}
               </span>
             ) : (
@@ -94,7 +96,6 @@ export function DayList({
                 data-tier={tier}
                 href={playHref(slot, puzzleNumber)}
                 aria-current={slot === current ? "step" : undefined}
-                aria-label={`Puzzle ${slot}: ${title}, ${statusLabel(p)}`}
               >
                 {body}
               </a>

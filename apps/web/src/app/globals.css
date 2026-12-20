@@ -382,6 +382,7 @@ a {
 
 .wordmark {
   min-height: 44px;
+  margin: 0;
   display: inline-flex;
   align-items: center;
   white-space: nowrap;
