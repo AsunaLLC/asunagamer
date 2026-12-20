@@ -462,7 +462,7 @@
 }
 
 .key.held::before {
-  background: rgb(123 92 255 / 0.25);
+  background: color-mix(in srgb, var(--pp-purple) 25%, transparent);
 }
 
 .key.ghost::before {
@@ -522,6 +522,28 @@
 
 .source p {
   margin: 0;
+}
+
+/* Keyboard focus: an outline only, so nothing moves. Headings that take focus after a chapter show no ring. */
+button:focus-visible {
+  outline: 3px solid var(--pp-tangerine);
+  outline-offset: 2px;
+}
+
+.chapter-title:focus,
+.review-title:focus {
+  outline: none;
+}
+
+/* Visually hidden, still read by screen readers (same rules as game-kit's .kit-sr). */
+.stm-sr {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
 }
 
 /* Demo */

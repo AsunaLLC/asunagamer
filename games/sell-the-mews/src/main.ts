@@ -62,6 +62,17 @@ function start(puzzle: Puzzle, puzzleNumber: number, initial: State, client: Gam
   review.setAttribute("aria-label", "Results review");
   review.hidden = true;
   app.replaceChildren(top, play, review);
+  // One polite region for plans and chapter outcomes; the visible status line is redrawn with the board.
+  const live = document.body.appendChild(el("div", "stm-sr"));
+  live.setAttribute("role", "status");
+  const movesWord = (n: number) => `${n} ${n === 1 ? "move" : "moves"} left`;
+
+  /** The chart's spoken summary: the months shown so far, with where the price started, ended and peaked. */
+  function chartLabel(lead: string, through: number): string {
+    const shown = puzzle.close.slice(0, through + 1);
+    const prices = through > 0 ? `, ${dollars(shown[0]!)} at the start, ${dollars(shown[through]!)} now; high ${dollars(Math.max(...shown))}, low ${dollars(Math.min(...shown))}` : `, ${dollars(shown[0]!)} at the start`;
+    return `${lead}${prices}.`;
+  }
 
   const kindAt = (i: number): MoveKind => ((MAX_MOVES - movesLeft(state) + i) % 2 === 0 ? "sell" : "buy");
 
@@ -75,11 +86,13 @@ function start(puzzle: Puzzle, puzzleNumber: number, initial: State, client: Gam
       playSound("select");
     }
     render(i);
+    live.textContent = `${play.querySelector(".status")?.textContent ?? ""} ${movesWord(movesLeft(state) - picks.length)}.`;
   }
 
   function playIt() {
     const next = playChapter(state, puzzle, picks);
     if (!next) return;
+    const hadFocus = play.contains(document.activeElement);
     const before = revealedThrough(state, puzzle);
     const holdBefore = finalMoneyAt(state, before, true);
     const youBefore = finalMoneyAt(state, before, false);
@@ -95,10 +108,16 @@ function start(puzzle: Puzzle, puzzleNumber: number, initial: State, client: Gam
     playSound(you / youBefore >= hold / holdBefore - 1e-9 ? "correct" : "wrong");
     animateFrom = reducedMotion() ? undefined : before;
     if (isFinished(state)) {
+      live.textContent = `${recap} The story is over.`;
       finish();
+      if (hadFocus) review.querySelector<HTMLElement>(".review-title")?.focus({ preventScroll: true });
       return;
     }
     render();
+    const nc = state.chapters.length;
+    live.textContent = `${recap} Chapter ${nc + 1} of ${CHAPTERS}. ${movesWord(movesLeft(state))}.`;
+    // Keyboard and screen reader players land on the new chapter; its heading takes focus without a ring.
+    if (hadFocus) play.querySelector<HTMLElement>(".chapter-title")?.focus({ preventScroll: true });
     revealInPage(play.getBoundingClientRect().top, (play.querySelector(".chart") ?? play).getBoundingClientRect().bottom);
   }
 
@@ -118,6 +137,7 @@ function start(puzzle: Puzzle, puzzleNumber: number, initial: State, client: Gam
     const from = puzzle.months[c * span]!;
     const to = puzzle.months[(c + 1) * span - 1]!;
     const title = head.appendChild(el("h2", "chapter-title"));
+    title.tabIndex = -1;
     title.append(el("span", "", `Chapter ${c + 1} of ${CHAPTERS}`), el("span", "chapter-dates", `${monthName(from)} to ${monthName(to)}`));
     head.appendChild(movesPips(left - picks.length, MAX_MOVES));
 
@@ -125,7 +145,7 @@ function start(puzzle: Puzzle, puzzleNumber: number, initial: State, client: Gam
       drawChart(
         puzzle,
         { through, plan, upcoming: { months: months[c]!, picked: picks }, animateFrom, until: (c + 1) * span - 1 },
-        `${puzzle.company} share price so far, through ${monthName(puzzle.months[through]!)}`,
+        chartLabel(`${puzzle.company} share price so far, through ${monthName(puzzle.months[through]!)}`, through),
       ),
     );
     animateFrom = undefined;
@@ -133,7 +153,6 @@ function start(puzzle: Puzzle, puzzleNumber: number, initial: State, client: Gam
     if (recap) play.appendChild(el("p", "recap", recap));
 
     const status = play.appendChild(el("p", "kit-message status"));
-    status.setAttribute("aria-live", "polite");
     const holding = (MAX_MOVES - left) % 2 === 0;
     if (picks.length) {
       const words = picks.map((i, n) => `${kindAt(n) === "sell" ? "sell" : "buy back"} in ${monthName(puzzle.chapters[c]![i]!.month)}`);
@@ -188,9 +207,9 @@ function start(puzzle: Puzzle, puzzleNumber: number, initial: State, client: Gam
     const a = analyse(puzzle);
     const plan = planOf(state, puzzle);
     review.replaceChildren();
-    review.appendChild(el("h2", "review-title", "How the story went"));
+    review.appendChild(el("h2", "review-title", "How the story went")).tabIndex = -1;
     review.appendChild(
-      drawChart(puzzle, { through: puzzle.months.length - 1, plan, best: a.bestPlan, animateFrom }, `${puzzle.company} share price, ${monthName(puzzle.months[0]!)} to ${monthName(puzzle.months.at(-1)!)}`),
+      drawChart(puzzle, { through: puzzle.months.length - 1, plan, best: a.bestPlan, animateFrom }, chartLabel(`${puzzle.company} share price, ${monthName(puzzle.months[0]!)} to ${monthName(puzzle.months.at(-1)!)}`, puzzle.months.length - 1)),
     );
     animateFrom = undefined;
     const legend = review.appendChild(el("p", "legend"));

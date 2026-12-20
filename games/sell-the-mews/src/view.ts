@@ -144,7 +144,8 @@ export function headlineCard(h: Headline, n: number, move: MoveKind | null): HTM
   body.appendChild(el("span", "headline-text", h.text));
   const chip = b.appendChild(el("span", "move-chip", move ? moveWord(move) : ""));
   chip.hidden = !move;
-  b.setAttribute("aria-label", `${monthName(h.month)}: ${h.text}.${move ? ` ${moveWord(move)}.` : ""}`);
+  // Starts with the visible pin number so voice control users can say what they see (WCAG 2.5.3).
+  b.setAttribute("aria-label", `${n}. ${monthName(h.month)}: ${h.text}.${move ? ` ${moveWord(move)}.` : ""}`);
   return b;
 }
 
