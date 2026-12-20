@@ -1,6 +1,8 @@
 import { expect, test } from "./fixtures";
 import { catalog, FROZEN_NOW } from "./queue";
 import { results } from "./results";
+import { isStagingBuild } from "./site";
+import { spinOnly } from "./spin";
 
 const EMOJI = /\p{Extended_Pictographic}/u;
 
@@ -13,6 +15,7 @@ test("playtest feedback stays out of the way, then sends what's wrong as a prefi
   context,
   request,
 }) => {
+  test.skip(!(await isStagingBuild(request)), "Playtest feedback is staging-only (FEEDBACK_ENABLED)");
   const n = (await catalog(request)).days[0]!.puzzleNumber;
   // Today's first puzzle; the other two keep their own feedback.
   const manifest = (await (await request.get(`/cdn/daily/${n}/manifest.json`)).json()).puzzles[0];
@@ -132,4 +135,60 @@ test("playtest feedback stays out of the way, then sends what's wrong as a prefi
   await toggle.click();
   await expect(sheet.getByRole("region", { name: "Playtest feedback" })).toHaveCount(0);
   await expect(sheet).toContainText("Opened on GitHub");
+});
+
+test("playtest feedback shows on staging builds only: production has no control, panel or gap, daily or spin", async ({
+  page,
+  request,
+}) => {
+  const staging = await isStagingBuild(request);
+  const n = (await catalog(request)).days[0]!.puzzleNumber;
+  const manifest = (await (await request.get(`/cdn/daily/${n}/manifest.json`)).json()).puzzles[0];
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto("/");
+  await page.evaluate(
+    ([n, gameId]) =>
+      localStorage.setItem(
+        "dg:v2:results",
+        JSON.stringify({
+          [n]: {
+            puzzleNumber: n,
+            gameId,
+            outcome: "won",
+            tries: 1,
+            maxTries: 1,
+            shareBody: "x",
+            scoreLabel: "24/28 points",
+            score: 86,
+            perfect: false,
+            completedAt: "2026-12-16T18:00:00Z",
+          },
+        }),
+      ),
+    [n, manifest.game.id] as const,
+  );
+
+  const expectFeedback = async (where: string) => {
+    const sheet = results(page);
+    await expect(sheet.getByTestId("stat-played").or(sheet.locator(".spin-done")).first(), where).toBeVisible();
+    await expect(sheet.getByRole("button", { name: "Something off? Tell us" }), where).toHaveCount(staging ? 1 : 0);
+    await expect(page.locator(".feedback"), where).toHaveCount(staging ? 1 : 0);
+    // Whatever closes the sheet's body sits on its padding, not above an empty slot.
+    const gap = await sheet.locator(".results-body").evaluate((body) => {
+      const last = body.lastElementChild!.getBoundingClientRect();
+      const box = body.getBoundingClientRect();
+      return box.bottom - parseFloat(getComputedStyle(body).paddingBottom) - last.bottom;
+    });
+    expect(Math.abs(gap), where).toBeLessThanOrEqual(1);
+  };
+
+  await page.goto(`/play/?n=${n}&p=1`);
+  await expectFeedback("daily results");
+
+  await spinOnly(page, request, "time-warp");
+  await page.goto("/spin/?game=time-warp&level=l2");
+  const game = page.frameLocator('iframe[title="Random game"]');
+  await game.getByRole("button", { name: "Start" }).click();
+  await game.getByText("Lock in order").click();
+  await expectFeedback("spin results");
 });

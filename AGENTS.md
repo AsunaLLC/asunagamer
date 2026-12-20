@@ -48,6 +48,7 @@ pnpm lint:spacing # raw vertical margins/padding/gaps in host, shared and game C
 pnpm measure:cls  # layout shift (CLS) per page and the elements that moved, 390x844 and 320x560 (after `pnpm build`; `--url` for live)
 pnpm lint:audio   # games never play audio themselves (part of pnpm check)
 pnpm feedback     # per-game summary of negative playtest feedback; unflagged games are implicit keeps (needs gh)
+                  # the in-site feedback panel is staging-only (FEEDBACK_ENABLED); build with NEXT_PUBLIC_SITE_ENV=staging to see it
 pnpm --filter <pkg> test   # one package, e.g. @purrhaps/core, @purrhaps/game-common-thread
 ```
 

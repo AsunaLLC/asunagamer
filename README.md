@@ -260,7 +260,8 @@ families, writes new content for each, and validates the day with
 
 ## Playtest feedback
 
-Every game counts as a keep unless a tester flags it. The results screen has a
-small "Something off? Tell us" control; what testers flag arrives as prefilled GitHub
-issues, and `pnpm feedback` summarizes them per game. See
+Every game counts as a keep unless a tester flags it. On staging, the results screen
+has a small "Something off? Tell us" control (production has none until there's a
+real feedback store); what testers flag arrives as prefilled GitHub issues, and
+`pnpm feedback` summarizes them per game. See
 [docs/playtest-feedback.md](docs/playtest-feedback.md).
