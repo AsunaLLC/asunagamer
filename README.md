@@ -196,7 +196,7 @@ activity. If the site stops getting new puzzles, re-enable the workflow.
 ## Accounts (optional)
 
 Players can play as guests (results stay in the browser's localStorage) or sign
-in with Google, Apple or an emailed link to keep results and streaks on every
+in with Google, Apple or an emailed code to keep results and streaks on every
 device. Accounts use [Supabase](https://supabase.com) straight from the browser,
 so the site stays a static export. With no Supabase settings the site is
 guest-only and shows no sign-in button (CI and e2e run this way).
@@ -224,15 +224,25 @@ The schema is in `supabase/migrations/`; the merge rules are `planSync` in
 3. **Auth → Providers:** enable Google (an OAuth client from Google Cloud) and
    Apple (a Services ID and key from an Apple Developer account), following
    Supabase's guide for each. Email is on by default.
-4. **Auth → Email templates:** keep the `{{ .ConfirmationURL }}` link in both
-   **Magic link or OTP** and **Confirm sign up**. The site does not ask for
-   `{{ .Token }}`. `signInWithOtp` sets `emailRedirectTo` to the callback in
-   step 2, including the Pages base path. Open the newest link in the browser
-   and on the device that requested it: the Supabase client automatically
-   exchanges the redirect code using the [PKCE verifier](https://supabase.com/docs/guides/auth/sessions/pkce-flow)
-   stored there. Resending is available after 60 seconds.
-5. **Auth → SMTP:** before launch, connect an email provider (Resend, Postmark
-   or similar). Supabase's built-in email is rate-limited and meant for testing.
+   In Google Cloud → **Google Auth Platform → Branding**, set the app name
+   (Purrhaps), logo, home page `https://purrhaps.io/`, privacy policy
+   `https://purrhaps.io/privacy/`, terms `https://purrhaps.io/terms/` and the
+   authorized domain `purrhaps.io`, then submit it for brand verification:
+   until Google verifies it, its sign-in screen names the
+   `<project>.supabase.co` domain instead of Purrhaps. A Supabase custom domain
+   (such as `auth.purrhaps.io`, a paid add-on) replaces that domain everywhere.
+4. **Auth → SMTP, then Auth → Email templates:** the site asks for the code
+   in the email, so both **Magic link or OTP** and **Confirm sign up** must show
+   `{{ .Token }}`: paste `supabase/templates/sign-in-code.html` into each, with
+   the subject "Your Purrhaps sign-in code". On the Free plan, Supabase only
+   allows template changes once custom SMTP (step 5) is set up, so do that
+   first. A code works on any device, unlike a link (which needs the PKCE
+   verifier in the browser that asked for it). If an email still carries a
+   link, it lands on `/auth/callback/` and works in the same browser.
+   Players can ask for a new code after 60 seconds.
+5. **Auth → SMTP:** connect an email provider (Resend, Postmark or similar),
+   sending from a purrhaps.io address. Supabase's built-in email is
+   rate-limited, meant for testing, and blocks custom templates (step 4).
 6. Give the site the project URL and publishable key. Locally, in
    `apps/web/.env.local`:
    ```sh
@@ -246,9 +256,11 @@ The schema is in `supabase/migrations/`; the merge rules are `planSync` in
    Google): set the repository variable `ACCOUNT_PROMPTS` to `on` (locally,
    `NEXT_PUBLIC_ACCOUNT_PROMPTS=on`). That shows guests with a streak of 2+
    days a "save my streak" card that "Not now" hides for a week on that
-   device. Sign-in itself always lives in the profile (a Sign in section at
-   the top for guests) and the results dialogs; the header never has its own
-   Sign in button.
+   device. Whenever accounts are on, the home header shows guests a Sign in
+   button beside their cat, and marks a signed-in player's cat with a ring,
+   a check badge and "Signed in" under the name. The profile opens with a
+   Sign in card (guests) or a "Signed in as" card, and the results dialogs
+   link to sign-in too.
 
 ## Adding a game
 

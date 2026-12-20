@@ -27,11 +27,11 @@ export function AuthCallback() {
     // Supabase removes ?code only after a successful PKCE exchange. A different
     // browser may still have a signed-in session, but not this link's verifier.
     if (errorCode === "otp_expired") {
-      setFailure("That link expired or was already used. Request a new link and open the newest email.");
+      setFailure("That link expired or was already used. Go back to today and sign in again for a new code.");
     } else if (reported || errorCode) {
       setFailure("We couldn't finish signing you in. Go back to today and try signing in again.");
     } else if (params.has("code") || account.status === "guest") {
-      setFailure("Sign-in links only work on the same device and in the same browser that requested them. Go back to today to get a new link.");
+      setFailure("Sign-in links only work on the same device and in the same browser that requested them. Go back to today and type the code from the email instead.");
     } else {
       window.location.replace(takeReturnPath());
     }
