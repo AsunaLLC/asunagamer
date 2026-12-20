@@ -97,6 +97,28 @@ export function takeReturnPath(): string {
 
 const OAUTH_PROVIDERS: readonly OAuthProvider[] = ["google", "apple"];
 let enabledProviders: Promise<OAuthProvider[]> | null = null;
+/** The answer once it is in, so a dialog opened later draws its buttons from the first paint. */
+let knownProviders: OAuthProvider[] | null = null;
+/** How many provider buttons the last successful check found, so sign-in can hold their room while it checks. */
+const PROVIDER_COUNT_KEY = "dg:auth-providers";
+
+function rememberProviderCount(count: number) {
+  try {
+    window.localStorage.setItem(PROVIDER_COUNT_KEY, String(count));
+  } catch {
+    // Storage blocked: the next visit holds the default room.
+  }
+}
+
+/** Provider buttons to hold room for while the check runs: the last count seen, else one (Google). */
+export function expectedProviderCount(): number {
+  try {
+    const n = Number(window.localStorage.getItem(PROVIDER_COUNT_KEY) ?? "1");
+    return Number.isInteger(n) && n >= 0 && n <= OAUTH_PROVIDERS.length ? n : 1;
+  } catch {
+    return 1;
+  }
+}
 
 /**
  * The sign-in providers switched on in Supabase, read from its public
@@ -115,17 +137,19 @@ export function loadEnabledProviders(): Promise<OAuthProvider[]> {
       const external =
         typeof json === "object" && json !== null ? (json as { external?: unknown }).external : undefined;
       if (typeof external !== "object" || external === null) return [];
-      return OAUTH_PROVIDERS.filter((p) => (external as Record<string, unknown>)[p] === true);
+      const found = OAUTH_PROVIDERS.filter((p) => (external as Record<string, unknown>)[p] === true);
+      rememberProviderCount(found.length);
+      return found;
     } catch {
       return [];
     }
-  })();
+  })().then((found) => (knownProviders = found));
   return enabledProviders;
 }
 
 /** `null` until the check above finishes. */
 export function useEnabledProviders(): OAuthProvider[] | null {
-  const [providers, setProviders] = useState<OAuthProvider[] | null>(null);
+  const [providers, setProviders] = useState<OAuthProvider[] | null>(() => knownProviders);
   useEffect(() => {
     let live = true;
     void loadEnabledProviders().then((p) => {
