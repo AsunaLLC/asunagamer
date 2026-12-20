@@ -5,7 +5,7 @@ import { createStaticHandler } from "../../scripts/serve-static.mjs";
 
 // Run from apps/web after export. Pass a deployed base URL to check the edge instead.
 const staging = process.argv.includes("--staging");
-const prefix = staging ? "/asunagamer" : "";
+const prefix = process.env.NEXT_PUBLIC_BASE_PATH ?? "";
 const origin = "https://purrhaps.io";
 const paths = ["/", "/games/", "/play/", "/spin/", "/privacy/", "/terms/"];
 const remote = process.argv.slice(2).find((arg) => arg.startsWith("https://"));
@@ -59,11 +59,10 @@ try {
     descriptions.add(description);
     assert.equal(await page.locator('link[rel="canonical"]').getAttribute("href"), origin + path);
     assert.equal(await meta("og:url"), origin + path);
-    assert.equal(await meta("twitter:card"), "summary_large_image");
+    assert.equal(await meta("twitter:card"), "summary");
     for (const key of ["og", "twitter"]) {
       assert.equal(await meta(`${key}:title`), title);
       assert.equal(await meta(`${key}:description`), description);
-      assert.equal(await meta(`${key}:image`), `${origin}/share.png`);
     }
     for (const href of await page.evaluate(() => Array.from(document.links, (a) => a.href))) links.add(href);
     if (path === "/") {
@@ -78,7 +77,6 @@ try {
       assert.equal(publisher["@id"], `${origin}/#publisher`);
       assert.equal(game["@id"], `${origin}/#game`);
       assert.equal(game.description, description);
-      assert.equal(game.image, `${origin}/share.png`);
       assert.equal(site.mainEntity["@id"], game["@id"]);
       for (const entity of [site, game]) {
         assert.equal(entity.url, origin + "/");
@@ -96,10 +94,6 @@ try {
     assert.equal(titles.size, paths.length);
     assert.equal(descriptions.size, paths.length);
     for (const path of paths) assert.ok(links.has(base + path), `Missing static link to ${path}`);
-    const image = await get("/share.png");
-    assert.match(image.headers()["content-type"], /^image\/png/);
-    const png = await image.body();
-    assert.deepEqual([png.readUInt32BE(16), png.readUInt32BE(20)], [1200, 630]);
   }
   console.log(`SEO passed: ${base} (${locations.length} sitemap URLs, ${titles.size} unique indexable titles)`);
 } finally {

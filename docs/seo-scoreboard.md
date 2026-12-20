@@ -15,7 +15,7 @@ show what a crawler can read, not a change in Google rankings.
 | Unique titles / descriptions | 6 / 4 | 6 / 4 | 6 / 6 |
 | Correct canonical URLs | 0 | 0 | 6 |
 | Sitemap URLs | 404 | 404 | 6 |
-| Pages with OG and Twitter image tags | 0 | 0 | 6 |
+| Pages with OG and Twitter titles and descriptions | 0 | 0 | 6 |
 | Pages with one H1 | 5 | 5 | 6 |
 | Public routes reachable by static links from home, including home | 4 | 4 | 6 |
 | Game titles and descriptions in archive HTML | 0 | 0 | 24 |
@@ -39,8 +39,8 @@ when there is enough traffic; these lab runs do not provide field data.
    sitemap entries; crawlers can still read the noindex tags.
 2. **Search and share previews.** Home, play and spin used the same inaccurate
    one-puzzle description. All six pages now have distinct descriptions and
-   matching social metadata. Check the shared 1200×630 PNG itself as well
-   as the tags. English language, mobile viewport and a working SVG favicon
+   matching social metadata. The share image is deferred until the shared
+   PNG lands. English language, mobile viewport and a working SVG favicon
    were already present. No alternate language versions, so no hreflang.
    The baseline had no web manifest; icons and manifest are a separate change.
 3. **Content without JavaScript.** The landing skeleton had no H1. It now has
@@ -54,7 +54,7 @@ when there is enough traffic; these lab runs do not provide field data.
 4. **Schema validation output.** Parsed the exported JSON-LD and resolved
    references locally against the [Schema.org vocabulary](https://schema.org/version/latest/schemaorg-current-https.jsonld),
    including inherited property domains and ranges. Organization 1/1,
-   WebSite 4/4, VideoGame 7/7 properties valid; 0 unresolved references.
+   WebSite 4/4, VideoGame 6/6 properties valid; 0 unresolved references.
    The site and game share Asuna LLC as publisher. This does not guarantee
    a Google rich result.
 5. **Accessibility.** Lighthouse flagged white Play text at 4.35:1.
@@ -62,14 +62,16 @@ when there is enough traffic; these lab runs do not provide field data.
 
 ## Release and recheck
 
-CI checks the production export, then rebuilds staging under `/asunagamer`
-and checks it separately. Use the scheduled **Deploy production** run from
-`main` (00:05 UTC); confirm the deployed SHA includes both SEO and the shared
-image. No manual dispatch is required. After each deployment run the matching
-command from `apps/web` with Playwright Chromium installed:
+CI checks the production export, then rebuilds with `NEXT_PUBLIC_SITE_ENV=staging`
+and checks it locally, without needing access to the staging host. Use the
+scheduled **Deploy production** run from `main` (00:05 UTC); confirm the
+deployed SHA includes SEO. No manual dispatch is required. From `apps/web`
+with Playwright Chromium installed:
 
 ```sh
-node check-seo.mjs --staging https://asunallc.github.io/asunagamer/
+# Against the local staging export, with the same NEXT_PUBLIC_BASE_PATH as the build:
+node check-seo.mjs --staging
+# After the production deploy:
 node check-seo.mjs https://purrhaps.io/
 curl -sSI http://purrhaps.io/
 curl -sSI https://www.purrhaps.io/

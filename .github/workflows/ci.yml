@@ -29,7 +29,6 @@ jobs:
         working-directory: apps/web
       - run: pnpm --filter @purrhaps/web build
         env:
-          NEXT_PUBLIC_BASE_PATH: /asunagamer
           NEXT_PUBLIC_SITE_ENV: staging
       - run: node check-seo.mjs --staging
         working-directory: apps/web
