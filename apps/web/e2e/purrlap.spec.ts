@@ -1,6 +1,6 @@
 import { type FrameLocator, type Page } from "@playwright/test";
 import { expect, test } from "./fixtures";
-import { pounce, type Puzzle, regionName, resultOf, truthOf } from "../../../games/purrlap/src/logic";
+import { LOOP_LETTERS, pounce, type Puzzle, regionName, resultOf, truthOf } from "../../../games/purrlap/src/logic";
 import { FROZEN_NOW, serveAsToday } from "./queue";
 import { collapseResults, results } from "./results";
 import { sharedBody } from "./share";
@@ -33,7 +33,7 @@ async function sort(game: FrameLocator, p: Puzzle, item: number, from: number, t
   if (to === 0) return game.getByRole("button", { name: `${label}: none of the three` }).tap();
   const start = from < 0 ? 0 : from;
   for (let r = 0; r < 3; r++) {
-    if (((start ^ to) >> r) & 1) await game.getByRole("button", { name: `${label}: ${p.rings[r]}`, exact: true }).tap();
+    if (((start ^ to) >> r) & 1) await game.getByRole("button", { name: `${label}: ${LOOP_LETTERS[r]}, ${p.rings[r]}`, exact: true }).tap();
   }
 }
 

@@ -20,6 +20,10 @@ function start(p: Puzzle, puzzleNumber: number, maxTries: number, initial: State
   top.appendChild(introButton({ ...INTRO, puzzleNumber }));
   const message = top.appendChild(el("p", "kit-message"));
   message.setAttribute("aria-live", "polite");
+  /** Screen readers hear a line again only when it changes. */
+  const say = (text: string) => {
+    if (message.textContent !== text) message.textContent = text;
+  };
 
   const diagram = createDiagram();
   const rows = createRows(p, toggle);
@@ -74,7 +78,7 @@ function start(p: Puzzle, puzzleNumber: number, maxTries: number, initial: State
 
   let flashTimer = 0;
   function flash(text: string) {
-    message.textContent = text;
+    say(text);
     clearTimeout(flashTimer);
     flashTimer = window.setTimeout(() => render(), 2200);
   }
@@ -120,10 +124,10 @@ function start(p: Puzzle, puzzleNumber: number, maxTries: number, initial: State
     if (status !== "playing") return;
     if (justPounced) {
       const e = errors(last!, p);
-      message.textContent = `Not yet. On the wrong side: ${e.map((n, r) => `${LOOP_NAMES[r]} ${n}`).join(", ")}. Move things and check again.`;
-    } else if (draft.some((m) => m < 0)) message.textContent = `Sort all eight: ${draft.filter((m) => m < 0).length} to go.`;
-    else if (armed) message.textContent = "You only check once. Tap Check again to lock it in.";
-    else message.textContent = "All eight placed. Look over each one, then check: you only get one.";
+      say(`Not yet. On the wrong side: ${e.map((n, r) => `${LOOP_NAMES[r]} ${n}`).join(", ")}. Move things and check again.`);
+    } else if (draft.some((m) => m < 0)) say(`Sort all eight: ${draft.filter((m) => m < 0).length} to go.`);
+    else if (armed) say("You only check once. Tap Check again to lock it in.");
+    else say("All eight placed. Look over each one, then check: you only get one.");
   }
 
   render();

@@ -254,6 +254,13 @@
   touch-action: manipulation;
 }
 
+.toggle:focus-visible,
+.kit-btn:focus-visible,
+.kit-chip:focus-visible {
+  outline: 3px solid var(--pp-tangerine);
+  outline-offset: 2px;
+}
+
 .toggle[aria-pressed="true"] {
   background: var(--loop);
   box-shadow: inset 0 0 0 3px var(--pp-paper);
