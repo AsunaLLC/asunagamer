@@ -20,7 +20,7 @@ function dashing(cushions: readonly number[], dashes: readonly Dir[], every = 65
     };
     show();
     if (tapAt !== undefined) {
-      (room.grid.children[tapAt] as HTMLElement).classList.add("kit-tap");
+      room.tiles[tapAt]?.classList.add("kit-tap");
     }
     const timer = setInterval(() => {
       if (!room.node.isConnected || n >= dashes.length) return clearInterval(timer);
