@@ -47,10 +47,13 @@ spins for a random game and one of its levels (`content/levels/`), played at
 streaks and stats. With `NEXT_PUBLIC_PREMIUM=on`, the random game is Premium
 (`spinAccess` in `apps/web/src/lib/access.ts`).
 
-**Temporary publish-all mode:** `scripts/assemble-cdn.ts` currently disables the
-1-day `PUBLISH_AHEAD_DAYS` cutoff (`PUBLISH_ALL_SCHEDULED = true`) so every
-queued game in `content/daily/` is published together and playable via
-`/games/`. Pass `pnpm assemble --through <n>` to cap publication explicitly.
+**Which days are published** depends on the build
+(`packages/core/src/publish.ts`): production (purrhaps.io, and any build
+without `NEXT_PUBLIC_SITE_ENV=staging`) publishes only through tomorrow
+(`PUBLISH_AHEAD_DAYS`), so no answers go out early. Staging publishes every
+queued day in `content/daily/` for testing, and so do `pnpm dev`,
+`pnpm build:all` and `pnpm check` (`pnpm assemble --all`). Pass
+`pnpm assemble --through <n>` to cap publication explicitly.
 
 **Temporary unlocked queue:** removing a game shifts every later day earlier,
 including days already played. Lock published days before a real launch (see
@@ -99,7 +102,7 @@ Emoji grids appear only in copied or shared results, not in the app.
 
 ```sh
 pnpm check      # typecheck + unit tests + full build
-pnpm e2e        # Playwright against the built site (run `pnpm build` first;
+pnpm e2e        # Playwright against the built site (run `pnpm build:all` first;
                 # first time: pnpm --filter @purrhaps/web exec playwright install chromium)
 ```
 

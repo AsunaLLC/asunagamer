@@ -21,10 +21,11 @@
  * (packages/core/src/content.ts). A day past the end of the queue gets no
  * manifest, and players see "not ready yet".
  *
- * TEMPORARY: the 1-day publish-ahead cutoff (`PUBLISH_AHEAD_DAYS`) is disabled
- * by default so every queued day in content/daily/ is live and browsable.
- * Pass `--through <puzzleNumber>` to cap publication explicitly, or flip
- * `PUBLISH_ALL_SCHEDULED` back to `false` to re-enable day-by-day gating.
+ * Which days are published depends on the build (packages/core/src/publish.ts):
+ * staging (NEXT_PUBLIC_SITE_ENV=staging) publishes every queued day for
+ * testing; production, and any build that doesn't say otherwise, publishes
+ * only through today + `PUBLISH_AHEAD_DAYS` (1), so answers never go out early.
+ * `--all` publishes every day (local checks and e2e); `--through <n>` caps it.
  *
  * content/daily/ is the stand-in for the future AI content pipeline.
  *
@@ -32,7 +33,7 @@
  * played by the random spin. Levels are checked like daily puzzles, never
  * join the queue, and never repeat a daily puzzle or each other.
  *
- * Usage: pnpm assemble [--through <puzzleNumber>]
+ * Usage: pnpm assemble [--all | --through <puzzleNumber>]
  */
 import { cpSync, existsSync, mkdirSync, rmSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
@@ -45,10 +46,12 @@ import {
   type DailyCatalog,
   type DailyManifest,
   gameEntryPath,
-  latestPublishablePuzzleNumber,
   MANIFEST_SCHEMA_VERSION,
   manifestPath,
   parseCatalog,
+  publishCutoff,
+  publishedDays,
+  publishTierOf,
   parseManifest,
   type LevelFile,
   levelCatalogPath,
@@ -57,23 +60,12 @@ import {
 } from "../packages/core/src/index";
 import { type GameMeta, readCheckedLevels, readCheckedSchedule, readGames, root } from "./content-lib";
 
-/** Publish tomorrow too, so a late deploy never leaves midnight without a game. */
-const PUBLISH_AHEAD_DAYS = 1;
-
-/**
- * TEMPORARY: publish every queued day in content/daily/ by default so all
- * current days are live in the game browser. Set back to `false` to restore
- * the 1-day `PUBLISH_AHEAD_DAYS` cutoff.
- */
-const PUBLISH_ALL_SCHEDULED = true;
-
 const outDir = join(root, "apps/web/public/cdn");
 
 function parseThrough(): number | null {
+  if (process.argv.includes("--all")) return null;
   const i = process.argv.indexOf("--through");
-  if (i === -1) {
-    return PUBLISH_ALL_SCHEDULED ? null : latestPublishablePuzzleNumber(new Date(), PUBLISH_AHEAD_DAYS);
-  }
+  if (i === -1) return publishCutoff(publishTierOf(process.env.NEXT_PUBLIC_SITE_ENV));
   const n = Number(process.argv[i + 1]);
   if (!Number.isInteger(n) || n < 1) throw new Error("--through expects a positive integer");
   return n;
@@ -87,7 +79,7 @@ async function main() {
 
   rmSync(outDir, { recursive: true, force: true });
 
-  const published = through === null ? schedule : schedule.filter((d) => d.puzzleNumber <= through);
+  const published = publishedDays(schedule, through);
   const publishedGames = new Set(published.flatMap((d) => d.puzzles.map((p) => p.game)));
   const bundled = new Set([...publishedGames, ...levels.files.keys()]);
 
