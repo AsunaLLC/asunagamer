@@ -26,6 +26,7 @@
     "e2e": "pnpm --filter @purrhaps/web e2e",
     "measure": "pnpm --filter @purrhaps/web measure",
     "measure:cls": "pnpm --filter @purrhaps/web measure:cls",
+    "indexnow": "tsx scripts/indexnow.ts",
     "ledger": "tsx scripts/game-ledger.ts --write",
     "ledger:check": "tsx scripts/game-ledger.ts",
     "mewtex": "tsx scripts/mewtex.ts",

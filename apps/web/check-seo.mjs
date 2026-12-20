@@ -1,4 +1,5 @@
 import assert from "node:assert/strict";
+import { readdirSync } from "node:fs";
 import { createServer } from "node:http";
 import { chromium } from "@playwright/test";
 import { createStaticHandler } from "../../scripts/serve-static.mjs";
@@ -28,12 +29,40 @@ try {
     return Array.from(doc.querySelectorAll("loc"), (node) => node.textContent);
   }, xml);
   assert.deepEqual(locations.sort(), staging ? [] : paths.map((path) => origin + path).sort());
-  if (staging) assert.doesNotMatch(robots, /^Sitemap:/im);
-  else {
-    assert.ok(robots.includes(`Sitemap: ${origin}/sitemap.xml`));
-    assert.match(robots, /User-agent: \*\s+Allow: \/\s+Disallow: \/cdn\//i);
-    assert.doesNotMatch(robots, /^Disallow:\s*\/\s*$/im);
+  // Each robots.txt group: its user agents and its rules.
+  const groups = robots.split(/\n\s*\n/).map((block) => {
+    const lines = block.split("\n").map((line) => line.split("#")[0].trim()).filter(Boolean);
+    const values = (field) => lines.filter((l) => l.toLowerCase().startsWith(`${field}:`)).map((l) => l.slice(field.length + 1).trim());
+    return { agents: values("user-agent"), allow: values("allow"), disallow: values("disallow") };
+  }).filter((g) => g.agents.length);
+  const groupOf = (agent) => groups.find((g) => g.agents.some((a) => a.toLowerCase() === agent.toLowerCase()));
+  const aiCrawlers = ["OAI-SearchBot", "ChatGPT-User", "GPTBot", "PerplexityBot", "Perplexity-User", "ClaudeBot",
+    "Claude-SearchBot", "Google-Extended", "Applebot-Extended", "Bingbot", "CCBot"];
+  assert.deepEqual(groupOf("*"), { agents: ["*"], allow: ["/"], disallow: ["/cdn/"] });
+  for (const bot of aiCrawlers) {
+    // Search engines follow the * group on staging, so they can read its noindex tags.
+    if (staging && bot === "Bingbot") {
+      assert.equal(groupOf(bot), undefined);
+      continue;
+    }
+    const group = groupOf(bot);
+    assert.ok(group, `robots.txt names ${bot}`);
+    if (staging) assert.deepEqual([group.allow, group.disallow], [[], ["/"]], `${bot} is shut out of staging`);
+    else assert.deepEqual([group.allow, group.disallow], [["/"], ["/cdn/"]], `${bot} may crawl everything but /cdn/`);
   }
+  if (staging) assert.doesNotMatch(robots, /^Sitemap:/im);
+  else assert.ok(robots.includes(`Sitemap: ${origin}/sitemap.xml`));
+
+  // The IndexNow key, served at the root and containing its own name.
+  const [keyFile] = readdirSync("public").filter((f) => /^[0-9a-f]{32}\.txt$/.test(f));
+  assert.ok(keyFile, "IndexNow key file");
+  assert.equal((await (await get(`/${keyFile}`)).text()).trim(), keyFile.slice(0, -4));
+
+  // llms.txt: a summary with production links, never daily content.
+  const llms = await (await get("/llms.txt")).text();
+  assert.match(llms, /^# Purrhaps\n\n> /);
+  for (const path of ["/", "/play/", "/games/", "/spin/"]) assert.ok(llms.includes(`(${origin}${path})`), `llms.txt links ${path}`);
+  assert.doesNotMatch(llms, /\/cdn\/|daily\/\d|answer:/i);
 
   const titles = new Set();
   const descriptions = new Set();
@@ -69,6 +98,12 @@ try {
     for (const href of await page.evaluate(() => Array.from(document.links, (a) => a.href))) links.add(href);
     if (path === "/") {
       assert.match(await page.innerText("main"), /three free puzzles/);
+      // The FAQ is open on the page and its JSON-LD repeats it word for word.
+      const shown = await page.locator(".faq > div").evaluateAll((nodes) =>
+        nodes.map((node) => [node.querySelector("dt").textContent, node.querySelector("dd").textContent]));
+      assert.ok(shown.length >= 5, "FAQ on the landing page");
+      assert.ok(await page.locator(".about").isVisible());
+      assert.equal(await page.locator(".about details").count(), 0);
       const data = JSON.parse(await page.locator('script[type="application/ld+json"]').textContent());
       assert.equal(data["@context"], "https://schema.org");
       const entities = new Map(data["@graph"].map((node) => [node["@type"], node]));
@@ -85,6 +120,14 @@ try {
         assert.equal(entity.url, origin + "/");
         assert.equal(entity.publisher["@id"], publisher["@id"]);
       }
+      const faq = entities.get("FAQPage");
+      assert.equal(faq["@id"], `${origin}/#faq`);
+      assert.equal(faq.about["@id"], game["@id"]);
+      assert.deepEqual(faq.mainEntity.map((q) => {
+        assert.equal(q["@type"], "Question");
+        assert.equal(q.acceptedAnswer["@type"], "Answer");
+        return [q.name, q.acceptedAnswer.text];
+      }), shown);
     }
     if (path === "/games/") {
       const { games } = await (await get("/cdn/levels/catalog.json")).json();

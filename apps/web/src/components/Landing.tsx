@@ -63,7 +63,8 @@ function entriesOf(progress: readonly SlotProgress[]) {
   return progress.flatMap((p) => (p.result ? [{ title: p.summary.title, result: p.result }] : []));
 }
 
-export function Landing() {
+/** `about` is what the site is and its questions, rendered at build time for crawlers and new players. */
+export function Landing({ about }: { about?: ReactNode }) {
   const { player, refresh, total } = usePlayer("landing");
   const account = useAccount();
   const puzzleNumber = player?.today ?? null;
@@ -268,9 +269,7 @@ export function Landing() {
           </>
         )}
 
-        <p className="daily-intro muted">
-          Mewtex the cat sets three free puzzles for everyone at midnight Pacific. Finish all three to keep your streak.
-        </p>
+        {about}
       </main>
       <LegalFooter />
     </div>
