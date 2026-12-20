@@ -167,12 +167,14 @@ midnight Seattle time. In the repository settings, Pages → Source must be
 engines not to index them.
 
 **Production** is `https://purrhaps.io` on Cloudflare Pages:
-`.github/workflows/production.yml`. To ship, open Actions → **Deploy
-production** → Run workflow, and give the branch, tag or commit to promote
-(default `main`). It builds and checks that commit, moves the `production`
-branch to it and uploads the build. Its daily run rebuilds `production`, so new
-puzzles appear without shipping unpromoted code. To roll back, run it with an
-older commit.
+`.github/workflows/production.yml`. It ships `main` automatically once a day
+(00:05 UTC), which also publishes upcoming puzzles. To ship sooner, open
+Actions → **Deploy production** → Run workflow (default `main`), or run
+`gh workflow run production.yml -f ref=main`. Each run builds and checks the
+commit, uploads the build and moves the `production` branch to it, so
+`production` always names what is live. To roll back, run it with an older
+commit; that lasts until the next daily run ships `main` again, so revert the
+change on `main` too.
 
 Production setup, once:
 

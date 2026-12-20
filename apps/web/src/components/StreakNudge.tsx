@@ -5,6 +5,7 @@ import { useAccount } from "@/lib/account";
 import { ACCOUNT_PROMPTS } from "@/lib/config";
 import { NUDGE_MIN_STREAK, nudgeSnoozed, snoozeNudge } from "@/lib/nudge";
 import { getStorage } from "@/lib/storage";
+import { usePrefetchProviders } from "./AccountButton";
 import { AccountDialog } from "./AccountDialog";
 import { Mascot, PawIcon } from "./Mascot";
 
@@ -19,6 +20,7 @@ export function StreakNudge({ streak }: { streak: number }) {
 
   // localStorage: read after hydration, never during render.
   useEffect(() => setSnoozed(nudgeSnoozed(getStorage(), Date.now())), []);
+  usePrefetchProviders(ACCOUNT_PROMPTS && account.status === "guest" && streak >= NUDGE_MIN_STREAK);
 
   if (!ACCOUNT_PROMPTS || account.status !== "guest" || streak < NUDGE_MIN_STREAK || snoozed) return null;
 
