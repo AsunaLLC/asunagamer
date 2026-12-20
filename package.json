@@ -28,7 +28,8 @@
     "ledger:check": "tsx scripts/game-ledger.ts",
     "mewtex": "tsx scripts/mewtex.ts",
     "check": "pnpm lint:emoji && pnpm lint:labels && pnpm lint:scoring && pnpm lint:units && pnpm lint:spacing && pnpm lint:audio && pnpm ledger:check && pnpm mewtex check && pnpm typecheck && pnpm test && pnpm build",
-    "test:functions": "vitest run supabase/functions"
+    "test:functions": "vitest run supabase/functions",
+    "perf": "pnpm --filter @purrhaps/web perf"
   },
   "devDependencies": {
     "@types/node": "^22.10.0",

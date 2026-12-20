@@ -11,7 +11,8 @@
     "e2e": "playwright test",
     "measure": "tsx perf/measure-load.ts",
     "test": "vitest run src/",
-    "measure:cls": "tsx perf/measure-cls.ts"
+    "measure:cls": "tsx perf/measure-cls.ts",
+    "perf": "tsx perf/lighthouse.ts"
   },
   "dependencies": {
     "@purrhaps/core": "workspace:*",
@@ -27,6 +28,8 @@
     "@types/node": "^22.10.0",
     "@types/react": "^19.3.4",
     "@types/react-dom": "^19.2.0",
+    "chrome-launcher": "^1.2.3",
+    "lighthouse": "^13.9.1",
     "typescript": "^5.9.3",
     "vitest": "^5.1.2"
   }
