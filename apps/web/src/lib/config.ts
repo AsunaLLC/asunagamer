@@ -35,3 +35,13 @@ export const ACCOUNTS_ENABLED = SUPABASE_URL !== "" && SUPABASE_PUBLISHABLE_KEY 
  * profile and results dialogs is there whenever accounts are enabled.
  */
 export const ACCOUNT_PROMPTS = ACCOUNTS_ENABLED && process.env.NEXT_PUBLIC_ACCOUNT_PROMPTS === "on";
+
+/**
+ * Purrhaps Premium: past days need a subscription (or a staff account).
+ * Off until payments are live: set NEXT_PUBLIC_PREMIUM=on (the PREMIUM repo
+ * variable for GitHub Pages). Needs accounts; without them every day stays open.
+ */
+export const PREMIUM_ENABLED = ACCOUNTS_ENABLED && process.env.NEXT_PUBLIC_PREMIUM === "on";
+
+/** The price as players read it. Keep in step with the Stripe price. */
+export const PREMIUM_PRICE_LABEL = "$3 a month";

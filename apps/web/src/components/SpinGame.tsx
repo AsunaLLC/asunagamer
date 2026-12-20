@@ -6,12 +6,15 @@ import { type Celebration as CelebrationKind, celebrationLine, type Reaction, re
 import Link from "next/link";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { FeedbackPanel } from "@/feedback/FeedbackPanel";
+import { spinAccess } from "@/lib/access";
 import { playChirp, playHostSound } from "@/lib/audio";
 import { FINISH_DELAY_MS, useCelebration } from "@/lib/celebration";
 import { fetchLevelCatalog, fetchLevelManifest, gameUrl, PuzzleNotFoundError } from "@/lib/cdn";
+import { PREMIUM_ENABLED } from "@/lib/config";
 import { hostFonts } from "@/lib/fonts";
 import { withoutEmoji } from "@/lib/format";
 import { shareSpin } from "@/lib/share";
+import { usePremium } from "@/lib/premium";
 import { getSpinStore, parseSpinParams } from "@/lib/spin";
 import { useMusicScene } from "@/lib/useSound";
 import { Celebration } from "./Celebration";
@@ -19,6 +22,7 @@ import { Dialog } from "./Dialog";
 import { GameFrame, type GameFrameHandle, GameLoader } from "./GameFrame";
 import { MewtexSays } from "./MewtexSays";
 import { Wordmark } from "./Mascot";
+import { PremiumChecking, PremiumGate } from "./PremiumGate";
 import { ResultsSheet } from "./ResultsSheet";
 import { SoundButton } from "./SoundButton";
 import { SoundSetting } from "./SoundSetting";
@@ -59,7 +63,8 @@ function displaySpinScore(result: SpinResult): string {
  * One level from the random spin (`/spin/?game=<id>&level=<level>`). It plays
  * like a daily puzzle, but its result and board are kept by `SpinStore`, so
  * streaks, stats and the day list never see it. The results bar's one
- * action is Spin again.
+ * action is Spin again. With Premium on, players without it get the Premium
+ * sheet in place of the game, even from a direct link.
  */
 export function SpinGame() {
   const [params, setParams] = useState<{ game: string; level: string } | null>(null);
@@ -76,6 +81,7 @@ export function SpinGame() {
   const [settledFrame, setSettledFrame] = useState<string | null>(null);
   const frame = useRef<GameFrameHandle>(null);
   const celebration = useCelebration();
+  const access = spinAccess({ enabled: PREMIUM_ENABLED, premium: usePremium() });
   /** The game said its board stays playable after a lost result (`continues`): keep saving it. */
   const boardLive = useRef(false);
   const lastBoard = useRef<unknown>(undefined);
@@ -189,7 +195,9 @@ export function SpinGame() {
   const tier = result ? scoreTier(result) : null;
   const score = result ? displaySpinScore(result) : "";
   const finish = result ? finishOf(result, seed) : null;
-  useMusicScene(load.status === "loading" ? null : load.status === "ready" && !result ? "focus" : "full");
+  useMusicScene(
+    access === "checking" || load.status === "loading" ? null : access === "open" && load.status === "ready" && !result ? "focus" : "full",
+  );
 
   const share = useCallback(async () => {
     if (!result || !tier) return;
@@ -222,7 +230,7 @@ export function SpinGame() {
           </span>
         </div>
         <nav className="actions">
-          {(load.status === "loading" || (load.status === "ready" && !result)) && <Watcher reaction={reaction} />}
+          {access === "open" && (load.status === "loading" || (load.status === "ready" && !result)) && <Watcher reaction={reaction} />}
           <button type="button" className="icon-button" aria-label="How to play" onClick={() => setDialog("help")}>
             ?
           </button>
@@ -231,14 +239,16 @@ export function SpinGame() {
       </header>
 
       {saveError && <p role="alert">{saveError}</p>}
-      <div className={result && tier ? "play-area has-results" : "play-area"}>
+      <div className={access === "open" && result && tier ? "play-area has-results" : "play-area"}>
         <section className="stage">
-          {load.status === "loading" && (
+          {access === "checking" && <PremiumChecking />}
+          {access === "premium" && <PremiumGate feature={{ kind: "spin" }} />}
+          {access === "open" && load.status === "loading" && (
             <div className="game-slot">
               <GameLoader label="Loading your random game…" />
             </div>
           )}
-          {(load.status === "missing" || load.status === "error") && (
+          {access === "open" && (load.status === "missing" || load.status === "error") && (
             <div className="notice notice-stack">
               <p>{load.status === "missing" ? "That level doesn't exist. Spin for another one." : load.message}</p>
               <div className="button-row">
@@ -251,7 +261,7 @@ export function SpinGame() {
               </div>
             </div>
           )}
-          {load.status === "ready" && params && (
+          {access === "open" && load.status === "ready" && params && (
             <GameFrame
               key={levelKey(params.game, params.level)}
               ref={frame}
@@ -279,7 +289,7 @@ export function SpinGame() {
             />
           )}
         </section>
-        {result && tier && (
+        {access === "open" && result && tier && (
           <ResultsSheet
             tier={tier}
             tierLabel={TIER_META[tier].label}

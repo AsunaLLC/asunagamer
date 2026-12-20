@@ -23,12 +23,3 @@ export function parseRequestedSlot(search: string): number | null {
   const slot = Number(raw);
   return slot <= PUZZLES_PER_DAY ? slot : null;
 }
-
-/**
- * TEMPORARY development aid: `?unlock=1` opens any puzzle of a day without
- * finishing the earlier ones first. Used by the "Browse all games" page
- * (app/all-games/); remove with it.
- */
-export function parseUnlockAll(search: string): boolean {
-  return new URLSearchParams(search).get("unlock") === "1";
-}

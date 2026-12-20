@@ -1336,6 +1336,13 @@ button:disabled {
   border-style: dashed;
 }
 
+/* A past day that needs Premium (/games/). */
+.status-pill-premium {
+  margin-left: 6px;
+  background: var(--pp-purple-dark);
+  color: #fff;
+}
+
 /* The day's puzzles, in play order (landing card, results sheet, Statistics, locked notice). */
 /* Puzzles of the day are siblings: a group apart. */
 .day-list {
@@ -3200,55 +3207,6 @@ body:has(.dialog[open]) .game-slot iframe {
   }
 }
 
-/* ---------- TEMPORARY: "Browse all games" development page (remove with app/all-games/) ---------- */
-
-.game-index-card {
-  display: grid;
-  gap: var(--pp-space-group);
-  padding: var(--pp-space-group) 16px;
-  background: var(--surface);
-  border: var(--pp-outline);
-  border-radius: 18px;
-  box-shadow: var(--pp-shadow);
-}
-
-.game-index-head {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: baseline;
-  justify-content: space-between;
-  gap: var(--pp-space-inline) var(--pp-space-3);
-}
-
-.game-index-id {
-  font-size: 12px;
-  font-weight: 700;
-  color: var(--muted);
-}
-
-.game-index-puzzles {
-  display: flex;
-  flex-wrap: wrap;
-  gap: var(--pp-space-related);
-  margin: 0;
-  padding: 0;
-  list-style: none;
-}
-
-.game-index-puzzles .filter-pill {
-  text-decoration: none;
-  font-variant-numeric: tabular-nums;
-}
-
-.game-index-puzzles .filter-pill[data-status="complete"] {
-  background: var(--pp-ink);
-  color: #fff;
-}
-
-.game-index-puzzles .filter-pill[data-status="in-progress"] {
-  background: var(--pp-tangerine);
-}
-
 /* ---------- Accounts ---------- */
 
 /* Sign-in steps: a line, its field, its button are siblings of one step, a group apart. */
@@ -3551,6 +3509,17 @@ a.wordmark {
 /* Mewtex storming off must not widen the sheet. */
 .result-summary:has([data-react="sweep"]) {
   overflow-x: clip;
+}
+
+/* Premium: the sheet on a locked past day, and the account dialog's status line. */
+.premium-gate-title {
+  margin: 0;
+  font-size: 20px;
+  font-weight: 900;
+}
+
+.account-premium {
+  margin: var(--pp-space-inline) 0 var(--pp-space-related);
 }
 
 /*

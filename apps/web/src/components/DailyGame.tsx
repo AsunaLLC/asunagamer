@@ -19,10 +19,13 @@ import { FeedbackPanel } from "@/feedback/FeedbackPanel";
 import { playChirp, playHostSound, stingerMs } from "@/lib/audio";
 import { finishReaction, FINISH_DELAY_MS, lineSeed, useCelebration } from "@/lib/celebration";
 import { fetchManifest, gameUrl, PuzzleNotFoundError, recheckManifest } from "@/lib/cdn";
-import { currentPuzzleNumber, parseRequestedPuzzleNumber, parseRequestedSlot, parseUnlockAll } from "@/lib/day";
+import { dayAccess } from "@/lib/access";
+import { PREMIUM_ENABLED, SITE_NAME } from "@/lib/config";
+import { currentPuzzleNumber, parseRequestedPuzzleNumber, parseRequestedSlot } from "@/lib/day";
 import { hostFonts } from "@/lib/fonts";
 import { displayScore, formatLocalUnlockTime } from "@/lib/format";
 import { dayComplete, nextSlot, playHref, readDayProgress, type SlotProgress } from "@/lib/progress";
+import { usePremium } from "@/lib/premium";
 import { shareDay, shareNote } from "@/lib/share";
 import { getResultStore } from "@/lib/storage";
 import { pushResult, useResultsChanged } from "@/lib/sync";
@@ -35,6 +38,7 @@ import { DayList } from "./DayList";
 import { Dialog } from "./Dialog";
 import { GameFrame, type GameFrameHandle, GameLoader } from "./GameFrame";
 import { MewtexSays } from "./MewtexSays";
+import { PremiumChecking, PremiumGate } from "./PremiumGate";
 import { Wordmark } from "./Mascot";
 import { PurrMeter } from "./PurrMeter";
 import { ResultsSheet } from "./ResultsSheet";
@@ -96,7 +100,6 @@ export function DailyGame() {
     const today = currentPuzzleNumber();
     const requested = parseRequestedPuzzleNumber(window.location.search);
     const requestedSlot = parseRequestedSlot(window.location.search);
-    const unlockAll = parseUnlockAll(window.location.search);
     const n = requested ?? today;
     setTodayNumber(today);
     setPuzzleNumber(n);
@@ -111,7 +114,7 @@ export function DailyGame() {
       // No slot asked for: the next unfinished puzzle, or the last one once the day is done.
       const want = requestedSlot ?? nextSlot(progress) ?? PUZZLES_PER_DAY;
       const slot = manifest.puzzles[want - 1]!;
-      if (progress[want - 1]!.locked && !unlockAll) {
+      if (progress[want - 1]!.locked) {
         setLoad({ status: "locked", manifest, slot: want, progress });
         return;
       }
@@ -226,6 +229,18 @@ export function DailyGame() {
   const progress = load.status === "ready" || load.status === "locked" ? load.progress : [];
   const complete = dayComplete(progress);
   const isToday = puzzleNumber === null || todayNumber === null || puzzleNumber === todayNumber;
+  // Past days the player hasn't touched need Premium (when Premium is switched on).
+  const premium = usePremium();
+  const access =
+    (load.status === "ready" || load.status === "locked") && todayNumber !== null
+      ? dayAccess({
+          enabled: PREMIUM_ENABLED,
+          puzzleNumber: load.manifest.puzzleNumber,
+          today: todayNumber,
+          progress: load.progress,
+          premium,
+        })
+      : "open";
 
   const entries = progress.flatMap((p) => (p.result ? [{ title: p.summary.title, result: p.result }] : []));
   const share = useCallback(async () => {
@@ -346,7 +361,11 @@ export function DailyGame() {
               </div>
             </div>
           )}
-          {load.status === "locked" && (
+          {access === "checking" && <PremiumChecking />}
+          {access === "premium" && load.status !== "loading" && puzzleNumber !== null && (
+            <PremiumGate feature={{ kind: "day", puzzleNumber }} />
+          )}
+          {load.status === "locked" && access === "open" && (
             <div className="notice notice-stack">
               <MewtexSays mood="smug" line="Nice try. My puzzles go in order." />
               <p>
@@ -359,10 +378,10 @@ export function DailyGame() {
             </div>
           )}
           {load.status === "error" && <p className="notice error">{load.message}</p>}
-          {load.status === "ready" && load.boardless && (
+          {load.status === "ready" && access === "open" && load.boardless && (
             <p className="notice">This result was restored without a board. <Link href="/">Return home</Link></p>
           )}
-          {load.status === "ready" && !load.boardless && (
+          {load.status === "ready" && access === "open" && !load.boardless && (
             <GameFrame
               key={frameKey!}
               ref={frame}

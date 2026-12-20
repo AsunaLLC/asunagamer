@@ -5,10 +5,14 @@ import { CHARACTER } from "@purrhaps/theme";
 import { type CSSProperties, useEffect, useRef, useState } from "react";
 import { playHostSound } from "@/lib/audio";
 import { fetchLevelCatalog, fetchLevelManifest, fetchManifest, prefetchGame } from "@/lib/cdn";
-import { BASE_PATH } from "@/lib/config";
+import { spinAccess } from "@/lib/access";
+import { BASE_PATH, PREMIUM_ENABLED } from "@/lib/config";
 import { currentPuzzleNumber } from "@/lib/day";
+import { usePremium } from "@/lib/premium";
 import { getSpinStore, spinHref, useSpinAllowance } from "@/lib/spin";
 import { Dialog } from "./Dialog";
+import { GameLoader } from "./GameFrame";
+import { PremiumGate } from "./PremiumGate";
 
 /** Reel frames before it stops, and how long the first and last ones show (ms). */
 const FRAMES = 16;
@@ -56,7 +60,8 @@ const reelStyle = {
  * The random spin: a short reel of game names that slows and lands on a
  * random game and level (`pickSpin`), holds the pick for a moment and opens
  * it on the spin page by itself. It is the only dialog it shows; reduced
- * motion skips the reel and shows the pick straight away.
+ * motion skips the reel and shows the pick straight away. With Premium on,
+ * players without it get the Premium sheet instead and nothing spins.
  */
 export function SpinDialog({ open, onClose }: { open: boolean; onClose(): void }) {
   const [phase, setPhase] = useState<Phase>({ status: "loading" });
@@ -73,10 +78,11 @@ export function SpinDialog({ open, onClose }: { open: boolean; onClose(): void }
   const [attempt, setAttempt] = useState(0);
   const allowance = useSpinAllowance();
   const { count } = allowance;
+  const access = spinAccess({ enabled: PREMIUM_ENABLED, premium: usePremium() });
   const timers = useRef<ReturnType<typeof setTimeout>[]>([]);
 
   useEffect(() => {
-    if (!open) return;
+    if (!open || access !== "open") return;
     let cancelled = false;
     const clear = () => {
       for (const t of timers.current) clearTimeout(t);
@@ -125,11 +131,22 @@ export function SpinDialog({ open, onClose }: { open: boolean; onClose(): void }
       cancelled = true;
       clear();
     };
-  }, [open, attempt, count]);
+  }, [open, attempt, count, access]);
 
   const landed = phase.status === "landed" ? phase : null;
   const reelText =
     phase.status === "spinning" ? phase.title : landed ? landed.pick.game.title : phase.status === "loading" ? "\u00a0" : "";
+  if (access !== "open") {
+    return (
+      <Dialog open={open} title="Random game" onClose={onClose} centered>
+        {access === "checking" ? (
+          <GameLoader label="Checking your Premium..." />
+        ) : (
+          <PremiumGate feature={{ kind: "spin" }} onDismiss={onClose} />
+        )}
+      </Dialog>
+    );
+  }
   return (
     <Dialog open={open} title="Random game" onClose={onClose} centered>
       <div className="spin" data-testid="spin-dialog" data-phase={phase.status}>

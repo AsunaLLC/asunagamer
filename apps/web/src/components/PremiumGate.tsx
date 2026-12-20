@@ -1,0 +1,100 @@
+"use client";
+
+import Link from "next/link";
+import { useState } from "react";
+import { useAccount } from "@/lib/account";
+import { startCheckout } from "@/lib/billing";
+import { PREMIUM_PRICE_LABEL } from "@/lib/config";
+import { refreshPremium } from "@/lib/premium";
+import { AccountDialog } from "./AccountDialog";
+import { GameLoader } from "./GameFrame";
+import { MewtexSays } from "./MewtexSays";
+
+/** What the player tried to open: an unplayed past day, or the random spin. */
+export type PremiumFeature = { kind: "day"; puzzleNumber: number } | { kind: "spin" };
+
+function copyFor(feature: PremiumFeature): { line: string; title: string } {
+  return feature.kind === "day"
+    ? { line: "Think you can beat my back catalogue? That costs extra.", title: `Puzzle #${feature.puzzleNumber} is a Premium day` }
+    : { line: "My spare levels are for Premium players. Today's three are on the house.", title: "Random game is Premium" };
+}
+
+/**
+ * Shown in place of something Premium (a past day the player has not played,
+ * or the random spin) when they don't have it. Guests sign in first;
+ * signed-in players go to Stripe Checkout. `onDismiss` swaps the way back to
+ * today for a "Not now" button, for use inside a dialog.
+ */
+export function PremiumGate({ feature, onDismiss }: { feature: PremiumFeature; onDismiss?: () => void }) {
+  const account = useAccount();
+  const [signInOpen, setSignInOpen] = useState(false);
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const signedIn = account.status === "signed-in";
+  const copy = copyFor(feature);
+
+  async function buy() {
+    setBusy(true);
+    setError(null);
+    try {
+      if ((await startCheckout()) === "already") {
+        refreshPremium();
+        window.location.reload();
+      }
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Something went wrong. Try again.");
+      setBusy(false);
+    }
+  }
+
+  return (
+    <div className="notice notice-stack premium-gate" data-premium-gate>
+      <MewtexSays mood="smug" line={copy.line} />
+      <p className="premium-gate-title">{copy.title}</p>
+      <p className="muted">
+        Today&apos;s puzzles are free. Premium unlocks every past day and the random game for {PREMIUM_PRICE_LABEL}. Cancel
+        any time.
+      </p>
+      {signedIn ? (
+        <button type="button" className="primary-button" disabled={busy} onClick={() => void buy()}>
+          {busy ? "Opening checkout..." : `Get Premium for ${PREMIUM_PRICE_LABEL}`}
+        </button>
+      ) : (
+        <button
+          type="button"
+          className="primary-button"
+          disabled={account.status === "loading"}
+          onClick={() => setSignInOpen(true)}
+        >
+          Sign in to get Premium
+        </button>
+      )}
+      {error && (
+        <p className="account-error" role="alert">
+          {error}
+        </p>
+      )}
+      <div className="button-row">
+        {onDismiss ? (
+          <button type="button" className="ghost-button" onClick={onDismiss}>
+            Not now
+          </button>
+        ) : (
+          <Link href="/" className="ghost-button">
+            Play today&apos;s puzzles
+          </Link>
+        )}
+      </div>
+      <AccountDialog open={signInOpen} onClose={() => setSignInOpen(false)} />
+    </div>
+  );
+}
+
+/** While Premium is being checked (or confirmed after checkout). */
+export function PremiumChecking() {
+  return (
+    <div className="game-slot">
+      <GameLoader label="Checking your Premium..." />
+    </div>
+  );
+}

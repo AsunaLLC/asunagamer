@@ -34,8 +34,6 @@ type Today =
 interface CatalogSummary {
   total: number;
   completed: number;
-  /** TEMPORARY: distinct games, for the "Browse all games" development link. */
-  games: number;
 }
 
 /** What Mewtex says on the landing card. Null while loading. */
@@ -100,8 +98,7 @@ export function Landing() {
       .then((catalog) => {
         if (cancelled) return;
         const completed = catalog.days.filter((day) => dayComplete(readDayProgress(day.puzzleNumber, day.puzzles))).length;
-        const games = new Set(catalog.days.flatMap((day) => day.puzzles.map((p) => p.game.id))).size;
-        setCatalogSummary({ total: catalog.days.length, completed, games });
+        setCatalogSummary({ total: catalog.days.length, completed });
       })
       .catch(() => {
         // Keep the browse link usable even if the optional summary fetch fails.
@@ -266,19 +263,6 @@ export function Landing() {
           </span>
           <span className="browse-banner-cta" aria-hidden="true">
             {catalogSummary ? `${catalogSummary.total} →` : "→"}
-          </span>
-        </Link>
-
-        {/* TEMPORARY development aid: remove with app/all-games/ and GameIndex. */}
-        <Link href="/all-games/" className="browse-banner">
-          <span className="browse-banner-copy">
-            <span className="browse-banner-title">Browse all games</span>
-            <span className="browse-banner-sub">
-              {catalogSummary ? `${catalogSummary.games} games · for testing` : "Every game, for testing"}
-            </span>
-          </span>
-          <span className="browse-banner-cta" aria-hidden="true">
-            {catalogSummary ? `${catalogSummary.games} →` : "→"}
           </span>
         </Link>
       </main>
