@@ -21,6 +21,7 @@ export interface Ladder {
 
 export function createFurBall(p: Puzzle, onLetter?: (ch: string) => void): HTMLElement {
   const node = el("div", "furball");
+  node.setAttribute("role", "group");
   node.setAttribute("aria-label", "The fur ball: the top word's letters, jumbled");
   for (const ch of furBall(p)) {
     const b = node.appendChild(el(onLetter ? "button" : "span", "letter", ch));
@@ -56,19 +57,26 @@ export function createLadder(p: Puzzle, onPick?: (i: number) => void): Ladder {
       b.replaceChildren();
       const slots = b.appendChild(el("span", "slots"));
       for (let k = 0; k < r.word.length; k++) slots.appendChild(el("span", `slot${shown[k] ? " filled" : ""}`, shown[k] ?? ""));
-      b.appendChild(el("span", "clue", r.clue));
+      // Spaces between the parts (not rendered in the grid) keep the visible words apart for label-in-name checks.
+      b.append(" ", el("span", "clue", r.clue));
       const slips = v.slips[i] ?? [];
-      if (slips.length) b.appendChild(el("span", "slips")).append(verdictMark("wrong"), el("span", "", `Not ${slips.join(", ")}`));
+      if (slips.length) {
+        const line = el("span", "slips");
+        line.append(verdictMark("wrong"), el("span", "", `Not ${slips.join(", ")}`));
+        b.append(" ", line);
+      }
       if (v.solved[i] || v.reveal) b.prepend(verdictMark(v.solved[i] ? "right" : "wrong"));
-      const state = v.solved[i] ? `Right, solved: ${r.word}` : v.reveal ? `Wrong, it was ${r.word}` : "not solved yet";
-      b.setAttribute("aria-label", `Rung ${i + 1}, ${r.word.length} letters. Clue: ${r.clue}. ${state}.${slips.length ? ` Not ${slips.join(", ")}.` : ""}`);
+      const state = v.solved[i] ? "right" : v.reveal ? "missed" : "not solved yet";
+      // The name holds what the rung shows, in order (its letters, clue and slips), so voice control can say it (WCAG 2.5.3).
+      const clue = /[.!?]$/.test(r.clue) ? r.clue : `${r.clue}.`;
+      const visible = `${shown ? `${shown} ` : ""}${clue}${slips.length ? ` Not ${slips.join(", ")}.` : ""}`;
+      b.setAttribute("aria-label", `Rung ${i + 1}, ${r.word.length} letters: ${visible} ${state[0]!.toUpperCase()}${state.slice(1)}.`);
       // The shed letter, between two solved rungs.
       const li = b.parentElement!;
       li.querySelector(".shed")?.remove();
       const below = p.rungs[i + 1];
       if (below && ((v.solved[i] && v.solved[i + 1]) || v.reveal)) {
-        const shed = li.appendChild(el("span", "shed", `sheds ${shedLetter(r.word, below.word)}`));
-        shed.setAttribute("aria-hidden", "true");
+        li.appendChild(el("span", "shed", `sheds ${shedLetter(r.word, below.word)}`));
       }
     });
   }
