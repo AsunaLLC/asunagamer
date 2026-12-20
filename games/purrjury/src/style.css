@@ -24,6 +24,25 @@
   text-align: center;
 }
 
+/* Read by screen readers only (a copy of game-kit's .kit-sr). */
+.purrjury-sr {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+}
+
+.mark:focus-visible,
+.found:focus-visible,
+.kit-btn:focus-visible,
+.kit-chip:focus-visible {
+  outline: 3px solid var(--pp-tangerine);
+  outline-offset: 2px;
+}
+
 .scene {
   margin: 0;
   padding: var(--pp-space-related) 12px;

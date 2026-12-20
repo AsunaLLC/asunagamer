@@ -34,6 +34,12 @@ function start(p: Puzzle, puzzleNumber: number, maxTries: number, initial: State
   top.appendChild(introButton({ ...INTRO, puzzleNumber }));
   const message = top.appendChild(el("p", "kit-message"));
   message.setAttribute("aria-live", "polite");
+  /** Screen readers hear a line again only when it changes; the lives left ride along unseen. */
+  const say = (text: string, unseen = "") => {
+    if (message.textContent === text + unseen) return;
+    message.replaceChildren(text);
+    if (unseen) message.appendChild(el("span", "purrjury-sr", unseen));
+  };
   const scene = el("p", "scene", p.scene);
 
   const board = createCase(p, {
@@ -58,7 +64,11 @@ function start(p: Puzzle, puzzleNumber: number, maxTries: number, initial: State
       client.saveState(state);
       client.reportGuess(state.sniffs.length);
       const there = p.clues[clue]!.there;
-      render(`${there ? "There's" : "No"} ${p.clues[clue]!.text}${there ? "!" : ". Not a whisker of it."}`);
+      const left = paws - state.sniffs.length;
+      const lost = document.activeElement === document.body || document.activeElement === board.sniffs[clue];
+      render(`${there ? "There's" : "No"} ${p.clues[clue]!.text}${there ? "!" : ". Not a whisker of it."}`, ` ${left} ${left === 1 ? "life" : "lives"} left.`);
+      // The Sniff button gives way to the finding: keep keyboard and screen reader focus on that clue.
+      if (lost) board.clueNode.children[clue]?.querySelector<HTMLElement>(".found")?.focus({ preventScroll: true });
     },
   });
   const clueArea = el("div", "clue-area");
@@ -107,12 +117,12 @@ function start(p: Puzzle, puzzleNumber: number, maxTries: number, initial: State
 
   let flashTimer = 0;
   function flash(text: string) {
-    message.textContent = text;
+    say(text);
     clearTimeout(flashTimer);
     flashTimer = window.setTimeout(() => render(), 2400);
   }
 
-  function render(note?: string) {
+  function render(note?: string, unseen?: string) {
     const status = statusOf(state, p);
     const done = status !== "playing";
     const a = answerOf(p);
@@ -130,8 +140,8 @@ function start(p: Puzzle, puzzleNumber: number, maxTries: number, initial: State
     // The results sheet carries Mewtex's reaction; the review shows only the puzzle.
     message.hidden = status !== "playing";
     if (status !== "playing") return;
-    if (note) message.textContent = note;
-    else if (!armed) message.textContent = "Truthful cats say only true things; liars only false ones. Exactly one cat did it.";
+    if (note) say(note, unseen);
+    else if (!armed) say("Truthful cats say only true things; liars only false ones. Exactly one cat did it.");
   }
 
   render();
