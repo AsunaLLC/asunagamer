@@ -97,7 +97,12 @@ export function summary(q: Question, m: Measure, guesses: readonly Range[], labe
   const card = el("section", "reveal");
   // The label, question, answer and verdict read as one idea, closer together than the card's blocks.
   const head = card.appendChild(el("div", "reveal-head"));
-  head.appendChild(el("p", "answer-label", label));
+  const labelNode = head.appendChild(el("p", "answer-label", label));
+  if (full) {
+    // Each question in the finished review is a heading to jump between.
+    labelNode.setAttribute("role", "heading");
+    labelNode.setAttribute("aria-level", "2");
+  }
   if (full) head.appendChild(el("p", "review-question", m.text));
   head.appendChild(el("p", "answer", withUnit(m.answer, m.unit, true)));
   const hit = latestCatch(guesses, q.answer);

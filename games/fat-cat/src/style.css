@@ -508,3 +508,14 @@
   gap: var(--pp-space-related);
   justify-content: center;
 }
+
+/* Keyboard focus: an outline only, so nothing moves. */
+button:focus-visible {
+  outline: 3px solid var(--pp-tangerine);
+  outline-offset: 2px;
+}
+
+/* The review takes focus when the game ends; it isn't a control, so it shows no ring. */
+.review:focus {
+  outline: none;
+}
