@@ -36,7 +36,7 @@ and rendered pages stay local and are gitignored.
 pnpm install
 pnpm dev          # build games, assemble cdn/, run Next dev server on :3000
 pnpm check        # typecheck + unit tests + full build. Run before you finish.
-pnpm e2e          # Playwright against apps/web/out (needs `pnpm build` first)
+pnpm e2e          # Playwright against apps/web/out (needs `pnpm build:all` or `pnpm check` first: every queued day)
 pnpm start        # production-like local deploy on :3000
 pnpm assemble     # regenerate apps/web/public/cdn/ (games + daily manifests)
 pnpm lint:scoring # every game grades through @purrhaps/play/grade and has a ladder test (part of pnpm check)
@@ -48,6 +48,7 @@ pnpm lint:spacing # raw vertical margins/padding/gaps in host, shared and game C
 pnpm measure:cls  # layout shift (CLS) per page and the elements that moved, 390x844 and 320x560 (after `pnpm build`; `--url` for live)
 pnpm lint:audio   # games never play audio themselves (part of pnpm check)
 pnpm feedback     # per-game summary of negative playtest feedback; unflagged games are implicit keeps (needs gh)
+                  # the in-site feedback panel is staging-only (FEEDBACK_ENABLED); build with NEXT_PUBLIC_SITE_ENV=staging to see it
 pnpm --filter <pkg> test   # one package, e.g. @purrhaps/core, @purrhaps/game-common-thread
 ```
 
@@ -259,6 +260,10 @@ Two static deployments of the same build:
   `.github/workflows/pages.yml`: on push to `main`, daily, and on manual
   dispatch. It builds with `NEXT_PUBLIC_SITE_ENV=staging`, which shows a
   "Staging" badge and sets `noindex` (`IS_STAGING` in `apps/web/src/lib/config.ts`).
+  Staging publishes every queued day for testing; production publishes only
+  through tomorrow, so future answers never ship early. That rule lives in
+  `packages/core/src/publish.ts` (`publishTierOf`, `publishCutoff`): extend it
+  there, never in the workflows.
 
 Both share one Supabase project (the `SUPABASE_*` repository variables), so
 its redirect URLs list both origins. localStorage is per origin: guest results

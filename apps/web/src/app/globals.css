@@ -292,12 +292,12 @@ a {
 }
 
 .primary-button {
-  background: var(--pp-purple);
+  background: var(--pp-purple-dark);
   color: #fff;
 }
 
 .primary-button:hover {
-  background: var(--pp-purple-dark);
+  background: color-mix(in srgb, var(--pp-purple-dark) 90%, var(--pp-ink));
 }
 
 .ghost-button {
@@ -381,6 +381,7 @@ a {
 }
 
 .wordmark {
+  margin: 0;
   min-height: 44px;
   display: inline-flex;
   align-items: center;
@@ -477,9 +478,17 @@ a {
  * (hidden, still laid out) until the card has its real height: the card grows
  * into the space below, so nothing on screen is pushed down as it loads.
  */
-.page[data-loading] .landing > :not(.today),
-.page[data-loading] > .site-footer {
-  visibility: hidden;
+@media (scripting: enabled) {
+  .page[data-loading] .landing > :not(.today),
+  .page[data-loading] > .site-footer {
+    visibility: hidden;
+  }
+}
+
+.daily-intro {
+  margin: 0;
+  font-size: 14px;
+  text-align: center;
 }
 
 .skeleton-bar {
@@ -1171,6 +1180,27 @@ button:disabled {
 .browser-hero {
   display: grid;
   gap: var(--pp-space-group);
+}
+
+.game-guide summary {
+  cursor: pointer;
+  font-weight: 800;
+  line-height: 44px;
+}
+
+.game-guide dl {
+  display: grid;
+  gap: var(--pp-space-group);
+  margin: var(--pp-space-group) 0 0;
+}
+
+.game-guide dt {
+  font-weight: 900;
+}
+
+.game-guide p,
+.game-guide dd {
+  margin: 0;
 }
 
 .browser-heading-row {
