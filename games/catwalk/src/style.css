@@ -115,12 +115,28 @@
   cursor: default;
 }
 
+/* Read by screen readers only: the live walk and outcomes, and the keyboard hint. */
+.cw-sr {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+}
+
 .garden-grid {
   display: grid;
   grid-template-columns: repeat(6, 1fr);
   grid-template-rows: repeat(6, 1fr);
   width: 100%;
   height: 100%;
+}
+
+/* Rows exist for screen readers only: their tiles sit straight in the garden's grid. */
+.garden-row {
+  display: contents;
 }
 
 /* Each tile's inset plus the garden's makes the space from the edge to a tile the same as between tiles. */
