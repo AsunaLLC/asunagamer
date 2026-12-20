@@ -100,7 +100,7 @@ export function treeDiagram(round: Round): HTMLElement {
   wrap.setAttribute("role", "img");
   wrap.setAttribute(
     "aria-label",
-    `Family tree: ${names[0]} and ${names[1]} are closest, then ${names[2]}, then ${names[3]}.`,
+    `Family tree, ${round.clade}: ${names[0]} and ${names[1]} are closest, then ${names[2]}, then ${names[3]}.`,
   );
 
   const row = 24;
