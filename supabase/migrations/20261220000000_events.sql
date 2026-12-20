@@ -6,9 +6,9 @@
 -- can read them through the API (no select policy), only the dashboard, which
 -- connects with the service role or as the database owner.
 --
--- Raw events are kept 90 days. Every night, after the Pacific puzzle day ends,
--- rollup_events() folds the last two puzzle days into event_daily (kept
--- forever, a few hundred rows a day) and deletes raw rows older than that.
+-- Raw events are kept 90 days. Every hour, rollup_events() folds today and
+-- yesterday (Seattle puzzle days) into event_daily (kept forever, a few
+-- hundred rows a day) and deletes raw rows older than 90 days.
 
 create table public.events (
   id            bigint      generated always as identity primary key,
