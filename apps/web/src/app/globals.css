@@ -3239,6 +3239,11 @@ body:has(.dialog[open]) .game-slot iframe {
   text-wrap: balance;
 }
 
+/* Holds a sign-in button's exact room until the providers check answers. */
+.account-provider-slot {
+  visibility: hidden;
+}
+
 .account-wide {
   width: 100%;
 }

@@ -1,7 +1,7 @@
 "use client";
 
-import { createContext, type ReactNode, useContext, useLayoutEffect, useRef, useState } from "react";
-import { useAccount } from "@/lib/account";
+import { createContext, type ReactNode, useContext, useEffect, useLayoutEffect, useRef, useState } from "react";
+import { loadEnabledProviders, useAccount } from "@/lib/account";
 import { AccountDialog, AccountPanel } from "./AccountDialog";
 import { Dialog } from "./Dialog";
 
@@ -56,6 +56,7 @@ export function AccountButton() {
   const account = useAccount();
   const openStep = useContext(OpenAccount);
   const [open, setOpen] = useState(false);
+  usePrefetchProviders(account.status === "guest");
   if (account.status === "disabled") return null;
 
   const signedIn = account.status === "signed-in";
@@ -82,6 +83,7 @@ export function SignInSection() {
   const account = useAccount();
   const openStep = useContext(OpenAccount);
   const [open, setOpen] = useState(false);
+  usePrefetchProviders(account.status === "guest");
   if (account.status !== "guest") return null;
 
   return (
@@ -98,4 +100,11 @@ export function SignInSection() {
       {open && <AccountDialog open onClose={() => setOpen(false)} />}
     </section>
   );
+}
+
+/** Ask which sign-in providers are on as soon as a way to sign in shows, so their buttons are ready when it opens. */
+export function usePrefetchProviders(guest: boolean) {
+  useEffect(() => {
+    if (guest) void loadEnabledProviders();
+  }, [guest]);
 }
