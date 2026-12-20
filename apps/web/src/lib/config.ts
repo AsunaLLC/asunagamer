@@ -1,7 +1,7 @@
 /** Display name of the platform. */
 export const SITE_NAME = "Purrhaps";
 
-export const SITE_TAGLINE = "One puzzle a day, for everyone. Purrhaps you'll get it.";
+export const SITE_TAGLINE = "Play three free daily puzzles with Mewtex the cat. Everyone gets the same set at midnight Pacific. Finish all three to keep your streak.";
 
 export const BASE_PATH = process.env.NEXT_PUBLIC_BASE_PATH ?? "";
 

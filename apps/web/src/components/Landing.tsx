@@ -148,7 +148,7 @@ export function Landing() {
     <div className="page" data-loading={loading || undefined}>
       <header className="site-header landing-header">
         <div>
-          <span className="wordmark"><Wordmark /></span>
+          <h1 className="wordmark"><Wordmark /><span className="visually-hidden"> daily puzzles</span></h1>
           {/* The line is there from the first paint, so the date filling it in moves nothing. */}
           <div className="muted">{puzzleNumber !== null ? formatPuzzleDate(puzzleNumber) : "\u00a0"}</div>
         </div>
@@ -265,6 +265,9 @@ export function Landing() {
             {catalogSummary ? `${catalogSummary.total} →` : "→"}
           </span>
         </Link>
+        <p className="daily-intro muted">
+          Mewtex the cat sets three free puzzles for everyone at midnight Pacific. Finish all three to keep your streak.
+        </p>
       </main>
       <LegalFooter />
     </div>

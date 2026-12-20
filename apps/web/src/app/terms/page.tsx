@@ -1,11 +1,8 @@
-import type { Metadata } from "next";
+import { pageMetadata } from "@/lib/seo";
 import { CONTACT_URL, LegalPage } from "@/components/LegalPage";
 import { BASE_PATH, SITE_NAME } from "@/lib/config";
 
-export const metadata: Metadata = {
-  title: `Terms · ${SITE_NAME}`,
-  description: `The terms for playing ${SITE_NAME}.`,
-};
+export const metadata = pageMetadata("/terms/", `Terms · ${SITE_NAME}`, `The terms for playing ${SITE_NAME}.`);
 
 export default function TermsPage() {
   return (
