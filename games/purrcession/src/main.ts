@@ -21,7 +21,7 @@ import {
   restoreState,
   type State,
 } from "./logic";
-import { cardView, chartView, LETTERS, markKey, monthAt, monthLabel, VERDICT, xOf, zoomView, zoomWindow } from "./view";
+import { cardView, chartView, LETTERS, MARK_WORD, markKey, monthAt, monthLabel, pinText, VERDICT, xOf, zoomView, zoomWindow } from "./view";
 
 /** A press within this many px of a pin grabs that pin. */
 const GRAB_PX = 16;
@@ -44,6 +44,16 @@ start(CHECKS, parsePuzzle, (puzzle, saved, client, { introButton, seed }) => {
   const main = document.querySelector("main")!;
   const status = el("p", "status");
   status.setAttribute("aria-live", "polite");
+  // Screen-reader only: check results and keyboard pin moves, plus how the keys work.
+  const announcer = el("p", "pc-sr");
+  announcer.setAttribute("role", "status");
+  const keysHelp = el("p", "pc-sr", "Pick an event, then press Left or Right arrow to put its pin on the chart and move it a month; Shift moves a year, Home and End jump to the ends.");
+  keysHelp.id = "pc-keys-help";
+  document.body.append(announcer, keysHelp);
+  const announce = (text: string) => {
+    announcer.textContent = "";
+    announcer.textContent = text;
+  };
   const top = el("div", "top");
   if (introButton) top.append(introButton);
   top.append(status);
@@ -89,6 +99,7 @@ start(CHECKS, parsePuzzle, (puzzle, saved, client, { introButton, seed }) => {
           mark: mk?.[ev] ?? null,
         });
         card.dataset.ev = String(ev);
+        card.setAttribute("aria-describedby", keysHelp.id);
         return card;
       }),
     );
@@ -129,8 +140,10 @@ start(CHECKS, parsePuzzle, (puzzle, saved, client, { introButton, seed }) => {
         }),
       );
     }
+    const title = el("h2", "review-title", "Where they really happened");
+    title.tabIndex = -1;
     review.replaceChildren(
-      el("h2", "review-title", "Where they really happened"),
+      title,
       chartView(puzzle, { pins: final, letters, answers: T }),
       list,
       el("p", "source", `Chart: ${puzzle.source}. Dates from Wikipedia.`),
@@ -387,7 +400,7 @@ start(CHECKS, parsePuzzle, (puzzle, saved, client, { introButton, seed }) => {
     playSound(selected === ev ? "deselect" : "select");
     select(selected === ev ? null : ev);
     render();
-    tray.querySelector<HTMLElement>(`[data-ev="${ev}"]`)?.focus();
+    tray.querySelector<HTMLElement>(`[data-ev="${ev}"]`)?.focus({ preventScroll: true });
   });
 
   // --- Fine-tuning: buttons and arrow keys.
@@ -405,15 +418,28 @@ start(CHECKS, parsePuzzle, (puzzle, saved, client, { introButton, seed }) => {
   }
   earlier.addEventListener("click", () => nudge(-1));
   later.addEventListener("click", () => nudge(1));
+  const PIN_KEYS = ["ArrowLeft", "ArrowRight", "Home", "End"];
   document.addEventListener("keydown", (e) => {
-    if (isFinished(state) || selected === null || placedPin(selected) === null) return;
-    if (e.key !== "ArrowLeft" && e.key !== "ArrowRight") return;
+    if (isFinished(state) || selected === null || !PIN_KEYS.includes(e.key)) return;
     const onCard = (e.target as Element).closest?.("[data-ev]");
     if (!onCard && e.target !== document.body) return;
     e.preventDefault();
-    const step = e.shiftKey ? 12 : 1;
-    nudge(e.key === "ArrowLeft" ? -step : step);
-    tray.querySelector<HTMLElement>(`[data-ev="${selected}"]`)?.focus();
+    const ev = selected;
+    const pin = placedPin(ev);
+    if (e.key === "Home" || e.key === "End" || pin === null) {
+      // The keyboard way onto the chart: a picked card starts in the middle (or at an end).
+      const to = e.key === "Home" ? 0 : e.key === "End" ? n - 1 : Math.floor((n - 1) / 2);
+      setPin(ev, to);
+      zoomCentre = to;
+      playSound(pin === null ? "drop" : "select");
+      save();
+      render();
+    } else {
+      const step = e.shiftKey ? 12 : 1;
+      nudge(e.key === "ArrowLeft" ? -step : step);
+    }
+    announce(pinText(puzzle, letters[ev]!, state.pins[ev]!));
+    tray.querySelector<HTMLElement>(`[data-ev="${ev}"]`)?.focus({ preventScroll: true });
   });
 
   // --- Checking.
@@ -437,7 +463,13 @@ start(CHECKS, parsePuzzle, (puzzle, saved, client, { introButton, seed }) => {
     save();
     client.reportGuess(state.checks.length, { livesLeft: null });
     render();
+    const counts = (["right", "close", "off"] as const).map((m) => `${mk.filter((x) => x === m).length} ${MARK_WORD[m].toLowerCase()}`).join(", ");
+    const left = checksLeft(state);
+    announce(isFinished(state)
+      ? `Final check: ${counts}. The real dates are shown below.`
+      : `Checked: ${counts}. ${left} ${left === 1 ? "check" : "checks"} left.`);
     if (isFinished(state)) {
+      review.querySelector<HTMLElement>(".review-title")?.focus({ preventScroll: true });
       const box = review.getBoundingClientRect();
       revealInPage(box.top, box.top + 200);
       setTimeout(finishIfDone, 900);
