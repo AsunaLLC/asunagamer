@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { useAccount } from "@/lib/account";
 import { AVATARS } from "@/lib/avatars";
-import { playerName, withoutEmoji } from "@/lib/format";
+import { withoutEmoji } from "@/lib/format";
 import { type Profile, saveProfile, validName } from "@/lib/profile";
 import { AccountButton, DialogWithAccount, SignInSection } from "./AccountButton";
 import { Avatar, avatarLabel } from "./Avatar";
@@ -15,7 +15,7 @@ interface Props {
 
 export function PlayerProfile(props: Props) {
   const [open, setOpen] = useState(false);
-  const name = playerName(props.profile);
+  const name = props.profile.displayName;
   return (
     <>
       <button
@@ -25,7 +25,7 @@ export function PlayerProfile(props: Props) {
         aria-haspopup="dialog"
         aria-label={`${name}: Open Profile`}
       >
-        <Avatar player={props.profile} />
+        <Avatar id={props.profile.avatar} />
         <bdi>{name}</bdi>
       </button>
       {open && (
@@ -39,7 +39,7 @@ export function PlayerProfile(props: Props) {
 
 function ProfileEditor({ profile, refresh, close }: Props & { close(): void }) {
   const account = useAccount();
-  const [name, setName] = useState(playerName(profile));
+  const [name, setName] = useState(profile.displayName);
   const [avatar, setAvatar] = useState(profile.avatar);
   const [message, setMessage] = useState("");
   const displayName = name.trim();
@@ -61,7 +61,7 @@ function ProfileEditor({ profile, refresh, close }: Props & { close(): void }) {
         <div className="field">
           <label htmlFor="display-name">Display name</label>
           <div className="name-row">
-            <Avatar player={{ id: profile.id, avatar }} />
+            <Avatar id={avatar} />
             <input id="display-name" value={name} onChange={(e) => setName(withoutEmoji(e.target.value))} maxLength={24} required />
           </div>
           {!validName(displayName) && <span role="alert">Enter a name with 1 to 24 visible characters.</span>}
@@ -73,7 +73,7 @@ function ProfileEditor({ profile, refresh, close }: Props & { close(): void }) {
               <label key={id} title={avatarLabel(id)}>
                 <input type="radio" name="avatar" aria-label={avatarLabel(id)}
                   checked={avatar === id} onChange={() => setAvatar(id)} />
-                <Avatar player={{ id: profile.id, avatar: id }} />
+                <Avatar id={id} />
               </label>
             ))}
           </div>

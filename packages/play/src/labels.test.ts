@@ -6,8 +6,8 @@ import { OUT_OF_PLACE_PASS, outOfPlace, outOfPlaceScore } from "./pairs";
 describe("result lines", () => {
   it("use the standard formats, one number each", () => {
     expect(triesLabel(3, 6)).toBe("Solved in 3/6");
-    expect(parLabel(5, ["scan", "scans"], 4)).toBe("5 scans · par 4");
-    expect(parLabel(1, ["stroke", "strokes"], 3)).toBe("1 stroke · par 3");
+    expect(parLabel(5, ["scan", "scans"], 4)).toBe("5 scans (Purrfect in 4)");
+    expect(parLabel(1, ["stroke", "strokes"], 3)).toBe("1 stroke (Purrfect in 3)");
     expect(countLabel(9, 12, "paw prints")).toBe("9/12 paw prints");
     expect(percentLabel(87.25, "accuracy", 1)).toBe("87.3% accuracy");
     expect(percentLabel(82, "deep")).toBe("82% deep");

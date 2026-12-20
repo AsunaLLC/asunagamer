@@ -104,8 +104,8 @@ Workspace packages are consumed **as TypeScript source** (`exports` points at
   games ship with theirs. Levels never repeat a daily answer or each other.
   The home page's **Random game** spin plays a random game and level (never
   today's three puzzles); spin results live apart from daily results
-  (`apps/web/src/lib/spin.ts`) and never touch streaks, stats, tiers, the day
-  list or friends. With `NEXT_PUBLIC_PREMIUM=on` the spin is Premium only
+  (`apps/web/src/lib/spin.ts`) and never touch streaks, stats, tiers or the day
+  list. With `NEXT_PUBLIC_PREMIUM=on` the spin is Premium only
   (`spinAccess` in `apps/web/src/lib/access.ts`, checked by both the spin
   dialog and `/spin/`); `useSpinAllowance` is the hook point for a daily cap.
   **Keep results and boards keyed by puzzle id** (`SlotSummary.puzzleId`): a
@@ -202,6 +202,11 @@ Workspace packages are consumed **as TypeScript source** (`exports` points at
   Every game has a `src/ladder.test.ts` (`describeLadder` from
   `@purrhaps/play/testing`); `pnpm lint:scoring` enforces it and the host
   rejects results that break it. Never exact-penny or all-or-nothing traps.
+  **Move-budget puzzles** (Purrhop, Purrflip, Milk Measure, Slippurry) tier on
+  the route lengths the board really has (`routeLengths` + `routeScore`), and
+  running out of scored moves never ends the board: the loss is sent once with
+  `continues: true` and the player can finish unscored. Players never read
+  "par": it's "Purrfect in N".
   See `docs/creating-a-game.md` ("The score ladder") for the full standard and
   QA checklist.
 - **The host owns all sound.** Games call `playSound(cue)` (`SOUND_CUES` in

@@ -9,10 +9,12 @@ import {
   type Board,
   boardOf,
   canCushion,
+  canStartRun,
   dash,
   dashProblem,
   DIRS,
   type Dir,
+  finished,
   isValidPuzzle,
   quit,
   replay,
@@ -55,14 +57,24 @@ function start(board: Board, puzzleNumber: number, maxTries: number, initial: St
   const side = controls.appendChild(el("div", "side"));
   const backButton = side.appendChild(onTap("Call the cat back", "kit-btn", callBack));
 
+  // Out of scored runs, a player who'd rather not finish can see Mewtex's route, and come back to the room.
+  let showAnswer = false;
+  const answerButton = onTap("Show Mewtex's route", "kit-btn", () => {
+    showAnswer = !showAnswer;
+    render();
+  });
+
   const lives = createLives(maxTries);
   const log = el("ol", "log");
   log.setAttribute("aria-label", "Your runs");
 
-  app.replaceChildren(top, meter, play, controls, lives.node, log);
+  app.replaceChildren(top, meter, play, controls, answerButton, lives.node, log);
 
-  const over = () => statusOf(state, board, maxTries) !== "playing";
-  const placing = () => !over() && !activeRun(state, board);
+  /** The room is done: a run ate every bowl (or, in a very long game, no run is left). */
+  const over = () => finished(state, board) || (!activeRun(state, board) && !canStartRun(state, board));
+  /** Showing Mewtex's route instead of the player's room. */
+  const reviewing = () => over() || showAnswer;
+  const placing = () => !showAnswer && canStartRun(state, board);
 
   placeable({
     root: play,
@@ -83,14 +95,16 @@ function start(board: Board, puzzleNumber: number, maxTries: number, initial: St
   });
 
   function tryDash(d: Dir) {
-    const problem = dashProblem(state, board, maxTries, d);
+    if (showAnswer) return;
+    const problem = dashProblem(state, board, d);
     if (problem === "bump") return flash("Bonk. Nothing to dash into that way.");
     if (problem) return;
     const before = state.runs.length;
-    state = dash(state, board, maxTries, d);
-    playSound(resultOf(state, board, maxTries)?.outcome === "won" ? "correct" : "bounce");
+    const scoring = statusOf(state, board, maxTries) === "playing";
+    state = dash(state, board, d);
+    playSound(finished(state, board) ? "correct" : "bounce");
     client.saveState(state);
-    if (state.runs.length > before) client.reportGuess(state.runs.length);
+    if (scoring && state.runs.length > before) client.reportGuess(state.runs.length);
     afterMove();
   }
 
@@ -101,16 +115,20 @@ function start(board: Board, puzzleNumber: number, maxTries: number, initial: St
     afterMove();
   }
 
+  /** The result goes to the host once: when a scored run eats every bowl or the scored runs are over. */
+  let completed = false;
   function afterMove() {
     render();
     const result = resultOf(state, board, maxTries);
-    if (result) setTimeout(() => client.complete(result), 900);
+    if (!result || completed) return;
+    completed = true;
+    setTimeout(() => client.complete(result), 900);
   }
 
   // Swipe anywhere on the room (not on a cushion you're moving).
   let swipe: { x: number; y: number; id: number } | null = null;
   room.node.addEventListener("pointerdown", (e) => {
-    if (over() || (e.target as Element).closest("[data-place-item]")) return;
+    if (reviewing() || (e.target as Element).closest("[data-place-item]")) return;
     swipe = { x: e.clientX, y: e.clientY, id: e.pointerId };
   });
   room.node.addEventListener("pointerup", (e) => {
@@ -143,7 +161,10 @@ function start(board: Board, puzzleNumber: number, maxTries: number, initial: St
 
   function render() {
     const status = statusOf(state, board, maxTries);
-    const done = status !== "playing";
+    // Past the scored runs the room stays live until a run eats every bowl.
+    const unscored = status === "lost" && !over();
+    if (!unscored) showAnswer = false;
+    const done = reviewing();
     const run = activeRun(state, board);
     const cushions = done ? board.solution.cushions : run ? run.cushions : state.draft;
     const dashes = done ? board.solution.dashes : run ? run.dashes : [];
@@ -176,17 +197,21 @@ function start(board: Board, puzzleNumber: number, maxTries: number, initial: St
       if (s === null) basket.appendChild(cushionNode(i, true, null));
     });
 
-    for (const d of DIRS) pad.buttons[d].disabled = done || !!dashProblem(state, board, maxTries, d);
+    for (const d of DIRS) pad.buttons[d].disabled = done || !!dashProblem(state, board, d);
     backButton.disabled = !run;
     controls.hidden = done;
+    answerButton.hidden = !unscored;
+    answerButton.textContent = showAnswer ? "Keep playing" : "Show Mewtex's route";
 
     meter.replaceChildren();
-    if (done) meter.append(el("b", "", "Mewtex's route"), ` · par ${board.par} dashes`);
+    if (done) meter.append(el("b", "", "Mewtex's route"), ` · Purrfect in ${board.par} dashes`);
     else {
       const used = run ? run.dashes.length : 0;
       meter.append(el("b", "", `${used}`), ` of ${board.budget} dashes · `, el("b", "", `${eaten.size}`), ` of ${board.bowls.length} bowls`);
     }
-    lives.update(maxTries - state.runs.length);
+    // The paws count the scored runs; once those are spent the result is in, so they step aside.
+    lives.update(Math.max(0, maxTries - state.runs.length));
+    lives.node.hidden = status === "lost";
     log.replaceChildren(
       ...state.runs
         .map((r, i) => {
@@ -196,7 +221,8 @@ function start(board: Board, puzzleNumber: number, maxTries: number, initial: St
           const won = rp.eaten.size === board.bowls.length;
           const live = r === run;
           const how = won ? "every bowl!" : live ? "running" : r.quit ? "called back" : "out of dashes";
-          li.appendChild(el("span", "", `${r.dashes.length} dashes · ${rp.eaten.size}/${board.bowls.length} bowls · ${how}`));
+          const scored = i < maxTries ? "" : " · not scored";
+          li.appendChild(el("span", "", `${r.dashes.length} dashes · ${rp.eaten.size}/${board.bowls.length} bowls · ${how}${scored}`));
           li.classList.toggle("won", won);
           return li;
         })
@@ -204,9 +230,13 @@ function start(board: Board, puzzleNumber: number, maxTries: number, initial: St
     );
 
     // The results sheet carries Mewtex's reaction; the review shows only the puzzle.
-    message.hidden = status !== "playing";
-    if (status !== "playing") return;
-    if (run) say(eaten.size ? `${board.bowls.length - eaten.size} to go. ${board.budget - run.dashes.length} dashes left.` : "Dashing! Stop on a bowl to eat it.");
+    message.hidden = done;
+    if (done) return;
+    const left = run ? board.budget - run.dashes.length : 0;
+    if (unscored) {
+      if (run) say(`Out of scored runs. ${board.bowls.length - eaten.size} to go, ${left} dashes left.`);
+      else say("Out of scored runs. Keep going to eat every bowl: move your cushions if you like, then dash.");
+    } else if (run) say(eaten.size ? `${board.bowls.length - eaten.size} to go. ${left} dashes left.` : "Dashing! Stop on a bowl to eat it.");
     else if (state.runs.length) say("That run's over. Move your cushions if you like, then dash again.");
     else if (state.draft.length < board.cushions) say("Drag your cushions onto the floor, then swipe to dash.");
     else say("Cushions down. Swipe the room or use the arrows to dash.");
@@ -214,7 +244,10 @@ function start(board: Board, puzzleNumber: number, maxTries: number, initial: St
 
   render();
   const restored = resultOf(state, board, maxTries);
-  if (restored) client.complete(restored);
+  if (restored) {
+    completed = true;
+    client.complete(restored);
+  }
 }
 
 connectToHost<unknown, State>()
@@ -224,7 +257,7 @@ connectToHost<unknown, State>()
       return;
     }
     const board = boardOf(init.puzzle);
-    const state = restoreState(init.savedState, board, init.maxTries);
+    const state = restoreState(init.savedState, board);
     if (state.runs.length === 0 && state.draft.length === 0) await showIntro({ ...INTRO, puzzleNumber: init.puzzleNumber });
     start(board, init.puzzleNumber, init.maxTries, state, client);
   })

@@ -107,6 +107,11 @@ Levers that worked when every game was made harder (December 2026):
   submission with a second tap.
 - **Tight budgets from par.** Give par plus at most one spare (Purrjury,
   Purrojection), and score the spare as Good or Cleared, not Great.
+- **Tiers from real routes.** In a move-budget puzzle, check which lengths
+  real routes have (`routeLengths`) before promising "one over par is Great":
+  many boards have no route one move longer than the shortest. Score with
+  `routeScore`, and let the player keep going past the scored moves
+  (`continues`) rather than ending the board.
 - **Fewer free hints.** Start with less shown and make more cost a try
   (Common Thread starts with two clues; a skip reveals the next).
 

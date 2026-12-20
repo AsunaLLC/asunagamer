@@ -96,7 +96,7 @@ export interface CompleteRules {
 
 /** Validate an untrusted `complete` message against the puzzle's rules. */
 export function parseCompleteResult(msg: Record<string, unknown>, maxTries: number, rules: CompleteRules = {}): CompleteResult | null {
-  const { outcome, tries, shareBody, scoreLabel, score, perfect } = msg;
+  const { outcome, tries, shareBody, scoreLabel, score, perfect, continues } = msg;
   if (outcome !== "won" && outcome !== "lost") return null;
   if (!Number.isInteger(tries) || (tries as number) < 1 || (tries as number) > maxTries) return null;
   if (typeof shareBody !== "string" || shareBody.length > MAX_SHARE_BODY_LENGTH) return null;
@@ -127,6 +127,11 @@ export function parseCompleteResult(msg: Record<string, unknown>, maxTries: numb
   if (perfect !== undefined) {
     if (typeof perfect !== "boolean") return null;
     result.perfect = perfect;
+  }
+
+  if (continues !== undefined) {
+    if (typeof continues !== "boolean") return null;
+    if (continues && outcome === "lost") result.continues = true;
   }
 
   if (rules.ladder) {

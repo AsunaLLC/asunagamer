@@ -77,6 +77,20 @@ produced the approved Mewtex action poses. Single-panel gags generally work with
 
 ## 3. Review every panel (quality gate)
 
+Before a panel is used, check it against sections 1-3 of
+`../manga-page-layout/references/qa-checklist.md` (orientation, spatial logic, prop continuity).
+Then the finished pages go through the full gate, including the independent critic.
+
+- **Recurring props:** make one reference image of the prop first (e.g. the origin post's
+  `refs/ricochet-sketch.png`, a clean lined sheet with no holes or creases) and pass it to every
+  generation and edit that shows it. Describe its edges, binding and damage explicitly every
+  time ("NO holes, NO torn edge, NO creases"), because generators improvise.
+- **Orientation:** state who faces what: "the sheet lies squarely facing him, upright from his
+  point of view"; an over-the-shoulder camera makes it unambiguous.
+- **Layout logic:** state the room's grid: "cubicles in straight rows on both sides of an
+  empty aisle; his cubicle is one of the right-hand row, in line with its neighbours".
+- **Boards and walls:** "every pinned paper sits fully inside the cork, none touching the frame".
+
 Look at each result (budget image views: build contact sheets of 8-12 thumbnails with PIL
 instead of opening files one by one). Reject or fix when:
 

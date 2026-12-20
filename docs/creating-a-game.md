@@ -366,7 +366,9 @@ Pick the model that naturally matches your game's rules:
 1. **Attempts** (deduction guessers, physics/course clears, shortest-path games):
    the player aims to finish in as few tries/shots/links as possible within `maxTries`.
    - `score`: `100` (`perfect: true`) for the optimal or par-beating finish, stepped down cleanly to `40` for the slowest clear (`solveScore`), `0` when missed. If a miss can still have earned something (parts solved), that is a Cleared below 40, not a loss.
-   - `scoreLabel`: `triesLabel` (`"Solved in 2/6"`) or, when the game has a par, `parLabel` (`"4 links · par 3"`).
+   - `scoreLabel`: `triesLabel` (`"Solved in 2/6"`) or, when the game has a fewest-moves target (par, in code), `parLabel` (`"4 links (Purrfect in 3)"`).
+   - **Move-budget puzzles** (full information, every move counts: Purrhop, Purrflip, Milk Measure, Slippurry) score on the route lengths the board really has, not a fixed step per move. `routeLengths` (`@purrhaps/play/routes`) finds the lengths real routes have (no position twice, so no undo padding or back-and-forth), and `routeScore` (`@purrhaps/play/grade`) puts the shortest on Purrfect, the next real length on Great, the one after on Good, and longer ones on Cleared down to 40 at the last scored move. Every move counts, wasted or undone: a count between two real lengths lands on the longer one's rung. A board with routes of 7, 10 and 11 moves has no 8- or 9-move route, so 8 and 9 are still Great.
+   - **Let the player finish.** Running out of scored moves fixes the result at Knocked off (0), but the board stays live, unscored, until it is solved: send the loss once, with `continues: true`, and keep the result coming only from the scored moves (`scoredState`) so it never changes. Say so in plain words ("Out of scored jumps. Keep going to reach the fish."), and offer a way to see the answer for a player who'd rather stop. The host keeps the results bar collapsed and keeps saving the board. This is for puzzles where a move reveals nothing new; in a guessing or deduction game (each try reveals something), unlimited tries would just give the answer away.
 2. **Points** (multi-round quizzes, target-hit challenges):
    the player collects discrete points out of a fixed maximum.
    - `score`: `aboveChance(earned, chancePoints, maxPoints)`: points at the chance line or below score 0, and the rest rescale onto 1..100.
@@ -409,12 +411,13 @@ of `pnpm check`) fails on a `scoreLabel` that writes its own wording.
 | Format | Helper | Example | Score from |
 | --- | --- | --- | --- |
 | Tries | `triesLabel(used, max)` | `Solved in 3/6` | tries used |
-| Par | `parLabel(used, [one, many], par)` | `5 scans · par 4` | moves over par |
+| Par | `parLabel(used, [one, many], par)` | `5 scans (Purrfect in 4)` | moves over the fewest |
 | Count | `countLabel(got, total, unit)` | `9/12 paw prints` | the count |
 | Percent | `percentLabel(pct, unit, decimals?)` | `87.3% accuracy` | the percent |
 | Score | `scoreOnlyLabel(score)` | `Score 80`, `Score 100` | the 0–100 score (ordering/ranking games) |
 
 - No suffixes: no `· Purrfect!`, `first try!`, `· 2 detours`. The host's tier pill shows the grade.
+- Players never read "par": the fewest moves is "Purrfect in N" in counters, prompts and results, and the review shows "Purrfect" or "2 over Purrfect" and "Fewest: N moves". (Code can keep calling it `par`.)
 - A loss in a tries or par game is `OUT_OF_TRIES` ("Out of tries"; `OUT_OF_PAWS` is a compatibility alias). Count and percent games show the same number as a win.
 - Use plain unit nouns in `parLabel`/`countLabel`/`percentLabel` (e.g. `"scans"`, `"moves"`, `"accuracy"`); only use a cat noun like `"paw prints"` when it names a real on-screen object.
 - Anything else a player might want to know (which clue cracked it, how many peeks) belongs in the review or the share card, not the result line.
@@ -432,8 +435,8 @@ bundles that omit the optional fields continue to work via host fallbacks):
 The host normalizes line breaks and strips control and bidi characters before sharing.
 The SDK rejects oversized results. For a missing, blank or link-bearing card in a
 saved result, the host warns the player and shares the score and host link without
-the card. The challenge fragment contains only public profile and score fields,
-never the card, score label, puzzle or answers. In a mobile Playwright test, use
+the card. The host appends a plain link to the home page, with no profile or
+result data in the URL. In a mobile Playwright test, use
 `expect(await sharedBody(page)).toBe(expectedCard)` from `apps/web/e2e/share.ts`
 to check the card that is shared, not what the results sheet shows. The helper
 fails on a missing card. Test for spoilers on both wins
@@ -506,7 +509,8 @@ if (noProgressYet) await showIntro({ ...INTRO, puzzleNumber: init.puzzleNumber }
 `INTRO` (by convention in `src/demo.ts`) holds the title, tagline, a few short
 rules and a **demo**: a list of steps, each a caption plus a `render(stage)`
 that draws one moment with the game's own pieces. The kit plays the steps like
-a short video (play/pause, chapters, replay) and shows Mewtex's dare for the
+a short video (play/pause, previous and next step buttons, a step slider,
+replay) and shows Mewtex's dare for the
 day. Don't ship recorded video: it can't be fetched from the sandbox, bloats
 the single-file bundle and drifts from the real UI. Keep demo puzzles
 different from the real one.

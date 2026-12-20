@@ -46,6 +46,6 @@ export const INTRO: IntroOptions = {
     { caption: "Tap a box: it flips over with every box on top of it.", duration: 2600, render: moment(0, 0) },
     { caption: "Tap the bottom box and the whole stack turns over.", duration: 2600, render: moment(1, 1) },
     { caption: "One more flip: biggest at the bottom, smallest at the top.", duration: 2600, render: moment(2, 2) },
-    { caption: `Sorted in ${route.length} flips, Mewtex's par: Purrfect. Every extra flip costs you.`, duration: 3200, render: moment(3, undefined, `${route.length} flips · par ${board.par}`) },
+    { caption: `Sorted in ${route.length} flips, the fewest there are: Purrfect. Every extra flip costs you.`, duration: 3200, render: moment(3, undefined, `${route.length} flips · Purrfect in ${board.par}`) },
   ],
 };

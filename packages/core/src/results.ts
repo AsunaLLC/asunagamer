@@ -305,7 +305,7 @@ export class ResultStore {
  */
 const RESULT_LINES: readonly RegExp[] = [
   /^Solved in \d+\/\d+$/,
-  /^\d+ [^·!?/]+ · par \d+$/,
+  /^\d+ [^·!?/()]+ \(Purrfect in \d+\)$/,
   /^\d+\/\d+ (?!pairs\b)[^·!?/]+$/,
   /^\d+(?:\.\d+)?% [^·!?/]+$/,
   /^Score \d+$/,
@@ -327,7 +327,9 @@ export function isResultLine(label: string): boolean {
 export function formatResultScore(
   result: Pick<PuzzleResult, "outcome" | "tries" | "maxTries" | "scoreLabel" | "score">,
 ): string {
-  const label = result.scoreLabel?.trim();
+  const saved = result.scoreLabel?.trim();
+  // Players never see "par": "5 scans · par 4", saved before, reads "5 scans (Purrfect in 4)".
+  const label = saved?.replace(/^(\d+ [^·!?/()]+) · par (\d+)$/, "$1 (Purrfect in $2)");
   if (label && isResultLine(label)) return label;
   // "Out of paws" and other old wordings of a plain loss.
   if (result.outcome === "lost" && (typeof result.score !== "number" || /^out of /i.test(label ?? ""))) return "Out of tries";

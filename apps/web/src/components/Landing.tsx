@@ -12,7 +12,6 @@ import { shareDay, shareNote } from "@/lib/share";
 import { playHostSound } from "@/lib/audio";
 import { useMusicScene } from "@/lib/useSound";
 import { usePlayer } from "@/lib/usePlayer";
-import { SocialPanel } from "@/social/SocialPanel";
 import { Countdown } from "./Countdown";
 import { DayList } from "./DayList";
 import { PawIcon, Wordmark } from "./Mascot";
@@ -111,7 +110,7 @@ export function Landing() {
   }, [puzzleNumber, refresh]);
 
   async function share(n: number, progress: SlotProgress[]) {
-    const outcome = await shareDay(n, entriesOf(progress), player?.profile);
+    const outcome = await shareDay(n, entriesOf(progress));
     if (outcome === "copied") playHostSound("share");
     if (outcome !== "shared") {
       setShareLabel(outcome === "copied" ? "Copied!" : "Not shared");
@@ -216,7 +215,7 @@ export function Landing() {
                     {shareLabel}
                   </button>
                 </div>
-                <p className="share-note">{shareNote(entriesOf(today.progress), true)}</p>
+                <p className="share-note">{shareNote(entriesOf(today.progress))}</p>
               </div>
               {/* All done: a random game is the next thing to do, right after sharing. */}
               <SpinBanner variant="next" />
@@ -230,20 +229,9 @@ export function Landing() {
 
         {player && (
           <>
-            {today.status !== "loading" && (
-              <SocialPanel
-                placement="landing"
-                profile={player.profile}
-                today={player.today}
-                results={player.personal.history}
-                games={today.status === "ready"
-                  ? today.manifest.puzzles.map((p) => ({ puzzleNumber: today.manifest.puzzleNumber, maxTries: p.maxTries, game: p.game, title: p.title }))
-                  : null}
-              />
-            )}
             <Yesterday personal={player.personal} />
             <section className="personal" aria-labelledby="personal-title">
-              <h2 id="personal-title"><Avatar player={player.profile} small />Stats &amp; history</h2>
+              <h2 id="personal-title"><Avatar id={player.profile.avatar} small />Stats &amp; history</h2>
               <div className="personal-body">
                 <StatsPanel
                   stats={player.allStats}

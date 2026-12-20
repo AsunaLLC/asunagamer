@@ -184,14 +184,15 @@ test("finishing all three keeps the streak and shares one card for the day", asy
     "🐾🐾",
     "",
   ]);
-  // Today's card carries a challenge link with all three scores.
-  expect(text.split("\n").at(-1)).toMatch(/^http:\/\/localhost:\d+\/#challenge=[A-Za-z0-9_-]+$/);
+  expect(lines.at(-1)).toBe(new URL("/", page.url()).href);
 
   // The results sheet of the last puzzle offers the same combined share, and the streak counts the day.
   // Its stats are this game's own: one played, and no day streak among them.
   await page.goto("/play/?p=3");
   const sheet = results(page);
-  await expect(sheet.getByRole("button", { name: "Share score" })).toBeVisible();
+  await sheet.getByRole("button", { name: "Share score" }).click();
+  await expect(sheet.getByRole("button", { name: "Copied!" })).toBeVisible();
+  expect(await page.evaluate(() => navigator.clipboard.readText())).toBe(text);
   await expect(sheet.locator(".day-done-title")).toHaveText("All done for today");
   await expect(sheet).toContainText("Next puzzles in");
   await expect(sheet.getByTestId("day-streak")).toHaveText("1-day streak");

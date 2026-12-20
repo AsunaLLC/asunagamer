@@ -277,7 +277,7 @@ export function shareBody(state: State, puzzle: Puzzle): string {
  * miss, or 0 if not caught), out of 300 in all, and the score is their average. Fewer than
  * CATCHES_TO_CLEAR catches is Knocked off (score 0). Returns null while the game is still being played.
  */
-export function resultOf(state: State, puzzle: Puzzle, maxTries: number): Required<CompleteResult> | null {
+export function resultOf(state: State, puzzle: Puzzle, maxTries: number): Required<Omit<CompleteResult, "continues">> | null {
   const status = statusOf(state, puzzle, maxTries);
   if (status === "playing") return null;
   const points = totalPoints(state, puzzle);

@@ -8,6 +8,7 @@ import {
   type Board,
   boardOf,
   canUndo,
+  finished,
   isValidPuzzle,
   legalJumps,
   replay,
@@ -40,6 +41,15 @@ function start(board: Board, puzzleNumber: number, state: State, client: GameCli
 
   const buttons = el("div", "buttons");
   const undoButton = buttons.appendChild(onTap("Undo", "kit-btn", undo));
+  // Out of scored jumps, a player who'd rather not finish can see the answer.
+  let showAnswer = false;
+  const answerButton = buttons.appendChild(
+    onTap("Show a shortest route", "kit-btn", () => {
+      showAnswer = true;
+      render();
+      review.scrollIntoView?.({ block: "nearest" });
+    }),
+  );
 
   const play = el("div", "board");
   play.append(top, meter, floor.node, buttons);
@@ -48,16 +58,22 @@ function start(board: Board, puzzleNumber: number, state: State, client: GameCli
   review.hidden = true;
   app.replaceChildren(play, review);
 
+  /** The result goes to the host once: when the fish is reached or the scored jumps run out. */
+  let completed = false;
   function commit(move: number) {
+    const scoring = statusOf(state, board) === "playing";
     state.moves.push(move);
     client.saveState({ moves: [...state.moves] });
     const { used } = replay(state, board);
-    client.reportGuess(Math.max(1, used), { livesLeft: board.cap - used });
+    if (scoring) client.reportGuess(Math.max(1, Math.min(used, board.cap)), { livesLeft: Math.max(0, board.cap - used) });
     render();
     const result = resultOf(state, board);
-    if (result) {
+    if (result && !completed) {
+      completed = true;
       playSound(result.outcome === "won" ? "correct" : "wrong");
       setTimeout(() => client.complete(result), 700);
+    } else if (!scoring && finished(state, board)) {
+      playSound("correct");
     }
   }
 
@@ -72,7 +88,9 @@ function start(board: Board, puzzleNumber: number, state: State, client: GameCli
 
   function render() {
     const status = statusOf(state, board);
-    const done = status !== "playing";
+    // The floor is done once the cat is on the fish; past the scored jumps it stays live till then.
+    const done = finished(state, board);
+    const unscored = status === "lost" && !done;
     const { route, used } = replay(state, board);
     const at = route.at(-1)!;
     const targets = legalJumps(state, board);
@@ -80,25 +98,27 @@ function start(board: Board, puzzleNumber: number, state: State, client: GameCli
 
     undoButton.disabled = !canUndo(state, board);
     buttons.hidden = done;
+    answerButton.hidden = !unscored || showAnswer;
     message.hidden = done;
     const left = board.cap - used;
-    usedText.replaceChildren(el("b", "", String(used)), ` ${used === 1 ? "jump" : "jumps"} · par ${board.par}`);
+    usedText.replaceChildren(el("b", "", String(used)), ` ${used === 1 ? "jump" : "jumps"} · Purrfect in ${board.par}`);
     leftText.replaceChildren(el("b", "", String(left)), ` left`);
     leftText.classList.toggle("low", left <= 2);
-    leftText.hidden = done;
+    leftText.hidden = status !== "playing";
 
     if (!done) {
       const n = board.numbers[at]!;
-      if (targets.length === 0) message.textContent = `No jump of ${n} fits from here. Tap Undo to go back (the jump still counts).`;
-      else if (used === 0) message.textContent = `Tap a ringed tile to jump ${n} ${n === 1 ? "square" : "squares"}. Reach the fish in ${jumps(board.par)} for par.`;
+      if (targets.length === 0) message.textContent = `No jump of ${n} fits from here. Tap Undo to go back${unscored ? "" : " (the jump still counts)"}.`;
+      else if (unscored) message.textContent = `Out of scored jumps. Keep going to reach the fish: on a ${n}, jump ${n} ${n === 1 ? "square" : "squares"}.`;
+      else if (used === 0) message.textContent = `Tap a ringed tile to jump ${n} ${n === 1 ? "square" : "squares"}. Reach the fish in ${jumps(board.par)} for Purrfect.`;
       else message.textContent = `On a ${n}: jump ${n} ${n === 1 ? "square" : "squares"}. ${jumps(left)} left.`;
     }
-    renderReview(done, status === "won", used);
+    renderReview(done || showAnswer, done, status === "won", used);
   }
 
-  function renderReview(done: boolean, won: boolean, used: number) {
-    review.hidden = !done;
-    if (!done) return;
+  function renderReview(show: boolean, reached: boolean, won: boolean, used: number) {
+    review.hidden = !show;
+    if (!show) return;
     const { route } = replay(state, board);
     const best = shortestRoute(board);
     const list = verdictList("Your result");
@@ -107,9 +127,9 @@ function start(board: Board, puzzleNumber: number, state: State, client: GameCli
       verdictRow({
         verdict,
         title: "Jumps to the fish",
-        word: !won ? "Fish got away" : used === board.par ? "Par" : `${used - board.par} over par`,
-        pick: won ? jumps(used) : `${jumps(used)}, no fish`,
-        answer: `par ${board.par}`,
+        word: !won ? "Out of scored jumps" : used === board.par ? "Purrfect" : `${used - board.par} over Purrfect`,
+        pick: won ? jumps(used) : reached ? `${jumps(used)}, ${board.cap} scored` : `${jumps(used)}, no fish yet`,
+        answer: `Purrfect in ${board.par}`,
       }),
     );
     const theirs = createFloor(board.size, "A shortest route");
@@ -123,7 +143,10 @@ function start(board: Board, puzzleNumber: number, state: State, client: GameCli
 
   render();
   const restored = resultOf(state, board);
-  if (restored) client.complete(restored);
+  if (restored) {
+    completed = true;
+    client.complete(restored);
+  }
 }
 
 connectToHost<unknown, State>()

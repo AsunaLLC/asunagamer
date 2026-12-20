@@ -110,7 +110,7 @@ describe("formatResultScore", () => {
   it("keeps a line in today's formats", () => {
     for (const line of [
       "Solved in 3/6",
-      "4 links · par 3",
+      "4 links (Purrfect in 3)",
       "9/12 paw prints",
       "280/300 points",
       "87.3% accuracy",
@@ -123,6 +123,11 @@ describe("formatResultScore", () => {
     }
     expect(formatResultScore(result(1, "lost", 6, { scoreLabel: "Out of tries", score: 0 }))).toBe("Out of tries");
     expect(formatResultScore(result(1, "lost", 1, { maxTries: 1, scoreLabel: "11/28 points", score: 39 }))).toBe("11/28 points");
+  });
+
+  it("words a line saved with a par as Purrfect in N", () => {
+    expect(formatResultScore(result(1, "won", 5, { scoreLabel: "5 scans · par 4", score: 80 }))).toBe("5 scans (Purrfect in 4)");
+    expect(formatResultScore(result(1, "won", 1, { scoreLabel: "1 sniff · par 1", score: 100 }))).toBe("1 sniff (Purrfect in 1)");
   });
 
   it("shows the score for a line an older game version wrote", () => {

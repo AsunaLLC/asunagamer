@@ -6,18 +6,25 @@
  * another until the first is empty or the second is full. Get exactly the
  * target amount into one bowl.
  *
- * Scoring (attempts model with a par): Mewtex's par is the fewest moves the
- * solver needs. Matching it is Purrfect; the score falls evenly to 40
- * (Cleared) at twice par and stays there up to the move limit, three times
- * par. Running out of moves is Knocked off: random pouring almost never
+ * Scoring (attempts model with real routes): Mewtex's par is the fewest moves
+ * the solver needs. The player has three times par in scored moves, and the
+ * score follows the lengths real routes have (`routeLengths`: no bowl levels
+ * twice, stopping the first time a bowl holds the target): the shortest is
+ * Purrfect, the next real length Great, the one after Good, longer ones
+ * Cleared, down to 40 on the last scored move. Random pouring almost never
  * lands the target in time (see difficulty.test.ts and ladder.test.ts).
  * A limit of twice par knocked off a quarter of the typical bot's runs.
+ *
+ * Running out of scored moves fixes the result at Knocked off, but the bowls
+ * stay live: the player can keep pouring, unscored, until a bowl holds the
+ * target. The result comes from the scored moves alone (`scoredState`).
  */
-import { grade, solveScore } from "@purrhaps/play/grade";
+import { grade, routeScore } from "@purrhaps/play/grade";
 import { OUT_OF_TRIES, parLabel } from "@purrhaps/play/labels";
+import { movesLeftTable, routeLengths } from "@purrhaps/play/routes";
 import type { CompleteResult } from "@purrhaps/sdk";
 import { PAW, SHARE_EMOJI } from "@purrhaps/theme";
-import { hasTarget, type Levels, type Move, pour, solve } from "./solver";
+import { hasTarget, legalMoves, type Levels, type Move, pour, solve } from "./solver";
 
 export type { Dest, Levels, Move, Source } from "./solver";
 
@@ -30,6 +37,8 @@ export const MIN_PAR = 6;
 export const MAX_PAR = 14;
 export const LIMIT_FACTOR = 3;
 export const MAX_TRIES = LIMIT_FACTOR * MAX_PAR;
+/** Most moves a saved game keeps (scored or not). */
+export const MAX_MOVES = 400;
 
 /** The payload: three bowl sizes (shown in this order) and the amount to measure. */
 export interface Puzzle {
@@ -42,8 +51,10 @@ export interface Board {
   target: number;
   /** Fewest moves that measure the target. */
   par: number;
-  /** Moves allowed: three times par. */
+  /** Scored moves: three times par. */
   limit: number;
+  /** The move counts real routes have, shortest first (up to three, up to `limit`): the score's rungs. */
+  lengths: number[];
   /** One shortest solution (for the review). */
   solution: Move[];
 }
@@ -79,8 +90,17 @@ export function isValidPuzzle(p: unknown): p is Puzzle {
 }
 
 export function boardOf(p: Puzzle): Board {
-  const solution = solve(p.bowls, p.target) ?? [];
-  return { sizes: [...p.bowls], target: p.target, par: solution.length, limit: LIMIT_FACTOR * solution.length, solution };
+  const sizes = [...p.bowls];
+  const solution = solve(sizes, p.target) ?? [];
+  const limit = LIMIT_FACTOR * solution.length;
+  const graph = {
+    start: sizes.map(() => 0),
+    key: (levels: number[]) => levels.join(","),
+    next: (levels: number[]) => legalMoves(sizes, levels).map((m) => pour(sizes, levels, m)!),
+    solved: (levels: number[]) => hasTarget(levels, p.target),
+  };
+  const lengths = routeLengths({ ...graph, movesLeft: movesLeftTable(graph) }, limit);
+  return { sizes, target: p.target, par: solution.length, limit, lengths, solution };
 }
 
 export const empty = (board: Board): number[] => board.sizes.map(() => 0);
@@ -92,14 +112,34 @@ export function levelsOf(state: State, board: Board): number[] {
   return levels;
 }
 
-export function statusOf(state: State, board: Board): Status {
-  if (hasTarget(levelsOf(state, board), board.target)) return "won";
-  return state.moves.length >= board.limit ? "lost" : "playing";
+/**
+ * The moves that count: up to the one that measured the target or spent the
+ * last scored move. Whatever the player does after that is unscored.
+ */
+export function scoredState(state: State, board: Board): State {
+  let levels = empty(board);
+  for (let i = 0; i < state.moves.length; i++) {
+    levels = pour(board.sizes, levels, state.moves[i]!) ?? levels;
+    if (hasTarget(levels, board.target) || i + 1 >= board.limit) return { moves: state.moves.slice(0, i + 1) };
+  }
+  return { moves: [...state.moves] };
 }
 
-/** The levels after `move`, or null when it can't be made now (no change, or the game is over). */
+/** The scored result so far: won (measured within the scored moves), lost (they ran out), or still playing. */
+export function statusOf(state: State, board: Board): Status {
+  const scored = scoredState(state, board);
+  if (hasTarget(levelsOf(scored, board), board.target)) return "won";
+  return scored.moves.length >= board.limit ? "lost" : "playing";
+}
+
+/** A bowl holds the target, scored or not: the bowls are done. */
+export function finished(state: State, board: Board): boolean {
+  return hasTarget(levelsOf(state, board), board.target);
+}
+
+/** The levels after `move`, or null when it can't be made now (no change, or the target is measured). Past the scored moves the bowls stay live. */
 export function tryMove(state: State, board: Board, move: Move): number[] | null {
-  if (statusOf(state, board) !== "playing") return null;
+  if (finished(state, board) || state.moves.length >= MAX_MOVES) return null;
   return pour(board.sizes, levelsOf(state, board), move);
 }
 
@@ -109,9 +149,9 @@ export function play(state: State, board: Board, move: Move): State {
   return { moves: [...state.moves, { from: move.from, to: move.to }] };
 }
 
-/** 100 at par, falling evenly to 40 at twice par, and 40 from there to the move limit. */
+/** Real-route model: Purrfect, Great, Good on the three shortest real route lengths, then Cleared down to 40 on the last scored move. */
 export function scoreFor(moves: number, board: Board): number {
-  return solveScore(true, moves, board.par, 2 * board.par);
+  return routeScore(true, moves, board.lengths, board.limit);
 }
 
 /** One square per move, purple up to par and orange past it: how long, never which pours. */
@@ -122,20 +162,28 @@ export function shareBody(state: State, board: Board, won: boolean): string {
   for (let i = 0; i < squares.length; i += 10) rows.push(squares.slice(i, i + 10).join(""));
   const head = won
     ? n === board.par
-      ? `${PAW} Measured to the drop in ${n} moves. Mewtex's par, matched.`
+      ? `${PAW} Measured to the drop in ${n} moves, the fewest there are.`
       : `${PAW} Measured in ${n} moves. Mewtex did it in ${board.par}.`
     : `${PAW} Milk everywhere, and still not the right amount.`;
   return [head, ...rows].join("\n");
 }
 
+/** The result of the scored moves, the same whatever came after. A loss `continues`: the bowls stay live. */
 export function resultOf(state: State, board: Board): CompleteResult | null {
-  const status = statusOf(state, board);
+  const scored = scoredState(state, board);
+  const status = statusOf(scored, board);
   if (status === "playing") return null;
-  const moves = state.moves.length;
-  const won = status === "won";
-  const graded = grade({ score: won ? scoreFor(moves, board) : 0 });
-  const scoreLabel = graded.outcome === "won" ? parLabel(moves, ["move", "moves"], board.par) : OUT_OF_TRIES;
-  return { ...graded, tries: Math.max(1, Math.min(MAX_TRIES, moves)), scoreLabel, shareBody: shareBody(state, board, won) };
+  const moves = scored.moves.length;
+  const graded = grade({ score: status === "won" ? scoreFor(moves, board) : 0 });
+  const won = graded.outcome === "won";
+  const scoreLabel = won ? parLabel(moves, ["move", "moves"], board.par) : OUT_OF_TRIES;
+  return {
+    ...graded,
+    tries: Math.max(1, Math.min(MAX_TRIES, moves)),
+    scoreLabel,
+    shareBody: shareBody(scored, board, won),
+    ...(won ? {} : { continues: true }),
+  };
 }
 
 function isMove(x: unknown, n: number): x is Move {
@@ -145,13 +193,13 @@ function isMove(x: unknown, n: number): x is Move {
   return (from === "jug" || bowl(from)) && (to === "sink" || bowl(to));
 }
 
-/** Sanitize state restored from the host: replay it, keeping only moves that work, and stop at the end. */
+/** Sanitize state restored from the host: replay it, keeping only moves that work (unscored ones too), and stop once measured. */
 export function restoreState(saved: unknown, board: Board): State {
   const raw = (saved as Partial<State> | null)?.moves;
   let state: State = { moves: [] };
   if (!Array.isArray(raw)) return state;
   for (const m of raw as unknown[]) {
-    if (statusOf(state, board) !== "playing") break;
+    if (finished(state, board) || state.moves.length >= MAX_MOVES) break;
     if (isMove(m, board.sizes.length)) state = play(state, board, m);
   }
   return state;

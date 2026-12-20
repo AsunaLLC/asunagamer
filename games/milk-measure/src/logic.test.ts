@@ -7,7 +7,9 @@ import { contentKeys, parsePuzzle, qualityProblems } from "./content";
 import {
   boardOf,
   describeMove,
+  finished,
   levelsOf,
+  MAX_MOVES,
   MAX_TRIES,
   type Move,
   play,
@@ -15,8 +17,10 @@ import {
   puzzleProblem,
   restoreState,
   resultOf,
+  scoreFor,
   type State,
   statusOf,
+  tryMove,
 } from "./logic";
 import { playOut, typicalBot } from "./sim";
 import { legalMoves, pour, solve } from "./solver";
@@ -26,7 +30,9 @@ const B = boardOf(P);
 const fillA: Move = { from: "jug", to: 0 };
 const emptyA: Move = { from: 0, to: "sink" };
 
-const playAll = (moves: Move[], board = B) => moves.reduce<State>((s, m) => play(s, board, m), { moves: [] });
+const playAll = (moves: Move[], board = B, from: State = { moves: [] }) => moves.reduce<State>((s, m) => play(s, board, m), from);
+/** Fill and empty A until the scored moves run out (ending empty). */
+const outOfMoves = () => playAll(Array.from({ length: B.limit }, (_, i) => (i % 2 ? emptyA : fillA)));
 
 describe("pouring", () => {
   it("fills from the jug, empties into the sink, and pours until full or empty", () => {
@@ -57,6 +63,8 @@ describe("pouring", () => {
     expect(B.par).toBe(6);
     expect(B.limit).toBe(18);
     expect(levelsOf({ moves: B.solution }, B)).toContain(5);
+    // Real routes (no bowl levels twice, ending the first time it's measured) of 6, 7 and 8 moves.
+    expect(B.lengths).toEqual([6, 7, 8]);
   });
 });
 
@@ -101,10 +109,32 @@ describe("playing", () => {
     expect(play(won, B, emptyA)).toBe(won);
   });
 
-  it("loses when the moves run out", () => {
+  it("loses when the scored moves run out", () => {
     const moves = Array.from({ length: B.limit }, (_, i) => (i % 2 ? emptyA : fillA));
     expect(statusOf(playAll(moves.slice(0, -1)), B)).toBe("playing");
     expect(statusOf(playAll(moves), B)).toBe("lost");
+  });
+
+  it("past the scored moves the bowls stay live until the target is measured; the result stays the loss it was", () => {
+    const out = outOfMoves();
+    const lost = resultOf(out, B)!;
+    expect(lost).toMatchObject({ outcome: "lost", score: 0, continues: true, scoreLabel: "Out of tries", tries: B.limit });
+    expect(finished(out, B)).toBe(false);
+    expect(tryMove(out, B, fillA)).toEqual([4, 0, 0]);
+    // Keep pouring, unscored: Mewtex's solution measures it.
+    const done = playAll(B.solution, B, out);
+    expect(done.moves).toHaveLength(B.limit + B.par);
+    expect(finished(done, B)).toBe(true);
+    expect(statusOf(done, B)).toBe("lost");
+    expect(resultOf(done, B)).toEqual(lost);
+    // Measured: nothing more to do.
+    expect(play(done, B, emptyA)).toBe(done);
+  });
+
+  it("a saved game stops taking moves at MAX_MOVES", () => {
+    const long = playAll(Array.from({ length: MAX_MOVES + 10 }, (_, i) => (i % 2 ? emptyA : fillA)));
+    expect(long.moves).toHaveLength(MAX_MOVES);
+    expect(tryMove(long, B, B.solution[0]!)).toBeNull();
   });
 
   it("does not mutate the state it is given", () => {
@@ -125,20 +155,21 @@ describe("scoring", () => {
 
   it("par is Purrfect", () => {
     const r = resultOf(playAll(B.solution), B)!;
-    expect(r).toMatchObject({ outcome: "won", score: 100, perfect: true, tries: 6, scoreLabel: "6 moves · par 6" });
+    expect(r).toMatchObject({ outcome: "won", score: 100, perfect: true, tries: 6, scoreLabel: "6 moves (Purrfect in 6)" });
+    expect(r.continues).toBeUndefined();
   });
 
-  it("each move over par costs points, down to 40 (Cleared) at twice par, and stays there to the limit", () => {
+  it("scores by real route lengths: Purrfect, Great, Good, then Cleared down to 40 on the last scored move", () => {
+    expect([6, 7, 8, 9, 18].map((n) => scoreFor(n, B))).toEqual([100, 90, 70, 55, 40]);
     const scores = [2, 4, 6, 8, 10, 12].map((w) => resultOf(withWaste(w), B)!.score);
-    expect(scores).toEqual([80, 60, 40, 40, 40, 40]);
-    expect(resultOf(withWaste(1), B)).toMatchObject({ outcome: "won", perfect: false, scoreLabel: "8 moves · par 6" });
+    expect(scores).toEqual([70, 53, 50, 47, 43, 40]);
+    expect(resultOf(withWaste(1), B)).toMatchObject({ outcome: "won", perfect: false, scoreLabel: "8 moves (Purrfect in 6)" });
     expect(resultOf(withWaste(12), B)!.tries).toBe(18);
   });
 
-  it("running out of moves scores 0", () => {
-    const moves = Array.from({ length: B.limit }, (_, i) => (i % 2 ? emptyA : fillA));
-    const r = resultOf(playAll(moves), B)!;
-    expect(r).toMatchObject({ outcome: "lost", score: 0, perfect: false, scoreLabel: "Out of tries", tries: 18 });
+  it("running out of scored moves scores 0", () => {
+    const r = resultOf(outOfMoves(), B)!;
+    expect(r).toMatchObject({ outcome: "lost", score: 0, perfect: false, scoreLabel: "Out of tries", tries: 18, continues: true });
   });
 
   it("the share card is short, spoiler-free and one square per move", () => {
@@ -147,9 +178,11 @@ describe("scoring", () => {
     expect(won.shareBody).toContain("🟪".repeat(6));
     expect(won.shareBody).toContain("🟧🟧");
     expect(won.shareBody).not.toMatch(/\b(4|7|10)\b.*bowl|target|Fill|Pour/);
-    const lost = resultOf(playAll(Array.from({ length: B.limit }, (_, i) => (i % 2 ? emptyA : fillA))), B)!;
+    const lost = resultOf(outOfMoves(), B)!;
     expect(lost.shareBody).toContain("⬛");
     expect(lost.shareBody).not.toContain("🟪");
+    // Unscored moves never reach the share card: one square per scored move.
+    expect(resultOf(playAll(B.solution, B, outOfMoves()), B)!.shareBody).toBe(lost.shareBody);
   });
 
   it("results never exceed maxTries in package.json", () => {
@@ -165,6 +198,14 @@ describe("restoreState", () => {
     expect(restoreState(raw, B).moves).toEqual([fillA, emptyA]);
     const done = restoreState({ moves: [...B.solution, emptyA, fillA] }, B);
     expect(done.moves).toEqual(B.solution);
+  });
+
+  it("keeps unscored moves past the limit, up to the measure", () => {
+    const done = playAll(B.solution, B, outOfMoves());
+    expect(restoreState({ moves: [...done.moves, emptyA, fillA] }, B)).toEqual(done);
+    const live = restoreState({ moves: outOfMoves().moves.concat([fillA]) }, B);
+    expect(live.moves).toHaveLength(B.limit + 1);
+    expect(statusOf(live, B)).toBe("lost");
   });
 });
 
@@ -195,6 +236,14 @@ describe("levels", () => {
   it.each(levels)("$id is valid and passes the quality gate", ({ puzzle }) => {
     expect(puzzleProblem(puzzle)).toBeNull();
     expect(qualityProblems(puzzle)).toEqual([]);
+  });
+
+  it("every level has real routes one and two moves over the fewest (so one over is Great, two over Good)", () => {
+    expect(levels.map(({ puzzle }) => boardOf(puzzle).lengths)).toEqual([
+      [6, 7, 8],
+      [7, 8, 9],
+      [9, 10, 11],
+    ]);
   });
 
   it("no level repeats another or a daily puzzle", () => {

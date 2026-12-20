@@ -26,7 +26,7 @@ export const INTRO: IntroOptions = {
   rules: [
     "Exactly one cat did it. Each cat says two things.",
     "A truthful cat's two statements are both true. A liar's are both false.",
-    "Sniff a clue to learn whether it's really there. Each sniff costs a paw, and you only get par plus one.",
+    "Sniff a clue to learn whether it's really there. Each sniff costs a paw, and you get just one more than the fewest the case needs.",
     "Mark every cat Truthful or Lying, pick who did it, and accuse. You get one verdict: the right culprit with one cat misjudged just clears it.",
   ],
   demo: [
@@ -36,7 +36,7 @@ export const INTRO: IntroOptions = {
     { caption: "So Tofu tells the truth: Rascal did it, and Rascal is lying.", render: scene({ lying: [false, null, true, null], culprit: 2 }, [0], [0, 2]) },
     { caption: "Work through the rest, then accuse: the culprit and every liar.", render: scene(solved, [0], [1, 3]) },
     {
-      caption: "Sniff no more than Mewtex's par for a Purrfect.",
+      caption: "Crack it in the fewest sniffs for a Purrfect.",
       render(stage) {
         const lives = createLives(6);
         lives.update(5);

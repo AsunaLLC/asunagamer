@@ -405,7 +405,7 @@ a {
   height: 100%;
 }
 
-/* The page's blocks (today, nudges, friends, stats, browse, testing) are distinct: a section apart, and a section below the header. */
+/* The page's blocks (today, nudges, stats, browse, testing) are distinct: a section apart, and a section below the header. */
 .landing {
   width: min(640px, 100%);
   margin: 0 auto;
@@ -2004,6 +2004,17 @@ body:has(.shell > .topbar) {
   text-overflow: ellipsis;
 }
 
+/* "(Purrfect in 7)" after the count: whole, on a second line when the bar is narrow. */
+.results-bar-score:has(.results-bar-note) {
+  white-space: normal;
+  overflow: visible;
+  line-height: 1.1;
+}
+
+.results-bar-note {
+  white-space: nowrap;
+}
+
 .results-chevron {
   flex: none;
   width: 30px;
@@ -2062,7 +2073,7 @@ body:has(.shell > .topbar) {
 }
 
 /*
- * Sheets and dialogs stack distinct blocks (Mewtex, the meter, the day, friends,
+ * Sheets and dialogs stack distinct blocks (Mewtex, the meter, the day,
  * stats, feedback, account) a section apart, with the same inset. The
  * container owns that space: its children carry no outer vertical margin,
  * because gaps add up the same everywhere and margins collapse only sometimes.
@@ -3511,20 +3522,24 @@ a.wordmark {
   margin: var(--pp-space-inline) 0 var(--pp-space-related);
 }
 
-/* Marks the GitHub Pages staging build (IS_STAGING in lib/config.ts). Fixed, so it never shifts layout. */
+/*
+ * Marks the GitHub Pages staging build (IS_STAGING in lib/config.ts): a thin
+ * strip above the page, in the flow and there from the first paint, so it
+ * never covers a control or the results bar and never shifts layout.
+ */
 .staging-badge {
-  position: fixed;
-  left: max(var(--pp-space-2), env(safe-area-inset-left));
-  bottom: max(var(--pp-space-2), env(safe-area-inset-bottom));
-  z-index: 50;
-  padding: var(--pp-space-inline) var(--pp-space-2);
-  border: 2px solid var(--pp-ink);
-  border-radius: var(--pp-radius-sm);
+  padding: 2px var(--pp-space-2);
   background: var(--pp-tangerine);
+  border-bottom: 2px solid var(--pp-ink);
   color: var(--pp-ink);
-  font: 800 12px/1.2 var(--pp-font);
-  letter-spacing: 0.04em;
+  font: 800 11px/1.3 var(--pp-font);
+  letter-spacing: 0.08em;
+  text-align: center;
   text-transform: uppercase;
   pointer-events: none;
-  opacity: 0.85;
+}
+
+/* Game pages leave the notch to their sticky top bar; the strip above it keeps clear of the notch itself. */
+body:has(.shell > .topbar) > .staging-badge {
+  padding-top: calc(2px + env(safe-area-inset-top));
 }

@@ -3,7 +3,7 @@
 // Writes <chapterDir>/export/page-<N>.png. Browser: $CHROME_PATH, else Playwright's installed
 // Chromium, else the system Chrome channel.
 import { chromium } from 'playwright-core'
-import { readdirSync, mkdirSync } from 'node:fs'
+import { readdirSync, mkdirSync, writeFileSync } from 'node:fs'
 import { resolve, join } from 'node:path'
 import { pathToFileURL } from 'node:url'
 
@@ -26,7 +26,7 @@ async function launch() {
 }
 const browser = await launch()
 const page = await browser.newPage({ viewport: { width: 1600, height: 2400 }, deviceScaleFactor: 1 })
-page.on('console', m => console.log('console:', m.text()))
+page.on('console', m => console.log(m.text().startsWith('QA:') ? '  ' + m.text() : 'console: ' + m.text()))
 page.on('pageerror', e => console.log('pageerror:', e.message))
 let failed = 0
 for (const p of pages) {
@@ -36,8 +36,13 @@ for (const p of pages) {
   await page.waitForFunction(() => document.body.dataset.ready || document.body.dataset.error, null, { timeout: 60000 })
   const err = await page.evaluate(() => document.body.dataset.error)
   if (err) { console.log(p, 'ERROR', err); failed++; continue }
+  const [w, h] = await page.evaluate(() => (window.PAGE && window.PAGE.size) || [1600, 2400])
+  await page.setViewportSize({ width: w, height: h })
   await page.locator('#page').screenshot({ path: join(chapter, 'export', `page-${p}.png`) })
-  console.log('rendered', p)
+  const qa = JSON.parse(await page.evaluate(() => document.body.dataset.qa || '[]'))
+  if (process.env.QA_GEOM) writeFileSync(join(chapter, 'export', `qa-${p}.json`), await page.evaluate(() => document.body.dataset.qaGeom || '{}'))
+  if (qa.length && process.env.QA_STRICT) failed++
+  console.log('rendered', p, qa.length ? `(${qa.length} QA issue${qa.length > 1 ? 's' : ''})` : '(QA clean)')
 }
 await browser.close()
 process.exit(failed ? 1 : 0)

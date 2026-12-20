@@ -1,10 +1,10 @@
-import { el, introButton, showIntro, verdictTag, type Verdict } from "@purrhaps/game-kit";
+import { el, introButton, onTap, showIntro, verdictTag, type Verdict } from "@purrhaps/game-kit";
 import "@purrhaps/game-kit/kit.css";
 import "@purrhaps/game-kit/verdict.css";
 import { connectToHost, type GameClient, playSound } from "@purrhaps/sdk/game";
 import "@purrhaps/theme/tokens.css";
 import { INTRO } from "./demo";
-import { type Board, boardOf, isValidPuzzle, resultOf, restoreState, stackAfter, type State, statusOf, tap } from "./logic";
+import { type Board, boardOf, finished, isValidPuzzle, MAX_MOVES, resultOf, restoreState, stackAfter, type State, statusOf, tap } from "./logic";
 import "./style.css";
 import { createStack, miniStack } from "./view";
 
@@ -27,13 +27,14 @@ function review(board: Board, state: State): HTMLElement {
   const used = state.flips.length;
   const won = statusOf(state, board) === "won";
   const verdict: Verdict = !won ? "wrong" : used <= board.par ? "right" : "close";
-  const word = !won ? "Not sorted" : used <= board.par ? "At par" : `${used - board.par} over par`;
+  const word = !won ? "Out of scored flips" : used <= board.par ? "Purrfect" : `${used - board.par} over Purrfect`;
+  const yours = won ? `Your flips: ${used}` : finished(state, board) ? `Your flips: ${used}, ${board.cap} scored` : `Your flips so far: ${used}`;
   const head = box.appendChild(el("div", "review-head"));
   head.append(verdictTag(verdict, word));
   box.append(
-    el("h2", "review-title", `Your flips: ${used}`),
+    el("h2", "review-title", yours),
     flipStrip(board, state.flips, "Your flips, one stack per flip"),
-    el("h2", "review-title", `Mewtex's flips: par ${board.par}`),
+    el("h2", "review-title", `Fewest: ${board.par} ${board.par === 1 ? "flip" : "flips"}`),
     flipStrip(board, board.best, "Mewtex's flips, one stack per flip"),
   );
   return box;
@@ -52,11 +53,24 @@ function start(board: Board, puzzleNumber: number, initial: State, client: GameC
   meter.setAttribute("aria-live", "polite");
 
   const stack = createStack("The stack of cat boxes, top first", onTapBox);
+  // Out of scored flips, a player who'd rather not finish can see the answer.
+  let showAnswer = false;
+  const buttons = el("div", "buttons");
+  buttons.appendChild(
+    onTap("Show the fewest flips", "kit-btn", () => {
+      showAnswer = true;
+      render();
+      reviewSlot.scrollIntoView?.({ block: "nearest" });
+    }),
+  );
   const reviewSlot = el("div", "review-slot");
-  app.replaceChildren(top, meter, stack.node, reviewSlot);
+  app.replaceChildren(top, meter, stack.node, buttons, reviewSlot);
+
+  /** The result goes to the host once: when the stack is sorted or the scored flips run out. */
+  let completed = false;
 
   function onTapBox(k: number) {
-    if (busy || statusOf(state, board) !== "playing") return;
+    if (busy || finished(state, board)) return;
     if (k === 0) {
       message.textContent = "The top box has nothing on it. Tap a box lower down.";
       return;
@@ -68,45 +82,56 @@ function start(board: Board, puzzleNumber: number, initial: State, client: GameC
     const current = stackAfter(board.puzzle, state.flips);
     stack.set(current, { highlight: k });
     void stack.animateFlip(k).then(() => {
+      const scoring = statusOf(state, board) === "playing";
       state = next;
       busy = false;
       client.saveState(state);
-      client.reportGuess(state.flips.length, { livesLeft: null });
+      if (scoring) client.reportGuess(Math.min(state.flips.length, board.cap), { livesLeft: null });
       const status = statusOf(state, board);
-      playSound(status === "won" ? "correct" : status === "lost" ? "wrong" : "drop");
+      playSound(finished(state, board) ? "correct" : scoring && status === "lost" ? "wrong" : "drop");
       render();
       const result = resultOf(state, board);
-      if (result) setTimeout(() => client.complete(result), 700);
+      if (result && !completed) {
+        completed = true;
+        setTimeout(() => client.complete(result), 700);
+      }
     });
   }
 
   function render() {
     const status = statusOf(state, board);
-    const done = status !== "playing";
+    // The stack is done once sorted; past the scored flips it stays live till then.
+    const done = finished(state, board);
+    const unscored = status === "lost" && !done;
     const used = state.flips.length;
     stack.set(stackAfter(board.puzzle, state.flips));
     stack.node.classList.toggle("done", done);
-    for (const row of stack.rows) (row as HTMLButtonElement).disabled = done;
+    for (const row of stack.rows) (row as HTMLButtonElement).disabled = done || used >= MAX_MOVES;
 
-    meter.replaceChildren(el("b", "", `${used}`), ` ${used === 1 ? "flip" : "flips"} · par ${board.par}`);
-    if (!done) meter.append(" · ", el("b", "", `${board.cap - used}`), " left");
+    meter.replaceChildren(el("b", "", `${used}`), ` ${used === 1 ? "flip" : "flips"} · Purrfect in ${board.par}`);
+    if (status === "playing") meter.append(" · ", el("b", "", `${board.cap - used}`), " left");
 
+    buttons.hidden = !unscored || showAnswer;
     message.hidden = done;
     if (!done) {
       const left = board.cap - used;
-      message.textContent =
-        used === 0
+      message.textContent = unscored
+        ? "Out of scored flips. Keep going to sort the stack."
+        : used === 0
           ? "Tap a box to flip it and every box on top of it."
           : left <= 3
             ? `${left} ${left === 1 ? "flip" : "flips"} left. Biggest at the bottom, smallest on top.`
             : "Keep flipping: biggest at the bottom, smallest on top.";
     }
-    reviewSlot.replaceChildren(...(done ? [review(board, state)] : []));
+    reviewSlot.replaceChildren(...(done || showAnswer ? [review(board, state)] : []));
   }
 
   render();
   const restored = resultOf(state, board);
-  if (restored) client.complete(restored);
+  if (restored) {
+    completed = true;
+    client.complete(restored);
+  }
 }
 
 connectToHost<unknown, State>()

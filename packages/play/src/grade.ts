@@ -81,6 +81,32 @@ export function solveScore(solved: boolean, used: number, best: number, worst: n
   return Math.round(100 - t * (100 - SLOWEST_SOLVE));
 }
 
+/** Where a move-budget puzzle's rungs land (`routeScore`). */
+export const ROUTE_SCORES = { great: 90, good: 70, cleared: 55 } as const;
+
+/**
+ * A move-budget puzzle's score, from the lengths its real routes have
+ * (`routeLengths` in ./routes, shortest first): solved in the shortest is
+ * Purrfect (100), in the next real length Great (90), in the one after Good
+ * (70), and anything longer Cleared, from 55 down to SLOWEST_SOLVE (40) at
+ * `budget`, the last move that scores. Past the budget, or unsolved, it's 0.
+ *
+ * Every move counts, wasted or undone: a count between two real lengths lands
+ * on the longer one's rung. When every length is a real route (most boards),
+ * each move over the shortest is one rung down.
+ */
+export function routeScore(solved: boolean, used: number, lengths: readonly number[], budget: number): number {
+  if (!solved || used > budget || lengths.length === 0) return 0;
+  const [purrfect, great, good] = lengths;
+  if (used <= purrfect!) return 100;
+  if (great !== undefined && used <= great) return ROUTE_SCORES.great;
+  if (good !== undefined && used <= good) return ROUTE_SCORES.good;
+  const from = lengths.at(-1)!;
+  if (budget <= from) return SLOWEST_SOLVE;
+  const t = (used - from - 1) / Math.max(1, budget - from - 1);
+  return Math.round(ROUTE_SCORES.cleared - Math.min(1, Math.max(0, t)) * (ROUTE_SCORES.cleared - SLOWEST_SOLVE));
+}
+
 export type LadderTier = "missed" | "cleared" | "good" | "great" | "purrfect";
 
 /** The tier a graded result lands in; the same rule as the host's `scoreTier`. */

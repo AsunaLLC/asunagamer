@@ -1,12 +1,18 @@
 import { buildDayShareText, type DayShareEntry, dayMeter, meterShareLine, PUZZLES_PER_DAY, type PuzzleResult } from "@purrhaps/core";
 import { MAX_SHARE_BODY_LENGTH } from "@purrhaps/sdk";
-import { containsLink, encodeLink, type Group, type Player, type SocialLink } from "../social/links";
 import { BASE_PATH, SITE_NAME } from "./config";
 
 export type ShareOutcome = "shared" | "copied" | "failed";
 
-function landingUrl(link?: SocialLink): string {
-  return `${window.location.origin}${BASE_PATH.replace(/\/$/, "")}/${link ? encodeLink(link) : ""}`;
+function landingUrl(): string {
+  return `${window.location.origin}${BASE_PATH.replace(/\/$/, "")}/`;
+}
+
+function containsLink(text: string): boolean {
+  const normalized = text.normalize("NFKC").replace(/\p{Default_Ignorable_Code_Point}/gu, "");
+  const scheme = /(?:\/\/\S|\b(?:https?|ftp|mailto|tel|javascript|data|file):\S|\bwww\.)/iu;
+  const domain = /[\p{L}\p{N}][.。](?:\p{L}{2,}|xn--[\w-]+)(?![\p{L}\p{N}])/iu;
+  return scheme.test(normalized) || domain.test(normalized) || /\b(?:\d{1,3}\.){3}\d{1,3}\b/.test(normalized);
 }
 
 /** Games own the card. Only the host appends a link. */
@@ -29,20 +35,15 @@ function shareCard(title: string, result: PuzzleResult) {
 }
 
 /** What sharing the day will send, said before the player taps Share. */
-export function shareNote(entries: readonly DayShareEntry[], isToday: boolean): string {
+export function shareNote(entries: readonly DayShareEntry[]): string {
   if (entries.some((e) => shareCard(e.title, e.result).fallback)) {
-    return isToday
-      ? "A full card is unavailable for one puzzle. You can still share your scores and profile in a challenge link."
-      : "A full card is unavailable for one puzzle. You can still share your scores.";
+    return "A full card is unavailable for one puzzle. You can still share your scores.";
   }
-  return isToday ? "Share your scores and profile in a challenge link." : "";
+  return "Share your scores without revealing the answers.";
 }
 
-/**
- * Share a finished day as one card. With a profile (today's puzzles only),
- * the link is a challenge carrying the day's scores.
- */
-export function shareDay(puzzleNumber: number, entries: readonly DayShareEntry[], profile?: Player): Promise<ShareOutcome> {
+/** Share a finished day as one card with a plain link home. */
+export function shareDay(puzzleNumber: number, entries: readonly DayShareEntry[]): Promise<ShareOutcome> {
   return share(() => buildDayShareText({
     siteName: SITE_NAME,
     puzzleNumber,
@@ -51,7 +52,7 @@ export function shareDay(puzzleNumber: number, entries: readonly DayShareEntry[]
       return { title, result };
     }),
     meterLine: meterShareLine(dayMeter(entries.map((e) => e.result), PUZZLES_PER_DAY)),
-    url: landingUrl(profile && { kind: "challenge", player: profile, scores: entries.map((e) => e.result) }),
+    url: landingUrl(),
   }));
 }
 
@@ -69,10 +70,6 @@ export function shareSpin(title: string, score: string, tierLabel: string): Prom
   return share(() => spinShareText(title, score, tierLabel, landingUrl()));
 }
 
-export function shareInvite(player: Player, group: Group): Promise<ShareOutcome> {
-  return share(() => `Join my ${SITE_NAME} group:\n${landingUrl({ kind: "invite", player, group })}`);
-}
-
 /** Native share sheet on touch devices, clipboard elsewhere. */
 async function share(buildText: () => string): Promise<ShareOutcome> {
   try {
@@ -84,7 +81,7 @@ async function share(buildText: () => string): Promise<ShareOutcome> {
     await navigator.clipboard.writeText(text);
     return "copied";
   } catch {
-    // Invalid link data, share sheet cancelled or clipboard blocked.
+    // Share sheet cancelled or clipboard blocked.
     return "failed";
   }
 }

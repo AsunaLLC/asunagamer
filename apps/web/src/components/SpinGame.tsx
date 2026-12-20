@@ -62,7 +62,7 @@ function displaySpinScore(result: SpinResult): string {
 /**
  * One level from the random spin (`/spin/?game=<id>&level=<level>`). It plays
  * like a daily puzzle, but its result and board are kept by `SpinStore`, so
- * streaks, stats, the day list and friends never see it. The results bar's one
+ * streaks, stats and the day list never see it. The results bar's one
  * action is Spin again. With Premium on, players without it get the Premium
  * sheet in place of the game, even from a direct link.
  */
@@ -82,6 +82,9 @@ export function SpinGame() {
   const frame = useRef<GameFrameHandle>(null);
   const celebration = useCelebration();
   const access = spinAccess({ enabled: PREMIUM_ENABLED, premium: usePremium() });
+  /** The game said its board stays playable after a lost result (`continues`): keep saving it. */
+  const boardLive = useRef(false);
+  const lastBoard = useRef<unknown>(undefined);
 
   useEffect(() => () => clearTimeout(reactionTimer.current), []);
 
@@ -108,11 +111,14 @@ export function SpinGame() {
         const existing = spins.get(wanted.game, wanted.level);
         setResult(existing);
         if (existing) openSheet();
+        boardLive.current = false;
+        lastBoard.current = undefined;
         setLoad({
           status: "ready",
           manifest,
           levelNumber: index >= 0 ? index + 1 : 1,
-          savedState: existing ? null : spins.loadBoard(wanted.game, wanted.level),
+          // A finished level's board is gone, except one still being played past a loss.
+          savedState: existing && existing.outcome !== "lost" ? null : spins.loadBoard(wanted.game, wanted.level),
         });
       })
       .catch((err: Error) => {
@@ -146,6 +152,7 @@ export function SpinGame() {
   const onComplete = useCallback(
     (r: CompleteResult) => {
       if (load.status !== "ready" || !params) return;
+      if (r.continues) boardLive.current = true;
       // A restored game reports its result again on reopen: the first one stands.
       if (result) return;
       let recorded: SpinResult;
@@ -166,10 +173,20 @@ export function SpinGame() {
         setSaveError("Could not save your result. Check available browser storage.");
         return;
       }
+      // Recording drops the board; one still being played keeps its place.
+      if (r.continues && lastBoard.current !== undefined) {
+        try {
+          getSpinStore().saveBoard(params.game, params.level, lastBoard.current);
+        } catch {
+          setSaveError("Could not save your board. Check available browser storage.");
+        }
+      }
       clearTimeout(reactionTimer.current);
       setReaction(null);
       setResult(recorded);
-      openSheet();
+      // Out of scored moves but still playable: the result is in the bar, and the board keeps the player.
+      if (r.continues) setSheetOpen(false);
+      else openSheet();
       celebration.start();
     },
     [load, params, result, openSheet, celebration],
@@ -257,7 +274,8 @@ export function SpinGame() {
               savedState={load.savedState}
               focusOnReady={!result}
               onState={(s) => {
-                if (result) return;
+                lastBoard.current = s;
+                if (result && !boardLive.current) return;
                 try {
                   getSpinStore().saveBoard(params.game, params.level, s);
                 } catch {

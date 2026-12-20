@@ -1,4 +1,4 @@
-// Stable IDs travel in profiles and shared links. Keep the default order stable.
+// Stable IDs are stored in profiles. Keep the default order stable.
 export const AVATARS = [
   "ginger", "tuxedo", "siamese", "silver", "black", "patches",
   "snow", "brown", "smoke", "peaches", "tortie", "seal",

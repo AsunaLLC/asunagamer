@@ -38,6 +38,10 @@ const PAUSE_SVG =
   '<svg class="kit-icon" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 16 16" width="12" height="12" fill="currentColor" aria-hidden="true" focusable="false"><rect x="3.5" y="2.5" width="3.5" height="11" rx="1"/><rect x="9" y="2.5" width="3.5" height="11" rx="1"/></svg>';
 const REPLAY_SVG =
   '<svg class="kit-icon" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 16 16" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M13 8a5 5 0 1 1-1.46-3.54"/><path d="M13 2.5v3h-3"/></svg>';
+const chevron = (d: string) =>
+  `<svg class="kit-icon" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 16 16" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="${d}"/></svg>`;
+const PREV_SVG = chevron("M10 3 L5 8 L10 13");
+const NEXT_SVG = chevron("M6 3 L11 8 L6 13");
 
 function reducedMotion(): boolean {
   return window.matchMedia?.("(prefers-reduced-motion: reduce)").matches ?? false;
@@ -135,6 +139,14 @@ function createPlayer(steps: DemoStep[]): HTMLElement {
 
   const bar = root.appendChild(el("div", "kit-player-bar"));
   const toggle = bar.appendChild(onTap("", "kit-player-toggle", () => (playing ? pause() : play())));
+  // Step buttons either side of the slider: a jump, the same as tapping the slider there.
+  const stepButton = (label: string, svg: string, by: number) => {
+    const button = onTap("", "kit-player-step", () => jump(index + by));
+    button.innerHTML = svg;
+    button.setAttribute("aria-label", label);
+    return button;
+  };
+  const prev = bar.appendChild(stepButton("Previous step", PREV_SVG, -1));
   // A single slider, not one tiny button per step: on a phone each step would be ~28px wide.
   const chapters = bar.appendChild(el("div", "kit-player-chapters"));
   chapters.tabIndex = 0;
@@ -147,10 +159,11 @@ function createPlayer(steps: DemoStep[]): HTMLElement {
     seg.appendChild(el("span", "kit-player-fill"));
     return seg;
   });
+  const next = bar.appendChild(stepButton("Next step", NEXT_SVG, 1));
   const jump = (i: number) => {
-    const next = Math.max(0, Math.min(steps.length - 1, i));
-    if (next === index) return;
-    show(next);
+    const to = Math.max(0, Math.min(steps.length - 1, i));
+    if (to === index) return;
+    show(to);
     if (playing) schedule();
   };
   const stepAt = (x: number) => {
@@ -190,6 +203,11 @@ function createPlayer(steps: DemoStep[]): HTMLElement {
       seg.classList.toggle("current", j === i);
       seg.style.setProperty("--kit-step-ms", `${step.duration ?? DEFAULT_STEP_MS}ms`);
     });
+    // A disabled button drops focus to the page, where Enter would start the game: hand it across first.
+    if (i === 0 && document.activeElement === prev) next.focus({ preventScroll: true });
+    if (i === steps.length - 1 && document.activeElement === next) prev.focus({ preventScroll: true });
+    prev.disabled = i === 0;
+    next.disabled = i === steps.length - 1;
   }
 
   function schedule() {

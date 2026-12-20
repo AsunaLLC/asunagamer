@@ -482,6 +482,14 @@ describe("host <-> game handshake", () => {
 });
 
 describe("parseCompleteResult", () => {
+  it("keeps continues only on a loss, and refuses a non-boolean one", () => {
+    const lost = { outcome: "lost", tries: 6, shareBody: "", score: 0 };
+    expect(parseCompleteResult({ ...lost, continues: true }, 6)).toEqual({ ...lost, continues: true });
+    expect(parseCompleteResult({ ...lost, continues: false }, 6)).toEqual(lost);
+    expect(parseCompleteResult({ outcome: "won", tries: 3, shareBody: "", continues: true }, 6)).toEqual({ outcome: "won", tries: 3, shareBody: "" });
+    expect(parseCompleteResult({ ...lost, continues: "yes" }, 6)).toBeNull();
+  });
+
   it("enforces the score ladder when asked: a loss is 0, a scored win is 1 or more", () => {
     const ladder = { ladder: true };
     const lost = { outcome: "lost", tries: 6, shareBody: "" };

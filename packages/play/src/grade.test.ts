@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { aboveChance, averageParts, bandScore, clampScore, grade, ladderTier, solveScore } from "./grade";
+import { aboveChance, averageParts, bandScore, clampScore, grade, ladderTier, routeScore, solveScore } from "./grade";
 
 describe("grade", () => {
   it("decides the outcome from the score alone", () => {
@@ -66,5 +66,32 @@ describe("bandScore", () => {
   });
   it("never lets an above-chance measure score 0", () => {
     expect(bandScore(30.01, 30, 65)).toBe(1);
+  });
+});
+
+describe("routeScore", () => {
+  const tierOf = (score: number) => ladderTier(grade({ score }));
+
+  it("puts the shortest, the next and the one after on Purrfect, Great and Good", () => {
+    expect([7, 8, 9].map((u) => tierOf(routeScore(true, u, [7, 8, 9], 12)))).toEqual(["purrfect", "great", "good"]);
+  });
+
+  it("is Cleared past the third real length, down to 40 on the last scored move", () => {
+    expect([10, 11, 12].map((u) => routeScore(true, u, [7, 8, 9], 12))).toEqual([55, 48, 40]);
+    expect(tierOf(routeScore(true, 10, [7, 8, 9], 12))).toBe("cleared");
+  });
+
+  it("lands a count between two real lengths on the longer one's rung", () => {
+    // Real routes of 6, 8 and 10 moves (parity): 7 moves is Great, 9 is Good.
+    expect([6, 7, 8, 9, 10, 11].map((u) => tierOf(routeScore(true, u, [6, 8, 10], 14)))).toEqual(["purrfect", "great", "great", "good", "good", "cleared"]);
+  });
+
+  it("scores 0 unsolved or past the budget", () => {
+    expect(routeScore(false, 7, [7, 8, 9], 12)).toBe(0);
+    expect(routeScore(true, 13, [7, 8, 9], 12)).toBe(0);
+  });
+
+  it("handles fewer than three real lengths", () => {
+    expect([5, 6, 7].map((u) => tierOf(routeScore(true, u, [5], 7)))).toEqual(["purrfect", "cleared", "cleared"]);
   });
 });

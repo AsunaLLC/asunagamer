@@ -31,7 +31,6 @@ import { getResultStore } from "@/lib/storage";
 import { pushResult, useResultsChanged } from "@/lib/sync";
 import { useMusicScene } from "@/lib/useSound";
 import { usePlayer } from "@/lib/usePlayer";
-import { SocialPanel } from "@/social/SocialPanel";
 import { AccountButton, DialogWithAccount } from "./AccountButton";
 import { Celebration } from "./Celebration";
 import { Countdown } from "./Countdown";
@@ -87,6 +86,8 @@ export function DailyGame() {
   const reactionTimer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
   const frame = useRef<GameFrameHandle>(null);
   const celebration = useCelebration();
+  /** The game said its board stays playable after a lost result (`continues`): keep saving it. */
+  const boardLive = useRef(false);
 
   useEffect(() => () => clearTimeout(reactionTimer.current), []);
 
@@ -108,6 +109,7 @@ export function DailyGame() {
     let cancelled = false;
     const show = (manifest: DailyManifest, rev: number) => {
       refresh(manifest);
+      boardLive.current = false;
       const progress = readDayProgress(n, manifest.puzzles);
       // No slot asked for: the next unfinished puzzle, or the last one once the day is done.
       const want = requestedSlot ?? nextSlot(progress) ?? PUZZLES_PER_DAY;
@@ -185,6 +187,7 @@ export function DailyGame() {
       // A puzzle left open past midnight is no longer today's: don't record it.
       if (load.status !== "ready" || todayNumber !== currentPuzzleNumber()) return;
       const { manifest, slot } = load;
+      if (r.continues) boardLive.current = true;
       // A restored game reports its result again on reopen: the first one stands, and the
       // sheet stays as the player left it (they may have collapsed it to see the review).
       if (result && result.puzzleNumber === manifest.puzzleNumber && slotOf(result) === slot.slot) return;
@@ -215,7 +218,9 @@ export function DailyGame() {
       setReaction(null);
       setResult(recorded);
       setLoad({ ...load, progress: readDayProgress(manifest.puzzleNumber, manifest.puzzles) });
-      openSheet();
+      // Out of scored moves but still playable: the result is in the bar, and the board keeps the player.
+      if (r.continues) setSheetOpen(false);
+      else openSheet();
       celebration.start();
     },
     [load, refresh, todayNumber, openSheet, result, celebration],
@@ -240,11 +245,10 @@ export function DailyGame() {
   const entries = progress.flatMap((p) => (p.result ? [{ title: p.summary.title, result: p.result }] : []));
   const share = useCallback(async () => {
     if (load.status !== "ready" || !complete) return;
-    // Only today's scores make a challenge link.
-    const outcome = await shareDay(load.manifest.puzzleNumber, entries, isToday ? player?.profile : undefined);
+    const outcome = await shareDay(load.manifest.puzzleNumber, entries);
     if (outcome === "copied") playHostSound("share");
     if (outcome !== "shared") setShareLabel(outcome === "copied" ? "Copied!" : "Not shared");
-  }, [load, entries, complete, isToday, player]);
+  }, [load, entries, complete]);
 
   const slot = load.status === "ready" ? load.slot : null;
   const stats = player?.allStats ?? null;
@@ -254,14 +258,11 @@ export function DailyGame() {
     () => (player && gameId ? computeStats(player.history.filter((r) => r.gameId === gameId), player.today) : null),
     [player, gameId],
   );
-  const todaysGames = load.status === "ready" && isToday
-    ? load.manifest.puzzles.map((p) => ({ puzzleNumber: load.manifest.puzzleNumber, maxTries: p.maxTries, game: p.game, title: p.title }))
-    : undefined;
   // Links stay on today's page without a number, so they survive midnight.
   const linkNumber = isToday ? undefined : (puzzleNumber ?? undefined);
   const upNext = nextSlot(progress);
   const nextUp = upNext !== null && slot && upNext !== slot.slot ? progress[upNext - 1]!.summary : null;
-  const note = complete ? shareNote(entries, isToday) : "";
+  const note = complete ? shareNote(entries) : "";
   const finish = result && slot ? finishReaction(result, slot.slot, entries.map((e) => e.result)) : null;
   // The day's Purr Meter: the puzzle just finished fills its share after the tier mark stamps.
   const dayResults = entries.map((e) => e.result);
@@ -392,7 +393,7 @@ export function DailyGame() {
               savedState={load.savedState}
               focusOnReady={!result}
               onState={(s) => {
-                if (result || currentPuzzleNumber() !== todayNumber) return;
+                if ((result && !boardLive.current) || currentPuzzleNumber() !== todayNumber) return;
                 try {
                   getResultStore().saveGameState(load.slot.puzzleId, s);
                 } catch {
@@ -462,9 +463,6 @@ export function DailyGame() {
                 {/* After Share score in the bar, a random game is the next thing to do: the home page's own spin. */}
                 <SpinBanner variant="next" />
               </div>
-            )}
-            {isToday && player && sheetOpen && (
-              <SocialPanel placement="result" profile={player.profile} today={player.today} results={player.personal.history} games={todaysGames} />
             )}
             {gameStats && <StatsPanel stats={gameStats} game={slot.title} />}
             {load.status === "ready" && load.manifest.puzzleNumber === result.puzzleNumber && slotOf(result) === slot.slot && (

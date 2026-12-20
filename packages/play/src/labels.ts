@@ -9,9 +9,12 @@ export function triesLabel(used: number, max: number): string {
   return `Solved in ${used}/${max}`;
 }
 
-/** Games that need a minimum number of moves: "5 scans · par 4". */
+/**
+ * Games that need a minimum number of moves: "5 scans (Purrfect in 4)". The
+ * fewest moves is called par in code, never to players: they see "Purrfect in N".
+ */
 export function parLabel(used: number, unit: readonly [one: string, many: string], par: number): string {
-  return `${used} ${used === 1 ? unit[0] : unit[1]} · par ${par}`;
+  return `${used} ${used === 1 ? unit[0] : unit[1]} (Purrfect in ${par})`;
 }
 
 /** One-shot games scored by items: "9/12 paw prints". */
@@ -34,7 +37,7 @@ export function outOfPlaceLabel(misplaced: number): string {
   return misplaced === 0 ? "In perfect order" : `${misplaced} out of place`;
 }
 
-/** A tries or par game that ran out of tries. */
+/** A tries or par ("Purrfect in N") game that ran out of tries. */
 export const OUT_OF_TRIES = "Out of tries";
 
 /** @deprecated Prefer `OUT_OF_TRIES`. Alias kept for existing callers. */

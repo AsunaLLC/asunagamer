@@ -9,7 +9,7 @@ export const metadata: Metadata = {
 
 export default function TermsPage() {
   return (
-    <LegalPage title="Terms of service" updated="December 17, 2026">
+    <LegalPage title="Terms of service" updated="December 19, 2026">
       <p>
         These terms apply when you use {SITE_NAME}, a daily puzzle game run by Asuna LLC (“we”). By playing or
         creating an account, you agree to them.
@@ -36,7 +36,7 @@ export default function TermsPage() {
       <h2>Our content</h2>
       <p>
         The puzzles, games, artwork, the Mewtex mascot and the {SITE_NAME} name belong to Asuna LLC. You may share
-        your results and challenge links freely.
+        your results freely.
       </p>
 
       <h2>Changes and availability</h2>
