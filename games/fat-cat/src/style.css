@@ -75,7 +75,6 @@
 .fake-input {
   width: 100%;
   min-width: 0;
-  height: 48px;
   padding: 0 12px;
   border: var(--pp-outline);
   border-radius: var(--pp-radius-sm);
@@ -86,7 +85,13 @@
   color: var(--pp-ink);
 }
 
+/* A floor, not a fixed height, so larger text grows the box instead of clipping. */
+.number-input {
+  min-height: 48px;
+}
+
 .fake-input {
+  height: 48px;
   display: flex;
   align-items: center;
 }
@@ -277,7 +282,6 @@
   flex: none;
   font-size: 13px;
   font-weight: 900;
-  opacity: 0.75;
 }
 
 .range-value {
