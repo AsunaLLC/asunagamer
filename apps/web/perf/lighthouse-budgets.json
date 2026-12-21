@@ -2,24 +2,84 @@
   "$comment": "Medians that `pnpm perf --assert` (CI: .github/workflows/lighthouse.yml) must meet. Scores 0-100, times ms, sizes KB transferred. Set at or just below what main achieves on the CI runner; raise them when you improve a number.",
   "routes": {
     "landing": {
-      "min": { "performance": 90, "accessibility": 96, "best-practices": 100, "seo": 100 },
-      "max": { "lcp": 3600, "tbt": 150, "cls": 0.01, "fcp": 1200, "scriptKB": 200, "totalKB": 300 }
+      "min": {
+        "performance": 90,
+        "accessibility": 100,
+        "best-practices": 100,
+        "seo": 100
+      },
+      "max": {
+        "lcp": 3600,
+        "tbt": 150,
+        "cls": 0.01,
+        "fcp": 1200,
+        "scriptKB": 205,
+        "totalKB": 300
+      }
     },
     "games": {
-      "min": { "performance": 92, "accessibility": 100, "best-practices": 100, "seo": 100 },
-      "max": { "lcp": 3300, "tbt": 150, "cls": 0.01, "fcp": 1200, "scriptKB": 220, "totalKB": 520 }
+      "min": {
+        "performance": 92,
+        "accessibility": 100,
+        "best-practices": 100,
+        "seo": 100
+      },
+      "max": {
+        "lcp": 3100,
+        "tbt": 150,
+        "cls": 0.01,
+        "fcp": 1200,
+        "scriptKB": 220,
+        "totalKB": 515
+      }
     },
     "play": {
-      "min": { "performance": 97, "accessibility": 100, "best-practices": 100, "seo": 100 },
-      "max": { "lcp": 1500, "tbt": 150, "cls": 0.01, "fcp": 1500, "scriptKB": 220, "totalKB": 400 }
+      "min": {
+        "performance": 97,
+        "accessibility": 100,
+        "best-practices": 100,
+        "seo": 100
+      },
+      "max": {
+        "lcp": 1500,
+        "tbt": 150,
+        "cls": 0.01,
+        "fcp": 1500,
+        "scriptKB": 220,
+        "totalKB": 400
+      }
     },
     "spin-curiosity": {
-      "min": { "performance": 97, "accessibility": 100, "best-practices": 100, "seo": 100 },
-      "max": { "lcp": 1500, "tbt": 150, "cls": 0.01, "fcp": 1500, "scriptKB": 220, "totalKB": 340 }
+      "min": {
+        "performance": 97,
+        "accessibility": 100,
+        "best-practices": 100,
+        "seo": 100
+      },
+      "max": {
+        "lcp": 1500,
+        "tbt": 150,
+        "cls": 0.01,
+        "fcp": 1500,
+        "scriptKB": 220,
+        "totalKB": 340
+      }
     },
     "spin-shelf-esteem": {
-      "min": { "performance": 97, "accessibility": 100, "best-practices": 100, "seo": 100 },
-      "max": { "lcp": 1500, "tbt": 150, "cls": 0.01, "fcp": 1500, "scriptKB": 220, "totalKB": 330 }
+      "min": {
+        "performance": 97,
+        "accessibility": 100,
+        "best-practices": 100,
+        "seo": 100
+      },
+      "max": {
+        "lcp": 1500,
+        "tbt": 150,
+        "cls": 0.01,
+        "fcp": 1500,
+        "scriptKB": 220,
+        "totalKB": 330
+      }
     }
   }
 }

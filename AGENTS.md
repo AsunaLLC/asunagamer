@@ -45,6 +45,7 @@ pnpm mewtex status   # next day to write, eligible games, answers already used
 pnpm mewtex check    # every rule a day must pass (part of pnpm check)
 pnpm measure      # time landing → play and /games/ → game on a throttled phone (after `pnpm build`; `--url` for live)
 pnpm lint:spacing # raw vertical margins/padding/gaps in host, shared and game CSS
+pnpm perf         # Lighthouse scoreboard: median of 5 mobile runs per route (after `pnpm build`; `--assert` checks budgets, `--url` for live)
 pnpm measure:cls  # layout shift (CLS) per page and the elements that moved, 390x844 and 320x560 (after `pnpm build`; `--url` for live)
 pnpm lint:audio   # games never play audio themselves (part of pnpm check)
 pnpm health       # is the live site serving today's and tomorrow's puzzles? (`--url` for staging)
@@ -234,7 +235,12 @@ Workspace packages are consumed **as TypeScript source** (`exports` points at
 - **Keep games opening fast.** Games don't bundle the font (the host sends it
   in `init`); the boot script, the manifest/catalog cache and prefetching live
   in `apps/web/src/lib/boot.ts` and `cdn.ts`. Run `pnpm measure` before and
-  after changes that touch loading.
+  after changes that touch loading. `.github/workflows/lighthouse.yml` runs
+  `pnpm perf --assert`: every route's Lighthouse scores, LCP/TBT/CLS/FCP and
+  JS/total transfer must stay within `apps/web/perf/lighthouse-budgets.json`.
+  Raise a budget when you improve its number; never loosen one to pass.
+  supabase-js loads lazily (`getSupabase()` is async): keep it off the
+  critical path, and start prefetches after the first paint.
 - **Every vertical space comes from a spacing token, chosen by relationship.**
   Inline, related, group, section and page (`--pp-space-*` in
   `@purrhaps/theme/tokens.css`); containers own the space between children

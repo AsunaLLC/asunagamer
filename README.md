@@ -125,7 +125,8 @@ content/levels/     Each game's level library (3+ levels) for the home page's ra
 scripts/            assemble-cdn.ts (validates content, publishes games + daily manifests),
                     mewtex.ts (status/check for the mewtex-daily skill),
                     serve-static.mjs (local GitHub Pages-like server).
-apps/web/perf/      measure-load.ts (`pnpm measure`: how fast games open on a throttled phone).
+apps/web/perf/      measure-load.ts (`pnpm measure`: how fast games open on a throttled phone),
+                    lighthouse.ts (`pnpm perf`: Lighthouse scoreboard and budgets).
 ```
 
 A day works like this:
@@ -154,6 +155,13 @@ Opening a game is kept fast on purpose:
 `pnpm measure` (after `pnpm build`, or `--url https://…` for the live site)
 reports how long landing → play, `/games/` → game and a cold `/play/` take on a
 throttled phone. Run it before and after anything that touches loading.
+
+`pnpm perf` runs Lighthouse (mobile profile, median of 5 runs) on `/`,
+`/games/`, `/play/` and the two heaviest game bundles through `/spin/`, and
+writes a scoreboard with scores, Core Web Vitals, transfer sizes and the top
+opportunities to `apps/web/perf/results/scoreboard.md`. CI
+(`.github/workflows/lighthouse.yml`) runs it with `--assert` against
+`apps/web/perf/lighthouse-budgets.json`, so a regression fails the build.
 
 `pnpm assemble` generates the `cdn/` tree into `apps/web/public/cdn/` (gitignored).
 That makes it part of the static site, so GitHub Pages hosts everything. The tree
