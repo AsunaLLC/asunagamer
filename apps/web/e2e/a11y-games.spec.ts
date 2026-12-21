@@ -1,11 +1,12 @@
 import { readdirSync, readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
-import type { Page } from "@playwright/test";
+import type { APIRequestContext, Page } from "@playwright/test";
+import { levelManifestPath } from "@purrhaps/core";
 import { axeViolations } from "./axe";
 import { expect, test } from "./fixtures";
 import { FINISHED_BOARDS } from "./mobile-finish";
 import { finishBlindly, gameFrame, PHONES } from "./mobile";
-import { FROZEN_NOW, queuedDayFiles, serveAsToday } from "./queue";
+import { findGame, FROZEN_NOW, serveAsToday } from "./queue";
 import { collapseResults, results } from "./results";
 
 /*
@@ -27,33 +28,39 @@ const KNOWN: Record<string, Partial<Record<State, Record<string, string>>>> = {}
  * Findings waiting on a design decision, matched by rule and target so the
  * rest of the rule still runs everywhere. Each says why; remove it with the fix.
  */
-const PENDING: { rule: string; target: RegExp; games?: string[]; why: string }[] = [];
+const PENDING: { rule: string; target: RegExp; games?: string[]; why: string }[] = [
+  {
+    rule: "color-contrast",
+    // Only white on the old brand purple (and its anti-aliased neighbour mid-fade), nothing else.
+    target: /foreground color: #ffffff, background color: #7[bc]5[cd]ff\b/,
+    why: "white on the old --pp-purple #7b5cff (4.35:1); the shared token moves to #7454f7 (4.8:1). Remove once it lands.",
+  },
+];
 
 const pending = (id: string, line: string) =>
   PENDING.some((p) => line.startsWith(`${p.rule} `) && p.target.test(line) && (!p.games || p.games.includes(id)));
 
-const root = (path: string) => fileURLToPath(new URL(`../../../${path}`, import.meta.url));
-
-function scheduledGames(): Set<string> {
-  const ids = new Set<string>();
-  for (const file of queuedDayFiles()) {
-    const day = JSON.parse(readFileSync(`${root("content/daily/")}${file}`, "utf8")) as { puzzles: { game: string }[] };
-    for (const p of day.puzzles) ids.add(p.game);
-  }
-  return ids;
-}
-
-/** Every game with a level library: all playable games. */
+/** Every game bundle in the repo (code, not content): the folders under games/ with a purrhaps block. */
 function allGames(): string[] {
-  return readdirSync(root("content/levels/")).filter((f) => f.endsWith(".json")).map((f) => f.replace(/\.json$/, "")).sort();
+  const dir = fileURLToPath(new URL("../../../games/", import.meta.url));
+  return readdirSync(dir)
+    .filter((id) => {
+      try {
+        return Boolean((JSON.parse(readFileSync(`${dir}${id}/package.json`, "utf8")) as { purrhaps?: unknown }).purrhaps);
+      } catch {
+        return false;
+      }
+    })
+    .sort();
 }
 
-const scheduled = scheduledGames();
-
-const levelPuzzle = (id: string): unknown =>
-  (JSON.parse(readFileSync(root(`content/levels/${id}.json`), "utf8")) as { levels: { id: string; puzzle: unknown }[] }).levels.find((l) => l.id === "l1")!.puzzle;
-const maxTries = (id: string): number =>
-  (JSON.parse(readFileSync(root(`games/${id}/package.json`), "utf8")) as { purrhaps: { maxTries: number } }).purrhaps.maxTries;
+/** Level l1 as the built CDN serves it, wherever the content came from. */
+async function levelOne(request: APIRequestContext, id: string): Promise<{ puzzle: unknown; maxTries: number }> {
+  const res = await request.get(`/cdn/${levelManifestPath(id, "l1")}`);
+  if (!res.ok()) throw new Error(`${id} l1: HTTP ${res.status()}`);
+  const { puzzle } = (await res.json()) as { puzzle: { puzzle: unknown; maxTries: number } };
+  return { puzzle: puzzle.puzzle, maxTries: puzzle.maxTries };
+}
 
 test.beforeEach(async ({ page }) => {
   await page.clock.setFixedTime(FROZEN_NOW);
@@ -63,19 +70,28 @@ test.describe("games: axe", () => {
   test.use({ ...PHONES.iphone, isMobile: true, hasTouch: true });
 
   for (const id of allGames()) {
-    const daily = scheduled.has(id);
-    const frame = daily ? 'iframe[title="Daily puzzle"]' : 'iframe[title="Random game"]';
+    // Scheduled games open as today's puzzle, the rest as random-game level l1 (decided per test, from the catalog).
+    let frame = 'iframe[title="Daily puzzle"]';
     const known = KNOWN[id] ?? {};
     for (const [state, rules] of Object.entries(known)) {
       for (const [rule, why] of Object.entries(rules)) test.fixme(`${id}: ${state}: ${rule}: ${why}`, () => {});
     }
 
     const expectAccessible = async (page: Page, state: State) => {
+      // Let fades and slides finish (looping demo animations aside), so contrast is read on settled colours.
+      await page.frameLocator(frame).locator("body").evaluate(() =>
+        Promise.race([
+          Promise.all(document.getAnimations().filter((a) => a.effect?.getComputedTiming().iterations !== Infinity).map((a) => a.finished.catch(() => {}))),
+          new Promise((done) => setTimeout(done, 3000)),
+        ]),
+      );
       const found = (await axeViolations(page, { include: [frame], disable: known[state] })).filter((line) => !pending(id, line));
       expect(found, `${id} ${state}`).toEqual([]);
     };
 
     const open = async (page: Page, finished = false) => {
+      const daily = (await findGame(page.request, id)) !== null;
+      frame = daily ? 'iframe[title="Daily puzzle"]' : 'iframe[title="Random game"]';
       if (daily) {
         const slot = await serveAsToday(page, page.request, id);
         const board = finished ? FINISHED_BOARDS[id]?.(slot.puzzle, slot.maxTries) : undefined;
@@ -88,7 +104,8 @@ test.describe("games: axe", () => {
         }
         await page.goto("/play/?p=1");
       } else {
-        const board = finished ? FINISHED_BOARDS[id]?.(levelPuzzle(id), maxTries(id)) : undefined;
+        const level = finished && FINISHED_BOARDS[id] ? await levelOne(page.request, id) : null;
+        const board = level ? FINISHED_BOARDS[id]!(level.puzzle, level.maxTries) : undefined;
         if (board !== undefined) {
           await page.addInitScript(([key, json]) => {
             if (window === window.top) localStorage.setItem(key, json);
@@ -108,6 +125,10 @@ test.describe("games: axe", () => {
       await expectAccessible(page, "intro");
       await start.tap();
       await expect(start).toBeHidden();
+      // axe skips inert content: wait until the intro has let go of the board.
+      const game = page.frameLocator(frame);
+      await expect(game.getByRole("dialog")).toHaveCount(0);
+      await expect(game.locator("[inert]")).toHaveCount(0);
       await expectAccessible(page, "play");
     });
 
