@@ -9,7 +9,7 @@ The canonical instructions for AI assistants in this repository are in
 - Everything is cat-themed: host and games use `@purrhaps/theme` and follow the
   "Purrhaps style" rules in `docs/creating-a-game.md`.
 - Run `pnpm check` (typecheck + tests + build) before finishing a change.
-- The web app must stay a static export (GitHub Pages). No server features.
+- The web app must stay a static export (Cloudflare Pages). No server features.
 - Game iframes are `sandbox="allow-scripts"` only. Treat game messages and
   manifests as untrusted and validate them via `@purrhaps/sdk/host` / `parseManifest`.
 - One global puzzle day: Seattle midnight (`America/Los_Angeles`). Use

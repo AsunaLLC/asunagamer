@@ -1,7 +1,7 @@
 /**
  * Lighthouse scoreboard. Runs Lighthouse's mobile profile (Moto G Power, slow
  * 4G, 4x CPU, simulated throttling) several times per route against the local
- * static export, served like GitHub Pages (gzip, `max-age=600`), and reports
+ * static export, served locally (gzip, `max-age=600`), and reports
  * the median of every number:
  *
  *   landing   /
@@ -17,7 +17,7 @@
  * Usage (from the repo root, after `pnpm build`):
  *   pnpm perf                                   # 5 runs per route
  *   pnpm perf --runs 3 --routes landing,play --assert
- *   pnpm perf --url https://asunallc.github.io/asunagamer
+ *   pnpm perf --url https://purrhaps.io
  *   pnpm perf --out /tmp/lh                     # where results go (default apps/web/perf/results)
  *   pnpm perf --baseline                        # also save the medians as perf/lighthouse-baseline.json
  *

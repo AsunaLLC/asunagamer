@@ -1,4 +1,4 @@
-# Cloudflare Pages (purrhaps.io and staging) response headers. GitHub Pages ignores this file.
+# Cloudflare Pages response headers (purrhaps.io and staging.purrhaps.io).
 # Next.js puts a content hash (or the build id) in every /_next/static/ path, so a
 # file there never changes: daily players reuse it without revalidating.
 /_next/static/*

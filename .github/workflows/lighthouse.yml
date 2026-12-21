@@ -1,7 +1,7 @@
 name: Lighthouse
 
 # Lighthouse scores and budgets (apps/web/perf/lighthouse-budgets.json) against the
-# static export, served like GitHub Pages. `pnpm perf --assert` fails on a regression.
+# static export, served locally. `pnpm perf --assert` fails on a regression.
 on:
   pull_request:
   push:

@@ -8,12 +8,13 @@ import {
   FEEDBACK_NOTE_URL_BUDGET,
   type FeedbackContext,
   feedbackIssueUrl,
+  feedbackRow,
   FeedbackStore,
   fitFeedbackNote,
   hasFeedback,
   type SavedFeedback,
 } from "./feedback";
-import { type FeedbackIssue, parseFeedbackIssueBody, parseProblems, summarizeFeedback } from "./feedback-report";
+import { type FeedbackIssue, parseFeedbackIssueBody, parseFeedbackRow, parseProblems, summarizeFeedback } from "./feedback-report";
 import { MemoryStore } from "./results";
 
 const answers: FeedbackAnswers = {
@@ -101,13 +102,52 @@ describe("random spin feedback", () => {
 });
 
 describe("fitFeedbackNote", () => {
-  it("keeps long non-ASCII notes inside GitHub's URL limit without splitting characters", () => {
-    const cjk = "猫".repeat(FEEDBACK_NOTE_MAX);
-    const url = feedbackIssueUrl("AsunaLLC/asunagamer", { ...answers, note: cjk }, context);
+  it("cuts notes to the table's 500 characters without splitting one, and mends lone surrogates", () => {
+    expect(FEEDBACK_NOTE_MAX).toBe(500);
+    expect(fitFeedbackNote("x".repeat(FEEDBACK_NOTE_MAX + 5))).toHaveLength(FEEDBACK_NOTE_MAX);
+    // 500 characters, not 500 UTF-16 units: Postgres counts characters.
+    expect(fitFeedbackNote("\u{1F43E}".repeat(FEEDBACK_NOTE_MAX + 1))).toBe("\u{1F43E}".repeat(FEEDBACK_NOTE_MAX));
+    expect(fitFeedbackNote("a\uD800b\uDC00")).toBe("a\uFFFDb\uFFFD");
+  });
+
+  it("keeps long non-ASCII notes inside GitHub's URL limit for the issue form", () => {
+    const url = feedbackIssueUrl("AsunaLLC/asunagamer", { ...answers, note: "猫".repeat(FEEDBACK_NOTE_MAX) }, context);
     expect(url.length).toBeLessThan(6000);
     expect(new URL(url).searchParams.get("note")).toBe("猫".repeat(FEEDBACK_NOTE_URL_BUDGET / 9));
-    expect(fitFeedbackNote("\u{1F43E}".repeat(FEEDBACK_NOTE_MAX))).toBe("\u{1F43E}".repeat(FEEDBACK_NOTE_URL_BUDGET / 12));
-    expect(fitFeedbackNote("x".repeat(FEEDBACK_NOTE_MAX + 5))).toHaveLength(FEEDBACK_NOTE_MAX);
+  });
+});
+
+describe("feedbackRow", () => {
+  const daily = { gameId: "time-warp", gameVersion: "0.2.2", puzzleId: "time-warp@2026-12-19T10:00:00Z" };
+
+  it("is exactly the table's columns: problems in order, the verdict, a trimmed comment", () => {
+    expect(feedbackRow(answers, daily, "production")).toEqual({
+      build: "production",
+      game_id: "time-warp",
+      game_version: "0.2.2",
+      puzzle_id: "time-warp@2026-12-19T10:00:00Z",
+      problems: ["not-fun", "too-long"],
+      verdict: "cut",
+      comment: "Dragged on after the third round.",
+    });
+    expect(feedbackRow({ problems: ["bugs"], note: "   " }, { ...daily, puzzleId: "time-warp" }, "staging")).toEqual({
+      build: "staging",
+      game_id: "time-warp",
+      game_version: "0.2.2",
+      puzzle_id: "time-warp",
+      problems: ["bugs"],
+      verdict: "fix",
+      comment: null,
+    });
+    expect(feedbackRow({ note: "x".repeat(600) }, { ...daily, puzzleId: "time-warp/l2" }, "production")?.comment).toHaveLength(500);
+  });
+
+  it("sends nothing without a problem or a note, or for ids the table would reject", () => {
+    expect(feedbackRow({ verdict: "cut", note: "  " }, daily, "production")).toBeNull();
+    expect(feedbackRow(answers, { ...daily, puzzleId: "ranked@2026-12-19T10:00:00Z" }, "production")).toBeNull();
+    expect(feedbackRow(answers, { ...daily, puzzleId: "time-warp/../x" }, "production")).toBeNull();
+    expect(feedbackRow(answers, { ...daily, gameId: "Time Warp", puzzleId: "Time Warp" }, "production")).toBeNull();
+    expect(feedbackRow(answers, { ...daily, gameVersion: "1 0" }, "production")).toBeNull();
   });
 });
 
@@ -141,6 +181,15 @@ describe("FeedbackStore", () => {
     expect(store.get(3, 2)).toMatchObject({ slot: 2, gameId: "other", verdict: "cut" });
     expect(store.get(3)).toEqual(saved);
     expect(store.get(4)?.verdict).toBe("cut");
+  });
+
+  it("keeps when a puzzle's feedback was sent; a draft opened on GitHub before stays a draft", () => {
+    const store = new FeedbackStore(new MemoryStore());
+    store.save({ ...saved, submittedAt: "2026-12-21T10:00:00Z" });
+    expect(store.get(3)?.submittedAt).toBe("2026-12-21T10:00:00Z");
+    const kv = new MemoryStore();
+    kv.setItem("dg:v2:playtest", JSON.stringify({ 3: { ...saved, sentAt: "2026-12-20T10:00:00Z" } }));
+    expect(new FeedbackStore(kv).get(3)).toEqual(saved);
   });
 
   it("ignores corrupt storage and drops malformed answers", () => {
@@ -237,6 +286,7 @@ describe("summarizeFeedback", () => {
       reports: 2,
       testers: ["bo", "ana"],
       issues: [1, 2, 3],
+      rows: [],
       versions: ["0.2.1", "0.2.2"],
       problems: { "not-fun": 1, "confusing-rules": 0, "too-easy": 0, "too-hard": 0, bugs: 0, clone: 0, "too-long": 2 },
       verdicts: { fix: 1, cut: 1 },
@@ -246,5 +296,70 @@ describe("summarizeFeedback", () => {
     });
     expect(priceCheck).toMatchObject({ gameId: "price-check", reports: 0, leaning: "keep", lastAt: null, notes: [] });
     expect(oldGame).toMatchObject({ gameId: "old-game", gameTitle: "Old Game", puzzleNumber: 9, leaning: "cut" });
+  });
+});
+
+describe("parseFeedbackRow", () => {
+  const row = {
+    id: 7,
+    created_at: "2026-12-21T10:00:00.123+00:00",
+    build: "production",
+    game_id: "time-warp",
+    game_version: "0.2.2",
+    puzzle_id: "time-warp/l2",
+    problems: ["too-long", "bugs", "meh"],
+    verdict: "cut",
+    comment: "Too fiddly",
+    user_id: null,
+  };
+
+  it("reads a guest's row as its own tester, and a spin level as the level", () => {
+    expect(parseFeedbackRow(row)).toEqual({
+      source: "supabase",
+      number: 7,
+      url: "",
+      author: "guest:7",
+      createdAt: "2026-12-21T10:00:00.123+00:00",
+      report: {
+        gameId: "time-warp",
+        puzzleId: "time-warp/l2",
+        level: "time-warp/l2",
+        build: "production",
+        gameVersion: "0.2.2",
+        problems: ["bugs", "too-long"],
+        verdict: "cut",
+        note: "Too fiddly",
+      },
+    });
+  });
+
+  it("names a signed-in player by account, and rejects rows that aren't feedback", () => {
+    const uid = "1A2B3C4D-0000-4000-8000-000000000000";
+    expect(parseFeedbackRow({ ...row, user_id: uid, puzzle_id: "time-warp", comment: null })).toMatchObject({
+      author: `account:${uid.toLowerCase()}`,
+      report: { gameId: "time-warp", puzzleId: "time-warp" },
+    });
+    expect(parseFeedbackRow({ ...row, puzzle_id: "ranked" })).toBeNull();
+    expect(parseFeedbackRow({ ...row, id: "7" })).toBeNull();
+    expect(parseFeedbackRow([row])).toBeNull();
+  });
+
+  it("summarizes with GitHub issues: rows by id, a signed-in player's latest row counted once", () => {
+    const rows = [
+      { ...row, id: 1, user_id: "1a2b3c4d-0000-4000-8000-000000000000", problems: ["bugs"], comment: null, created_at: "2026-12-21T09:00:00Z" },
+      { ...row, id: 2, user_id: "1a2b3c4d-0000-4000-8000-000000000000", problems: ["too-hard"], comment: null, created_at: "2026-12-21T11:00:00Z" },
+      { ...row, id: 3 },
+    ].map(parseFeedbackRow) as FeedbackIssue[];
+    const github: FeedbackIssue = { number: 40, url: "u", author: "ana", createdAt: "2026-12-20T10:00:00Z", report: { gameId: "time-warp", problems: ["bugs"] } };
+    const [summary] = summarizeFeedback([github, ...rows]);
+    expect(summary).toMatchObject({
+      reports: 3,
+      issues: [40],
+      rows: [1, 2, 3],
+      // Ana's issue and guest row 3 say bugs; the player's row 1 is superseded by row 2.
+      problems: { bugs: 2, "too-hard": 1, "too-long": 1 },
+      notes: [{ text: "Too fiddly", author: "guest:3", row: 3 }],
+    });
+    expect(summary?.notes[0]).not.toHaveProperty("issue");
   });
 });

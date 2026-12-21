@@ -1,9 +1,8 @@
 import type { Locator, Page } from "@playwright/test";
 import { axeViolations } from "./axe";
-import { expect, test } from "./fixtures";
+import { ACCOUNTS_BUILD, expect, test } from "./fixtures";
 import { FROZEN_NOW, finished, manifest, seedResults, serveAsToday, TODAY } from "./queue";
 import { results } from "./results";
-import { isStagingBuild } from "./site";
 import { spinOnly } from "./spin";
 
 /**
@@ -124,8 +123,8 @@ test("results: the sheet, its feedback panel and its collapsed bar pass axe, and
   await expect(sheet.getByRole("heading", { level: 2, name: "Results" })).toBeAttached();
   expect(await axeViolations(page, HOST)).toEqual([]);
 
-  // Playtest feedback is staging-only (FEEDBACK_ENABLED).
-  if (await isStagingBuild(request)) {
+  // Playtest feedback shows wherever Supabase is configured (FEEDBACK_ENABLED).
+  if (ACCOUNTS_BUILD) {
     await sheet.getByRole("button", { name: "Something off? Tell us" }).click();
     await expect(sheet.getByRole("region", { name: "Playtest feedback" })).toBeVisible();
     expect(await axeViolations(page, HOST)).toEqual([]);

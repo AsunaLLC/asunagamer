@@ -343,7 +343,7 @@ export function SpinGame() {
               </div>
             </div>
             {load.status === "ready" && params && (
-              <FeedbackPanel manifest={load.manifest.puzzle} result={result} target={{ level: levelKey(params.game, params.level) }} />
+              <FeedbackPanel manifest={load.manifest.puzzle} target={{ level: levelKey(params.game, params.level) }} />
             )}
           </ResultsSheet>
         )}

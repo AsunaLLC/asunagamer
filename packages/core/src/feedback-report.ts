@@ -1,10 +1,12 @@
 /**
- * Reading playtest feedback back: parse the issue bodies GitHub renders from
- * the feedback form, then summarize them per game for `pnpm feedback`. Every
- * published game without a report counts as an implicit keep.
+ * Reading playtest feedback back: rows of the `feedback` table (what the site
+ * sends) and the issue bodies GitHub renders from the feedback form (manual
+ * reports), summarized per game for `pnpm feedback`. Every published game
+ * without a report counts as an implicit keep.
  */
 import {
   DEFAULT_VERDICT,
+  type FeedbackBuild,
   FEEDBACK_FIELDS,
   FEEDBACK_PROBLEMS,
   type FeedbackFieldKey,
@@ -13,6 +15,7 @@ import {
   type Verdict,
   VERDICTS,
   isFeedbackLevel,
+  normalizeProblems,
 } from "./feedback";
 import type { Outcome } from "./results";
 
@@ -24,6 +27,10 @@ export interface FeedbackReport {
   puzzleNumber?: number;
   /** A random spin level (`<game-id>/<level-id>`), when the feedback came from a spin. */
   level?: string;
+  /** The puzzle id, for feedback from the table. */
+  puzzleId?: string;
+  /** Which deployment sent it, for feedback from the table. */
+  build?: FeedbackBuild;
   outcome?: Outcome;
   resultLabel?: string;
   score?: number;
@@ -130,13 +137,56 @@ export function parseFeedbackIssueBody(body: string): FeedbackReport | null {
   return report;
 }
 
-/** A feedback issue as fetched from GitHub, with its parsed report. */
+/**
+ * One piece of feedback with its parsed report: a GitHub issue (`number` is
+ * the issue number) or a row of the feedback table (`number` is the row id).
+ */
 export interface FeedbackIssue {
+  /** Where it came from; absent means a GitHub issue. */
+  source?: "github" | "supabase";
   number: number;
   url: string;
+  /** Who sent it: a GitHub login, `account:<user id>` or, for a guest's row, `guest:<row id>`. */
   author: string;
   createdAt: string;
   report: FeedbackReport;
+}
+
+const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+const ROW_PUZZLE_ID = /^([a-z0-9]+(?:-[a-z0-9]+)*)(@\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}Z|\/[a-z0-9]+(?:-[a-z0-9]+)*)?$/;
+
+/**
+ * A row of the feedback table, as the service role reads it, or null when it
+ * isn't one. A guest's rows each count as their own tester; a signed-in
+ * player's latest row per game counts once, like a GitHub login's issues.
+ */
+export function parseFeedbackRow(row: unknown): FeedbackIssue | null {
+  if (typeof row !== "object" || row === null || Array.isArray(row)) return null;
+  const r = row as Record<string, unknown>;
+  const { id, created_at, build, game_id, game_version, puzzle_id, problems, verdict, comment, user_id } = r;
+  if (!Number.isSafeInteger(id) || (id as number) < 1 || typeof created_at !== "string") return null;
+  if (typeof game_id !== "string" || !SLUG.test(game_id) || typeof puzzle_id !== "string") return null;
+  const m = ROW_PUZZLE_ID.exec(puzzle_id);
+  if (m?.[1] !== game_id) return null;
+  const report: FeedbackReport = {
+    gameId: game_id,
+    puzzleId: puzzle_id,
+    problems: Array.isArray(problems) ? normalizeProblems(problems) : [],
+  };
+  if (m[2]?.startsWith("/")) report.level = puzzle_id;
+  if (build === "production" || build === "staging") report.build = build;
+  if (typeof game_version === "string" && game_version) report.gameVersion = game_version;
+  if (VERDICTS.includes(verdict as Verdict)) report.verdict = verdict as Verdict;
+  if (typeof comment === "string" && comment.trim()) report.note = comment;
+  const signedIn = typeof user_id === "string" && UUID.test(user_id);
+  return {
+    source: "supabase",
+    number: id as number,
+    url: "",
+    author: signedIn ? `account:${user_id.toLowerCase()}` : `guest:${id as number}`,
+    createdAt: created_at,
+    report,
+  };
 }
 
 /** A published game, so one nobody complained about still shows up as a keep. */
@@ -149,7 +199,10 @@ export interface KnownGame {
 export interface FeedbackNote {
   text: string;
   author: string;
-  issue: number;
+  /** The GitHub issue it came from. */
+  issue?: number;
+  /** The feedback table row it came from (its comment isn't public: keep it out of committed files). */
+  row?: number;
   url: string;
   version?: string;
   /** The random spin level it was about, when not a daily puzzle. */
@@ -166,6 +219,8 @@ export interface GameFeedbackSummary {
   testers: string[];
   /** Every feedback issue number for the game, including superseded ones. */
   issues: number[];
+  /** Every feedback table row id for the game, including superseded ones. */
+  rows: number[];
   /** Game versions the counted reports were about, oldest first. */
   versions: string[];
   /** How many reports flagged each problem. */
@@ -230,7 +285,8 @@ export function summarizeFeedback(issues: FeedbackIssue[], games: KnownGame[] = 
       ...(puzzleNumber !== undefined ? { puzzleNumber } : {}),
       reports: counted.length,
       testers: counted.map((i) => i.author),
-      issues: all.map((i) => i.number).sort((a, b) => a - b),
+      issues: all.filter((i) => i.source !== "supabase").map((i) => i.number).sort((a, b) => a - b),
+      rows: all.filter((i) => i.source === "supabase").map((i) => i.number).sort((a, b) => a - b),
       versions: [...new Set(reports.flatMap((r) => (r.gameVersion ? [r.gameVersion] : [])))].sort(compareVersions),
       problems,
       verdicts,
@@ -241,7 +297,7 @@ export function summarizeFeedback(issues: FeedbackIssue[], games: KnownGame[] = 
               {
                 text: i.report.note,
                 author: i.author,
-                issue: i.number,
+                ...(i.source === "supabase" ? { row: i.number } : { issue: i.number }),
                 url: i.url,
                 ...(i.report.gameVersion ? { version: i.report.gameVersion } : {}),
                 ...(i.report.level ? { level: i.report.level } : {}),

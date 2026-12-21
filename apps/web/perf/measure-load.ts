@@ -9,7 +9,7 @@
  * For each tap it reports when the game frame starts loading, its first
  * contentful paint, and its first visible button (the how-to-play "Start"),
  * which is when the game can be played. Every run uses a fresh browser context, so the HTTP cache is
- * cold; the CDN (GitHub Pages / Fastly) is whatever state it is in.
+ * cold; the CDN (Cloudflare) is whatever state it is in.
  *
  * The phone is Lighthouse's mobile profile: Pixel 7 viewport, 150 ms RTT,
  * 1.6 Mbps down, 750 Kbps up, 4x CPU slowdown.

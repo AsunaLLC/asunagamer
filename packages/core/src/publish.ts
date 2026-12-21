@@ -6,7 +6,7 @@ import { latestPublishablePuzzleNumber } from "./day";
  *
  * - `production` (purrhaps.io, and any build that doesn't say otherwise):
  *   today plus PUBLISH_AHEAD_DAYS, so answers never go out early.
- * - `staging` (GitHub Pages, NEXT_PUBLIC_SITE_ENV=staging) and `all` (local
+ * - `staging` (staging.purrhaps.io, NEXT_PUBLIC_SITE_ENV=staging) and `all` (local
  *   checks and e2e): every queued day, for testing.
  */
 export type PublishTier = "production" | "staging" | "all";

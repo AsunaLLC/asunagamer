@@ -6,19 +6,12 @@ export const SITE_TAGLINE = "Play three free daily puzzles with Mewtex the cat. 
 export const BASE_PATH = process.env.NEXT_PUBLIC_BASE_PATH ?? "";
 
 /**
- * Which deployment this build is. GitHub Pages is staging
+ * Which deployment this build is. staging.purrhaps.io is staging
  * (NEXT_PUBLIC_SITE_ENV=staging): it shows a "Staging" badge and asks search
  * engines not to index it. purrhaps.io (Cloudflare Pages) and local builds
  * leave it unset.
  */
 export const IS_STAGING = process.env.NEXT_PUBLIC_SITE_ENV === "staging";
-
-/**
- * In-site playtest feedback: the results screen's "Something off? Tell us"
- * panel, which files public GitHub issues. Staging only for now; production
- * gets it once there's a real feedback store. Off renders nothing at all.
- */
-export const FEEDBACK_ENABLED = IS_STAGING;
 
 /**
  * Where game bundles and daily manifests are served from. Defaults to the
@@ -36,9 +29,17 @@ export const SUPABASE_PUBLISHABLE_KEY = process.env.NEXT_PUBLIC_SUPABASE_PUBLISH
 export const ACCOUNTS_ENABLED = SUPABASE_URL !== "" && SUPABASE_PUBLISHABLE_KEY !== "";
 
 /**
+ * In-site playtest feedback: the results screen's "Something off? Tell us"
+ * panel. It sends to the `feedback` table in Supabase
+ * (supabase/migrations/20261221120000_feedback.sql), so it shows wherever
+ * Supabase is configured, staging and production alike. Off renders nothing.
+ */
+export const FEEDBACK_ENABLED = ACCOUNTS_ENABLED;
+
+/**
  * Invitations to sign in (the streak nudge). Off until
  * a sign-in method works for every player: set NEXT_PUBLIC_ACCOUNT_PROMPTS=on
- * (the ACCOUNT_PROMPTS repo variable for GitHub Pages). Sign-in inside the
+ * (the ACCOUNT_PROMPTS repo variable for deploys). Sign-in inside the
  * profile and results dialogs is there whenever accounts are enabled.
  */
 export const ACCOUNT_PROMPTS = ACCOUNTS_ENABLED && process.env.NEXT_PUBLIC_ACCOUNT_PROMPTS === "on";
@@ -46,9 +47,16 @@ export const ACCOUNT_PROMPTS = ACCOUNTS_ENABLED && process.env.NEXT_PUBLIC_ACCOU
 /**
  * Purrhaps Premium: past days need a subscription (or a staff account).
  * Off until payments are live: set NEXT_PUBLIC_PREMIUM=on (the PREMIUM repo
- * variable for GitHub Pages). Needs accounts; without them every day stays open.
+ * variable for deploys). Needs accounts; without them every day stays open.
  */
 export const PREMIUM_ENABLED = ACCOUNTS_ENABLED && process.env.NEXT_PUBLIC_PREMIUM === "on";
+
+/**
+ * The dev tier (`is_dev()` in the database): Browse all games, `?unlock=1`
+ * and days after today. On whenever accounts are; then days after today are
+ * hidden from everyone else. Guest-only builds (local, CI) keep every day open.
+ */
+export const DEV_TIER_ENABLED = ACCOUNTS_ENABLED;
 
 /**
  * Anonymous usage and health events (lib/events.ts), stored in the same

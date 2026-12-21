@@ -23,3 +23,11 @@ export function parseRequestedSlot(search: string): number | null {
   const slot = Number(raw);
   return slot <= PUZZLES_PER_DAY ? slot : null;
 }
+
+/**
+ * `?unlock=1`: open any puzzle of a day without finishing the earlier ones
+ * first. Dev tier only (Browse all games); everyone else gets the usual order.
+ */
+export function parseUnlockAll(search: string): boolean {
+  return new URLSearchParams(search).get("unlock") === "1";
+}

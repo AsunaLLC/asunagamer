@@ -32,18 +32,18 @@ reads puzzle content (`pnpm check`, `pnpm test`, builds, e2e) stops with a
 message; the lints still run. In a new worktree, `pnpm install` (or
 `pnpm content:init`) checks it out there too.
 
-Production-like local deployment (static export, served the way GitHub Pages serves it):
+Production-like local deployment (static export, served the way the static host serves it):
 
 ```sh
 pnpm start      # build everything, then serve apps/web/out on http://localhost:3000
 ```
 
-To check the GitHub Pages base path locally:
+Both deployments serve from the root. To check a sub-path deployment (`NEXT_PUBLIC_BASE_PATH`) locally:
 
 ```sh
-NEXT_PUBLIC_BASE_PATH=/asunagamer pnpm build
-node scripts/serve-static.mjs apps/web/out --port 3000 --base /asunagamer
-# http://localhost:3000/asunagamer/
+NEXT_PUBLIC_BASE_PATH=/purrhaps pnpm build
+node scripts/serve-static.mjs apps/web/out --port 3000 --base /purrhaps
+# http://localhost:3000/purrhaps/
 ```
 
 `/` is the landing page with today's three puzzles and your streak; `/games/`
@@ -132,7 +132,7 @@ content/daily/      The puzzle queue: one <queued>.json per day of three puzzles
 content/levels/     Each game's level library (3+ levels) for the home page's random spin.
 scripts/            assemble-cdn.ts (validates content, publishes games + daily manifests),
                     mewtex.ts (status/check for the mewtex-daily skill),
-                    serve-static.mjs (local GitHub Pages-like server).
+                    serve-static.mjs (local static server).
 apps/web/perf/      measure-load.ts (`pnpm measure`: how fast games open on a throttled phone),
                     lighthouse.ts (`pnpm perf`: Lighthouse scoreboard and budgets).
 ```
@@ -172,7 +172,7 @@ opportunities to `apps/web/perf/results/scoreboard.md`. CI
 `apps/web/perf/lighthouse-budgets.json`, so a regression fails the build.
 
 `pnpm assemble` generates the `cdn/` tree into `apps/web/public/cdn/` (gitignored).
-That makes it part of the static site, so GitHub Pages hosts everything. The tree
+That makes it part of the static site, so Cloudflare Pages serves everything. The tree
 has the same layout a real CDN would hold, so moving it to Azure later means
 setting `NEXT_PUBLIC_CDN_BASE_URL`.
 
@@ -182,10 +182,10 @@ make): the manifest contains the answer. Days are published through tomorrow
 
 ## Deployment
 
-**Staging** is GitHub Pages: `.github/workflows/pages.yml` deploys on every
-push to `main` and daily, so upcoming puzzles are always published before
-midnight Seattle time. In the repository settings, Pages → Source must be
-**GitHub Actions**. Staging builds show a "Staging" badge and ask search
+**Staging** is `https://staging.purrhaps.io` on Cloudflare Pages (project
+`purrhaps-staging`): `.github/workflows/staging.yml` deploys every push to
+`main`. It publishes every queued day, and only the dev accounts can open it
+(Cloudflare Access). Staging builds show a "Staging" badge and ask search
 engines not to index them.
 
 **Production** is `https://purrhaps.io` on Cloudflare Pages:
@@ -208,6 +208,21 @@ Production setup, once:
 2. Repository secrets `CLOUDFLARE_API_TOKEN` (a token with Account →
    Cloudflare Pages → Edit) and `CLOUDFLARE_ACCOUNT_ID`.
 3. Supabase redirect URLs for purrhaps.io (see Accounts below).
+
+Staging setup, once (same Cloudflare account and secrets; already done):
+
+1. The Cloudflare Pages project `purrhaps-staging` (the first staging run
+   creates it and attaches `staging.purrhaps.io`), and in the `purrhaps.io`
+   zone a proxied `CNAME staging → purrhaps-staging.pages.dev`.
+2. Cloudflare Zero Trust (team `purrhaps`) → Access: the self-hosted app
+   "Purrhaps staging" for `staging.purrhaps.io`, `purrhaps-staging.pages.dev`
+   and `*.purrhaps-staging.pages.dev`, with the One-time PIN login and the
+   "Dev accounts" policy (Allow: the dev emails). Never put `purrhaps.io`,
+   `www.purrhaps.io` or `purrhaps.pages.dev` behind Access.
+3. Only then the repository variable `STAGING_ACCESS=on`: until it is, the
+   staging workflow builds and checks but never uploads.
+4. Supabase redirect URL `https://staging.purrhaps.io/auth/callback/`, and
+   `https://staging.purrhaps.io/` in the billing function's `SITE_ORIGINS`.
 
 Note: GitHub pauses scheduled workflows in public repos after 60 days without
 activity. If the site stops getting new puzzles, re-enable the workflow.
@@ -294,8 +309,8 @@ families, writes new content for each, and validates the day with
 
 ## Playtest feedback
 
-Every game counts as a keep unless a tester flags it. On staging, the results screen
-has a small "Something off? Tell us" control (production has none until there's a
-real feedback store); what testers flag arrives as prefilled GitHub issues, and
-`pnpm feedback` summarizes them per game. See
+Every game counts as a keep unless a tester flags it. Wherever Supabase is
+configured, the results screen has a small "Something off? Tell us" control; what
+players flag goes to a small insert-only `feedback` table, and `pnpm feedback`
+summarizes it (with any manual GitHub issues) per game. See
 [docs/playtest-feedback.md](docs/playtest-feedback.md).

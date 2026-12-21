@@ -3420,6 +3420,55 @@ body:has(.dialog[open]) .game-slot iframe {
   }
 }
 
+/* ---------- "Browse all games": the dev tier's page (app/all-games/) ---------- */
+
+.game-index-card {
+  display: grid;
+  gap: var(--pp-space-group);
+  padding: var(--pp-space-group) 16px;
+  background: var(--surface);
+  border: var(--pp-outline);
+  border-radius: 18px;
+  box-shadow: var(--pp-shadow);
+}
+
+.game-index-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--pp-space-inline) var(--pp-space-3);
+}
+
+.game-index-id {
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--muted);
+}
+
+.game-index-puzzles {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--pp-space-related);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.game-index-puzzles .filter-pill {
+  text-decoration: none;
+  font-variant-numeric: tabular-nums;
+}
+
+.game-index-puzzles .filter-pill[data-status="complete"] {
+  background: var(--pp-ink);
+  color: #fff;
+}
+
+.game-index-puzzles .filter-pill[data-status="in-progress"] {
+  background: var(--pp-tangerine);
+}
+
 /* ---------- Accounts ---------- */
 
 /* Sign-in steps: a line, its field, its button are siblings of one step, a group apart. */
@@ -3708,6 +3757,48 @@ body:has(.dialog[open]) .game-slot iframe {
 a.wordmark {
   color: inherit;
   text-decoration: none;
+}
+
+/* ---------- Page not found ---------- */
+
+.not-found {
+  width: min(480px, 100%);
+  margin: 0 auto;
+  padding: var(--pp-space-section) 20px 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--pp-space-section);
+  text-align: center;
+}
+
+/* Sized by its width and the intrinsic ratio, so the page never moves while it loads. */
+.not-found-art {
+  display: block;
+  width: min(280px, 72%);
+  height: auto;
+}
+
+.not-found-text {
+  display: flex;
+  flex-direction: column;
+  gap: var(--pp-space-related);
+}
+
+.not-found-text h1,
+.not-found-text p {
+  margin: 0;
+}
+
+.not-found-text h1 {
+  font-size: 28px;
+  font-weight: 900;
+}
+
+.not-found-line {
+  font-size: 18px;
+  font-weight: 800;
+  text-wrap: balance;
 }
 
 .site-footer {
