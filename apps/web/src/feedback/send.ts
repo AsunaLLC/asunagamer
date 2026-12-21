@@ -13,7 +13,7 @@ export async function sendFeedback(row: FeedbackRow): Promise<boolean> {
   const timer = setTimeout(() => abort.abort(), TIMEOUT_MS);
   try {
     const { getSupabase } = await import("@/lib/supabase");
-    const supabase = getSupabase();
+    const supabase = await getSupabase();
     if (!supabase) return false;
     const { error } = await supabase.from("feedback").insert(row).abortSignal(abort.signal);
     return !error;

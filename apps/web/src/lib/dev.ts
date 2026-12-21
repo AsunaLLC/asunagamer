@@ -13,7 +13,7 @@ const NOT_DEV: DevState = { status: "ready", dev: false };
 let cache: { key: string; promise: Promise<boolean> } | null = null;
 
 async function fetchIsDev(): Promise<boolean> {
-  const supabase = getSupabase();
+  const supabase = await getSupabase();
   if (!supabase) return false;
   const { data, error } = await supabase.rpc("is_dev");
   if (error) throw new Error(error.message);
