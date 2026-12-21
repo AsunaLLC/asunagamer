@@ -308,17 +308,38 @@ test("the Purr Meter's total can't be mistaken for a game's own N/300 line", asy
 const EDGE_SLACK = 1;
 
 async function expectBubbleFits(bubble: Locator, lines: readonly string[], within?: Locator) {
-  for (const line of lines) {
-    await bubble.evaluate((el, l) => (el.textContent = l), line);
-    const b = await box(bubble);
-    const width = await bubble.evaluate(() => window.innerWidth);
-    expect(b.x, `left edge on screen: ${line}`).toBeGreaterThanOrEqual(-EDGE_SLACK);
-    expect(b.x + b.width, `right edge on screen: ${line}`).toBeLessThanOrEqual(width + EDGE_SLACK);
-    expect(await bubble.evaluate((el) => el.scrollWidth <= el.clientWidth), `text fits: ${line}`).toBe(true);
-    if (within) {
-      const w = await box(within);
-      expect(b.x, `inside the sheet: ${line}`).toBeGreaterThanOrEqual(w.x - EDGE_SLACK);
-      expect(b.x + b.width, `inside the sheet: ${line}`).toBeLessThanOrEqual(w.x + w.width + EDGE_SLACK);
+  // One pass in the page: show each line, let the re-measure (ResizeObserver, fonts) land by waiting
+  // frames until the bubble stops moving, then read its box. Settled by construction, and one round
+  // trip per width instead of several per line, so a loaded machine can't time it out.
+  const area = within ? await within.elementHandle() : null;
+  const seen = await bubble.evaluate(
+    async (el, { lines, area }) => {
+      const frame = () => new Promise<void>((done) => requestAnimationFrame(() => requestAnimationFrame(() => done())));
+      const out = [];
+      for (const line of lines) {
+        el.textContent = line;
+        let rect = el.getBoundingClientRect();
+        for (let i = 0; i < 20; i++) {
+          await frame();
+          const next = el.getBoundingClientRect();
+          const still = next.left === rect.left && next.right === rect.right;
+          rect = next;
+          if (still) break;
+        }
+        const a = area?.getBoundingClientRect();
+        out.push({ line, left: rect.left, right: rect.right, fits: el.scrollWidth <= el.clientWidth, screen: window.innerWidth, areaLeft: a?.left, areaRight: a?.right });
+      }
+      return out;
+    },
+    { lines: [...lines], area },
+  );
+  for (const b of seen) {
+    expect(b.left, `left edge on screen: ${b.line}`).toBeGreaterThanOrEqual(-EDGE_SLACK);
+    expect(b.right, `right edge on screen: ${b.line}`).toBeLessThanOrEqual(b.screen + EDGE_SLACK);
+    expect(b.fits, `text fits: ${b.line}`).toBe(true);
+    if (b.areaLeft !== undefined && b.areaRight !== undefined) {
+      expect(b.left, `inside the sheet: ${b.line}`).toBeGreaterThanOrEqual(b.areaLeft - EDGE_SLACK);
+      expect(b.right, `inside the sheet: ${b.line}`).toBeLessThanOrEqual(b.areaRight + EDGE_SLACK);
     }
   }
 }
@@ -350,8 +371,14 @@ test("Mewtex's bubbles stay on screen on phones: the results sheet's and the top
   await game.getByRole("button", { name: "Start" }).tap();
   await game.getByRole("textbox", { name: "Your guess" }).fill("whiskers");
   await game.getByRole("button", { name: "Guess", exact: true }).tap();
-  const watcher = page.locator(".watcher-bubble.visible");
-  await expect(watcher).not.toBeEmpty();
+  const shown = page.locator(".watcher-bubble.visible");
+  await expect(shown).not.toBeEmpty();
+  // A line shows for 3.5 seconds of real time, less than measuring every line at three widths takes
+  // under load. Once it has gone, show each line the way the Watcher does (its class and its text):
+  // the same placement, with no timer to race.
+  await expect(shown).toHaveCount(0, { timeout: 10_000 });
+  const watcher = page.locator(".watcher-bubble");
+  await watcher.evaluate((el) => el.classList.add("visible"));
   for (const width of [320, 360, 390]) {
     await page.setViewportSize({ width, height: 700 });
     await expectBubbleFits(watcher, longest(["watch", "lowLives", "lastLife"]));
