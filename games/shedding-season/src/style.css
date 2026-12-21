@@ -197,7 +197,8 @@ button.letter:active:not(:disabled) {
   height: 16px;
 }
 
-.rung.solved .slips {
+.rung.solved .slips,
+.rung.missed .slips {
   color: inherit;
 }
 
