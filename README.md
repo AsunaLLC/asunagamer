@@ -61,9 +61,12 @@ including days already played. Lock published days before a real launch (see
 
 ## Your local profile
 
-A guest name and cat avatar are created in this browser on first visit.
-Select your avatar or name to change either one. Existing Seattle-day scores
-and unfinished boards stay in the same `ResultStore`; no sign-in is required.
+Anyone can play without signing in. When accounts are on, guests see only a
+**Sign in** button in the header: the display name and cat avatar (created in
+this browser) appear, and can be changed, once a player signs in. With
+accounts off, every player keeps that local profile. Metric/Imperial and sound
+are also in each game's "How to play" dialog, so guests keep them. Existing
+Seattle-day scores and unfinished boards stay in the same `ResultStore`.
 **Stats & history** includes every finished puzzle, with totals, tiers, and each
 puzzle's score. The browser of days shows each day's progress. Each puzzle can be
 finished once, so its first result is also its best. Daily streaks (a day counts
@@ -256,11 +259,11 @@ The schema is in `supabase/migrations/`; the merge rules are `planSync` in
    Google): set the repository variable `ACCOUNT_PROMPTS` to `on` (locally,
    `NEXT_PUBLIC_ACCOUNT_PROMPTS=on`). That shows guests with a streak of 2+
    days a "save my streak" card that "Not now" hides for a week on that
-   device. Whenever accounts are on, the home header shows guests a Sign in
-   button beside their cat, and marks a signed-in player's cat with a ring,
-   a check badge and "Signed in" under the name. The profile opens with a
-   Sign in card (guests) or a "Signed in as" card, and the results dialogs
-   link to sign-in too.
+   device. Whenever accounts are on, the home header shows guests only a
+   Sign in button (no name, cat or profile), and marks a signed-in player's
+   cat with a ring, a check badge and "Signed in" under the name. The profile
+   opens with a "Signed in as" card, and the results dialogs link to sign-in
+   too.
 
 ## Adding a game
 

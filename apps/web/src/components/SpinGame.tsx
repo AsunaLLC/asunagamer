@@ -27,6 +27,7 @@ import { PremiumChecking, PremiumGate } from "./PremiumGate";
 import { ResultsSheet } from "./ResultsSheet";
 import { SoundButton } from "./SoundButton";
 import { SoundSetting } from "./SoundSetting";
+import { UnitsSetting } from "./UnitsSetting";
 import { SpinDialog } from "./SpinDialog";
 import { TIER_META } from "./StatsPanel";
 import { Watcher } from "./Watcher";
@@ -353,6 +354,7 @@ export function SpinGame() {
           Random games are extra levels to play any time. They never count toward your streak, stats or today&apos;s puzzles.
         </p>
         <SoundSetting />
+        <UnitsSetting />
       </Dialog>
       <SpinDialog open={dialog === "spin"} onClose={closeDialog} />
     </main>
