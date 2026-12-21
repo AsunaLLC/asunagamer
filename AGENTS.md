@@ -45,6 +45,7 @@ pnpm indexnow     # after a production deploy: ping IndexNow (Bing) with every s
 pnpm ledger       # validate docs/game-ledger.json and regenerate docs/game-ledger.md
 pnpm mewtex status   # next day to write, eligible games, answers already used
 pnpm mewtex check    # every rule a day must pass (part of pnpm check)
+pnpm plan [--fixed <n>] [--through <n>]  # which three games play each upcoming day (unique trios, longest gaps)
 pnpm measure      # time landing → play and /games/ → game on a throttled phone (after `pnpm build`; `--url` for live)
 pnpm lint:spacing # raw vertical margins/padding/gaps in host, shared and game CSS
 pnpm measure:cls  # layout shift (CLS) per page and the elements that moved, 390x844 and 320x560 (after `pnpm build`; `--url` for live)

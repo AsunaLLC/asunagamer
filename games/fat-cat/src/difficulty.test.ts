@@ -77,6 +77,15 @@ const SIGMA: [phrase: string, sigma: number][] = [
   ["Mars take to orbit", 0.15],
   ["marathon", 0.04],
 ];
+
+/**
+ * Sim data for days still private: the content repo's sim/fat-cat.json (content/sim/ here), merged
+ * into the tables above. It keeps future answers out of this public file. Absent, it adds nothing.
+ */
+const PRIVATE = Object.values(
+  import.meta.glob<{ sigma?: [phrase: string, sigma: number][] }>("../../../content/sim/fat-cat.json", { eager: true, import: "default" }),
+)[0];
+SIGMA.push(...(PRIVATE?.sigma ?? []));
 const sigmaOf = (question: string) => SIGMA.find(([phrase]) => question.includes(phrase))?.[1];
 
 function rng(seed: number) {
