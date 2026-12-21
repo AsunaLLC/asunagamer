@@ -1,6 +1,20 @@
 # Content
 
-`daily/` is the **puzzle queue**. Each file is one puzzle day: the **three
+The puzzle content is private: it lives in
+[AsunaLLC/purrhaps-content](https://github.com/AsunaLLC/purrhaps-content),
+checked out here as the git submodule `content/`, so future answers never sit
+in this public repository. Each commit of this repo pins the exact content it
+builds and tests with.
+
+- **Get it:** `pnpm install` checks it out when you have access (or run
+  `pnpm content:init`). Without access, everything that reads puzzle content
+  (`pnpm check`, `pnpm test`, `pnpm build`, e2e) stops with a message saying so.
+- **Add to it:** commit and push inside `content/` (its own repo, branch
+  `main`), then run `pnpm content:bump` here, `pnpm check`, and commit the new
+  pointer. Days reach staging and purrhaps.io only once the pointer is on
+  `main`. Never add puzzle files to this repo.
+
+`content/daily/` is the **puzzle queue**. Each file is one puzzle day: the **three
 puzzles** Mewtex wrote for it, played in order. Days are numbered
 automatically: the files are sorted by their `queued` timestamp and numbered
 #1, #2, #3, … (#1 = 2026-12-16, Seattle time). You never pick a day by hand.
@@ -73,9 +87,9 @@ These files are the stand-in for the future AI generation pipeline.
 
 ## Levels
 
-`levels/` is every game's **level library**: puzzles outside the daily queue,
+`content/levels/` is every game's **level library**: puzzles outside the daily queue,
 played by the random spin on the home page (`/spin/?game=<id>&level=<level>`).
-One file per game, `levels/<game-id>.json`:
+One file per game, `content/levels/<game-id>.json`:
 
 ```json
 {

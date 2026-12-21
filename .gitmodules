@@ -1,0 +1,4 @@
+[submodule "content"]
+	path = content
+	url = https://github.com/AsunaLLC/purrhaps-content.git
+	branch = main

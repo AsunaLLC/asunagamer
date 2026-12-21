@@ -1,0 +1,54 @@
+name: Puzzle content
+description: >-
+  Checks out content/, the submodule of the private repo AsunaLLC/purrhaps-content,
+  with the CONTENT_DEPLOY_KEY (read-only deploy key) or CONTENT_TOKEN
+  (fine-grained token, Contents: read) secret. Forks and Dependabot get no
+  secrets: with `required: false` the step then reports available=false so the
+  job can skip what reads content; otherwise it fails with a clear error.
+inputs:
+  deploy-key:
+    description: SSH private key of a read-only deploy key on the content repo.
+    default: ""
+  token:
+    description: Token that can read the content repo.
+    default: ""
+  required:
+    description: Fail when no credential is available.
+    default: "true"
+outputs:
+  available:
+    description: '"true" when content/ is checked out.'
+    value: ${{ steps.fetch.outputs.available }}
+runs:
+  using: composite
+  steps:
+    - id: fetch
+      shell: bash
+      env:
+        KEY: ${{ inputs.deploy-key }}
+        TOKEN: ${{ inputs.token }}
+        REQUIRED: ${{ inputs.required }}
+      run: |
+        set -euo pipefail
+        if [ -z "$KEY" ] && [ -z "$TOKEN" ]; then
+          msg="content/ is the private repo AsunaLLC/purrhaps-content and this run has no CONTENT_DEPLOY_KEY or CONTENT_TOKEN secret (forks and Dependabot get none)."
+          if [ "$REQUIRED" = "true" ]; then echo "::error::$msg"; exit 1; fi
+          echo "::notice::$msg Skipping everything that reads puzzle content: tests, mewtex check, build and e2e."
+          echo "available=false" >> "$GITHUB_OUTPUT"
+          exit 0
+        fi
+        git submodule init content
+        if [ -n "$KEY" ]; then
+          keyfile="$RUNNER_TEMP/content-key"
+          printf '%s\n' "$KEY" > "$keyfile"
+          chmod 600 "$keyfile"
+          git config submodule.content.url git@github.com:AsunaLLC/purrhaps-content.git
+          GIT_SSH_COMMAND="ssh -i $keyfile -o IdentitiesOnly=yes -o StrictHostKeyChecking=accept-new" git submodule update content
+          rm -f "$keyfile"
+        else
+          # Replace (not add to) any header actions/checkout persisted for github.com.
+          header="AUTHORIZATION: basic $(printf 'x-access-token:%s' "$TOKEN" | base64 -w0)"
+          git -c http.https://github.com/.extraheader= -c "http.https://github.com/.extraheader=$header" submodule update content
+        fi
+        echo "available=true" >> "$GITHUB_OUTPUT"
+        echo "content/ at $(git -C content rev-parse --short HEAD)"

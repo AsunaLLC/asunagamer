@@ -33,7 +33,8 @@ and rendered pages stay local and are gitignored.
 ## Commands
 
 ```sh
-pnpm install
+pnpm install      # also checks out content/ (the private content submodule) when you have access
+pnpm content:bump # point content/ at the content repo's latest main (stage it, run pnpm check, commit)
 pnpm dev          # build games, assemble cdn/, run Next dev server on :3000
 pnpm check        # typecheck + unit tests + full build. Run before you finish.
 pnpm e2e          # Playwright against apps/web/out (needs `pnpm build:all` or `pnpm check` first: every queued day)
@@ -67,8 +68,9 @@ Node 22+, pnpm 9. Package manager is **pnpm only**: never add npm or yarn lockfi
 | `packages/game-kit` | DOM helpers for games only: the how-to-play intro and its demo player, paw lives, `kit.css`. |
 | `packages/play` | Shared game engines/helpers (`orderGame`, `course`, `aim`, `motion`, `pairs`) with structured result builder hooks. |
 | `games/*` | Game bundles. Vite, single-file output. |
-| `content/daily/` | The puzzle queue: one `<queued>.json` per day, holding its three puzzles. See `content/README.md`. |
-| `content/levels/` | Every game's level library for the random spin, one `<game-id>.json` each (3+ levels, stable ids); never part of the queue. See `content/README.md`. |
+| `content/` | **Private submodule**, AsunaLLC/purrhaps-content: the puzzle queue and level libraries (future answers stay out of this public repo). Commit inside it, push, then `pnpm content:bump` here. |
+| `content/daily/` | The puzzle queue: one `<queued>.json` per day, holding its three puzzles. See `docs/content.md`. |
+| `content/levels/` | Every game's level library for the random spin, one `<game-id>.json` each (3+ levels, stable ids); never part of the queue. See `docs/content.md`. |
 | `supabase/migrations/` | Database schema for optional accounts (results table, merge and delete functions). |
 | `scripts/assemble-cdn.ts` | Numbers the queue into days, validates every payload and builds the `cdn/` tree; stand-in for the future AI pipeline. |
 | `scripts/mewtex.ts` | `pnpm mewtex status / check`: the tool behind the `mewtex-daily` skill. |
@@ -104,6 +106,13 @@ Workspace packages are consumed **as TypeScript source** (`exports` points at
   rejects repeats. Payloads are explicit: no built-in puzzle banks or seeds.
   Puzzle 2 unlocks when puzzle 1 is finished, and so on; a streak day needs
   all three finished. Days past the queue show "not ready yet".
+- **Puzzle content is private.** `content/` is the submodule
+  AsunaLLC/purrhaps-content (`docs/content.md`). Never add day or level files
+  to this public repo; commit them in the content repo, push, then move the
+  pointer with `pnpm content:bump` and commit it. Each code commit pins its
+  content, so CI, staging and production build exactly what it names. Without
+  access, `pnpm check`, `pnpm test`, builds and e2e stop with a message; forks'
+  CI runs only the lints. Never rewrite the old public history.
 - **Every playable game has a level library of at least 3 levels**
   (`content/levels/<game-id>.json`, stable ids like `fat-cat/l2`), and new
   games ship with theirs. Levels never repeat a daily answer or each other.

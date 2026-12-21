@@ -60,7 +60,7 @@ go back and change the design; don't paper over it in the UI.
 - **Use your own git worktree** (`git worktree add ../<repo>-<game> -b feature/<game> origin/main`).
   Several agents and people work in this repo at once; the shared checkout can
   switch branches under you mid-task.
-- Read `docs/creating-a-game.md`, `AGENTS.md` and `content/README.md`.
+- Read `docs/creating-a-game.md`, `AGENTS.md` and `docs/content.md`.
 - Read `docs/game-ledger.md` first: never re-pitch a `cut` or `rejected` game
   (even renamed or re-themed) and apply its standing rules and lessons. Add a
   `building` entry to `docs/game-ledger.json` when you start, and a `rejected`
@@ -129,7 +129,8 @@ Before any UI:
   least three fresh levels (`l1`, `l2`, `l3`: approachable, typical, hard)
   for the home page's random spin. They pass `parsePuzzle`, the quality gate
   and your difficulty sims, and share no answer or content with any daily
-  puzzle or each other (see "Levels" in `content/README.md`).
+  puzzle or each other (see "Levels" in `docs/content.md`; levels live in the private
+  content repo, so commit them inside `content/`, push, then `pnpm content:bump`).
 - Facts must be **verifiable and stable**: cite a source in the payload where
   players will see it (Fat Cat shows NASA). Prefer quantities that don't
   change (opening years, distances) over ones that do (prices, populations).
