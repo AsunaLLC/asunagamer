@@ -2,6 +2,7 @@ import { expect, test } from "./fixtures";
 import { FROZEN_NOW, finished, manifest, seedResults, TODAY } from "./queue";
 import { results } from "./results";
 import { sharedText } from "./share";
+import { isStagingBuild } from "./site";
 import { spinOnly } from "./spin";
 
 test.use({ viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true });
@@ -106,6 +107,7 @@ test("with reduced motion the spinner lands at once; a bad level link offers ano
 });
 
 test("a finished spin offers the same feedback control, filed against the game and its level, not a day", async ({ page, request, context }) => {
+  test.skip(!(await isStagingBuild(request)), "Playtest feedback is staging-only (FEEDBACK_ENABLED)");
   await spinOnly(page, request, "time-warp");
   await context.route("https://github.com/**", (route) => route.fulfill({ status: 200, contentType: "text/html", body: "<title>GitHub stub</title>" }));
   await page.goto("/spin/?game=time-warp&level=l2");

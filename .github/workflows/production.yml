@@ -57,6 +57,8 @@ jobs:
           NEXT_PUBLIC_ACCOUNT_PROMPTS: ${{ vars.ACCOUNT_PROMPTS }}
           # "on" puts past days and the random game behind Premium (lib/config.ts).
           NEXT_PUBLIC_PREMIUM: ${{ vars.PREMIUM }}
+          # "on" sends anonymous usage and health events to Supabase (lib/events.ts).
+          NEXT_PUBLIC_EVENTS: ${{ vars.EVENTS }}
       # Record the deploy only once the build passed, so `production`
       # always names the commit live on purrhaps.io.
       - run: git push --force origin "${{ steps.commit.outputs.sha }}:refs/heads/production"

@@ -2,6 +2,7 @@ import { parsePuzzleResult, planSync, type PuzzleResult, puzzleIdOf } from "@pur
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { useEffect } from "react";
 import { getResultStore } from "./storage";
+import { trackError } from "./events";
 import { getSupabase } from "./supabase";
 
 /**
@@ -115,7 +116,10 @@ export function syncResults(): Promise<void> {
 export function pushResult(result: PuzzleResult): void {
   void signedInClient()
     .then((signedIn) => signedIn && upload(signedIn.supabase, [result]))
-    .catch((err: unknown) => console.warn(err));
+    .catch((err: unknown) => {
+      console.warn(err);
+      trackError("sync", err instanceof Error ? err.message : String(err));
+    });
 }
 
 export function notifyResultsChanged(): void {

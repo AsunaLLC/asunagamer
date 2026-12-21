@@ -292,12 +292,12 @@ a {
 }
 
 .primary-button {
-  background: var(--pp-purple);
+  background: var(--pp-purple-dark);
   color: #fff;
 }
 
 .primary-button:hover {
-  background: var(--pp-purple-dark);
+  background: color-mix(in srgb, var(--pp-purple-dark) 90%, var(--pp-ink));
 }
 
 .ghost-button {
@@ -381,6 +381,7 @@ a {
 }
 
 .wordmark {
+  margin: 0;
   min-height: 44px;
   display: inline-flex;
   align-items: center;
@@ -477,9 +478,17 @@ a {
  * (hidden, still laid out) until the card has its real height: the card grows
  * into the space below, so nothing on screen is pushed down as it loads.
  */
-.page[data-loading] .landing > :not(.today),
-.page[data-loading] > .site-footer {
-  visibility: hidden;
+@media (scripting: enabled) {
+  .page[data-loading] .landing > :not(.today),
+  .page[data-loading] > .site-footer {
+    visibility: hidden;
+  }
+}
+
+.daily-intro {
+  margin: 0;
+  font-size: 14px;
+  text-align: center;
 }
 
 .skeleton-bar {
@@ -583,8 +592,9 @@ a {
 .profile-button {
   display: flex;
   align-items: center;
+  justify-content: center;
   gap: var(--pp-space-2);
-  min-width: 0;
+  min-width: 44px;
   min-height: 44px;
   padding: 0;
   color: var(--text);
@@ -599,6 +609,78 @@ a {
   text-overflow: ellipsis;
   white-space: nowrap;
   font-weight: 600;
+}
+
+/* The header's player: Sign in beside the cat for guests, a ringed and badged cat once signed in. */
+.header-player {
+  display: flex;
+  align-items: center;
+  gap: var(--pp-space-related);
+  min-width: 0;
+}
+
+/* Held invisible while the session loads, so the header never flips from guest to signed in on screen. */
+.header-player[data-pending] {
+  visibility: hidden;
+}
+
+.header-signin {
+  flex: none;
+  min-width: 0;
+  height: 44px;
+  padding: 0 16px;
+  font-size: 14px;
+}
+
+/* A guest's random name says nothing about signing in: beside Sign in, the cat stands alone (the name stays in its label). */
+.header-signin + .profile-button .profile-text {
+  display: none;
+}
+
+.profile-portrait {
+  position: relative;
+  flex: none;
+  display: inline-flex;
+  border-radius: 50%;
+}
+
+.profile-button[data-signed-in] .profile-portrait {
+  box-shadow: 0 0 0 3px var(--pp-purple);
+}
+
+.profile-badge {
+  position: absolute;
+  right: -5px;
+  bottom: -5px;
+  width: 18px;
+  height: 18px;
+}
+
+.profile-badge circle {
+  fill: var(--pp-purple);
+  stroke: #fff;
+  stroke-width: 1.5;
+}
+
+.profile-badge path {
+  fill: none;
+  stroke: #fff;
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.profile-text {
+  display: grid;
+  min-width: 0;
+  text-align: start;
+  line-height: 1.2;
+}
+
+.profile-status {
+  font-size: 12px;
+  font-weight: 800;
+  color: var(--pp-purple-dark);
 }
 
 .profile-button:hover bdi {
@@ -983,6 +1065,44 @@ button:disabled {
   filter: brightness(1.04);
 }
 
+/*
+ * Premium-only and the player has none: greyed out with a lock, still a
+ * button (it opens the Premium sheet). Ink text on the grey keeps AA contrast.
+ */
+.spin-banner[data-locked],
+.game-row[data-premium] {
+  background: var(--pp-cream);
+  border-color: var(--pp-muted);
+  box-shadow: 4px 4px 0 var(--pp-muted);
+}
+
+.spin-banner[data-locked] .browse-banner-title,
+.spin-banner[data-locked] .browse-banner-sub {
+  color: var(--pp-muted);
+}
+
+.spin-banner[data-locked] .spin-banner-cta,
+.spin-next-button[data-locked],
+.spin-next-button[data-locked]:hover {
+  background: var(--pp-faint);
+  color: var(--pp-ink);
+}
+
+.spin-banner[data-locked]:hover .lock-icon,
+.spin-next-button[data-locked]:hover .lock-icon {
+  transform: none;
+}
+
+.lock-icon {
+  flex: none;
+}
+
+.spin-banner-cta .lock-icon {
+  width: 20px;
+  height: 20px;
+  margin-block: -3px;
+}
+
 .spin {
   display: grid;
   gap: var(--pp-space-group);
@@ -1133,6 +1253,27 @@ button:disabled {
 .browser-hero {
   display: grid;
   gap: var(--pp-space-group);
+}
+
+.game-guide summary {
+  cursor: pointer;
+  font-weight: 800;
+  line-height: 44px;
+}
+
+.game-guide dl {
+  display: grid;
+  gap: var(--pp-space-group);
+  margin: var(--pp-space-group) 0 0;
+}
+
+.game-guide dt {
+  font-weight: 900;
+}
+
+.game-guide p,
+.game-guide dd {
+  margin: 0;
 }
 
 .browser-heading-row {
@@ -1338,9 +1479,18 @@ button:disabled {
 
 /* A past day that needs Premium (/games/). */
 .status-pill-premium {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--pp-space-inline);
   margin-left: 6px;
-  background: var(--pp-purple-dark);
-  color: #fff;
+  background: var(--pp-faint);
+  color: var(--pp-ink);
+}
+
+/* A past day that needs Premium: greyed out (with the Random game banner, above), the lock on its Premium pill. */
+.game-row[data-premium] .game-title,
+.game-row[data-premium] .game-stamp {
+  color: var(--pp-muted);
 }
 
 /* The day's puzzles, in play order (landing card, results sheet, Statistics, locked notice). */
@@ -3271,6 +3421,13 @@ body:has(.dialog[open]) .game-slot iframe {
   font-size: 16px; /* 16px stops iOS zooming into the field */
 }
 
+.account-code {
+  font-size: 24px;
+  font-weight: 800;
+  letter-spacing: 0.3em;
+  font-variant-numeric: tabular-nums;
+}
+
 .account-input:focus-visible {
   outline: 3px solid var(--pp-pink);
   outline-offset: 2px;
@@ -3340,7 +3497,7 @@ body:has(.dialog[open]) .game-slot iframe {
     justify-content: center;
   }
 
-  .landing-header .profile-button bdi {
+  .landing-header .profile-text {
     display: none;
   }
 }
@@ -3372,7 +3529,14 @@ body:has(.dialog[open]) .game-slot iframe {
   text-wrap: balance;
 }
 
-.profile-signin .primary-button {
+.profile-signin bdi {
+  display: block;
+  font-weight: 900;
+  overflow-wrap: anywhere;
+}
+
+.profile-signin .primary-button,
+.profile-signin .ghost-button {
   width: 100%;
   justify-content: center;
 }

@@ -1,3 +1,4 @@
+import { flushEvents, track, trackError } from "./events";
 import { getSupabase } from "./supabase";
 
 /**
@@ -49,10 +50,21 @@ function returnUrl(): string {
  * account has Premium (nothing to buy); otherwise the page navigates away.
  */
 export async function startCheckout(): Promise<"redirecting" | "already"> {
-  const reply = await callBilling({ action: "checkout", returnUrl: returnUrl() });
+  track({ name: "checkout_start" });
+  let reply: Record<string, unknown>;
+  try {
+    reply = await callBilling({ action: "checkout", returnUrl: returnUrl() });
+  } catch (err) {
+    trackError("checkout", err instanceof Error ? err.message : String(err));
+    throw err;
+  }
   if (reply.alreadyPremium === true) return "already";
   const url = stripePageUrl(reply.url);
-  if (!url) throw new Error("Billing is unavailable. Try again in a minute.");
+  if (!url) {
+    trackError("checkout", "no checkout url");
+    throw new Error("Billing is unavailable. Try again in a minute.");
+  }
+  flushEvents();
   window.location.assign(url);
   return "redirecting";
 }

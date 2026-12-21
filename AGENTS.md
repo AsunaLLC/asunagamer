@@ -36,7 +36,7 @@ and rendered pages stay local and are gitignored.
 pnpm install
 pnpm dev          # build games, assemble cdn/, run Next dev server on :3000
 pnpm check        # typecheck + unit tests + full build. Run before you finish.
-pnpm e2e          # Playwright against apps/web/out (needs `pnpm build` first)
+pnpm e2e          # Playwright against apps/web/out (needs `pnpm build:all` or `pnpm check` first: every queued day)
 pnpm start        # production-like local deploy on :3000
 pnpm assemble     # regenerate apps/web/public/cdn/ (games + daily manifests)
 pnpm lint:scoring # every game grades through @purrhaps/play/grade and has a ladder test (part of pnpm check)
@@ -47,7 +47,9 @@ pnpm measure      # time landing → play and /games/ → game on a throttled ph
 pnpm lint:spacing # raw vertical margins/padding/gaps in host, shared and game CSS
 pnpm measure:cls  # layout shift (CLS) per page and the elements that moved, 390x844 and 320x560 (after `pnpm build`; `--url` for live)
 pnpm lint:audio   # games never play audio themselves (part of pnpm check)
+pnpm health       # is the live site serving today's and tomorrow's puzzles? (`--url` for staging)
 pnpm feedback     # per-game summary of negative playtest feedback; unflagged games are implicit keeps (needs gh)
+                  # the in-site feedback panel is staging-only (FEEDBACK_ENABLED); build with NEXT_PUBLIC_SITE_ENV=staging to see it
 pnpm --filter <pkg> test   # one package, e.g. @purrhaps/core, @purrhaps/game-common-thread
 ```
 
@@ -149,8 +151,20 @@ Workspace packages are consumed **as TypeScript source** (`exports` points at
   must agree). Half-played boards are not synced.
   Rows from the server are validated with `parsePuzzleResult`. Schema changes
   are new files in `supabase/migrations/`, never edits to applied ones. Games
-  never learn who is signed in. Don't add analytics or third-party scripts
-  unless asked.
+  never learn who is signed in. Don't add third-party scripts unless asked.
+- **Usage events are anonymous and host-only.** `apps/web/src/lib/events.ts`
+  sends batched events to the `log_events` SQL function (behind
+  `NEXT_PUBLIC_EVENTS=on`; never from localhost; nothing under Global Privacy
+  Control or Do Not Track). Never add a user id, device id, cookie, email,
+  free text the player typed, or a full URL to an event; games never send
+  events or learn about them. A new event name or prop is a new migration
+  that replaces `event_props()` / the `events` checks, plus the `EventProps`
+  type, plus the privacy page. Call `track()` from effects and handlers only.
+  Raw events live 90 days; `event_daily` keeps the totals (pg_cron, hourly).
+  Traffic numbers come from Cloudflare Web Analytics on the `purrhaps` Pages
+  project. `pnpm health` (and `.github/workflows/health.yml`, after midnight
+  Pacific and after the daily deploy) checks that today's and tomorrow's
+  puzzles are live.
 - **Keep the `dg:` localStorage keys.** They predate the Purrhaps rename;
   changing them wipes every player's results and streaks.
 
@@ -259,6 +273,10 @@ Two static deployments of the same build:
   `.github/workflows/pages.yml`: on push to `main`, daily, and on manual
   dispatch. It builds with `NEXT_PUBLIC_SITE_ENV=staging`, which shows a
   "Staging" badge and sets `noindex` (`IS_STAGING` in `apps/web/src/lib/config.ts`).
+  Staging publishes every queued day for testing; production publishes only
+  through tomorrow, so future answers never ship early. That rule lives in
+  `packages/core/src/publish.ts` (`publishTierOf`, `publishCutoff`): extend it
+  there, never in the workflows.
 
 Both share one Supabase project (the `SUPABASE_*` repository variables), so
 its redirect URLs list both origins. localStorage is per origin: guest results

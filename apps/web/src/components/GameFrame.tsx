@@ -5,6 +5,7 @@ import { attachGame, postSound, postUnits, postViewport } from "@purrhaps/sdk/ho
 import { keyboardInset } from "@purrhaps/sdk/keyboard";
 import { type Ref, useEffect, useImperativeHandle, useRef, useState } from "react";
 import { holdMusicForGame, nudgeAudio, playCue } from "@/lib/audio";
+import { type PuzzleContext, track, trackError } from "@/lib/events";
 import { hostFonts } from "@/lib/fonts";
 import { forgetFrame, setFrameField } from "@/lib/keyboard";
 import { screenEdges } from "@/lib/screen";
@@ -35,6 +36,8 @@ interface Props {
   onGuess?(tries: number, meta?: GuessMeta): void;
   onComplete(result: CompleteResult): void;
   onError(message: string): void;
+  /** Which puzzle this is, for the anonymous usage events (lib/events.ts). */
+  events?: PuzzleContext;
   /**
    * The frame has its height: the game reported its content height, or never
    * will (a second after it connected). Anything below the frame stays put from here.
@@ -46,6 +49,9 @@ interface Props {
 const SETTLE_FALLBACK_MS = 1000;
 /** How long the slot keeps its height while a refit shrinks the frame, at most (see `refitPage`). */
 const HOLD_MS = 600;
+
+/** A game not ready by then is reported as stuck (it may still start later). */
+const STUCK_MS = 15000;
 
 /** Games get the host's font if it is ready by then; they never wait longer for it. */
 const FONT_WAIT_MS = 1500;
@@ -165,13 +171,18 @@ export function GameFrame({ ref, src, loadingLabel, frameTitle = "Daily puzzle",
       clearTimeout(settleTimer);
       latest.current.onSettled?.();
     };
-    const { puzzleNumber, maxTries, puzzle, savedState } = latest.current;
+    const { puzzleNumber, maxTries, puzzle, savedState, events } = latest.current;
+    const started = performance.now();
+    let guessed = false;
+    const stuck = events ? setTimeout(() => trackError("game", "Not ready after 15s", events), STUCK_MS) : undefined;
     const fonts = Promise.race([hostFonts(), new Promise<HostFont[]>((r) => (timer = setTimeout(() => r([]), FONT_WAIT_MS)))]);
     const detach = attachGame(
       frame,
       fonts.then((f) => ({ puzzleNumber, maxTries, puzzle, savedState, fonts: f, viewport: viewportOf(frame), units: currentUnitPrefs(), sound: { effects: getSoundSettings().effects } })),
       {
         onReady: () => {
+          clearTimeout(stuck);
+          if (events) track({ ...events, name: "puzzle_load", props: { ms: performance.now() - started } });
           live = true;
           settleTimer = setTimeout(settle, SETTLE_FALLBACK_MS);
           last = "";
@@ -179,9 +190,18 @@ export function GameFrame({ ref, src, loadingLabel, frameTitle = "Daily puzzle",
           setConnected(true);
         },
         onState: (s) => latest.current.onState(s),
-        onGuess: (t, meta) => latest.current.onGuess?.(t, meta),
+        onGuess: (t, meta) => {
+          // The first guess on a fresh board: the player started the puzzle.
+          if (events && !guessed && t === 1) track({ ...events, name: "puzzle_start" });
+          guessed = true;
+          latest.current.onGuess?.(t, meta);
+        },
         onComplete: (r) => latest.current.onComplete(r),
-        onError: (m) => latest.current.onError(m),
+        onError: (m) => {
+          clearTimeout(stuck);
+          if (events) trackError("game", m, events);
+          latest.current.onError(m);
+        },
         onSize: (h) => {
           const was = frameHeight.current;
           clearTimeout(holdTimer);
@@ -219,6 +239,7 @@ export function GameFrame({ ref, src, loadingLabel, frameTitle = "Daily puzzle",
       stopUnits();
       detach();
       clearTimeout(timer);
+      clearTimeout(stuck);
       clearTimeout(settleTimer);
       clearTimeout(holdTimer);
       cancelAnimationFrame(pending);
