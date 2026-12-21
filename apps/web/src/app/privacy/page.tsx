@@ -7,7 +7,7 @@ export const metadata = pageMetadata("/privacy/", `Privacy · ${SITE_NAME}`,
 
 export default function PrivacyPage() {
   return (
-    <LegalPage title="Privacy policy" updated="December 20, 2026">
+    <LegalPage title="Privacy policy" updated="December 21, 2026">
       <p>
         {SITE_NAME} is a free daily puzzle game run by Asuna LLC (“we”). This page explains what we keep about you.
         The short version: without an account, everything stays in your browser. With one, we keep your email address
@@ -68,6 +68,14 @@ export default function PrivacyPage() {
         other. We keep them for 90 days, then only daily totals. If your browser sends Global Privacy Control or Do
         Not Track, it sends none. They are stored with <a href="https://supabase.com/privacy">Supabase</a>, like
         accounts.
+      </p>
+
+      <h2>Feedback you send</h2>
+      <p>
+        If you press <b>Send</b> under “Something off? Tell us”, we store your feedback (what you picked, your
+        optional comment, which game and puzzle it’s about, and your account if you’re signed in) to improve the games.
+        Only we can read it. It’s stored with <a href="https://supabase.com/privacy">Supabase</a> for 180 days,
+        and deleting your account deletes it too.
       </p>
 
       <h2>Deleting your data</h2>

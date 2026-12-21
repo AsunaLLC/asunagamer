@@ -286,8 +286,8 @@ families, writes new content for each, and validates the day with
 
 ## Playtest feedback
 
-Every game counts as a keep unless a tester flags it. On staging, the results screen
-has a small "Something off? Tell us" control (production has none until there's a
-real feedback store); what testers flag arrives as prefilled GitHub issues, and
-`pnpm feedback` summarizes them per game. See
+Every game counts as a keep unless a tester flags it. Wherever Supabase is
+configured, the results screen has a small "Something off? Tell us" control; what
+players flag goes to a small insert-only `feedback` table, and `pnpm feedback`
+summarizes it (with any manual GitHub issues) per game. See
 [docs/playtest-feedback.md](docs/playtest-feedback.md).

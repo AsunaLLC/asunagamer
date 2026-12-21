@@ -189,6 +189,23 @@
   color: var(--pp-ink);
 }
 
+/* Once sent, the answers stay as they were sent: readable, no longer editable. */
+.feedback-chip input:disabled {
+  cursor: default;
+}
+
+.feedback-chip input:disabled:not(:checked) + span,
+.feedback-chip:hover input:disabled:not(:checked) + span {
+  background: var(--surface);
+  box-shadow: none;
+  opacity: 0.55;
+}
+
+.feedback-note textarea:read-only {
+  background: transparent;
+  resize: none;
+}
+
 .feedback-chip input:focus-visible + span {
   outline: 3px solid var(--pp-focus);
   outline-offset: 2px;
@@ -245,8 +262,9 @@
   background: var(--pp-purple);
 }
 
+/* Two lines held: sending, sent and errors swap text here without moving anything below. */
 .results-body .feedback-status {
-  min-height: 1.4em;
+  min-height: 2.8em;
   margin: 0;
   color: var(--muted);
   font-size: 13px;

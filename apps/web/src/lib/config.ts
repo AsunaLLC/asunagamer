@@ -14,13 +14,6 @@ export const BASE_PATH = process.env.NEXT_PUBLIC_BASE_PATH ?? "";
 export const IS_STAGING = process.env.NEXT_PUBLIC_SITE_ENV === "staging";
 
 /**
- * In-site playtest feedback: the results screen's "Something off? Tell us"
- * panel, which files public GitHub issues. Staging only for now; production
- * gets it once there's a real feedback store. Off renders nothing at all.
- */
-export const FEEDBACK_ENABLED = IS_STAGING;
-
-/**
  * Where game bundles and daily manifests are served from. Defaults to the
  * cdn/ folder of this same static site; point it at a real CDN later.
  */
@@ -34,6 +27,14 @@ export const CDN_BASE_URL = (process.env.NEXT_PUBLIC_CDN_BASE_URL ?? `${BASE_PAT
 export const SUPABASE_URL = process.env.NEXT_PUBLIC_SUPABASE_URL ?? "";
 export const SUPABASE_PUBLISHABLE_KEY = process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY ?? "";
 export const ACCOUNTS_ENABLED = SUPABASE_URL !== "" && SUPABASE_PUBLISHABLE_KEY !== "";
+
+/**
+ * In-site playtest feedback: the results screen's "Something off? Tell us"
+ * panel. It sends to the `feedback` table in Supabase
+ * (supabase/migrations/20261221120000_feedback.sql), so it shows wherever
+ * Supabase is configured, staging and production alike. Off renders nothing.
+ */
+export const FEEDBACK_ENABLED = ACCOUNTS_ENABLED;
 
 /**
  * Invitations to sign in (the streak nudge). Off until

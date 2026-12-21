@@ -51,8 +51,9 @@ pnpm lint:spacing # raw vertical margins/padding/gaps in host, shared and game C
 pnpm measure:cls  # layout shift (CLS) per page and the elements that moved, 390x844 and 320x560 (after `pnpm build`; `--url` for live)
 pnpm lint:audio   # games never play audio themselves (part of pnpm check)
 pnpm health       # is the live site serving today's and tomorrow's puzzles? (`--url` for staging)
-pnpm feedback     # per-game summary of negative playtest feedback; unflagged games are implicit keeps (needs gh)
-                  # the in-site feedback panel is staging-only (FEEDBACK_ENABLED); build with NEXT_PUBLIC_SITE_ENV=staging to see it
+pnpm feedback     # per-game summary of negative playtest feedback; unflagged games are implicit keeps
+                  # reads the Supabase feedback table (service-role key from local env or the logged-in CLI) and GitHub issues
+                  # the in-site feedback panel shows wherever Supabase is configured (FEEDBACK_ENABLED)
 pnpm --filter <pkg> test   # one package, e.g. @purrhaps/core, @purrhaps/game-common-thread
 ```
 
@@ -178,6 +179,13 @@ Workspace packages are consumed **as TypeScript source** (`exports` points at
   project. `pnpm health` (and `.github/workflows/health.yml`, after midnight
   Pacific and after the daily deploy) checks that today's and tomorrow's
   puzzles are live.
+- **Playtest feedback goes to one insert-only table.** The results screen's
+  "Something off? Tell us" panel (`apps/web/src/feedback/`) inserts one row per
+  puzzle per device into `public.feedback` with `feedbackRow()`, loading
+  supabase-js only on Send. The database sets `user_id`, checks every column,
+  rate-limits in a trigger and deletes rows after 180 days; clients can't read.
+  New answer options need a migration as well as `FEEDBACK_PROBLEMS`. Comments
+  are private: never commit them (`pnpm feedback --ledger` leaves them out).
 - **Keep the `dg:` localStorage keys.** They predate the Purrhaps rename;
   changing them wipes every player's results and streaks.
 
