@@ -17,19 +17,28 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7
+      # Puzzle content is the private submodule content/ (docs/content.md); forks get no secrets and skip.
+      - id: content
+        uses: ./.github/actions/content
+        with:
+          deploy-key: ${{ secrets.CONTENT_DEPLOY_KEY }}
+          token: ${{ secrets.CONTENT_TOKEN }}
+          required: false
       - uses: pnpm/action-setup@v6
       - uses: actions/setup-node@v7
         with:
           node-version-file: .nvmrc
           cache: pnpm
       - run: pnpm install --frozen-lockfile
-      - run: pnpm build
+      - if: steps.content.outputs.available == 'true'
+        run: pnpm build
       # The runner's Google Chrome; median of 3 runs per route.
-      - run: pnpm perf --runs 3 --assert
-      - if: always()
+      - if: steps.content.outputs.available == 'true'
+        run: pnpm perf --runs 3 --assert
+      - if: always() && steps.content.outputs.available == 'true'
         run: cat apps/web/perf/results/scoreboard.md >> "$GITHUB_STEP_SUMMARY"
       - uses: actions/upload-artifact@v7
-        if: always()
+        if: always() && steps.content.outputs.available == 'true'
         with:
           name: lighthouse
           path: apps/web/perf/results/

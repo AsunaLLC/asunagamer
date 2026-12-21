@@ -80,6 +80,7 @@ export function showIntro(opts: IntroOptions): Promise<void> {
       onTap(opts.startLabel ?? "Start", "kit-btn primary kit-intro-start", () => {
         player.dispatchEvent(new Event("kit:stop"));
         overlay.remove();
+        for (const el of hidden) el.inert = false;
         unsilence();
         // The intro made the page taller: fit the game again, and go back to the top of it.
         refitPage();
@@ -97,6 +98,13 @@ export function showIntro(opts: IntroOptions): Promise<void> {
     // Keys aimed at the intro's own controls (the step slider, the buttons) reach
     // them first; the overlay then stops them before the game's listeners.
     const onKey = (e: KeyboardEvent) => {
+      // Escape leaves the how-to-play like Start does: it is a dialog, and Start is its only way out.
+      if (e.key === "Escape") {
+        e.preventDefault();
+        e.stopPropagation();
+        start.click();
+        return;
+      }
       if (e.target instanceof Node && overlay.contains(e.target)) return;
       if (e.key === "Enter" && document.activeElement === document.body) start.click();
       e.stopPropagation();
@@ -104,6 +112,10 @@ export function showIntro(opts: IntroOptions): Promise<void> {
     document.addEventListener("keydown", onKey, true);
     overlay.addEventListener("keydown", (e) => e.stopPropagation());
 
+    // A modal dialog: the game underneath can't be reached with Tab or a screen reader until it closes.
+    // Only what wasn't inert already, so closing gives back exactly what opening took.
+    const hidden = [...document.body.children].filter((el): el is HTMLElement => el instanceof HTMLElement && !el.inert);
+    for (const el of hidden) el.inert = true;
     document.body.appendChild(overlay);
     start.focus({ preventScroll: true });
     // The page may be scrolled down a long game: bring the intro's top on screen.

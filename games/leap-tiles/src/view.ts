@@ -82,7 +82,10 @@ export function createFloor(size: number, label: string, onPick?: (cell: number)
         if (isCat) face.insertAdjacentHTML("beforeend", `<span class="cat-mark">${CAT_SVG}</span>`);
       }
       const what = isFish ? (isCat ? "the fish, with the cat on it" : "the fish") : `${n}${isCat ? ", the cat is here" : ""}`;
-      t.setAttribute("aria-label", `${tileName(c, size)}: ${what}${targets.has(c) ? ". Jump here" : ""}`);
+      const been = v.trail !== false && visited.has(c) && !isCat ? ", visited" : "";
+      const step = v.best?.indexOf(c) ?? -1;
+      const onBest = step > 0 ? `, jump ${step} of the shortest route` : "";
+      t.setAttribute("aria-label", `${tileName(c, size)}: ${what}${been}${onBest}${targets.has(c) ? ". Jump here" : ""}`);
     });
     if (at !== lastAt) {
       tiles[at]?.classList.add("landed");

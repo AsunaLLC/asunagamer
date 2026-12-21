@@ -42,9 +42,18 @@ function rng(seed: number) {
 type Rand = () => number;
 const pick = <T,>(xs: readonly T[], r: Rand): T => xs[Math.floor(r() * xs.length)]!;
 
+/**
+ * Sim data for days still private: the content repo's sim/shedding-season.json (content/sim/ here)
+ * adds the words a day's fur ball makes, keeping future answers out of the public fixture.
+ */
+const PRIVATE = Object.values(
+  import.meta.glob<{ lexicon?: string[] }>("../../../content/sim/shedding-season.json", { eager: true, import: "default" }),
+)[0];
+const LEXICON = [...(lexicon as string[]), ...(PRIVATE?.lexicon ?? [])];
+
 /** Words a guesser could try on rung i right now. */
 function candidates(state: State, p: Puzzle, i: number): string[] {
-  const words = (lexicon as string[]).filter((w) => w.length === p.rungs[i]!.word.length && fromPool(w, p.rungs[0]!.word));
+  const words = LEXICON.filter((w) => w.length === p.rungs[i]!.word.length && fromPool(w, p.rungs[0]!.word));
   if (!words.includes(p.rungs[i]!.word)) words.push(p.rungs[i]!.word);
   return words.filter((w) => pounceProblem(state, p, MAX_TRIES, i, w) === null);
 }

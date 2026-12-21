@@ -33,16 +33,19 @@ and rendered pages stay local and are gitignored.
 ## Commands
 
 ```sh
-pnpm install
+pnpm install      # also checks out content/ (the private content submodule) when you have access
+pnpm content:bump # point content/ at the content repo's latest main (stage it, run pnpm check, commit)
 pnpm dev          # build games, assemble cdn/, run Next dev server on :3000
 pnpm check        # typecheck + unit tests + full build. Run before you finish.
 pnpm e2e          # Playwright against apps/web/out (needs `pnpm build:all` or `pnpm check` first: every queued day)
 pnpm start        # production-like local deploy on :3000
 pnpm assemble     # regenerate apps/web/public/cdn/ (games + daily manifests)
 pnpm lint:scoring # every game grades through @purrhaps/play/grade and has a ladder test (part of pnpm check)
+pnpm indexnow     # after a production deploy: ping IndexNow (Bing) with every sitemap URL; see docs/ai-discoverability.md
 pnpm ledger       # validate docs/game-ledger.json and regenerate docs/game-ledger.md
 pnpm mewtex status   # next day to write, eligible games, answers already used
 pnpm mewtex check    # every rule a day must pass (part of pnpm check)
+pnpm plan [--fixed <n>] [--through <n>]  # which three games play each upcoming day (unique trios, longest gaps)
 pnpm measure      # time landing → play and /games/ → game on a throttled phone (after `pnpm build`; `--url` for live)
 pnpm lint:spacing # raw vertical margins/padding/gaps in host, shared and game CSS
 pnpm perf         # Lighthouse scoreboard: median of 5 mobile runs per route (after `pnpm build`; `--assert` checks budgets, `--url` for live)
@@ -67,8 +70,9 @@ Node 22+, pnpm 9. Package manager is **pnpm only**: never add npm or yarn lockfi
 | `packages/game-kit` | DOM helpers for games only: the how-to-play intro and its demo player, paw lives, `kit.css`. |
 | `packages/play` | Shared game engines/helpers (`orderGame`, `course`, `aim`, `motion`, `pairs`) with structured result builder hooks. |
 | `games/*` | Game bundles. Vite, single-file output. |
-| `content/daily/` | The puzzle queue: one `<queued>.json` per day, holding its three puzzles. See `content/README.md`. |
-| `content/levels/` | Every game's level library for the random spin, one `<game-id>.json` each (3+ levels, stable ids); never part of the queue. See `content/README.md`. |
+| `content/` | **Private submodule**, AsunaLLC/purrhaps-content: the puzzle queue and level libraries (future answers stay out of this public repo). Commit inside it, push, then `pnpm content:bump` here. |
+| `content/daily/` | The puzzle queue: one `<queued>.json` per day, holding its three puzzles. See `docs/content.md`. |
+| `content/levels/` | Every game's level library for the random spin, one `<game-id>.json` each (3+ levels, stable ids); never part of the queue. See `docs/content.md`. |
 | `supabase/migrations/` | Database schema for optional accounts (results table, merge and delete functions). |
 | `scripts/assemble-cdn.ts` | Numbers the queue into days, validates every payload and builds the `cdn/` tree; stand-in for the future AI pipeline. |
 | `scripts/mewtex.ts` | `pnpm mewtex status / check`: the tool behind the `mewtex-daily` skill. |
@@ -86,10 +90,12 @@ Workspace packages are consumed **as TypeScript source** (`exports` points at
   Everyone switches puzzles at midnight Pacific. Use `puzzleNumberAt()` /
   `msUntilNextPuzzle()`. Never derive puzzle numbers from the player's local date.
   In the web app use `currentPuzzleNumber()`.
-- **Today's puzzles are free; past days and the random game are Purrhaps Premium.** With
+- **Today's puzzles are free; past days, All days and the random game are Purrhaps Premium.** With
   `NEXT_PUBLIC_PREMIUM=on`, an unplayed past day needs Premium (`dayAccess` in
   `apps/web/src/lib/access.ts`); days a player already started or finished stay
-  open. Premium comes only from the database (`is_premium()`: an active Stripe
+  open. All days (`/games/`) and the random game need Premium
+  (`premiumOnlyAccess`); their buttons are greyed out with a lock
+  (`usePremiumLocked`) and open the Premium sheet. Premium comes only from the database (`is_premium()`: an active Stripe
   subscription in `entitlements`, or the staff emails listed in that function).
   The client never grants it, and treats "still checking" as locked.
 - **Every day is three puzzles, written by Mewtex and played in order.** Each
@@ -102,6 +108,13 @@ Workspace packages are consumed **as TypeScript source** (`exports` points at
   rejects repeats. Payloads are explicit: no built-in puzzle banks or seeds.
   Puzzle 2 unlocks when puzzle 1 is finished, and so on; a streak day needs
   all three finished. Days past the queue show "not ready yet".
+- **Puzzle content is private.** `content/` is the submodule
+  AsunaLLC/purrhaps-content (`docs/content.md`). Never add day or level files
+  to this public repo; commit them in the content repo, push, then move the
+  pointer with `pnpm content:bump` and commit it. Each code commit pins its
+  content, so CI, staging and production build exactly what it names. Without
+  access, `pnpm check`, `pnpm test`, builds and e2e stop with a message; forks'
+  CI runs only the lints. Never rewrite the old public history.
 - **Every playable game has a level library of at least 3 levels**
   (`content/levels/<game-id>.json`, stable ids like `fat-cat/l2`), and new
   games ship with theirs. Levels never repeat a daily answer or each other.
@@ -109,7 +122,7 @@ Workspace packages are consumed **as TypeScript source** (`exports` points at
   today's three puzzles); spin results live apart from daily results
   (`apps/web/src/lib/spin.ts`) and never touch streaks, stats, tiers or the day
   list. With `NEXT_PUBLIC_PREMIUM=on` the spin is Premium only
-  (`spinAccess` in `apps/web/src/lib/access.ts`, checked by both the spin
+  (`premiumOnlyAccess` in `apps/web/src/lib/access.ts`, checked by both the spin
   dialog and `/spin/`); `useSpinAllowance` is the hook point for a daily cap.
   **Keep results and boards keyed by puzzle id** (`SlotSummary.puzzleId`): a
   game's first puzzle is its game id (so `dg:v2` and older `dg:v3` data stays

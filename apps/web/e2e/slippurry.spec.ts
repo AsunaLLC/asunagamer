@@ -162,10 +162,14 @@ test("Slippurry: three runs called back is Knocked off, then the room stays live
   // The result never changes and is never sent twice.
   expect(await stored()).toEqual([expect.objectContaining({ outcome: "lost", score: 0 })]);
   expect(await sharedBody(page)).toBe(expected.shareBody);
-  // The finished room was saved: a reload shows it, done.
+  // The finished room was saved: a reload shows it, done. A run is saved from its first dash,
+  // so wait for the last run's every dash, not just the run count.
   await expect
-    .poll(() => page.evaluate((k) => (JSON.parse(localStorage.getItem(k) ?? "{}") as Partial<State>).runs?.length, STATE))
-    .toBe(MAX + 1);
+    .poll(() => page.evaluate((k) => {
+      const runs = (JSON.parse(localStorage.getItem(k) ?? "{}") as Partial<State>).runs ?? [];
+      return [runs.length, runs.at(-1)?.dashes.length];
+    }, STATE))
+    .toEqual([MAX + 1, dashes.length]);
   await page.reload();
   await expect(game.locator(".meter")).toContainText("Mewtex's route", { timeout: 10_000 });
   await expect(game.locator(".log .run")).toHaveCount(MAX + 1);

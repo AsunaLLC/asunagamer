@@ -282,7 +282,7 @@ export function bookcase(cubbies: Cubby[], label = "Mewtex's shelf"): HTMLElemen
         slot.type = "button";
         slot.setAttribute("aria-label", `${cubbyLabel(c)}, empty`);
       } else {
-        cell.setAttribute("aria-label", `${cubbyLabel(c)}, empty`);
+        cell.setAttribute("aria-label", `${cubbyLabel(c)}, ${cubby.covered ? "covered" : "empty"}`);
         cell.setAttribute("role", "img");
       }
       if (cubby.note) cell.appendChild(el("span", `note${cubby.noteKind ? ` mark-${cubby.noteKind}` : ""}`, cubby.note));

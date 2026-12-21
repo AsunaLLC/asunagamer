@@ -2,7 +2,6 @@
 
 import { type DailyManifest, dayMeter, PUZZLES_PER_DAY, puzzleIdOf } from "@purrhaps/core";
 import { CHARACTER, type Mood, pickLine } from "@purrhaps/theme";
-import Link from "next/link";
 import { type ReactNode, useEffect, useState } from "react";
 import { fetchCatalog, fetchManifest, prefetchGame, PuzzleNotFoundError } from "@/lib/cdn";
 import { hostFonts } from "@/lib/fonts";
@@ -17,10 +16,12 @@ import { Countdown } from "./Countdown";
 import { DayList } from "./DayList";
 import { PawIcon, Wordmark } from "./Mascot";
 import { Avatar } from "./Avatar";
+import { BrowseBanner } from "./BrowseBanner";
 import { PurrMeter } from "./PurrMeter";
 import { MewtexSays } from "./MewtexSays";
 import { PlayerProfile } from "./PlayerProfile";
 import { SoundButton } from "./SoundButton";
+import { ShareStatus } from "./ShareStatus";
 import { SpinBanner } from "./SpinBanner";
 import { StreakNudge } from "./StreakNudge";
 import { PersonalHistory, StatsPanel, Yesterday } from "./StatsPanel";
@@ -63,7 +64,8 @@ function entriesOf(progress: readonly SlotProgress[]) {
   return progress.flatMap((p) => (p.result ? [{ title: p.summary.title, result: p.result }] : []));
 }
 
-export function Landing() {
+/** `about` is what the site is and its questions, rendered at build time for crawlers and new players. */
+export function Landing({ about }: { about?: ReactNode }) {
   const { player, refresh, total } = usePlayer("landing");
   const account = useAccount();
   const puzzleNumber = player?.today ?? null;
@@ -222,6 +224,7 @@ export function Landing() {
                   <button type="button" className="primary-button" onClick={() => share(puzzleNumber, today.progress)}>
                     {shareLabel}
                   </button>
+                  <ShareStatus label={shareLabel} />
                 </div>
                 <p className="share-note">{shareNote(entriesOf(today.progress))}</p>
               </div>
@@ -233,27 +236,22 @@ export function Landing() {
 
         {!allDone && <SpinBanner />}
 
-        <Link href="/games/" className="browse-banner">
-          <span className="browse-banner-copy">
-            <span className="browse-banner-title">Browse all days</span>
-            <span className="browse-banner-sub">
-              {catalogSummary ? (
-                catalogSummary.completed > 0 ? (
-                  <>
-                    {catalogSummary.total} days · <PawIcon /> {catalogSummary.completed} complete
-                  </>
-                ) : (
-                  `${catalogSummary.total} days · ${catalogSummary.total * PUZZLES_PER_DAY} puzzles`
-                )
+        <BrowseBanner
+          count={catalogSummary?.total ?? null}
+          sub={
+            catalogSummary ? (
+              catalogSummary.completed > 0 ? (
+                <>
+                  {catalogSummary.total} days · <PawIcon /> {catalogSummary.completed} complete
+                </>
               ) : (
-                `Every puzzle by ${CHARACTER.name}`
-              )}
-            </span>
-          </span>
-          <span className="browse-banner-cta" aria-hidden="true">
-            {catalogSummary ? `${catalogSummary.total} →` : "→"}
-          </span>
-        </Link>
+                `${catalogSummary.total} days · ${catalogSummary.total * PUZZLES_PER_DAY} puzzles`
+              )
+            ) : (
+              `Every puzzle by ${CHARACTER.name}`
+            )
+          }
+        />
 
         <StreakNudge streak={streak} />
 
@@ -274,9 +272,7 @@ export function Landing() {
           </>
         )}
 
-        <p className="daily-intro muted">
-          Mewtex the cat sets three free puzzles for everyone at midnight Pacific. Finish all three to keep your streak.
-        </p>
+        {about}
       </main>
       <LegalFooter />
     </div>

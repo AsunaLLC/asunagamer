@@ -7,6 +7,12 @@
   box-sizing: border-box;
 }
 
+/* Every game's keyboard focus ring: ink, 3:1 or better on cream and paper (WCAG 1.4.11). A game's own ring can override it. */
+:focus-visible {
+  outline: 3px solid var(--pp-focus);
+  outline-offset: 2px;
+}
+
 /*
  * At least a screen high. Hosts that size the frame to the game set
  * --pp-viewport-height to the screen height; 100% would be the frame, which is
@@ -131,6 +137,17 @@ button {
   display: flex;
   gap: var(--pp-space-2);
   color: var(--pp-pink);
+}
+
+/* Visually hidden, still read by screen readers (also in place.css). */
+.kit-sr {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
 }
 
 .kit-paw {

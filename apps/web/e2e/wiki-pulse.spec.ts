@@ -31,10 +31,15 @@ async function open(page: Page, request: Parameters<typeof serveAsToday>[1]) {
   return { game, answer, decoy };
 }
 
+const escapeRe = (s: string) => s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+/** A name button is labelled "Name, kind" (plus its state), as it reads on screen. */
+const nameButton = (name: string) => new RegExp(`^${escapeRe(name)}, `);
+const ruledOut = (name: string, g: string) => new RegExp(`^${escapeRe(name)}, .*: not graph ${g}$`);
+
 /** Answer the graph on screen: pick a name, Submit. */
 async function answer(game: FrameLocator, name: string) {
-  await game.getByRole("button", { name, exact: true }).tap();
-  await expect(game.getByRole("button", { name, exact: true })).toHaveAttribute("aria-pressed", "true");
+  await game.getByRole("button", { name: nameButton(name) }).tap();
+  await expect(game.getByRole("button", { name: nameButton(name) })).toHaveAttribute("aria-pressed", "true");
   await game.getByRole("button", { name: `Submit: ${name}` }).tap();
 }
 
@@ -65,15 +70,15 @@ test("Wiki Pulse: five graphs in order, each with its own tries, a wrong answer 
   await expect(game.getByRole("button", { name: "Submit", exact: true })).toBeDisabled();
   await answer(game, decoy);
   await expect(game.getByText("2 tries left", { exact: true })).toBeVisible();
-  await expect(game.getByRole("button", { name: `${decoy}: not graph A` })).toBeDisabled();
+  await expect(game.getByRole("button", { name: ruledOut(decoy, "A") })).toBeDisabled();
   // Wrong is an obvious red X, not just a faded colour.
-  await expect(game.getByRole("button", { name: `${decoy}: not graph A` }).locator(".kit-mark.wrong svg")).toBeVisible();
+  await expect(game.getByRole("button", { name: ruledOut(decoy, "A") }).locator(".kit-mark.wrong svg")).toBeVisible();
   await expect(game.getByRole("button", { name: "Next graph" })).toBeHidden();
 
   await reloadAfterSave(page);
   await expect(game.getByRole("dialog")).toHaveCount(0);
   await expect(game.getByText("2 tries left", { exact: true })).toBeVisible();
-  await expect(game.getByRole("button", { name: `${decoy}: not graph A` })).toBeDisabled();
+  await expect(game.getByRole("button", { name: ruledOut(decoy, "A") })).toBeDisabled();
 
   for (let g = 0; g < 5; g++) {
     const letter = LETTERS[g]!;

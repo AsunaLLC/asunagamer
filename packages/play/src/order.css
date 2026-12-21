@@ -29,7 +29,7 @@
   transition: transform 120ms ease-out, box-shadow 120ms ease-out;
 }
 .order-card:focus-visible {
-  outline: 3px solid var(--pp-pink);
+  outline: 3px solid var(--pp-focus);
   outline-offset: 2px;
 }
 /* When the rows overflow the frame, a swipe on a row scrolls it; the rank and
@@ -134,3 +134,9 @@ main .order-move {
 /* The mark before the label: a paw (white on purple) or a red X. */
 .order-label > .kit-mark { width: 15px; height: 15px; margin-right: var(--pp-space-inline); vertical-align: -2px; }
 .order-card.hit .order-label > .kit-mark { color: inherit; }
+
+/* Focus lands on the review or answer list after the final submit (a container, not a control): no ring. */
+.ordering .play-review:focus,
+.ordering .order-list:focus {
+  outline: none;
+}

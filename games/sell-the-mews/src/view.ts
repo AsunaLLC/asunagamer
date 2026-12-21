@@ -99,30 +99,31 @@ export function drawChart(p: Puzzle, view: ChartView, label: string): HTMLElemen
   if (view.through > 0) tag(view.through, view.through > n * 0.6 ? "end" : "start", "last");
 
   for (const m of view.best ?? []) {
-    svg("circle", { cx: x(m), cy: y(p.close[m]!), r: 9, class: "ghost" }, root);
+    // A ring just outside a move's circle (r 9), so a move on the best run's month still shows it.
+    svg("circle", { cx: x(m), cy: y(p.close[m]!), r: 12, class: "ghost" }, root);
   }
   view.plan.forEach((m, i) => {
     if (m > view.through) return;
     const g = svg("g", { class: `move ${i % 2 === 0 ? "sell" : "buy"}` }, root);
-    svg("circle", { cx: x(m), cy: y(p.close[m]!), r: 7 }, g);
-    const t = svg("text", { x: x(m), y: y(p.close[m]!) + 4, "text-anchor": "middle" }, g);
+    svg("circle", { cx: x(m), cy: y(p.close[m]!), r: 9 }, g);
+    const t = svg("text", { x: x(m), y: y(p.close[m]!) + 5, "text-anchor": "middle" }, g);
     t.textContent = i % 2 === 0 ? "S" : "B";
   });
 
   // Numbered pins for the chapter being planned, matching its headline cards.
-  // Pins too close to the one before step up a row so their numbers stay readable.
+  // Pins too close to the one before (closer than a pin's width) step up a row so their numbers stay readable.
   let prevX = -Infinity;
   let prevRow = 0;
   view.upcoming?.months.forEach((m, i) => {
     const picked = view.upcoming!.picked.includes(i);
-    const row = x(m) - prevX < 18 ? 1 - prevRow : 0;
+    const row = x(m) - prevX < 22 ? 1 - prevRow : 0;
     prevX = x(m);
     prevRow = row;
-    const cy = base - row * 18;
+    const cy = base - row * 22;
     const g = svg("g", { class: `pin${picked ? " picked" : ""}` }, root);
     svg("line", { x1: x(m), y1: PAD.top, x2: x(m), y2: cy, class: "pin-line" }, g);
-    svg("circle", { cx: x(m), cy, r: 8 }, g);
-    const t = svg("text", { x: x(m), y: cy + 4, "text-anchor": "middle" }, g);
+    svg("circle", { cx: x(m), cy, r: 10 }, g);
+    const t = svg("text", { x: x(m), y: cy + 5, "text-anchor": "middle" }, g);
     t.textContent = String(i + 1);
   });
 
@@ -139,12 +140,16 @@ export function headlineCard(h: Headline, n: number, move: MoveKind | null): HTM
   b.type = "button";
   b.setAttribute("aria-pressed", String(move !== null));
   b.appendChild(el("span", "pin-number", String(n)));
+  // Spaces between the parts only separate words for screen readers: grid and flex don't render them.
+  b.append(" ");
   const body = b.appendChild(el("span", "headline-body"));
   body.appendChild(el("span", "headline-month", monthName(h.month)));
+  body.append(" ");
   body.appendChild(el("span", "headline-text", h.text));
   const chip = b.appendChild(el("span", "move-chip", move ? moveWord(move) : ""));
   chip.hidden = !move;
-  b.setAttribute("aria-label", `${monthName(h.month)}: ${h.text}.${move ? ` ${moveWord(move)}.` : ""}`);
+  // Starts with the visible pin number so voice control users can say what they see (WCAG 2.5.3).
+  b.setAttribute("aria-label", `${n}. ${monthName(h.month)}: ${h.text}.${move ? ` ${moveWord(move)}.` : ""}`);
   return b;
 }
 

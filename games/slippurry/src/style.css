@@ -66,6 +66,11 @@
   outline: 3px solid var(--pp-purple);
 }
 
+/* Rows exist for screen readers only: their tiles sit straight in the room's grid. */
+.room-row {
+  display: contents;
+}
+
 .room-grid {
   display: grid;
   grid-template-columns: repeat(7, 1fr);
@@ -126,6 +131,13 @@
 button.cushion {
   cursor: grab;
   filter: drop-shadow(2px 2px 0 var(--pp-ink));
+}
+
+/* Keyboard focus on a free tile (placing a cushion) or a cushion. */
+.tile:focus-visible,
+button.cushion:focus-visible {
+  outline: 3px solid var(--pp-focus, var(--pp-ink));
+  outline-offset: 2px;
 }
 
 .cat {

@@ -10,12 +10,13 @@ export type Mark = "open" | "next" | "hit" | "missed";
 
 /** A numbered paw print: toes on top, its number in the pad. */
 export function drawPrint(ctx: Context, p: Point, mark: Mark, n: number) {
-  if (mark === "next") {
+  // Not colour alone: the next print wears a thick dark-purple ring, a lit one a thin ink ring.
+  if (mark === "next" || mark === "hit") {
     ctx.save();
     ctx.beginPath();
-    ctx.arc(p.x, p.y, 24, 0, 2 * Math.PI);
-    ctx.strokeStyle = colors.pink;
-    ctx.lineWidth = 5;
+    ctx.arc(p.x, p.y, mark === "next" ? 24 : 22.5, 0, 2 * Math.PI);
+    ctx.strokeStyle = mark === "next" ? colors.purpleDark : colors.ink;
+    ctx.lineWidth = mark === "next" ? 5 : 2.5;
     ctx.stroke();
     ctx.restore();
   }
@@ -76,7 +77,7 @@ function drawBallFace(ctx: Context, p: Point) {
 
 /**
  * Prints, every shot's path and the ball. Prints light in number order: the
- * next one wears a pink ring. Once the game is `done`, unlit prints show as missed.
+ * next one wears a dark-purple ring, lit ones an ink ring. Once the game is `done`, unlit prints show as missed.
  */
 export function drawTable(ctx: Context, layout: Layout, ball: Ball, shot: Shot | null, done = false) {
   ball.paths.forEach((path, i) => drawThread(ctx, path, i < ball.paths.length - 1));

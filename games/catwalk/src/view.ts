@@ -11,6 +11,13 @@ const DARK_SVG = `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 1
 
 export const tileName = (c: number) => `row ${rowOf(c) + 1}, column ${colOf(c) + 1}`;
 
+/** What a tile is, in words: the flap, the bowl, a paw print or grass. */
+export function tileKind(c: number, start: number, end: number, known: ReadonlyMap<number, boolean>): string {
+  if (c === start) return "the cat flap";
+  if (c === end) return "the bowl";
+  return known.get(c) === true ? "a paw print, the cat stepped here" : "grass";
+}
+
 export interface GardenView {
   start: number;
   end: number;
@@ -37,13 +44,25 @@ function line(points: readonly number[], className: string): SVGPolylineElement 
   return pl;
 }
 
+let gardens = 0;
+
+/** The garden is a grid of rows of tiles for screen readers; the rows are `display: contents`, so the tiles lay out as one 6x6 grid. */
 export function createGarden(label = "The garden"): Garden {
   const node = el("div", "garden");
+  node.setAttribute("role", "grid");
   node.setAttribute("aria-label", label);
+  const id = `cw-garden-${++gardens}`;
   const grid = node.appendChild(el("div", "garden-grid"));
+  const rows = Array.from({ length: SIZE }, () => {
+    const row = grid.appendChild(el("div", "garden-row"));
+    row.setAttribute("role", "row");
+    return row;
+  });
   const tiles = Array.from({ length: CELLS }, (_, c) => {
-    const t = grid.appendChild(el("div", "tile"));
+    const t = rows[rowOf(c)]!.appendChild(el("div", "tile"));
     t.dataset.cell = String(c);
+    t.id = `${id}-${c}`;
+    t.setAttribute("role", "gridcell");
     t.appendChild(el("span", "face"));
     return t;
   });
@@ -62,8 +81,10 @@ export function createGarden(label = "The garden"): Garden {
       t.className = `tile ${kind}${onPath.has(c) ? " on-path" : ""}${c === v.path.at(-1) ? " head" : ""}${v.truth?.includes(c) ? " truth" : ""}`;
       face.innerHTML = kind === "flap" ? FLAP_SVG : kind === "bowl" ? BOWL_SVG : kind === "lit" ? PAW_SVG : kind === "dark" ? DARK_SVG : "";
       const step = v.path.indexOf(c);
-      const state = kind === "flap" ? "the cat flap" : kind === "bowl" ? "the bowl" : k === true ? "a paw print, the cat stepped here" : "grass";
-      t.setAttribute("aria-label", `${tileName(c)}: ${state}${step >= 0 ? `, step ${step + 1} of your walk` : ""}`);
+      const real = v.truth?.indexOf(c) ?? -1;
+      const state = tileKind(c, v.start, v.end, v.known);
+      const where = step >= 0 ? `, step ${step + 1} of your walk` : real >= 0 ? `, step ${real + 1} of the cat's walk` : "";
+      t.setAttribute("aria-label", `${tileName(c)}: ${state}${where}`);
     });
     svg.replaceChildren();
     if (v.truth) svg.appendChild(line(v.truth, "truth-line"));
@@ -105,19 +126,26 @@ export function createYard(garden: Garden, rowCounts: readonly number[], colCoun
   node.appendChild(garden.node);
   const clue = (parent: HTMLElement, n: number, what: string) => {
     const c = parent.appendChild(el("span", "clue", String(n)));
-    c.setAttribute("aria-label", `${what}: ${n} ${n === 1 ? "tile" : "tiles"}`);
-    return c;
+    const name = `${what}: ${n} ${n === 1 ? "tile" : "tiles"}`;
+    c.setAttribute("aria-label", name);
+    return { c, name };
   };
   const cols = colCounts.map((n, i) => clue(top, n, `Column ${i + 1}`));
   const rows = rowCounts.map((n, i) => clue(side, n, `Row ${i + 1}`));
   top.setAttribute("role", "list");
+  top.setAttribute("aria-label", "Tiles in each column");
   side.setAttribute("role", "list");
-  for (const c of [...cols, ...rows]) c.setAttribute("role", "listitem");
+  side.setAttribute("aria-label", "Tiles in each row");
+  for (const { c } of [...cols, ...rows]) c.setAttribute("role", "listitem");
+  const mark = ({ c, name }: { c: HTMLElement; name: string }, broken: boolean) => {
+    c.classList.toggle("broken", broken);
+    c.setAttribute("aria-label", broken ? `${name}, broken by your last walk` : name);
+  };
   return {
     node,
     setBroken(br, bc) {
-      rows.forEach((c, i) => c.classList.toggle("broken", br.includes(i)));
-      cols.forEach((c, i) => c.classList.toggle("broken", bc.includes(i)));
+      rows.forEach((c, i) => mark(c, br.includes(i)));
+      cols.forEach((c, i) => mark(c, bc.includes(i)));
     },
   };
 }

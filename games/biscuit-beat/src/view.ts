@@ -67,6 +67,9 @@ export interface RingView {
   setNext(ring: string | null): void;
 }
 
+/** A ring pattern read aloud, clockwise from twelve o'clock: "pink, rest, dark, ...". */
+export const patternWords = (ring: string) => [...ring].map((c) => (c === "." ? "rest" : c === "L" ? "pink" : "dark")).join(", ");
+
 export function createRing(label = "Pattern ring"): RingView {
   const root = svg("svg", { viewBox: "-100 -100 200 200", class: "ring", role: "img" });
   root.setAttribute("aria-label", label);
@@ -114,6 +117,7 @@ export function createRing(label = "Pattern ring"): RingView {
     setRing(ring) {
       if (ring === ringNow) return;
       ringNow = ring;
+      root.setAttribute("aria-label", /[LR]/.test(ring) ? `${label}: ${patternWords(ring)}` : label);
       slots.forEach((s, k) => {
         const c = ring[k];
         s.g.classList.toggle("has-print", c === "L" || c === "R");
@@ -204,10 +208,12 @@ export function createPads(): PadsView {
   const make = (paw: Paw) => {
     const b = node.appendChild(el("button", `pad pad-${paw}`));
     b.type = "button";
-    b.setAttribute("aria-label", paw === "L" ? "Pink pad, left (F key)" : "Dark pad, right (J key)");
+    // The name starts with what the pad shows ("Left F"), so voice control and label-in-name both match.
+    b.setAttribute("aria-label", paw === "L" ? "Left, F key, pink pad" : "Right, J key, dark pad");
     b.appendChild(padArt(paw));
     const label = b.appendChild(el("span", "pad-label", paw === "L" ? "Left" : "Right"));
-    label.appendChild(el("kbd", "", paw === "L" ? "F" : "J"));
+    // A space between the word and the key (the flex gap draws it; this keeps the text "Left F", not "LeftF").
+    label.append(" ", el("kbd", "", paw === "L" ? "F" : "J"));
     return b;
   };
   const pads = { L: make("L"), R: make("R") };
@@ -293,16 +299,17 @@ export function sectionRow(puzzle: Puzzle, s: number, summary: Summary): HTMLEle
   const head = row.appendChild(el("div", "sec-head"));
   head.appendChild(el("b", "sec-num", String(s + 1)));
   const strip = head.appendChild(el("span", "strip"));
-  strip.setAttribute("aria-label", `Pattern ${[...section.ring].map((c) => (c === "." ? "rest" : c === "L" ? "pink" : "dark")).join(", ")}`);
+  strip.setAttribute("role", "img");
+  strip.setAttribute("aria-label", `Pattern ${patternWords(section.ring)}`);
   for (const c of section.ring) strip.appendChild(el("span", `cell${c === "." ? "" : ` paw-${c}`}`));
   const pct = r.beats ? Math.round((100 * r.credit) / r.beats) : 0;
   head.appendChild(el("span", "sec-pct", `${pct}%`));
   const laps = row.appendChild(el("div", "laps"));
-  r.laps.forEach((lap, j) => {
+  r.laps.forEach((lap) => {
     const lp = lap.beats ? Math.round((100 * lap.credit) / lap.beats) : 0;
     const chip = laps.appendChild(el("span", `lap ${lap.flip ? "flip" : "copy"} ${markOf(lap.credit, lap.beats)}`));
+    // Its text ("Swap 80%") is its name: a plain span can't carry aria-label.
     chip.textContent = `${lap.flip ? "Swap" : "Normal"} ${lp}%`;
-    chip.setAttribute("aria-label", `Lap ${j + 1}, ${lap.flip ? "swap" : "normal"}: ${lp}%`);
   });
   return row;
 }

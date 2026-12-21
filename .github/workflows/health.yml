@@ -28,6 +28,8 @@ jobs:
           node-version-file: .nvmrc
           cache: pnpm
       - run: pnpm install --frozen-lockfile
+        env:
+          PURRHAPS_SKIP_CONTENT: "1" # checks the live site; no puzzle content needed
       - id: health
         run: pnpm health --url "${{ inputs.url || 'https://purrhaps.io' }}" 2>&1 | tee health.log
         shell: bash -o pipefail {0}

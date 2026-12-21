@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { useSpinLocked } from "@/lib/spin-lock";
+import { usePremiumLocked } from "@/lib/premium-lock";
 import { LockIcon } from "./LockIcon";
 import { SpinDialog } from "./SpinDialog";
 
@@ -35,7 +35,7 @@ function SpinIcon() {
  */
 export function SpinBanner({ variant = "banner" }: { variant?: "banner" | "next" }) {
   const [open, setOpen] = useState(false);
-  const locked = useSpinLocked();
+  const locked = usePremiumLocked();
   const icon = locked ? <LockIcon /> : <SpinIcon />;
   const premiumNote = locked ? <span className="visually-hidden"> (Premium)</span> : null;
   return (

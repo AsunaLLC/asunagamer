@@ -641,9 +641,9 @@ onUnitsChange((units) => redraw(units));
    `mewtex-daily` skill writes its puzzles into upcoming days (three games a
    day, from three different mechanic families). To try it in a specific
    day, write the day with that skill; don't add a game-specific queue file.
-   See `content/README.md`.
+   See `docs/content.md`.
 4. **Ship three levels.** Add `content/levels/<id>.json` with at least three
-   levels (ids `l1`, `l2`, `l3`, easiest first; see `content/README.md`),
+   levels (ids `l1`, `l2`, `l3`, easiest first; see `docs/content.md`),
    each a fresh payload that shares no answer or content with any daily
    puzzle. The random spin on the home page plays them, and
    `pnpm mewtex check` fails for a testing, live or fix game without them.

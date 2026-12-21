@@ -23,7 +23,12 @@ in tone, never in content.
 - Work in your own worktree, off the latest main:
   `git fetch && git worktree add ../asunagamer-day-<n> -b content/day-<n> origin/main`.
   Others work in the main checkout and can switch its branch under you.
-- `pnpm install`, then read `content/README.md` (the day file format and rules).
+- `pnpm install` (it also checks out `content/`), then read `docs/content.md`
+  (the day file format and rules).
+- **`content/` is its own private repo**, AsunaLLC/purrhaps-content, checked
+  out here as a submodule: future answers never go in the public code repo.
+  Before writing, put it on the latest content:
+  `git -C content switch main && git -C content pull --ff-only`.
 
 ## 1. Survey
 
@@ -42,8 +47,10 @@ didn't play in the last two days.
 - Three **eligible** games from **three different mechanic families**
   (ordering, estimation, physics, connections, word, deduction, …). `pnpm
   mewtex check` enforces both.
-- Prefer games that haven't played for a while, and don't repeat the exact
-  trio from a recent day.
+- Prefer games that haven't played for a while, and never repeat a trio
+  from any earlier day. Writing several days? `pnpm plan --through <n>`
+  plans them all at once: no repeated trio, the longest gaps between a
+  game's plays, every game played about equally.
 - **Order matters: the day is played 1 → 2 → 3.** Ramp it: a quick warm-up
   first, the meatiest puzzle last. A long or fiddly game (a physics table,
   Catwalk) usually belongs in slot 2 or 3.
@@ -143,8 +150,20 @@ Report to the user:
 - anything borderline (a fact you couldn't fully verify, a second answer you
   ruled out, a hard physics layout)
 
-Don't commit or push unless the user asks. When they do, one commit per day:
-`Mewtex writes day #<n>`.
+Don't commit or push unless the user asks. When they do, one commit per day,
+`Mewtex writes day #<n>`, in two places:
+
+1. **The content repo** (the day itself), inside `content/`:
+   `git -C content add daily/<file>.json`,
+   `git -C content commit -m "Mewtex writes day #<n>"`,
+   `git -C content push origin main` (on a rejected push,
+   `git -C content pull --rebase` and re-run `pnpm mewtex check`: someone else
+   queued a day first, so yours has a later number).
+2. **The code repo** (the pointer), at the root: `pnpm content:bump`, then
+   `pnpm check`, then commit `content` with the same message and push it.
+
+Never commit a day file to the code repo. A day reaches staging and
+purrhaps.io only once the pointer is on `main`.
 
 ## Red flags
 

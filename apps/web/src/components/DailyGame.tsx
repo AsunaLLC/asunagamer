@@ -27,6 +27,7 @@ import { displayScore, formatLocalUnlockTime } from "@/lib/format";
 import { trackError, track } from "@/lib/events";
 import { dayComplete, nextSlot, playHref, readDayProgress, type SlotProgress } from "@/lib/progress";
 import { usePremium } from "@/lib/premium";
+import { usePremiumLocked } from "@/lib/premium-lock";
 import { shareDay, shareNote } from "@/lib/share";
 import { getResultStore } from "@/lib/storage";
 import { pushResult, useResultsChanged } from "@/lib/sync";
@@ -39,10 +40,12 @@ import { DayList } from "./DayList";
 import { Dialog } from "./Dialog";
 import { GameFrame, type GameFrameHandle, GameLoader } from "./GameFrame";
 import { MewtexSays } from "./MewtexSays";
-import { PremiumChecking, PremiumGate } from "./PremiumGate";
+import { LockIcon } from "./LockIcon";
+import { PremiumChecking, PremiumDialog, PremiumGate } from "./PremiumGate";
 import { Wordmark } from "./Mascot";
 import { PurrMeter } from "./PurrMeter";
 import { ResultsSheet } from "./ResultsSheet";
+import { ShareStatus } from "./ShareStatus";
 import { SoundButton } from "./SoundButton";
 import { SoundSetting } from "./SoundSetting";
 import { UnitsSetting } from "./UnitsSetting";
@@ -80,6 +83,13 @@ export function DailyGame() {
   const [load, setLoad] = useState<Load>({ status: "loading" });
   const [result, setResult] = useState<PuzzleResult | null>(null);
   const [dialog, setDialog] = useState<"none" | "help" | "stats">("none");
+  /** All days is Premium: without it, its links open the Premium sheet instead. */
+  const browseLocked = usePremiumLocked();
+  const [browsePremium, setBrowsePremium] = useState(false);
+  const openBrowsePremium = useCallback(() => {
+    setDialog("none");
+    setBrowsePremium(true);
+  }, []);
   /** The finished puzzle's results sheet: open on finish, on reopen and from /games/. */
   const [sheetOpen, setSheetOpen] = useState(true);
   /** Bumped to move focus into the sheet. */
@@ -326,14 +336,33 @@ export function DailyGame() {
         <nav className="actions">
           {/* Mewtex watches from the first paint, so the icons beside him never move. */}
           {(load.status === "loading" || (load.status === "ready" && !result)) && <Watcher reaction={reaction} />}
-          <Link href="/games/" className="icon-button" aria-label="All days" title="All days">
-            <svg width="16" height="16" viewBox="0 0 16 16" fill="currentColor" aria-hidden="true">
-              <rect x="1" y="1" width="6" height="6" rx="1.5" />
-              <rect x="9" y="1" width="6" height="6" rx="1.5" />
-              <rect x="1" y="9" width="6" height="6" rx="1.5" />
-              <rect x="9" y="9" width="6" height="6" rx="1.5" />
-            </svg>
-          </Link>
+          {browseLocked ? (
+            <button
+              type="button"
+              className="icon-button"
+              data-locked
+              aria-label="All days (Premium)"
+              title="All days (Premium)"
+              onClick={openBrowsePremium}
+            >
+              <svg width="16" height="16" viewBox="0 0 16 16" fill="currentColor" aria-hidden="true">
+                <rect x="1" y="1" width="6" height="6" rx="1.5" />
+                <rect x="9" y="1" width="6" height="6" rx="1.5" />
+                <rect x="1" y="9" width="6" height="6" rx="1.5" />
+                <rect x="9" y="9" width="6" height="6" rx="1.5" />
+              </svg>
+              <LockIcon size={14} className="lock-icon icon-lock-badge" />
+            </button>
+          ) : (
+            <Link href="/games/" className="icon-button" aria-label="All days" title="All days">
+              <svg width="16" height="16" viewBox="0 0 16 16" fill="currentColor" aria-hidden="true">
+                <rect x="1" y="1" width="6" height="6" rx="1.5" />
+                <rect x="9" y="1" width="6" height="6" rx="1.5" />
+                <rect x="1" y="9" width="6" height="6" rx="1.5" />
+                <rect x="9" y="9" width="6" height="6" rx="1.5" />
+              </svg>
+            </Link>
+          )}
           <button type="button" className="icon-button" aria-label="How to play" onClick={() => setDialog("help")}>
             ?
           </button>
@@ -366,9 +395,16 @@ export function DailyGame() {
                   : `Puzzle #${puzzleNumber} isn't ready yet. Mewtex is still compiling it.`}
               </p>
               <div className="button-row">
-                <Link href="/games/" className="ghost-button">
-                  Browse all days
-                </Link>
+                {browseLocked ? (
+                  <button type="button" className="ghost-button locked-button" data-locked onClick={openBrowsePremium}>
+                    <LockIcon size={16} />
+                    Browse all days<span className="visually-hidden"> (Premium)</span>
+                  </button>
+                ) : (
+                  <Link href="/games/" className="ghost-button">
+                    Browse all days
+                  </Link>
+                )}
                 <Link href="/" className="ghost-button">
                   Back to today
                 </Link>
@@ -451,9 +487,12 @@ export function DailyGame() {
                 </a>
               ) : (
                 complete && (
-                  <button type="button" className="primary-button results-action" onClick={share}>
-                    <span className="results-action-label">{shareLabel || "Share score"}</span>
-                  </button>
+                  <>
+                    <button type="button" className="primary-button results-action" onClick={share}>
+                      <span className="results-action-label">{shareLabel || "Share score"}</span>
+                    </button>
+                    <ShareStatus label={shareLabel} />
+                  </>
                 )
               )
             }
@@ -515,12 +554,20 @@ export function DailyGame() {
           </p>
           <AccountButton />
           <p className="dialog-footer-link">
-            <Link href="/games/" className="text-button">
-              Browse all days →
-            </Link>
+            {browseLocked ? (
+              <button type="button" className="text-button locked-button" onClick={openBrowsePremium}>
+                <LockIcon size={14} />
+                Browse all days<span className="visually-hidden"> (Premium)</span>
+              </button>
+            ) : (
+              <Link href="/games/" className="text-button">
+                Browse all days →
+              </Link>
+            )}
           </p>
         </DialogWithAccount>
       )}
+      <PremiumDialog open={browsePremium} onClose={() => setBrowsePremium(false)} feature={{ kind: "browse" }} title="All days" />
     </main>
   );
 }
