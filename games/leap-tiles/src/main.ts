@@ -1,7 +1,7 @@
 import { el, introButton, onTap, showIntro, verdictList, verdictRow } from "@purrhaps/game-kit";
 import "@purrhaps/game-kit/kit.css";
 import "@purrhaps/game-kit/verdict.css";
-import { connectToHost, type GameClient, playSound } from "@purrhaps/sdk/game";
+import { connectToHost, type GameClient, playSound, revealInPage } from "@purrhaps/sdk/game";
 import "@purrhaps/theme/tokens.css";
 import { INTRO } from "./demo";
 import {
@@ -51,7 +51,8 @@ function start(board: Board, puzzleNumber: number, state: State, client: GameCli
       showAnswer = true;
       render();
       review.focus({ preventScroll: true });
-      review.scrollIntoView?.({ block: "nearest" });
+      const box = review.getBoundingClientRect();
+      revealInPage(box.top, box.bottom);
     }),
   );
 
