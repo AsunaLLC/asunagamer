@@ -48,6 +48,17 @@ export function createDiagram(): Diagram {
     heading.hidden = !title;
     heading.textContent = title ?? "";
     svg.replaceChildren();
+    // An ink edge under every loop first, so the paler loops stand out from the paper (1.5px each side).
+    for (const [cx, cy] of CIRCLES) {
+      const edge = document.createElementNS(SVG, "circle");
+      edge.setAttribute("cx", String(cx));
+      edge.setAttribute("cy", String(cy));
+      edge.setAttribute("r", String(R));
+      edge.setAttribute("fill", "none");
+      edge.setAttribute("stroke", PALETTE.ink);
+      edge.setAttribute("stroke-width", "8");
+      svg.appendChild(edge);
+    }
     CIRCLES.forEach(([cx, cy], r) => {
       const c = document.createElementNS(SVG, "circle");
       c.setAttribute("cx", String(cx));

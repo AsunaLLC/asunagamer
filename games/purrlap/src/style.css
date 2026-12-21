@@ -266,6 +266,18 @@
   box-shadow: inset 0 0 0 3px var(--pp-paper);
 }
 
+/* Loop A's purple takes white text. */
+.row .toggle:first-of-type[aria-pressed="true"],
+.loop:first-child .chip {
+  color: #fff;
+}
+
+/* B and C are pale: a thicker ink ring inside the border marks them pressed, not colour alone. */
+.row .toggle:nth-of-type(2)[aria-pressed="true"],
+.row .toggle:nth-of-type(3)[aria-pressed="true"] {
+  box-shadow: inset 0 0 0 2px var(--pp-ink), inset 0 0 0 4px var(--pp-paper);
+}
+
 .toggle.none {
   width: 52px;
   border-radius: var(--pp-radius-sm);
@@ -387,6 +399,11 @@
   height: 24px;
   font-size: 10px;
   border-width: 1.5px;
+}
+
+.demo-purrlap .row .toggle:nth-of-type(2)[aria-pressed="true"],
+.demo-purrlap .row .toggle:nth-of-type(3)[aria-pressed="true"] {
+  box-shadow: inset 0 0 0 1px var(--pp-ink), inset 0 0 0 2px var(--pp-paper);
 }
 
 .demo-purrlap .toggle.none {
