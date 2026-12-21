@@ -3,7 +3,7 @@ import { BASE_PATH, SITE_NAME, SITE_TAGLINE } from "@/lib/config";
 
 export const dynamic = "force-static";
 
-/** Add to Home Screen. Paths carry BASE_PATH so the app also installs from staging's /asunagamer. */
+/** Add to Home Screen. Paths carry BASE_PATH so the app still installs if the site is served under one. */
 export default function manifest(): MetadataRoute.Manifest {
   const root = `${BASE_PATH}/`;
   return {
