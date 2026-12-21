@@ -1,7 +1,7 @@
 import { el, introButton, onTap, showIntro, verdictTag, type Verdict } from "@purrhaps/game-kit";
 import "@purrhaps/game-kit/kit.css";
 import "@purrhaps/game-kit/verdict.css";
-import { connectToHost, type GameClient, playSound } from "@purrhaps/sdk/game";
+import { connectToHost, type GameClient, playSound, revealInPage } from "@purrhaps/sdk/game";
 import "@purrhaps/theme/tokens.css";
 import { INTRO } from "./demo";
 import { type Board, boardOf, finished, isValidPuzzle, MAX_MOVES, resultOf, restoreState, stackAfter, type State, statusOf, tap } from "./logic";
@@ -63,7 +63,8 @@ function start(board: Board, puzzleNumber: number, initial: State, client: GameC
       showAnswer = true;
       render();
       reviewSlot.querySelector<HTMLElement>(".review")?.focus({ preventScroll: true });
-      reviewSlot.scrollIntoView?.({ block: "nearest" });
+      const box = reviewSlot.getBoundingClientRect();
+      revealInPage(box.top, box.bottom);
     }),
   );
   const reviewSlot = el("div", "review-slot");
