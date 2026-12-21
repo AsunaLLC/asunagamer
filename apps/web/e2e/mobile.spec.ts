@@ -56,6 +56,13 @@ async function expectMobileFriendly(page: Page, where: string, checks = PAGE_CHE
 
 async function expectGameFriendly(page: Page, game: string, where: string, checks: readonly MobileCheck[]) {
   expect.soft(report(await measureDocument(page)), `host: ${where} on ${page.viewportSize()!.width}px`).toEqual([]);
+  // A late tap can still be animating (a flip turns a row edge-on): measure settled boxes.
+  await gameFrame(page).evaluate(() =>
+    Promise.race([
+      Promise.all(document.getAnimations().filter((a) => a.effect?.getComputedTiming().iterations !== Infinity).map((a) => a.finished.catch(() => {}))),
+      new Promise((done) => setTimeout(done, 3000)),
+    ]),
+  );
   const accepted = ACCEPTED[game] ?? [];
   const found = report(only(await measureDocument(gameFrame(page)), checks)).filter((l) => !accepted.some((a) => a.line.test(l)));
   expect.soft(found, `game: ${where} on ${page.viewportSize()!.width}px`).toEqual([]);
