@@ -1,6 +1,7 @@
 import { newState as biscuitState, type Puzzle as BiscuitPuzzle } from "../../../games/biscuit-beat/src/logic";
 import { boardOf as catwalkBoard, type Puzzle as CatwalkPuzzle } from "../../../games/catwalk/src/logic";
 import { routesMatching } from "../../../games/catwalk/src/solver";
+import { naiveFlips, type Puzzle as FlipPuzzle } from "../../../games/flip-stack/src/logic";
 import { boardOf as milkBoard, type Puzzle as MilkPuzzle } from "../../../games/milk-measure/src/logic";
 import type { Puzzle as PricePuzzle } from "../../../games/price-check/src/content";
 import { pounce as shed, type Puzzle as LadderPuzzle, type State as LadderState } from "../../../games/shedding-season/src/logic";
@@ -26,6 +27,8 @@ export const FINISHED_BOARDS: Record<string, (puzzle: unknown, maxTries: number)
       .filter((r) => board.given.every((g) => r.includes(g)) && r.some((c) => !board.onRoute.has(c)));
     return { guesses: wrong.filter((_, i) => i % Math.max(1, Math.floor(wrong.length / max)) === 0).slice(0, max) };
   },
+  // Biggest-down all the way: sorted, never at par. Blind taps can end mid-flip, with the rows still animating.
+  "flip-stack": (puzzle) => ({ flips: naiveFlips((puzzle as FlipPuzzle).stack) }),
   // Every section played with no taps.
   "biscuit-beat": (puzzle) => ({ ...biscuitState(), offsetMs: 0, sections: (puzzle as BiscuitPuzzle).sections.map(() => []) }),
   // Three chapters played without a move: holding all the way.
