@@ -48,7 +48,7 @@ import {
 
 const root = join(dirname(fileURLToPath(import.meta.url)), "..");
 const DEFAULT_REPO = "AsunaLLC/asunagamer";
-const DEFAULT_CATALOG = "https://asunallc.github.io/asunagamer/cdn/daily/catalog.json";
+const DEFAULT_CATALOG = "https://purrhaps.io/cdn/daily/catalog.json";
 const GH_FIELDS = "number,body,url,createdAt,author";
 const ROW_FIELDS = "id,created_at,build,game_id,game_version,puzzle_id,problems,verdict,comment,user_id";
 const PAGE = 1000;

@@ -12,7 +12,7 @@ import "./globals.css";
 export const metadata: Metadata = {
   title: SITE_NAME,
   description: SITE_TAGLINE,
-  // Staging (GitHub Pages) stays out of search results; purrhaps.io is the real site.
+  // Staging (staging.purrhaps.io) stays out of search results; purrhaps.io is the real site.
   ...(IS_STAGING ? { robots: { index: false, follow: false } } : {}),
 };
 

@@ -24,7 +24,7 @@ export class PuzzleNotFoundError extends Error {
 /**
  * Manifests and the catalog are reused for this long without asking the
  * network again, in memory (client-side navigation) and in sessionStorage
- * (full reloads). It matches GitHub Pages' own `max-age=600`.
+ * (full reloads). It matches the static server's `max-age=600`.
  */
 const FRESH_MS = 10 * 60_000;
 /** A reused copy older than this is checked again in the background (see `recheck*`). */

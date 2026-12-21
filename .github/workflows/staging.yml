@@ -5,9 +5,6 @@ name: Deploy staging (staging.purrhaps.io)
 # Access (only the dev accounts can open it). Production (purrhaps.io) is
 # .github/workflows/production.yml.
 #
-# Until staging.purrhaps.io is verified behind Access, the old GitHub Pages
-# staging (pages.yml) keeps deploying alongside it.
-#
 # Staging publishes every queued day (publishTierOf in
 # packages/core/src/publish.ts), so a push is the only thing that changes it.
 #
@@ -49,7 +46,7 @@ jobs:
       - run: pnpm build
         env:
           NEXT_PUBLIC_BASE_PATH: ""
-          # Staging badge, noindex and the playtest feedback panel (apps/web/src/lib/config.ts).
+          # Staging badge, noindex and every queued day (apps/web/src/lib/config.ts).
           NEXT_PUBLIC_SITE_ENV: staging
           # Optional accounts. Public values, set as repository variables
           # (Settings → Secrets and variables → Actions → Variables). Unset = guest-only site.

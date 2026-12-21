@@ -6,7 +6,7 @@ export const SITE_TAGLINE = "Play three free daily puzzles with Mewtex the cat. 
 export const BASE_PATH = process.env.NEXT_PUBLIC_BASE_PATH ?? "";
 
 /**
- * Which deployment this build is. GitHub Pages is staging
+ * Which deployment this build is. staging.purrhaps.io is staging
  * (NEXT_PUBLIC_SITE_ENV=staging): it shows a "Staging" badge and asks search
  * engines not to index it. purrhaps.io (Cloudflare Pages) and local builds
  * leave it unset.
@@ -39,7 +39,7 @@ export const FEEDBACK_ENABLED = ACCOUNTS_ENABLED;
 /**
  * Invitations to sign in (the streak nudge). Off until
  * a sign-in method works for every player: set NEXT_PUBLIC_ACCOUNT_PROMPTS=on
- * (the ACCOUNT_PROMPTS repo variable for GitHub Pages). Sign-in inside the
+ * (the ACCOUNT_PROMPTS repo variable for deploys). Sign-in inside the
  * profile and results dialogs is there whenever accounts are enabled.
  */
 export const ACCOUNT_PROMPTS = ACCOUNTS_ENABLED && process.env.NEXT_PUBLIC_ACCOUNT_PROMPTS === "on";
@@ -47,7 +47,7 @@ export const ACCOUNT_PROMPTS = ACCOUNTS_ENABLED && process.env.NEXT_PUBLIC_ACCOU
 /**
  * Purrhaps Premium: past days need a subscription (or a staff account).
  * Off until payments are live: set NEXT_PUBLIC_PREMIUM=on (the PREMIUM repo
- * variable for GitHub Pages). Needs accounts; without them every day stays open.
+ * variable for deploys). Needs accounts; without them every day stays open.
  */
 export const PREMIUM_ENABLED = ACCOUNTS_ENABLED && process.env.NEXT_PUBLIC_PREMIUM === "on";
 

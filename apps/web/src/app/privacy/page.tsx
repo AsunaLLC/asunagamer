@@ -89,12 +89,7 @@ export default function PrivacyPage() {
       <p>
         The site is hosted on Cloudflare Pages. Cloudflare logs requests, including your IP address, to deliver and
         protect the site, and its Web Analytics counts visits and page speed without cookies; see the{" "}
-        <a href="https://www.cloudflare.com/privacypolicy/">Cloudflare Privacy Policy</a>. Our test copy of the site
-        is hosted on GitHub Pages, where GitHub may log your IP address; see the{" "}
-        <a href="https://docs.github.com/site-policy/privacy-policies/github-general-privacy-statement">
-          GitHub Privacy Statement
-        </a>
-        .
+        <a href="https://www.cloudflare.com/privacypolicy/">Cloudflare Privacy Policy</a>.
       </p>
 
       <h2>Children</h2>

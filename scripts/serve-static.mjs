@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /**
- * Zero-dependency static server that mimics GitHub Pages, for local
+ * Zero-dependency static server that mimics the static host, for local
  * "production" previews and e2e tests:
  *   - /path/      → /path/index.html
  *   - /path       → 301 to /path/ when it is a directory
@@ -43,7 +43,7 @@ const COMPRESSIBLE = new Set([".html", ".js", ".css", ".json", ".txt", ".svg"]);
 
 function send(req, res, status, file, cacheControl) {
   const gzip = COMPRESSIBLE.has(extname(file)) && /\bgzip\b/.test(req.headers["accept-encoding"] ?? "");
-  // GitHub Pages sends this too; sandboxed (opaque-origin) game frames need it.
+  // Cloudflare Pages sends this too; sandboxed (opaque-origin) game frames need it.
   res.writeHead(status, {
     "Content-Type": TYPES[extname(file)] ?? "application/octet-stream",
     "Access-Control-Allow-Origin": "*",
@@ -56,7 +56,7 @@ function send(req, res, status, file, cacheControl) {
   else stream.pipe(res);
 }
 
-/** A request handler serving `dir` the way GitHub Pages would (see the top of this file). */
+/** A request handler serving `dir` the way the static host would (see the top of this file). */
 export function createStaticHandler({ dir, base = "", cacheControl = "no-cache" }) {
   const root = resolve(dir);
   const prefix = base.replace(/\/$/, "");
