@@ -191,7 +191,7 @@ export function GameIndex() {
                           className="filter-pill"
                           data-status={done ? "complete" : p.status}
                           data-daily={p.puzzleNumber}
-                          aria-label={`Day ${p.puzzleNumber}, puzzle ${p.slot}: ${STATUS_LABEL[p.status]}`}
+                          aria-label={`Daily #${p.puzzleNumber}, puzzle ${p.slot}: ${STATUS_LABEL[p.status]}`}
                           onPointerDown={warm}
                           onFocus={warm}
                         >

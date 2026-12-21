@@ -1,5 +1,6 @@
 import type { Page } from "@playwright/test";
 import { puzzleNumberAt } from "@purrhaps/core";
+import { axeViolations } from "./axe";
 import { ACCOUNTS_BUILD, expect, test } from "./fixtures";
 import { catalog, FROZEN_NOW } from "./queue";
 import { asksForTier, signInAs, type Tier } from "./tiers";
@@ -47,6 +48,7 @@ async function expectAllGamesClosed(page: Page) {
   await expect(page.getByTestId("all-games-unavailable")).toBeVisible();
   await expect(page.locator(".game-index-card")).toHaveCount(0);
   expect(asked).toEqual([]);
+  expect(await axeViolations(page, { exclude: ["iframe"] })).toEqual([]);
 }
 
 for (const tier of ["free", "premium"] as const) {
@@ -119,6 +121,8 @@ test("dev: every published day, any puzzle in any order, and Browse all games", 
   const lastGame = days.at(-1)!.puzzles[0]!.game.id;
   const pill = page.locator(`.game-index-card[data-game-id="${lastGame}"] a[data-daily="${last}"]`).first();
   await expect(pill).toHaveAttribute("href", /unlock=1/);
+  await expect(page.locator("[aria-busy=true]")).toHaveCount(0);
+  expect(await axeViolations(page, { exclude: ["iframe"] })).toEqual([]);
 });
 
 test("an unknown or failing dev check reads as not dev", async ({ page }) => {
