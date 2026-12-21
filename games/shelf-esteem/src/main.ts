@@ -363,7 +363,7 @@ function start(puzzle: Puzzle, puzzleNumber: number, maxTries: number, state: St
       setText(message, `Put the ${n} things back. Some on the floor were never on the shelf.`);
     } else if (state.checks.length && placed === found.size) {
       setText(message, `The ${found.size} right ones stay. X: another shelf, or never on it.`);
-    } else setText(message, "Drag things onto the shelf. Drop on a full spot to swap.");
+    } else setText(message, "Drag or tap things onto the shelf. A full spot swaps.");
   }
 
   render();
