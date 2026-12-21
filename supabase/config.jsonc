@@ -193,6 +193,7 @@
     "additional_redirect_urls": [
       "https://purrhaps.io/auth/callback/",
       "https://asunallc.github.io/asunagamer/auth/callback/",
+      "https://staging.purrhaps.io/auth/callback/",
       "http://localhost:3000/auth/callback/",
       "http://127.0.0.1:3000/auth/callback/"
     ],
