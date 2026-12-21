@@ -1,6 +1,6 @@
 import type { PuzzleStatus } from "@purrhaps/core";
 import { describe, expect, it } from "vitest";
-import { dayAccess, spinAccess } from "./access";
+import { dayAccess, premiumOnlyAccess } from "./access";
 import type { PremiumState } from "./premium";
 
 const slot = (status: PuzzleStatus, result: unknown = null) => ({ status, result });
@@ -39,21 +39,21 @@ describe("dayAccess", () => {
   });
 });
 
-describe("spinAccess", () => {
+describe("premiumOnlyAccess (random game, All days)", () => {
   it("locks the spin for players without Premium, guests included", () => {
-    expect(spinAccess({ enabled: true, premium: none })).toBe("premium");
+    expect(premiumOnlyAccess({ enabled: true, premium: none })).toBe("premium");
   });
 
   it("opens the spin with Premium", () => {
-    expect(spinAccess({ enabled: true, premium: staff })).toBe("open");
+    expect(premiumOnlyAccess({ enabled: true, premium: staff })).toBe("open");
   });
 
   it("waits while Premium is being checked, never opening early", () => {
-    expect(spinAccess({ enabled: true, premium: unknown })).toBe("checking");
+    expect(premiumOnlyAccess({ enabled: true, premium: unknown })).toBe("checking");
   });
 
   it("opens the spin when Premium is switched off", () => {
-    expect(spinAccess({ enabled: false, premium: none })).toBe("open");
-    expect(spinAccess({ enabled: false, premium: unknown })).toBe("open");
+    expect(premiumOnlyAccess({ enabled: false, premium: none })).toBe("open");
+    expect(premiumOnlyAccess({ enabled: false, premium: unknown })).toBe("open");
   });
 });

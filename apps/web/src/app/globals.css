@@ -1064,23 +1064,58 @@ button:disabled {
  * Premium-only and the player has none: greyed out with a lock, still a
  * button (it opens the Premium sheet). Ink text on the grey keeps AA contrast.
  */
-.spin-banner[data-locked],
+.browse-banner[data-locked],
 .game-row[data-premium] {
   background: var(--pp-cream);
   border-color: var(--pp-muted);
   box-shadow: 4px 4px 0 var(--pp-muted);
 }
 
-.spin-banner[data-locked] .browse-banner-title,
-.spin-banner[data-locked] .browse-banner-sub {
+.browse-banner[data-locked] .browse-banner-title,
+.browse-banner[data-locked] .browse-banner-sub {
   color: var(--pp-muted);
 }
 
-.spin-banner[data-locked] .spin-banner-cta,
+.browse-banner[data-locked] .browse-banner-cta,
 .spin-next-button[data-locked],
-.spin-next-button[data-locked]:hover {
+.spin-next-button[data-locked]:hover,
+.ghost-button[data-locked],
+.icon-button[data-locked] {
   background: var(--pp-faint);
   color: var(--pp-ink);
+}
+
+/* A locked banner is a button (it opens the Premium sheet), drawn like the link it replaces. */
+button.browse-banner {
+  width: 100%;
+  font: inherit;
+  color: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.browse-banner-cta-locked,
+.locked-button {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--pp-space-inline);
+}
+
+.browse-banner-cta-locked .lock-icon {
+  width: 20px;
+  height: 20px;
+  margin-block: -3px;
+}
+
+.icon-button[data-locked] {
+  position: relative;
+}
+
+/* The padlock badge on a locked icon button, inside its corner. */
+.icon-lock-badge {
+  position: absolute;
+  right: 3px;
+  bottom: 3px;
 }
 
 .spin-banner[data-locked]:hover .lock-icon,

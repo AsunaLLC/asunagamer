@@ -2,7 +2,6 @@
 
 import { type DailyManifest, dayMeter, PUZZLES_PER_DAY, puzzleIdOf } from "@purrhaps/core";
 import { CHARACTER, type Mood, pickLine } from "@purrhaps/theme";
-import Link from "next/link";
 import { type ReactNode, useEffect, useState } from "react";
 import { fetchCatalog, fetchManifest, prefetchGame, PuzzleNotFoundError } from "@/lib/cdn";
 import { hostFonts } from "@/lib/fonts";
@@ -17,6 +16,7 @@ import { Countdown } from "./Countdown";
 import { DayList } from "./DayList";
 import { PawIcon, Wordmark } from "./Mascot";
 import { Avatar } from "./Avatar";
+import { BrowseBanner } from "./BrowseBanner";
 import { PurrMeter } from "./PurrMeter";
 import { MewtexSays } from "./MewtexSays";
 import { PlayerProfile } from "./PlayerProfile";
@@ -227,27 +227,22 @@ export function Landing() {
 
         {!allDone && <SpinBanner />}
 
-        <Link href="/games/" className="browse-banner">
-          <span className="browse-banner-copy">
-            <span className="browse-banner-title">Browse all days</span>
-            <span className="browse-banner-sub">
-              {catalogSummary ? (
-                catalogSummary.completed > 0 ? (
-                  <>
-                    {catalogSummary.total} days · <PawIcon /> {catalogSummary.completed} complete
-                  </>
-                ) : (
-                  `${catalogSummary.total} days · ${catalogSummary.total * PUZZLES_PER_DAY} puzzles`
-                )
+        <BrowseBanner
+          count={catalogSummary?.total ?? null}
+          sub={
+            catalogSummary ? (
+              catalogSummary.completed > 0 ? (
+                <>
+                  {catalogSummary.total} days · <PawIcon /> {catalogSummary.completed} complete
+                </>
               ) : (
-                `Every puzzle by ${CHARACTER.name}`
-              )}
-            </span>
-          </span>
-          <span className="browse-banner-cta" aria-hidden="true">
-            {catalogSummary ? `${catalogSummary.total} →` : "→"}
-          </span>
-        </Link>
+                `${catalogSummary.total} days · ${catalogSummary.total * PUZZLES_PER_DAY} puzzles`
+              )
+            ) : (
+              `Every puzzle by ${CHARACTER.name}`
+            )
+          }
+        />
 
         <StreakNudge streak={streak} />
 

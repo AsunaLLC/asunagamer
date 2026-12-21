@@ -85,10 +85,12 @@ Workspace packages are consumed **as TypeScript source** (`exports` points at
   Everyone switches puzzles at midnight Pacific. Use `puzzleNumberAt()` /
   `msUntilNextPuzzle()`. Never derive puzzle numbers from the player's local date.
   In the web app use `currentPuzzleNumber()`.
-- **Today's puzzles are free; past days and the random game are Purrhaps Premium.** With
+- **Today's puzzles are free; past days, All days and the random game are Purrhaps Premium.** With
   `NEXT_PUBLIC_PREMIUM=on`, an unplayed past day needs Premium (`dayAccess` in
   `apps/web/src/lib/access.ts`); days a player already started or finished stay
-  open. Premium comes only from the database (`is_premium()`: an active Stripe
+  open. All days (`/games/`) and the random game need Premium
+  (`premiumOnlyAccess`); their buttons are greyed out with a lock
+  (`usePremiumLocked`) and open the Premium sheet. Premium comes only from the database (`is_premium()`: an active Stripe
   subscription in `entitlements`, or the staff emails listed in that function).
   The client never grants it, and treats "still checking" as locked.
 - **Every day is three puzzles, written by Mewtex and played in order.** Each
@@ -108,7 +110,7 @@ Workspace packages are consumed **as TypeScript source** (`exports` points at
   today's three puzzles); spin results live apart from daily results
   (`apps/web/src/lib/spin.ts`) and never touch streaks, stats, tiers or the day
   list. With `NEXT_PUBLIC_PREMIUM=on` the spin is Premium only
-  (`spinAccess` in `apps/web/src/lib/access.ts`, checked by both the spin
+  (`premiumOnlyAccess` in `apps/web/src/lib/access.ts`, checked by both the spin
   dialog and `/spin/`); `useSpinAllowance` is the hook point for a daily cap.
   **Keep results and boards keyed by puzzle id** (`SlotSummary.puzzleId`): a
   game's first puzzle is its game id (so `dg:v2` and older `dg:v3` data stays
