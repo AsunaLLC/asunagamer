@@ -54,7 +54,7 @@ export function titleSocket(title: string): HTMLElement {
 export function emptySlot(list: number): HTMLButtonElement {
   const b = el("button", "slot", "Drop a title here");
   b.type = "button";
-  b.setAttribute("aria-label", `Card ${letter(list)}: no title yet`);
+  b.setAttribute("aria-label", `Drop a title here, card ${letter(list)}`);
   return b;
 }
 
