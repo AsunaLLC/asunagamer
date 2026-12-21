@@ -1,6 +1,6 @@
 import type { Page } from "@playwright/test";
 import { puzzleNumberAt } from "@purrhaps/core";
-import { expect, test } from "./fixtures";
+import { ACCOUNTS_BUILD, expect, test } from "./fixtures";
 import { catalog, FROZEN_NOW } from "./queue";
 import { asksForTier, signInAs, type Tier } from "./tiers";
 
@@ -71,12 +71,16 @@ for (const tier of ["free", "premium"] as const) {
   });
 }
 
-test("guest: days after today stay closed on an accounts export", async ({ page }) => {
-  await page.goto("/");
-  await page.getByRole("button", { name: /Open Profile$/ }).click();
-  test.skip(!(await page.locator("dialog[open]").getByTestId("account-link").isVisible()), "Guest-only export");
-  await expectNotReady(page, TODAY + 1);
-  await expectAllGamesClosed(page);
+test.describe("guest", () => {
+  test.use({ player: "guest" });
+
+  test("days after today and Browse all games stay closed on an accounts export", async ({ page }) => {
+    test.skip(!ACCOUNTS_BUILD, "Guest-only export");
+    await page.goto("/");
+    await expect(page.getByTestId("all-games-link")).toHaveCount(0);
+    await expectNotReady(page, TODAY + 1);
+    await expectAllGamesClosed(page);
+  });
 });
 
 test("dev: every published day, any puzzle in any order, and Browse all games", async ({ page, request }) => {

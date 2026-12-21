@@ -46,6 +46,7 @@ import { PurrMeter } from "./PurrMeter";
 import { ResultsSheet } from "./ResultsSheet";
 import { SoundButton } from "./SoundButton";
 import { SoundSetting } from "./SoundSetting";
+import { UnitsSetting } from "./UnitsSetting";
 import { SpinBanner } from "./SpinBanner";
 import { StatsPanel, TIER_META } from "./StatsPanel";
 import { Watcher } from "./Watcher";
@@ -523,6 +524,7 @@ export function DailyGame() {
           {unlockTime && ` (${unlockTime} where you are)`}.
         </p>
         <SoundSetting />
+        <UnitsSetting />
       </Dialog>
 
       {dialog === "stats" && (

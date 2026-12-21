@@ -5,8 +5,10 @@ export type Tier = "free" | "premium" | "dev";
 /**
  * Sign the browser in as a player of `tier` without a real account: a stored
  * Supabase session (any `sb-*-auth-token` key, so it fits whichever project
- * the build points at) and stubbed `premium_status()` / `is_dev()` replies,
- * as the database would send them. A guest-only export ignores all of it.
+ * the build points at; fixtures.ts's signed-in player wins when it seeded one)
+ * and stubbed `premium_status()` / `is_dev()` replies, as the database would
+ * send them. Registered after fixtures.ts's catch-all, so these replies win.
+ * A guest-only export ignores all of it.
  */
 export async function signInAs(context: BrowserContext, tier: Tier): Promise<void> {
   const email = `${tier}@example.com`;

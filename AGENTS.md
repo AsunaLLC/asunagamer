@@ -40,6 +40,7 @@ pnpm e2e          # Playwright against apps/web/out (needs `pnpm build:all` or `
 pnpm start        # production-like local deploy on :3000
 pnpm assemble     # regenerate apps/web/public/cdn/ (games + daily manifests)
 pnpm lint:scoring # every game grades through @purrhaps/play/grade and has a ladder test (part of pnpm check)
+pnpm indexnow     # after a production deploy: ping IndexNow (Bing) with every sitemap URL; see docs/ai-discoverability.md
 pnpm ledger       # validate docs/game-ledger.json and regenerate docs/game-ledger.md
 pnpm mewtex status   # next day to write, eligible games, answers already used
 pnpm mewtex check    # every rule a day must pass (part of pnpm check)

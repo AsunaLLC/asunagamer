@@ -74,7 +74,7 @@ test("old links open the ordinary home page without accessing the old local book
     const hash = Buffer.from(JSON.stringify({ v: 1, player, ...payload })).toString("base64url");
     await page.goto(`/#${name}=${hash}`);
     await expect(page.getByRole("link", { name: "Play", exact: true })).toBeVisible();
-    await expect(page.getByRole("button", { name: /Open Profile$/ })).toHaveText(profile.displayName);
+    await expect(page.getByRole("button", { name: /Open Profile$/ }).locator("bdi")).toHaveText(profile.displayName);
     await expect(page.getByRole("region", { name: "Social play" })).toHaveCount(0);
     expect(await page.evaluate((key) => localStorage[key], key)).toBe("untouched");
     await expect(page.locator("html")).not.toHaveAttribute("data-book-read", "true");

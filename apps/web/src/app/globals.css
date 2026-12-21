@@ -485,10 +485,43 @@ a {
   }
 }
 
-.daily-intro {
+/* What Purrhaps is and its questions: always open, plain text for new players and crawlers. */
+.about {
+  border-top: 2px solid var(--pp-faint);
+  padding-top: var(--pp-space-group);
+  display: grid;
+  gap: var(--pp-space-related);
+  font-size: 15px;
+  line-height: 1.5;
+}
+
+.about h2 {
   margin: 0;
-  font-size: 14px;
-  text-align: center;
+  font: 900 20px var(--pp-font);
+}
+
+.about h2 + p + h2 {
+  margin-top: var(--pp-space-group);
+}
+
+.about p,
+.faq,
+.faq dd {
+  margin: 0;
+}
+
+.faq {
+  display: grid;
+  gap: var(--pp-space-group);
+}
+
+.faq div {
+  display: grid;
+  gap: var(--pp-space-inline);
+}
+
+.faq dt {
+  font-weight: 900;
 }
 
 .skeleton-bar {
@@ -630,11 +663,6 @@ a {
   height: 44px;
   padding: 0 16px;
   font-size: 14px;
-}
-
-/* A guest's random name says nothing about signing in: beside Sign in, the cat stands alone (the name stays in its label). */
-.header-signin + .profile-button .profile-text {
-  display: none;
 }
 
 .profile-portrait {

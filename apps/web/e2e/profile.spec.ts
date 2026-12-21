@@ -34,10 +34,11 @@ test("profile and account navigation never stack dialogs", async ({ page }) => {
   // The normal CI export is guest-only. Exercise the account step on account-enabled builds.
   const account = open.getByTestId("account-link");
   if (await account.isVisible()) {
-    await expect(open.getByRole("region", { name: "Sign in" })).toContainText("every device");
+    // With accounts on, only a signed-in player has a profile, and it leads with the account.
+    await expect(open.getByRole("region", { name: "Your account" })).toContainText("Signed in as");
     await account.tap();
     await expect(open).toHaveCount(1);
-    await expect(open).toHaveAccessibleName("Sign in");
+    await expect(open).toHaveAccessibleName("Your account");
     await expect(open.getByRole("button", { name: "Close" })).toHaveCount(1);
     await expect(page.getByLabel("Display name")).toBeHidden();
     await open.getByRole("button", { name: "Back" }).tap();
@@ -57,7 +58,7 @@ test("a legacy guest keeps their identity and can change the cat without changin
     if (!localStorage.getItem("dg:v2:profile")) localStorage.setItem("dg:v2:profile", JSON.stringify(player));
   }, legacy);
   await page.goto("/");
-  const profile = page.getByRole("button", { name: "River: Open Profile" });
+  const profile = page.getByRole("button", { name: /^River(, signed in)?: Open Profile$/ });
   const portrait = profile.locator(".avatar");
   await expect(page.locator(".wordmark .brand-mark svg")).toBeVisible();
   await expect(portrait).toHaveAttribute("data-avatar", "black");
@@ -94,7 +95,7 @@ test("only the exact old guest default changes, and the new name fits a narrow h
   });
   await page.goto("/");
   const profile = page.getByRole("button", { name: /Open Profile$/ });
-  await expect(profile).toHaveText("Velvet Beans");
+  await expect(profile.locator("bdi")).toHaveText("Velvet Beans");
   await page.evaluate(() => document.fonts.ready);
   expect(await profile.locator("bdi").evaluate((el) => el.scrollWidth <= el.clientWidth)).toBe(true);
   await profile.tap();
@@ -102,7 +103,7 @@ test("only the exact old guest default changes, and the new name fits a narrow h
   await page.getByLabel("Display name").fill("Guest 68CA");
   await page.getByRole("button", { name: "Save profile" }).tap();
   await page.reload();
-  await expect(profile).toHaveText("Guest 68CA");
+  await expect(profile.locator("bdi")).toHaveText("Guest 68CA");
 });
 
 test("a new profile keeps existing results across edits and the Seattle rollover", async ({ page, request }) => {
@@ -111,7 +112,7 @@ test("a new profile keeps existing results across edits and the Seattle rollover
   await page.addInitScript((result) => localStorage.setItem("dg:v2:results", JSON.stringify({ 1: result })), score);
   await page.goto("/");
   const profile = page.getByRole("button", { name: /Profile$/ });
-  await expect(profile).toHaveText(/^[A-Z][a-z]+ [A-Z][a-z]+$/);
+  await expect(profile.locator("bdi")).toHaveText(/^[A-Z][a-z]+ [A-Z][a-z]+$/);
   const id = await page.evaluate(() => JSON.parse(localStorage.getItem("dg:v2:profile")!).id);
   await profile.click();
   const name = page.getByLabel("Display name");

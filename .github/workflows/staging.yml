@@ -1,0 +1,87 @@
+name: Deploy staging (staging.purrhaps.io)
+
+# Staging: every push to main lands here first. It is the Cloudflare Pages
+# project `purrhaps-staging` at https://staging.purrhaps.io, behind Cloudflare
+# Access (only the dev accounts can open it). Production (purrhaps.io) is
+# .github/workflows/production.yml.
+#
+# Until staging.purrhaps.io is verified behind Access, the old GitHub Pages
+# staging (pages.yml) keeps deploying alongside it.
+#
+# Staging publishes every queued day (publishTierOf in
+# packages/core/src/publish.ts), so a push is the only thing that changes it.
+#
+# Needs the same repository secrets as production: CLOUDFLARE_API_TOKEN
+# (Account → Cloudflare Pages → Edit) and CLOUDFLARE_ACCOUNT_ID. The first run
+# creates the project and asks for its custom domain; see README → Deployment
+# for the one-time DNS and Access setup.
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: staging
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    environment:
+      name: staging
+      url: https://staging.purrhaps.io
+    steps:
+      - uses: actions/checkout@v7
+      - uses: pnpm/action-setup@v6
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: .nvmrc
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm typecheck && pnpm test
+      - run: pnpm build
+        env:
+          NEXT_PUBLIC_BASE_PATH: ""
+          # Staging badge, noindex and the playtest feedback panel (apps/web/src/lib/config.ts).
+          NEXT_PUBLIC_SITE_ENV: staging
+          # Optional accounts. Public values, set as repository variables
+          # (Settings → Secrets and variables → Actions → Variables). Unset = guest-only site.
+          NEXT_PUBLIC_SUPABASE_URL: ${{ vars.SUPABASE_URL }}
+          NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY: ${{ vars.SUPABASE_PUBLISHABLE_KEY }}
+          # "on" shows guests the streak nudge. Leave unset
+          # until a sign-in method works for every player (custom SMTP or Google).
+          NEXT_PUBLIC_ACCOUNT_PROMPTS: ${{ vars.ACCOUNT_PROMPTS }}
+          # "on" puts past days and the random game behind Premium. Leave unset
+          # until Stripe is live.
+          NEXT_PUBLIC_PREMIUM: ${{ vars.PREMIUM }}
+      # The first run creates the Pages project and attaches staging.purrhaps.io
+      # (Pages then validates it once the DNS record exists); later runs find both.
+      - run: |
+          if ! pnpm dlx wrangler@4 pages project list | grep -qw purrhaps-staging; then
+            pnpm dlx wrangler@4 pages project create purrhaps-staging --production-branch=main
+          fi
+          domains="https://api.cloudflare.com/client/v4/accounts/$CLOUDFLARE_ACCOUNT_ID/pages/projects/purrhaps-staging/domains"
+          auth="Authorization: Bearer $CLOUDFLARE_API_TOKEN"
+          if ! curl -fsS -H "$auth" "$domains" | grep -q '"staging.purrhaps.io"'; then
+            curl -fsS -X POST -H "$auth" -H "Content-Type: application/json" \
+              --data '{"name":"staging.purrhaps.io"}' "$domains" > /dev/null \
+              || echo "::warning::Could not attach staging.purrhaps.io; add it in Cloudflare → Workers & Pages → purrhaps-staging → Custom domains."
+          fi
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+      # Staging is dev-only: nothing deploys until Cloudflare Access guards
+      # every staging hostname and the repository variable STAGING_ACCESS is "on".
+      - if: vars.STAGING_ACCESS != 'on'
+        run: echo "::warning::Not deployed. Set up Cloudflare Access for staging, then set the repository variable STAGING_ACCESS=on."
+      - if: vars.STAGING_ACCESS == 'on'
+        run: >-
+          pnpm dlx wrangler@4 pages deploy apps/web/out
+          --project-name=purrhaps-staging --branch=main
+          --commit-hash=${{ github.sha }} --commit-dirty=false
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
