@@ -3710,6 +3710,48 @@ a.wordmark {
   text-decoration: none;
 }
 
+/* ---------- Page not found ---------- */
+
+.not-found {
+  width: min(480px, 100%);
+  margin: 0 auto;
+  padding: var(--pp-space-section) 20px 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--pp-space-section);
+  text-align: center;
+}
+
+/* Sized by its width and the intrinsic ratio, so the page never moves while it loads. */
+.not-found-art {
+  display: block;
+  width: min(280px, 72%);
+  height: auto;
+}
+
+.not-found-text {
+  display: flex;
+  flex-direction: column;
+  gap: var(--pp-space-related);
+}
+
+.not-found-text h1,
+.not-found-text p {
+  margin: 0;
+}
+
+.not-found-text h1 {
+  font-size: 28px;
+  font-weight: 900;
+}
+
+.not-found-line {
+  font-size: 18px;
+  font-weight: 800;
+  text-wrap: balance;
+}
+
 .site-footer {
   display: flex;
   justify-content: center;
