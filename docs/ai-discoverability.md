@@ -42,10 +42,12 @@ FAQ matching its JSON-LD, llms.txt links, and the IndexNow key.
 ## Cloudflare (zone purrhaps.io)
 
 Cloudflare can block AI crawlers at the edge or add `Disallow` lines to
-robots.txt. On 2026-12-21 the live robots.txt had only Cloudflare's
-neutral Content Signals comment block (no managed `Disallow`), and requests
-with each crawler's user agent got 200. Spoofed user agents don't prove
-verified bots get through, so check the dashboard:
+robots.txt. **Checked in the dashboard on 2026-12-21:** every AI policy
+Allow (Bot Preference Sync on, but nothing to sync), all 36 crawlers in AI
+Crawl Control unblocked, Bot Fight Mode and AI Labyrinth off, no custom,
+rate-limiting or managed security rules, and Crawler Hints turned on.
+ClaudeBot, GPTBot, Applebot and Googlebot were already crawling. Recheck
+after any change to the zone's security settings:
 
 1. **Security > Settings**, filter **Bot traffic**, open **AI Crawler and
    Agent access policies**. Search, Agent and Training: **Allow (do not
