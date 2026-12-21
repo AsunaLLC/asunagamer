@@ -6,13 +6,10 @@ import {
   FEEDBACK_PROBLEMS,
   type FeedbackAnswers,
   type FeedbackProblem,
-  feedbackIssueUrl,
+  feedbackRow,
   fitFeedbackNote,
-  formatResultScore,
   hasFeedback,
-  normalizedScore,
   PROBLEM_LABELS,
-  type PuzzleResult,
   type SlotManifest,
   type SavedFeedback,
   type Verdict,
@@ -20,8 +17,9 @@ import {
   VERDICTS,
 } from "@purrhaps/core";
 import { useEffect, useId, useState } from "react";
-import { FEEDBACK_ENABLED } from "@/lib/config";
-import { FEEDBACK_REPO, getFeedbackStore, SITE_COMMIT } from "./store";
+import { FEEDBACK_ENABLED, IS_STAGING } from "@/lib/config";
+import { sendFeedback } from "./send";
+import { getFeedbackStore } from "./store";
 import "./feedback.css";
 
 /** What was played: a daily puzzle (number and slot) or a random spin level (`<game-id>/<level-id>`). */
@@ -30,13 +28,12 @@ export type FeedbackTarget = { puzzleNumber: number; slot: number } | { level: s
 interface Props {
   /** The puzzle this result belongs to. */
   manifest: SlotManifest;
-  result: Pick<PuzzleResult, "outcome" | "tries" | "maxTries" | "scoreLabel" | "score">;
   target: FeedbackTarget;
 }
 
 /**
- * Playtest feedback on the results screen, where FEEDBACK_ENABLED is on
- * (staging). Elsewhere it renders nothing: no control, no gap.
+ * Playtest feedback on the results screen, wherever FEEDBACK_ENABLED is on
+ * (Supabase configured). Elsewhere it renders nothing: no control, no gap.
  */
 export function FeedbackPanel(props: Props) {
   return FEEDBACK_ENABLED ? <Panel {...props} /> : null;
@@ -45,12 +42,13 @@ export function FeedbackPanel(props: Props) {
 /**
  * Every game counts as a keep, so this stays a small "Something off?" control
  * until a tester opens it to say what's wrong. Answers are saved on the device
- * as they go; "Send" opens a prefilled GitHub issue.
+ * as they go; "Send" stores them in the feedback table, once per puzzle.
  */
-function Panel({ manifest, result, target }: Props) {
+function Panel({ manifest, target }: Props) {
   const [feedback, setFeedback] = useState<SavedFeedback | null>(null);
   const [ready, setReady] = useState(false);
   const [open, setOpen] = useState(false);
+  const [sending, setSending] = useState<"idle" | "sending" | "failed">("idle");
   const id = useId();
 
   const level = "level" in target ? target.level : undefined;
@@ -68,6 +66,7 @@ function Panel({ manifest, result, target }: Props) {
   const verdict = feedback?.verdict ?? DEFAULT_VERDICT;
 
   const update = (patch: FeedbackAnswers) => {
+    if (sending === "failed") setSending("idle");
     setFeedback(
       getFeedbackStore().save({
         ...feedback,
@@ -84,24 +83,27 @@ function Panel({ manifest, result, target }: Props) {
   const toggleProblem = (problem: FeedbackProblem) =>
     update({ problems: problems.includes(problem) ? problems.filter((p) => p !== problem) : [...problems, problem] });
 
-  const markSent = () => {
-    if (feedback) setFeedback(getFeedbackStore().save({ ...feedback, sentAt: new Date().toISOString() }));
-  };
+  const sent = feedback?.submittedAt !== undefined;
+  const locked = sent || sending === "sending";
+  const row = feedback
+    ? feedbackRow(
+        feedback,
+        { gameId: manifest.game.id, gameVersion: manifest.game.version, puzzleId: level ?? manifest.puzzleId },
+        IS_STAGING ? "staging" : "production",
+      )
+    : null;
+  const canSend = row !== null && !locked;
 
-  const canSend = feedback !== null && hasFeedback(feedback);
-  const url =
-    feedback && canSend
-      ? feedbackIssueUrl(FEEDBACK_REPO, feedback, {
-          gameId: manifest.game.id,
-          gameTitle: manifest.title,
-          gameVersion: manifest.game.version,
-          ...(level !== undefined ? { level } : { puzzleNumber }),
-          outcome: result.outcome,
-          resultLabel: formatResultScore(result),
-          score: normalizedScore(result),
-          siteCommit: SITE_COMMIT,
-        })
-      : null;
+  const send = async () => {
+    if (!feedback || !row || locked) return;
+    setSending("sending");
+    if (await sendFeedback(row)) {
+      setFeedback(getFeedbackStore().save({ ...feedback, submittedAt: new Date().toISOString() }));
+      setSending("idle");
+    } else {
+      setSending("failed");
+    }
+  };
 
   return (
     <div className="feedback">
@@ -117,8 +119,8 @@ function Panel({ manifest, result, target }: Props) {
           <path d="M2 4l4 4 4-4" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" />
         </svg>
       </button>
-      {!open && ready && feedback && canSend && (
-        <p className="feedback-badge">{feedback.sentAt ? `Opened on GitHub ${shortDate(feedback.sentAt)}` : "Draft saved on this device"}</p>
+      {!open && ready && feedback && hasFeedback(feedback) && (
+        <p className="feedback-badge">{feedback.submittedAt ? `Sent ${shortDate(feedback.submittedAt)}` : "Draft saved on this device"}</p>
       )}
 
       {open && (
@@ -136,7 +138,7 @@ function Panel({ manifest, result, target }: Props) {
             <div className="feedback-problems">
               {FEEDBACK_PROBLEMS.map((problem) => (
                 <label key={problem} className="feedback-chip">
-                  <input type="checkbox" checked={problems.includes(problem)} onChange={() => toggleProblem(problem)} />
+                  <input type="checkbox" checked={problems.includes(problem)} disabled={locked} onChange={() => toggleProblem(problem)} />
                   <span>
                     <svg className="feedback-check" width="14" height="14" viewBox="0 0 14 14" aria-hidden="true">
                       <path d="M3 7.5l2.5 2.5L11 4.5" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" />
@@ -155,7 +157,7 @@ function Panel({ manifest, result, target }: Props) {
             <div className="feedback-options">
               {VERDICTS.map((v: Verdict) => (
                 <label key={v} className="feedback-chip" data-value={v}>
-                  <input type="radio" name={`${id}-verdict`} checked={verdict === v} onChange={() => update({ verdict: v })} />
+                  <input type="radio" name={`${id}-verdict`} checked={verdict === v} disabled={locked} onChange={() => update({ verdict: v })} />
                   <span>{v === "fix" ? `${VERDICT_LABELS[v]} it` : `${VERDICT_LABELS[v]} the game`}</span>
                 </label>
               ))}
@@ -170,23 +172,24 @@ function Panel({ manifest, result, target }: Props) {
               rows={2}
               maxLength={FEEDBACK_NOTE_MAX}
               value={feedback?.note ?? ""}
+              readOnly={locked}
               placeholder="What went wrong? What would make it better?"
               onChange={(e) => update({ note: fitFeedbackNote(e.target.value) })}
             />
           </label>
 
           <div className="feedback-send-row">
-            {url ? (
-              <a className="primary-button feedback-send" href={url} target="_blank" rel="noopener noreferrer" onClick={markSent}>
-                {feedback?.sentAt ? "Send again on GitHub" : "Send on GitHub"}
-              </a>
-            ) : (
-              <button type="button" className="primary-button feedback-send" disabled>
-                Send on GitHub
-              </button>
-            )}
+            <button
+              type="button"
+              className="primary-button feedback-send"
+              disabled={!canSend}
+              aria-busy={sending === "sending" || undefined}
+              onClick={() => void send()}
+            >
+              {sent ? "Sent" : "Send"}
+            </button>
             <p className="feedback-status" role="status">
-              {ready ? statusText(feedback, canSend) : ""}
+              {ready ? statusText(feedback, row !== null, sending) : ""}
             </p>
           </div>
         </section>
@@ -199,13 +202,10 @@ function shortDate(iso: string): string {
   return new Date(iso).toLocaleDateString(undefined, { month: "short", day: "numeric" });
 }
 
-function statusText(feedback: SavedFeedback | null, canSend: boolean): string {
-  if (feedback?.sentAt && canSend) {
-    const when = shortDate(feedback.sentAt);
-    return feedback.updatedAt > feedback.sentAt
-      ? `Changed since you opened it on GitHub (${when}). Send again to update it.`
-      : `Opened on GitHub ${when}. Press Create there to post it.`;
-  }
-  if (canSend) return "Saved on this device. Send opens a public GitHub issue (needs a GitHub login).";
+function statusText(feedback: SavedFeedback | null, sayable: boolean, sending: "idle" | "sending" | "failed"): string {
+  if (feedback?.submittedAt) return `Sent ${shortDate(feedback.submittedAt)}. Thanks, we read every one.`;
+  if (sending === "sending") return "Sending...";
+  if (sending === "failed") return "Couldn't send it. Your answers are kept; try again soon.";
+  if (sayable) return "Saved on this device. Send shares it with our team only.";
   return "Pick what's wrong or add a note to send it.";
 }

@@ -8,7 +8,7 @@
  *     levels/{game}/{level}.json          ← content/levels/<game-id>.json, one per level
  *     levels/catalog.json                 ← every game's levels, for the random spin
  *
- * Next.js copies public/ into the static export, so GitHub Pages serves the
+ * Next.js copies public/ into the static export, so the static host serves the
  * shell and the CDN tree from one site. The layout is the same one a real CDN
  * (e.g. Azure Blob behind Front Door) would hold, so moving it later is a
  * config change (NEXT_PUBLIC_CDN_BASE_URL), not a code change.

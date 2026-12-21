@@ -1,8 +1,8 @@
 /**
  * Summarize playtest feedback per game. Every published game counts as a keep
- * unless a tester flags it: they send what's wrong from the results screen as
- * prefilled GitHub issues (.github/ISSUE_TEMPLATE/game-feedback.yml, label
- * `feedback`), and this reads them back with the GitHub CLI.
+ * unless a tester flags it. What players send from the results screen lands in
+ * the Supabase `feedback` table; manual reports are GitHub issues
+ * (.github/ISSUE_TEMPLATE/game-feedback.yml, label `feedback`). This reads both.
  *
  *   pnpm feedback                      text summary: flagged games, then implicit keeps
  *   pnpm feedback --markdown           Markdown table + notes
@@ -14,9 +14,18 @@
  *   pnpm feedback --repo owner/name    another repository
  *   pnpm feedback --catalog <url|file> published games (default: the live site's catalog)
  *   pnpm feedback --input issues.json  read saved `gh issue list --json number,body,url,createdAt,author` output
+ *   pnpm feedback --source supabase    only the feedback table (or github: only issues; default all)
+ *   pnpm feedback --rows rows.json     read saved feedback table rows instead of fetching them
  *
- * A tester who reports the same game twice counts once (their latest).
- * Needs `gh auth login` unless --input is given.
+ * The table is read with the service role: SUPABASE_SERVICE_ROLE_KEY (or
+ * SUPABASE_SECRET_KEY) from the local environment, never committed; without
+ * it, the logged-in Supabase CLI fetches the key into memory. The project URL
+ * comes from SUPABASE_URL, else the repository's SUPABASE_URL variable.
+ *
+ * A tester who reports the same game twice counts once (their latest): a GitHub
+ * login, or a signed-in player's account. Each guest row counts on its own.
+ * Comments from the table are private: --ledger leaves them out, because its
+ * lines get committed.
  */
 import { execFileSync } from "node:child_process";
 import { existsSync, readdirSync, readFileSync } from "node:fs";
@@ -31,6 +40,7 @@ import {
   type KnownGame,
   parseCatalog,
   parseFeedbackIssueBody,
+  parseFeedbackRow,
   PROBLEM_LABELS,
   summarizeFeedback,
   VERDICT_LABELS,
@@ -38,8 +48,10 @@ import {
 
 const root = join(dirname(fileURLToPath(import.meta.url)), "..");
 const DEFAULT_REPO = "AsunaLLC/asunagamer";
-const DEFAULT_CATALOG = "https://asunallc.github.io/asunagamer/cdn/daily/catalog.json";
+const DEFAULT_CATALOG = "https://purrhaps.io/cdn/daily/catalog.json";
 const GH_FIELDS = "number,body,url,createdAt,author";
+const ROW_FIELDS = "id,created_at,build,game_id,game_version,puzzle_id,problems,verdict,comment,user_id";
+const PAGE = 1000;
 
 const { values: args } = parseArgs({
   options: {
@@ -48,6 +60,8 @@ const { values: args } = parseArgs({
     state: { type: "string", default: "all" },
     limit: { type: "string", default: "1000" },
     input: { type: "string" },
+    rows: { type: "string" },
+    source: { type: "string", default: "all" },
     catalog: { type: "string", default: DEFAULT_CATALOG },
     json: { type: "boolean", default: false },
     markdown: { type: "boolean", default: false },
@@ -76,8 +90,69 @@ function loadRawIssues(): unknown {
     );
     return JSON.parse(out);
   } catch (err) {
-    fail(`could not list issues with the GitHub CLI (is it installed and logged in?): ${(err as Error).message}`);
+    throw new Error(`could not list issues with the GitHub CLI (is it installed and logged in?): ${(err as Error).message}`);
   }
+}
+
+function run(command: string, argv: string[]): string | null {
+  try {
+    return execFileSync(command, argv, { encoding: "utf8", stdio: ["ignore", "pipe", "ignore"], maxBuffer: 16 * 1024 * 1024 }).trim() || null;
+  } catch {
+    return null;
+  }
+}
+
+function supabaseUrl(): string {
+  const url = process.env.SUPABASE_URL || process.env.NEXT_PUBLIC_SUPABASE_URL || run("gh", ["variable", "get", "SUPABASE_URL", "--repo", args.repo]);
+  if (!url) throw new Error("no project URL: set SUPABASE_URL");
+  return url.replace(/\/$/, "");
+}
+
+/** The service-role key: from the environment, else fetched into memory by the logged-in Supabase CLI. */
+function serviceKey(url: string): string {
+  const env = process.env.SUPABASE_SERVICE_ROLE_KEY || process.env.SUPABASE_SECRET_KEY;
+  if (env) return env;
+  const ref = /^https:\/\/([a-z0-9]+)\.supabase\.co$/.exec(url)?.[1];
+  const out = ref ? run("npx", ["--yes", "supabase", "projects", "api-keys", "--project-ref", ref, "-o", "json"]) : null;
+  try {
+    const keys = JSON.parse(out ?? "[]") as { id?: string; api_key?: string }[];
+    const key = keys.find((k) => k.id === "service_role")?.api_key;
+    if (key) return key;
+  } catch {
+    // fall through
+  }
+  throw new Error("no service-role key: set SUPABASE_SERVICE_ROLE_KEY, or log in with `npx supabase login`");
+}
+
+/** Every row of the feedback table, oldest first. */
+async function loadRawRows(): Promise<unknown[]> {
+  if (args.rows) {
+    const raw: unknown = JSON.parse(readFileSync(args.rows, "utf8"));
+    if (!Array.isArray(raw)) throw new Error("--rows: expected a JSON array of feedback rows");
+    return raw;
+  }
+  const url = supabaseUrl();
+  const key = serviceKey(url);
+  const headers: Record<string, string> = { apikey: key };
+  // Legacy service-role keys are JWTs and go in Authorization too; new secret keys only as apikey.
+  if (key.startsWith("eyJ")) headers.Authorization = `Bearer ${key}`;
+  const rows: unknown[] = [];
+  for (let offset = 0; ; offset += PAGE) {
+    const res = await fetch(`${url}/rest/v1/feedback?select=${ROW_FIELDS}&order=id.asc&limit=${PAGE}&offset=${offset}`, { headers });
+    if (!res.ok) {
+      const body = await res.text();
+      if (body.includes("PGRST205")) throw new Error("the feedback table isn't there yet (supabase/migrations/20261221120000_feedback.sql not applied)");
+      throw new Error(`reading the feedback table: HTTP ${res.status} ${body.slice(0, 200)}`);
+    }
+    const page = (await res.json()) as unknown[];
+    rows.push(...page);
+    if (page.length < PAGE) return rows;
+  }
+}
+
+function toRowIssues(raw: unknown[]): { issues: FeedbackIssue[]; skipped: number } {
+  const issues = raw.map(parseFeedbackRow).filter((i): i is FeedbackIssue => i !== null);
+  return { issues, skipped: raw.length - issues.length };
 }
 
 /** Published games, so the ones nobody flagged still count as keeps. */
@@ -129,6 +204,16 @@ function toFeedbackIssues(raw: unknown): { issues: FeedbackIssue[]; skipped: num
 }
 
 const plural = (n: number, word: string) => `${n} ${word}${n === 1 ? "" : "s"}`;
+
+/** Who sent a note, without account ids: a GitHub login, "signed-in player" or "guest". */
+function who(author: string, markdown = false): string {
+  if (author.startsWith("account:")) return "signed-in player";
+  if (author.startsWith("guest:")) return "guest";
+  return markdown ? `@${author}` : author;
+}
+
+const refOf = (n: { issue?: number; row?: number }) => (n.issue !== undefined ? `#${n.issue}` : `row ${n.row}`);
+const sourcesRead: string[] = [];
 const oneLine = (s: string) => s.replace(/\s+/g, " ").trim();
 const name = (s: GameFeedbackSummary) => s.gameTitle ?? s.gameId;
 
@@ -154,7 +239,7 @@ function formatText(flagged: GameFeedbackSummary[], kept: GameFeedbackSummary[])
   const reports = flagged.reduce((n, s) => n + s.reports, 0);
   const testers = new Set(flagged.flatMap((s) => s.testers)).size;
   const lines = [
-    `Playtest feedback on ${args.repo}: ${plural(reports, "report")} from ${plural(testers, "tester")}. ` +
+    `Playtest feedback (${sourcesRead.join(" + ")}): ${plural(reports, "report")} from ${plural(testers, "tester")}. ` +
       `${plural(flagged.length, "game")} flagged, ${kept.length} implicitly kept.`,
   ];
   for (const s of flagged) {
@@ -164,7 +249,7 @@ function formatText(flagged: GameFeedbackSummary[], kept: GameFeedbackSummary[])
       `  ${plural(s.reports, "report")} · ${verdictTally(s)} · leaning ${leaningLabel(s)}`,
       `  What's off: ${problemList(s)}`,
     );
-    for (const n of s.notes) lines.push(`    - "${oneLine(n.text)}" (${n.author}, #${n.issue}${n.level ? `, spin ${n.level}` : ""})`);
+    for (const n of s.notes) lines.push(`    - "${oneLine(n.text)}" (${who(n.author)}, ${refOf(n)}${n.level ? `, spin ${n.level}` : ""})`);
   }
   if (kept.length) {
     lines.push("", `Implicitly kept (no complaints): ${kept.map((s) => `${name(s)}${s.puzzleNumber ? ` #${s.puzzleNumber}` : ""}`).join(", ")}`);
@@ -177,12 +262,12 @@ function formatMarkdown(flagged: GameFeedbackSummary[], kept: GameFeedbackSummar
   const lines: string[] = [];
   if (flagged.length) {
     lines.push(
-      "| Puzzle | Game | Versions | Reports | Fix / Cut | Leaning | What's off | Issues |",
+      "| Puzzle | Game | Versions | Reports | Fix / Cut | Leaning | What's off | Issues and rows |",
       "| --- | --- | --- | --- | --- | --- | --- | --- |",
     );
     for (const s of flagged) {
       lines.push(
-        `| ${s.puzzleNumber ?? "-"} | ${cell(name(s))} (\`${s.gameId}\`) | ${s.versions.join(", ") || "-"} | ${s.reports} | ${s.verdicts.fix} / ${s.verdicts.cut} | ${leaningLabel(s)} | ${problemList(s)} | ${s.issues.map((n) => `#${n}`).join(", ")} |`,
+        `| ${s.puzzleNumber ?? "-"} | ${cell(name(s))} (\`${s.gameId}\`) | ${s.versions.join(", ") || "-"} | ${s.reports} | ${s.verdicts.fix} / ${s.verdicts.cut} | ${leaningLabel(s)} | ${problemList(s)} | ${[...s.issues.map((n) => `#${n}`), ...s.rows.map((n) => `row ${n}`)].join(", ")} |`,
       );
     }
   } else {
@@ -194,21 +279,50 @@ function formatMarkdown(flagged: GameFeedbackSummary[], kept: GameFeedbackSummar
     lines.push("", "### Tester notes");
     for (const s of noted) {
       lines.push("", `**${name(s)}** (\`${s.gameId}\`)`, "");
-      for (const n of s.notes) lines.push(`- "${oneLine(n.text)}" (@${n.author}, #${n.issue}${n.version ? `, v${n.version}` : ""})`);
+      for (const n of s.notes) lines.push(`- "${oneLine(n.text)}" (${who(n.author, true)}, ${refOf(n)}${n.version ? `, v${n.version}` : ""})`);
     }
   }
   return lines.join("\n");
 }
 
-/** One line for a flagged game's ledger `feedback`; `pnpm ledger --sync-feedback` relies on the prefix. */
+/**
+ * One line for a flagged game's ledger `feedback`; `pnpm ledger --sync-feedback` relies on the prefix.
+ * The ledger is committed, so only public notes (GitHub issues) are quoted, never table comments.
+ */
 function ledgerLine(s: GameFeedbackSummary): string {
-  const notes = s.notes.map((n) => `"${oneLine(n.text)}" (@${n.author}, #${n.issue})`).join("; ");
+  const notes = s.notes
+    .filter((n) => n.issue !== undefined)
+    .map((n) => `"${oneLine(n.text)}" (@${n.author}, #${n.issue})`)
+    .join("; ");
   return `Playtest: ${plural(s.reports, "report")}${versionsOf(s)} (${verdictTally(s)}): ${problemList(s)}.${notes ? ` Notes: ${notes}.` : ""}`;
 }
 
 async function main() {
-  const { issues, skipped } = toFeedbackIssues(loadRawIssues());
-  if (skipped.length) console.error(`feedback: skipped issues without a valid game id: ${skipped.map((n) => `#${n}`).join(", ")}`);
+  if (!["all", "github", "supabase"].includes(args.source)) fail("--source must be all, github or supabase");
+  const issues: FeedbackIssue[] = [];
+  const failures: string[] = [];
+  if (args.source !== "supabase") {
+    try {
+      const github = toFeedbackIssues(loadRawIssues());
+      if (github.skipped.length) console.error(`feedback: skipped issues without a valid game id: ${github.skipped.map((n) => `#${n}`).join(", ")}`);
+      issues.push(...github.issues);
+      sourcesRead.push(`GitHub issues on ${args.repo}`);
+    } catch (err) {
+      failures.push((err as Error).message);
+    }
+  }
+  if (args.source !== "github") {
+    try {
+      const table = toRowIssues(await loadRawRows());
+      if (table.skipped) console.error(`feedback: skipped ${plural(table.skipped, "malformed row")}`);
+      issues.push(...table.issues);
+      sourcesRead.push("the feedback table");
+    } catch (err) {
+      failures.push((err as Error).message);
+    }
+  }
+  if (!sourcesRead.length) fail(failures.join("; "));
+  for (const message of failures) console.error(`feedback: ${message}; showing the rest.`);
 
   const all = summarizeFeedback(issues, await loadKnownGames());
   const summaries = args.game ? all.filter((s) => s.gameId === args.game) : all;

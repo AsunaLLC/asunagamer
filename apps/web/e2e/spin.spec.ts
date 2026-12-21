@@ -1,8 +1,7 @@
-import { expect, test } from "./fixtures";
+import { ACCOUNTS_BUILD, expect, test } from "./fixtures";
 import { FROZEN_NOW, finished, manifest, seedResults, TODAY } from "./queue";
 import { results } from "./results";
 import { sharedText } from "./share";
-import { isStagingBuild } from "./site";
 import { spinOnly } from "./spin";
 
 test.use({ viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true });
@@ -106,10 +105,14 @@ test("with reduced motion the spinner lands at once; a bad level link offers ano
   await page.waitForURL(/\/spin\/\?game=time-warp&level=l[1-3]$/);
 });
 
-test("a finished spin offers the same feedback control, filed against the game and its level, not a day", async ({ page, request, context }) => {
-  test.skip(!(await isStagingBuild(request)), "Playtest feedback is staging-only (FEEDBACK_ENABLED)");
+test("a finished spin offers the same feedback control, sent against the game and its level, not a day", async ({ page, request, context }) => {
+  test.skip(!ACCOUNTS_BUILD, "Playtest feedback needs Supabase (FEEDBACK_ENABLED)");
   await spinOnly(page, request, "time-warp");
-  await context.route("https://github.com/**", (route) => route.fulfill({ status: 200, contentType: "text/html", body: "<title>GitHub stub</title>" }));
+  const rows: Record<string, unknown>[] = [];
+  await context.route("**/rest/v1/feedback*", (route) => {
+    rows.push(route.request().postDataJSON() as Record<string, unknown>);
+    return route.fulfill({ status: 201, body: "" });
+  });
   await page.goto("/spin/?game=time-warp&level=l2");
   const game = page.frameLocator('iframe[title="Random game"]');
   await game.getByRole("button", { name: "Start" }).tap();
@@ -125,18 +128,18 @@ test("a finished spin offers the same feedback control, filed against the game a
   await panel.getByRole("checkbox", { name: "Too hard" }).check();
   await expect(page.locator("dialog[open]")).toHaveCount(0);
 
-  const href = await panel.getByRole("link", { name: "Send on GitHub" }).getAttribute("href");
-  const params = new URL(href!).searchParams;
-  expect(params.get("title")).toBe("[feedback] time-warp spin l2: Fix: Too hard");
-  expect(params.get("game")).toBe("time-warp");
-  expect(params.get("level")).toBe("time-warp/l2");
-  expect(params.has("puzzle")).toBe(false);
+  await panel.getByRole("button", { name: "Send", exact: true }).tap();
+  await expect(panel.getByRole("status")).toContainText("Thanks, we read every one.");
+  expect(rows).toHaveLength(1);
+  expect(rows[0]).toMatchObject({ game_id: "time-warp", puzzle_id: "time-warp/l2", problems: ["too-hard"], verdict: "fix", comment: null });
 
-  // Saved apart from daily feedback, and back after a reload.
+  // Kept apart from daily feedback, and still sent after a reload.
   expect(Object.keys(await page.evaluate(() => JSON.parse(localStorage.getItem("dg:v2:playtest") ?? "{}")))).toEqual(["spin:time-warp/l2"]);
   await page.reload();
+  await expect(results(page)).toContainText("Sent Dec");
   await results(page).getByRole("button", { name: "Something off? Tell us" }).tap();
   await expect(results(page).getByRole("checkbox", { name: "Too hard" })).toBeChecked();
+  await expect(results(page).getByRole("button", { name: "Sent", exact: true })).toBeDisabled();
 });
 
 test("once today's three are done, a random game is the next action right after Share", async ({ page, request }) => {

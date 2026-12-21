@@ -51,8 +51,9 @@ pnpm lint:spacing # raw vertical margins/padding/gaps in host, shared and game C
 pnpm measure:cls  # layout shift (CLS) per page and the elements that moved, 390x844 and 320x560 (after `pnpm build`; `--url` for live)
 pnpm lint:audio   # games never play audio themselves (part of pnpm check)
 pnpm health       # is the live site serving today's and tomorrow's puzzles? (`--url` for staging)
-pnpm feedback     # per-game summary of negative playtest feedback; unflagged games are implicit keeps (needs gh)
-                  # the in-site feedback panel is staging-only (FEEDBACK_ENABLED); build with NEXT_PUBLIC_SITE_ENV=staging to see it
+pnpm feedback     # per-game summary of negative playtest feedback; unflagged games are implicit keeps
+                  # reads the Supabase feedback table (service-role key from local env or the logged-in CLI) and GitHub issues
+                  # the in-site feedback panel shows wherever Supabase is configured (FEEDBACK_ENABLED)
 pnpm --filter <pkg> test   # one package, e.g. @purrhaps/core, @purrhaps/game-common-thread
 ```
 
@@ -75,7 +76,7 @@ Node 22+, pnpm 9. Package manager is **pnpm only**: never add npm or yarn lockfi
 | `supabase/migrations/` | Database schema for optional accounts (results table, merge and delete functions). |
 | `scripts/assemble-cdn.ts` | Numbers the queue into days, validates every payload and builds the `cdn/` tree; stand-in for the future AI pipeline. |
 | `scripts/mewtex.ts` | `pnpm mewtex status / check`: the tool behind the `mewtex-daily` skill. |
-| `scripts/serve-static.mjs` | Local server with GitHub Pages semantics. |
+| `scripts/serve-static.mjs` | Local static server for the export (`pnpm start`, e2e). |
 | `docs/game-ledger.*` | Every game and pitched idea with its verdict and lessons (`scripts/game-ledger.ts` checks it). |
 
 Workspace packages are consumed **as TypeScript source** (`exports` points at
@@ -146,8 +147,8 @@ Workspace packages are consumed **as TypeScript source** (`exports` points at
 - **SDK protocol changes are versioned.** A breaking change bumps `PROTOCOL_VERSION`,
   and the host must keep supporting versions still referenced by scheduled manifests.
 - **The web app must stay a static export.** No API routes, server actions,
-  `headers()`, middleware or runtime-only Next features. GitHub Pages serves
-  it, and the `basePath` comes from `NEXT_PUBLIC_BASE_PATH`.
+  `headers()`, middleware or runtime-only Next features. Cloudflare Pages serves
+  it, and an optional `basePath` comes from `NEXT_PUBLIC_BASE_PATH`.
 - **Anything that depends on the current time or on localStorage runs in
   `useEffect`.** Never compute it during render: pages are prerendered at build
   time, and doing so causes hydration mismatches. (`Countdown` is the example.)
@@ -178,6 +179,13 @@ Workspace packages are consumed **as TypeScript source** (`exports` points at
   project. `pnpm health` (and `.github/workflows/health.yml`, after midnight
   Pacific and after the daily deploy) checks that today's and tomorrow's
   puzzles are live.
+- **Playtest feedback goes to one insert-only table.** The results screen's
+  "Something off? Tell us" panel (`apps/web/src/feedback/`) inserts one row per
+  puzzle per device into `public.feedback` with `feedbackRow()`, loading
+  supabase-js only on Send. The database sets `user_id`, checks every column,
+  rate-limits in a trigger and deletes rows after 180 days; clients can't read.
+  New answer options need a migration as well as `FEEDBACK_PROBLEMS`. Comments
+  are private: never commit them (`pnpm feedback --ledger` leaves them out).
 - **Keep the `dg:` localStorage keys.** They predate the Purrhaps rename;
   changing them wipes every player's results and streaks.
 
@@ -282,10 +290,18 @@ Two static deployments of the same build:
   `production` branch to the commit it deployed. A rollback only lasts until
   the next daily run, so fix or revert on `main`. No base path. The domain is registered at Spaceship; its DNS is
   on Cloudflare.
-- **Staging: `https://asunallc.github.io/asunagamer/`** on GitHub Pages via
-  `.github/workflows/pages.yml`: on push to `main`, daily, and on manual
-  dispatch. It builds with `NEXT_PUBLIC_SITE_ENV=staging`, which shows a
-  "Staging" badge and sets `noindex` (`IS_STAGING` in `apps/web/src/lib/config.ts`).
+- **Staging: `https://staging.purrhaps.io`** on Cloudflare Pages (project
+  `purrhaps-staging`) via `.github/workflows/staging.yml`: every push to
+  `main`, and on manual dispatch. **Dev accounts only:** Cloudflare Access
+  (app "Purrhaps staging", policy "Dev accounts", one-time PIN) covers
+  `staging.purrhaps.io` and every `purrhaps-staging.pages.dev` URL, so agents
+  and scripts can't fetch it anonymously: test against a local build
+  (`NEXT_PUBLIC_SITE_ENV=staging pnpm build:all`) or purrhaps.io. Uploads need
+  the repository variable `STAGING_ACCESS=on`, so staging never deploys
+  unprotected. No base path. It builds with `NEXT_PUBLIC_SITE_ENV=staging`,
+  which shows a "Staging" badge, publishes every queued day and sets
+  `noindex` (`IS_STAGING` in `apps/web/src/lib/config.ts`). Never put
+  purrhaps.io itself behind Access.
   Staging publishes every queued day for testing; production publishes only
   through tomorrow, so future answers never ship early. That rule lives in
   `packages/core/src/publish.ts` (`publishTierOf`, `publishCutoff`): extend it

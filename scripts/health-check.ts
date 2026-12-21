@@ -2,7 +2,7 @@
  * Is the live site serving today's and tomorrow's puzzles?
  *
  *   pnpm health                       # https://purrhaps.io
- *   pnpm health --url https://asunallc.github.io/asunagamer
+ *   pnpm health --url http://localhost:3000   # a local build (staging is behind Access)
  *
  * Fetches the home page, both days' manifests (validated with parseManifest)
  * and every game bundle they name. Exits 1 and lists what failed. Run on a

@@ -44,7 +44,7 @@ function freePort(): Promise<number> {
   });
 }
 
-/** Serve a static export like GitHub Pages does (gzip, `max-age=600`). */
+/** Serve a static export like a static host does (gzip, `max-age=600`). */
 export async function startLocalServer(dir: string): Promise<{ base: string; server: ChildProcess }> {
   const root = fileURLToPath(new URL("../../../", import.meta.url));
   const port = await freePort();

@@ -27,7 +27,7 @@ describe("isLocalHost", () => {
     expect(isLocalHost("127.0.0.1")).toBe(true);
     expect(isLocalHost("[::1]")).toBe(true);
     expect(isLocalHost("purrhaps.io")).toBe(false);
-    expect(isLocalHost("asunallc.github.io")).toBe(false);
+    expect(isLocalHost("staging.purrhaps.io")).toBe(false);
   });
 });
 
