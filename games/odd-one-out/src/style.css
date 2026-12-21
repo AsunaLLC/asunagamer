@@ -13,6 +13,8 @@ main { text-align: center; }
 main .choices button { min-height: clamp(82px, calc(16 * var(--pp-vh, 1vh)), 124px); font-size: clamp(16px, 4.6vw, 22px); }
 main .choices button:disabled { opacity: 1; }
 .choices button.selected { background: var(--pp-tangerine); box-shadow: none; transform: translate(2px, 2px); }
+/* A thick ink outline marks the pick beyond its fill; the focus ring takes over while it has keyboard focus. */
+.choices button.selected:not(:focus-visible) { outline: 5px solid var(--pp-ink); outline-offset: 0; }
 .choices button.correct, .review-items > .correct { background: var(--pp-purple-dark); color: var(--pp-hit-text); }
 .choices button.wrong, .review-items > .wrong { background: var(--pp-miss); color: var(--pp-miss-text); text-decoration: line-through; }
 
