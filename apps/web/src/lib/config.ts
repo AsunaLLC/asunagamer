@@ -14,6 +14,15 @@ export const BASE_PATH = process.env.NEXT_PUBLIC_BASE_PATH ?? "";
 export const IS_STAGING = process.env.NEXT_PUBLIC_SITE_ENV === "staging";
 
 /**
+ * Cloudflare Web Analytics site token (the CF_BEACON_TOKEN repo variable, set
+ * for production only). The host pages load the beacon themselves: Cloudflare's
+ * automatic injection would also put it into every sandboxed game page, where
+ * it fails. Empty (staging, local, CI) loads nothing.
+ */
+const beaconToken = process.env.NEXT_PUBLIC_CF_BEACON_TOKEN ?? "";
+export const CF_BEACON_TOKEN = !IS_STAGING && /^[0-9a-f]{32}$/.test(beaconToken) ? beaconToken : "";
+
+/**
  * Where game bundles and daily manifests are served from. Defaults to the
  * cdn/ folder of this same static site; point it at a real CDN later.
  */

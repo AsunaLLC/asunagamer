@@ -182,7 +182,9 @@ Workspace packages are consumed **as TypeScript source** (`exports` points at
   type, plus the privacy page. Call `track()` from effects and handlers only.
   Raw events live 90 days; `event_daily` keeps the totals (pg_cron, hourly).
   Traffic numbers come from Cloudflare Web Analytics on the `purrhaps` Pages
-  project. `pnpm health` (and `.github/workflows/health.yml`, after midnight
+  project, loaded by the host layout only in production (`CF_BEACON_TOKEN`);
+  the site uses JS Snippet installation, never automatic injection, which
+  would put the beacon into the sandboxed game pages too. `pnpm health` (and `.github/workflows/health.yml`, after midnight
   Pacific and after the daily deploy) checks that today's and tomorrow's
   puzzles are live.
 - **Playtest feedback goes to one insert-only table.** The results screen's
