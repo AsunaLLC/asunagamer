@@ -7,12 +7,12 @@ export const metadata = pageMetadata("/privacy/", `Privacy · ${SITE_NAME}`,
 
 export default function PrivacyPage() {
   return (
-    <LegalPage title="Privacy policy" updated="December 19, 2026">
+    <LegalPage title="Privacy policy" updated="December 20, 2026">
       <p>
         {SITE_NAME} is a free daily puzzle game run by Asuna LLC (“we”). This page explains what we keep about you.
         The short version: without an account, everything stays in your browser. With one, we keep your email address
-        and your finished puzzle results so your streak follows you. We have no ads, no analytics and no tracking
-        cookies, and we never sell your data.
+        and your finished puzzle results so your streak follows you. We count anonymous usage, without cookies or
+        any id, to see how the site is doing. We have no ads and no tracking cookies, and we never sell your data.
       </p>
 
       <h2>Playing without an account</h2>
@@ -55,6 +55,21 @@ export default function PrivacyPage() {
         , including its Limited Use requirements.
       </p>
 
+      <h2>Anonymous usage statistics</h2>
+      <p>
+        To see how many people play, which puzzles work and when something breaks, your browser sends us short,
+        anonymous notes as you use the site: which page you opened, that a puzzle loaded, started or finished (with
+        its score), that you shared or started signing in, and error messages. Each note also says whether this browser
+        has played before, its current streak and the site that linked you here (the site’s name only, never the
+        page).
+      </p>
+      <p>
+        These notes carry no name, email, account, device id or cookie, so they can’t be tied to you or to each
+        other. We keep them for 90 days, then only daily totals. If your browser sends Global Privacy Control or Do
+        Not Track, it sends none. They are stored with <a href="https://supabase.com/privacy">Supabase</a>, like
+        accounts.
+      </p>
+
       <h2>Deleting your data</h2>
       <p>
         Open your account on the <a href={`${BASE_PATH}/`}>home page</a> and choose <b>Delete account</b>. This
@@ -64,7 +79,10 @@ export default function PrivacyPage() {
 
       <h2>Hosting</h2>
       <p>
-        The site is hosted on GitHub Pages. GitHub may log your IP address when your browser loads it; see the{" "}
+        The site is hosted on Cloudflare Pages. Cloudflare logs requests, including your IP address, to deliver and
+        protect the site, and its Web Analytics counts visits and page speed without cookies; see the{" "}
+        <a href="https://www.cloudflare.com/privacypolicy/">Cloudflare Privacy Policy</a>. Our test copy of the site
+        is hosted on GitHub Pages, where GitHub may log your IP address; see the{" "}
         <a href="https://docs.github.com/site-policy/privacy-policies/github-general-privacy-statement">
           GitHub Privacy Statement
         </a>

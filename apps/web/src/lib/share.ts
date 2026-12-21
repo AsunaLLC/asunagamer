@@ -1,6 +1,7 @@
 import { buildDayShareText, type DayShareEntry, dayMeter, meterShareLine, PUZZLES_PER_DAY, type PuzzleResult } from "@purrhaps/core";
 import { MAX_SHARE_BODY_LENGTH } from "@purrhaps/sdk";
 import { BASE_PATH, SITE_NAME } from "./config";
+import { track } from "./events";
 
 export type ShareOutcome = "shared" | "copied" | "failed";
 
@@ -44,7 +45,7 @@ export function shareNote(entries: readonly DayShareEntry[]): string {
 
 /** Share a finished day as one card with a plain link home. */
 export function shareDay(puzzleNumber: number, entries: readonly DayShareEntry[]): Promise<ShareOutcome> {
-  return share(() => buildDayShareText({
+  return share({ mode: "daily", puzzleNumber }, () => buildDayShareText({
     siteName: SITE_NAME,
     puzzleNumber,
     entries: entries.map((e) => {
@@ -67,18 +68,20 @@ export function spinShareText(title: string, score: string, tierLabel: string, u
 }
 
 export function shareSpin(title: string, score: string, tierLabel: string): Promise<ShareOutcome> {
-  return share(() => spinShareText(title, score, tierLabel, landingUrl()));
+  return share({ mode: "spin" }, () => spinShareText(title, score, tierLabel, landingUrl()));
 }
 
 /** Native share sheet on touch devices, clipboard elsewhere. */
-async function share(buildText: () => string): Promise<ShareOutcome> {
+async function share(where: { mode: "daily" | "spin"; puzzleNumber?: number }, buildText: () => string): Promise<ShareOutcome> {
   try {
     const text = buildText();
     if (navigator.share && matchMedia("(pointer: coarse)").matches) {
       await navigator.share({ text });
+      track({ ...where, name: "share" });
       return "shared";
     }
     await navigator.clipboard.writeText(text);
+    track({ ...where, name: "share" });
     return "copied";
   } catch {
     // Share sheet cancelled or clipboard blocked.

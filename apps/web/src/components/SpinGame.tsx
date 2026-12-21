@@ -13,6 +13,7 @@ import { fetchLevelCatalog, fetchLevelManifest, gameUrl, PuzzleNotFoundError } f
 import { PREMIUM_ENABLED } from "@/lib/config";
 import { hostFonts } from "@/lib/fonts";
 import { withoutEmoji } from "@/lib/format";
+import { track, trackError } from "@/lib/events";
 import { shareSpin } from "@/lib/share";
 import { usePremium } from "@/lib/premium";
 import { getSpinStore, parseSpinParams } from "@/lib/spin";
@@ -75,6 +76,9 @@ export function SpinGame() {
   const [sheetOpen, setSheetOpen] = useState(true);
   const [sheetFocus, setSheetFocus] = useState(0);
   const [saveError, setSaveError] = useState("");
+  useEffect(() => {
+    if (saveError) trackError("save", saveError, { mode: "spin" });
+  }, [saveError]);
   const [shareLabel, setShareLabel] = useState("");
   const [reaction, setReaction] = useState<Reaction | null>(null);
   const reactionTimer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
@@ -124,7 +128,12 @@ export function SpinGame() {
       })
       .catch((err: Error) => {
         if (cancelled) return;
-        setLoad(err instanceof PuzzleNotFoundError ? { status: "missing" } : { status: "error", message: err.message });
+        if (err instanceof PuzzleNotFoundError) {
+          setLoad({ status: "missing" });
+          return;
+        }
+        trackError("manifest", err.message, { mode: "spin", gameId: wanted.game, puzzleId: `${wanted.game}/${wanted.level}` });
+        setLoad({ status: "error", message: err.message });
       });
     return () => {
       cancelled = true;
@@ -182,6 +191,13 @@ export function SpinGame() {
           setSaveError("Could not save your board. Check available browser storage.");
         }
       }
+      track({
+        mode: "spin",
+        gameId: params.game,
+        puzzleId: `${params.game}/${params.level}`,
+        name: "puzzle_finish",
+        props: { outcome: r.outcome, score: r.score, perfect: r.perfect, tries: r.tries, maxTries: load.manifest.puzzle.maxTries },
+      });
       clearTimeout(reactionTimer.current);
       setReaction(null);
       setResult(recorded);
@@ -283,6 +299,7 @@ export function SpinGame() {
                   setSaveError("Could not save your board. Check available browser storage.");
                 }
               }}
+              events={{ mode: "spin", gameId: params.game, puzzleId: `${params.game}/${params.level}` }}
               onGuess={onGuess}
               onComplete={onComplete}
               onError={(message) => setLoad({ status: "error", message })}
