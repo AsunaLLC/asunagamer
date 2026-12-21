@@ -6,9 +6,9 @@ import { BASE_PATH, SITE_NAME } from "@/lib/config";
 export const metadata: Metadata = { title: `Page not found · ${SITE_NAME}` };
 
 /**
- * Every unknown URL. The static export writes this as 404.html, which both
- * Cloudflare Pages and GitHub Pages serve with a 404 status. Plain links, not
- * the client router: the URL that brought the player here isn't a real route.
+ * Every unknown URL. The static export writes this as 404.html, which Cloudflare
+ * Pages (production and staging) and scripts/serve-static.mjs serve with a 404
+ * status. Plain links, not the client router: the URL isn't a real route.
  */
 export default function NotFound() {
   return (
