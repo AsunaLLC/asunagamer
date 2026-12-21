@@ -2,7 +2,7 @@ import { el, introButton, onTap, placeable, showIntro, verdictMark } from "@purr
 import "@purrhaps/game-kit/kit.css";
 import "@purrhaps/game-kit/place.css";
 import "@purrhaps/game-kit/verdict.css";
-import { connectToHost, type GameClient, playSound } from "@purrhaps/sdk/game";
+import { connectToHost, type GameClient, playSound, revealInPage } from "@purrhaps/sdk/game";
 import "@purrhaps/theme/tokens.css";
 import { parsePuzzle } from "./content";
 import { INTRO } from "./demo";
@@ -62,7 +62,8 @@ function start(board: Board, puzzleNumber: number, initial: State, client: GameC
   const answerButton = onTap("Show the fewest moves", "kit-btn", () => {
     showAnswer = true;
     render();
-    review.scrollIntoView?.({ block: "nearest" });
+    const box = review.getBoundingClientRect();
+    revealInPage(box.top, box.bottom);
     focusReview();
   });
 
@@ -165,7 +166,7 @@ function start(board: Board, puzzleNumber: number, initial: State, client: GameC
     message.hidden = done;
     if (!done && placer.held === null) {
       if (unscored) message.textContent = "Out of scored moves. Keep going to measure it.";
-      else if (used === 0) message.textContent = "Drag the jug onto a bowl to fill it.";
+      else if (used === 0) message.textContent = "Drag or tap the jug, then a bowl.";
       else if (left <= 3) message.textContent = `Careful: ${plural(left, "move", "moves")} left.`;
       else message.textContent = "Drag a bowl onto another to pour, or onto the sink to empty it.";
     }
