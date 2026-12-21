@@ -12,6 +12,7 @@ import { shareDay, shareNote } from "@/lib/share";
 import { playHostSound } from "@/lib/audio";
 import { useMusicScene } from "@/lib/useSound";
 import { usePlayer } from "@/lib/usePlayer";
+import { useAccount } from "@/lib/account";
 import { Countdown } from "./Countdown";
 import { DayList } from "./DayList";
 import { PawIcon, Wordmark } from "./Mascot";
@@ -64,6 +65,7 @@ function entriesOf(progress: readonly SlotProgress[]) {
 
 export function Landing() {
   const { player, refresh, total } = usePlayer("landing");
+  const account = useAccount();
   const puzzleNumber = player?.today ?? null;
   const streak = player?.personal.stats.currentStreak ?? 0;
   const [today, setToday] = useState<Today>({ status: "loading" });
@@ -253,7 +255,7 @@ export function Landing() {
           <>
             <Yesterday personal={player.personal} />
             <section className="personal" aria-labelledby="personal-title">
-              <h2 id="personal-title"><Avatar id={player.profile.avatar} small />Stats &amp; history</h2>
+              <h2 id="personal-title">{account.status !== "guest" && <Avatar id={player.profile.avatar} small />}Stats &amp; history</h2>
               <div className="personal-body">
                 <StatsPanel
                   stats={player.allStats}

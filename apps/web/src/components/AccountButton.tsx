@@ -78,30 +78,6 @@ export function AccountButton() {
   );
 }
 
-/** The profile's sign-in section for guests: the one place in the header to sign in. */
-export function SignInSection() {
-  const account = useAccount();
-  const openStep = useContext(OpenAccount);
-  const [open, setOpen] = useState(false);
-  usePrefetchProviders(account.status === "guest");
-  if (account.status !== "guest") return null;
-
-  return (
-    <section className="profile-signin" aria-label="Sign in">
-      <p>Keep your streak and results on every device.</p>
-      <button
-        type="button"
-        className="primary-button"
-        data-testid="account-link"
-        onClick={(e) => openStep ? openStep(e.currentTarget) : setOpen(true)}
-      >
-        Sign in
-      </button>
-      {open && <AccountDialog open onClose={() => setOpen(false)} />}
-    </section>
-  );
-}
-
 /** Ask which sign-in providers are on as soon as a way to sign in shows, so their buttons are ready when it opens. */
 export function usePrefetchProviders(guest: boolean) {
   useEffect(() => {
@@ -122,7 +98,6 @@ export function AccountSection() {
         Signed in{account.email ? " as " : ""}
         {account.email && <bdi>{account.email}</bdi>}
       </p>
-      <p className="muted">Your results and streak sync to every device you sign in on.</p>
       <button
         type="button"
         className="ghost-button"
