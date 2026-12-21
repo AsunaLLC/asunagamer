@@ -47,7 +47,7 @@ start(CHECKS, parsePuzzle, (puzzle, saved, client, { introButton, seed }) => {
   // Screen-reader only: check results and keyboard pin moves, plus how the keys work.
   const announcer = el("p", "pc-sr");
   announcer.setAttribute("role", "status");
-  const keysHelp = el("p", "pc-sr", "Pick an event, then press Left or Right arrow to put its pin on the chart and move it a month; Shift moves a year, Home and End jump to the ends.");
+  const keysHelp = el("p", "pc-sr", "Pick an event, then press Left or Right arrow, or a month button, to put its pin in the middle of the chart, then again to move it a month; Shift moves a year, Home and End jump to the ends.");
   keysHelp.id = "pc-keys-help";
   document.body.append(announcer, keysHelp);
   const announce = (text: string) => {
@@ -112,8 +112,10 @@ start(CHECKS, parsePuzzle, (puzzle, saved, client, { introButton, seed }) => {
   function renderZoom() {
     const pin = placedPin(selected);
     zoomBox.replaceChildren(zoomView(puzzle, pin, selected === null ? "" : letters[selected]!, zoomCentre));
-    earlier.disabled = pin === null || pin <= 0;
-    later.disabled = pin === null || pin >= n - 1;
+    // A picked card still in the tray: either button puts it in the middle of the chart.
+    const placing = selected !== null && pin === null;
+    earlier.disabled = !placing && (pin === null || pin <= 0);
+    later.disabled = !placing && (pin === null || pin >= n - 1);
   }
 
   function renderControls() {
@@ -405,9 +407,23 @@ start(CHECKS, parsePuzzle, (puzzle, saved, client, { introButton, seed }) => {
 
   // --- Fine-tuning: buttons and arrow keys.
 
+  /** Put event `ev`'s pin at month `to` without a pointer (month buttons, keys) and centre the zoom on it. */
+  function placeAt(ev: number, to: number) {
+    const was = placedPin(ev);
+    setPin(ev, to);
+    zoomCentre = state.pins[ev]!;
+    playSound(was === null ? "drop" : "select");
+    save();
+    render();
+  }
+
   function nudge(by: number) {
+    if (selected === null) return;
     const pin = placedPin(selected);
-    if (selected === null || pin === null) return;
+    if (pin === null) {
+      placeAt(selected, Math.floor((n - 1) / 2));
+      return;
+    }
     setPin(selected, pin + by);
     const now = state.pins[selected]!;
     const [from, to] = zoomWindow(zoomCentre, n);
@@ -416,8 +432,13 @@ start(CHECKS, parsePuzzle, (puzzle, saved, client, { introButton, seed }) => {
     save();
     render();
   }
-  earlier.addEventListener("click", () => nudge(-1));
-  later.addEventListener("click", () => nudge(1));
+  function nudgeButton(by: number) {
+    const ev = selected;
+    nudge(by);
+    if (ev !== null && state.pins[ev] !== null) announce(pinText(puzzle, letters[ev]!, state.pins[ev]!));
+  }
+  earlier.addEventListener("click", () => nudgeButton(-1));
+  later.addEventListener("click", () => nudgeButton(1));
   const PIN_KEYS = ["ArrowLeft", "ArrowRight", "Home", "End"];
   document.addEventListener("keydown", (e) => {
     if (isFinished(state) || selected === null || !PIN_KEYS.includes(e.key)) return;
@@ -426,14 +447,11 @@ start(CHECKS, parsePuzzle, (puzzle, saved, client, { introButton, seed }) => {
     e.preventDefault();
     const ev = selected;
     const pin = placedPin(ev);
-    if (e.key === "Home" || e.key === "End" || pin === null) {
-      // The keyboard way onto the chart: a picked card starts in the middle (or at an end).
-      const to = e.key === "Home" ? 0 : e.key === "End" ? n - 1 : Math.floor((n - 1) / 2);
-      setPin(ev, to);
-      zoomCentre = to;
-      playSound(pin === null ? "drop" : "select");
-      save();
-      render();
+    if (e.key === "Home" || e.key === "End") {
+      placeAt(ev, e.key === "Home" ? 0 : n - 1);
+    } else if (pin === null) {
+      // The keyboard way onto the chart: a picked card starts in the middle.
+      nudge(0);
     } else {
       const step = e.shiftKey ? 12 : 1;
       nudge(e.key === "ArrowLeft" ? -step : step);
