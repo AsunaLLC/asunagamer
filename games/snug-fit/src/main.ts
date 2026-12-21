@@ -308,7 +308,7 @@ function start(puzzle: Puzzle, puzzleNumber: number, initial: State, client: Gam
     if (piece === null) return say("Put down.");
     say(
       state.spots[piece]
-        ? `Piece ${piece + 1} picked up from the bed. Choose a bed square for its top-left square to move it, or the tray to take it off.`
+        ? `Piece ${piece + 1} picked up from the bed. Choose a bed square for its top-left square to move it, or its empty slot in the tray to take it off.`
         : `Piece ${piece + 1} picked up. Choose the bed square for its top-left square, or Turn it first.`,
     );
   }
@@ -367,6 +367,14 @@ function start(puzzle: Puzzle, puzzleNumber: number, initial: State, client: Gam
         return;
       }
       const piece = Number(slot.dataset.piece);
+      if (held === piece && state.spots[piece]) {
+        // Its own empty slot: back to the tray (the screen-reader way to take a piece off).
+        held = null;
+        playSound("deselect");
+        commit(lift(board, state, piece) ?? state, false);
+        say(`Piece ${piece + 1} back in the tray.`);
+        return focusSlot(piece);
+      }
       hold(held === piece ? null : piece);
       focusSlot(piece);
     },

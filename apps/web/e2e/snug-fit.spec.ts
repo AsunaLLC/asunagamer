@@ -180,8 +180,8 @@ test("Purrcel: tap a piece, Turn it and tap the bed (no dragging); a picked-up p
   // Tap the piece on the bed, then the tray: it goes back without spending a move.
   await tapSquare(game, puzzle, at);
   await expect(game.locator(".kit-message")).toContainText("the tray to take it off");
-  const tray = (await game.locator(".tray").boundingBox())!;
-  await game.locator(".tray").tap({ position: { x: tray.width / 2, y: 2 } });
+  // Its own empty slot in the tray takes it off (a double-tap away for a screen reader).
+  await game.locator(`.slot[data-piece="${first.piece}"]`).tap();
   await expect(placed).toHaveCount(0);
   await expect(game.locator(".meter")).toContainText(`1 move · Purrfect in ${board.par}`);
 
@@ -196,7 +196,7 @@ test("Purrcel: tap a piece, Turn it and tap the bed (no dragging); a picked-up p
     // The corner happened to fit (a move): take it back off for free and pick the piece up again.
     used++;
     await tapSquare(game, puzzle, { r: board.rows - 1, c: board.cols - 1 });
-    await game.locator(".tray").tap({ position: { x: tray.width / 2, y: 2 } });
+    await game.locator(`.slot[data-piece="${first.piece}"]`).tap();
     await expect(placed).toHaveCount(0);
     await game.locator(`.slot[data-piece="${first.piece}"]`).tap();
   }
