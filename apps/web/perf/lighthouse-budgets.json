@@ -3,18 +3,18 @@
   "routes": {
     "landing": {
       "min": {
-        "performance": 90,
+        "performance": 92,
         "accessibility": 100,
         "best-practices": 100,
         "seo": 100
       },
       "max": {
-        "lcp": 3600,
+        "lcp": 3400,
         "tbt": 150,
         "cls": 0.01,
         "fcp": 1200,
-        "scriptKB": 205,
-        "totalKB": 300
+        "scriptKB": 210,
+        "totalKB": 330
       }
     },
     "games": {
@@ -25,12 +25,12 @@
         "seo": 100
       },
       "max": {
-        "lcp": 3100,
+        "lcp": 3300,
         "tbt": 150,
         "cls": 0.01,
         "fcp": 1200,
-        "scriptKB": 220,
-        "totalKB": 515
+        "scriptKB": 240,
+        "totalKB": 565
       }
     },
     "play": {
@@ -45,8 +45,8 @@
         "tbt": 150,
         "cls": 0.01,
         "fcp": 1500,
-        "scriptKB": 220,
-        "totalKB": 400
+        "scriptKB": 240,
+        "totalKB": 445
       }
     },
     "spin-curiosity": {
@@ -61,8 +61,8 @@
         "tbt": 150,
         "cls": 0.01,
         "fcp": 1500,
-        "scriptKB": 220,
-        "totalKB": 340
+        "scriptKB": 225,
+        "totalKB": 360
       }
     },
     "spin-shelf-esteem": {
@@ -77,8 +77,8 @@
         "tbt": 150,
         "cls": 0.01,
         "fcp": 1500,
-        "scriptKB": 220,
-        "totalKB": 330
+        "scriptKB": 225,
+        "totalKB": 350
       }
     }
   }

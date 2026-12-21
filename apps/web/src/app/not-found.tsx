@@ -25,6 +25,8 @@ export default function NotFound() {
           width={912}
           height={865}
           alt="Mewtex leaning over an empty cardboard box"
+          // Every page carries this boundary; eager, React would preload the art on all of them.
+          loading="lazy"
         />
         <div className="not-found-text">
           <h1>Page not found</h1>
