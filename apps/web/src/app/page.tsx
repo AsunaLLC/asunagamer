@@ -19,6 +19,7 @@ export default function Home() {
         name: SITE_NAME,
         description: SITE_TAGLINE,
         url: absolute("/"),
+        image: absolute("/share.png"),
         gamePlatform: "Web browser",
         genre: "Puzzle",
         publisher,

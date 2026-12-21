@@ -16,6 +16,7 @@ show what a crawler can read, not a change in Google rankings.
 | Correct canonical URLs | 0 | 0 | 6 |
 | Sitemap URLs | 404 | 404 | 6 |
 | Pages with OG and Twitter titles and descriptions | 0 | 0 | 6 |
+| Pages with OG and Twitter image tags | 0 | 0 | 6 |
 | Pages with one H1 | 5 | 5 | 6 |
 | Public routes reachable by static links from home, including home | 4 | 4 | 6 |
 | Game titles and descriptions in archive HTML | 0 | 0 | 24 |
@@ -26,6 +27,12 @@ per column. The SEO audit was already at its ceiling. Timing differences are
 noisy, not evidence of faster loading. LCP is above the 2.5 s target. TBT is
 not INP. Check field LCP, INP and CLS at the 75th percentile in Search Console
 when there is enough traffic; these lab runs do not provide field data.
+
+**Live recheck at `a982971` (before the image follow-up):** all six public
+routes passed the no-JavaScript crawl, including 24 archive descriptions.
+Mobile SEO stayed at 100, accessibility rose from 96 to 100, CLS stayed at
+0, LCP measured 3.61 s and TBT 138 ms. This deployment also included other
+changes, so the LCP difference cannot be attributed to the SEO work alone.
 
 ## What changed and why
 
@@ -39,8 +46,8 @@ when there is enough traffic; these lab runs do not provide field data.
    sitemap entries; crawlers can still read the noindex tags.
 2. **Search and share previews.** Home, play and spin used the same inaccurate
    one-puzzle description. All six pages now have distinct descriptions and
-   matching social metadata. The share image is deferred until the shared
-   PNG lands. English language, mobile viewport and a working SVG favicon
+   matching social metadata. The follow-up uses the shared 1200×630 PNG and
+   checks its dimensions. English language, mobile viewport and a working SVG favicon
    were already present. No alternate language versions, so no hreflang.
    The baseline had no web manifest; icons and manifest are a separate change.
 3. **Content without JavaScript.** The landing skeleton had no H1. It now has
@@ -54,7 +61,7 @@ when there is enough traffic; these lab runs do not provide field data.
 4. **Schema validation output.** Parsed the exported JSON-LD and resolved
    references locally against the [Schema.org vocabulary](https://schema.org/version/latest/schemaorg-current-https.jsonld),
    including inherited property domains and ranges. Organization 1/1,
-   WebSite 4/4, VideoGame 6/6 properties valid; 0 unresolved references.
+   WebSite 4/4, VideoGame 7/7 properties valid; 0 unresolved references.
    The site and game share Asuna LLC as publisher. This does not guarantee
    a Google rich result.
 5. **Accessibility.** Lighthouse flagged white Play text at 4.35:1.
