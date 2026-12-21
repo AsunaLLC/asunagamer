@@ -66,7 +66,7 @@ test("email sign-in asks for the emailed code and signs in on this device", asyn
   await dialog.getByRole("button", { name: "Close" }).tap();
   // Signed in, the header swaps Sign in for the player's marked profile.
   await expect(headerSignIn(page)).toHaveCount(0);
-  await expect(page.getByRole("button", { name: /, signed in: Open Profile$/ })).toBeVisible();
+  await expect(page.getByRole("button", { name: / Signed in: Open Profile$/ })).toBeVisible();
 });
 
 test("switching addresses clears the previous email without opening another dialog", async ({ page }) => {

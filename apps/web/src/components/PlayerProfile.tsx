@@ -41,7 +41,7 @@ export function PlayerProfile(props: Props) {
           data-signed-in={signedIn || undefined}
           onClick={() => setOpen(true)}
           aria-haspopup="dialog"
-          aria-label={signedIn ? `${name}, signed in: Open Profile` : `${name}: Open Profile`}
+          aria-label={signedIn ? `${name} Signed in: Open Profile` : `${name}: Open Profile`}
         >
           <span className="profile-portrait">
             <Avatar id={props.profile.avatar} />
@@ -54,6 +54,8 @@ export function PlayerProfile(props: Props) {
           </span>
           <span className="profile-text">
             <bdi>{name}</bdi>
+            {/* A space between them, so the name read from the text is "River Signed in", as the label says (the grid drops it from layout). */}
+            {signedIn && " "}
             {signedIn && <span className="profile-status">Signed in</span>}
           </span>
         </button>

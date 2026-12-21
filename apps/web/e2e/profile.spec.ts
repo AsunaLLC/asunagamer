@@ -58,7 +58,7 @@ test("a legacy guest keeps their identity and can change the cat without changin
     if (!localStorage.getItem("dg:v2:profile")) localStorage.setItem("dg:v2:profile", JSON.stringify(player));
   }, legacy);
   await page.goto("/");
-  const profile = page.getByRole("button", { name: /^River(, signed in)?: Open Profile$/ });
+  const profile = page.getByRole("button", { name: /^River( Signed in)?: Open Profile$/ });
   const portrait = profile.locator(".avatar");
   await expect(page.locator(".wordmark .brand-mark svg")).toBeVisible();
   await expect(portrait).toHaveAttribute("data-avatar", "black");
