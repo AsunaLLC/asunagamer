@@ -76,6 +76,11 @@ function start(puzzle: Puzzle, puzzleNumber: number, maxTries: number, saved: St
   fields.append(from.wrap, to.wrap);
   const worth = form.appendChild(el("p", "worth"));
   worth.setAttribute("aria-live", "polite");
+  // The boxes read out what the range is worth, or why it can't be checked, when they take focus.
+  worth.id = "fat-cat-worth";
+  from.input.enterKeyHint = "next";
+  to.input.enterKeyHint = "go";
+  for (const f of [from, to]) f.input.setAttribute("aria-describedby", worth.id);
   const button = form.appendChild(onTap("Check range", "kit-btn primary check", () => submit()));
   // After a catch with tries left: bank it, or tighten it with the boxes above.
   const lock = form.appendChild(onTap("Lock in", "kit-btn lock", () => bank()));
@@ -90,12 +95,15 @@ function start(puzzle: Puzzle, puzzleNumber: number, maxTries: number, saved: St
   // The text is the counter; the paws are decoration.
   lives.node.setAttribute("aria-hidden", "true");
   const left = el("p", "tries-left");
+  // Tries left are read out after each check's feedback.
+  left.setAttribute("aria-live", "polite");
   const counter = el("div", "counter");
   counter.append(lives.node, left);
   const crossedList = el("ol", "ranges");
   crossedList.setAttribute("aria-label", "Ranges crossed out on this question");
   // The finished review: every question with its answer, source and your ranges.
   const review = el("div", "review");
+  review.tabIndex = -1;
 
   app.replaceChildren(top, line, form, message, solvedCard, counter, crossedList, review);
 
@@ -147,6 +155,7 @@ function start(puzzle: Puzzle, puzzleNumber: number, maxTries: number, saved: St
     // Refused for free; the line under the boxes already says why.
     if (after === state) return shake();
     const { question } = current(state, puzzle);
+    const hadFocus = app.contains(document.activeElement);
     state = after;
     const hit = catches(range, question.answer);
     playSound(hit ? "correct" : "wrong");
@@ -159,7 +168,7 @@ function start(puzzle: Puzzle, puzzleNumber: number, maxTries: number, saved: St
       next.focus({ preventScroll: true });
       const box = solvedCard.getBoundingClientRect();
       revealInPage(box.top, box.bottom);
-    }
+    } else if (hadFocus && !review.hidden) review.focus({ preventScroll: true });
     const result = resultOf(state, puzzle, maxTries);
     if (result) setTimeout(() => client.complete(result), 900);
   }
@@ -167,6 +176,7 @@ function start(puzzle: Puzzle, puzzleNumber: number, maxTries: number, saved: St
   function bank() {
     const after = lockIn(state, puzzle, maxTries);
     if (after === state) return;
+    const hadFocus = app.contains(document.activeElement);
     state = after;
     from.input.value = "";
     to.input.value = "";
@@ -176,7 +186,7 @@ function start(puzzle: Puzzle, puzzleNumber: number, maxTries: number, saved: St
       next.focus({ preventScroll: true });
       const box = solvedCard.getBoundingClientRect();
       revealInPage(box.top, box.bottom);
-    }
+    } else if (hadFocus && !review.hidden) review.focus({ preventScroll: true });
     const result = resultOf(state, puzzle, maxTries);
     if (result) setTimeout(() => client.complete(result), 900);
   }
@@ -215,6 +225,8 @@ function start(puzzle: Puzzle, puzzleNumber: number, maxTries: number, saved: St
     steps.setAttribute("aria-label", `Question ${index + 1} of ${QUESTIONS}`);
     stepDots.forEach((dot, i) => {
       dot.className = `step${i < index || (i === index && waiting) ? " done" : ""}${i === index ? " current" : ""}`;
+      if (i === index) dot.setAttribute("aria-current", "step");
+      else dot.removeAttribute("aria-current");
     });
     card.hidden = over;
     card.textContent = m.text;
@@ -234,7 +246,9 @@ function start(puzzle: Puzzle, puzzleNumber: number, maxTries: number, saved: St
     if (playing) preview();
 
     lives.update(remaining);
-    left.textContent = `${triesLeft(remaining)} on this question`;
+    const leftText = `${triesLeft(remaining)} on this question`;
+    // Only on a change, so a units switch doesn't read it out again.
+    if (left.textContent !== leftText) left.textContent = leftText;
     counter.hidden = !playing;
 
     const crossed = crossedOut(guesses, question.answer);
@@ -259,6 +273,12 @@ function start(puzzle: Puzzle, puzzleNumber: number, maxTries: number, saved: St
     solvedCard.hidden = !waiting;
     if (waiting) {
       const answered = summary(question, m, guesses, solved(guesses, question.answer) ? "Caught" : "Out of tries");
+      // Next reads out the answer and verdict it sits under.
+      const head = answered.querySelector<HTMLElement>(".reveal-head");
+      if (head) {
+        head.id = "fat-cat-answer";
+        next.setAttribute("aria-describedby", head.id);
+      }
       answered.append(next);
       solvedCard.replaceChildren(answered);
     }

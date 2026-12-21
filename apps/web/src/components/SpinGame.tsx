@@ -6,7 +6,7 @@ import { type Celebration as CelebrationKind, celebrationLine, type Reaction, re
 import Link from "next/link";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { FeedbackPanel } from "@/feedback/FeedbackPanel";
-import { spinAccess } from "@/lib/access";
+import { premiumOnlyAccess } from "@/lib/access";
 import { playChirp, playHostSound } from "@/lib/audio";
 import { FINISH_DELAY_MS, useCelebration } from "@/lib/celebration";
 import { fetchLevelCatalog, fetchLevelManifest, gameUrl, PuzzleNotFoundError } from "@/lib/cdn";
@@ -28,6 +28,7 @@ import { ResultsSheet } from "./ResultsSheet";
 import { ShareStatus } from "./ShareStatus";
 import { SoundButton } from "./SoundButton";
 import { SoundSetting } from "./SoundSetting";
+import { UnitsSetting } from "./UnitsSetting";
 import { SpinDialog } from "./SpinDialog";
 import { TIER_META } from "./StatsPanel";
 import { Watcher } from "./Watcher";
@@ -86,7 +87,7 @@ export function SpinGame() {
   const [settledFrame, setSettledFrame] = useState<string | null>(null);
   const frame = useRef<GameFrameHandle>(null);
   const celebration = useCelebration();
-  const access = spinAccess({ enabled: PREMIUM_ENABLED, premium: usePremium() });
+  const access = premiumOnlyAccess({ enabled: PREMIUM_ENABLED, premium: usePremium() });
   /** The game said its board stays playable after a lost result (`continues`): keep saving it. */
   const boardLive = useRef(false);
   const lastBoard = useRef<unknown>(undefined);
@@ -355,6 +356,7 @@ export function SpinGame() {
           Random games are extra levels to play any time. They never count toward your streak, stats or today&apos;s puzzles.
         </p>
         <SoundSetting />
+        <UnitsSetting />
       </Dialog>
       <SpinDialog open={dialog === "spin"} onClose={closeDialog} />
     </main>

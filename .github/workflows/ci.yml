@@ -14,23 +14,41 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7
+      # Puzzle content is the private submodule content/ (docs/content.md).
+      # Forks and Dependabot get no secrets: they run only what needs no content.
+      - id: content
+        uses: ./.github/actions/content
+        with:
+          deploy-key: ${{ secrets.CONTENT_DEPLOY_KEY }}
+          token: ${{ secrets.CONTENT_TOKEN }}
+          required: false
       - uses: pnpm/action-setup@v6
       - uses: actions/setup-node@v7
         with:
           node-version-file: .nvmrc
           cache: pnpm
       - run: pnpm install --frozen-lockfile
-      - run: pnpm check
-      - run: pnpm --filter @purrhaps/web exec playwright install --with-deps chromium
-      - run: pnpm e2e
+      - if: steps.content.outputs.available != 'true'
+        run: >-
+          pnpm lint:emoji && pnpm lint:labels && pnpm lint:scoring && pnpm lint:units
+          && pnpm lint:spacing && pnpm lint:audio && pnpm test:functions
+      - if: steps.content.outputs.available == 'true'
+        run: pnpm check
+      - if: steps.content.outputs.available == 'true'
+        run: pnpm --filter @purrhaps/web exec playwright install --with-deps chromium
+      - if: steps.content.outputs.available == 'true'
+        run: pnpm e2e
         env:
           CI: "true"
-      - run: node check-seo.mjs
+      - if: steps.content.outputs.available == 'true'
+        run: node check-seo.mjs
         working-directory: apps/web
-      - run: pnpm --filter @purrhaps/web build
+      - if: steps.content.outputs.available == 'true'
+        run: pnpm --filter @purrhaps/web build
         env:
           NEXT_PUBLIC_SITE_ENV: staging
-      - run: node check-seo.mjs --staging
+      - if: steps.content.outputs.available == 'true'
+        run: node check-seo.mjs --staging
         working-directory: apps/web
       - uses: actions/upload-artifact@v7
         if: failure()

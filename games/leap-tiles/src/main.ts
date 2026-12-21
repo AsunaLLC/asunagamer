@@ -1,7 +1,7 @@
 import { el, introButton, onTap, showIntro, verdictList, verdictRow } from "@purrhaps/game-kit";
 import "@purrhaps/game-kit/kit.css";
 import "@purrhaps/game-kit/verdict.css";
-import { connectToHost, type GameClient, playSound } from "@purrhaps/sdk/game";
+import { connectToHost, type GameClient, playSound, revealInPage } from "@purrhaps/sdk/game";
 import "@purrhaps/theme/tokens.css";
 import { INTRO } from "./demo";
 import {
@@ -32,8 +32,11 @@ function start(board: Board, puzzleNumber: number, state: State, client: GameCli
   const message = top.appendChild(el("p", "kit-message"));
   message.setAttribute("aria-live", "polite");
 
+  // The status line above says the jumps left after every jump; the meter is for the eye.
   const meter = el("p", "meter");
-  meter.setAttribute("aria-live", "polite");
+  // Screen readers only: the finish, once the status line has stepped aside.
+  const finale = document.body.appendChild(el("p", "lt-sr"));
+  finale.setAttribute("role", "status");
   const usedText = meter.appendChild(el("span", "used"));
   const leftText = meter.appendChild(el("span", "left"));
 
@@ -47,7 +50,9 @@ function start(board: Board, puzzleNumber: number, state: State, client: GameCli
     onTap("Show a shortest route", "kit-btn", () => {
       showAnswer = true;
       render();
-      review.scrollIntoView?.({ block: "nearest" });
+      review.focus({ preventScroll: true });
+      const box = review.getBoundingClientRect();
+      revealInPage(box.top, box.bottom);
     }),
   );
 
@@ -56,17 +61,26 @@ function start(board: Board, puzzleNumber: number, state: State, client: GameCli
   const review = el("section", "review");
   review.setAttribute("aria-label", "Your route and a shortest route");
   review.hidden = true;
+  review.tabIndex = -1;
   app.replaceChildren(play, review);
 
   /** The result goes to the host once: when the fish is reached or the scored jumps run out. */
   let completed = false;
   function commit(move: number) {
+    const hadFocus = play.contains(document.activeElement);
     const scoring = statusOf(state, board) === "playing";
     state.moves.push(move);
     client.saveState({ moves: [...state.moves] });
     const { used } = replay(state, board);
     if (scoring) client.reportGuess(Math.max(1, Math.min(used, board.cap)), { livesLeft: Math.max(0, board.cap - used) });
     render();
+    // The tile just used is disabled now: keep keyboard players on the floor (or on the review once the fish is reached).
+    const focus = document.activeElement as HTMLButtonElement | null;
+    if (hadFocus && (!focus || focus === document.body || focus.disabled)) {
+      if (finished(state, board)) review.focus({ preventScroll: true });
+      else (floor.tiles.find((t) => !t.disabled) ?? (undoButton.disabled ? null : undoButton))?.focus({ preventScroll: true });
+    }
+    if (finished(state, board) && !finale.textContent) finale.textContent = `The cat reached the fish in ${jumps(replay(state, board).used)}.`;
     const result = resultOf(state, board);
     if (result && !completed) {
       completed = true;

@@ -68,7 +68,7 @@ export function createCase(p: Puzzle, on?: Handlers): CaseBoard {
     li.appendChild(el("span", "clue-text", c.text[0]!.toUpperCase() + c.text.slice(1)));
     const b = li.appendChild(btn("Sniff", "kit-btn sniff", on && (() => on.sniff(i))));
     b.innerHTML = `${NOSE_SVG}<span>Sniff</span>`;
-    b.setAttribute("aria-label", `Sniff for ${c.text} (1 paw)`);
+    b.setAttribute("aria-label", `Sniff for ${c.text}, costs 1 life`);
     return b;
   });
 
@@ -96,11 +96,15 @@ export function createCase(p: Puzzle, on?: Handlers): CaseBoard {
       const known = v.known.get(i);
       li.classList.toggle("there", known === true);
       li.classList.toggle("gone", known === false);
-      li.querySelector(".found")?.remove();
+      // Updated in place, so focus on a finding survives a re-render.
+      const found = li.querySelector<HTMLElement>(".found");
       if (known !== undefined) {
         b.hidden = true;
-        li.appendChild(el("b", "found", known ? "There!" : "Not there"));
+        const text = known ? "There!" : "Not there";
+        if (found) found.textContent = text;
+        else li.appendChild(el("b", "found", text)).tabIndex = -1;
       } else {
+        found?.remove();
         b.hidden = false;
         b.disabled = v.locked;
       }

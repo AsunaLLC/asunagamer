@@ -5,7 +5,7 @@ import { CHARACTER, type Mood } from "@purrhaps/theme";
 import Link from "next/link";
 import { type ReactNode, useCallback, useEffect, useRef, useState } from "react";
 import { fetchCatalog, prefetchPuzzle, recheckCatalog } from "@/lib/cdn";
-import { dayAccess } from "@/lib/access";
+import { dayAccess, premiumOnlyAccess } from "@/lib/access";
 import { PREMIUM_ENABLED, SITE_NAME } from "@/lib/config";
 import { useMusicScene } from "@/lib/useSound";
 import { currentPuzzleNumber } from "@/lib/day";
@@ -14,6 +14,7 @@ import { dayComplete, dayTier, nextSlot, playPath, readDayProgress, type SlotPro
 import { usePremium } from "@/lib/premium";
 import { RESULTS_CHANGED } from "@/lib/sync";
 import { LockIcon } from "./LockIcon";
+import { PremiumGate } from "./PremiumGate";
 import { PawIcon, Wordmark } from "./Mascot";
 import { MewtexSays } from "./MewtexSays";
 import { SoundButton } from "./SoundButton";
@@ -72,6 +73,8 @@ function browserReaction(total: number, complete: number, inProgress: number): {
 export function GameBrowser({ children }: { children: ReactNode }) {
   const [todayNumber, setTodayNumber] = useState<number | null>(null);
   const premium = usePremium();
+  /** All days is Premium: without it, the list gives way to the Premium sheet. While checking, it keeps loading. */
+  const access = premiumOnlyAccess({ enabled: PREMIUM_ENABLED, premium });
   useMusicScene("full");
   const [load, setLoad] = useState<BrowserLoad>({ status: "loading" });
   const [filter, setFilter] = useState<Filter>("all");
@@ -199,17 +202,19 @@ export function GameBrowser({ children }: { children: ReactNode }) {
             <h1 id="browser-title" className="browser-title">
               All days
             </h1>
-            {load.status === "ready" && (
+            {access === "open" && load.status === "ready" && (
               <span className="browser-tally" aria-label={`${completeCount} of ${days.length} days complete`}>
                 <PawIcon /> {completeCount}/{days.length} complete
               </span>
             )}
           </div>
           {children}
-          {reaction && <MewtexSays mood={reaction.mood} line={reaction.line} />}
+          {access === "open" && reaction && <MewtexSays mood={reaction.mood} line={reaction.line} />}
         </section>
 
-        {load.status === "loading" && (
+        {access === "premium" && <PremiumGate feature={{ kind: "browse" }} />}
+
+        {access !== "premium" && (access === "checking" || load.status === "loading") && (
           <div className="browser-skeletons" aria-busy="true" aria-label="Loading days">
             <div className="game-row-skeleton" />
             <div className="game-row-skeleton" />
@@ -217,7 +222,7 @@ export function GameBrowser({ children }: { children: ReactNode }) {
           </div>
         )}
 
-        {load.status === "error" && (
+        {access === "open" && load.status === "error" && (
           <section className="browser-empty" role="alert">
             <p className="browser-empty-title">Could not load the list of days</p>
             <p className="muted">{load.message}</p>
@@ -227,7 +232,7 @@ export function GameBrowser({ children }: { children: ReactNode }) {
           </section>
         )}
 
-        {load.status === "ready" && days.length === 0 && (
+        {access === "open" && load.status === "ready" && days.length === 0 && (
           <section className="browser-empty">
             <p className="browser-empty-title">No days published yet</p>
             <p className="muted">{CHARACTER.name} is still writing the first puzzle.</p>
@@ -237,7 +242,7 @@ export function GameBrowser({ children }: { children: ReactNode }) {
           </section>
         )}
 
-        {load.status === "ready" && days.length > 0 && (
+        {access === "open" && load.status === "ready" && days.length > 0 && (
           <>
             <div className="filter-bar" role="group" aria-label="Filter days">
               <button

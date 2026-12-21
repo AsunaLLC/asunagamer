@@ -171,3 +171,33 @@ test("Purrcession is Knocked off when every pin is years away", async ({ page, r
   await collapseResults(page);
   await expect(game.getByRole("list", { name: "Your pins and the real dates" })).toContainText(puzzle.events[1]!.label);
 });
+
+test("Purrcession: a picked card is placed mid-chart by the month buttons, then nudged by them", async ({ page, request }) => {
+  const errors: string[] = [];
+  page.on("pageerror", (e) => errors.push(e.message));
+  const { game, puzzle } = await open(page, request);
+  await start(game, page);
+  const earlier = game.getByRole("button", { name: "One month earlier" });
+  const later = game.getByRole("button", { name: "One month later" });
+  // Nothing picked: the month buttons do nothing yet.
+  await expect(earlier).toBeDisabled();
+  await expect(later).toBeDisabled();
+
+  const mid = Math.floor((puzzle.values.length - 1) / 2);
+  for (let ev = 0; ev < 4; ev++) {
+    await card(game, puzzle, ev).tap();
+    await expect(card(game, puzzle, ev)).toHaveAttribute("aria-pressed", "true");
+    await expect(card(game, puzzle, ev)).not.toHaveClass(/placed/);
+    await expect(later).toBeEnabled();
+    await later.tap();
+    await expect(card(game, puzzle, ev)).toHaveClass(/placed/);
+    await expect.poll(async () => (await savedPins(page))[ev]).toBe(mid);
+    // Once placed, the same buttons move the pin a month at a time.
+    for (let i = 0; i < ev; i++) await earlier.tap();
+    await expect.poll(async () => (await savedPins(page))[ev]).toBe(mid - ev);
+    await card(game, puzzle, ev).tap();
+  }
+  await expect(game.locator(".tray .card.placed")).toHaveCount(4);
+  await expect(game.getByRole("button", { name: "Check", exact: true })).toBeEnabled();
+  expect(errors).toEqual([]);
+});

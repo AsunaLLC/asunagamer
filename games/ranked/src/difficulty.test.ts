@@ -54,6 +54,15 @@ const PROXIES: Record<string, string[]> = {
   "Height: tallest first": ["Big Ben's tower", "Brooklyn Bridge", "Statue of Liberty", "Eiffel Tower", "Empire State Building", "Golden Gate Bridge", "Sydney Opera House", "Burj Khalifa"],
 };
 
+/**
+ * Sim data for days still private: the content repo's sim/ranked.json (content/sim/ here), merged
+ * into the tables above. It keeps future answers out of this public file. Absent, it adds nothing.
+ */
+const PRIVATE = Object.values(
+  import.meta.glob<{ proxies?: Record<string, string[]> }>("../../../content/sim/ranked.json", { eager: true, import: "default" }),
+)[0];
+Object.assign(PROXIES, PRIVATE?.proxies);
+
 interface Run { won: boolean; score: number; perfect: boolean; misplaced: number }
 
 /**

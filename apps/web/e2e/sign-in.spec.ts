@@ -1,7 +1,12 @@
 import type { Page } from "@playwright/test";
-import { expect, test } from "./fixtures";
+import { ACCOUNTS_BUILD, expect, test } from "./fixtures";
 
-test.use({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true });
+test.use({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true, player: "guest" });
+
+/** A guest's only way in from the home page: the header's Sign in button. */
+function headerSignIn(page: Page) {
+  return page.locator(".site-header").getByRole("button", { name: "Sign in" });
+}
 
 // Run against an account-enabled export. Only the network is mocked.
 test("email sign-in asks for the emailed code and signs in on this device", async ({ page, context }) => {
@@ -30,12 +35,11 @@ test("email sign-in asks for the emailed code and signs in on this device", asyn
 
   await page.clock.install();
   await page.goto("./");
-  const profile = page.getByRole("button", { name: /Open Profile$/ });
-  await profile.tap();
+  test.skip(!ACCOUNTS_BUILD, "Guest-only export");
+  // A guest has no name, cat or profile: only Sign in.
+  await expect(page.getByRole("button", { name: /Open Profile$/ })).toHaveCount(0);
+  await headerSignIn(page).tap();
   const dialog = page.locator("dialog[open]");
-  const account = dialog.getByTestId("account-link");
-  test.skip(!(await account.isVisible()), "Guest-only export");
-  await account.tap();
   await dialog.getByLabel("Email address").fill(email);
   await dialog.getByRole("button", { name: "Email me a code" }).tap();
   await expect(dialog).toHaveCount(1);
@@ -59,16 +63,19 @@ test("email sign-in asks for the emailed code and signs in on this device", asyn
   await code.fill("123 456");
   await expect(dialog).toHaveAccessibleName("Your account");
   await expect(dialog).toContainText(`Signed in as ${email}`);
+  await dialog.getByRole("button", { name: "Close" }).tap();
+  // Signed in, the header swaps Sign in for the player's marked profile.
+  await expect(headerSignIn(page)).toHaveCount(0);
+  await expect(page.getByRole("button", { name: /, signed in: Open Profile$/ })).toBeVisible();
 });
 
 test("switching addresses clears the previous email without opening another dialog", async ({ page }) => {
   await page.route("**/auth/v1/settings", (route) => route.fulfill({ json: { external: {} } }));
   await page.route("**/auth/v1/otp*", (route) => route.fulfill({ json: {} }));
   await page.goto("./");
-  await page.getByRole("button", { name: /Open Profile$/ }).tap();
+  test.skip(!ACCOUNTS_BUILD, "Guest-only export");
   const dialog = page.locator("dialog[open]");
-  const account = dialog.getByTestId("account-link");
-  test.skip(!(await account.isVisible()), "Guest-only export");
+  const account = headerSignIn(page);
   await account.tap();
   const email = dialog.getByLabel("Email address");
   await email.fill("river@example.com");
@@ -122,10 +129,9 @@ for (const [name, answer] of [
     });
     const shifts = await watchShifts(page);
     await page.goto("./");
-    await page.getByRole("button", { name: /Open Profile$/ }).tap();
+    test.skip(!ACCOUNTS_BUILD, "Guest-only export");
     const dialog = page.locator("dialog[open]");
-    const account = dialog.getByTestId("account-link");
-    test.skip(!(await account.isVisible()), "Guest-only export");
+    const account = headerSignIn(page);
     await account.tap();
     const email = dialog.getByLabel("Email address");
     await expect(email).toBeVisible();
@@ -143,13 +149,12 @@ for (const [name, answer] of [
 test("a second sign-in draws its provider buttons from the first paint", async ({ page }) => {
   await page.route("**/auth/v1/settings", (route) => route.fulfill({ json: { external: { google: true } } }));
   await page.goto("./");
-  await page.getByRole("button", { name: /Open Profile$/ }).tap();
+  test.skip(!ACCOUNTS_BUILD, "Guest-only export");
   const dialog = page.locator("dialog[open]");
-  const account = dialog.getByTestId("account-link");
-  test.skip(!(await account.isVisible()), "Guest-only export");
+  const account = headerSignIn(page);
   await expect.poll(() => page.evaluate(() => localStorage.getItem("dg:auth-providers"))).toBe("1");
   await account.tap();
-  // The profile asked already, so Google is there the moment the sign-in step opens.
+  // The header asked already, so Google is there the moment sign-in opens.
   expect(await dialog.getByRole("button", { name: "Continue with Google" }).count()).toBe(1);
   await expect(dialog.locator(".account-provider-slot")).toHaveCount(0);
 });

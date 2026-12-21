@@ -26,7 +26,7 @@ export const viewport: Viewport = {
 
 export default function RootLayout({ children }: { children: ReactNode }) {
   return (
-    <html lang="en">
+    <html lang="en" className={IS_STAGING ? "staging" : undefined}>
       <head>
         {/* Starts today's manifest and game downloads before the app's JavaScript arrives (lib/boot.ts). */}
         <script dangerouslySetInnerHTML={{ __html: bootScript() }} />

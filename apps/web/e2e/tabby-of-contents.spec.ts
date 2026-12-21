@@ -1,6 +1,6 @@
 import { type FrameLocator, type Page } from "@playwright/test";
 import { expect, test } from "./fixtures";
-import { settled } from "./layout";
+import { settled, stagingStrip } from "./layout";
 import { FROZEN_NOW, serveAsToday } from "./queue";
 import { collapseResults, results } from "./results";
 import { sharedBody } from "./share";
@@ -116,7 +116,7 @@ test("Tabby of Contents: drag titles onto contents, resume, check once and revie
     expect(box!.y + box!.height).toBeLessThanOrEqual(screen);
   };
   for (let i = 0; i < 6; i++) await onFirstScreen(await game.locator(".rack [data-place-item]").nth(i).boundingBox());
-  await onFirstScreen(await game.getByRole("button", { name: /^Check how many cards are right/ }).boundingBox());
+  await onFirstScreen(await game.getByRole("button", { name: /^(Check how many cards are right|Lock in your last check)/ }).boundingBox());
   await onFirstScreen(await card(game, 0).locator(".card-head").boundingBox());
   const trayHeight = (await game.locator(".dock").boundingBox())!.height;
 
@@ -159,7 +159,7 @@ test("Tabby of Contents: drag titles onto contents, resume, check once and revie
   await game.getByRole("button", { name: "Anglo-Zanzibar War, not placed yet" }).focus();
   await page.keyboard.press("Enter");
   await expect(game.getByRole("button", { name: "Anglo-Zanzibar War, not placed yet" })).toHaveAttribute("aria-pressed", "true");
-  await game.getByRole("button", { name: "Card D: no title yet" }).focus();
+  await game.getByRole("button", { name: "Drop a title here, card D" }).focus();
   await page.keyboard.press("Enter");
   await expect(card(game, 3).locator(".card-head")).toContainText("Anglo-Zanzibar War");
 
@@ -171,7 +171,7 @@ test("Tabby of Contents: drag titles onto contents, resume, check once and revie
   await settled(page);
   await expect(game.getByRole("dialog")).toHaveCount(0);
 
-  const checkButton = game.getByRole("button", { name: /^Check how many cards are right/ });
+  const checkButton = game.getByRole("button", { name: /^(Check how many cards are right|Lock in your last check)/ });
   await expect(checkButton).toBeDisabled();
   await tapPlace(game, "Stubbs (cat)", 0);
   await tapPlace(game, "Dancing plague of 1518", 5);
@@ -231,7 +231,7 @@ test("Tabby of Contents is knocked off when the one check has under four right, 
   // Alphabetical titles on A to F: none of them right.
   const titles = ["Anglo-Zanzibar War", "Dancing plague of 1518", "Emu War", "Larry (cat)", "Stubbs (cat)", "Tanganyika laughter epidemic"];
   for (const [i, t] of titles.entries()) await tapPlace(game, t, i);
-  const checkButton = game.getByRole("button", { name: /^Check how many cards are right/ });
+  const checkButton = game.getByRole("button", { name: /^(Check how many cards are right|Lock in your last check)/ });
   await checkButton.tap();
   await checkButton.tap();
   const sheet = results(page);
@@ -275,7 +275,7 @@ test("Tabby of Contents holds still while titles are placed, checked and reveale
   await tagFor(game, "Larry (cat)").tap(); // picked up: a short note
   await tagFor(game, "Larry (cat)").tap(); // and put down again
   await tapPlace(game, "Larry (cat)", 2); // swapped with card C's three-line title
-  const checkButton = game.getByRole("button", { name: /^Check how many cards are right/ });
+  const checkButton = game.getByRole("button", { name: /^(Check how many cards are right|Lock in your last check)/ });
   await checkButton.tap();
   await expect(checkButton).toHaveText("Lock in");
   await settled(page);
@@ -324,16 +324,17 @@ test.describe("on a 390×844 phone", () => {
   test("Tabby of Contents shows all titles, Check and all six cards at once", async ({ page }) => {
     const game = await openToday(page);
     const visibleTop = await page.locator(".topbar").evaluate((el) => el.getBoundingClientRect().bottom);
+    const strip = await stagingStrip(page);
     const inView = async (box: { y: number; height: number } | null) => {
       expect(box).not.toBeNull();
       expect(box!.y).toBeGreaterThanOrEqual(visibleTop);
-      expect(box!.y + box!.height).toBeLessThanOrEqual(844);
+      expect(box!.y + box!.height).toBeLessThanOrEqual(844 + strip);
     };
     for (let i = 0; i < 6; i++) await inView(await card(game, i).boundingBox());
     const titles = game.locator(".rack [data-place-item]");
     await expect(titles).toHaveCount(6);
     for (let i = 0; i < 6; i++) await inView(await titles.nth(i).boundingBox());
-    await inView(await game.getByRole("button", { name: /^Check how many cards are right/ }).boundingBox());
+    await inView(await game.getByRole("button", { name: /^(Check how many cards are right|Lock in your last check)/ }).boundingBox());
     // The tray of titles sits above the cards, never over them, and nothing scrolls sideways or inside a box.
     const tray = (await game.locator(".dock").boundingBox())!;
     for (let i = 0; i < 6; i++) expect((await card(game, i).boundingBox())!.y).toBeGreaterThanOrEqual(tray.y + tray.height - 1);

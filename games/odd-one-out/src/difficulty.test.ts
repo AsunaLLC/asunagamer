@@ -166,13 +166,21 @@ function simulateAll(puzzle: Puzzle, notes: Note[]) {
 
 const levels = levelLibrary();
 const results = Object.fromEntries(levels.map((l) => [l.id, simulateAll(l.puzzle, ANNOTATIONS[l.id]!)]));
-// The queued dailies, for reference. Days are numbered by queue order: #2 and #6 when this was written.
+/**
+ * Lures for days still private: the content repo's sim/odd-one-out.json (content/sim/ here),
+ * merged in so future answers stay out of this public file.
+ */
+const PRIVATE = Object.values(
+  import.meta.glob<{ annotations?: Record<string, Note[]> }>("../../../content/sim/odd-one-out.json", { eager: true, import: "default" }),
+)[0];
+Object.assign(ANNOTATIONS, PRIVATE?.annotations);
+// The queued dailies, for reference, each with the "daily #n" notes whose lures it holds.
 const dailies = queuedPuzzles();
-const DAILY_NOTES = ["daily #2", "daily #6"];
-dailies.forEach((puzzle, i) => {
-  const key = DAILY_NOTES[i];
-  if (key && ANNOTATIONS[key]!.every((n, j) => puzzle.rounds[j]!.choices.includes(n.lure))) results[key] = simulateAll(puzzle, ANNOTATIONS[key]!);
-});
+const dailyNotes = Object.keys(ANNOTATIONS).filter((k) => k.startsWith("daily "));
+for (const puzzle of dailies) {
+  const key = dailyNotes.find((k) => ANNOTATIONS[k]!.length === puzzle.rounds.length && ANNOTATIONS[k]!.every((n, j) => puzzle.rounds[j]!.choices.includes(n.lure)));
+  if (key) results[key] = simulateAll(puzzle, ANNOTATIONS[key]!);
+}
 for (const [name, byBot] of Object.entries(results)) {
   console.log(name);
   console.table(Object.fromEntries(Object.entries(byBot).map(([bot, { tiers: _t, ...row }]) => [bot, row])));

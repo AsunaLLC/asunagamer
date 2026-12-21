@@ -2,7 +2,7 @@ import { el, introButton, onTap, placeable, showIntro, verdictMark } from "@purr
 import "@purrhaps/game-kit/kit.css";
 import "@purrhaps/game-kit/place.css";
 import "@purrhaps/game-kit/verdict.css";
-import { connectToHost, type GameClient, playSound } from "@purrhaps/sdk/game";
+import { connectToHost, type GameClient, playSound, revealInPage } from "@purrhaps/sdk/game";
 import "@purrhaps/theme/tokens.css";
 import { parsePuzzle } from "./content";
 import { INTRO } from "./demo";
@@ -22,7 +22,7 @@ import {
 } from "./logic";
 import { pour } from "./solver";
 import "./style.css";
-import { bowlId, createCounter, JUG, LETTERS, moveRow, SINK, targetCard } from "./view";
+import { createCounter, JUG, LETTERS, moveRow, moveText, SINK, targetCard } from "./view";
 
 const app = document.getElementById("app")!;
 
@@ -43,8 +43,10 @@ function start(board: Board, puzzleNumber: number, initial: State, client: GameC
 
   const top = el("div", "top");
   top.appendChild(introButton({ ...INTRO, puzzleNumber }));
+  // The hint line is visible only; what a move did is spoken from `status` (picking up is spoken by placeable).
   const message = top.appendChild(el("p", "kit-message"));
-  message.setAttribute("aria-live", "polite");
+  const status = document.body.appendChild(el("p", "kit-sr"));
+  status.setAttribute("role", "status");
 
   const goal = el("div", "goal");
   goal.appendChild(targetCard(board.target));
@@ -60,7 +62,9 @@ function start(board: Board, puzzleNumber: number, initial: State, client: GameC
   const answerButton = onTap("Show the fewest moves", "kit-btn", () => {
     showAnswer = true;
     render();
-    review.scrollIntoView?.({ block: "nearest" });
+    const box = review.getBoundingClientRect();
+    revealInPage(box.top, box.bottom);
+    focusReview();
   });
 
   app.replaceChildren(top, goal, counter.node, answerButton, log, review);
@@ -102,7 +106,33 @@ function start(board: Board, puzzleNumber: number, initial: State, client: GameC
       playSound("correct");
     }
     render(true);
+    announce(move, scoring);
+    if (finished(state, board)) focusReview();
     if (first) setTimeout(() => client.complete(result), 900);
+  }
+
+  /** Speak what the move did: the bowls after it and the moves left, or how it ended. */
+  function announce(move: Move, scoring: boolean) {
+    const levels = levelsOf(state, board);
+    const bowls = levels.map((x, i) => `${LETTERS[i]} ${x} of ${board.sizes[i]}`).join(", ");
+    const used = state.moves.length;
+    const left = board.limit - used;
+    let after: string;
+    if (finished(state, board)) {
+      const hit = levels.findIndex((x) => x === board.target);
+      after = `Measured ${board.target} in bowl ${LETTERS[hit]} in ${plural(used, "move", "moves")}. Purrfect in ${board.par}.`;
+    } else if (statusOf(state, board) === "lost") {
+      after = scoring ? "Out of scored moves. Keep going to measure it." : plural(used, "move", "moves") + ".";
+    } else after = `${plural(used, "move", "moves")}, ${left} left.`;
+    status.textContent = `${moveText(move)}. Bowls: ${bowls}. ${after}`;
+  }
+
+  /** The bowls are disabled once it's measured: keep focus on the page, on the review. */
+  function focusReview() {
+    const head = review.querySelector<HTMLElement>(".review-head");
+    if (!head) return;
+    head.tabIndex = -1;
+    head.focus({ preventScroll: true });
   }
 
   function render(animate = false) {
@@ -119,17 +149,24 @@ function start(board: Board, puzzleNumber: number, initial: State, client: GameC
 
     const scoring = status === "playing";
     const left = board.limit - used;
-    meter.replaceChildren(
+    const parts = [
       el("span", "meter-moves", plural(used, "move", "moves")),
       el("span", "meter-par", `Purrfect in ${board.par}`),
       el("span", "meter-left", scoring ? `${left} left` : ""),
+    ];
+    for (const p of parts) p.setAttribute("aria-hidden", "true");
+    // A paragraph can't take aria-label: the spoken line is hidden text instead.
+    const spoken = el(
+      "span",
+      "kit-sr",
+      scoring ? `${plural(used, "move", "moves")} made, Purrfect in ${board.par}, ${left} left` : `${plural(used, "move", "moves")}, Purrfect in ${board.par}`,
     );
-    meter.setAttribute("aria-label", scoring ? `${plural(used, "move", "moves")} made, Purrfect in ${board.par}, ${left} left` : `${plural(used, "move", "moves")}, Purrfect in ${board.par}`);
+    meter.replaceChildren(...parts, spoken);
 
     message.hidden = done;
     if (!done && placer.held === null) {
       if (unscored) message.textContent = "Out of scored moves. Keep going to measure it.";
-      else if (used === 0) message.textContent = "Drag the jug onto a bowl to fill it.";
+      else if (used === 0) message.textContent = "Drag or tap the jug, then a bowl.";
       else if (left <= 3) message.textContent = `Careful: ${plural(left, "move", "moves")} left.`;
       else message.textContent = "Drag a bowl onto another to pour, or onto the sink to empty it.";
     }
@@ -155,7 +192,7 @@ function start(board: Board, puzzleNumber: number, initial: State, client: GameC
       : measured
         ? ` Out of scored moves: measured in ${plural(n, "move", "moves")}`
         : ` Out of scored moves: ${plural(n, "move", "moves")} so far`;
-    head.append(verdictMark(won ? "right" : "wrong"), document.createTextNode(words));
+    head.append(verdictMark(won ? "right" : "wrong", won ? "Measured." : undefined), document.createTextNode(words));
     const ol = mine.appendChild(el("ol", "log"));
     let after = empty(board);
     state.moves.forEach((m, i) => {

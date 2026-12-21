@@ -52,6 +52,8 @@ function start(puzzle: Puzzle, puzzleNumber: number, maxTries: number, state: St
   let flashing = false;
   let flashTimer = 0;
   let focusAfter: string | null = null;
+  /** After Look, Done looking or Check, the button pressed goes away: give focus a place to land. */
+  let refocus = false;
 
   const lives = createLives(maxTries);
   const top = el("div", "top");
@@ -60,9 +62,14 @@ function start(puzzle: Puzzle, puzzleNumber: number, maxTries: number, state: St
   const livesBox = bar.appendChild(el("div", "lives"));
   livesBox.appendChild(lives.node);
   const livesText = livesBox.appendChild(el("span", "lives-text"));
+  livesText.setAttribute("aria-live", "polite");
   const help = bar.appendChild(introButton({ ...INTRO, puzzleNumber }));
   const message = top.appendChild(el("p", "kit-message"));
   message.setAttribute("aria-live", "polite");
+  /** Live text is set only when it changes, so screen readers don't repeat it after every move. */
+  const setText = (node: HTMLElement, text: string) => {
+    if (node.textContent !== text) node.textContent = text;
+  };
   const meter = el("p", "meter");
   meter.setAttribute("aria-live", "polite");
   const timer = el("div", "timer");
@@ -126,11 +133,11 @@ function start(puzzle: Puzzle, puzzleNumber: number, maxTries: number, state: St
 
   function say(text: string) {
     if (flashing) return;
-    message.textContent = text;
+    setText(message, text);
   }
 
   function flash(text: string) {
-    message.textContent = text;
+    setText(message, text);
     message.classList.add("warn");
     flashing = true;
     clearTimeout(flashTimer);
@@ -149,11 +156,13 @@ function start(puzzle: Puzzle, puzzleNumber: number, maxTries: number, state: St
     lookTimer = window.setInterval(() => (Date.now() >= lookEnds ? endLook() : renderTimer()), 200);
     timer.style.setProperty("--secs", `${board.seconds}s`);
     render();
+    doneLooking.focus({ preventScroll: true });
   }
 
   function endLook() {
     if (phase !== "look") return;
     clearInterval(lookTimer);
+    refocus = true;
     knock(board.shelf.flatMap((id, c) => (id === null ? [] : [c])), board.floor);
   }
 
@@ -198,6 +207,7 @@ function start(puzzle: Puzzle, puzzleNumber: number, maxTries: number, state: St
     state.draft = lockedLayout(state.checks, board);
     client.saveState(state);
     client.reportGuess(state.checks.length);
+    refocus = true;
     phase = "reveal";
     render();
     const result = resultOf(state, board, maxTries);
@@ -278,7 +288,7 @@ function start(puzzle: Puzzle, puzzleNumber: number, maxTries: number, state: St
     message.hidden = phase === "done";
     const left = maxTries - state.checks.length;
     lives.update(left);
-    livesText.textContent = `${left} ${left === 1 ? "check" : "checks"} left`;
+    setText(livesText, `${left} ${left === 1 ? "check" : "checks"} left`);
     checkButton.replaceChildren("Check ", el("span", "count", `${placed}/${n}`));
     checkButton.setAttribute("aria-label", `Check (${placed} of ${n} on the shelf)`);
     checkButton.classList.toggle("full", placed === n);
@@ -327,27 +337,33 @@ function start(puzzle: Puzzle, puzzleNumber: number, maxTries: number, state: St
       focusAfter = null;
       [...stage.querySelectorAll<HTMLElement>("[data-place-item]")].find((x) => x.dataset.placeItem === id)?.focus({ preventScroll: true });
     }
+    if (refocus && phase === "arrange") {
+      refocus = false;
+      const active = document.activeElement as HTMLElement | null;
+      const lost = !active || active === document.body || !active.isConnected || active.hidden || (active as HTMLButtonElement).disabled;
+      if (lost) (stage.querySelector<HTMLElement>(".floor [data-place-item]") ?? stage.querySelector<HTMLElement>("[data-place-item]"))?.focus({ preventScroll: true });
+    }
 
     if (flashing) return;
     message.classList.remove("warn");
     const status = statusOf(state, board, maxTries);
-    if (phase === "ready") message.textContent = `You get one ${board.seconds}-second look. Remember where each thing goes.`;
-    else if (phase === "look") message.textContent = "Remember where each thing goes.";
-    else if (phase === "knock") message.textContent = state.checks.length ? "The wrong ones go back on the floor." : "The cat knocked everything off the shelf!";
+    if (phase === "ready") setText(message, `You get one ${board.seconds}-second look. Remember where each thing goes.`);
+    else if (phase === "look") setText(message, "Remember where each thing goes.");
+    else if (phase === "knock") setText(message, state.checks.length ? "The wrong ones go back on the floor." : "The cat knocked everything off the shelf!");
     else if (phase === "reveal") {
       const marks = marksOf(last!, board);
       const count = (m: Mark) => marks.filter((x) => x === m).length;
-      message.textContent = status === "won"
+      setText(message, status === "won"
         ? `All ${n} right.`
-        : `${count("right")} right, ${count("shelf")} right shelf but wrong spot, ${count("wrong")} wrong.`;
-    } else if (phase === "done") message.textContent = "";
-    else if (placed > n) message.textContent = `The shelf held ${n} things. Take ${placed - n} off.`;
-    else if (placed === n) message.textContent = `${n} things on the shelf. Press Check when you're ready.`;
+        : `${count("right")} right, ${count("shelf")} right shelf but wrong spot, ${count("wrong")} wrong.`);
+    } else if (phase === "done") setText(message, "");
+    else if (placed > n) setText(message, `The shelf held ${n} things. Take ${placed - n} off.`);
+    else if (placed === n) setText(message, `${n} things on the shelf. Press Check when you're ready.`);
     else if (!state.checks.length && placed === 0) {
-      message.textContent = `Put the ${n} things back. Some on the floor were never on the shelf.`;
+      setText(message, `Put the ${n} things back. Some on the floor were never on the shelf.`);
     } else if (state.checks.length && placed === found.size) {
-      message.textContent = `The ${found.size} right ones stay. X: another shelf, or never on it.`;
-    } else message.textContent = "Drag things onto the shelf. Drop on a full spot to swap.";
+      setText(message, `The ${found.size} right ones stay. X: another shelf, or never on it.`);
+    } else setText(message, "Drag or tap things onto the shelf. A full spot swaps.");
   }
 
   render();

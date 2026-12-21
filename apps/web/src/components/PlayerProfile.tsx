@@ -4,7 +4,7 @@ import { AVATARS } from "@/lib/avatars";
 import { withoutEmoji } from "@/lib/format";
 import { type Profile, saveProfile, validName } from "@/lib/profile";
 import { AccountDialog } from "./AccountDialog";
-import { AccountSection, DialogWithAccount, SignInSection, usePrefetchProviders } from "./AccountButton";
+import { AccountSection, DialogWithAccount, usePrefetchProviders } from "./AccountButton";
 import { Avatar, avatarLabel } from "./Avatar";
 import { SoundSetting } from "./SoundSetting";
 import { UnitsSetting } from "./UnitsSetting";
@@ -15,9 +15,10 @@ interface Props {
 }
 
 /**
- * The header's player: a Sign in button beside the cat for guests, and a
- * ringed, badged cat with "Signed in" under the name once signed in. Hidden
- * (not removed) while the session loads, so nothing visible moves.
+ * The header's player. Guests get only a Sign in button: the name, cat and
+ * profile belong to signed-in players (a ringed, badged cat with "Signed in"
+ * under the name). With accounts switched off, everyone keeps a local profile.
+ * Hidden (not removed) while the session loads, so nothing visible moves.
  */
 export function PlayerProfile(props: Props) {
   const account = useAccount();
@@ -29,11 +30,11 @@ export function PlayerProfile(props: Props) {
   return (
     <>
       <div className="header-player" data-pending={account.status === "loading" || undefined}>
-        {account.status === "guest" && (
+        {account.status === "guest" ? (
           <button type="button" className="primary-button header-signin" aria-haspopup="dialog" onClick={() => setSignInOpen(true)}>
             Sign in
           </button>
-        )}
+        ) : (
         <button
           type="button"
           className="profile-button"
@@ -56,6 +57,7 @@ export function PlayerProfile(props: Props) {
             {signedIn && <span className="profile-status">Signed in</span>}
           </span>
         </button>
+        )}
       </div>
       {signInOpen && <AccountDialog open onClose={() => setSignInOpen(false)} />}
       {open && (
@@ -75,7 +77,6 @@ function ProfileEditor({ profile, refresh, close }: Props & { close(): void }) {
 
   return (
     <>
-      <SignInSection />
       <AccountSection />
       <form className="profile-editor" onSubmit={(event) => {
         event.preventDefault();

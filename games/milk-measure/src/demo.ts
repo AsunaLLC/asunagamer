@@ -54,7 +54,7 @@ export const INTRO: IntroOptions = {
       caption: "Bowls of 3, 7 and 10. Mewtex wants exactly 1 in a bowl.",
       render: (stage) => void sceneOf(stage, states[0]!),
     },
-    { caption: "Drag the jug onto a bowl to fill it.", duration: 2600, render: step(0) },
+    { caption: "Drag or tap the jug, then a bowl, to fill it.", duration: 2600, render: step(0) },
     { caption: "Drag a bowl onto another to pour until one is full or empty.", duration: 2600, render: step(1) },
     { caption: "Drag a bowl onto the sink to empty it.", duration: 2600, render: step(2) },
     { caption: "Pour again: only 1 is left in B. Measured!", duration: 3000, render: step(3) },

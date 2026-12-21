@@ -6,8 +6,9 @@ import { element, start } from "@purrhaps/play";
 import { currentUnits, onUnitsChange, playSound } from "@purrhaps/sdk/game";
 import { INTRO } from "./demo";
 import { itemLabel, parsePuzzle } from "./content";
-import { accuracy, CHANCE_ACCURACY, CLOSE_ACCURACY, parsePrice, rounds, SPOT_ACCURACY, summarize } from "./logic";
-import { itemCard, priceField, receipt, reviewHeading } from "./view";
+import { VERDICT_WORDS } from "@purrhaps/theme";
+import { accuracy, band, CHANCE_ACCURACY, CLOSE_ACCURACY, parsePrice, rounds, SPOT_ACCURACY, summarize } from "./logic";
+import { dollars, itemCard, priceField, receipt, reviewHeading } from "./view";
 
 start(rounds, parsePuzzle, (puzzle, saved, client, { introButton }) => {
   const guesses: number[] = [];
@@ -23,11 +24,14 @@ start(rounds, parsePuzzle, (puzzle, saved, client, { introButton }) => {
   const prompt = element("section", "", "prompt");
   const error = element("p", "", "gold");
   error.setAttribute("role", "alert");
+  error.id = "price-check-error";
   const input = element("input", "");
   input.inputMode = "decimal";
   input.autocomplete = "off";
   input.placeholder = "0.00";
   input.setAttribute("aria-label", "Your estimate in US dollars");
+  input.setAttribute("aria-describedby", error.id);
+  input.enterKeyHint = "go";
   const submit = element("button", "Check price", "primary");
   const field = priceField(input);
   // The item card is one idea (related), and so is the price box with its button; the two sit a group apart.
@@ -41,7 +45,10 @@ start(rounds, parsePuzzle, (puzzle, saved, client, { introButton }) => {
   top.append(element("p", puzzle.market));
   main.append(top, prompt, bill,
     element("p", `Source: ${puzzle.source}`, "source"));
-  bill.setAttribute("aria-live", "polite");
+  // Each check's outcome is read out once here, rather than the whole receipt again.
+  const live = document.body.appendChild(element("div", "", "pc-sr"));
+  live.setAttribute("role", "status");
+  const SAID = { spot: VERDICT_WORDS.right, close: VERDICT_WORDS.close, off: VERDICT_WORDS.wrong };
 
   /** The item's size, redrawn in place (keeping what the player typed) when their units change. */
   let sizeLine: HTMLElement | null = null;
@@ -55,8 +62,10 @@ start(rounds, parsePuzzle, (puzzle, saved, client, { introButton }) => {
     client.complete({ ...grade(s), tries: s.tries, scoreLabel: s.scoreLabel, shareBody: s.shareBody });
   }
 
-  function render() {
+  /** The heading of what's on screen now: the next item's name, or the review's title. */
+  function render(): HTMLElement {
     const item = items[guesses.length];
+    let heading: HTMLElement;
     prompt.replaceChildren();
     if (item) {
       const card = itemCard(item.name, itemLabel(item, currentUnits()), guesses.length);
@@ -65,23 +74,27 @@ start(rounds, parsePuzzle, (puzzle, saved, client, { introButton }) => {
       prompt.append(head, entry);
       input.value = "";
       error.textContent = "";
+      input.removeAttribute("aria-invalid");
+      heading = card[1]!;
     } else {
       sizeLine = null;
-      prompt.append(reviewHeading());
+      heading = prompt.appendChild(reviewHeading());
     }
     bill.replaceChildren();
     if (!guesses.length) {
       bill.append(element("p", `Each item scores 100% minus how far off you are. Average over ${CHANCE_ACCURACY}% to clear it.`));
-      return;
+      return heading;
     }
     bill.append(receipt(guesses.map((guess, i) => ({ name: items[i]!.name, guess, price: prices[i]! }))));
+    return heading;
   }
 
   submit.onclick = () => {
     const cents = parsePrice(input.value);
     if (cents === null) {
       error.textContent = "Enter a positive amount, like 2.49.";
-      input.focus();
+      input.setAttribute("aria-invalid", "true");
+      input.focus({ preventScroll: true });
       return;
     }
     guesses.push(cents);
@@ -89,8 +102,17 @@ start(rounds, parsePuzzle, (puzzle, saved, client, { introButton }) => {
     playSound(hit >= SPOT_ACCURACY ? "correct" : hit >= CLOSE_ACCURACY ? "close" : "wrong");
     client.saveState([...guesses]);
     client.reportGuess(guesses.length);
+    const hadFocus = main.contains(document.activeElement);
     input.blur();
-    render();
+    const heading = render();
+    const n = guesses.length;
+    const next = n === rounds ? "All items checked." : `Item ${n + 1} of ${rounds}.`;
+    live.textContent = `${items[n - 1]!.name}: you guessed ${dollars(cents)}, the price was ${dollars(prices[n - 1]!)}. ${hit.toFixed(1)}%, ${SAID[band(hit)].toLowerCase()}. ${next}`;
+    // Keyboard and screen reader players land on what comes next; the heading takes focus without a ring.
+    if (hadFocus) {
+      heading.tabIndex = -1;
+      heading.focus({ preventScroll: true });
+    }
     if (guesses.length === rounds) finish();
   };
   input.onkeydown = (e) => {

@@ -48,6 +48,17 @@ export function createDiagram(): Diagram {
     heading.hidden = !title;
     heading.textContent = title ?? "";
     svg.replaceChildren();
+    // An ink edge under every loop first, so the paler loops stand out from the paper (1.5px each side).
+    for (const [cx, cy] of CIRCLES) {
+      const edge = document.createElementNS(SVG, "circle");
+      edge.setAttribute("cx", String(cx));
+      edge.setAttribute("cy", String(cy));
+      edge.setAttribute("r", String(R));
+      edge.setAttribute("fill", "none");
+      edge.setAttribute("stroke", PALETTE.ink);
+      edge.setAttribute("stroke-width", "8");
+      svg.appendChild(edge);
+    }
     CIRCLES.forEach(([cx, cy], r) => {
       const c = document.createElementNS(SVG, "circle");
       c.setAttribute("cx", String(cx));
@@ -124,7 +135,7 @@ export function createRows(p: Puzzle, onToggle?: (item: number, loop: number | "
         const on = r < RINGS ? m >= 0 && ((m >> r) & 1) === 1 : m === 0;
         b.setAttribute("aria-pressed", String(on));
         b.disabled = locked;
-        b.setAttribute("aria-label", r < RINGS ? `${label}: ${puzzle.rings[r]}` : `${label}: none of the three`);
+        b.setAttribute("aria-label", r < RINGS ? `${label}: ${LOOP_NAMES[r]}, ${puzzle.rings[r]}` : `${label}: none of the three`);
       });
       bs[0]!.parentElement!.classList.toggle("unsorted", m < 0);
     });
@@ -135,7 +146,9 @@ export function createRows(p: Puzzle, onToggle?: (item: number, loop: number | "
 /** The finished review: one line per thing, the player's pick against the answer. */
 export function createReview(p: Puzzle, picks: readonly number[], truth: readonly number[], title: string): { node: HTMLElement; rows: HTMLElement[] } {
   const node = el("section", "review");
-  node.appendChild(el("p", "review-title", title));
+  const heading = node.appendChild(el("p", "review-title", title));
+  heading.setAttribute("role", "heading");
+  heading.setAttribute("aria-level", "2");
   const list = node.appendChild(el("ol", "verdicts"));
   const rows = p.items.map((item, i) => {
     const off = wrongLoops(picks[i]!, truth[i]!);
