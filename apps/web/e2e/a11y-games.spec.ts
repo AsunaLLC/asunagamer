@@ -28,14 +28,7 @@ const KNOWN: Record<string, Partial<Record<State, Record<string, string>>>> = {}
  * Findings waiting on a design decision, matched by rule and target so the
  * rest of the rule still runs everywhere. Each says why; remove it with the fix.
  */
-const PENDING: { rule: string; target: RegExp; games?: string[]; why: string }[] = [
-  {
-    rule: "color-contrast",
-    // Only white on the old brand purple (and its anti-aliased neighbour mid-fade), nothing else.
-    target: /foreground color: #ffffff, background color: #7[bc]5[cd]ff\b/,
-    why: "white on the old --pp-purple #7b5cff (4.35:1); the shared token moves to #7454f7 (4.8:1). Remove once it lands.",
-  },
-];
+const PENDING: { rule: string; target: RegExp; games?: string[]; why: string }[] = [];
 
 const pending = (id: string, line: string) =>
   PENDING.some((p) => line.startsWith(`${p.rule} `) && p.target.test(line) && (!p.games || p.games.includes(id)));
