@@ -134,6 +134,11 @@ html.fit #app {
   fill: var(--pp-muted);
 }
 
+/* Swap laps darken the cushion: the numbers go darker too, to stay readable (6.87:1 on --pp-faint). */
+.ring.card-F .beat-num:not(.lit) {
+  fill: var(--pp-lilac-ink);
+}
+
 .beat-num.lit {
   fill: var(--pp-purple-dark);
   font-size: 13px;
