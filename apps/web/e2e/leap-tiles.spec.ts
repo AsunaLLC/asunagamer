@@ -108,7 +108,9 @@ test("Purrhop: tap ringed tiles to the fish in the fewest jumps, resume mid-way,
 test("Purrhop: out of scored jumps is Knocked off, then the floor stays live to finish it, unscored", async ({ page, request }) => {
   const { game, board, key } = await open(page, request);
   await start(page, game);
-  const away = landings(board.numbers, board.size, board.start)[0]!;
+  // A first jump with somewhere to go next, so the last scored jump doesn't leave the cat stuck.
+  const firsts = landings(board.numbers, board.size, board.start);
+  const away = firsts.find((c) => landings(board.numbers, board.size, c).length > 0) ?? firsts[0]!;
   const moves: number[] = [];
   for (let used = 0; used < board.cap; used++) {
     await tile(game, away).tap();
