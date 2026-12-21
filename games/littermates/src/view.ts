@@ -1,5 +1,5 @@
 /** DOM pieces shared by the game and its how-to-play demo. */
-import { el } from "@purrhaps/game-kit";
+import { el, onDarkFill, verdictMark, verdictOf } from "@purrhaps/game-kit";
 import type { Mark, Pick, Round, Species } from "./logic";
 
 export type CardState = "idle" | "selected" | "kin" | "dim";
@@ -16,7 +16,8 @@ export function speciesCard(species: Species): HTMLButtonElement {
 
 /**
  * `marks` are the results of this round's guesses that included this card,
- * shown as small squares so the clues sit where the player reasons.
+ * shown as small paws (in the pair) and Xs (not the pair) so the clues sit where
+ * the player reasons, never by colour alone.
  */
 export function setCardState(
   card: HTMLButtonElement,
@@ -31,7 +32,9 @@ export function setCardState(
   const note = state === "selected" ? ", selected" : state === "kin" ? ", one of the closest pair" : "";
   const clues = marks.length ? `, in ${marks.length} earlier ${marks.length === 1 ? "guess" : "guesses"}: ${marks.map((m) => MARK_TEXT[m]).join(", ")}` : "";
   card.setAttribute("aria-label", `${species.name}, ${species.latin}${note}${clues}`);
-  card.querySelector(".card-marks")?.replaceChildren(...marks.map(markSquare));
+  // Selected (ink) and kin (purple) cards are dark: their marks draw in paper.
+  onDarkFill(card, state === "selected" || state === "kin");
+  card.querySelector(".card-marks")?.replaceChildren(...marks.map((m) => verdictMark(verdictOf(m === "hit"))));
 }
 
 /** The marks of every guess in `picks` that included species `i`. */
