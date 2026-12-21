@@ -211,7 +211,7 @@ export function zoomView(puzzle: Puzzle, pin: number | null, letter: string, cen
 export function cardView(letter: string, label: string, opts: { placed: boolean; selected: boolean; mark?: Mark | null }) {
   const card = el("button", `card${opts.placed ? " placed" : ""}${opts.selected ? " selected" : ""}`);
   card.type = "button";
-  card.append(el("span", "letter", letter), el("span", "label", label));
+  card.append(el("span", "letter", letter), " ", el("span", "label", label)); // the space only separates words for screen readers (grid)
   if (opts.mark) card.append(verdictMark(VERDICT[opts.mark], `${MARK_WORD[opts.mark]}`));
   card.setAttribute("aria-pressed", String(opts.selected));
   const where = opts.placed ? "on the chart" : "not placed yet";

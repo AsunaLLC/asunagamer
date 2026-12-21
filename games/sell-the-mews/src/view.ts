@@ -140,8 +140,11 @@ export function headlineCard(h: Headline, n: number, move: MoveKind | null): HTM
   b.type = "button";
   b.setAttribute("aria-pressed", String(move !== null));
   b.appendChild(el("span", "pin-number", String(n)));
+  // Spaces between the parts only separate words for screen readers: grid and flex don't render them.
+  b.append(" ");
   const body = b.appendChild(el("span", "headline-body"));
   body.appendChild(el("span", "headline-month", monthName(h.month)));
+  body.append(" ");
   body.appendChild(el("span", "headline-text", h.text));
   const chip = b.appendChild(el("span", "move-chip", move ? moveWord(move) : ""));
   chip.hidden = !move;

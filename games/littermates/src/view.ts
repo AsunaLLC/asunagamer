@@ -9,6 +9,7 @@ export function speciesCard(species: Species): HTMLButtonElement {
   const card = el("button", "card");
   card.type = "button";
   card.appendChild(el("span", "card-name", species.name));
+  card.append(" "); // a word break for screen readers; the flex card doesn't render it
   card.appendChild(el("span", "card-latin", species.latin));
   card.appendChild(el("span", "card-marks"));
   return card;
