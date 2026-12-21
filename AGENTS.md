@@ -116,6 +116,11 @@ Workspace packages are consumed **as TypeScript source** (`exports` points at
   content, so CI, staging and production build exactly what it names. Without
   access, `pnpm check`, `pnpm test`, builds and e2e stop with a message; forks'
   CI runs only the lints. Never rewrite the old public history.
+  **Never commit an older content pointer:** after a rebase or pull, run
+  `git submodule update content` before committing (`git add -A` otherwise
+  stages the stale checkout and unpublishes every day queued since). CI
+  fails a commit whose pointer isn't a descendant of its base's
+  (`scripts/check-content-pointer.mjs`).
 - **Every playable game has a level library of at least 3 levels**
   (`content/levels/<game-id>.json`, stable ids like `fat-cat/l2`), and new
   games ship with theirs. Levels never repeat a daily answer or each other.

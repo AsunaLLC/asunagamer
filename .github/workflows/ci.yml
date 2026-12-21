@@ -14,6 +14,8 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7
+        with:
+          fetch-depth: 2 # the first parent, for the content pointer check
       # Puzzle content is the private submodule content/ (docs/content.md).
       # Forks and Dependabot get no secrets: they run only what needs no content.
       - id: content
@@ -22,6 +24,15 @@ jobs:
           deploy-key: ${{ secrets.CONTENT_DEPLOY_KEY }}
           token: ${{ secrets.CONTENT_TOKEN }}
           required: false
+      # content/ may only move forward (scripts/check-content-pointer.mjs).
+      - if: steps.content.outputs.available == 'true'
+        env:
+          BASE: ${{ github.event_name == 'pull_request' && github.event.pull_request.base.sha || github.event.before }}
+        run: |
+          # A new branch's "before" is all zeros: fall back to the first parent.
+          if [ -z "${BASE//0/}" ]; then BASE=$(git rev-parse HEAD^1); fi
+          git cat-file -e "$BASE^{commit}" 2>/dev/null || git fetch --no-tags --depth=1 origin "$BASE"
+          node scripts/check-content-pointer.mjs "$BASE" HEAD
       - uses: pnpm/action-setup@v6
       - uses: actions/setup-node@v7
         with:
