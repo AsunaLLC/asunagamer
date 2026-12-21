@@ -46,6 +46,7 @@ import { PremiumChecking, PremiumDialog, PremiumGate } from "./PremiumGate";
 import { Wordmark } from "./Mascot";
 import { PurrMeter } from "./PurrMeter";
 import { ResultsSheet } from "./ResultsSheet";
+import { ShareStatus } from "./ShareStatus";
 import { SoundButton } from "./SoundButton";
 import { SoundSetting } from "./SoundSetting";
 import { UnitsSetting } from "./UnitsSetting";
@@ -507,9 +508,12 @@ export function DailyGame() {
                 </a>
               ) : (
                 complete && (
-                  <button type="button" className="primary-button results-action" onClick={share}>
-                    <span className="results-action-label">{shareLabel || "Share score"}</span>
-                  </button>
+                  <>
+                    <button type="button" className="primary-button results-action" onClick={share}>
+                      <span className="results-action-label">{shareLabel || "Share score"}</span>
+                    </button>
+                    <ShareStatus label={shareLabel} />
+                  </>
                 )
               )
             }

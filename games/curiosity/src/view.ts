@@ -15,6 +15,7 @@ export function fileHead(name: string | null, description = ""): HTMLElement {
   head.appendChild(el("span", "file-kicker", "Fact file"));
   if (name === null) {
     const bar = head.appendChild(el("span", "redacted", "Classified"));
+    bar.setAttribute("role", "img");
     bar.setAttribute("aria-label", "Name redacted");
   } else {
     head.appendChild(el("h2", "file-name", name));
@@ -48,6 +49,7 @@ export function fileRow(row: RowView): HTMLElement {
   value.tabIndex = -1;
   if (row.kind === "open" && row.order !== undefined) {
     const badge = dd.appendChild(el("span", "order", String(row.order)));
+    badge.setAttribute("role", "img");
     badge.setAttribute("aria-label", `revealed ${row.order}${row.order === 1 ? "st" : row.order === 2 ? "nd" : row.order === 3 ? "rd" : "th"}`);
   } else if (row.kind === "unseen") {
     dd.appendChild(el("span", "unseen-tag", "not revealed"));

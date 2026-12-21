@@ -514,3 +514,14 @@
   margin-right: 3px;
   vertical-align: -1px;
 }
+
+/* Screen-reader-only text (same as game-kit's .kit-sr): no size, no reflow. */
+.cu-sr {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+}

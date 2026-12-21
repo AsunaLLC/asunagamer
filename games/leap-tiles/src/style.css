@@ -170,9 +170,9 @@
   }
 }
 
-/* Where the cat can land: a thick tangerine ring that breathes. */
+/* Where the cat can land: a thick tangerine ring with an ink edge (so it shows against the paper) that breathes. */
 .tile.target .face {
-  box-shadow: inset 0 0 0 4px var(--pp-tangerine);
+  box-shadow: inset 0 0 0 4px var(--pp-tangerine), inset 0 0 0 6px var(--pp-ink);
   animation: target 1.3s ease-in-out infinite;
 }
 
@@ -182,7 +182,7 @@
 
 @keyframes target {
   50% {
-    box-shadow: inset 0 0 0 6px var(--pp-tangerine);
+    box-shadow: inset 0 0 0 6px var(--pp-tangerine), inset 0 0 0 8px var(--pp-ink);
   }
 }
 
@@ -298,13 +298,24 @@
 }
 
 .demo-floor .tile.target .face {
-  box-shadow: inset 0 0 0 3px var(--pp-tangerine);
+  box-shadow: inset 0 0 0 3px var(--pp-tangerine), inset 0 0 0 4.5px var(--pp-ink);
   animation: none;
 }
 
 .demo-note {
   margin: 0;
   font-weight: 900;
+}
+
+/* Read by screen readers only. */
+.lt-sr {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
 }
 
 @media (prefers-reduced-motion: reduce) {

@@ -9,7 +9,7 @@ export const PALETTE = {
   muted: "#6d5f80",
   tangerine: "#ffb347",
   pink: "#ff8fa3",
-  purple: "#7b5cff",
+  purple: "#7454f7",
   purpleDark: "#6544f0",
   lilac: "#cfc3dd",
   lilacInk: "#4f4363",

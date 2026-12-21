@@ -46,7 +46,8 @@ export function createBowl(i: number, size: number, interactive = true): BowlVie
   const amount = el("span", "bowl-amount");
   const now = amount.appendChild(el("b", "bowl-now"));
   amount.append(el("span", "bowl-of", ` of ${size}`));
-  button.append(letter, body, amount);
+  // The space keeps "A" and "3 of 5" apart in the button's text (flex ignores it), so its name contains what it shows.
+  button.append(letter, " ", body, amount);
   node.appendChild(button);
   return {
     node,
@@ -130,7 +131,7 @@ export function moveText(move: Move): string {
 /** One row of a move list: number, words and the bowls after it. */
 export function moveRow(n: number, move: Move, after: Levels, sizes: Levels, target: number): HTMLElement {
   const li = el("li", "move");
-  li.setAttribute("aria-label", `${n}. ${describeMove(move, sizes)}: ${after.join(", ")}`);
+  li.setAttribute("aria-label", `${n}. ${moveText(move)} (${describeMove(move, sizes).toLowerCase()}). Bowls: ${after.map((x, i) => `${LETTERS[i]} ${x}`).join(", ")}`);
   li.append(el("span", "move-n", String(n)), el("span", "move-text", moveText(move)));
   const levels = li.appendChild(el("span", "move-levels"));
   after.forEach((x, i) => {

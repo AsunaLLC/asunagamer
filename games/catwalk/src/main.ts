@@ -25,7 +25,7 @@ import {
   statusOf,
 } from "./logic";
 import "./style.css";
-import { createGarden, createYard, tryRow } from "./view";
+import { createGarden, createYard, tileKind, tileName, tryRow } from "./view";
 
 const app = document.getElementById("app")!;
 
@@ -54,17 +54,31 @@ function start(puzzle: Puzzle, puzzleNumber: number, maxTries: number, state: St
   let path: number[] = [...(state.guesses.at(-1) ?? [board.start])];
   let dragging = false;
   let lastProblemTile = -1;
+  const known = knowledge(board);
 
   const top = el("div", "top");
   top.appendChild(introButton({ ...INTRO, puzzleNumber }));
+  // Screen readers hear the walk and each outcome from one hidden live region, not the visible lines.
   const message = top.appendChild(el("p", "kit-message"));
-  message.setAttribute("aria-live", "polite");
-
   const meter = el("p", "meter");
-  meter.setAttribute("aria-live", "polite");
+  const said = document.body.appendChild(el("p", "cw-sr"));
+  said.setAttribute("role", "status");
+  const hint = document.body.appendChild(
+    el(
+      "p",
+      "cw-sr",
+      `Draw a ${board.length}-tile walk from the cat flap to the bowl. Arrow keys step from the end of your walk, Backspace undoes a step and Enter submits. You can also pick the tile next to the end of your walk.`,
+    ),
+  );
+  hint.id = "cw-hint";
+  let sayTimer = 0;
+  function say(text: string) {
+    clearTimeout(sayTimer);
+    said.textContent = "";
+    sayTimer = window.setTimeout(() => (said.textContent = text), 120);
+  }
 
-  const garden = createGarden(`The garden: drag from the cat flap to draw a ${board.length}-tile walk to the bowl`);
-  garden.node.tabIndex = 0;
+  const garden = createGarden("The garden");
   const yard = createYard(garden, board.rowCounts, board.colCounts);
 
   const buttons = el("div", "buttons");
@@ -90,6 +104,28 @@ function start(puzzle: Puzzle, puzzleNumber: number, maxTries: number, state: St
   function setPath(next: number[]) {
     path = next;
     render();
+    sayWalk();
+  }
+
+  function sayWalk() {
+    const head = path.at(-1)!;
+    // Focused on the garden, the screen reader already reads the new end of the walk (the grid's active tile).
+    if (document.activeElement === garden.node) {
+      if (isCompleteGuess(path, board)) say("All tiles drawn. Submit walk when ready.");
+      return;
+    }
+    if (path.length === 1) return say(`At the cat flap, ${tileName(head)}. 1 of ${board.length} tiles.`);
+    const done = isCompleteGuess(path, board) ? " All tiles drawn. Submit walk when ready." : "";
+    say(`${path.length} of ${board.length} tiles: ${tileName(head)}, ${tileKind(head, board.start, board.end, known)}.${done}`);
+  }
+
+  /** Pick one tile (a click or a screen reader's double tap): step onto it or back up to it. */
+  function tapTile(c: number) {
+    if (over()) return;
+    lastProblemTile = -1;
+    const at = path.indexOf(c);
+    if (at >= 0) setPath(path.slice(0, at + 1));
+    else step(c, true);
   }
 
   function undo() {
@@ -130,7 +166,10 @@ function start(puzzle: Puzzle, puzzleNumber: number, maxTries: number, state: St
     }
   }
 
+  // A pointer press already acted; its click doesn't act again. A click with no press (a screen reader) picks the tile.
+  let pressedAt = -Infinity;
   garden.node.addEventListener("pointerdown", (e) => {
+    pressedAt = e.timeStamp;
     if (over()) return;
     const c = garden.tileAt(e.clientX, e.clientY);
     if (c === null) return;
@@ -155,7 +194,18 @@ function start(puzzle: Puzzle, puzzleNumber: number, maxTries: number, state: St
     dragging = false;
   };
   garden.node.addEventListener("pointerup", stop);
-  garden.node.addEventListener("pointercancel", stop);
+  garden.node.addEventListener("pointercancel", () => {
+    stop();
+    pressedAt = -Infinity;
+  });
+  garden.node.addEventListener("click", (e) => {
+    if (e.timeStamp - pressedAt < 3000) {
+      pressedAt = -Infinity;
+      return;
+    }
+    const tile = (e.target as Element).closest<HTMLElement>("[data-cell]");
+    if (tile) tapTile(Number(tile.dataset.cell));
+  });
 
   garden.node.addEventListener("keydown", (e) => {
     if (over()) return;
@@ -195,6 +245,14 @@ function start(puzzle: Puzzle, puzzleNumber: number, maxTries: number, state: St
     fresh = true;
     render();
     const result = resultOf(state, board, maxTries);
+    const n = state.guesses.length;
+    if (result?.outcome === "won") say(`That's the cat's walk! Solved on try ${n}.`);
+    else if (result) say("Out of tries. The garden now shows the cat's real walk.");
+    else {
+      const b = brokenClues(path, board);
+      const names = [...b.rows.map((r) => `row ${r + 1}`), ...b.cols.map((c) => `column ${c + 1}`)];
+      say(`Try ${n} broke ${names.length} ${names.length === 1 ? "clue" : "clues"}${names.length ? `: ${names.join(", ")}` : ""}. ${triesText(maxTries - n)}. Fix your walk and submit try ${n + 1}.`);
+    }
     if (result?.outcome === "won") playSound("correct");
     else if (!result) playSound("wrong");
     if (result) setTimeout(() => client.complete(result), 900);
@@ -206,6 +264,7 @@ function start(puzzle: Puzzle, puzzleNumber: number, maxTries: number, state: St
   function flash(text: string) {
     message.textContent = text;
     message.classList.add("warn");
+    say(text);
     clearTimeout(flashTimer);
     flashTimer = window.setTimeout(render, 1800);
   }
@@ -213,7 +272,6 @@ function start(puzzle: Puzzle, puzzleNumber: number, maxTries: number, state: St
   function render() {
     const status = statusOf(state, board, maxTries);
     const done = status !== "playing";
-    const known = knowledge(board);
     const last = state.guesses.at(-1);
 
     garden.set({
@@ -224,6 +282,17 @@ function start(puzzle: Puzzle, puzzleNumber: number, maxTries: number, state: St
       truth: done ? board.route : undefined,
     });
     garden.node.classList.toggle("done", done);
+    // Playing, the garden is one keyboard stop: the arrow keys step the walk and the end of the walk is its active tile.
+    garden.node.setAttribute("aria-label", done ? "The garden, showing the cat's real walk" : "The garden");
+    garden.node.setAttribute("aria-readonly", String(done));
+    garden.node.tabIndex = done ? -1 : 0;
+    if (done) {
+      garden.node.removeAttribute("aria-describedby");
+      garden.node.removeAttribute("aria-activedescendant");
+    } else {
+      garden.node.setAttribute("aria-describedby", hint.id);
+      garden.node.setAttribute("aria-activedescendant", garden.tiles[path.at(-1)!]!.id);
+    }
     // Nothing drawn yet: the flap pulses to say where the next walk starts.
     garden.node.classList.toggle("start-here", !done && path.length === 1);
 

@@ -56,11 +56,12 @@ export function land(target: HTMLElement, kind: Landing, opts: { streak?: number
  */
 export function landInTurn(items: readonly { el: HTMLElement; kind: Landing; seal?: boolean }[], stepMs = 160): Promise<void> {
   let streak = 0;
+  // Reduced motion: every target lands at once, in its final state, with no staggered reveal.
+  const reduce = typeof matchMedia === "function" && matchMedia("(prefers-reduced-motion: reduce)").matches;
   items.forEach((item, i) => {
     streak = item.kind === "hit" ? streak + 1 : 0;
-    land(item.el, item.kind, { streak, delayMs: i * stepMs, ...(item.seal === false ? { seal: false } : {}) });
+    land(item.el, item.kind, { streak, delayMs: reduce ? 0 : i * stepMs, ...(item.seal === false ? { seal: false } : {}) });
   });
-  const reduce = typeof matchMedia === "function" && matchMedia("(prefers-reduced-motion: reduce)").matches;
   return new Promise((resolve) => setTimeout(resolve, reduce ? 0 : items.length * stepMs + 350));
 }
 

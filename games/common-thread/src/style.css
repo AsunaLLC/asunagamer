@@ -397,3 +397,27 @@
   width: 30px;
   height: 30px;
 }
+
+/* Screen-reader-only text (same as game-kit's .kit-sr): no size, no reflow. */
+.ct-sr {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+}
+
+/* Hold their screen-reader-only text. */
+.kit-message,
+.miss,
+.hit {
+  position: relative;
+}
+
+.entry .kit-btn:focus-visible,
+.next:focus-visible {
+  outline: 3px solid var(--pp-focus, var(--pp-ink));
+  outline-offset: 2px;
+}

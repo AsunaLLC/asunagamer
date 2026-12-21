@@ -47,8 +47,10 @@ didn't play in the last two days.
 - Three **eligible** games from **three different mechanic families**
   (ordering, estimation, physics, connections, word, deduction, …). `pnpm
   mewtex check` enforces both.
-- Prefer games that haven't played for a while, and don't repeat the exact
-  trio from a recent day.
+- Prefer games that haven't played for a while, and never repeat a trio
+  from any earlier day. Writing several days? `pnpm plan --through <n>`
+  plans them all at once: no repeated trio, the longest gaps between a
+  game's plays, every game played about equally.
 - **Order matters: the day is played 1 → 2 → 3.** Ramp it: a quick warm-up
   first, the meatiest puzzle last. A long or fiddly game (a physics table,
   Catwalk) usually belongs in slot 2 or 3.

@@ -65,7 +65,12 @@ export function aim(game: Controls) {
   const power = element("label", "", "row");
   const value = element("strong", "");
   power.append("Power", slider, value);
-  controls.append(left, fire, right);
+  slider.setAttribute("aria-label", "Power");
+  // The aim, in words: the canvas only shows it. Said after each nudge, and read with the aim buttons.
+  const aimText = element("span", "", "play-sr");
+  aimText.id = "aim-angle";
+  aimText.setAttribute("aria-live", "polite");
+  controls.append(left, fire, right, aimText);
   main.append(head, canvas, hint, review, power, controls);
 
   let angle = game.initialAngle();
@@ -73,7 +78,12 @@ export function aim(game: Controls) {
   const shot = () => ({ angle, power: slider.valueAsNumber });
   function paint() {
     const { finished } = game.status();
-    value.textContent = `${slider.value}%`;
+    value.textContent = slider.value;
+    // Degrees above level, counterclockwise like a protractor (canvas y points down).
+    let degrees = (-angle * 180) / Math.PI;
+    degrees = ((((degrees + 180) % 360) + 360) % 360) - 180;
+    const text = `Aim ${Number(degrees.toFixed(2))} degrees`;
+    if (aimText.textContent !== text) aimText.textContent = text;
     game.draw(ctx, finished ? null : shot());
   }
   function ready() {
@@ -114,6 +124,8 @@ export function aim(game: Controls) {
   };
   left.setAttribute("aria-label", "Aim counterclockwise");
   right.setAttribute("aria-label", "Aim clockwise");
+  left.setAttribute("aria-describedby", aimText.id);
+  right.setAttribute("aria-describedby", aimText.id);
   left.onclick = () => { angle -= Math.PI / 720; playSound("nudge"); paint(); };
   right.onclick = () => { angle += Math.PI / 720; playSound("nudge"); paint(); };
   // A tick every 5% of power, not on every pixel of the drag.
@@ -139,6 +151,11 @@ export function aim(game: Controls) {
     moving = slider.disabled = left.disabled = right.disabled = fire.disabled = true;
     playSound("submit");
     const frames = game.play(shot());
+    // Reduced motion: draw every frame at once, so the shot lands where it ends without the flight.
+    if (matchMedia("(prefers-reduced-motion: reduce)").matches) {
+      for (const frame of frames) frame(ctx);
+      return ready();
+    }
     const start = performance.now();
     function animate(now: number) {
       const frame = frames[Math.max(0, Math.floor((now - start) * .06))];

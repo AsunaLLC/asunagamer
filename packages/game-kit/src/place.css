@@ -76,3 +76,17 @@
     scale: none;
   }
 }
+
+/*
+ * Keyboard focus stays visible over the drag states, which draw outlines too:
+ * the focused target is solid ink among the dashed purple drop zones, and a held
+ * item keeps its purple ring with the ink focus ring around it (box-shadow: no layout).
+ */
+.kit-place-active [data-place-target]:not(.kit-place-reject):focus-visible {
+  outline: 4px solid var(--pp-focus);
+}
+
+.kit-place-held:focus-visible {
+  outline: 3px solid var(--pp-purple);
+  box-shadow: 0 0 0 8px var(--pp-focus);
+}

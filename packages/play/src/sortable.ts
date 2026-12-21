@@ -110,7 +110,7 @@ export function sortableList(list: HTMLElement, options: SortableOptions): Sorta
       if (up) up.disabled = pos === 0;
       if (down) down.disabled = pos === size - 1;
       const card = row.querySelector<HTMLElement>(".order-card");
-      card?.setAttribute("aria-label", `${pos + 1} of ${size}: ${labelOf(id)}. Drag or press Up or Down arrow to reorder.`);
+      card?.setAttribute("aria-label", `${pos + 1} of ${size}: ${labelOf(id)}. Drag, or press the arrow keys, Home or End to reorder.`);
       if (card && decorate) decorate(card, id, pos);
     });
   }

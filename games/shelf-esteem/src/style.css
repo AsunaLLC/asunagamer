@@ -212,7 +212,9 @@
 }
 
 .slot:focus-visible,
-.thing:focus-visible {
+.thing:focus-visible,
+.kit-btn:focus-visible,
+.kit-chip:focus-visible {
   outline: 3px solid var(--pp-purple);
   outline-offset: 2px;
 }

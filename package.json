@@ -33,6 +33,7 @@
     "ledger": "tsx scripts/game-ledger.ts --write",
     "ledger:check": "node scripts/content.mjs require && tsx scripts/game-ledger.ts",
     "mewtex": "node scripts/content.mjs require && tsx scripts/mewtex.ts",
+    "plan": "node scripts/content.mjs require && tsx scripts/plan-schedule.ts",
     "check": "node scripts/content.mjs require && pnpm lint:emoji && pnpm lint:labels && pnpm lint:scoring && pnpm lint:units && pnpm lint:spacing && pnpm lint:audio && pnpm ledger:check && pnpm mewtex check && pnpm typecheck && pnpm test && pnpm build:all",
     "test:functions": "vitest run supabase/functions"
   },

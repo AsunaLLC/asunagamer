@@ -24,6 +24,7 @@ import { PurrMeter } from "./PurrMeter";
 import { MewtexSays } from "./MewtexSays";
 import { PlayerProfile } from "./PlayerProfile";
 import { SoundButton } from "./SoundButton";
+import { ShareStatus } from "./ShareStatus";
 import { SpinBanner } from "./SpinBanner";
 import { StreakNudge } from "./StreakNudge";
 import { PersonalHistory, StatsPanel, Yesterday } from "./StatsPanel";
@@ -231,6 +232,7 @@ export function Landing({ about }: { about?: ReactNode }) {
                   <button type="button" className="primary-button" onClick={() => share(puzzleNumber, today.progress)}>
                     {shareLabel}
                   </button>
+                  <ShareStatus label={shareLabel} />
                 </div>
                 <p className="share-note">{shareNote(entriesOf(today.progress))}</p>
               </div>

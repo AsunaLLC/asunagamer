@@ -25,6 +25,7 @@ import { MewtexSays } from "./MewtexSays";
 import { Wordmark } from "./Mascot";
 import { PremiumChecking, PremiumGate } from "./PremiumGate";
 import { ResultsSheet } from "./ResultsSheet";
+import { ShareStatus } from "./ShareStatus";
 import { SoundButton } from "./SoundButton";
 import { SoundSetting } from "./SoundSetting";
 import { UnitsSetting } from "./UnitsSetting";
@@ -335,6 +336,7 @@ export function SpinGame() {
                 <button type="button" className="ghost-button" onClick={share} data-testid="spin-share">
                   {shareLabel || "Share score"}
                 </button>
+                <ShareStatus label={shareLabel} />
                 <Link href="/" className="ghost-button">
                   Back to today
                 </Link>

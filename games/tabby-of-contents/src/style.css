@@ -131,7 +131,9 @@
 }
 
 .tag:focus-visible,
-.slot:focus-visible {
+.slot:focus-visible,
+.check:focus-visible,
+.top .kit-chip:focus-visible {
   outline: 3px solid var(--pp-purple);
   outline-offset: 2px;
 }
@@ -190,7 +192,7 @@
   border: 2px dashed var(--pp-muted);
   border-radius: 999px;
   background: transparent;
-  color: var(--pp-muted);
+  color: var(--pp-lilac-ink);
   font-size: 13px;
   font-weight: 800;
   text-align: left;
@@ -384,7 +386,7 @@
   padding: 2px 8px 2px 3px;
   border-radius: 999px;
   background: var(--pp-faint);
-  color: var(--pp-muted);
+  color: var(--pp-lilac-ink);
   font-size: 12px;
   font-weight: 700;
 }
@@ -657,3 +659,6 @@
   background: var(--pp-pink);
   color: var(--pp-ink);
 }
+
+/* The review list takes focus after the last check (for keyboard and screen-reader players), without a ring. */
+.cards[tabindex="-1"]:focus { outline: none; }

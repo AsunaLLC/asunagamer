@@ -80,7 +80,7 @@ select {
 }
 
 :focus-visible {
-  outline: 3px solid var(--pp-pink);
+  outline: 3px solid var(--pp-focus);
   outline-offset: 2px;
 }
 
@@ -324,7 +324,7 @@ a {
 .browse-banner:focus-visible,
 .filter-pill:focus-visible,
 .game-row:focus-visible {
-  outline: 3px solid var(--pp-pink);
+  outline: 3px solid var(--pp-focus);
   outline-offset: 3px;
 }
 
@@ -1588,7 +1588,7 @@ a.day-row:hover {
 }
 
 a.day-row:focus-visible {
-  outline: 3px solid var(--pp-pink);
+  outline: 3px solid var(--pp-focus);
   outline-offset: 3px;
 }
 
@@ -2182,7 +2182,7 @@ body:has(.shell > .topbar) {
 }
 
 .results-toggle:focus-visible .results-chevron {
-  outline: 3px solid var(--pp-pink);
+  outline: 3px solid var(--pp-focus);
   outline-offset: 2px;
 }
 
@@ -3541,7 +3541,7 @@ body:has(.dialog[open]) .game-slot iframe {
 }
 
 .account-input:focus-visible {
-  outline: 3px solid var(--pp-pink);
+  outline: 3px solid var(--pp-focus);
   outline-offset: 2px;
 }
 
@@ -3615,7 +3615,7 @@ body:has(.dialog[open]) .game-slot iframe {
 }
 
 .profile-button:focus-visible {
-  outline: 3px solid var(--pp-pink);
+  outline: 3px solid var(--pp-focus);
   outline-offset: 3px;
 }
 

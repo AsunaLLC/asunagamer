@@ -115,6 +115,15 @@ const LEXICON: Record<string, Record<string, string[]>> = {
   },
 };
 
+/**
+ * Sim data for days still private: the content repo's sim/common-thread.json (content/sim/ here), merged
+ * into the tables above. It keeps future answers out of this public file. Absent, it adds nothing.
+ */
+const PRIVATE = Object.values(
+  import.meta.glob<{ lexicon?: Record<string, Record<string, string[]>> }>("../../../content/sim/common-thread.json", { eager: true, import: "default" }),
+)[0];
+Object.assign(LEXICON, PRIVATE?.lexicon);
+
 const VOCAB = [...new Set(Object.values(LEXICON).flatMap((l) => Object.values(l).flat()))];
 
 // ---------------------------------------------------------------- helpers

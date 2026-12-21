@@ -71,6 +71,7 @@ function start(puzzle: Puzzle, puzzleNumber: number, maxTries: number, initial: 
   dock.dataset.placePool = "";
   dock.setAttribute("aria-label", "Titles to place");
   const rack = dock.appendChild(el("div", "rack"));
+  rack.setAttribute("role", "group");
   rack.setAttribute("aria-label", "Titles not on a card yet");
   const bar = dock.appendChild(el("div", "check-bar"));
   // Paws show the tries; the text beside them says it plainly.
@@ -81,6 +82,10 @@ function start(puzzle: Puzzle, puzzleNumber: number, maxTries: number, initial: 
   const triesLeft = status.appendChild(el("b", "tries-left"));
   const statusText = status.appendChild(el("span"));
   const checkButton = bar.appendChild(onTap("Check", "kit-btn primary check", doCheck));
+
+  // Screen-reader only: tries left after a check, and the final check once the visible note is gone.
+  const announcer = document.body.appendChild(el("p", "kit-sr"));
+  announcer.setAttribute("role", "status");
 
   const credits = el("p", "credits");
   credits.textContent = `Headings from English Wikipedia articles, available under ${LICENSE}. Each card names the revision it was read from. Reference sections such as "References" and "External links" are left out.`;
@@ -141,7 +146,13 @@ function start(puzzle: Puzzle, puzzleNumber: number, maxTries: number, initial: 
     client.reportGuess(state.pounces.length);
     note = checkLine(hits(state.shelf));
     render();
+    const left = maxTries - state.pounces.length;
+    announcer.textContent = over()
+      ? `Last check: ${hits(state.shelf)} of ${ARTICLE_COUNT} right. The answers are shown on the cards.`
+      : `${left} ${left === 1 ? "try" : "tries"} left.`;
     if (!over()) return;
+    cards.tabIndex = -1;
+    cards.focus({ preventScroll: true });
     // The reveal: each card turns over in turn, right ones sealed.
     const shelf = state.pounces.at(-1)!;
     void landInTurn(cardNodes.map((node, i) => ({ el: node, kind: shelf[i] === i ? "hit" : "miss" } as const)), 200).then(() =>
@@ -234,7 +245,8 @@ function start(puzzle: Puzzle, puzzleNumber: number, maxTries: number, initial: 
     checkButton.disabled = blocked !== null;
     checkButton.textContent = armed ? "Lock in" : "Check";
     checkButton.classList.toggle("armed", armed);
-    checkButton.setAttribute("aria-label", `Check how many cards are right (uses 1 of ${left} ${left === 1 ? "try" : "tries"} left)`);
+    const tries = `${left} ${left === 1 ? "try" : "tries"} left`;
+    checkButton.setAttribute("aria-label", armed ? `Lock in your last check (${tries})` : `Check how many cards are right (uses 1 of ${tries})`);
     renderMessage();
 
     dock.hidden = done;

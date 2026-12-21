@@ -170,6 +170,11 @@ export function chartView(puzzle: Puzzle, opts: ChartOptions) {
   return wrap;
 }
 
+/** Spoken position of a pin: where it sits along the chart and the line's value there (no dates: they're hidden). */
+export function pinText(puzzle: Puzzle, letter: string, pin: number): string {
+  return `${letter} at month ${pin + 1} of ${puzzle.values.length}, ${fmt(puzzle.values[pin]!)} ${puzzle.unit}`;
+}
+
 /** How many months either side of the pin the zoom shows. */
 export const ZOOM_SPAN = 30;
 
@@ -197,6 +202,7 @@ export function zoomView(puzzle: Puzzle, pin: number | null, letter: string, cen
     line.append(el("span", "pin-tag", letter));
     box.append(line);
   }
+  box.setAttribute("role", "img");
   box.setAttribute("aria-label", `Fine-tune event ${letter}: drag here, or use the month buttons`);
   return box;
 }
@@ -205,7 +211,7 @@ export function zoomView(puzzle: Puzzle, pin: number | null, letter: string, cen
 export function cardView(letter: string, label: string, opts: { placed: boolean; selected: boolean; mark?: Mark | null }) {
   const card = el("button", `card${opts.placed ? " placed" : ""}${opts.selected ? " selected" : ""}`);
   card.type = "button";
-  card.append(el("span", "letter", letter), el("span", "label", label));
+  card.append(el("span", "letter", letter), " ", el("span", "label", label)); // the space only separates words for screen readers (grid)
   if (opts.mark) card.append(verdictMark(VERDICT[opts.mark], `${MARK_WORD[opts.mark]}`));
   card.setAttribute("aria-pressed", String(opts.selected));
   const where = opts.placed ? "on the chart" : "not placed yet";

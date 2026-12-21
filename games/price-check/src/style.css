@@ -93,3 +93,16 @@ input::placeholder { color: var(--muted); }
 .mark.spot { background: var(--pp-hit); }
 .mark.close { background: var(--pp-near); }
 .mark.off { background: var(--pp-miss); }
+
+/* After a check, focus moves to the next heading so it's read out; it isn't a control, so no ring. */
+.prompt h2:focus { outline: none; }
+/* Visually hidden, still read by screen readers (same rules as game-kit's .kit-sr). */
+.pc-sr {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+}

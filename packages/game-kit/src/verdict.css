@@ -43,9 +43,9 @@
   font-weight: 900;
 }
 
-.kit-verdict-tag.right { color: var(--pp-right); }
-.kit-verdict-tag.wrong { color: var(--pp-wrong); }
-.kit-verdict-tag.close { color: var(--pp-close); }
+.kit-verdict-tag.right { color: var(--pp-right-word); }
+.kit-verdict-tag.wrong { color: var(--pp-wrong-word); }
+.kit-verdict-tag.close { color: var(--pp-close-word); }
 .kit-verdict-tag.skipped { color: var(--pp-ink); }
 
 /* A revealed answer painted in its verdict colour (opt-in: markAnswer), the mark before the text. */
@@ -87,7 +87,7 @@
 .kit-verdict.wrong { background: var(--pp-wrong-soft); }
 .kit-verdict.close { background: var(--pp-close-soft); }
 .kit-verdict > .kit-mark { width: 24px; height: 24px; }
-.kit-verdict.close .kit-verdict-word { color: var(--pp-close); }
+.kit-verdict.close .kit-verdict-word { color: var(--pp-close-word); }
 
 .kit-verdict-text {
   flex: 1;

@@ -45,7 +45,7 @@ test("Purrjury: sniff a clue, mark every cat, resume, accuse twice to close the 
   await start(game);
   await expect(game.getByText(puzzle.scene)).toBeVisible();
 
-  await game.getByRole("button", { name: `Sniff for ${puzzle.clues[0]!.text} (1 paw)` }).tap();
+  await game.getByRole("button", { name: `Sniff for ${puzzle.clues[0]!.text}, costs 1 life` }).tap();
   await expect(lives(game)).toHaveAttribute("aria-label", livesLeft(paws - 1));
   await expect(game.locator(".clue").first()).toContainText(puzzle.clues[0]!.there ? "There!" : "Not there");
 

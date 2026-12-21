@@ -85,8 +85,11 @@
   background: var(--pp-tier-great);
 }
 
+/* Doesn't fit: pink with an ink hatch, so it never reads by colour alone. */
 .sq.bad {
-  background: var(--pp-pink);
+  background:
+    repeating-linear-gradient(45deg, transparent 0 5px, rgb(42 27 61 / 0.35) 5px 7px),
+    var(--pp-pink);
 }
 
 .layer {
@@ -127,6 +130,12 @@
   pointer-events: auto;
   cursor: grab;
   touch-action: none;
+}
+
+/* Picked up by a tap: ringed where it lies until it's put down. */
+.piece.placed.held {
+  outline: 3px solid var(--pp-purple);
+  outline-offset: 2px;
 }
 
 .bed.done .piece.placed {
@@ -217,8 +226,24 @@
   justify-content: center;
 }
 
+/* Turn keeps its place in the row while nothing is picked up, so nothing moves when it appears. */
+.kit-btn.turn.off {
+  visibility: hidden;
+}
+
 .board.dragging {
   cursor: grabbing;
+}
+
+/* Visually hidden, still read by screen readers (the status line). */
+.purrcel-sr {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
 }
 
 /* ---------------------------------------------------------------- review */

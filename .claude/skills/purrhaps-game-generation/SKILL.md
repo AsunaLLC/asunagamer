@@ -48,6 +48,8 @@ before anyone builds them.
 Theme and Mewtex rules: `references/theme-and-mewtex.md`.
 Phones (keyboard, dragging, scrolling, fit) and the pre-ship mobile checklist:
 `references/mobile.md`.
+Accessibility (WCAG 2.2 AA: names, announcements, keyboard, screen readers,
+contrast, reduced motion) and its pre-ship checklist: `references/accessibility.md`.
 Build recipe and sandbox traps: `references/build.md`.
 
 ## Workflow
@@ -148,6 +150,9 @@ Follow `references/build.md`:
 - Interactions per `references/interaction.md`; phones per `references/mobile.md`
   (build at 320px first, not desktop).
 - Theme, Mewtex, intro demo and results review per `references/theme-and-mewtex.md`.
+- Accessibility per `references/accessibility.md`: named controls, one polite
+  status region for each commit's outcome, a keyboard path for every drag,
+  meaning never by colour alone.
 - Sound per "Sound" in `docs/creating-a-game.md`: `playSound("correct" | "close" | "wrong")`
   where the game judges a move; the game-kit helpers cover taps, drags and lives.
   Never open an `AudioContext`.
@@ -169,6 +174,9 @@ Run everything in `references/testing.md` and keep the evidence:
   (no intro), finished reload shows the review and re-reports
 - the pre-ship mobile checklist in `references/mobile.md`, with a
   `FINISHED_BOARDS` recipe so `mobile.spec.ts` audits the review
+- the pre-ship accessibility checklist in `references/accessibility.md`:
+  `a11y-games.spec.ts` (axe on intro, play and review) passes, plus one
+  keyboard-only round in the game's spec
 - scripted visual playthrough with screenshots at 320×560, 360×740 and 390×780 using
   `scripts/playthrough.mjs`, and **look at every screenshot** (not the
   Playwright MCP browser: it renders game frames about 640px wide)
@@ -208,5 +216,6 @@ Run everything in `references/testing.md` and keep the evidence:
 | You need a paragraph to explain one control | Interaction isn't intuitive; redesign it. |
 | The answer box, its button and the clue can't share the screen above a keyboard | The typed layout won't work on a phone; plan the keyboard-open layout or change the input. |
 | You reached for `vh`, `overflow: auto`, `position: sticky` or `scrollIntoView` | Phone bug in waiting; see `references/mobile.md`. |
+| A control works only by dragging, or its meaning is only a colour | Accessibility gap; add the keyboard and tap path and a shape or word (`references/accessibility.md`). |
 | Share text reveals the answer | Spoiler; fix `shareBody`. |
 | A fact has no source or changes yearly | Content risk; pick another fact. |

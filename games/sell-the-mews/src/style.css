@@ -198,8 +198,9 @@
   fill: var(--pp-purple);
 }
 
+/* 13.5 chart units draw at 12px on a 320px phone (the chart is about 286px wide there) and larger above it. */
 .chart .move text {
-  font-size: 10px;
+  font-size: 13.5px;
   font-weight: 900;
   fill: var(--pp-ink);
 }
@@ -228,7 +229,7 @@
 }
 
 .chart .pin text {
-  font-size: 11px;
+  font-size: 13.5px;
   font-weight: 900;
   fill: var(--pp-ink);
 }
@@ -321,6 +322,11 @@
 .headline.picked.buy {
   background: var(--pp-purple);
   color: #fff;
+}
+
+/* Full white on purple: the dimmed month was 3.68:1. */
+.headline.picked.buy .headline-month {
+  opacity: 1;
 }
 
 .pin-number {
@@ -462,7 +468,7 @@
 }
 
 .key.held::before {
-  background: rgb(123 92 255 / 0.25);
+  background: color-mix(in srgb, var(--pp-purple) 25%, transparent);
 }
 
 .key.ghost::before {
@@ -522,6 +528,28 @@
 
 .source p {
   margin: 0;
+}
+
+/* Keyboard focus: an outline only, so nothing moves. Headings that take focus after a chapter show no ring. */
+button:focus-visible {
+  outline: 3px solid var(--pp-focus, var(--pp-ink));
+  outline-offset: 2px;
+}
+
+.chapter-title:focus,
+.review-title:focus {
+  outline: none;
+}
+
+/* Visually hidden, still read by screen readers (same rules as game-kit's .kit-sr). */
+.stm-sr {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
 }
 
 /* Demo */

@@ -43,7 +43,7 @@
   font-weight: 900;
   font-size: clamp(14px, 3.9vw, 16px);
 }
-.review-value { display: block; font-size: 12px; font-weight: 700; opacity: .85; }
+.review-value { display: block; font-size: 12px; font-weight: 700; }
 .review-badge { flex: none; display: inline-flex; align-items: center; gap: var(--pp-space-inline); font-size: 13px; font-weight: 1000; }
 .review-badge .kit-mark { width: 14px; height: 14px; }
 /* On a purple or tangerine cell the paw and ~ take the cell's text colour; the X stays red. */

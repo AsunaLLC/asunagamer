@@ -39,6 +39,16 @@ const LEVEL: Record<string, number> = {
 };
 
 /**
+ * Sim data for days still private: the content repo's sim/price-check.json (content/sim/ here), merged
+ * into the tables above. It keeps future answers out of this public file. Absent, it adds nothing.
+ */
+const PRIVATE = Object.values(
+  import.meta.glob<{ now?: Record<string, number>; level?: Record<string, number> }>("../../../content/sim/price-check.json", { eager: true, import: "default" }),
+)[0];
+Object.assign(NOW, PRIVATE?.now);
+Object.assign(LEVEL, PRIVATE?.level);
+
+/**
  * Things few people buy often or price by an odd unit (a kWh, a therm, a whole turkey once a year):
  * even a decent shopper remembers them 1.6x more vaguely than milk or bread.
  */

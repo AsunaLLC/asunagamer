@@ -65,7 +65,7 @@ export function Dialog({ open, title, onClose, onBack, centered, children }: Pro
       }}
     >
       <div className="dialog-body">
-        <header className="dialog-header">
+        <div className="dialog-header">
           {onBack && (
             <button ref={back} type="button" className="icon-button" aria-label="Back" onClick={onBack}>
               <svg width="18" height="18" viewBox="0 0 18 18" fill="none" stroke="currentColor" strokeWidth="2.5" aria-hidden="true">
@@ -77,7 +77,7 @@ export function Dialog({ open, title, onClose, onBack, centered, children }: Pro
           <button type="button" className="icon-button" aria-label="Close" onClick={onClose}>
             ✕
           </button>
-        </header>
+        </div>
         {children}
       </div>
     </dialog>

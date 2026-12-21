@@ -123,3 +123,15 @@ queued daily puzzle or another level of its game**; a new day must avoid
 level answers too (`pnpm mewtex status` lists both). `pnpm mewtex check` also
 runs the slow `qualityProblems` gate on every level. Levels are published
 under `cdn/levels/` (`levels/catalog.json` plus `levels/<game>/<id>.json`).
+
+## Simulation data
+
+Some games' difficulty tests need per-puzzle data their bots can't derive from
+the payload: Ranked's proxy order (`proxies`), Fat Cat's knowledge gap per
+question (`sigma`), Common Thread's clue partners (`lexicon`), Price Check's
+current prices and inflation (`now`, `level`), Shedding Season's extra words
+(`lexicon`), Odd One Out's lures (`annotations`). For published days it sits
+in the test file; for days still private it goes in `content/sim/<game-id>.json`,
+which each test merges in, so a future answer never lands in this public repo.
+Ranked, Fat Cat, Common Thread and Price Check fail, naming what is missing,
+if a queued day has no data.
