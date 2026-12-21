@@ -44,8 +44,8 @@ lists all published days; a puzzle is played at `/play/?p=<1|2|3>` (plus
 play page opens the next unfinished puzzle. The landing page's **Random game**
 spins for a random game and one of its levels (`content/levels/`), played at
 `/spin/?game=<id>&level=<level>`. Spin results stay apart from daily results,
-streaks and stats. With `NEXT_PUBLIC_PREMIUM=on`, the random game is Premium
-(`spinAccess` in `apps/web/src/lib/access.ts`).
+streaks and stats. With `NEXT_PUBLIC_PREMIUM=on`, the random game and All days
+(`/games/`) are Premium (`premiumOnlyAccess` in `apps/web/src/lib/access.ts`).
 
 **Which days are published** depends on the build
 (`packages/core/src/publish.ts`): production (purrhaps.io, and any build
