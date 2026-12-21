@@ -632,11 +632,6 @@ a {
   font-size: 14px;
 }
 
-/* A guest's random name says nothing about signing in: beside Sign in, the cat stands alone (the name stays in its label). */
-.header-signin + .profile-button .profile-text {
-  display: none;
-}
-
 .profile-portrait {
   position: relative;
   flex: none;

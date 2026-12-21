@@ -1,4 +1,4 @@
-import { expect, test } from "@playwright/test";
+import { expect, test } from "./fixtures";
 import { FROZEN_NOW, serveAsToday } from "./queue";
 
 test.use({ viewport: { width: 390, height: 830 }, hasTouch: true, isMobile: true, storageState: { cookies: [], origins: [] } });

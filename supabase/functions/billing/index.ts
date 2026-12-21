@@ -5,7 +5,7 @@
 //   POST { action: "cancel" }               -> { cancelled: n }, before account deletion
 //
 // Secrets (supabase secrets set): STRIPE_SECRET_KEY, STRIPE_PRICE_ID,
-// SITE_ORIGINS (comma-separated, e.g. "https://asunallc.github.io/asunagamer/,http://localhost:3000").
+// SITE_ORIGINS (comma-separated, e.g. "https://purrhaps.io/,https://staging.purrhaps.io/,http://localhost:3000").
 // SUPABASE_URL and SUPABASE_SECRET_KEYS (or the legacy service role key) come from the platform.
 
 import { createClient } from "npm:@supabase/supabase-js@2";
