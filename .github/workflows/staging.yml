@@ -48,10 +48,11 @@ jobs:
           NEXT_PUBLIC_BASE_PATH: ""
           # Staging badge, noindex and every queued day (apps/web/src/lib/config.ts).
           NEXT_PUBLIC_SITE_ENV: staging
-          # Optional accounts. Public values, set as repository variables
-          # (Settings → Secrets and variables → Actions → Variables). Unset = guest-only site.
-          NEXT_PUBLIC_SUPABASE_URL: ${{ vars.SUPABASE_URL }}
-          NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY: ${{ vars.SUPABASE_PUBLISHABLE_KEY }}
+          # Staging's own Supabase project (purrhaps-staging, Stripe sandbox), so
+          # staging accounts and test payments never touch production. Public
+          # values, set as repository variables. Unset = guest-only site.
+          NEXT_PUBLIC_SUPABASE_URL: ${{ vars.STAGING_SUPABASE_URL }}
+          NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY: ${{ vars.STAGING_SUPABASE_PUBLISHABLE_KEY }}
           # "on" shows guests the streak nudge. Leave unset
           # until a sign-in method works for every player (custom SMTP or Google).
           NEXT_PUBLIC_ACCOUNT_PROMPTS: ${{ vars.ACCOUNT_PROMPTS }}

@@ -36,7 +36,8 @@
     "plan": "node scripts/content.mjs require && tsx scripts/plan-schedule.ts",
     "check": "node scripts/content.mjs require && pnpm lint:emoji && pnpm lint:labels && pnpm lint:scoring && pnpm lint:units && pnpm lint:spacing && pnpm lint:audio && pnpm ledger:check && pnpm mewtex check && pnpm typecheck && pnpm test && pnpm build:all",
     "test:functions": "vitest run supabase/functions",
-    "perf": "pnpm --filter @purrhaps/web perf"
+    "perf": "pnpm --filter @purrhaps/web perf",
+    "supabase:push": "bash scripts/supabase-push.sh"
   },
   "devDependencies": {
     "@types/node": "^22.10.0",

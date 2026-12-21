@@ -34,6 +34,7 @@ and rendered pages stay local and are gitignored.
 
 ```sh
 pnpm install      # also checks out content/ (the private content submodule) when you have access
+pnpm supabase:push # apply migrations + deploy Edge Functions to the staging, then production Supabase project
 pnpm content:bump # point content/ at the content repo's latest main (stage it, run pnpm check, commit)
 pnpm dev          # build games, assemble cdn/, run Next dev server on :3000
 pnpm check        # typecheck + unit tests + full build. Run before you finish.
@@ -170,7 +171,9 @@ Workspace packages are consumed **as TypeScript source** (`exports` points at
   **earliest finish wins** (`planSync` and the `merge_results` SQL function
   must agree). Half-played boards are not synced.
   Rows from the server are validated with `parsePuzzleResult`. Schema changes
-  are new files in `supabase/migrations/`, never edits to applied ones. Games
+  are new files in `supabase/migrations/`, never edits to applied ones, and
+  go to **both** Supabase projects (staging, then production) with
+  `pnpm supabase:push`, which also deploys the Edge Functions. Games
   never learn who is signed in. Don't add third-party scripts unless asked.
 - **Usage events are anonymous and host-only.** `apps/web/src/lib/events.ts`
   sends batched events to the `log_events` SQL function (behind
@@ -320,8 +323,10 @@ Two static deployments of the same build:
   `packages/core/src/publish.ts` (`publishTierOf`, `publishCutoff`): extend it
   there, never in the workflows.
 
-Both share one Supabase project (the `SUPABASE_*` repository variables), so
-its redirect URLs list both origins. localStorage is per origin: guest results
+Each has its own Supabase project and Stripe mode: production `purrhaps`
+(`SUPABASE_*` repository variables, live Stripe), staging `purrhaps-staging`
+(`STAGING_SUPABASE_*`, Stripe sandbox). See README → Accounts → "Two
+projects". localStorage is per origin: guest results
 on staging do not carry over to purrhaps.io. Never hard-code either origin in
 the app; links come from `window.location.origin` plus `BASE_PATH`. CI
 (`.github/workflows/ci.yml`) runs `pnpm check` and the e2e suite. Azure is

@@ -221,8 +221,7 @@ Staging setup, once (same Cloudflare account and secrets; already done):
    `www.purrhaps.io` or `purrhaps.pages.dev` behind Access.
 3. Only then the repository variable `STAGING_ACCESS=on`: until it is, the
    staging workflow builds and checks but never uploads.
-4. Supabase redirect URL `https://staging.purrhaps.io/auth/callback/`, and
-   `https://staging.purrhaps.io/` in the billing function's `SITE_ORIGINS`.
+4. The staging Supabase project (Accounts → "Two projects" below).
 
 Note: GitHub pauses scheduled workflows in public repos after 60 days without
 activity. If the site stops getting new puzzles, re-enable the workflow.
@@ -245,6 +244,29 @@ device. Signing out clears this device's results (they are in the account).
 The schema is in `supabase/migrations/`; the merge rules are `planSync` in
 `packages/core/src/sync.ts`.
 
+### Two projects: staging and production
+
+Staging and production are separate Supabase projects, so staging's accounts,
+results and test payments never touch production data. The code (schema,
+Edge Functions, billing logic) is the same; only the configuration differs.
+
+| | Production | Staging |
+| --- | --- | --- |
+| Site | https://purrhaps.io | https://staging.purrhaps.io |
+| Supabase project | `purrhaps` (`qvskhrntyactrowgazqv`) | `purrhaps-staging` (`sunqrwhsspopwxajppuk`) |
+| Build settings (repository variables) | `SUPABASE_URL`, `SUPABASE_PUBLISHABLE_KEY` (production.yml) | `STAGING_SUPABASE_URL`, `STAGING_SUPABASE_PUBLISHABLE_KEY` (staging.yml) |
+| Stripe | live mode | sandbox: pay with test card `4242 4242 4242 4242` |
+| Auth Site URL and redirect | `https://purrhaps.io/auth/callback/` | `https://staging.purrhaps.io/auth/callback/` |
+
+Each project has its own Edge Function secrets: `SITE_ORIGINS` (its site
+plus `http://localhost:3000`), `STRIPE_SECRET_KEY` and `STRIPE_PRICE_ID` from
+its Stripe mode, and `STRIPE_WEBHOOK_SECRET` from a webhook endpoint in that
+mode pointing at `https://<project ref>.supabase.co/functions/v1/stripe-webhook`.
+
+**Schema and function changes go to both projects**, staging first:
+`pnpm supabase:push` (needs `npx supabase login`; `--dry-run` lists pending
+migrations). An account on one site does not exist on the other.
+
 ### Setting it up
 
 1. Create a Supabase project. Apply the schema with the
@@ -253,8 +275,8 @@ The schema is in `supabase/migrations/`; the merge rules are `planSync` in
 2. **Auth → URL configuration:** set the Site URL to the live site
    (`https://purrhaps.io`), and add redirect URLs for every place the site
    runs, ending in `/auth/callback/`: `http://localhost:3000/auth/callback/`,
-   `https://purrhaps.io/auth/callback/` and the staging site
-   `https://<owner>.github.io/<repo>/auth/callback/`.
+   `https://purrhaps.io/auth/callback/` (on the staging project, its Site URL
+   and redirect are `https://staging.purrhaps.io` instead).
 3. **Auth → Providers:** enable Google (an OAuth client from Google Cloud) and
    Apple (a Services ID and key from an Apple Developer account), following
    Supabase's guide for each. Email is on by default.
@@ -283,8 +305,9 @@ The schema is in `supabase/migrations/`; the merge rules are `planSync` in
    NEXT_PUBLIC_SUPABASE_URL=https://<project>.supabase.co
    NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY=sb_publishable_...
    ```
-   For the deployed sites (staging and production), add repository variables `SUPABASE_URL` and
-   `SUPABASE_PUBLISHABLE_KEY`. Both values are public by design; never put the
+   For production, add repository variables `SUPABASE_URL` and
+   `SUPABASE_PUBLISHABLE_KEY`; for staging, `STAGING_SUPABASE_URL` and
+   `STAGING_SUPABASE_PUBLISHABLE_KEY`. Both values are public by design; never put the
    secret (service role) key in the site.
 7. **Invite players to sign in** once a method works for everyone (step 5, or
    Google): set the repository variable `ACCOUNT_PROMPTS` to `on` (locally,
