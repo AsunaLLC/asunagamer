@@ -32,9 +32,9 @@ jobs:
       - run: pnpm install --frozen-lockfile
       - if: steps.content.outputs.available == 'true'
         run: pnpm build
-      # The runner's Google Chrome; median of 3 runs per route.
+      # The runner's Google Chrome; median of 5 runs per route (single runs swing about 6 points).
       - if: steps.content.outputs.available == 'true'
-        run: pnpm perf --runs 3 --assert
+        run: pnpm perf --runs 5 --assert
       - if: always() && steps.content.outputs.available == 'true'
         run: cat apps/web/perf/results/scoreboard.md >> "$GITHUB_STEP_SUMMARY"
       - uses: actions/upload-artifact@v7
