@@ -9,6 +9,7 @@
     "build:games": "turbo run build --filter=./games/*",
     "assemble": "tsx scripts/assemble-cdn.ts",
     "feedback": "tsx scripts/feedback-summary.ts",
+    "health": "tsx scripts/health-check.ts",
     "dev": "pnpm build:games && pnpm assemble --all && pnpm --filter @purrhaps/web dev",
     "build": "pnpm build:games && pnpm assemble && pnpm --filter @purrhaps/web build",
     "build:all": "pnpm build:games && pnpm assemble --all && pnpm --filter @purrhaps/web build",

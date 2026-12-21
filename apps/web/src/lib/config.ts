@@ -50,5 +50,11 @@ export const ACCOUNT_PROMPTS = ACCOUNTS_ENABLED && process.env.NEXT_PUBLIC_ACCOU
  */
 export const PREMIUM_ENABLED = ACCOUNTS_ENABLED && process.env.NEXT_PUBLIC_PREMIUM === "on";
 
+/**
+ * Anonymous usage and health events (lib/events.ts), stored in the same
+ * Supabase project. Off until NEXT_PUBLIC_EVENTS=on (the EVENTS repo variable).
+ */
+export const EVENTS_ENABLED = ACCOUNTS_ENABLED && process.env.NEXT_PUBLIC_EVENTS === "on";
+
 /** The price as players read it. Keep in step with the Stripe price. */
 export const PREMIUM_PRICE_LABEL = "$3 a month";
