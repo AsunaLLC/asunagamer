@@ -28,3 +28,11 @@ export async function settled(page: Page): Promise<void> {
     }, { intervals: [50, 50, 100, 100, 200] })
     .toBe(true);
 }
+
+/**
+ * The staging build's strip at the top of the screen, in px (0 in production). It takes its height
+ * from the first screen, so a check that a production layout fits one screen allows for it.
+ */
+export async function stagingStrip(page: Page): Promise<number> {
+  return page.evaluate(() => parseFloat(getComputedStyle(document.documentElement).getPropertyValue("--staging-strip")) || 0);
+}

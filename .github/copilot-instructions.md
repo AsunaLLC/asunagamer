@@ -22,6 +22,9 @@ The canonical instructions for AI assistants in this repository are in
   checked by `pnpm assemble` and `pnpm mewtex check`). Never hand-number days,
   change `queued` or edit a published day. Days past the queue show "not ready
   yet". Bump a game's version when changing a live game.
+- `content/` (days and levels) is the private submodule
+  AsunaLLC/purrhaps-content: commit and push there, then `pnpm content:bump`
+  and commit the pointer. Never add puzzle files to this public repo.
 - Check `docs/game-ledger.md` before pitching or building a game: never remake
   a cut or rejected game, apply its lessons, and add a ledger entry for every
   new game (`pnpm ledger`).

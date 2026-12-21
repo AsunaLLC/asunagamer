@@ -20,7 +20,7 @@ async function homeAs(page: Page, tier: Tier) {
 
 /** The landing's "Browse all days" count. */
 async function expectDayCount(page: Page, n: number) {
-  const sub = page.getByRole("link", { name: /Browse all days/ }).locator(".browse-banner-sub");
+  const sub = page.locator(".browse-banner", { hasText: "Browse all days" }).locator(".browse-banner-sub");
   await expect(sub).toHaveText(`${n} days · ${n * 3} puzzles`);
 }
 
@@ -57,8 +57,16 @@ for (const tier of ["free", "premium"] as const) {
     await expectDayCount(page, TODAY);
     await expect(page.getByTestId("all-games-link")).toHaveCount(0);
 
-    expect(await listedDays(page)).toEqual(days.filter((d) => d.puzzleNumber <= TODAY).map((d) => d.puzzleNumber));
-    await expect(page.locator("[data-upcoming]")).toHaveCount(0);
+    if (tier === "premium") {
+      // Premium: every day up to today, none after.
+      expect(await listedDays(page)).toEqual(days.filter((d) => d.puzzleNumber <= TODAY).map((d) => d.puzzleNumber));
+      await expect(page.locator("[data-upcoming]")).toHaveCount(0);
+    } else {
+      // Free: All days is Premium, so no list at all.
+      await page.goto("/games/");
+      await expect(page.locator("[data-premium-gate]")).toBeVisible();
+      await expect(page.locator(".game-list .game-row")).toHaveCount(0);
+    }
 
     // Not even by URL, with or without ?unlock=1.
     await expectNotReady(page, TODAY + 1);

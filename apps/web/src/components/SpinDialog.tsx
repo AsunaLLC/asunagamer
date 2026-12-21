@@ -5,7 +5,7 @@ import { CHARACTER } from "@purrhaps/theme";
 import { type CSSProperties, useEffect, useRef, useState } from "react";
 import { playHostSound } from "@/lib/audio";
 import { fetchLevelCatalog, fetchLevelManifest, fetchManifest, prefetchGame } from "@/lib/cdn";
-import { spinAccess } from "@/lib/access";
+import { premiumOnlyAccess } from "@/lib/access";
 import { BASE_PATH, PREMIUM_ENABLED } from "@/lib/config";
 import { currentPuzzleNumber } from "@/lib/day";
 import { usePremium } from "@/lib/premium";
@@ -78,7 +78,7 @@ export function SpinDialog({ open, onClose }: { open: boolean; onClose(): void }
   const [attempt, setAttempt] = useState(0);
   const allowance = useSpinAllowance();
   const { count } = allowance;
-  const access = spinAccess({ enabled: PREMIUM_ENABLED, premium: usePremium() });
+  const access = premiumOnlyAccess({ enabled: PREMIUM_ENABLED, premium: usePremium() });
   const timers = useRef<ReturnType<typeof setTimeout>[]>([]);
 
   useEffect(() => {

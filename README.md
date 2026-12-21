@@ -12,6 +12,9 @@ is a separate sandboxed bundle that talks to the host through a small SDK.
 `mewtex-daily` skill, run by hand), played in order. A game can come back on a
 later day, but never with an answer or content it has used before. Days join a
 queue in `content/daily/` and are numbered automatically, in order, from #1.
+Puzzle content (the queue and the level libraries) lives in the private repo
+AsunaLLC/purrhaps-content, checked out as the submodule `content/`, so future
+answers never sit in this public repo ([docs/content.md](docs/content.md)).
 Days past the end of the queue show "not ready yet". Finish all three to keep
 your streak; the day shares as one combined card.
 
@@ -20,9 +23,14 @@ your streak; the day shares as one combined card.
 Requirements: Node 22+ and pnpm 9 (`npm i -g pnpm@9`).
 
 ```sh
-pnpm install
+pnpm install    # also checks out content/ (private: needs access to AsunaLLC/purrhaps-content)
 pnpm dev        # http://localhost:3000, Next.js dev server
 ```
+
+Without access to the content repo, `pnpm install` warns and everything that
+reads puzzle content (`pnpm check`, `pnpm test`, builds, e2e) stops with a
+message; the lints still run. In a new worktree, `pnpm install` (or
+`pnpm content:init`) checks it out there too.
 
 Production-like local deployment (static export, served the way GitHub Pages serves it):
 
@@ -44,8 +52,8 @@ lists all published days; a puzzle is played at `/play/?p=<1|2|3>` (plus
 play page opens the next unfinished puzzle. The landing page's **Random game**
 spins for a random game and one of its levels (`content/levels/`), played at
 `/spin/?game=<id>&level=<level>`. Spin results stay apart from daily results,
-streaks and stats. With `NEXT_PUBLIC_PREMIUM=on`, the random game is Premium
-(`spinAccess` in `apps/web/src/lib/access.ts`).
+streaks and stats. With `NEXT_PUBLIC_PREMIUM=on`, the random game and All days
+(`/games/`) are Premium (`premiumOnlyAccess` in `apps/web/src/lib/access.ts`).
 
 **Which days are published** depends on the build
 (`packages/core/src/publish.ts`): production (purrhaps.io, and any build
@@ -57,7 +65,7 @@ queued day in `content/daily/` for testing, and so do `pnpm dev`,
 
 **Temporary unlocked queue:** removing a game shifts every later day earlier,
 including days already played. Lock published days before a real launch (see
-`content/README.md`).
+`docs/content.md`).
 
 ## Your local profile
 
@@ -274,7 +282,7 @@ See [docs/creating-a-game.md](docs/creating-a-game.md).
 Run the `mewtex-daily` skill (`/mewtex-daily` in Claude Code). It reads
 `pnpm mewtex status`, picks three eligible games from different mechanic
 families, writes new content for each, and validates the day with
-`pnpm mewtex check`. See [content/README.md](content/README.md) for the format.
+`pnpm mewtex check`. See [docs/content.md](docs/content.md) for the format.
 
 ## Playtest feedback
 

@@ -7,16 +7,22 @@ import { startCheckout } from "@/lib/billing";
 import { PREMIUM_PRICE_LABEL } from "@/lib/config";
 import { refreshPremium } from "@/lib/premium";
 import { AccountDialog } from "./AccountDialog";
+import { Dialog } from "./Dialog";
 import { GameLoader } from "./GameFrame";
 import { MewtexSays } from "./MewtexSays";
 
 /** What the player tried to open: an unplayed past day, or the random spin. */
-export type PremiumFeature = { kind: "day"; puzzleNumber: number } | { kind: "spin" };
+export type PremiumFeature = { kind: "day"; puzzleNumber: number } | { kind: "spin" } | { kind: "browse" };
 
 function copyFor(feature: PremiumFeature): { line: string; title: string } {
-  return feature.kind === "day"
-    ? { line: "Think you can beat my back catalogue? That costs extra.", title: `Puzzle #${feature.puzzleNumber} is a Premium day` }
-    : { line: "My spare levels are for Premium players. Today's three are on the house.", title: "Random game is Premium" };
+  switch (feature.kind) {
+    case "day":
+      return { line: "Think you can beat my back catalogue? That costs extra.", title: `Puzzle #${feature.puzzleNumber} is a Premium day` };
+    case "spin":
+      return { line: "My spare levels are for Premium players. Today's three are on the house.", title: "Random game is Premium" };
+    case "browse":
+      return { line: "My back catalogue is for Premium players. Today's three are on the house.", title: "All days is Premium" };
+  }
 }
 
 /**
@@ -52,8 +58,8 @@ export function PremiumGate({ feature, onDismiss }: { feature: PremiumFeature; o
       <MewtexSays mood="smug" line={copy.line} />
       <p className="premium-gate-title">{copy.title}</p>
       <p className="muted">
-        Today&apos;s puzzles are free. Premium unlocks every past day and the random game for {PREMIUM_PRICE_LABEL}. Cancel
-        any time.
+        Today&apos;s puzzles are free. Premium unlocks every past day, All days and the random game for{" "}
+        {PREMIUM_PRICE_LABEL}. Cancel any time.
       </p>
       {signedIn ? (
         <button type="button" className="primary-button" disabled={busy} onClick={() => void buy()}>
@@ -96,5 +102,14 @@ export function PremiumChecking() {
     <div className="game-slot">
       <GameLoader label="Checking your Premium..." />
     </div>
+  );
+}
+
+/** The Premium sheet in a dialog, for a locked button: "Not now" closes it. */
+export function PremiumDialog({ open, onClose, feature, title }: { open: boolean; onClose(): void; feature: PremiumFeature; title: string }) {
+  return (
+    <Dialog open={open} title={title} onClose={onClose} centered>
+      <PremiumGate feature={feature} onDismiss={onClose} />
+    </Dialog>
   );
 }

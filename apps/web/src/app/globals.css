@@ -1097,23 +1097,58 @@ button:disabled {
  * Premium-only and the player has none: greyed out with a lock, still a
  * button (it opens the Premium sheet). Ink text on the grey keeps AA contrast.
  */
-.spin-banner[data-locked],
+.browse-banner[data-locked],
 .game-row[data-premium] {
   background: var(--pp-cream);
   border-color: var(--pp-muted);
   box-shadow: 4px 4px 0 var(--pp-muted);
 }
 
-.spin-banner[data-locked] .browse-banner-title,
-.spin-banner[data-locked] .browse-banner-sub {
+.browse-banner[data-locked] .browse-banner-title,
+.browse-banner[data-locked] .browse-banner-sub {
   color: var(--pp-muted);
 }
 
-.spin-banner[data-locked] .spin-banner-cta,
+.browse-banner[data-locked] .browse-banner-cta,
 .spin-next-button[data-locked],
-.spin-next-button[data-locked]:hover {
+.spin-next-button[data-locked]:hover,
+.ghost-button[data-locked],
+.icon-button[data-locked] {
   background: var(--pp-faint);
   color: var(--pp-ink);
+}
+
+/* A locked banner is a button (it opens the Premium sheet), drawn like the link it replaces. */
+button.browse-banner {
+  width: 100%;
+  font: inherit;
+  color: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.browse-banner-cta-locked,
+.locked-button {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--pp-space-inline);
+}
+
+.browse-banner-cta-locked .lock-icon {
+  width: 20px;
+  height: 20px;
+  margin-block: -3px;
+}
+
+.icon-button[data-locked] {
+  position: relative;
+}
+
+/* The padlock badge on a locked icon button, inside its corner. */
+.icon-lock-badge {
+  position: absolute;
+  right: 3px;
+  bottom: 3px;
 }
 
 .spin-banner[data-locked]:hover .lock-icon,
@@ -3769,23 +3804,45 @@ a.wordmark {
 }
 
 /*
- * Marks the GitHub Pages staging build (IS_STAGING in lib/config.ts): a thin
- * strip above the page, in the flow and there from the first paint, so it
- * never covers a control or the results bar and never shifts layout.
+ * Marks the staging build (IS_STAGING in lib/config.ts, which also puts
+ * `staging` on <html>): a thin strip at the top, there from the first paint,
+ * so it never covers a control or the results bar and never shifts layout.
+ * On game pages it is the top band of the sticky top bar, and --topbar grows
+ * by its height, so the game's screen (screenEdges), the slot's height and
+ * the keyboard maths all count it.
  */
-.staging-badge {
-  padding: 2px var(--pp-space-2);
+.staging {
+  --staging-strip: 20px;
+  --topbar: calc(60px + var(--staging-strip));
+}
+
+.staging-badge,
+.staging .topbar::before {
+  box-sizing: border-box;
+  height: var(--staging-strip);
+  padding-inline: var(--pp-space-2);
   background: var(--pp-tangerine);
   border-bottom: 2px solid var(--pp-ink);
   color: var(--pp-ink);
-  font: 800 11px/1.3 var(--pp-font);
+  font: 800 11px/18px var(--pp-font);
   letter-spacing: 0.08em;
   text-align: center;
   text-transform: uppercase;
   pointer-events: none;
 }
 
-/* Game pages leave the notch to their sticky top bar; the strip above it keeps clear of the notch itself. */
 body:has(.shell > .topbar) > .staging-badge {
-  padding-top: calc(2px + env(safe-area-inset-top));
+  display: none;
+}
+
+.staging .topbar {
+  padding-top: calc(env(safe-area-inset-top) + var(--staging-strip));
+}
+
+.staging .topbar::before {
+  content: "Staging";
+  position: absolute;
+  top: env(safe-area-inset-top);
+  left: 0;
+  right: 0;
 }
