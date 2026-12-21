@@ -55,7 +55,8 @@ export const INTRO: IntroOptions = {
   tagline: "Mewtex cut the cat bed into odd pieces. Fit them all back in, with no gaps.",
   rules: [
     "Fit every piece into the cat bed with no gaps.",
-    "Drag a piece to place it, tap it to turn it.",
+    "Drag a piece onto the bed, or tap it and then the bed (or use the arrow keys).",
+    "Tap a piece and press Turn to turn it.",
     "Each piece you put down is a move. Use as few as you can.",
   ],
   demo: [
@@ -64,7 +65,7 @@ export const INTRO: IntroOptions = {
       render: (stage) => void scene(stage, filled(0)),
     },
     {
-      caption: "Tap a piece in the tray to turn it a quarter turn.",
+      caption: "Tap a piece, then press Turn to give it a quarter turn.",
       duration: 3600,
       render(stage) {
         const piece = answer[0]!.piece;
@@ -86,7 +87,7 @@ export const INTRO: IntroOptions = {
       },
     },
     {
-      caption: "Drag it onto the bed. Each piece you put down costs one move.",
+      caption: "Drag it onto the bed, or tap the bed. Each piece you put down costs one move.",
       duration: 3600,
       render: filling(0, 2, 1200),
     },

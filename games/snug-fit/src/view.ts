@@ -41,8 +41,13 @@ export function pieceNode(cells: readonly Cell[], piece: number): HTMLElement {
 
 export interface BedView {
   node: HTMLElement;
-  /** Draw the pieces on the bed. */
-  set(state: State, opts?: { preview?: { squares: number[]; ok: boolean } | null; hide?: number }): void;
+  /** Draw the pieces on the bed. `held` rings the piece picked up by a tap. */
+  set(state: State, opts?: { preview?: { squares: number[]; ok: boolean } | null; hide?: number; held?: number | null }): void;
+  /**
+   * While a piece is picked up, the empty squares become buttons for screen
+   * readers (a double-tap clicks one); `null` makes the bed one picture again.
+   */
+  setTargets(empty: ReadonlySet<number> | null): void;
 }
 
 /** The cat bed: its squares, with the placed pieces on top. Size it with `--cell` on an ancestor. */
@@ -58,6 +63,7 @@ export function bedView(board: Board, label: string): BedView {
     const r = Math.floor(i / board.cols);
     const c = i % board.cols;
     const sq = node.appendChild(el("span", "sq"));
+    sq.dataset.sq = String(i);
     sq.style.setProperty("--r", String(r));
     sq.style.setProperty("--c", String(c));
     // The bed's rim: a thick edge wherever the bed ends.
@@ -77,6 +83,7 @@ export function bedView(board: Board, label: string): BedView {
         if (!spot || i === opts.hide) return;
         const p = pieceNode(turned(board.pieces[i]!, state.turns[i] ?? 0), i);
         p.classList.add("placed");
+        p.classList.toggle("held", i === opts.held);
         p.dataset.piece = String(i);
         p.style.setProperty("--top", String(spot.r));
         p.style.setProperty("--left", String(spot.c));
@@ -86,6 +93,25 @@ export function bedView(board: Board, label: string): BedView {
         const inPreview = opts.preview?.squares.includes(i) ?? false;
         sq.classList.toggle("ok", inPreview && opts.preview!.ok);
         sq.classList.toggle("bad", inPreview && !opts.preview!.ok);
+      }
+    },
+    setTargets(empty) {
+      node.setAttribute("role", empty ? "group" : "img");
+      layer.toggleAttribute("aria-hidden", empty !== null);
+      for (const [i, sq] of squares) {
+        const target = empty?.has(i) ?? false;
+        if (target) {
+          sq.setAttribute("role", "button");
+          sq.tabIndex = -1;
+          sq.setAttribute("aria-label", `Row ${Math.floor(i / board.cols) + 1}, column ${(i % board.cols) + 1}`);
+          sq.removeAttribute("aria-hidden");
+        } else {
+          sq.removeAttribute("role");
+          sq.removeAttribute("tabindex");
+          sq.removeAttribute("aria-label");
+          if (empty) sq.setAttribute("aria-hidden", "true");
+          else sq.removeAttribute("aria-hidden");
+        }
       }
     },
   };
