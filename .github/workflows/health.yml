@@ -1,0 +1,41 @@
+name: Health check
+
+# Is purrhaps.io serving today's and tomorrow's puzzles? Runs just after
+# midnight Seattle time (08:15 UTC covers both PST and PDT) and after the
+# daily production deploy (00:05 UTC). A failure opens an issue.
+on:
+  schedule:
+    - cron: "15 8 * * *"
+    - cron: "45 0 * * *"
+  workflow_dispatch:
+    inputs:
+      url:
+        description: Site to check
+        default: https://purrhaps.io
+
+permissions:
+  contents: read
+  issues: write
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: pnpm/action-setup@v6
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: .nvmrc
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - id: health
+        run: pnpm health --url "${{ inputs.url || 'https://purrhaps.io' }}" 2>&1 | tee health.log
+        shell: bash -o pipefail {0}
+      - if: failure()
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          title="Health check failed: $(date -u +%Y-%m-%d)"
+          if [ -z "$(gh issue list --state open --search "in:title \"$title\"" --json number --jq '.[0].number')" ]; then
+            gh issue create --title "$title" --body "$(printf 'Run: %s/%s/actions/runs/%s\n\n```\n%s\n```' "$GITHUB_SERVER_URL" "$GITHUB_REPOSITORY" "$GITHUB_RUN_ID" "$(cat health.log 2>/dev/null)")"
+          fi

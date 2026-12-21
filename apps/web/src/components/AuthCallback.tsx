@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useEffect, useState } from "react";
 import { takeReturnPath, useAccount } from "@/lib/account";
+import { flushEvents, track, trackError } from "@/lib/events";
 import { Mascot } from "./Mascot";
 
 /**
@@ -27,12 +28,17 @@ export function AuthCallback() {
     // Supabase removes ?code only after a successful PKCE exchange. A different
     // browser may still have a signed-in session, but not this link's verifier.
     if (errorCode === "otp_expired") {
+      trackError("sign_in", "otp_expired");
       setFailure("That link expired or was already used. Go back to today and sign in again for a new code.");
     } else if (reported || errorCode) {
+      trackError("sign_in", `callback error ${errorCode ?? "reported"}`.slice(0, 80));
       setFailure("We couldn't finish signing you in. Go back to today and try signing in again.");
     } else if (params.has("code") || account.status === "guest") {
+      trackError("sign_in", "no session after callback");
       setFailure("Sign-in links only work on the same device and in the same browser that requested them. Go back to today and type the code from the email instead.");
     } else {
+      track({ name: "sign_in" });
+      flushEvents();
       window.location.replace(takeReturnPath());
     }
   }, [account.status]);

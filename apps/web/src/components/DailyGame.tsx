@@ -25,6 +25,7 @@ import { currentPuzzleNumber, parseRequestedPuzzleNumber, parseRequestedSlot, pa
 import { useDevTier } from "@/lib/dev";
 import { hostFonts } from "@/lib/fonts";
 import { displayScore, formatLocalUnlockTime } from "@/lib/format";
+import { trackError, track } from "@/lib/events";
 import { dayComplete, nextSlot, playHref, readDayProgress, type SlotProgress } from "@/lib/progress";
 import { usePremium } from "@/lib/premium";
 import { shareDay, shareNote } from "@/lib/share";
@@ -70,6 +71,9 @@ type Load =
 export function DailyGame() {
   const { player, refresh } = usePlayer("play");
   const [saveError, setSaveError] = useState("");
+  useEffect(() => {
+    if (saveError) trackError("save", saveError, { mode: "daily" });
+  }, [saveError]);
   const [puzzleNumber, setPuzzleNumber] = useState<number | null>(null);
   const [todayNumber, setTodayNumber] = useState<number | null>(null);
   const [unlockTime, setUnlockTime] = useState("");
@@ -139,7 +143,12 @@ export function DailyGame() {
       })
       .catch((err: Error) => {
         if (cancelled) return;
-        setLoad(err instanceof PuzzleNotFoundError ? { status: "not-ready" } : { status: "error", message: err.message });
+        if (err instanceof PuzzleNotFoundError) {
+          setLoad({ status: "not-ready" });
+          return;
+        }
+        trackError("manifest", err.message, { mode: "daily", puzzleNumber: n });
+        setLoad({ status: "error", message: err.message });
       });
     return () => {
       cancelled = true;
@@ -218,10 +227,14 @@ export function DailyGame() {
         return;
       }
       pushResult(recorded);
+      const nextProgress = readDayProgress(manifest.puzzleNumber, manifest.puzzles);
+      const where = { mode: "daily", gameId: slot.game.id, puzzleId: slot.puzzleId, puzzleNumber: manifest.puzzleNumber, slot: slot.slot } as const;
+      track({ ...where, name: "puzzle_finish", props: { outcome: r.outcome, score: r.score, perfect: r.perfect, tries: r.tries, maxTries: slot.maxTries } });
+      if (dayComplete(nextProgress)) track({ mode: "daily", puzzleNumber: manifest.puzzleNumber, name: "day_complete" });
       clearTimeout(reactionTimer.current);
       setReaction(null);
       setResult(recorded);
-      setLoad({ ...load, progress: readDayProgress(manifest.puzzleNumber, manifest.puzzles) });
+      setLoad({ ...load, progress: nextProgress });
       // Out of scored moves but still playable: the result is in the bar, and the board keeps the player.
       if (r.continues) setSheetOpen(false);
       else openSheet();
@@ -420,6 +433,13 @@ export function DailyGame() {
                 } catch {
                   setSaveError("Could not save your board. Check available browser storage.");
                 }
+              }}
+              events={{
+                mode: "daily",
+                gameId: load.slot.game.id,
+                puzzleId: load.slot.puzzleId,
+                puzzleNumber: load.manifest.puzzleNumber,
+                slot: load.slot.slot,
               }}
               onGuess={onGuess}
               onComplete={onComplete}

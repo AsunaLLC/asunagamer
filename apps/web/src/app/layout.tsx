@@ -1,6 +1,7 @@
 import type { Metadata, Viewport } from "next";
 import type { ReactNode } from "react";
 import { AudioRoot } from "@/components/AudioRoot";
+import { EventsRoot } from "@/components/EventsRoot";
 import { KeyboardAvoider } from "@/components/KeyboardAvoider";
 import { bootScript } from "@/lib/boot";
 import { IS_STAGING, SITE_NAME, SITE_TAGLINE } from "@/lib/config";
@@ -38,6 +39,7 @@ export default function RootLayout({ children }: { children: ReactNode }) {
         ) : null}
         {children}
         <AudioRoot />
+        <EventsRoot />
         <KeyboardAvoider />
       </body>
     </html>
