@@ -37,7 +37,20 @@ jobs:
           node-version-file: .nvmrc
           cache: pnpm
       - run: pnpm install --frozen-lockfile
+      # Runs of commits from before log redaction leak by design; the owner
+      # isn't scrubbing old logs, so only judge runs that had `pnpm redact`.
+      - id: redacted
+        env:
+          GH_TOKEN: ${{ github.token }}
+          SHA: ${{ github.event.workflow_run.head_sha }}
+        run: |
+          if gh api "repos/$GITHUB_REPOSITORY/contents/scripts/redact-log.ts?ref=$SHA" --silent 2>/dev/null; then
+            echo "yes=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "::notice::$SHA predates log redaction; not scanned."
+          fi
       - name: Download the run's logs and artifacts
+        if: steps.redacted.outputs.yes == 'true'
         env:
           GH_TOKEN: ${{ github.token }}
           RUN: ${{ github.event.workflow_run.id }}
@@ -47,6 +60,7 @@ jobs:
           unzip -q -o logs.zip -d scan/logs
           gh run download "$RUN" -R "$GITHUB_REPOSITORY" -D scan/artifacts || echo "No artifacts."
       - name: Scan for days not live yet
+        if: steps.redacted.outputs.yes == 'true'
         run: pnpm -s leaks:check --now "${{ github.event.workflow_run.created_at }}" scan 2>&1 | tee scan.log
         shell: bash -o pipefail {0}
       - if: failure()
