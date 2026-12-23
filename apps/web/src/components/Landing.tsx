@@ -6,6 +6,7 @@ import Link from "next/link";
 import { type ReactNode, useEffect, useState } from "react";
 import { showsDay } from "@/lib/access";
 import { fetchCatalog, fetchManifest, prefetchGame, PuzzleNotFoundError } from "@/lib/cdn";
+import { IS_STAGING } from "@/lib/config";
 import { useDevTier } from "@/lib/dev";
 import { hostFonts } from "@/lib/fonts";
 import { formatPuzzleDate } from "@/lib/format";
@@ -287,7 +288,7 @@ export function Landing({ about }: { about?: ReactNode }) {
         )}
 
         {about}
-        {devTier.dev.status === "ready" && devTier.dev.dev && <AllGamesBanner />}
+        {devTier.dev.status === "ready" && devTier.dev.dev && <DevTools />}
       </main>
       <LegalFooter />
     </div>
@@ -364,6 +365,38 @@ function TodayCard({ eyebrow, today, meta }: { eyebrow: ReactNode; today: Extrac
       <PurrMeter meter={dayMeter(progress.flatMap((p) => (p.result ? [p.result] : [])), progress.length)} compact />
       {!done && <p className="today-meta">{meta}</p>}
     </>
+  );
+}
+
+/**
+ * Dev tier only (is_dev() in the database): the tools for the people building
+ * Purrhaps, under one strip that says so. The admin dashboard is staging-only.
+ */
+function DevTools() {
+  return (
+    <section className="dev-tools" aria-labelledby="dev-tools-title" data-testid="dev-tools">
+      <p className="dev-tools-banner" id="dev-tools-title">
+        <span className="dev-tools-badge">Dev</span>
+        Dev tools: only dev accounts see these
+      </p>
+      <AllGamesBanner />
+      {IS_STAGING && <AdminBanner />}
+    </section>
+  );
+}
+
+/** Dev tier, staging only: adoption, traffic, revenue and health (/admin/). */
+function AdminBanner() {
+  return (
+    <Link href="/admin/" className="browse-banner" data-testid="admin-link">
+      <span className="browse-banner-copy">
+        <span className="browse-banner-title">Admin dashboard</span>
+        <span className="browse-banner-sub">Players, traffic, revenue and errors</span>
+      </span>
+      <span className="browse-banner-cta" aria-hidden="true">
+        →
+      </span>
+    </Link>
   );
 }
 

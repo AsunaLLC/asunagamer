@@ -487,6 +487,9 @@
     },
     "billing": {
       "verify_jwt": false
+    },
+    "admin-insights": {
+      "verify_jwt": false
     }
   },
 

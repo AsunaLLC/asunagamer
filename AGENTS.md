@@ -194,6 +194,15 @@ Workspace packages are consumed **as TypeScript source** (`exports` points at
   host visit counts twice. `pnpm health` (and `.github/workflows/health.yml`, after midnight
   Pacific and after the daily deploy) checks that today's and tomorrow's
   puzzles are live.
+- **The admin dashboard is staging-only and dev-only.** `/admin/` is
+  `app/admin/page.staging.tsx`, a page extension only staging builds use
+  (`next.config.ts`), so production has no such page or code, and it is linked from the
+  landing page's "Dev tools" group, which only dev accounts see. The real lock
+  is in the backend: `admin_dashboard()` (SQL) and the `admin-insights` Edge
+  Function (Cloudflare Web Analytics + Stripe MRR and revenue) both refuse
+  anyone `is_dev()` rejects. Never add an admin read that skips that check,
+  never send personal data (emails, ids) to the page, and keep every new dev
+  tool inside the "Dev tools" group with its banner.
 - **Playtest feedback goes to one insert-only table.** The results screen's
   "Something off? Tell us" panel (`apps/web/src/feedback/`) inserts one row per
   puzzle per device into `public.feedback` with `feedbackRow()`, loading

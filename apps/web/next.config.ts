@@ -4,8 +4,13 @@ import type { NextConfig } from "next";
 // sub-path deployment; empty by default.
 const basePath = process.env.NEXT_PUBLIC_BASE_PATH ?? "";
 
+// Staging-only pages are `page.staging.tsx` (the admin dashboard): production
+// builds never see them, not even in the module graph.
+const staging = process.env.NEXT_PUBLIC_SITE_ENV === "staging";
+
 const nextConfig: NextConfig = {
   output: "export",
+  pageExtensions: staging ? ["staging.tsx", "tsx", "ts"] : ["tsx", "ts"],
   basePath,
   trailingSlash: true,
   images: { unoptimized: true },
