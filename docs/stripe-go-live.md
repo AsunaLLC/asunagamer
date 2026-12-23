@@ -1,0 +1,240 @@
+# Switching production to live Stripe payments
+
+This moves production (`qvskhrntyactrowgazqv`) from the Stripe sandbox to real
+payments. Staging stays on the sandbox for good.
+
+The switch changes three Edge Function secrets on production and nothing in
+the site, so it needs no deploy. **Don't start step 4 without the owner's
+go-ahead for real payments.**
+
+This repo is public: no keys, customer ids, names or emails in here. Secrets
+live in the macOS Keychain under account `purrhaps`.
+
+## 1. Before the switch
+
+- [ ] **Required:** the owner has talked to an accountant about tax and decided
+      how to handle it (last section).
+- [ ] Sandbox: a renewal that was declined can be paid from Stripe's portal
+      page, and Premium comes back. A test clock forces the failure.
+- [ ] The owner has approved the switch, and one real $3 purchase and refund.
+- [x] The failed-payment fix is on `main` and on production, with its
+      migration (checked 2026-12-25).
+- [x] The live account has its product, price, portal, webhook and payment
+      methods (step 2).
+- [x] The email settings and the production key are done (step 3).
+- [x] The key passes `scripts/stripe-key-check.sh live
+      price_1Upif1DA3qPEOG4hSXceWHn1` (2026-12-25). Run it again just before
+      the switch; it charges nothing.
+
+## 2. What the live account has
+
+Made and checked with the Stripe CLI on 2026-12-23: an unpaid $3.00 payment
+page and the portal both opened, and nothing was charged. None of these ids
+is secret.
+
+| Thing | Setting |
+| --- | --- |
+| Product `prod_VrRY4mK5hu9kn8` | "Purrhaps Premium", tax code `txcd_10201004` (streamed games, subscription). **Never give it a default price**: Stripe refuses to deactivate a default price, and that is how we stop sales (step 6). |
+| Price `price_1Upif1DA3qPEOG4hSXceWHn1` | $3.00 USD a month, tax behavior `inclusive` |
+| Customer portal `bpc_1Upif5DA3qPEOG4hQAyM9suN` | The default, which the code relies on. Update card and details: on. Invoice history: on. Cancel: on, at the end of the billing period. Change plan and pause: off. Links to `/terms/` and `/privacy/`. |
+| Webhook `we_1Upif2DA3qPEOG4h1qK6J1by` | Production's `stripe-webhook`, events `customer.subscription.created`, `.updated`, `.deleted`, API version `2026-11-18.endive`, **disabled** until the switch |
+| Payment methods `pmc_1UnVkTDA3qPEOG4h46DP0o26` | Cards (including Apple Pay) and Link only; everything else is off. This is the account's default, which Checkout uses by itself. The sandbox's default matches. |
+
+The webhook is disabled because production still checks signatures with the
+sandbox's secret, so it would answer 400 to a live event. None can happen
+before there are live subscriptions, but disabled means none is even tried.
+Its signing secret is in the Keychain as `STRIPE_LIVE_WEBHOOK_SECRET`.
+
+**The CLI's live login has its own config file.** With only `-p`, logging in
+also moves plain `stripe` commands to the new profile, which would point
+every other session on the machine at live. Keep plain `stripe` on the
+sandbox and use this for live:
+
+```sh
+live() { stripe "$@" --live --config "$HOME/.config/stripe/live.toml" -p purrhaps-live; }
+live get /v1/account | grep '"id"'     # acct_1UnVjyDA3qPEOG4h
+stripe get /v1/account | grep '"id"'   # acct_1UnThlRkwdBT0rC9, the sandbox
+```
+
+## 3. Settings made in the live Dashboard
+
+Done by 2026-12-25. Stripe has no API for these, so check them here if
+something looks wrong.
+
+1. **Receipts:** [Settings → Business → Customer emails](https://dashboard.stripe.com/settings/emails).
+   Successful payments and Refunds are on. Stripe emails no receipt otherwise.
+2. **Billing emails:** [Settings → Billing → Subscriptions and emails](https://dashboard.stripe.com/settings/billing/automatic).
+   Emails for failed payments and expiring cards are on, and players update
+   their card on Stripe's hosted page. When every retry fails, Stripe cancels
+   the subscription.
+3. **Key:** [API keys](https://dashboard.stripe.com/apikeys). A restricted key,
+   in the Keychain as `STRIPE_LIVE_SECRET_KEY`. Everything is None except:
+
+   | Resource | Permission | Used for |
+   | --- | --- | --- |
+   | Customers | Write | a customer for each new subscriber |
+   | Checkout Sessions | Write | open the payment page, find and close old ones |
+   | Customer portal | Write | "Manage subscription" |
+   | Subscriptions | Write | read them for the webhook and the admin dashboard, cancel them |
+   | Invoices | Write | void unpaid ones, read revenue for the admin dashboard |
+
+   To replace it, save the new value without it showing on screen. This asks
+   twice; paste it and press Return each time:
+
+   ```sh
+   security add-generic-password -U -a purrhaps -s STRIPE_LIVE_SECRET_KEY -w
+   ```
+
+   **What it can't do** (tested 2026-12-25): see the balance, payouts,
+   transfers, charges or disputes; cancel payouts; change products, prices,
+   coupons, webhooks or payment methods. Those five permissions also bring
+   read access to products, payment intents, setup intents and credit notes.
+
+   **What it still can do:** Subscriptions and Invoices Write can bill a card a
+   customer has saved, and Customer portal Write can change the portal's
+   settings. The app needs all three. **Not settled: refunds.** The key can't
+   list them, but Stripe answered a refund of an unpaid payment with "no
+   successful charge", not "permission denied". Step 5 settles it.
+
+If the key check names a missing permission, edit the key in the Dashboard.
+Its value stays the same.
+
+## 4. The switch
+
+Run from the repo root, with `live` defined as in step 2.
+
+```sh
+PROD=qvskhrntyactrowgazqv
+LIVE_PRICE_ID=price_1Upif1DA3qPEOG4hSXceWHn1
+
+# Must print the sandbox's id, then live's (step 2). Stop if not.
+stripe get /v1/account | grep '"id"'; live get /v1/account | grep '"id"'
+
+# a. Stop the sandbox talking to production (not staging's endpoint).
+stripe post /v1/webhook_endpoints/we_1Uo0caRkwdBT0rC9VeIFRzQf -d disabled=true
+
+# b. Start the live webhook.
+live post /v1/webhook_endpoints/we_1Upif2DA3qPEOG4h1qK6J1by -d disabled=false
+
+# c. Note the time, then set all three secrets in one go.
+SWITCH_AT="$(date -u +%Y-%m-%dT%H:%M:%SZ)"; echo "$SWITCH_AT"
+umask 077; SECRETS="$(mktemp)"
+{
+  printf 'STRIPE_SECRET_KEY='; security find-generic-password -a purrhaps -s STRIPE_LIVE_SECRET_KEY -w
+  printf 'STRIPE_WEBHOOK_SECRET='; security find-generic-password -a purrhaps -s STRIPE_LIVE_WEBHOOK_SECRET -w
+  printf 'STRIPE_PRICE_ID=%s\n' "$LIVE_PRICE_ID"
+} > "$SECRETS"
+npx --no-install supabase secrets set --remote="$PROD" --env-file "$SECRETS"
+rm -f "$SECRETS"
+
+# d. Straight away, forget the sandbox's customers and subscriptions.
+sed "s/__SWITCH_AT__/$SWITCH_AT/" supabase/manual/stripe-live-cleanup.sql > /tmp/stripe-cleanup.sql
+npx --no-install supabase db query --remote="$PROD" --file /tmp/stripe-cleanup.sql
+rm /tmp/stripe-cleanup.sql
+```
+
+Step d asks before it writes (an agent passes `--yes`). On 2026-12-25 there
+were 2 customers and 1 entitlement, all from sandbox testing, so expect
+`customers_deleted` 2, `entitlements_deleted` 1 and both `_left` counts 0. The
+entitlement goes with its customer. That one test player loses Premium;
+accounts, results and streaks stay.
+
+A row left over was made during the switch. Look its customer up with
+`live get /v1/customers/<id>`: if live Stripe has it, keep it; if it says "No
+such customer", delete that row.
+
+Then cancel any sandbox subscription still running for a production player, so
+it doesn't renew into nowhere.
+
+## 5. Check it with one real purchase
+
+Use a real card and a player account that isn't staff (staff already have
+Premium). It costs $3, refunded at the end; Stripe keeps its fee, roughly 40
+cents.
+
+1. Buy Premium on purrhaps.io. The Stripe page shows $3.00 a month, offers
+   only cards and Link, and has no sandbox or test badge.
+2. Pay on Stripe's page. It returns to the site, and Premium turns on within
+   about 20 seconds.
+3. In the live Dashboard: the payment is there, and the webhook's event
+   deliveries all show 200.
+4. The receipt email arrives. The card statement says PURRHAPS (this can take
+   a day or two).
+5. Account → Manage subscription: change the card on Stripe's page, and return
+   to the site. Premium is still on.
+6. Manage subscription again: cancel. Stripe shows an end date a month away,
+   and **Premium stays on** at purrhaps.io.
+7. Refund the payment in full, trying the production key first, which settles
+   whether it can refund. The payment's id (`pi_...`) is in the Dashboard:
+
+   ```sh
+   STRIPE_API_KEY="$(security find-generic-password -a purrhaps -s STRIPE_LIVE_SECRET_KEY -w)" \
+     stripe post /v1/refunds -d payment_intent=<pi_...> --live
+   ```
+
+   "Permission denied" is the better answer: then refund it in the Dashboard.
+   Either way, write the result in step 3.
+8. In the Dashboard, cancel the subscription immediately. Premium turns off,
+   and the refund email arrives.
+
+If step 2 fails, look at the webhook deliveries first, then the
+`stripe-webhook` logs in Supabase. Stripe retries for three days, so a fixed
+webhook catches up by itself.
+
+## 6. Rolling back
+
+**Stop new sales, but keep the live keys.** Going back to sandbox keys once
+real people pay would break their portal, cancelling and account deletion, and
+would hand out Premium for test cards again.
+
+```sh
+live post /v1/prices/price_1Upif1DA3qPEOG4hSXceWHn1 -d active=false   # stop
+live post /v1/prices/price_1Upif1DA3qPEOG4hSXceWHn1 -d active=true    # resume
+```
+
+It takes effect at once. Buying says "Billing is unavailable"; existing
+subscribers keep Premium, renewals, the portal and cancelling. (Payment pages
+already open can still be paid, so check for late payments.) Then:
+
+- **Charged but no Premium:** fix the webhook, then resend the failed events
+  from the Dashboard. Or refund and cancel.
+- **Billing calls refused:** run the key check, and edit the key's permissions.
+- **Key leaked:** it could bill saved cards, so act at once. Roll it in the Dashboard, save the new one to the Keychain
+  and repeat step 4c with it.
+- **Don't set the repository variable `PREMIUM` to `off`** once anyone has
+  paid. It hides Manage subscription, and deleting an account would no longer
+  cancel its subscription, so Stripe would keep charging.
+
+## Afterwards
+
+- Limit the logins on the machine that did the switch. End the live one with
+  `stripe logout --config ~/.config/stripe/live.toml -p purrhaps-live`. The
+  everyday login was also authorized for live: run `stripe login --new-session`
+  and approve **only the sandbox**. To block live CLI access for everyone, use
+  [Settings → Team and security → MCP and CLI access](https://dashboard.stripe.com/settings/mcp).
+- With production working, delete `STRIPE_LIVE_SECRET_KEY` and
+  `STRIPE_LIVE_WEBHOOK_SECRET` from the Keychain
+  (`security delete-generic-password -a purrhaps -s <name>`). Supabase holds
+  the working copies, and either can be replaced from the Dashboard.
+- The admin dashboard on staging reads production's Stripe through
+  production's `admin-insights`, so it shows real revenue after the switch.
+  The key check covers what it needs.
+- Run the key check again after any change that adds a Stripe call.
+
+## Tax and receipts
+
+- **Now:** Checkout doesn't use Stripe Tax and adds no tax. The price is
+  tax-inclusive, so players always pay $3.00 and any tax owed comes out of it.
+- **Home state:** sales tax can apply from the first sale where the business
+  is based. Washington, for one, taxes
+  [all digital products](https://dor.wa.gov/forms-publications/publications-subject/tax-topics/digital-products-including-digital-goods),
+  subscriptions included. Asking an accountant is required before the switch.
+- **Abroad:** a business outside the EU
+  [may have to register for VAT from its first EU sale](https://docs.stripe.com/tax/supported-countries/european-union).
+  Checkout is open to every country today.
+- **Options:** handle it with an accountant; turn on Stripe Tax (paid; it
+  calculates, the business still registers and files); or
+  [Managed Payments](https://docs.stripe.com/payments/managed-payments) (paid;
+  Stripe becomes the seller and handles tax, but it needs a code change).
+- **Receipts:** every payment has a receipt and an invoice in the portal.
+  They are also emailed (step 3).

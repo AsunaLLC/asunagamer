@@ -278,6 +278,8 @@ Each project has its own Edge Function secrets: `SITE_ORIGINS` (its site
 plus `http://localhost:3000`), `STRIPE_SECRET_KEY` and `STRIPE_PRICE_ID` from
 its Stripe mode, and `STRIPE_WEBHOOK_SECRET` from a webhook endpoint in that
 mode pointing at `https://<project ref>.supabase.co/functions/v1/stripe-webhook`.
+The live setup, key permissions and switch-over steps are in
+[docs/stripe-go-live.md](docs/stripe-go-live.md).
 
 **One subscription per player.** The `billing` function asks Stripe, not our
 table, before it opens a checkout: with a subscription that is active, on trial
