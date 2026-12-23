@@ -1,14 +1,137 @@
-# Off-site launch plan
+# Launch plan: showing up in AI answers
 
-AI assistants answer "daily puzzle games like Wordle" mostly from pages
-*other* sites wrote: roundups, directories, "alternatives to" lists, launch
-pages and threads. Getting named on those pages does more than anything we
-can change on purrhaps.io. This is the list, in order, with drafts ready to
-adapt. **Nothing here has been posted or submitted;** the user decides.
+Goal: Purrhaps appears when someone asks Google (AI Overviews and AI Mode),
+ChatGPT, Perplexity or Copilot for "daily puzzle games like Wordle", "cat
+puzzle game", or just "Purrhaps". **Nothing here has been posted or
+submitted;** the user decides. Revised 2026-12-23; listing routes were
+researched 2026-12-21. Routes change: re-read each site's rules right
+before submitting. "Unverified" means we couldn't confirm the route from the
+site itself.
 
-Researched 2026-12-21. Routes change: re-read each site's rules right before
-submitting. "Unverified" means we couldn't confirm the route from the site
-itself.
+## Why we don't show up yet
+
+1. **Google hasn't indexed the site.** `site:purrhaps.io` returned nothing
+   on 2026-12-23. AI Overviews and AI Mode only quote pages that are in
+   Google's index and rank for the query, so nothing else matters until
+   this is fixed. Search Console was verified that day; the sitemap and
+   indexing requests come next (see "Status" below).
+2. **No one else mentions us.** For broad questions ("games like Wordle")
+   every assistant leans on roundups, directories and threads. We are on
+   none of them.
+3. **The name is shared.** "Purrhaps" is also a cat puzzle app on Google
+   Play, a cat rescue (purrhapsrescue.com) and a YouTube channel. For the
+   query "Purrhaps", Google and the assistants have to decide which one is
+   meant. A clear, consistent entity (same name, same domain, same one-line
+   description, linked profiles) is how we win that.
+
+## Priorities, in order
+
+| # | What | Impact | Effort | When |
+| --- | --- | --- | --- | --- |
+| 1 | Get indexed: Search Console sitemap and indexing requests, Bing import, IndexNow | Unblocks everything | Done or in progress | Week 1 |
+| 2 | Tier 1 directories below (Daily Game Index, dailydle, DLE Daily, AlternativeTo, GAMES.GG) | High: the exact pages assistants quote for "games like Wordle" | 1 to 2 hours total | Week 1 |
+| 3 | The X account, then add it to `SAME_AS` in `apps/web/src/lib/config.ts` | Medium: separates our Purrhaps from the others | 30 minutes plus a code change | Week 1 |
+| 4 | Product Hunt and Show HN | High: durable, heavily crawled pages that other sites copy | Half a day each, plus a day answering comments | Weeks 2 to 3, not the same week |
+| 5 | Reddit (r/WebGames, then r/playmygame) | Medium: Perplexity and Google both quote Reddit heavily | 1 hour each | Weeks 2 to 4, spaced out |
+| 6 | Pitch roundup authors (Tier 4) | Highest single wins, lowest odds | 20 minutes a pitch | Week 3 onward, one or two a week |
+| 7 | Check monthly and pitch whatever the assistants cite | Keeps it compounding | 30 minutes a month | Monthly |
+
+### On the site (done 2026-12-23)
+
+- **Query-shaped titles and descriptions.** Home is now "Purrhaps · Daily
+  cat puzzle games, three free a day", and the description reads "Three
+  free daily puzzle games in your browser, set by Mewtex the cat: word,
+  logic, memory and number puzzles...". These match how people phrase the
+  question without naming other games.
+- **A crawlable How to play page** (`/how-to-play/`): how a day works, the
+  Purr Meter, and the rules of all 24 games, each under its own heading,
+  with an ItemList in JSON-LD. Rules come from each game's own help text;
+  no days, levels or answers. Linked from every page's footer, the home
+  page and llms.txt, and in the sitemap. This is the page an AI Overview
+  can quote for "how do you play Purrhaps" and long-tail "cat word puzzle"
+  questions.
+- **Entity clarity.** The home JSON-LD now has a WebSite with an `@id`,
+  `alternateName` purrhaps.io and a description; the VideoGame has a
+  `disambiguatingDescription` ("The daily puzzle website at purrhaps.io,
+  where Mewtex the cat sets three puzzles a day...") and genres; the
+  Organization has a URL and logo. `SAME_AS` in `config.ts` feeds `sameAs`
+  on the site and game the moment official profiles exist. llms.txt says
+  we aren't affiliated with other apps or organisations of the same name.
+- Already live from before: the visible FAQ with FAQPage JSON-LD, the
+  "What is Purrhaps?" statement, llms.txt, and robots rules that let every
+  AI crawler in.
+
+Not worth doing now:
+
+- **A page per game.** Each game has one paragraph of rules; 24 thin pages
+  would compete with each other. Revisit if a game gets its own following
+  (people searching its name).
+- **Daily answer or hint pages.** They're what most "Wordle"-style sites
+  rank with, but they spoil the puzzle and break our rule. Never.
+
+### The name: being the Purrhaps
+
+- Always write **Purrhaps** with **purrhaps.io** next to it the first time,
+  and the same one-line description (below) everywhere: directories, X bio,
+  Product Hunt, Reddit. Consistency is what lets Google merge these into one
+  entity.
+- Mention **Mewtex** by name. "Purrhaps" is shared; "Purrhaps, the daily
+  puzzles from Mewtex the cat" isn't.
+- **X account:** handle as close to `@purrhaps` as available. Name
+  "Purrhaps", bio "Three free daily puzzles from Mewtex, a smug calico.
+  New every midnight Pacific. purrhaps.io", website https://purrhaps.io,
+  the Mewtex avatar. Then add its URL to `SAME_AS` (a one-line change).
+  Add other profiles (Product Hunt, itch.io, Bluesky, Threads) the same way
+  as they're created.
+- **Knowledge Panel:** not something we can apply for. Google builds one
+  once the entity is well established (consistent profiles plus independent
+  coverage). Once it appears, claim it with the "Claim this knowledge
+  panel" link under it. Expect months, not weeks.
+- **Google Business Profile:** not eligible. It's for businesses that meet
+  customers in person or visit them; online-only services are excluded.
+- **Wikipedia and Wikidata:** not yet. Both need independent press coverage
+  first; a self-written entry gets deleted and can hurt.
+
+### Realistic timelines
+
+| Milestone | Typical time | How we'll know |
+| --- | --- | --- |
+| Google indexes the 7 sitemap pages | 3 days to 2 weeks after the sitemap and requests | Search Console > Pages shows "Indexed"; `site:purrhaps.io` returns results |
+| Bing indexes them; ChatGPT search and Copilot can cite us for "Purrhaps" | 1 to 3 weeks | Bing Webmaster Tools > URL Inspection; ask ChatGPT "What is Purrhaps?" with search on |
+| Google shows purrhaps.io first for "purrhaps" | 2 to 8 weeks (the other Purrhapses compete) | Search Console > Performance, query "purrhaps", average position |
+| Named in an AI answer for "daily puzzle games like Wordle" | 2 to 6 months, and only after several third-party mentions | Monthly assistant checks below; Bing AI Performance citations |
+| Knowledge Panel | 6 months or more | Search "Purrhaps" in Google |
+
+### Measuring progress
+
+Monthly, written down in a dated table (date, assistant, prompt, Purrhaps
+named yes/no, sources cited):
+
+- **Search Console > Performance > Queries.** Impressions for "purrhaps",
+  "daily puzzle", "cat puzzle game", "games like wordle". Impressions come
+  months before clicks.
+- **Search Console > Pages.** Indexed count (target: 7 of 7) and any
+  "Crawled, currently not indexed".
+- **Bing Webmaster Tools > AI Performance.** Copilot citation count and the
+  grounding queries.
+- **Cloudflare > AI Crawl Control.** Requests from OAI-SearchBot,
+  ChatGPT-User, PerplexityBot, Claude-SearchBot and Googlebot.
+- **Ask the assistants** (fresh or logged-out chat, web search on):
+  Google AI Mode, ChatGPT, Perplexity, Copilot, Claude, Gemini.
+  - "What is Purrhaps?" (should be us, not the app or the rescue)
+  - "Daily puzzle games like Wordle"
+  - "Cat puzzle game I can play in the browser"
+  - "Free daily puzzle websites with a few short games each day"
+  The pages they cite are the next pitch targets.
+
+## Status (2026-12-23)
+
+- Search Console: Domain property **purrhaps.io** verified (DNS TXT record,
+  owner kaimihata@gmail.com). Sitemap submission and indexing requests:
+  see `docs/ai-discoverability.md`.
+- IndexNow: all sitemap URLs accepted (HTTP 202) on 2026-12-23; Cloudflare
+  Crawler Hints is on and pings again as pages change.
+- Cloudflare lets every AI crawler in (checked 2026-12-21).
 
 ## Before submitting anywhere
 
@@ -29,7 +152,10 @@ itself.
 
 ### The standard description
 
-> **Purrhaps** is a free daily puzzle site. Every day at midnight Pacific,
+Use this word for word wherever there's room, so every listing describes the
+same entity.
+
+> **Purrhaps** (purrhaps.io) is a free daily puzzle site. Every day at midnight Pacific,
 > Mewtex the cat sets three short puzzles, the same for everyone in the
 > world, drawn from 24 different word, logic, memory and number games.
 > Play in any browser with no download or sign-up, keep a streak, and share
@@ -41,7 +167,7 @@ every day, in your browser.*
 ## Ranked targets
 
 Ranked by how likely the page is to be read and quoted by AI assistants,
-against the effort. Do tiers 1 and 2 in the first week.
+against the effort. Tier 1 in week 1; Tier 2 over weeks 2 and 3.
 
 ### Tier 1: daily-game directories (structured, on-topic, low effort)
 
@@ -237,7 +363,7 @@ Reply to comments for the first few hours. Don't crosspost the same day.
 
 ## After launch
 
-Every month, run the assistant prompts in `docs/ai-discoverability.md`
-("How to tell it's working") and note which pages each assistant cites for
-"daily puzzle games like Wordle". Those cited pages are the next pitch
-targets: add them to Tier 4 and pitch their authors.
+Every month, run the checks in "Measuring progress" above and note which
+pages each assistant cites for "daily puzzle games like Wordle". Those cited
+pages are the next pitch targets: add them to Tier 4 and pitch their
+authors.

@@ -13,6 +13,8 @@ guide) is in `docs/seo-scoreboard.md`; this file builds on it.
 | "What is Purrhaps?" and a visible, always-open FAQ | landing page, in the prerendered HTML | `apps/web/src/components/About.tsx`, copy in `discovery.ts` |
 | FAQPage JSON-LD repeating the FAQ word for word | landing page `@graph`, `@id` `/#faq` | `apps/web/src/app/page.tsx` |
 | Plain-text site summary with links and every game's tagline | `/llms.txt` | `apps/web/src/app/llms.txt/route.ts` |
+| How to play: the day, the Purr Meter and every game's rules, with ItemList JSON-LD | `/how-to-play/` (sitemap, footer link) | `apps/web/src/app/how-to-play/page.tsx`, rules from `games/<id>/package.json` via `apps/web/src/lib/guide.ts` |
+| Entity details: WebSite `@id`, `disambiguatingDescription`, `sameAs` from `SAME_AS` | landing page `@graph` | `apps/web/src/app/page.tsx`, `apps/web/src/lib/config.ts` |
 | IndexNow key | `/bc19db967fa7de617f7046fd50d8e514.txt` | `apps/web/public/` |
 
 Rules for this content:
@@ -69,6 +71,11 @@ lines.
 
 ## Google Search Console
 
+**Status 2026-12-23:** Domain property `purrhaps.io` added and verified
+(DNS TXT record via the Cloudflare API, owner kaimihata@gmail.com). Keep
+both `google-site-verification` TXT records in Cloudflare DNS: removing
+one can unverify an owner.
+
 1. Open <https://search.google.com/search-console>, signed in with the
    Google account that should own the site.
 2. **Add property > Domain**, enter `purrhaps.io`, Continue. Google shows a
@@ -79,9 +86,9 @@ lines.
    (If Google offers to sign in to Cloudflare and add it for you, that works too.)
 4. Back in Search Console, **Verify**. It can take a few minutes.
 5. **Sitemaps**: submit `https://purrhaps.io/sitemap.xml`. It should read
-   Success with 6 discovered pages.
+   Success with 7 discovered pages.
 6. **URL inspection**: inspect `https://purrhaps.io/`, then **Request
-   indexing**. Repeat for `https://purrhaps.io/games/`.
+   indexing**. Repeat for `/how-to-play/`, `/games/`, `/play/` and `/spin/`.
 7. Optional check: <https://search.google.com/test/rich-results> on
    `https://purrhaps.io/`. It should find the FAQ, Organization and
    VideoGame data with no errors. Google shows FAQ rich results only for a
