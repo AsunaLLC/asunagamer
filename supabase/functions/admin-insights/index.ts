@@ -6,6 +6,7 @@
 //
 //   POST { days: 7 | 30 | 90 }                     -> { traffic, subscriptions, revenue, range }
 //   POST { days, part: "dashboard", env }          -> { dashboard }  (admin_dashboard() here, service key)
+//   POST { days, part: "event-ingest" }             -> { eventIngest } (event quota, service key)
 //   Each of traffic / subscriptions / revenue is { ok: true, ... } or { ok: false, error }.
 //
 // Secrets (supabase secrets set): CLOUDFLARE_API_TOKEN (Account Analytics: Read),
@@ -104,6 +105,12 @@ async function dashboard(days: number, env: string) {
   return data;
 }
 
+async function eventIngest() {
+  const { data, error } = await admin.rpc("event_ingest_status");
+  if (error) throw new Error(`event_ingest_status: ${error.message}`);
+  return data;
+}
+
 async function traffic(days: number) {
   if (!CF_TOKEN || !CF_ACCOUNT || !CF_SITE) return { ok: false, error: "Cloudflare isn't connected yet." };
   const { from, to } = utcRange(days);
@@ -178,11 +185,21 @@ Deno.serve(async (req) => {
     const body = await req.json();
     days = parseRangeDays(body?.days);
     if (body?.part === "dashboard") part = "dashboard";
+    if (body?.part === "event-ingest") part = "event-ingest";
     if (body?.env === "production" || body?.env === "staging") env = body.env;
   } catch {
     // Falls through to the 400 below.
   }
   if (days === null) return json({ error: "Bad range." }, 400, origin);
+
+  if (part === "event-ingest") {
+    try {
+      return json({ eventIngest: await eventIngest() }, 200, origin);
+    } catch (err) {
+      console.error("admin-insights:", err);
+      return json({ error: "Could not read usage limits." }, 502, origin);
+    }
+  }
 
   if (part === "dashboard") {
     if (!env) return json({ error: "Bad deployment." }, 400, origin);

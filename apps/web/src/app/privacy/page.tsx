@@ -102,8 +102,8 @@ export default function PrivacyPage() {
       <p>
         These notes carry no name, email, account, device id or cookie, so they can’t be tied to you or to each
         other. We keep them for 90 days, then only daily totals. If your browser sends Global Privacy Control or Do
-        Not Track, it sends none. They are stored with <a href="https://supabase.com/privacy">Supabase</a>, like
-        accounts.
+        Not Track, it sends none. During unusually heavy traffic, we may drop some notes to protect the service;
+        this never affects play. They are stored with <a href="https://supabase.com/privacy">Supabase</a>, like accounts.
       </p>
 
       <h2>Feedback you send</h2>

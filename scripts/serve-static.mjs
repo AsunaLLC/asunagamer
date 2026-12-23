@@ -12,7 +12,7 @@
  * Usage: node scripts/serve-static.mjs <dir> [--port 3000] [--base /asunagamer] [--cache max-age=600]
 
  */
-import { createReadStream, statSync } from "node:fs";
+import { createReadStream, readFileSync, statSync } from "node:fs";
 import { createServer } from "node:http";
 import { extname, join, normalize, resolve, sep } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -41,7 +41,39 @@ const statOrNull = (p) => {
 
 const COMPRESSIBLE = new Set([".html", ".js", ".css", ".json", ".txt", ".svg"]);
 
-function send(req, res, status, file, cacheControl) {
+function readHeaders(dir) {
+  try {
+    const rules = [];
+    let rule;
+    for (const line of readFileSync(join(dir, "_headers"), "utf8").split(/\r?\n/)) {
+      if (!line.trim() || line.trimStart().startsWith("#")) continue;
+      if (!/^\s/.test(line)) {
+        rule = { pattern: line.trim(), headers: {} };
+        rules.push(rule);
+      } else if (rule) {
+        const match = line.trim().match(/^([^:]+):\s*(.*)$/);
+        if (match) rule.headers[match[1]] = match[2];
+      }
+    }
+    return rules;
+  } catch (err) {
+    if (err.code === "ENOENT") return [];
+    throw err;
+  }
+}
+
+function pageHeaders(rules, path) {
+  const headers = {};
+  for (const rule of rules) {
+    const pattern = rule.pattern;
+    if (pattern === "/*" || pattern === path || (pattern.endsWith("*") && path.startsWith(pattern.slice(0, -1)))) {
+      Object.assign(headers, rule.headers);
+    }
+  }
+  return headers;
+}
+
+function send(req, res, status, file, cacheControl, headers) {
   const gzip = COMPRESSIBLE.has(extname(file)) && /\bgzip\b/.test(req.headers["accept-encoding"] ?? "");
   // Cloudflare Pages sends this too; sandboxed (opaque-origin) game frames need it.
   res.writeHead(status, {
@@ -49,6 +81,7 @@ function send(req, res, status, file, cacheControl) {
     "Access-Control-Allow-Origin": "*",
     "Cache-Control": cacheControl,
     Vary: "Accept-Encoding",
+    ...headers,
     ...(gzip ? { "Content-Encoding": "gzip" } : {}),
   });
   const stream = createReadStream(file);
@@ -60,6 +93,7 @@ function send(req, res, status, file, cacheControl) {
 export function createStaticHandler({ dir, base = "", cacheControl = "no-cache" }) {
   const root = resolve(dir);
   const prefix = base.replace(/\/$/, "");
+  const rules = readHeaders(root);
   return (req, res) => {
     const url = new URL(req.url ?? "/", "http://localhost");
     let path = decodeURIComponent(url.pathname);
@@ -72,6 +106,7 @@ export function createStaticHandler({ dir, base = "", cacheControl = "no-cache" 
 
     const file = normalize(join(root, path));
     if (file !== root && !file.startsWith(root + sep)) return res.writeHead(403).end();
+    const headers = pageHeaders(rules, path);
 
     const stat = statOrNull(file);
     if (stat?.isDirectory()) {
@@ -79,13 +114,13 @@ export function createStaticHandler({ dir, base = "", cacheControl = "no-cache" 
         return res.writeHead(301, { Location: `${url.pathname}/${url.search}` }).end();
       }
       const index = join(file, "index.html");
-      if (statOrNull(index)?.isFile()) return send(req, res, 200, index, cacheControl);
+      if (statOrNull(index)?.isFile()) return send(req, res, 200, index, cacheControl, headers);
     } else if (stat?.isFile()) {
-      return send(req, res, 200, file, cacheControl);
+      return send(req, res, 200, file, cacheControl, headers);
     }
 
     const notFound = join(root, "404.html");
-    if (statOrNull(notFound)?.isFile()) return send(req, res, 404, notFound, cacheControl);
+    if (statOrNull(notFound)?.isFile()) return send(req, res, 404, notFound, cacheControl, headers);
     res.writeHead(404).end("Not found");
   };
 }

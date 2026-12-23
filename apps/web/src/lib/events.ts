@@ -7,7 +7,7 @@
  * tracked (Global Privacy Control, Do Not Track) send nothing.
  *
  * Events are batched and posted to the `log_events` database function
- * (supabase/migrations/20261220000000_events.sql), which checks every field
+ * (supabase/migrations/20261220000000_events.sql and event-limits migration), which checks every field
  * again. Off unless NEXT_PUBLIC_EVENTS=on, never sent from localhost, and
  * always best effort: a failure here must never touch play.
  *
@@ -74,8 +74,8 @@ export interface WireEvent extends AppEvent {
   env: Env;
 }
 
-/** The most events one post carries (log_events() takes 50). */
-export const MAX_BATCH = 50;
+/** The most events one post carries (the database takes 25). */
+export const MAX_BATCH = 25;
 /** The most events one page load sends: a runaway loop can't flood the table. */
 export const MAX_PER_PAGE = 200;
 /** The most errors one page load sends. */

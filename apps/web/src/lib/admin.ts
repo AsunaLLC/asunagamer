@@ -4,10 +4,11 @@
  * the page lives on staging, whose sign-ins are in the staging project, and
  * the function checks the staging session against staging's dev list before
  * reading production. Staging's own numbers come from `admin_dashboard` in
- * the staging project. Everything refuses anyone not on the dev list; nothing
- * here grants access. Browser only.
+ * the staging project. Event limits come from the selected project's database.
+ * Everything refuses anyone not on the dev list; nothing here grants access.
+ * Browser only.
  */
-import { type Dashboard, type Deployment, type Insights, parseDashboard, parseInsights, type RangeDays } from "./admin-data";
+import { type Dashboard, type Deployment, type EventIngestStatus, type Insights, parseDashboard, parseEventIngestStatus, parseInsights, type RangeDays } from "./admin-data";
 import { ADMIN_API_URL } from "./config";
 import { getSupabase } from "./supabase";
 
@@ -65,6 +66,21 @@ export async function fetchDashboard(days: RangeDays, env: Deployment): Promise<
     throw new Error(error.message);
   }
   return parseDashboard(data);
+}
+
+export async function fetchEventIngestStatus(env: Deployment): Promise<EventIngestStatus> {
+  if (ADMIN_API_URL && env === "production") {
+    const reply = await callInsights({ days: 7, part: "event-ingest" }, "Could not load usage limits.");
+    const status = typeof reply === "object" && reply !== null ? (reply as { eventIngest?: unknown }).eventIngest : null;
+    return parseEventIngestStatus(status);
+  }
+  const supabase = await client();
+  const { data, error } = await supabase.rpc("event_ingest_status");
+  if (error) {
+    if (error.code === "42501") throw new NotAdminError("Admins only.");
+    throw new Error(error.message);
+  }
+  return parseEventIngestStatus(data);
 }
 
 export async function fetchInsights(days: RangeDays): Promise<Insights> {

@@ -101,6 +101,31 @@ export interface Dashboard {
   };
 }
 
+export interface EventIngestStatus {
+  hourLimit: number;
+  dayLimit: number;
+  hourKept: number;
+  dayKept: number;
+  rejectedTotal: number;
+  lastRejectedAt: string | null;
+  lastRejectedReason: "hour limit" | "day limit" | null;
+}
+
+export function parseEventIngestStatus(raw: unknown): EventIngestStatus {
+  const r = obj(raw, "event ingest");
+  const reason = sOrNull(r.lastRejectedReason, "lastRejectedReason");
+  if (reason !== null && reason !== "hour limit" && reason !== "day limit") throw new Error("Unexpected event quota reason");
+  return {
+    hourLimit: n(r.hourLimit, "hourLimit"),
+    dayLimit: n(r.dayLimit, "dayLimit"),
+    hourKept: n(r.hourKept, "hourKept"),
+    dayKept: n(r.dayKept, "dayKept"),
+    rejectedTotal: n(r.rejectedTotal, "rejectedTotal"),
+    lastRejectedAt: sOrNull(r.lastRejectedAt, "lastRejectedAt"),
+    lastRejectedReason: reason,
+  };
+}
+
 const KPI_KEYS = ["visits", "finishes", "dayCompletes", "shares", "errors", "checkoutStarts", "signups"] as const;
 
 export function parseDashboard(raw: unknown): Dashboard {
