@@ -24,6 +24,13 @@ concurrency:
   group: staging
   cancel-in-progress: false
 
+# Logs are public: steps that read puzzle content pipe through `pnpm redact`
+# (scripts/redact-log.ts), which hides days not live yet. Bash with pipefail,
+# so a failing command still fails its step.
+defaults:
+  run:
+    shell: bash
+
 jobs:
   deploy:
     runs-on: ubuntu-latest
@@ -42,8 +49,8 @@ jobs:
           node-version-file: .nvmrc
           cache: pnpm
       - run: pnpm install --frozen-lockfile
-      - run: pnpm typecheck && pnpm test
-      - run: pnpm build
+      - run: (pnpm typecheck && pnpm test) 2>&1 | pnpm -s redact
+      - run: pnpm build 2>&1 | pnpm -s redact
         env:
           NEXT_PUBLIC_BASE_PATH: ""
           # Staging badge, noindex and every queued day (apps/web/src/lib/config.ts).

@@ -13,6 +13,9 @@ builds and tests with.
   `main`), then run `pnpm content:bump` here, `pnpm check`, and commit the new
   pointer. Days reach staging and purrhaps.io only once the pointer is on
   `main`. Never add puzzle files to this repo.
+- **Keep it out of logs:** Actions logs and artifacts are public. CI steps that
+  read content pipe through `pnpm redact`, and the log leak guard
+  (`.github/workflows/leak-guard.yml`) checks every run; see AGENTS.md.
 
 `content/daily/` is the **puzzle queue**. Each file is one puzzle day: the **three
 puzzles** Mewtex wrote for it, played in order. Days are numbered

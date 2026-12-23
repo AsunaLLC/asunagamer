@@ -1,0 +1,62 @@
+name: Log leak guard
+
+# Actions logs and artifacts are public. After every run of a workflow that
+# reads puzzle content, scan its logs and artifacts for days not live on
+# purrhaps.io yet, as of when that run started (scripts/check-log-leaks.ts;
+# reports file, line and day, never the text). A find fails this run and opens
+# an issue. The workflows pipe their output through `pnpm redact`, so a find
+# means something slipped past it: fix the source, then delete that run's logs
+# (`gh api -X DELETE repos/AsunaLLC/asunagamer/actions/runs/<id>/logs`).
+on:
+  workflow_run:
+    workflows:
+      - CI
+      - Lighthouse
+      - Deploy staging (staging.purrhaps.io)
+      - Deploy production (purrhaps.io)
+      - Health check
+    types: [completed]
+
+permissions:
+  contents: read
+  actions: read
+  issues: write
+
+jobs:
+  scan:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: ./.github/actions/content
+        with:
+          deploy-key: ${{ secrets.CONTENT_DEPLOY_KEY }}
+          token: ${{ secrets.CONTENT_TOKEN }}
+      - uses: pnpm/action-setup@v6
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: .nvmrc
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - name: Download the run's logs and artifacts
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RUN: ${{ github.event.workflow_run.id }}
+        run: |
+          mkdir -p scan/logs scan/artifacts
+          gh api "repos/$GITHUB_REPOSITORY/actions/runs/$RUN/logs" > logs.zip
+          unzip -q -o logs.zip -d scan/logs
+          gh run download "$RUN" -R "$GITHUB_REPOSITORY" -D scan/artifacts || echo "No artifacts."
+      - name: Scan for days not live yet
+        run: pnpm -s leaks:check --now "${{ github.event.workflow_run.created_at }}" scan 2>&1 | tee scan.log
+        shell: bash -o pipefail {0}
+      - if: failure()
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RUN_URL: ${{ github.event.workflow_run.html_url }}
+          RUN_NAME: ${{ github.event.workflow_run.name }}
+          RUN_ID: ${{ github.event.workflow_run.id }}
+        run: |
+          title="Unreleased puzzle content in public logs: run $RUN_ID"
+          if [ -z "$(gh issue list --state open --search "in:title \"$title\"" --json number --jq '.[0].number')" ]; then
+            gh issue create --title "$title" --body "$(printf '%s run %s may show days that are not live yet (scan below lists places, not content).\n\nFix the step that printed it, then delete that run'"'"'s logs: `gh api -X DELETE repos/%s/actions/runs/%s/logs`\n\n```\n%s\n```' "$RUN_NAME" "$RUN_URL" "$GITHUB_REPOSITORY" "$RUN_ID" "$(cat scan.log 2>/dev/null)")"
+          fi

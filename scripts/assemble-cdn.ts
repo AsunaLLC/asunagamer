@@ -134,7 +134,15 @@ async function main() {
 
   const levelGames = writeLevels(games, levels.files);
 
-  const days = published.map((d) => `#${d.puzzleNumber} ${d.puzzles.map((p) => p.game).join(" + ")}`).join(", ") || "none";
+  // Build logs are public: name the games only for days already live on purrhaps.io.
+  const live = publishCutoff("production") ?? 0;
+  const shown = published.filter((d) => d.puzzleNumber <= live);
+  const later = published.length - shown.length;
+  const days =
+    [
+      ...shown.map((d) => `#${d.puzzleNumber} ${d.puzzles.map((p) => p.game).join(" + ")}`),
+      ...(later ? [`${later} later day(s), not live yet`] : []),
+    ].join(", ") || "none";
   if (through === null) {
     console.log(`Published all ${published.length} queued day(s): ${days}`);
   } else {

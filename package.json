@@ -14,6 +14,8 @@
     "feedback": "tsx scripts/feedback-summary.ts",
     "health": "tsx scripts/health-check.ts",
     "release:plan": "node scripts/content.mjs require && tsx scripts/release-plan.ts",
+    "redact": "tsx scripts/redact-log.ts",
+    "leaks:check": "node scripts/content.mjs require && tsx scripts/check-log-leaks.ts",
     "dev": "pnpm build:games && pnpm assemble --all && pnpm --filter @purrhaps/web dev",
     "build": "pnpm build:games && pnpm assemble && pnpm --filter @purrhaps/web build",
     "build:all": "pnpm build:games && pnpm assemble --all && pnpm --filter @purrhaps/web build",
@@ -26,7 +28,7 @@
     "lint:units": "tsx scripts/check-units.ts",
     "lint:spacing": "tsx scripts/check-spacing.ts",
     "lint:audio": "tsx scripts/check-audio.ts",
-    "test": "node scripts/content.mjs require && turbo run test && pnpm test:functions",
+    "test": "node scripts/content.mjs require && turbo run test && pnpm test:functions && pnpm test:scripts",
     "e2e": "pnpm --filter @purrhaps/web e2e",
     "measure": "pnpm --filter @purrhaps/web measure",
     "measure:cls": "pnpm --filter @purrhaps/web measure:cls",
@@ -39,7 +41,8 @@
     "test:functions": "vitest run supabase/functions",
     "perf": "pnpm --filter @purrhaps/web perf",
     "supabase:push": "bash scripts/supabase-push.sh",
-    "sign-in-limits": "node scripts/sign-in-limits.mjs"
+    "sign-in-limits": "node scripts/sign-in-limits.mjs",
+    "test:scripts": "vitest run scripts"
   },
   "devDependencies": {
     "@types/node": "^22.10.0",

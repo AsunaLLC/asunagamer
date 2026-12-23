@@ -54,6 +54,8 @@ pnpm perf         # Lighthouse scoreboard: median of 5 mobile runs per route (af
 pnpm measure:cls  # layout shift (CLS) per page and the elements that moved, 390x844 and 320x560 (after `pnpm build`; `--url` for live)
 pnpm lint:audio   # games never play audio themselves (part of pnpm check)
 pnpm release:plan # would a scheduled production run deploy now? (`--now <iso>` for a dry run)
+pnpm redact       # pipe CI output through it: hides days not live yet (`--files <dir>` redacts files in place)
+pnpm leaks:check <logs|dir>  # do these logs/artifacts show a day that isn't live? (places only, never the text)
 pnpm health       # is the live site serving today's and tomorrow's puzzles? (`--url` for staging)
 pnpm feedback     # per-game summary of negative playtest feedback; unflagged games are implicit keeps
                   # reads the Supabase feedback table (service-role key from local env or the logged-in CLI) and GitHub issues
@@ -119,6 +121,13 @@ Workspace packages are consumed **as TypeScript source** (`exports` points at
   content, so CI, staging and production build exactly what it names. Without
   access, `pnpm check`, `pnpm test`, builds and e2e stop with a message; forks'
   CI runs only the lints. Never rewrite the old public history.
+  **Actions logs and artifacts are public too:** workflow steps that read
+  content pipe their output through `pnpm redact` (`scripts/redact-log.ts`),
+  which hides any day not live on purrhaps.io yet, and failure artifacts are
+  redacted before upload; `.github/workflows/leak-guard.yml` scans every
+  run's logs and artifacts afterwards (`pnpm leaks:check`) and opens an issue
+  on a find. Keep new content-reading steps behind `| pnpm -s redact`, and
+  never print a queued day's games or content from scripts that run in CI.
   **Never commit an older content pointer:** after a rebase or pull, run
   `git submodule update content` before committing (`git add -A` otherwise
   stages the stale checkout and unpublishes every day queued since). CI

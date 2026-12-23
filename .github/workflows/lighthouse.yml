@@ -12,6 +12,13 @@ concurrency:
   group: lighthouse-${{ github.ref }}
   cancel-in-progress: true
 
+# Logs are public: steps that read puzzle content pipe through `pnpm redact`
+# (scripts/redact-log.ts), which hides days not live yet. Bash with pipefail,
+# so a failing command still fails its step.
+defaults:
+  run:
+    shell: bash
+
 jobs:
   lighthouse:
     runs-on: ubuntu-latest
@@ -31,10 +38,10 @@ jobs:
           cache: pnpm
       - run: pnpm install --frozen-lockfile
       - if: steps.content.outputs.available == 'true'
-        run: pnpm build
+        run: pnpm build 2>&1 | pnpm -s redact
       # The runner's Google Chrome; median of 5 runs per route (single runs swing about 6 points).
       - if: steps.content.outputs.available == 'true'
-        run: pnpm perf --runs 5 --assert
+        run: pnpm perf --runs 5 --assert 2>&1 | pnpm -s redact
       - if: always() && steps.content.outputs.available == 'true'
         run: cat apps/web/perf/results/scoreboard.md >> "$GITHUB_STEP_SUMMARY"
       - uses: actions/upload-artifact@v7

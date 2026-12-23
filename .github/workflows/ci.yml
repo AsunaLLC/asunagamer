@@ -9,6 +9,13 @@ concurrency:
   group: ci-${{ github.ref }}
   cancel-in-progress: true
 
+# Logs are public: steps that read puzzle content pipe through `pnpm redact`
+# (scripts/redact-log.ts), which hides days not live yet. Bash with pipefail,
+# so a failing command still fails its step.
+defaults:
+  run:
+    shell: bash
+
 jobs:
   check:
     runs-on: ubuntu-latest
@@ -44,23 +51,26 @@ jobs:
           pnpm lint:emoji && pnpm lint:labels && pnpm lint:scoring && pnpm lint:units
           && pnpm lint:spacing && pnpm lint:audio && pnpm test:functions
       - if: steps.content.outputs.available == 'true'
-        run: pnpm check
+        run: pnpm check 2>&1 | pnpm -s redact
       - if: steps.content.outputs.available == 'true'
         run: pnpm --filter @purrhaps/web exec playwright install --with-deps chromium
       - if: steps.content.outputs.available == 'true'
-        run: pnpm e2e
+        run: pnpm e2e 2>&1 | pnpm -s redact
         env:
           CI: "true"
       - if: steps.content.outputs.available == 'true'
-        run: node check-seo.mjs
+        run: node check-seo.mjs 2>&1 | pnpm -s -w redact
         working-directory: apps/web
       - if: steps.content.outputs.available == 'true'
-        run: pnpm --filter @purrhaps/web build
+        run: pnpm --filter @purrhaps/web build 2>&1 | pnpm -s redact
         env:
           NEXT_PUBLIC_SITE_ENV: staging
       - if: steps.content.outputs.available == 'true'
-        run: node check-seo.mjs --staging
+        run: node check-seo.mjs --staging 2>&1 | pnpm -s -w redact
         working-directory: apps/web
+      # Failure artifacts are public too: redact the text, blank images and traces.
+      - if: failure() && steps.content.outputs.available == 'true'
+        run: pnpm -s redact --files apps/web/test-results
       - uses: actions/upload-artifact@v7
         if: failure()
         with:
@@ -99,13 +109,16 @@ jobs:
           NEXT_PUBLIC_TURNSTILE_SITE_KEY=placeholder
           ENV
       - if: steps.content.outputs.available == 'true'
-        run: pnpm build:all
+        run: pnpm build:all 2>&1 | pnpm -s redact
       - if: steps.content.outputs.available == 'true'
         run: pnpm --filter @purrhaps/web exec playwright install --with-deps chromium
       - if: steps.content.outputs.available == 'true'
-        run: pnpm e2e
+        run: pnpm e2e 2>&1 | pnpm -s redact
         env:
           CI: "true"
+      # Failure artifacts are public too: redact the text, blank images and traces.
+      - if: failure() && steps.content.outputs.available == 'true'
+        run: pnpm -s redact --files apps/web/test-results
       - uses: actions/upload-artifact@v7
         if: failure()
         with:

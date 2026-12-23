@@ -41,6 +41,13 @@ concurrency:
   group: production
   cancel-in-progress: false
 
+# Logs are public: steps that read puzzle content pipe through `pnpm redact`
+# (scripts/redact-log.ts), which hides days not live yet. Bash with pipefail,
+# so a failing command still fails its step.
+defaults:
+  run:
+    shell: bash
+
 jobs:
   # Scheduled runs only: is a queued day missing from purrhaps.io?
   plan:
@@ -97,8 +104,13 @@ jobs:
           node-version-file: .nvmrc
           cache: pnpm
       - run: pnpm install --frozen-lockfile
-      - run: pnpm typecheck && pnpm test
-      - run: pnpm build
+      # Refs from before log redaction (rollbacks) hide their output instead.
+      - run: |
+          redact() { if [ -f scripts/redact-log.ts ]; then pnpm -s redact; else sed -u 's/.*/[hidden]/'; fi; }
+          (pnpm typecheck && pnpm test) 2>&1 | redact
+      - run: |
+          redact() { if [ -f scripts/redact-log.ts ]; then pnpm -s redact; else sed -u 's/.*/[hidden]/'; fi; }
+          pnpm build 2>&1 | redact
         env:
           NEXT_PUBLIC_BASE_PATH: ""
           NEXT_PUBLIC_SITE_COMMIT: ${{ steps.commit.outputs.sha }}
