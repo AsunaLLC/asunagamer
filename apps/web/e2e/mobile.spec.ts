@@ -131,6 +131,9 @@ for (const [name, phone] of Object.entries(PHONES)) {
       await expect(page.locator(".puzzle-meta")).toHaveText(/Level 1$/);
       await expectMobileFriendly(page, "random game");
 
+      await page.goto("/how-to-play/");
+      await expectMobileFriendly(page, "how to play");
+
       await page.goto("/privacy/");
       await expectMobileFriendly(page, "privacy");
 

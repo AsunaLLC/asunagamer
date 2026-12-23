@@ -26,7 +26,7 @@ async function ready(page: Page) {
 }
 
 test("every page passes axe: home, today's play, a locked puzzle, all days, legal and sign-in pages", async ({ page }) => {
-  for (const path of ["/", "/play/?p=1", "/play/?p=3", "/games/", "/privacy/", "/terms/", "/auth/callback/"]) {
+  for (const path of ["/", "/play/?p=1", "/play/?p=3", "/games/", "/how-to-play/", "/privacy/", "/terms/", "/auth/callback/"]) {
     await page.goto(path);
     await ready(page);
     expect(await axeViolations(page, HOST), path).toEqual([]);

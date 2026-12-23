@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import { IS_STAGING, SITE_NAME } from "./config";
 
-export const routes = ["/", "/games/", "/play/", "/spin/", "/privacy/", "/terms/"] as const;
+export const routes = ["/", "/how-to-play/", "/games/", "/play/", "/spin/", "/privacy/", "/terms/"] as const;
 
 export function absolute(path: string) {
   return new URL(path, process.env.SITE_ORIGIN).href;

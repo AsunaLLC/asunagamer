@@ -500,7 +500,7 @@ a {
   font: 900 20px var(--pp-font);
 }
 
-.about h2 + p + h2 {
+.about p + h2 {
   margin-top: var(--pp-space-group);
 }
 
@@ -3731,6 +3731,21 @@ body:has(.dialog[open]) .game-slot iframe {
   font-weight: 900;
 }
 
+/* How to play: one block per game, its name, its one-line pitch and its rules. */
+.guide-game h3 {
+  margin: var(--pp-space-section) 0 var(--pp-space-inline);
+  font-size: 16px;
+  font-weight: 900;
+}
+
+.guide-game p {
+  margin: 0 0 var(--pp-space-related);
+}
+
+.guide-tagline {
+  font-weight: 700;
+}
+
 .legal ul {
   padding-left: 20px;
 }
@@ -3740,6 +3755,7 @@ body:has(.dialog[open]) .game-slot iframe {
 }
 
 .legal a,
+.about a,
 .site-footer a,
 .account-legal a {
   color: inherit;
@@ -3750,6 +3766,7 @@ body:has(.dialog[open]) .game-slot iframe {
 /* Inline links: vertical padding on an inline box grows the tap area to 44px without moving the text. */
 .legal p a,
 .legal li a,
+.about p a,
 .account-legal a {
   padding-block: var(--pp-space-3);
 }

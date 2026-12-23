@@ -8,7 +8,7 @@ import { createStaticHandler } from "../../scripts/serve-static.mjs";
 const staging = process.argv.includes("--staging");
 const prefix = process.env.NEXT_PUBLIC_BASE_PATH ?? "";
 const origin = "https://purrhaps.io";
-const paths = ["/", "/games/", "/play/", "/spin/", "/privacy/", "/terms/"];
+const paths = ["/", "/how-to-play/", "/games/", "/play/", "/spin/", "/privacy/", "/terms/"];
 const remote = process.argv.slice(2).find((arg) => arg.startsWith("https://"));
 const browser = await chromium.launch();
 const server = createServer(createStaticHandler({ dir: "out", base: prefix }));
@@ -61,7 +61,7 @@ try {
   // llms.txt: a summary with production links, never daily content.
   const llms = await (await get("/llms.txt")).text();
   assert.match(llms, /^# Purrhaps\n\n> /);
-  for (const path of ["/", "/play/", "/games/", "/spin/"]) assert.ok(llms.includes(`(${origin}${path})`), `llms.txt links ${path}`);
+  for (const path of ["/", "/how-to-play/", "/play/", "/games/", "/spin/"]) assert.ok(llms.includes(`(${origin}${path})`), `llms.txt links ${path}`);
   assert.doesNotMatch(llms, /\/cdn\/|daily\/\d|answer:/i);
 
   const titles = new Set();
@@ -116,6 +116,9 @@ try {
       assert.equal(game.description, description);
       assert.equal(game.image, `${origin}/share.png`);
       assert.equal(site.mainEntity["@id"], game["@id"]);
+      assert.equal(site["@id"], `${origin}/#website`);
+      assert.equal(game.isPartOf["@id"], site["@id"]);
+      assert.match(game.disambiguatingDescription, /purrhaps\.io/);
       for (const entity of [site, game]) {
         assert.equal(entity.url, origin + "/");
         assert.equal(entity.publisher["@id"], publisher["@id"]);
@@ -128,6 +131,19 @@ try {
         assert.equal(q.acceptedAnswer["@type"], "Answer");
         return [q.name, q.acceptedAnswer.text];
       }), shown);
+    }
+    if (path === "/how-to-play/") {
+      // Every game's rules, open on the page, matching the ItemList; never a level or a day.
+      const { games } = await (await get("/cdn/levels/catalog.json")).json();
+      const blocks = await page.locator(".guide-game").evaluateAll((nodes) =>
+        nodes.map((node) => ({ id: node.id, title: node.querySelector("h3").textContent, text: node.innerText })));
+      assert.deepEqual(blocks.map((b) => b.title).sort(), games.map((g) => g.title).sort());
+      for (const block of blocks) assert.ok(block.text.length > 120, `${block.title} has its rules`);
+      assert.equal(await page.locator("main details").count(), 0);
+      const list = JSON.parse(await page.locator('script[type="application/ld+json"]').textContent());
+      assert.equal(list["@type"], "ItemList");
+      assert.deepEqual(list.itemListElement.map((item) => [item.name, item.url]),
+        blocks.map((b) => [b.title, `${origin}/how-to-play/#${b.id}`]));
     }
     if (path === "/games/") {
       const { games } = await (await get("/cdn/levels/catalog.json")).json();

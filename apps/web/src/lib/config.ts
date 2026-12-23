@@ -1,7 +1,14 @@
 /** Display name of the platform. */
 export const SITE_NAME = "Purrhaps";
 
-export const SITE_TAGLINE = "Play three free daily puzzles with Mewtex the cat. Everyone gets the same set at midnight Pacific. Finish all three to keep your streak.";
+export const SITE_TAGLINE = "Three free daily puzzle games in your browser, set by Mewtex the cat: word, logic, memory and number puzzles, the same for everyone, new every midnight Pacific.";
+
+/**
+ * Official Purrhaps profiles elsewhere (the X account, Product Hunt page and
+ * so on), as full URLs. Search engines use them to tell this Purrhaps from
+ * others with the same name. Only add accounts Asuna LLC runs.
+ */
+export const SAME_AS: readonly string[] = [];
 
 export const BASE_PATH = process.env.NEXT_PUBLIC_BASE_PATH ?? "";
 
