@@ -72,7 +72,10 @@ lines.
 ## Google Search Console
 
 **Status 2026-12-23:** Domain property `purrhaps.io` added and verified
-(DNS TXT record via the Cloudflare API, owner kaimihata@gmail.com). Keep
+(DNS TXT record via the Cloudflare API, owner kaimihata@gmail.com).
+Sitemap submitted. The home page was already indexed; indexing requested
+again for it. Still to request: `/how-to-play/`, `/games/`, `/play/`,
+`/spin/`. Keep
 both `google-site-verification` TXT records in Cloudflare DNS: removing
 one can unverify an owner.
 

@@ -10,11 +10,13 @@ site itself.
 
 ## Why we don't show up yet
 
-1. **Google hasn't indexed the site.** `site:purrhaps.io` returned nothing
-   on 2026-12-23. AI Overviews and AI Mode only quote pages that are in
-   Google's index and rank for the query, so nothing else matters until
-   this is fixed. Search Console was verified that day; the sitemap and
-   indexing requests come next (see "Status" below).
+1. **Google barely knows the site.** `site:purrhaps.io` returned nothing
+   on 2026-12-23, but Search Console shows the home page *is* indexed
+   ("URL is on Google"); `site:` results lag and are incomplete. That copy
+   predates the FAQ (its only enhancement is HTTPS), and the other pages
+   hadn't been submitted. AI Overviews and AI Mode only quote pages that
+   are in Google's index and rank for the query, so getting all seven pages
+   indexed comes first (see "Status" below).
 2. **No one else mentions us.** For broad questions ("games like Wordle")
    every assistant leans on roundups, directories and threads. We are on
    none of them.
@@ -96,7 +98,7 @@ Not worth doing now:
 
 | Milestone | Typical time | How we'll know |
 | --- | --- | --- |
-| Google indexes the 7 sitemap pages | 3 days to 2 weeks after the sitemap and requests | Search Console > Pages shows "Indexed"; `site:purrhaps.io` returns results |
+| Google indexes all 7 sitemap pages (home already is) | 3 days to 2 weeks after the sitemap and requests | Search Console > Pages shows 7 indexed; URL inspection of `/how-to-play/` says "URL is on Google" |
 | Bing indexes them; ChatGPT search and Copilot can cite us for "Purrhaps" | 1 to 3 weeks | Bing Webmaster Tools > URL Inspection; ask ChatGPT "What is Purrhaps?" with search on |
 | Google shows purrhaps.io first for "purrhaps" | 2 to 8 weeks (the other Purrhapses compete) | Search Console > Performance, query "purrhaps", average position |
 | Named in an AI answer for "daily puzzle games like Wordle" | 2 to 6 months, and only after several third-party mentions | Monthly assistant checks below; Bing AI Performance citations |
@@ -127,9 +129,18 @@ named yes/no, sources cited):
 ## Status (2026-12-23)
 
 - Search Console: Domain property **purrhaps.io** verified (DNS TXT record,
-  owner kaimihata@gmail.com). Sitemap submission and indexing requests:
-  see `docs/ai-discoverability.md`.
-- IndexNow: all sitemap URLs accepted (HTTP 202) on 2026-12-23; Cloudflare
+  owner kaimihata@gmail.com).
+- Sitemap `https://purrhaps.io/sitemap.xml` submitted; Google answered
+  "Sitemap submitted successfully".
+- `https://purrhaps.io/` is indexed ("URL is on Google", "Page is indexed",
+  HTTPS ok). Indexing requested again so Google picks up the FAQ and the
+  new title.
+- **Still need an indexing request** (Search Console > URL inspection >
+  Request indexing): `/how-to-play/`, `/games/`, `/play/`, `/spin/`.
+  `/privacy/` and `/terms/` can wait for the sitemap.
+- Bing Webmaster Tools: not set up yet (import from Search Console, then
+  submit the sitemap).
+- IndexNow: all 7 sitemap URLs accepted on 2026-12-23; Cloudflare
   Crawler Hints is on and pings again as pages change.
 - Cloudflare lets every AI crawler in (checked 2026-12-21).
 
