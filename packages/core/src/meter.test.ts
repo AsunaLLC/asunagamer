@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { DAY_TARGET, dayMeter, dayPoints, dayTier, LOSS_CAP, meterShareLine, meterStep, mewtexStreaks } from "./meter";
+import { DAY_TARGET, dayMeter, dayVerdict, dayPoints, dayTier, LOSS_CAP, meterShareLine, meterStep, mewtexStreaks } from "./meter";
 import type { PuzzleResult } from "./results";
 
 const r = (puzzleNumber: number, slot: number, score: number, outcome: "won" | "lost" = "won"): PuzzleResult => ({
@@ -97,5 +97,20 @@ describe("mewtexStreaks", () => {
     // Day 1 (200) and 4 (270) beat it; 2 (210) too; 3 (210) too. Day 5 isn't finished.
     expect(mewtexStreaks(results, 5, 3)).toEqual({ current: 4, best: 4, days: 4 });
     expect(mewtexStreaks([...day(1, 90, 90, 90), ...day(2, 10, 10, 10), ...day(3, 90, 90, 90)], 3, 3)).toEqual({ current: 1, best: 1, days: 2 });
+  });
+});
+
+describe("dayVerdict", () => {
+  it("is Purrfect for a sweep, beat over the line, short under it", () => {
+    expect(dayVerdict({ purrfect: true, beat: true })).toBe("purrfect");
+    expect(dayVerdict({ purrfect: false, beat: true })).toBe("beat");
+    expect(dayVerdict({ purrfect: false, beat: false })).toBe("short");
+  });
+
+  it("matches a real day's meter", () => {
+    const day = (score: number) => [1, 2, 3].map((slot) => r(1, slot, score));
+    expect(dayVerdict(dayMeter(day(100), 3))).toBe("purrfect");
+    expect(dayVerdict(dayMeter(day(70), 3))).toBe("beat");
+    expect(dayVerdict(dayMeter(day(60), 3))).toBe("short");
   });
 });
