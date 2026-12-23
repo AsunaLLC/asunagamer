@@ -36,11 +36,12 @@
     "mewtex": "node scripts/content.mjs require && tsx scripts/mewtex.ts",
     "plan": "node scripts/content.mjs require && tsx scripts/plan-schedule.ts",
     "check": "node scripts/content.mjs require && pnpm lint:emoji && pnpm lint:labels && pnpm lint:scoring && pnpm lint:units && pnpm lint:spacing && pnpm lint:audio && pnpm ledger:check && pnpm mewtex check && pnpm typecheck && pnpm test && pnpm build:all",
-    "test:functions": "vitest run supabase/functions",
+    "test:functions": "vitest run supabase/functions supabase/tests",
     "perf": "pnpm --filter @purrhaps/web perf",
     "supabase:push": "bash scripts/supabase-push.sh"
   },
   "devDependencies": {
+    "@electric-sql/pglite": "^0.6.4",
     "@types/node": "^22.10.0",
     "tsx": "^4.23.16",
     "turbo": "^2.11.16",

@@ -3,13 +3,14 @@
 import Link from "next/link";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { useAccount } from "@/lib/account";
-import { fetchDashboard, fetchInsights, NotAdminError } from "@/lib/admin";
+import { fetchDashboard, fetchEventIngestStatus, fetchInsights, NotAdminError } from "@/lib/admin";
 import {
   change,
   compact,
   type Dashboard,
   daysBetween,
   type Deployment,
+  type EventIngestStatus,
   formatMoney,
   formatMoneyMap,
   gameFlags,
@@ -310,7 +311,7 @@ function Traffic({ d, insights }: { d: Dashboard; insights: Load<Insights> }) {
   );
 }
 
-function Health({ d, titles }: { d: Dashboard; titles: Map<string, string> }) {
+function Health({ d, titles, ingest }: { d: Dashboard; titles: Map<string, string>; ingest: Load<EventIngestStatus> }) {
   const days = d.daily.map((r) => r.day);
   return (
     <Section
@@ -324,6 +325,13 @@ function Health({ d, titles }: { d: Dashboard; titles: Map<string, string> }) {
         </>
       }
     >
+      {ingest.status === "ready" && ingest.data.rejectedTotal > 0 && (
+        <p className="admin-unavailable" role="status">
+          This project’s usage limits dropped {compact(ingest.data.rejectedTotal)} anonymous event attempts. Counts may be incomplete.
+          {ingest.data.lastRejectedAt && ` Last: ${new Date(ingest.data.lastRejectedAt).toLocaleString("en-US")}${ingest.data.lastRejectedReason ? ` (${ingest.data.lastRejectedReason})` : ""}.`}
+        </p>
+      )}
+      {ingest.status === "error" && <Unavailable message={`Usage limits: ${ingest.message}`} />}
       <div className="admin-grid">
         <ColumnChart title="Errors" days={days} series={[{ name: "Errors", slot: 2, values: d.daily.map((r) => r.errors) }]} />
         <LineChart
@@ -381,6 +389,7 @@ export function AdminDashboard() {
   const [rev, setRev] = useState(0);
   const [board, setBoard] = useState<Load<Dashboard>>({ status: "loading" });
   const [insights, setInsights] = useState<Load<Insights>>({ status: "loading" });
+  const [ingest, setIngest] = useState<Load<EventIngestStatus>>({ status: "loading" });
   const [titles, setTitles] = useState<Map<string, string>>(new Map());
   const [denied, setDenied] = useState(false);
   const allowed = dev.status === "ready" && dev.dev;
@@ -424,6 +433,23 @@ export function AdminDashboard() {
       live = false;
     };
   }, [allowed, days, rev]);
+
+  useEffect(() => {
+    if (!allowed) return;
+    let live = true;
+    setIngest({ status: "loading" });
+    fetchEventIngestStatus().then(
+      (data) => live && setIngest({ status: "ready", data }),
+      (err: unknown) => {
+        if (!live) return;
+        if (err instanceof NotAdminError) setDenied(true);
+        setIngest({ status: "error", message: err instanceof Error ? err.message : "Could not load usage limits." });
+      },
+    );
+    return () => {
+      live = false;
+    };
+  }, [allowed, rev]);
 
   const refresh = useCallback(() => setRev((r) => r + 1), []);
   const updated = useMemo(
@@ -486,7 +512,7 @@ export function AdminDashboard() {
             <Revenue d={board.data} insights={insights} />
             <Games d={board.data} titles={titles} />
             <Traffic d={board.data} insights={insights} />
-            <Health d={board.data} titles={titles} />
+            <Health d={board.data} titles={titles} ingest={ingest} />
           </>
         )}
       </>

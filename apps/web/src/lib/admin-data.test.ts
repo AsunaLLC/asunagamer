@@ -8,6 +8,7 @@ import {
   type GameRow,
   niceTicks,
   parseDashboard,
+  parseEventIngestStatus,
   parseInsights,
   percent,
 } from "./admin-data";
@@ -54,6 +55,23 @@ describe("parseDashboard", () => {
     expect(() => parseDashboard(null)).toThrow();
     expect(() => parseDashboard(dashboard({ daily: [{ day: "yesterday" }] }))).toThrow();
     expect(() => parseDashboard(dashboard({ games: [{ ...dashboard().games[0], mode: "weird" }] }))).toThrow();
+  });
+});
+
+describe("parseEventIngestStatus", () => {
+  it("shows quota rejections without source identities", () => {
+    expect(parseEventIngestStatus({
+      hourLimit: 100000, dayLimit: 250000, hourKept: 3, dayKept: 5, rejectedTotal: 2,
+      lastRejectedAt: "2026-12-23T05:00:00Z", lastRejectedReason: "hour limit",
+    })).toEqual({
+      hourLimit: 100000, dayLimit: 250000, hourKept: 3, dayKept: 5, rejectedTotal: 2,
+      lastRejectedAt: "2026-12-23T05:00:00Z", lastRejectedReason: "hour limit",
+    });
+    expect(parseEventIngestStatus({
+      hourLimit: 100000, dayLimit: 250000, hourKept: 0, dayKept: 0, rejectedTotal: 0,
+      lastRejectedAt: null, lastRejectedReason: null,
+    }).lastRejectedAt).toBeNull();
+    expect(() => parseEventIngestStatus({ rejectedTotal: "bad" })).toThrow();
   });
 });
 

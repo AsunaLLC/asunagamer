@@ -100,6 +100,7 @@ describe("createEventQueue", () => {
 
   it("sends at once when a batch is full, and on flush", () => {
     const { q, sent } = queue();
+    expect(MAX_BATCH).toBe(25);
     for (let i = 0; i < MAX_BATCH; i++) q.track({ name: "share" });
     expect(sent).toHaveLength(1);
     q.track({ name: "visit" });
