@@ -30,7 +30,7 @@ site itself.
 
 | # | What | Impact | Effort | When |
 | --- | --- | --- | --- | --- |
-| 1 | Get indexed: Search Console sitemap and indexing requests, Bing import, IndexNow | Unblocks everything | Done or in progress | Week 1 |
+| 1 | Get indexed: Search Console sitemap, IndexNow (done); Bing Webmaster Tools import (optional, for its reports) | Unblocks everything | Done except Bing | Week 1 |
 | 2 | Tier 1 directories below (Daily Game Index, dailydle, DLE Daily, AlternativeTo, GAMES.GG) | High: the exact pages assistants quote for "games like Wordle" | 1 to 2 hours total | Week 1 |
 | 3 | The X account, then add it to `SAME_AS` in `apps/web/src/lib/config.ts` | Medium: separates our Purrhaps from the others | 30 minutes plus a code change | Week 1 |
 | 4 | Product Hunt and Show HN | High: durable, heavily crawled pages that other sites copy | Half a day each, plus a day answering comments | Weeks 2 to 3, not the same week |
@@ -135,11 +135,15 @@ named yes/no, sources cited):
 - `https://purrhaps.io/` is indexed ("URL is on Google", "Page is indexed",
   HTTPS ok). Indexing requested again so Google picks up the FAQ and the
   new title.
-- **Still need an indexing request** (Search Console > URL inspection >
-  Request indexing): `/how-to-play/`, `/games/`, `/play/`, `/spin/`.
-  `/privacy/` and `/terms/` can wait for the sitemap.
-- Bing Webmaster Tools: not set up yet (import from Search Console, then
-  submit the sitemap).
+- No manual indexing requests for the other pages: Google finds
+  `/how-to-play/`, `/games/`, `/play/`, `/spin/`, `/privacy/` and `/terms/`
+  through the submitted sitemap. If `/how-to-play/` still isn't indexed
+  after two weeks, request it by hand (URL inspection > Request indexing).
+- Bing Webmaster Tools: not set up. It has no command-line setup (its API
+  key is created in the web UI). IndexNow already sends every URL to Bing,
+  so this only adds reports, including AI Performance (Copilot citations).
+  Do it when someone has five minutes in a browser: sign in, Import from
+  Google Search Console, select purrhaps.io.
 - IndexNow: all 7 sitemap URLs accepted on 2026-12-23; Cloudflare
   Crawler Hints is on and pings again as pages change.
 - Cloudflare lets every AI crawler in (checked 2026-12-21).

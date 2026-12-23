@@ -74,8 +74,9 @@ lines.
 **Status 2026-12-23:** Domain property `purrhaps.io` added and verified
 (DNS TXT record via the Cloudflare API, owner kaimihata@gmail.com).
 Sitemap submitted. The home page was already indexed; indexing requested
-again for it. Still to request: `/how-to-play/`, `/games/`, `/play/`,
-`/spin/`. Keep
+again for it. The other pages are left to the sitemap (step 6 was done
+for `/` only). Bing Webmaster Tools isn't set up yet; IndexNow covers
+Bing indexing meanwhile. Keep
 both `google-site-verification` TXT records in Cloudflare DNS: removing
 one can unverify an owner.
 
