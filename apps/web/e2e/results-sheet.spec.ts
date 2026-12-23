@@ -178,7 +178,8 @@ test("results dock under the game: collapse to see the review beside the score b
     await held;
     await route.continue();
   });
-  await page.reload();
+  // Not the load event: the held-back game's frame can keep it waiting until the test lets the game go.
+  await page.reload({ waitUntil: "domcontentloaded" });
   // Expanded from the stored result. (It scrolls into view once the game above has its height,
   // which this held-back game never gets, so the bar may still be pinned: check the body, not the label.)
   await expect(page.locator(".results-body")).toBeVisible();

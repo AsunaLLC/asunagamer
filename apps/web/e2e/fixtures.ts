@@ -13,23 +13,27 @@ export { expect } from "@playwright/test";
  * The Supabase project ref when this checkout builds with accounts on
  * (apps/web/.env.local), else null. CI builds guest-only, with no file.
  */
-const SUPABASE_REF = (() => {
+const LOCAL_ENV = (() => {
   for (const dir of [process.cwd(), join(process.cwd(), "apps/web")]) {
     try {
-      const env = readFileSync(join(dir, ".env.local"), "utf8");
-      return env.match(/NEXT_PUBLIC_SUPABASE_URL=https:\/\/([a-z0-9]+)\./)?.[1] ?? null;
+      return readFileSync(join(dir, ".env.local"), "utf8");
     } catch {
       // Not here: try the next place, or run guest-only.
     }
   }
-  return null;
+  return "";
 })();
+const SUPABASE_REF = LOCAL_ENV.match(/NEXT_PUBLIC_SUPABASE_URL=https:\/\/([a-z0-9]+)\./)?.[1] ?? null;
 export const ACCOUNTS_BUILD = SUPABASE_REF !== null;
+/** Premium locks are on (NEXT_PUBLIC_PREMIUM=on with accounts), as in production. */
+export const PREMIUM_BUILD = ACCOUNTS_BUILD && /^NEXT_PUBLIC_PREMIUM=on\s*$/m.test(LOCAL_ENV);
 
 export const test = base.extend<{
   units: "metric" | "imperial" | null;
   pinUnits: void;
   player: "signed-in" | "guest";
+  /** The signed-in player's Premium, as `premium_status()` answers it. */
+  premium: boolean;
   seedPlayer: void;
 }>({
   units: ["metric", { option: true }],
@@ -51,8 +55,15 @@ export const test = base.extend<{
    * `test.use({ player: "guest" })`. Guest-only builds ignore this.
    */
   player: ["signed-in", { option: true }],
+  /**
+   * Specs play every page, so the signed-in player has Premium: past days, All
+   * days and the random game are open to them, as for a subscriber. What a free
+   * player sees (the locks) is covered by `test.use({ premium: false })` specs
+   * and by `signInAs` from tiers.ts, whose replies win over these.
+   */
+  premium: [true, { option: true }],
   seedPlayer: [
-    async ({ context, player }, use) => {
+    async ({ context, player, premium }, use) => {
       if (SUPABASE_REF && player === "signed-in") {
         const user = { id: "e2e-player", email: "player@example.com", aud: "authenticated", role: "authenticated" };
         await context.addInitScript(({ key, user }) => {
@@ -65,6 +76,9 @@ export const test = base.extend<{
           }));
         }, { key: `sb-${SUPABASE_REF}-auth-token`, user });
         await context.route("**/rest/v1/**", (route) => route.fulfill({ json: [] }));
+        await context.route("**/rest/v1/rpc/premium_status*", (route) => route.fulfill({
+          json: premium ? { premium: true, source: "subscription", periodEnd: "2100-01-01T00:00:00Z" } : { premium: false },
+        }));
         await context.route("**/auth/v1/token*", (route) => route.fulfill({
           json: { access_token: "e2e", refresh_token: "e2e", token_type: "bearer", expires_in: 31_536_000, user },
         }));

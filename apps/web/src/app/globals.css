@@ -2935,6 +2935,15 @@ body:has(.dialog[open]) .game-slot iframe {
   text-align: center;
 }
 
+/* A 44px tap, locked (a button) or open (a link) alike, so the dialog keeps its height when Premium resolves. */
+.dialog-footer-link > .text-button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--pp-space-inline);
+  min-height: 44px;
+}
+
 .countdown {
   font-variant-numeric: tabular-nums;
   font-weight: 900;
