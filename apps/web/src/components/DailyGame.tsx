@@ -5,6 +5,7 @@ import {
   type DailyManifest,
   dayMeter,
   meterStep,
+  mewtexStreaks,
   PUZZLES_PER_DAY,
   type PuzzleResult,
   scoreTier,
@@ -38,6 +39,7 @@ import { usePlayer } from "@/lib/usePlayer";
 import { AccountButton, DialogWithAccount } from "./AccountButton";
 import { Celebration } from "./Celebration";
 import { Countdown } from "./Countdown";
+import { DayFinale } from "./DayFinale";
 import { DayList } from "./DayList";
 import { Dialog } from "./Dialog";
 import { GameFrame, type GameFrameHandle, GameLoader } from "./GameFrame";
@@ -101,6 +103,8 @@ export function DailyGame() {
   /** The key of the game frame that has its height (see GameFrame's onSettled). */
   const [settledFrame, setSettledFrame] = useState<string | null>(null);
   const [shareLabel, setShareLabel] = useState("");
+  /** Mewtex's Verdict over the page: "fresh" plays it (the finish that completes the day), "open" shows the end state. */
+  const [finale, setFinale] = useState<"closed" | "fresh" | "open">("closed");
   const frame = useRef<GameFrameHandle>(null);
   const celebration = useCelebration();
   /** The game said its board stays playable after a lost result (`continues`): keep saving it. */
@@ -246,7 +250,12 @@ export function DailyGame() {
       setLoad({ ...load, progress: nextProgress });
       // Out of scored moves but still playable: the result is in the bar, and the board keeps the player.
       if (r.continues) setSheetOpen(false);
-      else openSheet();
+      else if (dayComplete(nextProgress)) {
+        // The day's last finish: Mewtex's Verdict takes the place of the puzzle's own reveal and celebration.
+        setSheetOpen(false);
+        setFinale("fresh");
+        return;
+      } else openSheet();
       celebration.start();
     },
     [load, refresh, todayNumber, openSheet, result, celebration],
@@ -319,6 +328,19 @@ export function DailyGame() {
     // A new fill per fresh finish (run), not per render.
     [fillSlot, fillBefore, fillCrossed, celebration.run],
   );
+
+  const finaleStreaks = useMemo(
+    () =>
+      isToday && player
+        ? { days: player.allStats.currentStreak, mewtex: mewtexStreaks(player.history, player.today, PUZZLES_PER_DAY).current }
+        : null,
+    [isToday, player],
+  );
+  // Closing the verdict lands on the last puzzle's results, as its own finish would have.
+  const closeFinale = useCallback(() => {
+    setFinale("closed");
+    openSheet();
+  }, [openSheet]);
 
   // The theme plays softly while you think, brightly over the results, and as a lullaby once the day is done.
   useMusicScene(load.status === "loading" ? null : complete ? "napping" : load.status === "ready" && !result ? "focus" : "full");
@@ -541,6 +563,9 @@ export function DailyGame() {
                     <Countdown />
                   </span>
                 </p>
+                <button type="button" className="ghost-button day-done-verdict" onClick={() => setFinale("open")}>
+                  See your day
+                </button>
                 {note && <p className="share-note">{note}</p>}
                 {/* After Share score in the bar, a random game is the next thing to do: the home page's own spin. */}
                 <SpinBanner variant="next" />
@@ -555,6 +580,20 @@ export function DailyGame() {
         )}
         {finish && <Celebration kind={finish.kind} run={celebration.run} delayMs={FINISH_DELAY_MS} />}
       </div>
+
+      {complete && load.status === "ready" && (
+        <DayFinale
+          open={finale !== "closed"}
+          fresh={finale === "fresh"}
+          onClose={closeFinale}
+          puzzleNumber={load.manifest.puzzleNumber}
+          entries={entries}
+          meter={meter}
+          streaks={finaleStreaks}
+          onShare={share}
+          shareLabel={shareLabel}
+        />
+      )}
 
       <Dialog open={dialog === "help"} title={slot ? `How to play ${slot.title}` : "How to play"} onClose={closeDialog}>
         <p>{slot?.rules ?? `Mewtex writes ${PUZZLES_PER_DAY} puzzles every day. Everyone gets the same ones.`}</p>

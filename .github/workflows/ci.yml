@@ -67,7 +67,7 @@ jobs:
           name: playwright-report
           path: apps/web/test-results/
 
-  # Production's configuration: accounts on, Premium on. Placeholder Supabase
+  # Production's configuration: accounts, Premium and the bot check on. Placeholder
   # values, no real secrets: every Supabase call is stubbed by the e2e fixtures
   # (e2e/fixtures.ts reads .env.local to know accounts and Premium are on).
   # Runs beside `check`; forks without content access skip it like `check`.
@@ -96,6 +96,7 @@ jobs:
           NEXT_PUBLIC_SUPABASE_URL=https://placeholder0ci0premium.supabase.co
           NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY=sb_publishable_placeholder
           NEXT_PUBLIC_PREMIUM=on
+          NEXT_PUBLIC_TURNSTILE_SITE_KEY=placeholder
           ENV
       - if: steps.content.outputs.available == 'true'
         run: pnpm build:all

@@ -1,6 +1,6 @@
 import type { Session } from "@supabase/supabase-js";
 import { useEffect, useState, useSyncExternalStore } from "react";
-import { authErrorMessage } from "./authErrors";
+import { authErrorMessage, sendCodeError } from "./authErrors";
 import { cancelSubscriptions } from "./billing";
 import { ACCOUNTS_ENABLED, BASE_PATH, PREMIUM_ENABLED, SUPABASE_PUBLISHABLE_KEY, SUPABASE_URL } from "./config";
 import { getResultStore } from "./storage";
@@ -195,18 +195,22 @@ export async function signInWithProvider(provider: OAuthProvider): Promise<void>
 /**
  * Email a sign-in code ({{ .Token }} in the Supabase templates). Creates the
  * account on first use. The email's link still works as a fallback in this
- * browser: Supabase completes PKCE on the callback page.
+ * browser: Supabase completes PKCE on the callback page. Throws a
+ * `SendCodeError`; `google` lets its message offer Google instead.
  */
-export async function sendSignInEmail(email: string): Promise<void> {
+export async function sendSignInEmail(
+  email: string,
+  { captchaToken, google }: { captchaToken?: string; google: boolean },
+): Promise<void> {
   const supabase = await requireClient();
   track({ name: "sign_in_start", props: { provider: "email" } });
   const { error } = await supabase.auth.signInWithOtp({
     email,
-    options: { shouldCreateUser: true, emailRedirectTo: callbackUrl() },
+    options: { shouldCreateUser: true, emailRedirectTo: callbackUrl(), captchaToken },
   });
   if (error) {
     trackError("sign_in", error.message);
-    throw new Error(authErrorMessage(error));
+    throw sendCodeError(error, google);
   }
 }
 

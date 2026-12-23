@@ -100,6 +100,15 @@ export function dayMeter(results: readonly PuzzleResult[], puzzlesPerDay: number
   };
 }
 
+/** How a finished day went against Mewtex: the end-of-day finale's verdict. */
+export type DayVerdict = "purrfect" | "beat" | "short";
+
+/** The verdict for a finished day (`meter.done`): a Purrfect sweep, over Mewtex's line, or short of it. */
+export function dayVerdict(meter: Pick<DayMeter, "purrfect" | "beat">): DayVerdict {
+  if (meter.purrfect) return "purrfect";
+  return meter.beat ? "beat" : "short";
+}
+
 /** One spoiler-free share line, e.g. "Purr meter 227/300 · you beat Mewtex". */
 export function meterShareLine(meter: DayMeter): string {
   const verdict = meter.purrfect ? "a Purrfect day" : meter.beat ? "you beat Mewtex" : `${meter.target - meter.total} short of Mewtex`;

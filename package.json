@@ -38,7 +38,8 @@
     "check": "node scripts/content.mjs require && pnpm lint:emoji && pnpm lint:labels && pnpm lint:scoring && pnpm lint:units && pnpm lint:spacing && pnpm lint:audio && pnpm ledger:check && pnpm mewtex check && pnpm typecheck && pnpm test && pnpm build:all",
     "test:functions": "vitest run supabase/functions",
     "perf": "pnpm --filter @purrhaps/web perf",
-    "supabase:push": "bash scripts/supabase-push.sh"
+    "supabase:push": "bash scripts/supabase-push.sh",
+    "sign-in-limits": "node scripts/sign-in-limits.mjs"
   },
   "devDependencies": {
     "@types/node": "^22.10.0",
