@@ -187,8 +187,9 @@ Workspace packages are consumed **as TypeScript source** (`exports` points at
   would put the beacon into the sandboxed game pages too. `pnpm health` (and `.github/workflows/health.yml`, after midnight
   Pacific and after the daily deploy) checks that today's and tomorrow's
   puzzles are live.
-- **The admin dashboard is staging-only and dev-only.** `/admin/` renders
-  only with `IS_STAGING` (a 404 on purrhaps.io) and is linked from the
+- **The admin dashboard is staging-only and dev-only.** `/admin/` is
+  `app/admin/page.staging.tsx`, a page extension only staging builds use
+  (`next.config.ts`), so production has no such page or code, and it is linked from the
   landing page's "Dev tools" group, which only dev accounts see. The real lock
   is in the backend: `admin_dashboard()` (SQL) and the `admin-insights` Edge
   Function (Cloudflare Web Analytics + Stripe MRR and revenue) both refuse
