@@ -1,4 +1,4 @@
-export { CHARACTER, type Reaction, resultReaction, type WatchOptions, watchReaction } from "./character";
+export { CHARACTER, createWatch, type PerchReaction, type Reaction, resultReaction, type Watch, type WatchEvent, type WatchOptions, WATCH_COOLDOWN_MS, watchReaction } from "./character";
 export { type Celebration, CELEBRATION_LINES, celebrationFor, celebrationLine, isRarePurrfect, RARE_PURRFECT_ONE_IN } from "./celebration";
 export { MOODS, mascotHeadSvg, mascotSvg, type Mood, PAW_SVG } from "./mascot";
 export { PALETTE } from "./palette";

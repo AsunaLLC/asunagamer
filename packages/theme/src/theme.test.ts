@@ -2,7 +2,7 @@ import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { describe, expect, it } from "vitest";
-import { MOODS, mascotSvg, pickLine, resultReaction, TIER_COLORS, TIER_ORDER, tierColor, PAW_SVG, VERDICT_COLORS, VERDICT_SVG, VERDICTS, verdictTally, watchReaction } from "./index";
+import { createWatch, MOODS, mascotSvg, pickLine, resultReaction, TIER_COLORS, TIER_ORDER, tierColor, PAW_SVG, VERDICT_COLORS, VERDICT_SVG, VERDICTS, verdictTally, WATCH_COOLDOWN_MS, watchReaction } from "./index";
 import { LINE_KINDS as KINDS, linesOf } from "./voice";
 
 function expandHex(hex: string): string {
@@ -215,5 +215,55 @@ describe("verdict colours (right and wrong)", () => {
     expect(verdictTally(["right", "close", "right", "close", "wrong", "right"])).toBe("3 right, 2 close, 1 wrong");
     expect(verdictTally(["right", "skipped"])).toBe("1 right, 0 wrong, 1 skipped");
     expect(verdictTally([], 3)).toBe("0 right, 0 wrong, 3 to go");
+  });
+});
+
+describe("createWatch", () => {
+  const guess = (tries: number, maxTries = 6, options?: { lives?: boolean; livesLeft?: number | null }) =>
+    ({ kind: "guess", tries, maxTries, ...(options ? { options } : {}) }) as const;
+
+  it("always speaks on the first move, then keeps quiet within the cooldown", () => {
+    const watch = createWatch(7);
+    expect(watch.react(guess(1), 0)).toEqual({ mood: "smug", line: pickLine("firstMove", 7) });
+    expect(watch.react(guess(2), 1000)).toEqual({ mood: "smug", line: null });
+    expect(watch.react(guess(3), WATCH_COOLDOWN_MS)).toEqual({ mood: "smug", line: pickLine("watch", 8) });
+  });
+
+  it("always speaks when lives run low, cooldown or not", () => {
+    const watch = createWatch(0);
+    watch.react(guess(1), 0);
+    expect(watch.react(guess(4), 10)).toEqual({ mood: "lost", line: pickLine("lowLives", 1) });
+    expect(watch.react(guess(5), 20)).toEqual({ mood: "lost", line: pickLine("lastLife", 2) });
+    expect(watch.react(guess(2, 8, { livesLeft: 1 }), 30)).toEqual({ mood: "lost", line: pickLine("lastLife", 3) });
+  });
+
+  it("never mentions lives in a game without them", () => {
+    const watch = createWatch(0);
+    watch.react(guess(1, 6, { lives: false }), 0);
+    for (let tries = 2; tries < 6; tries++) {
+      const r = watch.react(guess(tries, 6, { lives: false }), tries * WATCH_COOLDOWN_MS);
+      expect(r?.mood).toBe("smug");
+      expect(linesOf("watch")).toContain(r?.line);
+    }
+  });
+
+  it("ignores out-of-range guesses", () => {
+    const watch = createWatch(0);
+    for (const tries of [0, 6, 1.5, Number.NaN]) expect(watch.react(guess(tries), 0)).toBeNull();
+    expect(watch.react(guess(2, 8, { livesLeft: 0 }), 0)).toBeNull();
+  });
+
+  it("naps, wakes and notices the player coming back", () => {
+    const watch = createWatch(3);
+    expect(watch.react({ kind: "idle" }, 0)).toEqual({ mood: "napping", line: pickLine("idle", 3) });
+    expect(watch.react({ kind: "wake" }, 10)).toEqual({ mood: "smug", line: pickLine("wake", 4) });
+    expect(watch.react({ kind: "back" }, 20)).toEqual({ mood: "smug", line: pickLine("back", 5) });
+  });
+
+  it("opens puzzle 2 by how puzzle 1 went, and puzzle 3 as the finale", () => {
+    expect(createWatch(1).react({ kind: "open", slot: 2, previousWon: true }, 0)?.line).toBe(pickLine("handoffGood", 1));
+    expect(createWatch(1).react({ kind: "open", slot: 2, previousWon: false }, 0)?.line).toBe(pickLine("handoffBad", 1));
+    expect(createWatch(1).react({ kind: "open", slot: 3, previousWon: null }, 0)?.line).toBe(pickLine("finalPuzzle", 1));
+    expect(createWatch(1).react({ kind: "open", slot: 1, previousWon: null }, 0)).toBeNull();
   });
 });

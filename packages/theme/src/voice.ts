@@ -239,6 +239,83 @@ const LINES = {
     "Last chance. My whiskers are tingling.",
     "One life left. Fatal error incoming?",
   ],
+  /** Watching from the perch: the first move of a puzzle. */
+  firstMove: [
+    "Starting there? Cute.",
+    "Bold opener. Logged.",
+    "Interesting first move. I'll allow it.",
+    "That's your opener? Noted.",
+    "Straight in. Brave.",
+    "First move logged. Judging begins.",
+    "Ah. So that's your plan.",
+    "An opening move. How quaint.",
+  ],
+  /** Watching from the perch: no moves for a while. */
+  idle: [
+    "Take your time. I'll nap.",
+    "Thinking? I'll wait. Horizontally.",
+    "Still there? I'm closing my eyes.",
+    "No rush. I'm stretching out.",
+    "Wake me when you've got something.",
+    "Thinking hard? I can hear it.",
+    "I'll just rest here. On your board.",
+    "Long think. Long nap. Fair trade.",
+  ],
+  /** Watching from the perch: a move after a nap. */
+  wake: [
+    "Oh. You're back. I wasn't asleep.",
+    "I was resting my eyes. Go on.",
+    "Hm? Yes. Watching. Always.",
+    "Back from the thinking cave, I see.",
+    "Finally. My whiskers went numb.",
+    "Moving again? I'd almost dozed off.",
+    "Ah, a move. I was not snoring.",
+    "There you are. I saw nothing.",
+  ],
+  /** Watching from the perch: the player left the tab and came back. */
+  back: [
+    "You left. I counted the seconds.",
+    "Back? I didn't touch anything. Much.",
+    "Where'd you go? I guarded the board.",
+    "Welcome back. It didn't solve itself.",
+    "Looking up answers? I'm kidding. Mostly.",
+    "You're back. I kept your seat warm.",
+    "Gone a while. Phoning a friend?",
+    "Back already? I'd just got comfy.",
+  ],
+  /** A fresh second puzzle, after winning the first. */
+  handoffGood: [
+    "Fine. This one has teeth.",
+    "Enjoy that. This one won't be so kind.",
+    "Lucky start. I wrote this one angrier.",
+    "Okay, warm-up's over.",
+    "One down. This one bites back.",
+    "Cute win. Now try this.",
+    "I let you have that one. Not this.",
+    "Round two. I've sharpened my claws.",
+  ],
+  /** A fresh second puzzle, after losing the first. */
+  handoffBad: [
+    "That was the easy one.",
+    "Shake it off. Or don't. I like this.",
+    "Round two. I'm still undefeated.",
+    "Fresh puzzle. Same result, I hope.",
+    "Let's see if you learned anything.",
+    "New puzzle. Old me. Still winning.",
+    "Ready to lose again? Kidding. Mostly.",
+    "Second chance. I'm still watching.",
+  ],
+  /** A fresh third puzzle: the last of the day. */
+  finalPuzzle: [
+    "Last one. I saved my best for you.",
+    "Final puzzle. Make it count.",
+    "One more. I've been waiting for this.",
+    "Last one. My favourite. Guess why.",
+    "The finale. I wrote it at 4am.",
+    "Third puzzle. The boss level.",
+    "Last one today. No pressure.",
+    "Final round. I've cleared my schedule.",
+  ],
   /** The day's Purr Meter crossed Mewtex's line. Sore loser. */
   meterBeat: [
     "You crossed my line. I'm moving it.",

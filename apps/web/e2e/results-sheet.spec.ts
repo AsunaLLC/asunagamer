@@ -11,7 +11,7 @@ test.use({ viewport: { width: 320, height: 560 }, hasTouch: true, isMobile: true
 
 const LABEL = /Score \d+/;
 
-test("Mewtex idles in the intro and results, but not in the watcher or with reduced motion", async ({ page, request }) => {
+test("Mewtex idles in the intro and results, but not on the perch or with reduced motion", async ({ page, request }) => {
   await page.clock.setFixedTime(FROZEN_NOW);
   await serveAsToday(page, request, "time-warp");
   await page.emulateMedia({ reducedMotion: "no-preference" });
@@ -20,7 +20,7 @@ test("Mewtex idles in the intro and results, but not in the watcher or with redu
   const moving = (cat: Locator) => cat.evaluate((el) => el.getAnimations({ subtree: true }).length);
   const intro = game.locator(".kit-intro-cat svg");
   await expect.poll(() => moving(intro)).toBeGreaterThan(0);
-  expect(await moving(page.locator(".watcher-cat svg"))).toBe(0);
+  expect(await moving(page.locator(".perch-cat svg"))).toBe(0);
   await page.emulateMedia({ reducedMotion: "reduce" });
   await expect.poll(() => moving(intro)).toBe(0);
   await game.getByRole("button", { name: "Start" }).tap();
@@ -320,13 +320,15 @@ async function expectBubbleFits(bubble: Locator, lines: readonly string[], withi
       const w = await box(within);
       expect(b.x, `inside the sheet: ${line}`).toBeGreaterThanOrEqual(w.x - EDGE_SLACK);
       expect(b.x + b.width, `inside the sheet: ${line}`).toBeLessThanOrEqual(w.x + w.width + EDGE_SLACK);
+      expect(b.y, `inside vertically: ${line}`).toBeGreaterThanOrEqual(w.y - EDGE_SLACK);
+      expect(b.y + b.height, `inside vertically: ${line}`).toBeLessThanOrEqual(w.y + w.height + EDGE_SLACK);
     }
   }
 }
 
 const longest = (kinds: LineKind[], n = 3) => kinds.flatMap((k) => [...linesOf(k)].sort((a, b) => b.length - a.length).slice(0, n));
 
-test("Mewtex's bubbles stay on screen on phones: the results sheet's and the top bar's", async ({ page, request }) => {
+test("Mewtex's bubbles stay on screen on phones: the results sheet's and the perch's", async ({ page, request }) => {
   await page.clock.setFixedTime(FROZEN_NOW);
   const day = await manifest(request, TODAY);
   const first = day.puzzles[0]!;
@@ -342,7 +344,7 @@ test("Mewtex's bubbles stay on screen on phones: the results sheet's and the top
     await expectBubbleFits(bubble, longest(["great", "good", "won", "scraped", "lost", "meterBeat", "meterShort"]), sheet);
   }
 
-  // While playing, Mewtex comments from the top bar, where the bar's buttons leave little room to its left.
+  // While playing, Mewtex comments from its perch, with the cat taking the strip's right end.
   await page.unroute("**/cdn/games/**");
   await serveAsToday(page, request, "common-thread");
   await page.evaluate(() => localStorage.removeItem("dg:v3:results"));
@@ -351,10 +353,10 @@ test("Mewtex's bubbles stay on screen on phones: the results sheet's and the top
   await game.getByRole("button", { name: "Start" }).tap();
   await game.getByRole("textbox", { name: "Your guess" }).fill("whiskers");
   await game.getByRole("button", { name: "Guess", exact: true }).tap();
-  const watcher = page.locator(".watcher-bubble.visible");
-  await expect(watcher).not.toBeEmpty();
+  const perch = page.locator(".perch-bubble.visible");
+  await expect(perch).not.toBeEmpty();
   for (const width of [320, 360, 390]) {
     await page.setViewportSize({ width, height: 700 });
-    await expectBubbleFits(watcher, longest(["watch", "lowLives", "lastLife"]));
+    await expectBubbleFits(perch, longest(["firstMove", "watch", "lowLives", "lastLife", "idle", "wake", "back", "handoffGood", "handoffBad", "finalPuzzle"]), page.locator(".perch"));
   }
 });

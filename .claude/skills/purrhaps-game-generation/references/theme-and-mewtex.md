@@ -70,7 +70,7 @@ win. Its moods are `smug`, `won` (grumpy), `lost`
 | Place | Owner | What it does |
 | --- | --- | --- |
 | Landing page | host | Dare / resume / reaction bubble |
-| Game page top bar | host (`Watcher`) | Reacts after every `client.reportGuess()` using `watchReaction()`: neutral `watch` lines, plus `lowLives` → `lastLife` only when the game actually has lives |
+| Perch above the game | host (`Perch`, `useWatch`, `createWatch()`) | A 56px strip between the top bar and the game, counted out of the game's screen height. Every `client.reportGuess()` changes its face; lines come on the first move, at `lowLives` → `lastLife` (only when the game actually has lives), on plain guesses after a 6s cooldown, when the player naps (45s without a save or guess), wakes, or comes back to the tab, and when daily puzzles 2 and 3 open |
 | Results sheet | host | `resultReaction` sulks on every win (including Cleared) and stays smug on a loss |
 | How-to-play intro | game-kit (`showIntro`) | Mewtex idles beside the day's `dare` line (pass `puzzleNumber`) |
 

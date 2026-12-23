@@ -7,7 +7,7 @@ export interface ScreenEdges {
   /** The part of the page the player can see, in client px: clear of the bars and the phone keyboard. */
   top: number;
   bottom: number;
-  /** Screen height for a game: what the top bar leaves of the screen with the browser's bars showing. */
+  /** Screen height for a game: what the top bar and Mewtex's perch leave of the screen with the browser's bars showing. */
   screen: number;
 }
 
@@ -27,12 +27,14 @@ export function screenEdges(): ScreenEdges {
   const vh = window.innerHeight;
   const topBar = document.querySelector<HTMLElement>('[data-screen-edge="top"]');
   const bottomBar = document.querySelector<HTMLElement>('[data-screen-edge="bottom"]');
+  // Mewtex's perch sits between the top bar and the game: the game's screen starts under it.
+  const perch = document.querySelector<HTMLElement>("[data-screen-perch]")?.offsetHeight ?? 0;
   const view = window.visualViewport;
   const bar = Math.max(0, topBar?.getBoundingClientRect().bottom ?? 0);
   return {
     bar,
     top: Math.max(bar, view?.offsetTop ?? 0),
     bottom: Math.min(vh, view ? view.offsetTop + view.height : vh, bottomBar?.getBoundingClientRect().top ?? vh),
-    screen: Math.max(MIN_SCREEN, Math.floor(document.documentElement.clientHeight - (topBar?.offsetHeight ?? 0))),
+    screen: Math.max(MIN_SCREEN, Math.floor(document.documentElement.clientHeight - (topBar?.offsetHeight ?? 0) - perch)),
   };
 }

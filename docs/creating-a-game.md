@@ -481,9 +481,13 @@ Every game is cat-themed. Depend on `@purrhaps/theme` and:
   with `pickLine(kind, seed)`, never at random.
 - **Mascot.** `mascotSvg(mood)` draws Mewtex (`smug`, `won` = grumpy,
   `lost` = gloating, `napping` = compiling, `error`) if the game wants it on
-  screen. The host already shows Mewtex on the landing page, watching from the
-  game page's top bar (it reacts to `reportGuess`, so call it after every
-  guess or round), and in the results sheet. By default the watcher infers
+  screen. The host already shows Mewtex on the landing page, perched on a
+  56px strip above the game (it reacts to `reportGuess`, so call it after
+  every guess or round; it also naps when the player goes quiet and saves
+  nothing, so keep calling `saveState` as the board changes), and in the
+  results sheet. The strip is taken out of the screen height the game gets
+  (`--pp-viewport-height`), so a game that promises "fits one screen" must
+  fit under it. By default the watcher infers
   lives left as `maxTries - tries` and switches to lives-remaining lines at 2
   and 1 left. **Lives lines must only appear when they are true:**
   - **Games without lives** (e.g. fixed-round games like Odd One Out or Price

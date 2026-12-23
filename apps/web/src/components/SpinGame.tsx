@@ -2,12 +2,12 @@
 
 import { formatResultScore, type LevelManifest, levelKey, scoreTier, type SpinResult } from "@purrhaps/core";
 import type { CompleteResult, GuessMeta } from "@purrhaps/sdk";
-import { type Celebration as CelebrationKind, celebrationLine, type Reaction, resultReaction, watchReaction } from "@purrhaps/theme";
+import { type Celebration as CelebrationKind, celebrationLine, type Reaction, resultReaction } from "@purrhaps/theme";
 import Link from "next/link";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { FeedbackPanel } from "@/feedback/FeedbackPanel";
 import { premiumOnlyAccess } from "@/lib/access";
-import { playChirp, playHostSound } from "@/lib/audio";
+import { playHostSound } from "@/lib/audio";
 import { FINISH_DELAY_MS, useCelebration } from "@/lib/celebration";
 import { fetchLevelCatalog, fetchLevelManifest, gameUrl, PuzzleNotFoundError } from "@/lib/cdn";
 import { PREMIUM_ENABLED } from "@/lib/config";
@@ -18,6 +18,7 @@ import { shareSpin } from "@/lib/share";
 import { usePremium } from "@/lib/premium";
 import { getSpinStore, parseSpinParams } from "@/lib/spin";
 import { useMusicScene } from "@/lib/useSound";
+import { useWatch } from "@/lib/useWatch";
 import { Celebration } from "./Celebration";
 import { Dialog } from "./Dialog";
 import { GameFrame, type GameFrameHandle, GameLoader } from "./GameFrame";
@@ -30,7 +31,7 @@ import { SoundSetting } from "./SoundSetting";
 import { UnitsSetting } from "./UnitsSetting";
 import { SpinDialog } from "./SpinDialog";
 import { TIER_META } from "./StatsPanel";
-import { Watcher } from "./Watcher";
+import { Perch } from "./Perch";
 
 type Load =
   | { status: "loading" }
@@ -80,8 +81,6 @@ export function SpinGame() {
     if (saveError) trackError("save", saveError, { mode: "spin" });
   }, [saveError]);
   const [shareLabel, setShareLabel] = useState("");
-  const [reaction, setReaction] = useState<Reaction | null>(null);
-  const reactionTimer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
   /** The level whose game frame has its height (see GameFrame's onSettled). */
   const [settledFrame, setSettledFrame] = useState<string | null>(null);
   const frame = useRef<GameFrameHandle>(null);
@@ -90,8 +89,6 @@ export function SpinGame() {
   /** The game said its board stays playable after a lost result (`continues`): keep saving it. */
   const boardLive = useRef(false);
   const lastBoard = useRef<unknown>(undefined);
-
-  useEffect(() => () => clearTimeout(reactionTimer.current), []);
 
   const openSheet = useCallback(() => {
     setSheetOpen(true);
@@ -143,21 +140,14 @@ export function SpinGame() {
   const slot = load.status === "ready" ? load.manifest.puzzle : null;
   const seed = params ? levelSeed(params.game, params.level) : 0;
 
-  const onGuess = useCallback(
-    (tries: number, meta?: GuessMeta) => {
-      if (!slot) return;
-      const next = watchReaction(tries, slot.maxTries, seed, {
-        ...(slot.lives !== undefined ? { lives: slot.lives } : {}),
-        ...(meta?.livesLeft !== undefined ? { livesLeft: meta.livesLeft } : {}),
-      });
-      if (!next) return;
-      playChirp(next.mood);
-      setReaction(next);
-      clearTimeout(reactionTimer.current);
-      reactionTimer.current = setTimeout(() => setReaction(null), 3500);
-    },
-    [slot, seed],
-  );
+  // Mewtex watches from its perch: every guess gets a face, some get a line.
+  const watch = useWatch({
+    seed,
+    active: access === "open" && load.status === "ready" && !result,
+    maxTries: slot?.maxTries ?? 1,
+    ...(slot?.lives !== undefined ? { lives: slot.lives } : {}),
+  });
+  const onGuess = watch.onGuess;
 
   const onComplete = useCallback(
     (r: CompleteResult) => {
@@ -198,8 +188,6 @@ export function SpinGame() {
         name: "puzzle_finish",
         props: { outcome: r.outcome, score: r.score, perfect: r.perfect, tries: r.tries, maxTries: load.manifest.puzzle.maxTries },
       });
-      clearTimeout(reactionTimer.current);
-      setReaction(null);
       setResult(recorded);
       // Out of scored moves but still playable: the result is in the bar, and the board keeps the player.
       if (r.continues) setSheetOpen(false);
@@ -247,7 +235,6 @@ export function SpinGame() {
           </span>
         </div>
         <nav className="actions">
-          {access === "open" && (load.status === "loading" || (load.status === "ready" && !result)) && <Watcher reaction={reaction} />}
           <button type="button" className="icon-button" aria-label="How to play" onClick={() => setDialog("help")}>
             ?
           </button>
@@ -260,6 +247,10 @@ export function SpinGame() {
         <section className="stage">
           {access === "checking" && <PremiumChecking />}
           {access === "premium" && <PremiumGate feature={{ kind: "spin" }} />}
+          {/* Mewtex perches from the first paint and stays after the finish, so the game never moves under him. */}
+          {access === "open" && (load.status === "loading" || (load.status === "ready" && params)) && (
+            <Perch perch={finish ? { mood: finish.mood, line: null, beat: 0 } : watch.perch} />
+          )}
           {access === "open" && load.status === "loading" && (
             <div className="game-slot">
               <GameLoader label="Loading your random game…" />
@@ -291,6 +282,7 @@ export function SpinGame() {
               savedState={load.savedState}
               focusOnReady={!result}
               onState={(s) => {
+                watch.onActivity();
                 lastBoard.current = s;
                 if (result && !boardLive.current) return;
                 try {

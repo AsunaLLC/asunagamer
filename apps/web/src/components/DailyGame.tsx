@@ -12,11 +12,11 @@ import {
   slotOf,
 } from "@purrhaps/core";
 import type { CompleteResult, GuessMeta } from "@purrhaps/sdk";
-import { CHARACTER, type Reaction, watchReaction } from "@purrhaps/theme";
+import { CHARACTER } from "@purrhaps/theme";
 import Link from "next/link";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { FeedbackPanel } from "@/feedback/FeedbackPanel";
-import { playChirp, playHostSound, stingerMs } from "@/lib/audio";
+import { playHostSound, stingerMs } from "@/lib/audio";
 import { finishReaction, FINISH_DELAY_MS, lineSeed, useCelebration } from "@/lib/celebration";
 import { fetchManifest, gameUrl, PuzzleNotFoundError, recheckManifest } from "@/lib/cdn";
 import { dayAccess } from "@/lib/access";
@@ -32,6 +32,7 @@ import { shareDay, shareNote } from "@/lib/share";
 import { getResultStore } from "@/lib/storage";
 import { pushResult, useResultsChanged } from "@/lib/sync";
 import { useMusicScene } from "@/lib/useSound";
+import { useWatch } from "@/lib/useWatch";
 import { usePlayer } from "@/lib/usePlayer";
 import { AccountButton, DialogWithAccount } from "./AccountButton";
 import { Celebration } from "./Celebration";
@@ -50,7 +51,7 @@ import { SoundSetting } from "./SoundSetting";
 import { UnitsSetting } from "./UnitsSetting";
 import { SpinBanner } from "./SpinBanner";
 import { StatsPanel, TIER_META } from "./StatsPanel";
-import { Watcher } from "./Watcher";
+import { Perch } from "./Perch";
 
 type Load =
   | { status: "loading" }
@@ -96,14 +97,10 @@ export function DailyGame() {
   /** The key of the game frame that has its height (see GameFrame's onSettled). */
   const [settledFrame, setSettledFrame] = useState<string | null>(null);
   const [shareLabel, setShareLabel] = useState("");
-  const [reaction, setReaction] = useState<Reaction | null>(null);
-  const reactionTimer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
   const frame = useRef<GameFrameHandle>(null);
   const celebration = useCelebration();
   /** The game said its board stays playable after a lost result (`continues`): keep saving it. */
   const boardLive = useRef(false);
-
-  useEffect(() => () => clearTimeout(reactionTimer.current), []);
 
   const openSheet = useCallback(() => {
     setSheetOpen(true);
@@ -173,22 +170,25 @@ export function DailyGame() {
     setShareLabel("");
   }, []);
 
-  // Mewtex reacts to each guess for a few seconds.
-  const onGuess = useCallback(
-    (tries: number, meta?: GuessMeta) => {
-      if (load.status !== "ready") return;
-      const next = watchReaction(tries, load.slot.maxTries, lineSeed(load.manifest.puzzleNumber, load.slot.slot), {
-        ...(load.slot.lives !== undefined ? { lives: load.slot.lives } : {}),
-        ...(meta?.livesLeft !== undefined ? { livesLeft: meta.livesLeft } : {}),
-      });
-      if (!next) return;
-      playChirp(next.mood);
-      setReaction(next);
-      clearTimeout(reactionTimer.current);
-      reactionTimer.current = setTimeout(() => setReaction(null), 3500);
-    },
-    [load],
-  );
+  // Mewtex watches from its perch: every guess gets a face, some get a line.
+  const playing = load.status === "ready" ? load.slot : null;
+  const watch = useWatch({
+    seed: load.status === "ready" ? lineSeed(load.manifest.puzzleNumber, load.slot.slot) : 0,
+    active: load.status === "ready" && !load.boardless && !result,
+    maxTries: playing?.maxTries ?? 1,
+    ...(playing?.lives !== undefined ? { lives: playing.lives } : {}),
+  });
+  const onGuess = watch.onGuess;
+
+  // A fresh puzzle 2 or 3: Mewtex says how it feels about the day so far.
+  const openKey = load.status === "ready" && !load.boardless && !result && load.savedState === null ? `${load.manifest.puzzleNumber}.${load.slot.slot}` : null;
+  useEffect(() => {
+    if (!openKey || load.status !== "ready") return;
+    const previous = load.progress[load.slot.slot - 2]?.result ?? null;
+    const timer = setTimeout(() => watch.onOpen(load.slot.slot, previous ? scoreTier(previous) !== "missed" : null), 600);
+    return () => clearTimeout(timer);
+    // Once per fresh puzzle.
+  }, [openKey]);
 
   // An account sync can bring in this puzzle's result from another device,
   // and signing out clears it: show what the device holds now.
@@ -237,8 +237,6 @@ export function DailyGame() {
       const where = { mode: "daily", gameId: slot.game.id, puzzleId: slot.puzzleId, puzzleNumber: manifest.puzzleNumber, slot: slot.slot } as const;
       track({ ...where, name: "puzzle_finish", props: { outcome: r.outcome, score: r.score, perfect: r.perfect, tries: r.tries, maxTries: slot.maxTries } });
       if (dayComplete(nextProgress)) track({ mode: "daily", puzzleNumber: manifest.puzzleNumber, name: "day_complete" });
-      clearTimeout(reactionTimer.current);
-      setReaction(null);
       setResult(recorded);
       setLoad({ ...load, progress: nextProgress });
       // Out of scored moves but still playable: the result is in the bar, and the board keeps the player.
@@ -333,8 +331,6 @@ export function DailyGame() {
           )}
         </div>
         <nav className="actions">
-          {/* Mewtex watches from the first paint, so the icons beside him never move. */}
-          {(load.status === "loading" || (load.status === "ready" && !result)) && <Watcher reaction={reaction} />}
           {browseLocked ? (
             <button
               type="button"
@@ -381,6 +377,10 @@ export function DailyGame() {
       {saveError && <p role="alert">{saveError}</p>}
       <div className={result && slot ? "play-area has-results" : "play-area"}>
         <section className="stage">
+          {/* Mewtex perches from the first paint and stays after the finish, so the game never moves under him. */}
+          {(load.status === "loading" || (load.status === "ready" && access === "open" && !load.boardless)) && (
+            <Perch perch={finish ? { mood: finish.mood, line: null, beat: 0 } : watch.perch} />
+          )}
           {load.status === "loading" && (
             <div className="game-slot">
               <GameLoader label={isToday ? "Loading today's puzzles…" : `Loading puzzle #${puzzleNumber}…`} />
@@ -442,6 +442,7 @@ export function DailyGame() {
               savedState={load.savedState}
               focusOnReady={!result}
               onState={(s) => {
+                watch.onActivity();
                 if ((result && !boardLive.current) || currentPuzzleNumber() !== todayNumber) return;
                 try {
                   getResultStore().saveGameState(load.slot.puzzleId, s);
