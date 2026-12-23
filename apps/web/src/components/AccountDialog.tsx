@@ -13,7 +13,7 @@ import {
   useEnabledProviders,
   verifyEmailCode,
 } from "@/lib/account";
-import { CODE_MAX, CODE_MIN, cleanCode, SendCodeError } from "@/lib/authErrors";
+import { CODE_LENGTH, CODE_MAX, CODE_MIN, cleanCode, SendCodeError } from "@/lib/authErrors";
 import { openBillingPortal, startCheckout } from "@/lib/billing";
 import { BASE_PATH, PREMIUM_ENABLED, PREMIUM_PRICE_LABEL } from "@/lib/config";
 import { currentPuzzleNumber } from "@/lib/day";
@@ -257,7 +257,7 @@ export function AccountPanel({ onClose }: { onClose(): void }) {
         <>
           <MewtexSays mood="smug" line="Check your email." />
           <p className="account-email" role="status">
-            {step.earlier ? "Enter the newest code we sent to" : `We sent a ${CODE_MIN}-digit code to`}{" "}
+            {step.earlier ? "Enter the newest code we sent to" : `We sent an ${CODE_LENGTH}-digit code to`}{" "}
             <bdi>{step.email}</bdi>
           </p>
           <form

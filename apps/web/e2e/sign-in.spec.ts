@@ -21,7 +21,7 @@ test("email sign-in asks for the emailed code and signs in on this device", asyn
   await context.route("**/rest/v1/**", (route) => route.fulfill({ json: [] }));
   await context.route("**/auth/v1/verify*", (route) => {
     const body = route.request().postDataJSON() as { token?: string };
-    if (body.token !== "123456") {
+    if (body.token !== "12345678") {
       return route.fulfill({ status: 403, json: { code: 403, error_code: "otp_expired", msg: "Token has expired or is invalid" } });
     }
     expect(body).toMatchObject({ email, type: "email" });
@@ -43,7 +43,7 @@ test("email sign-in asks for the emailed code and signs in on this device", asyn
   await dialog.getByLabel("Email address").fill(email);
   await dialog.getByRole("button", { name: "Email me a code" }).tap();
   await expect(dialog).toHaveCount(1);
-  await expect(dialog.getByRole("status")).toContainText(`We sent a 6-digit code to ${email}`);
+  await expect(dialog.getByRole("status")).toContainText(`We sent an 8-digit code to ${email}`);
   await expect(dialog).toContainText("spam");
   const resend = dialog.getByRole("button", { name: /^Send a new code/ });
   await expect(resend).toBeDisabled();
@@ -53,14 +53,14 @@ test("email sign-in asks for the emailed code and signs in on this device", asyn
   await expect.poll(() => sent).toBe(2);
 
   const code = dialog.getByLabel("Code from the email");
-  await code.fill("000000");
+  await code.fill("00000000");
   await dialog.getByRole("button", { name: "Sign in" }).tap();
   await expect(dialog.getByRole("alert")).toContainText("That code didn't work");
   await expect(dialog).not.toContainText("Token has expired");
 
   // A pasted code, spaces and all, is checked without pressing Sign in.
   await code.fill("");
-  await code.fill("123 456");
+  await code.fill("1234 5678");
   await expect(dialog).toHaveAccessibleName("Your account");
   await expect(dialog).toContainText(`Signed in as ${email}`);
   await dialog.getByRole("button", { name: "Close" }).tap();
@@ -211,7 +211,7 @@ test("the bot check loads only once sign-in opens, and every code request carrie
   await dialog.getByLabel("Email address").fill("river@example.com");
   await dialog.getByRole("button", { name: "Email me a code" }).tap();
   await page.clock.runFor(100);
-  await expect(dialog.getByRole("status").first()).toContainText("We sent a 6-digit code");
+  await expect(dialog.getByRole("status").first()).toContainText("We sent an 8-digit code");
   await page.clock.fastForward(60_000);
   await dialog.getByRole("button", { name: "Send a new code" }).tap();
   await page.clock.runFor(100);
@@ -245,7 +245,7 @@ for (const width of [390, 320]) {
     await dialog.getByRole("button", { name: "Email me a code" }).tap();
     expect(sent).toBe(0);
     await box.tap();
-    await expect(dialog).toContainText("We sent a 6-digit code");
+    await expect(dialog).toContainText("We sent an 8-digit code");
     expect(sent).toBe(1);
     await expect(page.locator("dialog[open]")).toHaveCount(1);
   });
@@ -259,7 +259,7 @@ test("when no more email can go out, the player is told when to retry and can us
   );
   await context.route("**/rest/v1/**", (route) => route.fulfill({ json: [] }));
   await context.route("**/auth/v1/verify*", (route) => {
-    expect(route.request().postDataJSON()).toMatchObject({ email, token: "123456" });
+    expect(route.request().postDataJSON()).toMatchObject({ email, token: "12345678" });
     return route.fulfill({
       json: { access_token: "fixture", refresh_token: "fixture", expires_in: 3600, token_type: "bearer", user: { id: "fixture", email } },
     });
@@ -273,7 +273,7 @@ test("when no more email can go out, the player is told when to retry and can us
   await expect(dialog.getByRole("alert")).toContainText("Try again in an hour");
   await dialog.getByRole("button", { name: "Enter a code I already have" }).tap();
   await expect(dialog.getByRole("alert")).toHaveCount(0);
-  await dialog.getByLabel("Code from the email").fill("123456");
+  await dialog.getByLabel("Code from the email").fill("12345678");
   await expect(dialog).toContainText(`Signed in as ${email}`);
 });
 

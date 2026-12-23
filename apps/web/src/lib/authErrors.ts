@@ -3,7 +3,9 @@
  * "Token has expired or is invalid" or a raw rate-limit string. DOM-free.
  */
 
-/** Supabase's email code is 6 digits by default and can be set up to 10. */
+/** How long our codes are, set in Supabase by `pnpm sign-in-limits`. */
+export const CODE_LENGTH = 8;
+/** What the field accepts: any length Supabase can be set to, so changing it never locks players out. */
 export const CODE_MIN = 6;
 export const CODE_MAX = 10;
 
@@ -41,7 +43,7 @@ export function sendCodeError(error: AuthErrorLike, google: boolean): SendCodeEr
   }
   if (error.code === "over_email_send_rate_limit") {
     return new SendCodeError(
-      `Lots of players are signing in, so we can't email more codes right now. Try again in an hour${orGoogle}. A code you already have still works.`,
+      `Lots of players are signing in, so we can't email more codes right now. Try again in an hour${orGoogle}. A code from the last 15 minutes still works.`,
       "paused",
     );
   }
@@ -54,7 +56,7 @@ export function sendCodeError(error: AuthErrorLike, google: boolean): SendCodeEr
   // The email provider refused it, for example at its daily limit.
   if (/error sending .*email/i.test(error.message)) {
     return new SendCodeError(
-      `We can't send email right now. Try again in an hour${orGoogle}. A code you already have still works.`,
+      `We can't send email right now. Try again in an hour${orGoogle}. A code from the last 15 minutes still works.`,
       "paused",
     );
   }

@@ -26,7 +26,7 @@ describe("sendCodeError", () => {
     expect(wait).toMatchObject({ reason: "wait", seconds: 42 });
     const paused = sendCodeError({ code: LIMIT, status: 429, message: "email rate limit exceeded" }, false);
     expect(paused.reason).toBe("paused");
-    expect(paused.message).toMatch(/Try again in an hour\. A code you already have still works/);
+    expect(paused.message).toMatch(/Try again in an hour\. A code from the last 15 minutes still works/);
   });
 
   it("treats a refusal by the email provider as a pause", () => {

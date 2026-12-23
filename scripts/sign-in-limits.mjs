@@ -1,10 +1,11 @@
 /**
- * The bot check and email limits on sign-in codes, in Supabase Auth. See
+ * The bot check, limits and strength of sign-in codes, in Supabase Auth. See
  * README → "Bot check and sign-in limits".
  *
  *   pnpm sign-in-limits <staging|production>                  show the settings
  *   pnpm sign-in-limits <staging|production> on [--emails n]  bot check on, limits set
  *   pnpm sign-in-limits <staging|production> off              roll back: check off, old limits
+ *                                                             (codes stay as `on` made them)
  *
  * `on` first makes sure the live site already sends the check's token: Supabase
  * refuses every email sign-in without one. Reads the Supabase CLI's login and
@@ -12,6 +13,7 @@
  * TURNSTILE_SECRET_KEY. Never prints either.
  */
 import { spawnSync } from "node:child_process";
+import { readFileSync } from "node:fs";
 
 const SITES = {
   // Staging shares production's email allowance, so it gets a small part of it.
@@ -32,6 +34,12 @@ const SITES = {
 
 /** Code requests per five minutes from one IP address (Supabase also allows a first burst of 30). */
 const PER_ADDRESS = 5;
+/**
+ * Checking a code has no bot check, so a code must not be guessable: 8 digits
+ * (CODE_LENGTH in apps/web/src/lib/authErrors.ts), 15 minutes, and 10 tries
+ * per five minutes from one IP address.
+ */
+const CODES = { mailer_otp_length: 8, mailer_otp_exp: 900, rate_limit_verify: 10 };
 /** Supabase's defaults, which both projects had before the bot check. */
 const BEFORE = { security_captcha_enabled: false, rate_limit_email_sent: 30, rate_limit_otp: 30 };
 const SHOWN = [
@@ -41,6 +49,8 @@ const SHOWN = [
   "rate_limit_otp",
   "rate_limit_verify",
   "smtp_max_frequency",
+  "mailer_otp_length",
+  "mailer_otp_exp",
 ];
 
 function fail(message) {
@@ -94,7 +104,12 @@ if (action === "on") {
     fail(`${site.url} doesn't run the bot check yet. Deploy it first, or every email sign-in would fail.`);
   }
   if (!site.url) console.log("Staging is behind Cloudflare Access: make sure its last deploy has the bot check.");
+  // The email says how long its code lasts, so it changes with the setting.
+  const email = readFileSync(new URL("../supabase/templates/sign-in-code.html", import.meta.url), "utf8");
   await auth("PATCH", {
+    ...CODES,
+    mailer_templates_magic_link_content: email,
+    mailer_templates_confirmation_content: email,
     security_captcha_enabled: true,
     security_captcha_provider: "turnstile",
     security_captcha_secret: secret,
