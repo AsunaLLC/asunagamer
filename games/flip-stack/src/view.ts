@@ -17,6 +17,9 @@ export function widthOf(size: number, n: number): string {
 
 export const sizeName = (size: number, n: number) => (size === 1 ? "smallest" : size === n ? "biggest" : `size ${size} of ${n}`);
 
+/** A stack in words, top first, for screen readers: "smallest, size 3 of 5, ..., biggest". */
+export const stackWords = (stack: readonly number[]) => stack.map((size) => sizeName(size, stack.length)).join(", ");
+
 export interface StackView {
   node: HTMLElement;
   rows: HTMLElement[];
@@ -98,6 +101,11 @@ export function createStack(label: string, onTap?: (k: number) => void): StackVi
 export function miniStack(stack: readonly number[], tapped?: number): HTMLElement {
   const n = stack.length;
   const wrap = el("div", "mini");
+  wrap.setAttribute("role", "img");
+  wrap.setAttribute(
+    "aria-label",
+    `Top to bottom: ${stackWords(stack)}${tapped !== undefined ? `. Flipped at the ${sizeName(stack[tapped] ?? 0, n)} box` : ""}`,
+  );
   stack.forEach((size, i) => {
     const bar = wrap.appendChild(el("span", `mini-box s${size}`));
     bar.style.width = widthOf(size, n);

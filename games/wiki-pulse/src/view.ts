@@ -226,6 +226,8 @@ export function progressSteps(count: number): Steps {
     node,
     update(current, done) {
       counter.textContent = `${current + 1} / ${count}`;
+      // A paragraph can't carry a label; as an image its label is what screen readers say for "2 / 5".
+      counter.setAttribute("role", "img");
       counter.setAttribute("aria-label", `Graph ${current + 1} of ${count}`);
       items.forEach((li, g) => {
         const state = done[g] ?? null;
@@ -250,9 +252,8 @@ export function markIcon(kind: "hit" | "miss"): HTMLElement {
 export function subjectButton(name: string, kind: string): HTMLButtonElement {
   const b = el("button", "subject");
   b.type = "button";
-  b.appendChild(el("span", "subject-name", name));
-  b.appendChild(el("span", "subject-kind", kind));
-  b.appendChild(el("span", "subject-tag"));
+  // Spaces between the parts (not rendered in the flex button) keep the visible words apart for label-in-name checks.
+  b.append(el("span", "subject-name", name), " ", el("span", "subject-kind", kind), " ", el("span", "subject-tag"));
   return b;
 }
 

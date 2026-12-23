@@ -12,8 +12,10 @@ import {
   place,
   type Puzzle,
   puzzleProblem,
+  occupancy,
   restoreState,
   resultOf,
+  type Spot,
   type State,
   statusOf,
   turn,
@@ -21,7 +23,7 @@ import {
 } from "./logic";
 import "./style.css";
 import { solve } from "./solver";
-import { bedView, pieceNode, previewSquares } from "./view";
+import { bedView, describeRows, describeShape, pieceNode, previewSquares } from "./view";
 
 /** A tray slot fits the piece at any turn. */
 const spanOf = (cells: readonly (readonly [number, number])[]) =>
@@ -56,22 +58,35 @@ function start(puzzle: Puzzle, puzzleNumber: number, initial: State, client: Gam
   const top = el("div", "top");
   top.appendChild(introButton({ ...INTRO, puzzleNumber }));
   const message = top.appendChild(el("p", "kit-message"));
-  message.setAttribute("aria-live", "polite");
-
   const meter = el("p", "meter");
-  meter.setAttribute("aria-live", "polite");
+  // The message and meter redraw on every render; what each action did is spoken once, here.
+  const status = document.body.appendChild(el("p", "purrcel-sr"));
+  status.setAttribute("role", "status");
+  const say = (text: string) => {
+    status.textContent = text;
+  };
 
-  const bed = bedView(board, `The cat bed, ${board.bed.size} squares. Drag pieces onto it.`);
+  const bedCells = [...board.bed].map((i) => [Math.floor(i / board.cols), i % board.cols] as const);
+  const bed = bedView(board, `The cat bed, ${board.bed.size} squares.`);
   const tray = el("div", "tray");
+  tray.setAttribute("role", "group");
   tray.setAttribute("aria-label", "Pieces");
   const buttons = el("div", "buttons");
+  // Turns the piece picked up from the tray. Always in the row (hidden, not removed, when nothing is picked up), so nothing moves when it shows.
+  const turnButton = buttons.appendChild(el("button", "kit-btn turn", "Turn") as HTMLButtonElement);
+  turnButton.type = "button";
+  turnButton.addEventListener("click", () => {
+    if (held !== null) turnPiece(held);
+  });
   const clearButton = buttons.appendChild(
     onTap("Clear bed", "kit-btn", () => {
+      held = null;
       let next = state;
       next.spots.forEach((s, i) => {
         if (s) next = lift(board, next, i) ?? next;
       });
       commit(next, false);
+      say("Bed cleared. Every piece is back in the tray.");
     }),
   );
 
@@ -121,6 +136,7 @@ function start(puzzle: Puzzle, puzzleNumber: number, initial: State, client: Gam
   let flashTimer = 0;
   function flash(text: string) {
     message.textContent = text;
+    say(text);
     message.classList.add("warn");
     clearTimeout(flashTimer);
     flashTimer = window.setTimeout(render, 2200);
@@ -132,8 +148,20 @@ function start(puzzle: Puzzle, puzzleNumber: number, initial: State, client: Gam
     if (moved) client.reportGuess(state.log.length);
     render();
     const result = resultOf(board, state);
+    if (moved) {
+      const used = state.log.length;
+      const toGo = state.spots.filter((s) => s === null).length;
+      say(
+        result
+          ? `Bed filled in ${plural(used, "move", "moves")}. Purrfect in ${board.par}.`
+          : `Piece ${(state.log.at(-1) ?? 0) + 1} placed. ${plural(used, "move", "moves")}, ${plural(toGo, "piece", "pieces")} to go.`,
+      );
+    }
     if (result) {
       playSound(result.outcome === "won" ? "correct" : "wrong");
+      // The tray is gone: keep keyboard focus on the page, on the result line.
+      meter.tabIndex = -1;
+      meter.focus({ preventScroll: true });
       setTimeout(() => client.complete(result), 900);
     }
   }
@@ -207,7 +235,9 @@ function start(puzzle: Puzzle, puzzleNumber: number, initial: State, client: Gam
       ghost.style.setProperty("--cell", `${bedCell()}px`);
       document.body.appendChild(ghost);
       d.ghost = ghost;
-      // Capture only once it's a drag, so a tap still clicks the piece it landed on (and turns it).
+      held = null;
+      keyMove = null;
+      // Capture only once it's a drag, so a tap still clicks the piece it landed on (and picks it up).
       play.setPointerCapture?.(e.pointerId);
       play.classList.add("dragging");
       tray.querySelector(`[data-piece="${d.piece}"]`)?.classList.add("source");
@@ -223,11 +253,8 @@ function start(puzzle: Puzzle, puzzleNumber: number, initial: State, client: Gam
     drag = null;
     play.classList.remove("dragging");
     tray.classList.remove("drop-back");
-    if (!d.ghost) {
-      // A tap. Tray pieces turn on their click (keyboard too); a piece on the bed stays put.
-      if (d.fromBed && !cancelled) flash("To turn a piece on the bed, drag it back to the tray first.");
-      return;
-    }
+    // A tap: its click picks the piece up (see "tapping").
+    if (!d.ghost) return;
     swallowClick = true;
     d.ghost.remove();
     if (cancelled) return render();
@@ -244,7 +271,8 @@ function start(puzzle: Puzzle, puzzleNumber: number, initial: State, client: Gam
     }
     if (d.fromBed) {
       playSound("deselect");
-      return commit(lift(board, state, d.piece) ?? state, false);
+      commit(lift(board, state, d.piece) ?? state, false);
+      return say(`Piece ${d.piece + 1} back in the tray.`);
     }
     playSound("deselect");
     render();
@@ -253,28 +281,227 @@ function start(puzzle: Puzzle, puzzleNumber: number, initial: State, client: Gam
   play.addEventListener("pointercancel", (e) => endDrag(e, true));
   play.addEventListener("lostpointercapture", (e) => endDrag(e, true));
 
-  // Taps and keys on tray pieces turn them.
+  // ------------------------------------------------------------ tapping
+
+  /**
+   * The tap path (also a screen reader's double-tap and Enter): tap a piece to
+   * pick it up, then tap the bed square where its top-left square goes. Turn
+   * turns a piece picked up from the tray; tapping the tray puts a piece from
+   * the bed back. Dragging works exactly as before and drops the selection.
+   */
+  let held: number | null = null;
+
+  /** True when a click is the tail of a drag or a keyboard drop, not a tap. */
+  function swallowed(e: Event): boolean {
+    if (!swallowClick && !keyClick) return false;
+    swallowClick = keyClick = false;
+    e.stopPropagation();
+    return true;
+  }
+
+  function hold(piece: number | null) {
+    if (piece === held) return;
+    held = piece;
+    if (keyMove && keyMove.piece !== piece) keyMove = null;
+    playSound(piece === null ? "deselect" : "grab");
+    render();
+    if (piece === null) return say("Put down.");
+    say(
+      state.spots[piece]
+        ? `Piece ${piece + 1} picked up from the bed. Choose a bed square for its top-left square to move it, or its empty slot in the tray to take it off.`
+        : `Piece ${piece + 1} picked up. Choose the bed square for its top-left square, or Turn it first.`,
+    );
+  }
+
+  function turnPiece(piece: number) {
+    const next = turn(board, state, piece);
+    if (!next) return;
+    playSound("nudge");
+    commit(next, false);
+    say(`Piece ${piece + 1} turned. ${describeShape(shapeOf(piece))}`);
+  }
+
+  /** Where `piece` lies when its top-left square (the first square of its top row) goes on bed square `sq`. */
+  function spotAt(piece: number, sq: number): Spot {
+    const first = Math.min(...shapeOf(piece).filter(([r]) => r === 0).map(([, c]) => c));
+    return { r: Math.floor(sq / board.cols), c: (sq % board.cols) - first };
+  }
+
+  /** Put a piece down by tap or keyboard: one move, the same rules as a drop. */
+  function putDown(piece: number, spot: Spot) {
+    if (!fits(board, state, piece, spot)) {
+      playSound("deselect");
+      flash("It doesn't fit there: every square must be on an empty part of the bed.");
+      return;
+    }
+    held = null;
+    keyMove = null;
+    const next = place(board, state, piece, spot);
+    if (!next) {
+      render();
+      return say(`Piece ${piece + 1} stays where it was. No move used.`);
+    }
+    playSound("drop");
+    commit(next, true);
+    if (over()) return;
+    // On to the next piece still in the tray, or back to this one's slot.
+    const n = board.pieces.length;
+    const nextPiece = Array.from({ length: n }, (_, k) => (piece + 1 + k) % n).find((p) => state.spots[p] === null);
+    focusSlot(nextPiece ?? piece);
+  }
+
   tray.addEventListener(
     "click",
     (e) => {
-      if (swallowClick) {
-        swallowClick = false;
-        e.stopPropagation();
+      if (swallowed(e) || over()) return;
+      const slot = (e.target as Element).closest<HTMLElement>("[data-piece]");
+      if (!slot) {
+        // The tray itself: a piece picked up from the bed goes back.
+        if (held !== null && state.spots[held]) {
+          const piece = held;
+          held = null;
+          playSound("deselect");
+          commit(lift(board, state, piece) ?? state, false);
+          say(`Piece ${piece + 1} back in the tray.`);
+        }
         return;
       }
-      const slot = (e.target as Element).closest<HTMLElement>("[data-piece]");
-      if (!slot || over()) return;
       const piece = Number(slot.dataset.piece);
-      const next = turn(board, state, piece);
-      if (!next) return;
-      playSound("nudge");
-      commit(next, false);
-      tray.querySelector<HTMLElement>(`[data-piece="${piece}"]`)?.focus();
+      if (held === piece && state.spots[piece]) {
+        // Its own empty slot: back to the tray (the screen-reader way to take a piece off).
+        held = null;
+        playSound("deselect");
+        commit(lift(board, state, piece) ?? state, false);
+        say(`Piece ${piece + 1} back in the tray.`);
+        return focusSlot(piece);
+      }
+      hold(held === piece ? null : piece);
+      focusSlot(piece);
     },
     true,
   );
+
+  bed.node.addEventListener("click", (e) => {
+    if (swallowed(e) || over()) return;
+    const target = e.target as Element;
+    const placed = target.closest<HTMLElement>(".piece.placed");
+    let sq: number | null = null;
+    const square = target.closest<HTMLElement>("[data-sq]");
+    if (square) sq = Number(square.dataset.sq);
+    else if (e.detail > 0) {
+      // A piece's box covers the empty corners of its shape too: find the square under the finger.
+      const box = bed.node.getBoundingClientRect();
+      const r = Math.floor((e.clientY - box.top) / bedCell());
+      const c = Math.floor((e.clientX - box.left) / bedCell());
+      if (r >= 0 && c >= 0 && r < board.rows && c < board.cols && board.bed.has(r * board.cols + c)) sq = r * board.cols + c;
+    }
+    const owner = sq !== null ? occupancy(board, state).get(sq) : placed ? Number(placed.dataset.piece) : undefined;
+    if (owner !== undefined) return hold(held === owner ? null : owner);
+    if (sq !== null && held !== null) putDown(held, spotAt(held, sq));
+  });
   document.addEventListener("pointerdown", () => {
     swallowClick = false;
+  }, true);
+
+  // ------------------------------------------------------------ keyboard
+
+  /**
+   * The keyboard path for dragging. Arrow keys on a piece in the tray (or on the
+   * empty slot of a piece on the bed) slide it over the bed as the drop preview;
+   * Enter or Space puts it down (a move, like a drop), Escape cancels, R turns a
+   * tray piece and Delete takes a piece on the bed back to the tray. Otherwise
+   * Enter is a tap: it picks the piece up.
+   */
+  const ARROWS: Record<string, readonly [number, number]> = { ArrowUp: [-1, 0], ArrowDown: [1, 0], ArrowLeft: [0, -1], ArrowRight: [0, 1] };
+  let keyMove: { piece: number; spot: Spot } | null = null;
+  /** Enter or Space that put a piece down: swallow the click it makes, so it isn't also a tap. */
+  let keyClick = false;
+
+  const shapeOf = (piece: number) => turned(board.pieces[piece]!, state.turns[piece] ?? 0);
+  const spanOfShape = (piece: number) => {
+    const cells = shapeOf(piece);
+    return { rows: Math.max(...cells.map(([r]) => r)) + 1, cols: Math.max(...cells.map(([, c]) => c)) + 1 };
+  };
+  const clamp = (x: number, lo: number, hi: number) => Math.max(lo, Math.min(hi, x));
+
+  function focusSlot(piece: number) {
+    tray.querySelector<HTMLElement>(`[data-piece="${piece}"]`)?.focus({ preventScroll: true });
+  }
+
+  /** Where a keyboard move starts: where the piece lies, or the first spot it fits. */
+  function firstSpot(piece: number): Spot {
+    const at = state.spots[piece];
+    if (at) return { ...at };
+    const { rows, cols } = spanOfShape(piece);
+    for (let r = 0; r <= board.rows - rows; r++) {
+      for (let c = 0; c <= board.cols - cols; c++) if (fits(board, state, piece, { r, c })) return { r, c };
+    }
+    return { r: 0, c: 0 };
+  }
+
+  function showKeyMove(): string {
+    if (!keyMove) return "";
+    const { piece, spot } = keyMove;
+    const ok = fits(board, state, piece, spot);
+    bed.set(state, { preview: { squares: previewSquares(board, piece, state.turns[piece] ?? 0, spot), ok }, hide: piece, held });
+    return `Row ${spot.r + 1}, column ${spot.c + 1}: ${ok ? "fits" : "doesn't fit"}.`;
+  }
+
+
+  tray.addEventListener("keydown", (e) => {
+    keyClick = false;
+    if (over() || drag || e.altKey || e.ctrlKey || e.metaKey) return;
+    const slot = (e.target as Element).closest<HTMLElement>("[data-piece]");
+    if (!slot) return;
+    const piece = Number(slot.dataset.piece);
+    const step = ARROWS[e.key];
+    if (step) {
+      e.preventDefault();
+      if (keyMove?.piece !== piece) {
+        keyMove = { piece, spot: firstSpot(piece) };
+        held = piece;
+        render();
+        focusSlot(piece);
+        return say(`Moving piece ${piece + 1}. ${showKeyMove()} Arrow keys move it, Enter puts it down, Escape cancels.`);
+      }
+      const { rows, cols } = spanOfShape(piece);
+      keyMove.spot = { r: clamp(keyMove.spot.r + step[0], 0, board.rows - rows), c: clamp(keyMove.spot.c + step[1], 0, board.cols - cols) };
+      return say(showKeyMove());
+    }
+    if ((e.key === "Enter" || e.key === " ") && keyMove?.piece === piece) {
+      e.preventDefault();
+      keyClick = true;
+      return putDown(piece, keyMove.spot);
+    }
+    if ((e.key === "r" || e.key === "R") && !state.spots[piece]) {
+      e.preventDefault();
+      turnPiece(piece);
+      return focusSlot(piece);
+    }
+    if (e.key === "Escape" && (keyMove || held !== null)) {
+      e.preventDefault();
+      keyMove = null;
+      held = null;
+      render();
+      focusSlot(piece);
+      return say("Cancelled.");
+    }
+    if ((e.key === "Delete" || e.key === "Backspace") && state.spots[piece]) {
+      e.preventDefault();
+      keyMove = null;
+      held = null;
+      const next = lift(board, state, piece);
+      if (!next) return;
+      playSound("deselect");
+      commit(next, false);
+      say(`Piece ${piece + 1} back in the tray.`);
+      focusSlot(piece);
+    }
+  });
+  // A finger takes over from the keyboard.
+  document.addEventListener("pointerdown", () => {
+    keyMove = null;
+    keyClick = false;
   }, true);
 
   // ------------------------------------------------------------ drawing
@@ -286,12 +513,18 @@ function start(puzzle: Puzzle, puzzleNumber: number, initial: State, client: Gam
       slot.dataset.piece = String(i);
       slot.style.setProperty("--span", String(spanOf(board.pieces[i]!)));
       slot.appendChild(pieceNode(turned(board.pieces[i]!, state.turns[i] ?? 0), i));
+      slot.setAttribute("aria-pressed", String(held === i));
       if (state.spots[i] !== null) {
+        // Stays a live button (it looks the same as when disabled): a tap picks the piece up off the bed; keys move it or take it off.
         slot.classList.add("empty");
-        slot.disabled = true;
-        slot.setAttribute("aria-label", `Piece ${i + 1}: on the bed`);
+        slot.setAttribute("aria-label", `Piece ${i + 1}: on the bed. Tap to pick it up; arrow keys move it; Delete takes it off.`);
       } else {
-        slot.setAttribute("aria-label", `Piece ${i + 1}, ${board.pieces[i]!.length} squares. Tap to turn it; drag it onto the bed.`);
+        slot.classList.toggle("tapped", held === i);
+        const shape = describeShape(turned(board.pieces[i]!, state.turns[i] ?? 0));
+        slot.setAttribute(
+          "aria-label",
+          `Piece ${i + 1}, ${board.pieces[i]!.length} squares, ${shape} Tap to pick it up, then tap the bed; or drag it, or use the arrow keys. R turns it.`,
+        );
       }
       return slot;
     });
@@ -301,10 +534,14 @@ function start(puzzle: Puzzle, puzzleNumber: number, initial: State, client: Gam
   function render() {
     const status = statusOf(board, state);
     const done = status !== "playing";
+    if (done) held = null;
     sizeCells();
-    bed.set(state);
+    bed.set(state, { held });
     bed.node.classList.toggle("done", done);
     renderTray();
+    const turnable = held !== null && !state.spots[held];
+    turnButton.classList.toggle("off", !turnable);
+    turnButton.disabled = !turnable;
     tray.hidden = done;
     buttons.hidden = done;
     clearButton.disabled = done || state.spots.every((s) => s === null);
@@ -317,10 +554,22 @@ function start(puzzle: Puzzle, puzzleNumber: number, initial: State, client: Gam
     message.classList.remove("warn");
     message.hidden = done;
     const toGo = state.spots.filter((s) => s === null).length;
-    if (used === 0 && toGo === board.pieces.length) message.textContent = "Drag a piece onto the bed. Tap a piece in the tray to turn it.";
+    if (held !== null && state.spots[held]) message.textContent = "Tap the bed to move it there, or the tray to take it off.";
+    else if (held !== null) message.textContent = "Tap the bed where its top-left square goes, or Turn it.";
+    else if (used === 0 && toGo === board.pieces.length) message.textContent = "Drag a piece onto the bed, or tap it and then the bed.";
     else message.textContent = `${plural(toGo, "piece", "pieces")} to go. Drag a piece back to the tray to take it off.`;
 
     review.hidden = true;
+
+    const taken = occupancy(board, state);
+    const empty = bedCells.filter(([r, c]) => !taken.has(r * board.cols + c));
+    bed.node.setAttribute(
+      "aria-label",
+      `The cat bed, ${board.bed.size} squares, ${empty.length} empty. ${describeRows(bedCells)}` +
+        (empty.length && empty.length < bedCells.length ? ` Empty squares: ${describeRows(empty)}` : ""),
+    );
+    bed.setTargets(held === null || done ? null : new Set(empty.map(([r, c]) => r * board.cols + c)));
+    if (keyMove && !done) showKeyMove();
   }
 
   window.addEventListener("resize", () => {

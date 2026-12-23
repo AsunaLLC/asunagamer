@@ -12,6 +12,9 @@ is a separate sandboxed bundle that talks to the host through a small SDK.
 `mewtex-daily` skill, run by hand), played in order. A game can come back on a
 later day, but never with an answer or content it has used before. Days join a
 queue in `content/daily/` and are numbered automatically, in order, from #1.
+Puzzle content (the queue and the level libraries) lives in the private repo
+AsunaLLC/purrhaps-content, checked out as the submodule `content/`, so future
+answers never sit in this public repo ([docs/content.md](docs/content.md)).
 Days past the end of the queue show "not ready yet". Finish all three to keep
 your streak; the day shares as one combined card.
 
@@ -20,22 +23,27 @@ your streak; the day shares as one combined card.
 Requirements: Node 22+ and pnpm 9 (`npm i -g pnpm@9`).
 
 ```sh
-pnpm install
+pnpm install    # also checks out content/ (private: needs access to AsunaLLC/purrhaps-content)
 pnpm dev        # http://localhost:3000, Next.js dev server
 ```
 
-Production-like local deployment (static export, served the way GitHub Pages serves it):
+Without access to the content repo, `pnpm install` warns and everything that
+reads puzzle content (`pnpm check`, `pnpm test`, builds, e2e) stops with a
+message; the lints still run. In a new worktree, `pnpm install` (or
+`pnpm content:init`) checks it out there too.
+
+Production-like local deployment (static export, served the way the static host serves it):
 
 ```sh
 pnpm start      # build everything, then serve apps/web/out on http://localhost:3000
 ```
 
-To check the GitHub Pages base path locally:
+Both deployments serve from the root. To check a sub-path deployment (`NEXT_PUBLIC_BASE_PATH`) locally:
 
 ```sh
-NEXT_PUBLIC_BASE_PATH=/asunagamer pnpm build
-node scripts/serve-static.mjs apps/web/out --port 3000 --base /asunagamer
-# http://localhost:3000/asunagamer/
+NEXT_PUBLIC_BASE_PATH=/purrhaps pnpm build
+node scripts/serve-static.mjs apps/web/out --port 3000 --base /purrhaps
+# http://localhost:3000/purrhaps/
 ```
 
 `/` is the landing page with today's three puzzles and your streak; `/games/`
@@ -49,15 +57,16 @@ streaks and stats. With `NEXT_PUBLIC_PREMIUM=on`, the random game and All days
 
 **Which days are published** depends on the build
 (`packages/core/src/publish.ts`): production (purrhaps.io, and any build
-without `NEXT_PUBLIC_SITE_ENV=staging`) publishes only through tomorrow
-(`PUBLISH_AHEAD_DAYS`), so no answers go out early. Staging publishes every
+without `NEXT_PUBLIC_SITE_ENV=staging`) publishes today, plus tomorrow
+only in its release window (the last `RELEASE_LEAD_HOURS`, 8, before midnight
+Seattle time), so no answers go out early. Staging publishes every
 queued day in `content/daily/` for testing, and so do `pnpm dev`,
 `pnpm build:all` and `pnpm check` (`pnpm assemble --all`). Pass
 `pnpm assemble --through <n>` to cap publication explicitly.
 
 **Temporary unlocked queue:** removing a game shifts every later day earlier,
 including days already played. Lock published days before a real launch (see
-`content/README.md`).
+`docs/content.md`).
 
 ## Your local profile
 
@@ -124,8 +133,9 @@ content/daily/      The puzzle queue: one <queued>.json per day of three puzzles
 content/levels/     Each game's level library (3+ levels) for the home page's random spin.
 scripts/            assemble-cdn.ts (validates content, publishes games + daily manifests),
                     mewtex.ts (status/check for the mewtex-daily skill),
-                    serve-static.mjs (local GitHub Pages-like server).
-apps/web/perf/      measure-load.ts (`pnpm measure`: how fast games open on a throttled phone).
+                    serve-static.mjs (local static server).
+apps/web/perf/      measure-load.ts (`pnpm measure`: how fast games open on a throttled phone),
+                    lighthouse.ts (`pnpm perf`: Lighthouse scoreboard and budgets).
 ```
 
 A day works like this:
@@ -155,31 +165,45 @@ Opening a game is kept fast on purpose:
 reports how long landing → play, `/games/` → game and a cold `/play/` take on a
 throttled phone. Run it before and after anything that touches loading.
 
+`pnpm perf` runs Lighthouse (mobile profile, median of 5 runs) on `/`,
+`/games/`, `/play/` and the two heaviest game bundles through `/spin/`, and
+writes a scoreboard with scores, Core Web Vitals, transfer sizes and the top
+opportunities to `apps/web/perf/results/scoreboard.md`. CI
+(`.github/workflows/lighthouse.yml`) runs it with `--assert` against
+`apps/web/perf/lighthouse-budgets.json`, so a regression fails the build.
+
 `pnpm assemble` generates the `cdn/` tree into `apps/web/public/cdn/` (gitignored).
-That makes it part of the static site, so GitHub Pages hosts everything. The tree
+That makes it part of the static site, so Cloudflare Pages serves everything. The tree
 has the same layout a real CDN would hold, so moving it to Azure later means
 setting `NEXT_PUBLIC_CDN_BASE_URL`.
 
 Answers are client-side by design (the same trade-off the classic daily word games
-make): the manifest contains the answer. Days are published through tomorrow
-(Seattle time), so tomorrow's answer is readable early by anyone who looks.
+make): the manifest contains the answer. A day is published up to 8 hours
+before it starts (Seattle time), so its answers are readable that early by
+anyone who looks.
 
 ## Deployment
 
-**Staging** is GitHub Pages: `.github/workflows/pages.yml` deploys on every
-push to `main` and daily, so upcoming puzzles are always published before
-midnight Seattle time. In the repository settings, Pages → Source must be
-**GitHub Actions**. Staging builds show a "Staging" badge and ask search
+**Staging** is `https://staging.purrhaps.io` on Cloudflare Pages (project
+`purrhaps-staging`): `.github/workflows/staging.yml` deploys every push to
+`main`. It publishes every queued day, and only the dev accounts can open it
+(Cloudflare Access). Staging builds show a "Staging" badge and ask search
 engines not to index them.
 
 **Production** is `https://purrhaps.io` on Cloudflare Pages:
-`.github/workflows/production.yml`. It ships `main` automatically once a day
-(00:05 UTC), which also publishes upcoming puzzles. To ship sooner, open
+`.github/workflows/production.yml`. Scheduled runs go hourly through
+tomorrow's release window (the last 8 hours before midnight Seattle time, PST
+or PDT). Each asks purrhaps.io which days it serves (`pnpm release:plan`) and
+deploys `main` only if a queued day is missing, so the first run in the window
+ships `main` and publishes tomorrow, and a late, dropped or failed GitHub run
+is covered by the next one. Every scheduled run ends with the health check,
+which opens an issue if tomorrow isn't live 4 hours before midnight (time to
+deploy by hand) or if a day is live before its window. To ship sooner, open
 Actions → **Deploy production** → Run workflow (default `main`), or run
 `gh workflow run production.yml -f ref=main`. Each run builds and checks the
 commit, uploads the build and moves the `production` branch to it, so
 `production` always names what is live. To roll back, run it with an older
-commit; that lasts until the next daily run ships `main` again, so revert the
+commit; that lasts until the next release window ships `main` again, so revert the
 change on `main` too.
 
 Production setup, once:
@@ -192,6 +216,20 @@ Production setup, once:
 2. Repository secrets `CLOUDFLARE_API_TOKEN` (a token with Account →
    Cloudflare Pages → Edit) and `CLOUDFLARE_ACCOUNT_ID`.
 3. Supabase redirect URLs for purrhaps.io (see Accounts below).
+
+Staging setup, once (same Cloudflare account and secrets; already done):
+
+1. The Cloudflare Pages project `purrhaps-staging` (the first staging run
+   creates it and attaches `staging.purrhaps.io`), and in the `purrhaps.io`
+   zone a proxied `CNAME staging → purrhaps-staging.pages.dev`.
+2. Cloudflare Zero Trust (team `purrhaps`) → Access: the self-hosted app
+   "Purrhaps staging" for `staging.purrhaps.io`, `purrhaps-staging.pages.dev`
+   and `*.purrhaps-staging.pages.dev`, with the One-time PIN login and the
+   "Dev accounts" policy (Allow: the dev emails). Never put `purrhaps.io`,
+   `www.purrhaps.io` or `purrhaps.pages.dev` behind Access.
+3. Only then the repository variable `STAGING_ACCESS=on`: until it is, the
+   staging workflow builds and checks but never uploads.
+4. The staging Supabase project (Accounts → "Two projects" below).
 
 Note: GitHub pauses scheduled workflows in public repos after 60 days without
 activity. If the site stops getting new puzzles, re-enable the workflow.
@@ -214,6 +252,29 @@ device. Signing out clears this device's results (they are in the account).
 The schema is in `supabase/migrations/`; the merge rules are `planSync` in
 `packages/core/src/sync.ts`.
 
+### Two projects: staging and production
+
+Staging and production are separate Supabase projects, so staging's accounts,
+results and test payments never touch production data. The code (schema,
+Edge Functions, billing logic) is the same; only the configuration differs.
+
+| | Production | Staging |
+| --- | --- | --- |
+| Site | https://purrhaps.io | https://staging.purrhaps.io |
+| Supabase project | `purrhaps` (`qvskhrntyactrowgazqv`) | `purrhaps-staging` (`sunqrwhsspopwxajppuk`) |
+| Build settings (repository variables) | `SUPABASE_URL`, `SUPABASE_PUBLISHABLE_KEY` (production.yml) | `STAGING_SUPABASE_URL`, `STAGING_SUPABASE_PUBLISHABLE_KEY` (staging.yml) |
+| Stripe | live mode | sandbox: pay with test card `4242 4242 4242 4242` |
+| Auth Site URL and redirect | `https://purrhaps.io/auth/callback/` | `https://staging.purrhaps.io/auth/callback/` |
+
+Each project has its own Edge Function secrets: `SITE_ORIGINS` (its site
+plus `http://localhost:3000`), `STRIPE_SECRET_KEY` and `STRIPE_PRICE_ID` from
+its Stripe mode, and `STRIPE_WEBHOOK_SECRET` from a webhook endpoint in that
+mode pointing at `https://<project ref>.supabase.co/functions/v1/stripe-webhook`.
+
+**Schema and function changes go to both projects**, staging first:
+`pnpm supabase:push` (needs `npx supabase login`; `--dry-run` lists pending
+migrations). An account on one site does not exist on the other.
+
 ### Setting it up
 
 1. Create a Supabase project. Apply the schema with the
@@ -222,8 +283,8 @@ The schema is in `supabase/migrations/`; the merge rules are `planSync` in
 2. **Auth → URL configuration:** set the Site URL to the live site
    (`https://purrhaps.io`), and add redirect URLs for every place the site
    runs, ending in `/auth/callback/`: `http://localhost:3000/auth/callback/`,
-   `https://purrhaps.io/auth/callback/` and the staging site
-   `https://<owner>.github.io/<repo>/auth/callback/`.
+   `https://purrhaps.io/auth/callback/` (on the staging project, its Site URL
+   and redirect are `https://staging.purrhaps.io` instead).
 3. **Auth → Providers:** enable Google (an OAuth client from Google Cloud) and
    Apple (a Services ID and key from an Apple Developer account), following
    Supabase's guide for each. Email is on by default.
@@ -252,8 +313,9 @@ The schema is in `supabase/migrations/`; the merge rules are `planSync` in
    NEXT_PUBLIC_SUPABASE_URL=https://<project>.supabase.co
    NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY=sb_publishable_...
    ```
-   For the deployed sites (staging and production), add repository variables `SUPABASE_URL` and
-   `SUPABASE_PUBLISHABLE_KEY`. Both values are public by design; never put the
+   For production, add repository variables `SUPABASE_URL` and
+   `SUPABASE_PUBLISHABLE_KEY`; for staging, `STAGING_SUPABASE_URL` and
+   `STAGING_SUPABASE_PUBLISHABLE_KEY`. Both values are public by design; never put the
    secret (service role) key in the site.
 7. **Invite players to sign in** once a method works for everyone (step 5, or
    Google): set the repository variable `ACCOUNT_PROMPTS` to `on` (locally,
@@ -274,12 +336,12 @@ See [docs/creating-a-game.md](docs/creating-a-game.md).
 Run the `mewtex-daily` skill (`/mewtex-daily` in Claude Code). It reads
 `pnpm mewtex status`, picks three eligible games from different mechanic
 families, writes new content for each, and validates the day with
-`pnpm mewtex check`. See [content/README.md](content/README.md) for the format.
+`pnpm mewtex check`. See [docs/content.md](docs/content.md) for the format.
 
 ## Playtest feedback
 
-Every game counts as a keep unless a tester flags it. On staging, the results screen
-has a small "Something off? Tell us" control (production has none until there's a
-real feedback store); what testers flag arrives as prefilled GitHub issues, and
-`pnpm feedback` summarizes them per game. See
+Every game counts as a keep unless a tester flags it. Wherever Supabase is
+configured, the results screen has a small "Something off? Tell us" control; what
+players flag goes to a small insert-only `feedback` table, and `pnpm feedback`
+summarizes it (with any manual GitHub issues) per game. See
 [docs/playtest-feedback.md](docs/playtest-feedback.md).

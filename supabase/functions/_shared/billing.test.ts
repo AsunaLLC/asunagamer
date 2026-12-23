@@ -93,11 +93,11 @@ describe("verifyStripeSignature", () => {
 });
 
 describe("allowedReturnUrl", () => {
-  const origins = ["https://asunallc.github.io/asunagamer/", "http://localhost:3000"];
+  const origins = ["https://pages.example/purrhaps/", "http://localhost:3000"];
 
   it("allows pages on our sites", () => {
-    expect(allowedReturnUrl("https://asunallc.github.io/asunagamer/play/?n=3&p=1", origins)).toBe(
-      "https://asunallc.github.io/asunagamer/play/?n=3&p=1",
+    expect(allowedReturnUrl("https://pages.example/purrhaps/play/?n=3&p=1", origins)).toBe(
+      "https://pages.example/purrhaps/play/?n=3&p=1",
     );
     expect(allowedReturnUrl("http://localhost:3000/games/", origins)).toBe("http://localhost:3000/games/");
   });
@@ -107,10 +107,10 @@ describe("allowedReturnUrl", () => {
   });
 
   it.each([
-    "https://evil.example/asunagamer/",
-    "https://asunallc.github.io/other-repo/",
-    "https://asunallc.github.io/asunagamer-evil/",
-    "http://asunallc.github.io/asunagamer/",
+    "https://evil.example/purrhaps/",
+    "https://pages.example/other-repo/",
+    "https://pages.example/purrhaps-evil/",
+    "http://pages.example/purrhaps/",
     "javascript:alert(1)",
     "/play/",
     42,

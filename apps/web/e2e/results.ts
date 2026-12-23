@@ -23,7 +23,11 @@ export async function collapseResults(page: Page) {
     if ((await page.locator(".results-bar").getAttribute("data-stuck")) === "true") {
       await page.locator(".results-bar-slot").evaluate((slot) => slot.scrollIntoView({ block: "center" }));
     }
-    await sheet.getByRole("button", { name: /^Hide results/ }).click({ timeout: 1000 });
+    // Mid-screen before the tap: Playwright's own scroll goes only as far as it must, which can leave the
+    // button under the sticky top bar (taller on staging, with its strip) and every retry hitting the bar.
+    const hide = sheet.getByRole("button", { name: /^Hide results/ });
+    await hide.evaluate((el) => el.scrollIntoView({ block: "center" }));
+    await hide.click({ timeout: 1000 });
     await expect(body).toBeHidden({ timeout: 1000 });
   }).toPass({ timeout: 20_000 });
   await expect(sheet.getByRole("button", { name: /^Show results/ })).toHaveAttribute("aria-expanded", "false");

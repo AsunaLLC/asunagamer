@@ -177,6 +177,7 @@ describe("verdict colours (right and wrong)", () => {
       expect(tokens.get(`--pp-${v}`)).toBe(expandHex(swatch.bg));
       expect(tokens.get(`--pp-${v}-text`)).toBe(expandHex(swatch.text));
       expect(tokens.get(`--pp-${v}-soft`)).toBe(expandHex(swatch.soft));
+      expect(tokens.get(`--pp-${v}-word`)).toBe(expandHex(swatch.word));
     }
   });
 
@@ -185,6 +186,7 @@ describe("verdict colours (right and wrong)", () => {
       const swatch = VERDICT_COLORS[v];
       expect(contrastRatio(swatch.bg, swatch.text)).toBeGreaterThanOrEqual(4.5);
       expect(contrastRatio(swatch.soft, "#2a1b3d")).toBeGreaterThanOrEqual(4.5);
+      for (const page of ["#fff3dc", "#fffaf0", swatch.soft]) expect(contrastRatio(swatch.word, page), `${v} word on ${page}`).toBeGreaterThanOrEqual(4.5);
     }
   });
 

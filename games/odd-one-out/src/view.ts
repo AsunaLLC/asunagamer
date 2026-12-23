@@ -41,10 +41,14 @@ export function choiceGrid(choices: readonly string[], opts: GridOptions = {}) {
     const button = element("button", choice);
     button.type = "button";
     button.disabled = !opts.onSelect;
-    if (opts.odd !== undefined && choice === opts.odd) button.className = "correct";
-    else if (opts.odd !== undefined && choice === opts.pick) {
+    if (opts.odd !== undefined && choice === opts.odd) {
+      button.className = "correct";
+      // The spoken name starts with the visible text (WCAG 2.5.3); colour alone doesn't say which is which.
+      button.setAttribute("aria-label", choice === opts.pick ? `${choice}, odd one out, your pick` : `${choice}, odd one out`);
+    } else if (opts.odd !== undefined && choice === opts.pick) {
       button.className = "wrong";
       button.prepend(verdictMark("wrong"));
+      button.setAttribute("aria-label", `${choice}, your pick, wrong`);
     }
     grid.append(button);
     return button;

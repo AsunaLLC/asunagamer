@@ -20,11 +20,14 @@ import {
   replay,
   restoreState,
   resultOf,
+  rowOf,
+  colOf,
+  SIZE,
   type State,
   statusOf,
 } from "./logic";
 import "./style.css";
-import { createRoom, cushionNode, dpad } from "./view";
+import { createRoom, cushionNode, dpad, tileName } from "./view";
 
 const app = document.getElementById("app")!;
 const KEYS: Record<string, Dir> = { ArrowUp: "up", ArrowDown: "down", ArrowLeft: "left", ArrowRight: "right" };
@@ -40,15 +43,30 @@ function start(board: Board, puzzleNumber: number, maxTries: number, initial: St
   message.setAttribute("aria-live", "polite");
 
   const meter = el("p", "meter");
-  meter.setAttribute("aria-live", "polite");
+
+  // Screen readers only: how to play by keyboard, and the finish (the status line steps aside then).
+  const hint = document.body.appendChild(
+    el(
+      "p",
+      "kit-sr",
+      "Arrow keys make the cat dash, or use the Dash buttons. To place a cushion, press Enter on it, pick a floor tile with the arrow keys and press Enter. Delete puts a placed cushion back in the basket.",
+    ),
+  );
+  hint.id = "sl-hint";
+  const finale = document.body.appendChild(el("p", "kit-sr"));
+  finale.setAttribute("role", "status");
+  const stopped = document.body.appendChild(el("p", "kit-sr"));
+  stopped.setAttribute("aria-live", "polite");
 
   const play = el("div", "play");
   const room = createRoom("The room: swipe to make the cat dash");
   room.node.tabIndex = 0;
+  room.node.setAttribute("aria-describedby", hint.id);
   play.appendChild(room.node);
   const basket = play.appendChild(el("div", "basket"));
   basket.dataset.placeTarget = "basket";
   basket.setAttribute("data-place-pool", "");
+  basket.setAttribute("role", "group");
   basket.setAttribute("aria-label", "Your cushion basket");
 
   const pad = dpad((d) => tryDash(d));
@@ -84,15 +102,30 @@ function start(board: Board, puzzleNumber: number, maxTries: number, initial: St
       const i = Number(item.slice(1));
       const to = target === "basket" ? null : Number(target.slice(1));
       if (to !== null && slots.includes(to)) return;
-      slots = slots.map((s, j) => (j === i ? to : s));
-      state = { ...state, draft: slots.filter((s): s is number => s !== null) };
-      client.saveState(state);
-      render();
+      const fromKeys = keyed;
+      setSlot(i, to);
+      if (fromKeys) focusItem(item);
     },
     onHold: (item) => {
       if (item) say("Now tap a floor tile for it, or the basket to put it back.");
+      // Picked up by keyboard: go to the first free tile, so arrow keys and Enter can place it.
+      if (item && keyed) room.grid.querySelector<HTMLElement>("[data-place-target]")?.focus({ preventScroll: true });
     },
   });
+
+  function setSlot(i: number, to: number | null) {
+    slots = slots.map((s, j) => (j === i ? to : s));
+    state = { ...state, draft: slots.filter((s): s is number => s !== null) };
+    client.saveState(state);
+    render();
+  }
+
+  const focusItem = (id: string) => play.querySelector<HTMLElement>(`[data-place-item="${id}"]`)?.focus({ preventScroll: true });
+
+  // Was the last input a key? Keyboard players get focus moved for them; pointer and screen reader taps don't.
+  let keyed = false;
+  document.addEventListener("keydown", () => (keyed = true), true);
+  document.addEventListener("pointerdown", () => (keyed = false), true);
 
   function tryDash(d: Dir) {
     if (showAnswer) return;
@@ -106,6 +139,8 @@ function start(board: Board, puzzleNumber: number, maxTries: number, initial: St
     client.saveState(state);
     if (scoring && state.runs.length > before) client.reportGuess(state.runs.length);
     afterMove();
+    const run = activeRun(state, board);
+    if (run) stopped.textContent = `Dashed ${d}. The cat stopped at ${tileName(replay(board, run.cushions, run.dashes).pos)}.`;
   }
 
   function callBack() {
@@ -144,10 +179,47 @@ function start(board: Board, puzzleNumber: number, maxTries: number, initial: St
   });
   room.node.addEventListener("keydown", (e) => {
     const d = KEYS[e.key];
-    if (!d) return;
-    e.preventDefault();
-    tryDash(d);
+    const target = e.target as HTMLElement;
+    if (target === room.node) {
+      if (!d) return;
+      e.preventDefault();
+      tryDash(d);
+      return;
+    }
+    // A floor tile being picked for a cushion: arrows move between free tiles, Enter or Space places it there.
+    if (target.dataset.placeTarget !== undefined) {
+      if (e.key === "Enter" || e.key === " ") {
+        e.preventDefault();
+        target.click();
+      } else if (d) {
+        e.preventDefault();
+        nextTarget(Number(target.dataset.cell), d)?.focus({ preventScroll: true });
+      }
+      return;
+    }
+    // A cushion on the floor: Delete or Backspace puts it back in the basket.
+    const item = target.dataset.placeItem;
+    if (item && (e.key === "Delete" || e.key === "Backspace") && placing() && slots[Number(item.slice(1))] != null) {
+      e.preventDefault();
+      setSlot(Number(item.slice(1)), null);
+      focusItem(item);
+      say(`Cushion ${Number(item.slice(1)) + 1} is back in your basket.`);
+    }
   });
+
+  function nextTarget(from: number, d: Dir): HTMLElement | null {
+    const STEP: Record<Dir, readonly [number, number]> = { up: [-1, 0], down: [1, 0], left: [0, -1], right: [0, 1] };
+    const [dr, dc] = STEP[d];
+    let r = rowOf(from) + dr;
+    let c = colOf(from) + dc;
+    while (r >= 0 && c >= 0 && r < SIZE && c < SIZE) {
+      const t = room.tiles[r * SIZE + c];
+      if (t?.dataset.placeTarget !== undefined) return t;
+      r += dr;
+      c += dc;
+    }
+    return null;
+  }
 
   let flashTimer = 0;
   function flash(text: string) {
@@ -160,6 +232,7 @@ function start(board: Board, puzzleNumber: number, maxTries: number, initial: St
   }
 
   function render() {
+    const focused = (document.activeElement as HTMLElement | null)?.dataset?.placeItem;
     const status = statusOf(state, board, maxTries);
     // Past the scored runs the room stays live until a run eats every bowl.
     const unscored = status === "lost" && !over();
@@ -186,8 +259,10 @@ function start(board: Board, puzzleNumber: number, maxTries: number, initial: St
       // Swap the drawn cushions for draggable ones that know their slot.
       slots.forEach((s, i) => {
         if (s === null) return;
-        const tile = room.grid.children[s] as HTMLElement;
+        const tile = room.tiles[s]!;
         tile.querySelector(".cushion")?.replaceWith(cushionNode(i, true, s));
+        // The cushion button names itself and its tile.
+        tile.removeAttribute("aria-label");
       });
     }
     room.node.classList.toggle("done", done);
@@ -229,8 +304,16 @@ function start(board: Board, puzzleNumber: number, maxTries: number, initial: St
         .reverse(),
     );
 
+    // Re-rendering replaced the cushion buttons: keep a keyboard player's place.
+    if (focused && document.activeElement === document.body) focusItem(focused);
+
     // The results sheet carries Mewtex's reaction; the review shows only the puzzle.
     message.hidden = done;
+    if (over() && !finale.textContent) {
+      finale.textContent = finished(state, board)
+        ? `Every bowl eaten! Showing Mewtex's route, Purrfect in ${board.par} dashes.`
+        : `No runs left. Showing Mewtex's route, Purrfect in ${board.par} dashes.`;
+    }
     if (done) return;
     const left = run ? board.budget - run.dashes.length : 0;
     if (unscored) {

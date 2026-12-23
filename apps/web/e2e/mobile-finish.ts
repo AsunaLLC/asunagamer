@@ -1,11 +1,15 @@
 import { newState as biscuitState, type Puzzle as BiscuitPuzzle } from "../../../games/biscuit-beat/src/logic";
 import { boardOf as catwalkBoard, type Puzzle as CatwalkPuzzle } from "../../../games/catwalk/src/logic";
 import { routesMatching } from "../../../games/catwalk/src/solver";
+import { naiveFlips, type Puzzle as FlipPuzzle } from "../../../games/flip-stack/src/logic";
+import { boardOf as milkBoard, type Puzzle as MilkPuzzle } from "../../../games/milk-measure/src/logic";
 import type { Puzzle as PricePuzzle } from "../../../games/price-check/src/content";
 import { pounce as shed, type Puzzle as LadderPuzzle, type State as LadderState } from "../../../games/shedding-season/src/logic";
 import {
   boardOf as shelfBoard, canPlace, CUBBIES, emptyLayout, type Layout, lockedLayout, markOf, type Puzzle as ShelfPuzzle,
 } from "../../../games/shelf-esteem/src/logic";
+import { boardOf as snugBoard, type Puzzle as SnugPuzzle } from "../../../games/snug-fit/src/logic";
+import { solve as snugSolve } from "../../../games/snug-fit/src/solver";
 import { ARTICLE_COUNT } from "../../../games/tabby-of-contents/src/logic";
 
 /**
@@ -23,6 +27,8 @@ export const FINISHED_BOARDS: Record<string, (puzzle: unknown, maxTries: number)
       .filter((r) => board.given.every((g) => r.includes(g)) && r.some((c) => !board.onRoute.has(c)));
     return { guesses: wrong.filter((_, i) => i % Math.max(1, Math.floor(wrong.length / max)) === 0).slice(0, max) };
   },
+  // Biggest-down all the way: sorted, never at par. Blind taps can end mid-flip, with the rows still animating.
+  "flip-stack": (puzzle) => ({ flips: naiveFlips((puzzle as FlipPuzzle).stack) }),
   // Every section played with no taps.
   "biscuit-beat": (puzzle) => ({ ...biscuitState(), offsetMs: 0, sections: (puzzle as BiscuitPuzzle).sections.map(() => []) }),
   // Three chapters played without a move: holding all the way.
@@ -68,5 +74,18 @@ export const FINISHED_BOARDS: Record<string, (puzzle: unknown, maxTries: number)
       if (w !== p.rungs[bottom]!.word) state = shed(state, p, max, bottom, w);
     }
     return state;
+  },
+  // Move-budget puzzles never end on a loss: finish them solved, on the shortest route.
+  "milk-measure": (puzzle) => ({ moves: milkBoard(puzzle as MilkPuzzle).solution }),
+  "snug-fit": (puzzle) => {
+    const board = snugBoard(puzzle as SnugPuzzle);
+    const placements = snugSolve(board, 1)[0]!;
+    const turns = board.pieces.map(() => 0);
+    const spots: ({ r: number; c: number } | null)[] = board.pieces.map(() => null);
+    for (const p of placements) {
+      turns[p.piece] = p.turn;
+      spots[p.piece] = p.spot;
+    }
+    return { turns, spots, log: placements.map((p) => p.piece) };
   },
 };

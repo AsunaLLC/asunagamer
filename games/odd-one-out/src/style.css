@@ -13,6 +13,8 @@ main { text-align: center; }
 main .choices button { min-height: clamp(82px, calc(16 * var(--pp-vh, 1vh)), 124px); font-size: clamp(16px, 4.6vw, 22px); }
 main .choices button:disabled { opacity: 1; }
 .choices button.selected { background: var(--pp-tangerine); box-shadow: none; transform: translate(2px, 2px); }
+/* A thick ink outline marks the pick beyond its fill; the focus ring takes over while it has keyboard focus. */
+.choices button.selected:not(:focus-visible) { outline: 5px solid var(--pp-ink); outline-offset: 0; }
 .choices button.correct, .review-items > .correct { background: var(--pp-purple-dark); color: var(--pp-hit-text); }
 .choices button.wrong, .review-items > .wrong { background: var(--pp-miss); color: var(--pp-miss-text); text-decoration: line-through; }
 
@@ -59,3 +61,14 @@ main .choices button:disabled { opacity: 1; }
 }
 .demo .review-why { display: none; }
 .demo .review-items li { font-size: 13px; padding: 1px 8px; }
+
+/* Visually hidden, still read by screen readers (same rules as game-kit's .kit-sr). */
+.ooo-sr {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+}

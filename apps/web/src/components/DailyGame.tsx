@@ -21,7 +21,8 @@ import { finishReaction, FINISH_DELAY_MS, lineSeed, useCelebration } from "@/lib
 import { fetchManifest, gameUrl, PuzzleNotFoundError, recheckManifest } from "@/lib/cdn";
 import { dayAccess } from "@/lib/access";
 import { PREMIUM_ENABLED, SITE_NAME } from "@/lib/config";
-import { currentPuzzleNumber, parseRequestedPuzzleNumber, parseRequestedSlot } from "@/lib/day";
+import { currentPuzzleNumber, parseRequestedPuzzleNumber, parseRequestedSlot, parseUnlockAll } from "@/lib/day";
+import { useDevTier } from "@/lib/dev";
 import { hostFonts } from "@/lib/fonts";
 import { displayScore, formatLocalUnlockTime } from "@/lib/format";
 import { trackError, track } from "@/lib/events";
@@ -46,6 +47,7 @@ import { PremiumChecking, PremiumDialog, PremiumGate } from "./PremiumGate";
 import { Wordmark } from "./Mascot";
 import { PurrMeter } from "./PurrMeter";
 import { ResultsSheet } from "./ResultsSheet";
+import { ShareStatus } from "./ShareStatus";
 import { SoundButton } from "./SoundButton";
 import { SoundSetting } from "./SoundSetting";
 import { UnitsSetting } from "./UnitsSetting";
@@ -81,6 +83,8 @@ export function DailyGame() {
   const [todayNumber, setTodayNumber] = useState<number | null>(null);
   const [unlockTime, setUnlockTime] = useState("");
   const [load, setLoad] = useState<Load>({ status: "loading" });
+  /** `?unlock=1`: any puzzle in any order, for the dev tier only. */
+  const [unlockAll, setUnlockAll] = useState(false);
   const [result, setResult] = useState<PuzzleResult | null>(null);
   const [dialog, setDialog] = useState<"none" | "help" | "stats">("none");
   /** All days is Premium: without it, its links open the Premium sheet instead. */
@@ -114,6 +118,7 @@ export function DailyGame() {
     const n = requested ?? today;
     setTodayNumber(today);
     setPuzzleNumber(n);
+    setUnlockAll(parseUnlockAll(window.location.search));
     setUnlockTime(formatLocalUnlockTime(today + 1));
 
     void hostFonts();
@@ -250,8 +255,10 @@ export function DailyGame() {
   const progress = load.status === "ready" || load.status === "locked" ? load.progress : [];
   const complete = dayComplete(progress);
   const isToday = puzzleNumber === null || todayNumber === null || puzzleNumber === todayNumber;
-  // Past days the player hasn't touched need Premium (when Premium is switched on).
+  // Past days the player hasn't touched need Premium (when Premium is switched on),
+  // and days after today are for the dev tier.
   const premium = usePremium();
+  const devTier = useDevTier();
   const access =
     (load.status === "ready" || load.status === "locked") && todayNumber !== null
       ? dayAccess({
@@ -260,8 +267,23 @@ export function DailyGame() {
           today: todayNumber,
           progress: load.progress,
           premium,
+          devTier,
         })
       : "open";
+  const devUnlock = unlockAll && devTier.dev.status === "ready" && devTier.dev.dev;
+  // A dev's `?unlock=1` opens a puzzle that waits on an earlier one.
+  useEffect(() => {
+    if (load.status !== "locked" || !devUnlock) return;
+    const slot = load.manifest.puzzles[load.slot - 1]!;
+    const existing = load.progress[load.slot - 1]!.result;
+    setResult(existing);
+    if (existing) openSheet();
+    const savedState = getResultStore().loadGameState(slot.puzzleId);
+    const { manifest, progress } = load;
+    setLoad({ status: "ready", manifest, slot, progress, savedState, boardless: !!existing && savedState === null, rev: 0 });
+  }, [load, devUnlock, openSheet]);
+  // Still finding out whether `?unlock=1` applies: don't flash "go in order" at a dev.
+  const unlockPending = unlockAll && load.status === "locked" && devTier.enabled && devTier.dev.status === "unknown";
 
   const entries = progress.flatMap((p) => (p.result ? [{ title: p.summary.title, result: p.result }] : []));
   const share = useCallback(async () => {
@@ -386,7 +408,7 @@ export function DailyGame() {
               <GameLoader label={isToday ? "Loading today's puzzles…" : `Loading puzzle #${puzzleNumber}…`} />
             </div>
           )}
-          {load.status === "not-ready" && (
+          {(load.status === "not-ready" || access === "future") && (
             <div className="notice notice-stack">
               <p>
                 {isToday
@@ -410,11 +432,11 @@ export function DailyGame() {
               </div>
             </div>
           )}
-          {access === "checking" && <PremiumChecking />}
+          {(access === "checking" || unlockPending) && <PremiumChecking />}
           {access === "premium" && load.status !== "loading" && puzzleNumber !== null && (
             <PremiumGate feature={{ kind: "day", puzzleNumber }} />
           )}
-          {load.status === "locked" && access === "open" && (
+          {load.status === "locked" && access === "open" && !unlockPending && !devUnlock && (
             <div className="notice notice-stack">
               <MewtexSays mood="smug" line="Nice try. My puzzles go in order." />
               <p>
@@ -487,9 +509,12 @@ export function DailyGame() {
                 </a>
               ) : (
                 complete && (
-                  <button type="button" className="primary-button results-action" onClick={share}>
-                    <span className="results-action-label">{shareLabel || "Share score"}</span>
-                  </button>
+                  <>
+                    <button type="button" className="primary-button results-action" onClick={share}>
+                      <span className="results-action-label">{shareLabel || "Share score"}</span>
+                    </button>
+                    <ShareStatus label={shareLabel} />
+                  </>
                 )
               )
             }
@@ -523,7 +548,7 @@ export function DailyGame() {
             )}
             {gameStats && <StatsPanel stats={gameStats} game={slot.title} />}
             {load.status === "ready" && load.manifest.puzzleNumber === result.puzzleNumber && slotOf(result) === slot.slot && (
-              <FeedbackPanel manifest={slot} result={result} target={{ puzzleNumber: result.puzzleNumber, slot: slotOf(result) }} />
+              <FeedbackPanel manifest={slot} target={{ puzzleNumber: result.puzzleNumber, slot: slotOf(result) }} />
             )}
             <AccountButton />
           </ResultsSheet>

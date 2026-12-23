@@ -111,6 +111,8 @@ function start(puzzle: Puzzle, puzzleNumber: number, initial: State, client: Gam
 
   function submit() {
     if (pick === null) return;
+    // Submit disables itself after a wrong answer; a keyboard player goes back to the names.
+    const keyed = document.activeElement === submitButton && submitButton.matches(":focus-visible");
     const subject = pick;
     const g = viewing;
     const after = applyAnswer(state, puzzle, { graph: g, subject });
@@ -135,18 +137,25 @@ function start(puzzle: Puzzle, puzzleNumber: number, initial: State, client: Gam
     }
     render();
     if (progress.matched[g] !== null) nextButton.focus({ preventScroll: true });
+    else if (keyed) subjectButtons.find((b) => !b.disabled)?.focus({ preventScroll: true });
   }
 
   function next() {
     if (progress.status !== "playing") {
+      const keyed = document.activeElement === nextButton && nextButton.matches(":focus-visible");
       finish();
+      // See results hides itself; a keyboard player lands on the review's heading instead of the page top.
+      if (keyed) review.querySelector<HTMLElement>(".review-title")?.focus({ preventScroll: true });
       return;
     }
+    const keyed = document.activeElement === nextButton && nextButton.matches(":focus-visible");
     viewing = Math.min(GRAPHS - 1, viewing + 1);
     pick = null;
     zoom = false;
     note = "";
     render();
+    // Next graph hides itself; a keyboard player moves on to the new graph.
+    if (keyed) chart.node.querySelector<HTMLElement>(".chart-frame")?.focus({ preventScroll: true });
     // Bring the new graph (its progress row through the chart) on screen; the host scrolls the page.
     revealInPage(steps.node.getBoundingClientRect().top, card.getBoundingClientRect().bottom);
   }
@@ -170,7 +179,8 @@ function start(puzzle: Puzzle, puzzleNumber: number, initial: State, client: Gam
     subjectsBox.setAttribute("aria-label", `Which name matches graph ${letter(g)}?`);
     prompt.textContent = `Which name matches graph ${letter(g)}?`;
     subjectButtons.forEach((b, s) => {
-      const name = subjects[s]?.name ?? "";
+      // The label holds the visible name, kind and tag letter in order (WCAG 2.5.3), then the state.
+      const name = `${subjects[s]?.name ?? ""}, ${subjects[s]?.kind ?? ""}`;
       const owner = p.matched.indexOf(s);
       const ruled = (p.ruledOut[g] ?? []).includes(s);
       const tag = b.querySelector(".subject-tag")!;
@@ -183,7 +193,7 @@ function start(puzzle: Puzzle, puzzleNumber: number, initial: State, client: Gam
       if (owner >= 0) {
         tag.appendChild(markIcon("hit"));
         tag.appendChild(document.createTextNode(letter(owner)));
-        b.setAttribute("aria-label", `${name}: already matched to graph ${letter(owner)}`);
+        b.setAttribute("aria-label", `${name}, ${letter(owner)}: already matched to graph ${letter(owner)}`);
       } else if (ruled) {
         tag.appendChild(markIcon("miss"));
         b.setAttribute("aria-label", `${name}: not graph ${letter(g)}`);
@@ -248,11 +258,12 @@ function start(puzzle: Puzzle, puzzleNumber: number, initial: State, client: Gam
     review.hidden = false;
     message.hidden = true;
     review.replaceChildren();
-    review.appendChild(el("h2", "review-title", "Answers and stories"));
+    review.appendChild(el("h2", "review-title", "Answers and stories")).tabIndex = -1;
 
     graphs.forEach((g, i) => {
       const item = review.appendChild(el("article", "review-card"));
       const subject = subjects[g.subject];
+      item.setAttribute("aria-label", `Graph ${letter(i)}: ${subject?.name ?? ""}`);
       const v = p.verdicts[i] ?? null;
       const right = isRight(v);
       const label = v === "first" ? "Right first try" : v === "second" ? "Right on try 2" : v === "third" ? "Right on try 3" : "Answer shown";
@@ -278,6 +289,7 @@ function start(puzzle: Puzzle, puzzleNumber: number, initial: State, client: Gam
 
     const decoy = decoyOf(puzzle);
     const fake = review.appendChild(el("article", "review-card decoy"));
+    fake.setAttribute("aria-label", `Decoy: ${subjects[decoy]?.name ?? ""}`);
     const fakeRow = fake.appendChild(el("div", "review-row"));
     fakeRow.appendChild(el("b", "review-letter none", "?"));
     const fakeWho = fakeRow.appendChild(el("div", "review-who"));

@@ -41,7 +41,7 @@ export function PlayerProfile(props: Props) {
           data-signed-in={signedIn || undefined}
           onClick={() => setOpen(true)}
           aria-haspopup="dialog"
-          aria-label={signedIn ? `${name}, signed in: Open Profile` : `${name}: Open Profile`}
+          aria-label={signedIn ? `${name} Signed in: Open Profile` : `${name}: Open Profile`}
         >
           <span className="profile-portrait">
             <Avatar id={props.profile.avatar} />
@@ -54,6 +54,8 @@ export function PlayerProfile(props: Props) {
           </span>
           <span className="profile-text">
             <bdi>{name}</bdi>
+            {/* A space between them, so the name read from the text is "River Signed in", as the label says (the grid drops it from layout). */}
+            {signedIn && " "}
             {signedIn && <span className="profile-status">Signed in</span>}
           </span>
         </button>
@@ -93,9 +95,18 @@ function ProfileEditor({ profile, refresh, close }: Props & { close(): void }) {
           <label htmlFor="display-name">Display name</label>
           <div className="name-row">
             <Avatar id={avatar} />
-            <input id="display-name" value={name} onChange={(e) => setName(withoutEmoji(e.target.value))} maxLength={24} required />
+            <input
+              id="display-name"
+              value={name}
+              onChange={(e) => setName(withoutEmoji(e.target.value))}
+              maxLength={24}
+              required
+              autoComplete="nickname"
+              aria-invalid={!validName(displayName) || undefined}
+              aria-describedby={validName(displayName) ? undefined : "display-name-error"}
+            />
           </div>
-          {!validName(displayName) && <span role="alert">Enter a name with 1 to 24 visible characters.</span>}
+          {!validName(displayName) && <span id="display-name-error" role="alert">Enter a name with 1 to 24 visible characters.</span>}
         </div>
         <fieldset>
           <legend>Choose a cat</legend>

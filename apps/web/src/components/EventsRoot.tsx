@@ -19,6 +19,8 @@ export function EventsRoot() {
   useEffect(() => installEvents(), []);
 
   useEffect(() => {
+    // The admin dashboard never counts itself.
+    if (/^\/admin(\/|$)/.test(window.location.pathname.slice(BASE_PATH.replace(/\/$/, "").length))) return;
     let returning = false;
     let streak = 0;
     let days = 0;

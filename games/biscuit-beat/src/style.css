@@ -49,7 +49,7 @@ html.fit #app {
   color: var(--pp-muted);
 }
 
-.kit-chip.sound[aria-pressed="false"] {
+.kit-chip.sound.off {
   background: var(--pp-faint);
 }
 
@@ -132,6 +132,11 @@ html.fit #app {
   font-weight: 900;
   text-anchor: middle;
   fill: var(--pp-muted);
+}
+
+/* Swap laps darken the cushion: the numbers go darker too, to stay readable (6.87:1 on --pp-faint). */
+.ring.card-F .beat-num:not(.lit) {
+  fill: var(--pp-lilac-ink);
 }
 
 .beat-num.lit {

@@ -48,7 +48,7 @@ test("Shedding Season: tap the fur ball, type the rest, slip once, resume, and r
   for (const ch of words[0]!) await game.getByRole("button", { name: `Type ${ch}` }).first().tap();
   await expect(input(game)).toHaveValue(words[0]!);
   await game.getByRole("button", { name: "Submit" }).tap();
-  await expect(rung(game, 0)).toHaveAccessibleName(/solved: /);
+  await expect(rung(game, 0)).toHaveAccessibleName(/ Right\.$/);
 
   // A refusal is free: letters the top word doesn't have.
   const bottom = words.length - 1;
@@ -64,7 +64,7 @@ test("Shedding Season: tap the fur ball, type the rest, slip once, resume, and r
 
   await expect.poll(() => page.evaluate((k) => localStorage.getItem(k), STATE)).toContain(slip);
   await page.reload();
-  await expect(rung(game, 0)).toHaveAccessibleName(/solved: /, { timeout: 10_000 });
+  await expect(rung(game, 0)).toHaveAccessibleName(/ Right\.$/, { timeout: 10_000 });
   await expect(game.getByRole("dialog")).toHaveCount(0);
   await expect(lives(game)).toHaveAttribute("aria-label", livesLeft(MAX - 1));
   expect(await game.locator("body").evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);

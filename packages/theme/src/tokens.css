@@ -16,11 +16,13 @@
   --pp-muted: #6d5f80;
   --pp-tangerine: #ffb347;
   --pp-pink: #ff8fa3;
-  --pp-purple: #7b5cff;
+  --pp-purple: #7454f7;
   --pp-purple-dark: #6544f0;
   --pp-lilac: #cfc3dd;
   --pp-lilac-ink: #4f4363;
   --pp-faint: #eadfcb;
+  /* The keyboard focus ring: ink, 3:1 or better on every page colour (WCAG 1.4.11). */
+  --pp-focus: var(--pp-ink);
 
   /* Guess marks: right spot, wrong spot, not there */
   --pp-hit: var(--pp-purple);

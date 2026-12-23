@@ -1,5 +1,5 @@
 /** DOM pieces shared by the game and its how-to-play demo. */
-import { el } from "@purrhaps/game-kit";
+import { el, onDarkFill, verdictMark, verdictOf } from "@purrhaps/game-kit";
 import type { Mark, Pick, Round, Species } from "./logic";
 
 export type CardState = "idle" | "selected" | "kin" | "dim";
@@ -9,6 +9,7 @@ export function speciesCard(species: Species): HTMLButtonElement {
   const card = el("button", "card");
   card.type = "button";
   card.appendChild(el("span", "card-name", species.name));
+  card.append(" "); // a word break for screen readers; the flex card doesn't render it
   card.appendChild(el("span", "card-latin", species.latin));
   card.appendChild(el("span", "card-marks"));
   return card;
@@ -16,7 +17,8 @@ export function speciesCard(species: Species): HTMLButtonElement {
 
 /**
  * `marks` are the results of this round's guesses that included this card,
- * shown as small squares so the clues sit where the player reasons.
+ * shown as small paws (in the pair) and Xs (not the pair) so the clues sit where
+ * the player reasons, never by colour alone.
  */
 export function setCardState(
   card: HTMLButtonElement,
@@ -31,7 +33,9 @@ export function setCardState(
   const note = state === "selected" ? ", selected" : state === "kin" ? ", one of the closest pair" : "";
   const clues = marks.length ? `, in ${marks.length} earlier ${marks.length === 1 ? "guess" : "guesses"}: ${marks.map((m) => MARK_TEXT[m]).join(", ")}` : "";
   card.setAttribute("aria-label", `${species.name}, ${species.latin}${note}${clues}`);
-  card.querySelector(".card-marks")?.replaceChildren(...marks.map(markSquare));
+  // Selected (ink) and kin (purple) cards are dark: their marks draw in paper.
+  onDarkFill(card, state === "selected" || state === "kin");
+  card.querySelector(".card-marks")?.replaceChildren(...marks.map((m) => verdictMark(verdictOf(m === "hit"))));
 }
 
 /** The marks of every guess in `picks` that included species `i`. */
@@ -100,7 +104,7 @@ export function treeDiagram(round: Round): HTMLElement {
   wrap.setAttribute("role", "img");
   wrap.setAttribute(
     "aria-label",
-    `Family tree: ${names[0]} and ${names[1]} are closest, then ${names[2]}, then ${names[3]}.`,
+    `Family tree, ${round.clade}: ${names[0]} and ${names[1]} are closest, then ${names[2]}, then ${names[3]}.`,
   );
 
   const row = 24;

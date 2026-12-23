@@ -79,13 +79,19 @@ function start(p: Puzzle, puzzleNumber: number, maxTries: number, initial: State
   input.spellcheck = false;
   input.setAttribute("aria-label", "Your word for the selected rung");
   const back = entry.appendChild(onTap("Delete", "kit-btn", () => {
+    const keyed = keyboardFocused(back);
     input.value = input.value.slice(0, -1);
     render();
+    if (keyed && back.disabled) input.focus({ preventScroll: true });
   }));
   const go = entry.appendChild(onTap("Submit", "kit-btn primary", submit));
 
   const lives = createLives(maxTries);
+  // Says how the game ended once the visible message steps aside for the review.
+  const ending = el("p", "ss-sr");
+  ending.setAttribute("role", "status");
   app.replaceChildren(top, fur, ladder.node, entry, lives.node);
+  document.body.appendChild(ending);
 
   const over = () => statusOf(state, p, maxTries) !== "playing";
 
@@ -102,6 +108,8 @@ function start(p: Puzzle, puzzleNumber: number, maxTries: number, initial: State
 
   function submit() {
     if (over()) return;
+    // A keyboard player who pressed Submit goes back to the box, since the button disables itself.
+    const keyed = keyboardFocused(go);
     const word = normalize(input.value);
     const problem = pounceProblem(state, p, maxTries, selected, word);
     if (problem) return flash(refusal(problem, p, selected));
@@ -118,6 +126,7 @@ function start(p: Puzzle, puzzleNumber: number, maxTries: number, initial: State
       selected = order.find((i) => i >= 0 && i < p.rungs.length && !done[i]) ?? selected;
     }
     render(right ? "right" : "slip", word);
+    if (keyed && !over()) input.focus({ preventScroll: true });
     const result = resultOf(state, p, maxTries);
     if (result) setTimeout(() => client.complete(result), 900);
   }
@@ -147,8 +156,12 @@ function start(p: Puzzle, puzzleNumber: number, maxTries: number, initial: State
 
     // The results sheet carries Mewtex's reaction; the review shows only the puzzle.
     message.hidden = status !== "playing";
-    if (status !== "playing") return;
-    if (last === "slip") message.replaceChildren(verdictMark("wrong"), ` Not ${word}. Slip! That costs a paw.`);
+    if (status !== "playing") {
+      if (last) ending.textContent = isSolved.every(Boolean) ? `${word}! Every rung solved.` : `Not ${word}. Out of lives. The ladder now shows every word.`;
+      return;
+    }
+    const left = maxTries - misses(state, p);
+    if (last === "slip") message.replaceChildren(verdictMark("wrong"), ` Not ${word}. Slip! That costs a paw.`, el("span", "ss-sr", ` ${left} ${left === 1 ? "life" : "lives"} left.`));
     else if (last === "right") {
       const i = p.rungs.findIndex((r) => r.word === word);
       const below = p.rungs[i + 1];
@@ -160,6 +173,10 @@ function start(p: Puzzle, puzzleNumber: number, maxTries: number, initial: State
   render();
   const restored = resultOf(state, p, maxTries);
   if (restored) client.complete(restored);
+}
+
+function keyboardFocused(button: HTMLButtonElement): boolean {
+  return document.activeElement === button && button.matches(":focus-visible");
 }
 
 connectToHost<unknown, State>()

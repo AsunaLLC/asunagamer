@@ -24,6 +24,17 @@ const PAGE_CHECKS: MobileCheck[] = ["overflow", "smallTargets", "smallInputs", "
 /** Per-game issues found by the audit, waiting on each game's own fix, e.g. `"game-id": { tinyText: "11px labels" }`. */
 const KNOWN: Record<string, Partial<Record<MobileCheck, string>>> = {};
 
+/**
+ * Single findings the owner decided to keep, matched by line so the rest of
+ * the check still runs for that game. Each says whose decision and why.
+ */
+const ACCEPTED: Record<string, { line: RegExp; why: string }[]> = {
+  slippurry: [{
+    line: /^smallTargets: button\.cushion "Cushion \d+, on row \d+, column \d+" /,
+    why: "a cushion on the floor fills its tile (35px on a 320px phone); the 7x7 room keeps its size (owner's decision, 2026-12)",
+  }],
+};
+
 /** Scheduled games, from the queue. */
 function scheduledGames(): string[] {
   const dir = fileURLToPath(new URL("../../../content/daily/", import.meta.url));
@@ -43,9 +54,18 @@ async function expectMobileFriendly(page: Page, where: string, checks = PAGE_CHE
   expect(report(only(await measureDocument(page), checks)), `${where} on ${page.viewportSize()!.width}px`).toEqual([]);
 }
 
-async function expectGameFriendly(page: Page, where: string, checks: readonly MobileCheck[]) {
+async function expectGameFriendly(page: Page, game: string, where: string, checks: readonly MobileCheck[]) {
   expect.soft(report(await measureDocument(page)), `host: ${where} on ${page.viewportSize()!.width}px`).toEqual([]);
-  expect.soft(report(only(await measureDocument(gameFrame(page)), checks)), `game: ${where} on ${page.viewportSize()!.width}px`).toEqual([]);
+  // A late tap can still be animating (a flip turns a row edge-on): measure settled boxes.
+  await gameFrame(page).evaluate(() =>
+    Promise.race([
+      Promise.all(document.getAnimations().filter((a) => a.effect?.getComputedTiming().iterations !== Infinity).map((a) => a.finished.catch(() => {}))),
+      new Promise((done) => setTimeout(done, 3000)),
+    ]),
+  );
+  const accepted = ACCEPTED[game] ?? [];
+  const found = report(only(await measureDocument(gameFrame(page)), checks)).filter((l) => !accepted.some((a) => a.line.test(l)));
+  expect.soft(found, `game: ${where} on ${page.viewportSize()!.width}px`).toEqual([]);
 }
 
 /** A stand-in game that speaks only the host protocol, so host checks never depend on a real game. */
@@ -111,6 +131,9 @@ for (const [name, phone] of Object.entries(PHONES)) {
       await expect(page.locator(".puzzle-meta")).toHaveText(/Level 1$/);
       await expectMobileFriendly(page, "random game");
 
+      await page.goto("/how-to-play/");
+      await expectMobileFriendly(page, "how to play");
+
       await page.goto("/privacy/");
       await expectMobileFriendly(page, "privacy");
 
@@ -169,9 +192,9 @@ test.describe("games", () => {
       return start;
     };
     const atBothSizes = async (page: Page, where: string) => {
-      await expectGameFriendly(page, where, checks);
+      await expectGameFriendly(page, id, where, checks);
       await page.setViewportSize(PHONES.min.viewport);
-      await expectGameFriendly(page, where, checks);
+      await expectGameFriendly(page, id, where, checks);
       await page.setViewportSize(PHONES.iphone.viewport);
     };
 

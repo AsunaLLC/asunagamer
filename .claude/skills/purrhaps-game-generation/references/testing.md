@@ -109,6 +109,10 @@ Cover:
   typed answer, a touch drag with no inner scrollers, a scroll-holds check
   (a move that shouldn't scroll leaves `window.scrollY` alone) and the
   `layout-shift.spec.ts` budget (0.01, measured on the host page).
+- **Weight:** `pnpm perf` (Lighthouse, CI-asserted) loads the heaviest game
+  bundles through `/spin/` (`ROUTES` in `apps/web/perf/lighthouse.ts`). If
+  your bundle becomes one of the two heaviest in `apps/web/out/cdn/games/`,
+  point a route at it and keep its budget in `perf/lighthouse-budgets.json`.
 - **No hard-coded days:** the queue renumbers days when games are added or
   removed, so locate games by title or id (`entryFor()` / `openGame()`), and
   derive totals from the catalog.

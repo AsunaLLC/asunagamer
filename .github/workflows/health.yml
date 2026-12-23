@@ -1,12 +1,19 @@
 name: Health check
 
-# Is purrhaps.io serving today's and tomorrow's puzzles? Runs just after
-# midnight Seattle time (08:15 UTC covers both PST and PDT) and after the
-# daily production deploy (00:05 UTC). A failure opens an issue.
+# Is purrhaps.io serving today's puzzles, tomorrow's once they're due (4 hours
+# before midnight Seattle time), and nothing before its release window
+# (scripts/health-check.ts)? Runs at the end of every scheduled production run,
+# just after midnight Seattle time (08:15 UTC, PST and PDT) and after the
+# deadline (04:47 UTC). A failure opens an issue.
 on:
   schedule:
     - cron: "15 8 * * *"
-    - cron: "45 0 * * *"
+    - cron: "47 4 * * *"
+  workflow_call:
+    inputs:
+      url:
+        type: string
+        default: https://purrhaps.io
   workflow_dispatch:
     inputs:
       url:
@@ -28,6 +35,8 @@ jobs:
           node-version-file: .nvmrc
           cache: pnpm
       - run: pnpm install --frozen-lockfile
+        env:
+          PURRHAPS_SKIP_CONTENT: "1" # checks the live site; no puzzle content needed
       - id: health
         run: pnpm health --url "${{ inputs.url || 'https://purrhaps.io' }}" 2>&1 | tee health.log
         shell: bash -o pipefail {0}

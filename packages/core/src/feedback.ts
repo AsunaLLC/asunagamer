@@ -1,13 +1,15 @@
 /**
  * Playtest feedback. Every game counts as a keep unless a tester says
  * otherwise: the host's results screen shows a small "Something off?" control
- * that opens a short negative-feedback form. Answers stay on the device, and
- * "Send" opens a prefilled GitHub issue (.github/ISSUE_TEMPLATE/game-feedback.yml).
- * `pnpm feedback` reads those issues back (see feedback-report.ts).
+ * that opens a short negative-feedback form. Answers are kept on the device as
+ * they go, and "Send" inserts one row into the `feedback` table
+ * (supabase/migrations/20261221120000_feedback.sql) with `feedbackRow()`.
  *
- * The field ids and labels below are the contract with the issue form: GitHub
- * prefills a form field from the query parameter named after its `id`, and
- * renders the submitted issue body as `### <label>` sections.
+ * Manual reports still use the GitHub issue form
+ * (.github/ISSUE_TEMPLATE/game-feedback.yml). The field ids and labels below
+ * are the contract with it: GitHub prefills a form field from the query
+ * parameter named after its `id`, and renders the submitted issue body as
+ * `### <label>` sections. `pnpm feedback` reads both back (feedback-report.ts).
  */
 import { PUZZLES_PER_DAY } from "./queue";
 import { type KeyValueStore, type Outcome, puzzleKey, slotOf } from "./results";
@@ -45,8 +47,8 @@ export const VERDICTS: readonly Verdict[] = ["fix", "cut"];
 export const VERDICT_LABELS: Record<Verdict, string> = { fix: "Fix", cut: "Cut" };
 export const DEFAULT_VERDICT: Verdict = "fix";
 
-/** Longest note the panel accepts, in characters. */
-export const FEEDBACK_NOTE_MAX = 1000;
+/** Longest note the panel accepts, in characters (code points). The table's `comment` check agrees. */
+export const FEEDBACK_NOTE_MAX = 500;
 /**
  * Most URL-encoded characters a note may take. GitHub rejects issue URLs past
  * roughly 7k characters, and a non-ASCII character can encode to 9.
@@ -96,8 +98,8 @@ export interface SavedFeedback extends FeedbackAnswers {
   gameId: string;
   gameVersion: string;
   updatedAt: string;
-  /** When the tester last opened the prefilled GitHub issue. */
-  sentAt?: string;
+  /** When it was sent. A device sends one per puzzle; the answers are then final. */
+  submittedAt?: string;
 }
 
 /** Spoiler-free facts about the finished game that travel with the feedback. */
@@ -128,9 +130,25 @@ export function hasFeedback(answers: FeedbackAnswers): boolean {
   return normalizeProblems(answers.problems).length > 0 || (answers.note ?? "").trim().length > 0;
 }
 
-/** Cut a note to FEEDBACK_NOTE_MAX characters and the URL budget, never splitting a character. */
+/** Cut a note to FEEDBACK_NOTE_MAX characters, never splitting one; a lone surrogate becomes U+FFFD. */
 export function fitFeedbackNote(note: string): string {
-  const chars = Array.from(note).slice(0, FEEDBACK_NOTE_MAX);
+  const chars: string[] = [];
+  for (let i = 0; i < note.length && chars.length < FEEDBACK_NOTE_MAX; i++) {
+    const unit = note.charCodeAt(i);
+    const next = note.charCodeAt(i + 1);
+    if (unit >= 0xd800 && unit <= 0xdbff && next >= 0xdc00 && next <= 0xdfff) {
+      chars.push(note.slice(i, i + 2));
+      i++;
+    } else {
+      chars.push(unit >= 0xd800 && unit <= 0xdfff ? "\uFFFD" : note.charAt(i));
+    }
+  }
+  return chars.join("");
+}
+
+/** A note cut to fit GitHub's URL limit as well, never splitting a character. */
+function fitNoteForUrl(note: string): string {
+  const chars = Array.from(fitFeedbackNote(note));
   let used = 0;
   let end = 0;
   for (; end < chars.length; end++) {
@@ -160,7 +178,7 @@ export function feedbackIssueTitle(answers: FeedbackAnswers, context: FeedbackCo
 }
 
 /**
- * URL of a new issue on `repo` (owner/name) using the feedback form, prefilled
+ * URL of a new issue on `repo` (owner/name) using the feedback form (for manual reports), prefilled
  * with the answers and context. It never sets `labels`: GitHub answers 404 when
  * someone without triage rights passes it, and the form applies the label itself.
  */
@@ -173,7 +191,7 @@ export function feedbackIssueUrl(repo: string, answers: FeedbackAnswers, context
   };
   set("problems", normalizeProblems(answers.problems).map((p) => PROBLEM_LABELS[p]).join(", "));
   set("verdict", VERDICT_LABELS[answers.verdict ?? DEFAULT_VERDICT]);
-  set("note", fitFeedbackNote((answers.note ?? "").trim()));
+  set("note", fitNoteForUrl((answers.note ?? "").trim()));
   set("gameId", context.gameId);
   set("gameTitle", context.gameTitle);
   set("gameVersion", context.gameVersion);
@@ -184,6 +202,55 @@ export function feedbackIssueUrl(repo: string, answers: FeedbackAnswers, context
   set("score", String(context.score));
   set("siteCommit", context.siteCommit ?? "");
   return `https://github.com/${repo}/issues/new?${params.toString()}`;
+}
+
+/** Which deployment sent the feedback. */
+export type FeedbackBuild = "production" | "staging";
+
+/** Where the feedback is about: the game, its bundle version and the puzzle. */
+export interface FeedbackWhere {
+  gameId: string;
+  gameVersion: string;
+  /** A daily puzzle id (`<game-id>` or `<game-id>@<queued>`) or a random spin level (`<game-id>/<level-id>`). */
+  puzzleId: string;
+}
+
+/** One row of the `feedback` table as the site inserts it. Column names match the table. */
+export interface FeedbackRow {
+  build: FeedbackBuild;
+  game_id: string;
+  game_version: string;
+  puzzle_id: string;
+  problems: FeedbackProblem[];
+  verdict: Verdict;
+  comment: string | null;
+}
+
+const GAME_ID = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
+const GAME_VERSION = /^[0-9A-Za-z.+-]+$/;
+const FEEDBACK_PUZZLE_ID = /^([a-z0-9]+(?:-[a-z0-9]+)*)(?:@\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}Z|\/[a-z0-9]+(?:-[a-z0-9]+)*)?$/;
+
+/**
+ * The row to send, or null when there is nothing to say or the ids are
+ * malformed. Mirrors the table's checks, so a row built here is accepted
+ * (short of the database's rate limits).
+ */
+export function feedbackRow(answers: FeedbackAnswers, where: FeedbackWhere, build: FeedbackBuild): FeedbackRow | null {
+  if (!hasFeedback(answers)) return null;
+  const { gameId, gameVersion, puzzleId } = where;
+  if (!GAME_ID.test(gameId) || gameId.length > 64) return null;
+  if (!GAME_VERSION.test(gameVersion) || gameVersion.length > 32) return null;
+  if (puzzleId.length > 120 || FEEDBACK_PUZZLE_ID.exec(puzzleId)?.[1] !== gameId) return null;
+  const comment = fitFeedbackNote((answers.note ?? "").trim()).trim();
+  return {
+    build,
+    game_id: gameId,
+    game_version: gameVersion,
+    puzzle_id: puzzleId,
+    problems: normalizeProblems(answers.problems),
+    verdict: answers.verdict ?? DEFAULT_VERDICT,
+    comment: comment || null,
+  };
 }
 
 function isRecord(v: unknown): v is Record<string, unknown> {
@@ -204,7 +271,8 @@ export function isFeedbackLevel(level: unknown, gameId?: string): level is strin
 /** Validate stored JSON into SavedFeedback, dropping unknown or malformed answers. */
 export function parseSavedFeedback(json: unknown): SavedFeedback | null {
   if (!isRecord(json)) return null;
-  const { puzzleNumber, slot, level, gameId, gameVersion, updatedAt, sentAt, problems, verdict, note } = json;
+  // `sentAt` (when the GitHub issue was opened) is dropped: those drafts can still be sent.
+  const { puzzleNumber, slot, level, gameId, gameVersion, updatedAt, submittedAt, problems, verdict, note } = json;
   if (typeof gameId !== "string" || typeof gameVersion !== "string" || typeof updatedAt !== "string") return null;
   let where: Pick<SavedFeedback, "puzzleNumber" | "slot" | "level">;
   if (level !== undefined) {
@@ -220,7 +288,7 @@ export function parseSavedFeedback(json: unknown): SavedFeedback | null {
     gameId,
     gameVersion,
     updatedAt,
-    ...(typeof sentAt === "string" ? { sentAt } : {}),
+    ...(typeof submittedAt === "string" ? { submittedAt } : {}),
     ...(Array.isArray(problems) ? { problems: normalizeProblems(problems) } : {}),
     ...(isVerdict(verdict) ? { verdict } : {}),
     ...(typeof note === "string" ? { note: fitFeedbackNote(note) } : {}),

@@ -43,18 +43,26 @@ function fromSession(session: Session | null): AccountState {
 export function startAccount() {
   if (started) return;
   started = true;
-  const supabase = getSupabase();
-  if (!supabase) return;
-  supabase.auth.onAuthStateChange((event, session) => {
-    setState(fromSession(session));
-    // Sync on page load and right after signing in. Supabase calls must not
-    // run inside this callback (they would wait on the lock it holds), so defer.
-    if (session && (event === "INITIAL_SESSION" || event === "SIGNED_IN")) {
-      setTimeout(() => {
-        syncResults().catch((err: unknown) => console.warn(err));
-      }, 0);
-    }
-  });
+  void getSupabase().then(
+    (supabase) => {
+      if (!supabase) return;
+      supabase.auth.onAuthStateChange((event, session) => {
+        setState(fromSession(session));
+        // Sync on page load and right after signing in. Supabase calls must not
+        // run inside this callback (they would wait on the lock it holds), so defer.
+        if (session && (event === "INITIAL_SESSION" || event === "SIGNED_IN")) {
+          setTimeout(() => {
+            syncResults().catch((err: unknown) => console.warn(err));
+          }, 0);
+        }
+      });
+    },
+    (err: unknown) => {
+      // The client didn't load (offline?): the next subscriber tries again.
+      started = false;
+      console.warn(err);
+    },
+  );
 }
 
 function subscribe(listener: () => void) {
@@ -73,8 +81,8 @@ export function useAccount(): AccountState {
   );
 }
 
-function requireClient() {
-  const supabase = getSupabase();
+async function requireClient() {
+  const supabase = await getSupabase();
   if (!supabase) throw new Error("Accounts are not available.");
   return supabase;
 }
@@ -165,7 +173,7 @@ export function useEnabledProviders(): OAuthProvider[] | null {
 }
 
 export async function signInWithProvider(provider: OAuthProvider): Promise<void> {
-  const supabase = requireClient();
+  const supabase = await requireClient();
   try {
     window.sessionStorage.setItem(RETURN_KEY, window.location.pathname + window.location.search);
   } catch {
@@ -190,7 +198,7 @@ export async function signInWithProvider(provider: OAuthProvider): Promise<void>
  * browser: Supabase completes PKCE on the callback page.
  */
 export async function sendSignInEmail(email: string): Promise<void> {
-  const supabase = requireClient();
+  const supabase = await requireClient();
   track({ name: "sign_in_start", props: { provider: "email" } });
   const { error } = await supabase.auth.signInWithOtp({
     email,
@@ -204,7 +212,7 @@ export async function sendSignInEmail(email: string): Promise<void> {
 
 /** Sign in with the code from that email. Works on any device, unlike the link. */
 export async function verifyEmailCode(email: string, code: string): Promise<void> {
-  const supabase = requireClient();
+  const supabase = await requireClient();
   const { error } = await supabase.auth.verifyOtp({ email, token: code, type: "email" });
   if (error) {
     trackError("sign_in", error.message);
@@ -219,7 +227,7 @@ export async function verifyEmailCode(email: string, code: string): Promise<void
  * nothing finished on this device is lost.
  */
 export async function signOut(): Promise<void> {
-  const supabase = requireClient();
+  const supabase = await requireClient();
   await syncResults();
   const { error } = await supabase.auth.signOut();
   if (error) throw new Error(error.message);
@@ -229,7 +237,7 @@ export async function signOut(): Promise<void> {
 
 /** Delete the account and everything stored with it, then return to guest. */
 export async function deleteAccount(): Promise<void> {
-  const supabase = requireClient();
+  const supabase = await requireClient();
   // Stop billing first: a deleted account must never be charged again. If
   // this fails, the account stays, so the player can try again.
   if (PREMIUM_ENABLED) await cancelSubscriptions();

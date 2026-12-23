@@ -4,7 +4,7 @@ import { AudioRoot } from "@/components/AudioRoot";
 import { EventsRoot } from "@/components/EventsRoot";
 import { KeyboardAvoider } from "@/components/KeyboardAvoider";
 import { bootScript } from "@/lib/boot";
-import { IS_STAGING, SITE_NAME, SITE_TAGLINE } from "@/lib/config";
+import { CF_BEACON_TOKEN, IS_STAGING, SITE_NAME, SITE_TAGLINE } from "@/lib/config";
 import "@purrhaps/theme/font.css";
 import "@purrhaps/theme/tokens.css";
 import "./globals.css";
@@ -12,7 +12,7 @@ import "./globals.css";
 export const metadata: Metadata = {
   title: SITE_NAME,
   description: SITE_TAGLINE,
-  // Staging (GitHub Pages) stays out of search results; purrhaps.io is the real site.
+  // Staging (staging.purrhaps.io) stays out of search results; purrhaps.io is the real site.
   ...(IS_STAGING ? { robots: { index: false, follow: false } } : {}),
 };
 
@@ -41,6 +41,14 @@ export default function RootLayout({ children }: { children: ReactNode }) {
         <AudioRoot />
         <EventsRoot />
         <KeyboardAvoider />
+        {/* Cloudflare Web Analytics, host pages only (CF_BEACON_TOKEN in lib/config.ts). */}
+        {CF_BEACON_TOKEN ? (
+          <script
+            defer
+            src="https://static.cloudflareinsights.com/beacon.min.js"
+            data-cf-beacon={JSON.stringify({ token: CF_BEACON_TOKEN })}
+          />
+        ) : null}
       </body>
     </html>
   );

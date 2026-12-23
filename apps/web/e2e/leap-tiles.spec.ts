@@ -108,7 +108,9 @@ test("Purrhop: tap ringed tiles to the fish in the fewest jumps, resume mid-way,
 test("Purrhop: out of scored jumps is Knocked off, then the floor stays live to finish it, unscored", async ({ page, request }) => {
   const { game, board, key } = await open(page, request);
   await start(page, game);
-  const away = landings(board.numbers, board.size, board.start)[0]!;
+  // A first jump with somewhere to go next, so the last scored jump doesn't leave the cat stuck.
+  const firsts = landings(board.numbers, board.size, board.start);
+  const away = firsts.find((c) => landings(board.numbers, board.size, c).length > 0) ?? firsts[0]!;
   const moves: number[] = [];
   for (let used = 0; used < board.cap; used++) {
     await tile(game, away).tap();
@@ -139,7 +141,10 @@ test("Purrhop: out of scored jumps is Knocked off, then the floor stays live to 
   expect(await stored()).toEqual([expect.objectContaining({ outcome: "lost", score: 0 })]);
   expect(await sharedBody(page)).toBe(expected.shareBody);
   // The finished floor was saved: a reload shows it, done.
-  expect(JSON.parse((await page.evaluate((k) => localStorage.getItem(k), key))!).moves.length).toBe(moves.length + 1 + board.par);
+  // The last jump's state crosses from the game frame by message: wait for it before reloading.
+  await expect
+    .poll(() => page.evaluate((k) => (JSON.parse(localStorage.getItem(k) ?? "{}") as { moves?: unknown[] }).moves?.length, key))
+    .toBe(moves.length + 1 + board.par);
   await page.reload();
   await expect(game.locator(".review .kit-verdict")).toContainText("Out of scored jumps", { timeout: 10_000 });
 });

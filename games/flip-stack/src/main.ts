@@ -1,12 +1,12 @@
 import { el, introButton, onTap, showIntro, verdictTag, type Verdict } from "@purrhaps/game-kit";
 import "@purrhaps/game-kit/kit.css";
 import "@purrhaps/game-kit/verdict.css";
-import { connectToHost, type GameClient, playSound } from "@purrhaps/sdk/game";
+import { connectToHost, type GameClient, playSound, revealInPage } from "@purrhaps/sdk/game";
 import "@purrhaps/theme/tokens.css";
 import { INTRO } from "./demo";
 import { type Board, boardOf, finished, isValidPuzzle, MAX_MOVES, resultOf, restoreState, stackAfter, type State, statusOf, tap } from "./logic";
 import "./style.css";
-import { createStack, miniStack } from "./view";
+import { createStack, miniStack, stackWords } from "./view";
 
 const app = document.getElementById("app")!;
 
@@ -24,6 +24,7 @@ function flipStrip(board: Board, flips: readonly number[], label: string): HTMLE
 
 function review(board: Board, state: State): HTMLElement {
   const box = el("section", "review");
+  box.tabIndex = -1;
   const used = state.flips.length;
   const won = statusOf(state, board) === "won";
   const verdict: Verdict = !won ? "wrong" : used <= board.par ? "right" : "close";
@@ -46,11 +47,12 @@ function start(board: Board, puzzleNumber: number, initial: State, client: GameC
 
   const top = el("div", "top");
   top.appendChild(introButton({ ...INTRO, puzzleNumber }));
+  // Screen readers hear each flip's new stack, the flips left and the finish from one hidden live region.
   const message = top.appendChild(el("p", "kit-message"));
-  message.setAttribute("aria-live", "polite");
-
   const meter = el("p", "meter");
-  meter.setAttribute("aria-live", "polite");
+  const said = document.body.appendChild(el("p", "fs-sr"));
+  said.setAttribute("role", "status");
+  const say = (text: string) => (said.textContent = text);
 
   const stack = createStack("The stack of cat boxes, top first", onTapBox);
   // Out of scored flips, a player who'd rather not finish can see the answer.
@@ -60,7 +62,9 @@ function start(board: Board, puzzleNumber: number, initial: State, client: GameC
     onTap("Show the fewest flips", "kit-btn", () => {
       showAnswer = true;
       render();
-      reviewSlot.scrollIntoView?.({ block: "nearest" });
+      reviewSlot.querySelector<HTMLElement>(".review")?.focus({ preventScroll: true });
+      const box = reviewSlot.getBoundingClientRect();
+      revealInPage(box.top, box.bottom);
     }),
   );
   const reviewSlot = el("div", "review-slot");
@@ -73,6 +77,7 @@ function start(board: Board, puzzleNumber: number, initial: State, client: GameC
     if (busy || finished(state, board)) return;
     if (k === 0) {
       message.textContent = "The top box has nothing on it. Tap a box lower down.";
+      say(message.textContent);
       return;
     }
     const next = tap(state, board, k);
@@ -89,7 +94,16 @@ function start(board: Board, puzzleNumber: number, initial: State, client: GameC
       if (scoring) client.reportGuess(Math.min(state.flips.length, board.cap), { livesLeft: null });
       const status = statusOf(state, board);
       playSound(finished(state, board) ? "correct" : scoring && status === "lost" ? "wrong" : "drop");
+      const hadFocus = stack.node.contains(document.activeElement);
       render();
+      // Sorted: the rows are disabled now, so a keyboard player moves on to the review.
+      if (hadFocus && finished(state, board)) reviewSlot.querySelector<HTMLElement>(".review")?.focus({ preventScroll: true });
+      const used = state.flips.length;
+      const order = `Top to bottom: ${stackWords(stackAfter(board.puzzle, state.flips))}.`;
+      if (finished(state, board)) say(`Sorted in ${used} ${used === 1 ? "flip" : "flips"}! ${order}`);
+      else if (scoring && status === "lost") say(`Flip ${used}. ${order} Out of scored flips. Keep going to sort the stack.`);
+      else if (status === "playing") say(`Flip ${used}. ${order} ${board.cap - used} ${board.cap - used === 1 ? "flip" : "flips"} left.`);
+      else say(`Flip ${used}. ${order}`);
       const result = resultOf(state, board);
       if (result && !completed) {
         completed = true;

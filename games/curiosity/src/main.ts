@@ -78,7 +78,12 @@ function start(puzzle: Puzzle, puzzleNumber: number, maxTries: number, initial: 
   const review = el("div", "review");
   review.setAttribute("aria-live", "polite");
 
+  // Lives left after a reveal or a wrong guess, and how the game ended: the paws and the message don't say it aloud.
+  const said = el("p", "cu-sr");
+  said.setAttribute("role", "status");
+
   app.replaceChildren(bar, fileSlot, review);
+  document.body.appendChild(said);
 
   input.addEventListener("input", () => {
     showOptions(suggest(index, input.value));
@@ -149,6 +154,9 @@ function start(puzzle: Puzzle, puzzleNumber: number, maxTries: number, initial: 
     const wrong = act(move) && statusOf(state, puzzle, maxTries) === "playing";
     if (wrong) note = `Not ${r.name}. ${nextStep()}`;
     render();
+    const status = statusOf(state, puzzle, maxTries);
+    said.textContent =
+      status === "won" ? `Got it: ${puzzle.answer}!` : status === "lost" ? `Not ${r.name}. Out of lives. It was ${puzzle.answer}.` : livesLine();
   }
 
   function reveal(field: number) {
@@ -158,6 +166,7 @@ function start(puzzle: Puzzle, puzzleNumber: number, maxTries: number, initial: 
     justPeeked = field;
     note = "";
     render();
+    said.textContent = livesLine();
     fileSlot.querySelector<HTMLElement>(".file-value.flip")?.focus({ preventScroll: true });
   }
 
@@ -165,6 +174,11 @@ function start(puzzle: Puzzle, puzzleNumber: number, maxTries: number, initial: 
   function nextStep(): string {
     if (livesLeft(state, puzzle, maxTries) <= 1) return LAST_LIFE;
     return state.moves.length === 0 ? "Reveal a row, or guess if you know." : "Reveal another row, or guess.";
+  }
+
+  function livesLine(): string {
+    const left = livesLeft(state, puzzle, maxTries);
+    return `${left} ${left === 1 ? "life" : "lives"} left.`;
   }
 
   function say(text: string) {

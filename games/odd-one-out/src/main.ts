@@ -16,6 +16,9 @@ start(count, parsePuzzle, (puzzle, saved, client, { introButton }) => {
   // A finished puzzle reopens on the review of every round.
   let reviewing = picks.length === count;
   const main = document.querySelector("main")!;
+  // One polite region for each round's outcome, created before anything is said into it.
+  const live = document.body.appendChild(element("div", "", "ooo-sr"));
+  live.setAttribute("role", "status");
 
   function complete(delay: number) {
     const { points: _, ...result } = summarize(puzzle, picks);
@@ -34,6 +37,12 @@ start(count, parsePuzzle, (puzzle, saved, client, { introButton }) => {
     // Every round is played, so there are no lives to count down.
     client.reportGuess(picks.length, { livesLeft: null });
     render();
+    const i = picks.length - 1;
+    const question = questions[i]!;
+    const points = marks(puzzle, picks).filter(Boolean).length;
+    const verdict = marks(puzzle, picks)[i] ? "Correct!" : `Wrong: the odd one out was ${question.odd}.`;
+    const end = picks.length === count ? " All rounds played." : "";
+    live.textContent = `${verdict} ${question.why} ${points} of ${picks.length} right so far.${end}`;
     // Let the last reveal land before the host shows the result.
     if (picks.length === count) complete(900);
   }
@@ -45,8 +54,10 @@ start(count, parsePuzzle, (puzzle, saved, client, { introButton }) => {
   }
 
   function render(reveal = true) {
-    if (reviewing) renderReview();
-    else renderRound();
+    const hadFocus = main.contains(document.activeElement);
+    // Each screen returns where focus goes when the player was using a control on the board.
+    const focusTarget = reviewing ? renderReview() : renderRound();
+    if (hadFocus) focusTarget?.focus({ preventScroll: true });
     // Bring the new round (or the top of the review) on screen. The host page scrolls, not the frame.
     if (reveal) {
       const { top, bottom } = main.getBoundingClientRect();
@@ -54,7 +65,7 @@ start(count, parsePuzzle, (puzzle, saved, client, { introButton }) => {
     }
   }
 
-  function renderRound() {
+  function renderRound(): HTMLElement | null {
     const results = marks(puzzle, picks);
     const points = results.filter(Boolean).length;
     const i = picks.length - Number(revealed);
@@ -64,7 +75,6 @@ start(count, parsePuzzle, (puzzle, saved, client, { introButton }) => {
     const title = element("h2", "Which one doesn’t belong?");
     const need = `You need ${WIN_AT} of ${count} right to clear it.`;
     const feedback = element("p", picks.length ? `${points} of ${picks.length} right so far. ${need}` : `Tap an item, then press Lock in. ${need}`);
-    feedback.setAttribute("role", "status");
     const action = element("button", "Lock in", "primary");
     if (!revealed) {
       const choices = choiceGrid(question.choices, {
@@ -78,7 +88,7 @@ start(count, parsePuzzle, (puzzle, saved, client, { introButton }) => {
       action.disabled = selected === undefined;
       action.onclick = lockIn;
       main.replaceChildren(bar(), heading, title, choices, feedback, action);
-      return;
+      return choices.querySelector("button");
     }
     title.textContent = results[i] ? "Correct!" : `Wrong: the odd one out was ${question.odd}.`;
     feedback.textContent = `${question.why} ${points} of ${picks.length} right so far.`;
@@ -89,17 +99,22 @@ start(count, parsePuzzle, (puzzle, saved, client, { introButton }) => {
       else {
         revealed = false;
         client.saveState({ picks, revealed });
+        live.textContent = `Round ${picks.length + 1} of ${count}.`;
       }
       render();
     };
     main.replaceChildren(bar(), heading, title, choiceGrid(question.choices, { pick: picks[i], odd: question.odd }), feedback, action);
+    return action;
   }
 
-  function renderReview() {
+  function renderReview(): HTMLElement {
     // The host's results sheet shows the tier, score line and Mewtex's reaction; this is just the puzzle.
     const heading = element("div", "", "row");
     heading.append(element("strong", "All rounds"), roundTracker(marks(puzzle, picks), count));
-    main.replaceChildren(bar(), heading, reviewList(review(puzzle, picks)));
+    const list = reviewList(review(puzzle, picks));
+    list.tabIndex = -1;
+    main.replaceChildren(bar(), heading, list);
+    return list;
   }
 
 

@@ -9,7 +9,7 @@ The canonical instructions for AI assistants in this repository are in
 - Everything is cat-themed: host and games use `@purrhaps/theme` and follow the
   "Purrhaps style" rules in `docs/creating-a-game.md`.
 - Run `pnpm check` (typecheck + tests + build) before finishing a change.
-- The web app must stay a static export (GitHub Pages). No server features.
+- The web app must stay a static export (Cloudflare Pages). No server features.
 - Game iframes are `sandbox="allow-scripts"` only. Treat game messages and
   manifests as untrusted and validate them via `@purrhaps/sdk/host` / `parseManifest`.
 - One global puzzle day: Seattle midnight (`America/Los_Angeles`). Use
@@ -22,6 +22,9 @@ The canonical instructions for AI assistants in this repository are in
   checked by `pnpm assemble` and `pnpm mewtex check`). Never hand-number days,
   change `queued` or edit a published day. Days past the queue show "not ready
   yet". Bump a game's version when changing a live game.
+- `content/` (days and levels) is the private submodule
+  AsunaLLC/purrhaps-content: commit and push there, then `pnpm content:bump`
+  and commit the pointer. Never add puzzle files to this public repo.
 - Check `docs/game-ledger.md` before pitching or building a game: never remake
   a cut or rejected game, apply its lessons, and add a ledger entry for every
   new game (`pnpm ledger`).

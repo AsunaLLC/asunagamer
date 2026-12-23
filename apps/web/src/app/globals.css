@@ -82,7 +82,7 @@ select {
 }
 
 :focus-visible {
-  outline: 3px solid var(--pp-pink);
+  outline: 3px solid var(--pp-focus);
   outline-offset: 2px;
 }
 
@@ -378,7 +378,7 @@ a {
 .browse-banner:focus-visible,
 .filter-pill:focus-visible,
 .game-row:focus-visible {
-  outline: 3px solid var(--pp-pink);
+  outline: 3px solid var(--pp-focus);
   outline-offset: 3px;
 }
 
@@ -554,7 +554,7 @@ a {
   font: 900 20px var(--pp-font);
 }
 
-.about h2 + p + h2 {
+.about p + h2 {
   margin-top: var(--pp-space-group);
 }
 
@@ -1086,6 +1086,41 @@ button:disabled {
   font-weight: 900;
   font-variant-numeric: tabular-nums;
   white-space: nowrap;
+}
+
+/* Dev tier: a labelled group, so dev-only tools never read as player features. */
+.dev-tools {
+  padding: var(--pp-space-related);
+  display: grid;
+  gap: var(--pp-space-related);
+  border: 3px dashed var(--pp-purple-dark);
+  border-radius: 22px;
+}
+
+.dev-tools-banner {
+  margin: 0;
+  padding: var(--pp-space-related) 14px;
+  display: flex;
+  align-items: center;
+  gap: var(--pp-space-related);
+  background: var(--pp-purple-dark);
+  color: #fff;
+  border-radius: 14px;
+  font-size: 14px;
+  font-weight: 800;
+  line-height: 1.3;
+}
+
+.dev-tools-badge {
+  flex: none;
+  padding: 0 var(--pp-space-2);
+  background: #fff;
+  color: var(--pp-purple-dark);
+  border-radius: 999px;
+  font-size: 12px;
+  font-weight: 900;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
 }
 
 /* ---------- Random spin ---------- */
@@ -1642,7 +1677,7 @@ a.day-row:hover {
 }
 
 a.day-row:focus-visible {
-  outline: 3px solid var(--pp-pink);
+  outline: 3px solid var(--pp-focus);
   outline-offset: 3px;
 }
 
@@ -2230,7 +2265,7 @@ body:has(.shell > .topbar) {
 }
 
 .results-toggle:focus-visible .results-chevron {
-  outline: 3px solid var(--pp-pink);
+  outline: 3px solid var(--pp-focus);
   outline-offset: 2px;
 }
 
@@ -2868,7 +2903,7 @@ body:has(.dialog[open]) .game-slot iframe {
 .dist-bar {
   display: inline-block;
   min-width: 30px;
-  padding: 2px 8px;
+  padding: 0 var(--pp-space-2);
   border: 2px solid var(--pp-ink);
   border-radius: 8px;
   text-align: right;
@@ -2981,6 +3016,15 @@ body:has(.dialog[open]) .game-slot iframe {
 .dialog-footer-link {
   margin: 0;
   text-align: center;
+}
+
+/* A 44px tap, locked (a button) or open (a link) alike, so the dialog keeps its height when Premium resolves. */
+.dialog-footer-link > .text-button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--pp-space-inline);
+  min-height: 44px;
 }
 
 .countdown {
@@ -3468,6 +3512,55 @@ body:has(.dialog[open]) .game-slot iframe {
   }
 }
 
+/* ---------- "Browse all games": the dev tier's page (app/all-games/) ---------- */
+
+.game-index-card {
+  display: grid;
+  gap: var(--pp-space-group);
+  padding: var(--pp-space-group) 16px;
+  background: var(--surface);
+  border: var(--pp-outline);
+  border-radius: 18px;
+  box-shadow: var(--pp-shadow);
+}
+
+.game-index-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--pp-space-inline) var(--pp-space-3);
+}
+
+.game-index-id {
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--muted);
+}
+
+.game-index-puzzles {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--pp-space-related);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.game-index-puzzles .filter-pill {
+  text-decoration: none;
+  font-variant-numeric: tabular-nums;
+}
+
+.game-index-puzzles .filter-pill[data-status="complete"] {
+  background: var(--pp-ink);
+  color: #fff;
+}
+
+.game-index-puzzles .filter-pill[data-status="in-progress"] {
+  background: var(--pp-tangerine);
+}
+
 /* ---------- Accounts ---------- */
 
 /* Sign-in steps: a line, its field, its button are siblings of one step, a group apart. */
@@ -3540,7 +3633,7 @@ body:has(.dialog[open]) .game-slot iframe {
 }
 
 .account-input:focus-visible {
-  outline: 3px solid var(--pp-pink);
+  outline: 3px solid var(--pp-focus);
   outline-offset: 2px;
 }
 
@@ -3614,7 +3707,7 @@ body:has(.dialog[open]) .game-slot iframe {
 }
 
 .profile-button:focus-visible {
-  outline: 3px solid var(--pp-pink);
+  outline: 3px solid var(--pp-focus);
   outline-offset: 3px;
 }
 
@@ -3730,6 +3823,21 @@ body:has(.dialog[open]) .game-slot iframe {
   font-weight: 900;
 }
 
+/* How to play: one block per game, its name, its one-line pitch and its rules. */
+.guide-game h3 {
+  margin: var(--pp-space-section) 0 var(--pp-space-inline);
+  font-size: 16px;
+  font-weight: 900;
+}
+
+.guide-game p {
+  margin: 0 0 var(--pp-space-related);
+}
+
+.guide-tagline {
+  font-weight: 700;
+}
+
 .legal ul {
   padding-left: 20px;
 }
@@ -3739,6 +3847,7 @@ body:has(.dialog[open]) .game-slot iframe {
 }
 
 .legal a,
+.about a,
 .site-footer a,
 .account-legal a {
   color: inherit;
@@ -3749,6 +3858,7 @@ body:has(.dialog[open]) .game-slot iframe {
 /* Inline links: vertical padding on an inline box grows the tap area to 44px without moving the text. */
 .legal p a,
 .legal li a,
+.about p a,
 .account-legal a {
   padding-block: var(--pp-space-3);
 }
@@ -3756,6 +3866,48 @@ body:has(.dialog[open]) .game-slot iframe {
 a.wordmark {
   color: inherit;
   text-decoration: none;
+}
+
+/* ---------- Page not found ---------- */
+
+.not-found {
+  width: min(480px, 100%);
+  margin: 0 auto;
+  padding: var(--pp-space-section) 20px 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--pp-space-section);
+  text-align: center;
+}
+
+/* Sized by its width and the intrinsic ratio, so the page never moves while it loads. */
+.not-found-art {
+  display: block;
+  width: min(280px, 72%);
+  height: auto;
+}
+
+.not-found-text {
+  display: flex;
+  flex-direction: column;
+  gap: var(--pp-space-related);
+}
+
+.not-found-text h1,
+.not-found-text p {
+  margin: 0;
+}
+
+.not-found-text h1 {
+  font-size: 28px;
+  font-weight: 900;
+}
+
+.not-found-line {
+  font-size: 18px;
+  font-weight: 800;
+  text-wrap: balance;
 }
 
 .site-footer {

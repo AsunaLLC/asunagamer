@@ -1,10 +1,9 @@
 import { type Locator, type Page } from "@playwright/test";
-import { expect, test } from "./fixtures";
+import { ACCOUNTS_BUILD, expect, test } from "./fixtures";
 import { settled } from "./layout";
 import { FROZEN_NOW, finished, manifest, serveAsToday, TODAY } from "./queue";
 import { collapseResults, expandResults, results } from "./results";
 import { sharedText } from "./share";
-import { isStagingBuild } from "./site";
 import { type LineKind, linesOf } from "@purrhaps/theme";
 
 test.use({ viewport: { width: 320, height: 560 }, hasTouch: true, isMobile: true });
@@ -125,7 +124,7 @@ test("results dock under the game: collapse to see the review beside the score b
   expect(await ring(page)).toEqual({ block: "none", chevron: "none" });
   await expect(sheet.locator(".results-toggle")).toHaveCSS("background-color", "rgba(0, 0, 0, 0)");
   await expect(sheet.getByTestId("stat-played")).toHaveText("1");
-  await expect(sheet.getByRole("button", { name: "Something off? Tell us" })).toHaveCount((await isStagingBuild(request)) ? 1 : 0);
+  await expect(sheet.getByRole("button", { name: "Something off? Tell us" })).toHaveCount(ACCOUNTS_BUILD ? 1 : 0);
   // Mid-day the countdown to tomorrow would compete with Next: it waits until all three are done.
   await expect(sheet).not.toContainText("Next puzzles in");
   // So does the random game: Next is the next step until the day is done.
@@ -179,7 +178,8 @@ test("results dock under the game: collapse to see the review beside the score b
     await held;
     await route.continue();
   });
-  await page.reload();
+  // Not the load event: the held-back game's frame can keep it waiting until the test lets the game go.
+  await page.reload({ waitUntil: "domcontentloaded" });
   // Expanded from the stored result. (It scrolls into view once the game above has its height,
   // which this held-back game never gets, so the bar may still be pinned: check the body, not the label.)
   await expect(page.locator(".results-body")).toBeVisible();
@@ -309,19 +309,42 @@ test("the Purr Meter's total can't be mistaken for a game's own N/300 line", asy
 const EDGE_SLACK = 1;
 
 async function expectBubbleFits(bubble: Locator, lines: readonly string[], within?: Locator) {
-  for (const line of lines) {
-    await bubble.evaluate((el, l) => (el.textContent = l), line);
-    const b = await box(bubble);
-    const width = await bubble.evaluate(() => window.innerWidth);
-    expect(b.x, `left edge on screen: ${line}`).toBeGreaterThanOrEqual(-EDGE_SLACK);
-    expect(b.x + b.width, `right edge on screen: ${line}`).toBeLessThanOrEqual(width + EDGE_SLACK);
-    expect(await bubble.evaluate((el) => el.scrollWidth <= el.clientWidth), `text fits: ${line}`).toBe(true);
-    if (within) {
-      const w = await box(within);
-      expect(b.x, `inside the sheet: ${line}`).toBeGreaterThanOrEqual(w.x - EDGE_SLACK);
-      expect(b.x + b.width, `inside the sheet: ${line}`).toBeLessThanOrEqual(w.x + w.width + EDGE_SLACK);
-      expect(b.y, `inside vertically: ${line}`).toBeGreaterThanOrEqual(w.y - EDGE_SLACK);
-      expect(b.y + b.height, `inside vertically: ${line}`).toBeLessThanOrEqual(w.y + w.height + EDGE_SLACK);
+  // One pass in the page: show each line, let the re-measure (ResizeObserver, fonts) land by waiting
+  // frames until the bubble stops moving, then read its box. Settled by construction, and one round
+  // trip per width instead of several per line, so a loaded machine can't time it out.
+  const area = within ? await within.elementHandle() : null;
+  const seen = await bubble.evaluate(
+    async (el, { lines, area }) => {
+      const frame = () => new Promise<void>((done) => requestAnimationFrame(() => requestAnimationFrame(() => done())));
+      const out = [];
+      for (const line of lines) {
+        el.textContent = line;
+        let rect = el.getBoundingClientRect();
+        for (let i = 0; i < 20; i++) {
+          await frame();
+          const next = el.getBoundingClientRect();
+          const still = next.left === rect.left && next.right === rect.right && next.top === rect.top && next.bottom === rect.bottom;
+          rect = next;
+          if (still) break;
+        }
+        const a = area?.getBoundingClientRect();
+        out.push({ line, left: rect.left, right: rect.right, top: rect.top, bottom: rect.bottom, fits: el.scrollWidth <= el.clientWidth, screen: window.innerWidth, areaLeft: a?.left, areaRight: a?.right, areaTop: a?.top, areaBottom: a?.bottom });
+      }
+      return out;
+    },
+    { lines: [...lines], area },
+  );
+  for (const b of seen) {
+    expect(b.left, `left edge on screen: ${b.line}`).toBeGreaterThanOrEqual(-EDGE_SLACK);
+    expect(b.right, `right edge on screen: ${b.line}`).toBeLessThanOrEqual(b.screen + EDGE_SLACK);
+    expect(b.fits, `text fits: ${b.line}`).toBe(true);
+    if (b.areaLeft !== undefined && b.areaRight !== undefined) {
+      expect(b.left, `inside the sheet: ${b.line}`).toBeGreaterThanOrEqual(b.areaLeft - EDGE_SLACK);
+      expect(b.right, `inside the sheet: ${b.line}`).toBeLessThanOrEqual(b.areaRight + EDGE_SLACK);
+    }
+    if (b.areaTop !== undefined && b.areaBottom !== undefined) {
+      expect(b.top, `inside vertically: ${b.line}`).toBeGreaterThanOrEqual(b.areaTop - EDGE_SLACK);
+      expect(b.bottom, `inside vertically: ${b.line}`).toBeLessThanOrEqual(b.areaBottom + EDGE_SLACK);
     }
   }
 }
@@ -353,8 +376,14 @@ test("Mewtex's bubbles stay on screen on phones: the results sheet's and the per
   await game.getByRole("button", { name: "Start" }).tap();
   await game.getByRole("textbox", { name: "Your guess" }).fill("whiskers");
   await game.getByRole("button", { name: "Guess", exact: true }).tap();
-  const perch = page.locator(".perch-bubble.visible");
-  await expect(perch).not.toBeEmpty();
+  const shown = page.locator(".perch-bubble.visible");
+  await expect(shown).not.toBeEmpty();
+  // A line shows for 3.5 seconds of real time, less than measuring every line at three widths takes
+  // under load. Once it has gone, show each line the way the Perch does (its class and its text):
+  // the same placement, with no timer to race.
+  await expect(shown).toHaveCount(0, { timeout: 10_000 });
+  const perch = page.locator(".perch-bubble");
+  await perch.evaluate((el) => el.classList.add("visible"));
   for (const width of [320, 360, 390]) {
     await page.setViewportSize({ width, height: 700 });
     await expectBubbleFits(perch, longest(["firstMove", "watch", "lowLives", "lastLife", "idle", "wake", "back", "handoffGood", "handoffBad", "finalPuzzle"]), page.locator(".perch"));

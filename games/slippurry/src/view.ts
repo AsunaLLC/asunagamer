@@ -31,6 +31,8 @@ export interface RoomView {
 export interface Room {
   node: HTMLElement;
   grid: HTMLElement;
+  /** The floor tiles, by cell. */
+  tiles: HTMLElement[];
   set(view: RoomView): void;
 }
 
@@ -42,10 +44,19 @@ export function createRoom(label = "The room"): Room {
   const node = el("div", "room");
   node.setAttribute("aria-label", label);
   node.setAttribute("role", "group");
+  // A grid of rows of tiles for screen readers; the rows are `display: contents`, so the tiles lay out as one 7x7 grid.
   const grid = node.appendChild(el("div", "room-grid"));
+  grid.setAttribute("role", "grid");
+  grid.setAttribute("aria-label", "Floor");
+  const rows = Array.from({ length: SIZE }, () => {
+    const row = grid.appendChild(el("div", "room-row"));
+    row.setAttribute("role", "row");
+    return row;
+  });
   const tiles = Array.from({ length: CELLS }, (_, c) => {
-    const t = grid.appendChild(el("div", "tile"));
+    const t = rows[rowOf(c)]!.appendChild(el("div", "tile"));
     t.dataset.cell = String(c);
+    t.setAttribute("role", "gridcell");
     return t;
   });
   const svg = document.createElementNS(SVG, "svg");
@@ -71,8 +82,14 @@ export function createRoom(label = "The room"): Room {
       else if (bowl && !eaten) t.innerHTML = BOWL_SVG;
       if (cushion !== undefined) t.appendChild(cushionNode(cushion, v.movable, c));
       const free = !furniture && !bowl && c !== v.cat;
-      if (v.targets && free && cushion === undefined) t.dataset.placeTarget = `t${c}`;
-      else delete t.dataset.placeTarget;
+      // A free tile takes a cushion while cushions can move: keyboard players reach it after picking a cushion up.
+      if (v.targets && free && cushion === undefined) {
+        t.dataset.placeTarget = `t${c}`;
+        t.tabIndex = -1;
+      } else {
+        delete t.dataset.placeTarget;
+        t.removeAttribute("tabindex");
+      }
       const what = furniture ? "furniture" : bowl ? (eaten ? "an empty bowl" : "a food bowl") : cushion !== undefined ? "a cushion" : "floor";
       t.setAttribute("aria-label", `${tileName(c)}: ${what}${c === v.pos ? ", the cat is here" : ""}`);
     });
@@ -91,7 +108,7 @@ export function createRoom(label = "The room"): Room {
     lastPos = v.pos;
   }
 
-  return { node, grid, set };
+  return { node, grid, tiles, set };
 }
 
 export function cushionNode(i: number, movable: boolean, at: number | null): HTMLElement {

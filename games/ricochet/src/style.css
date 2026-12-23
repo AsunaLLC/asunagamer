@@ -23,3 +23,6 @@
 .ricochet-key.thread .ricochet-swatch { height: 4px; border-radius: 2px; background: var(--pp-pink); }
 .ricochet-shots { font-size: 13px; text-align: center; }
 .aim .play-review button.ricochet-route { justify-self: center; min-height: 44px; font-size: 14px; padding: var(--pp-space-2) var(--pp-space-4); }
+
+/* Visually hidden, still read by screen readers (the per-shot status). */
+.ricochet-sr { position: absolute; width: 1px; height: 1px; margin: -1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }

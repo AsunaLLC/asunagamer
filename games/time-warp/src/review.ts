@@ -45,9 +45,29 @@ export function renderReview(order: readonly number[], entries: readonly Entry[]
     timeline: onTap("Real timeline", "tw-tab", () => show("timeline")),
     yours: onTap("Your order", "tw-tab", () => show("yours")),
   };
-  for (const button of Object.values(buttons)) button.setAttribute("role", "tab");
+  const slot = el("div");
+  slot.id = "tw-panel";
+  slot.setAttribute("role", "tabpanel");
+  for (const [key, button] of Object.entries(buttons)) {
+    button.id = `tw-tab-${key}`;
+    button.setAttribute("role", "tab");
+    button.setAttribute("aria-controls", slot.id);
+  }
   tabs.append(buttons.timeline, buttons.yours);
-  const slot = root.appendChild(el("div"));
+  // Tabs pattern: one tab stop, arrow keys (and Home/End) switch views.
+  tabs.addEventListener("keydown", (e) => {
+    const order = [buttons.timeline, buttons.yours];
+    const at = order.indexOf(e.target as HTMLButtonElement);
+    if (at < 0) return;
+    const next = e.key === "ArrowRight" ? (at + 1) % order.length
+      : e.key === "ArrowLeft" ? (at + order.length - 1) % order.length
+        : e.key === "Home" ? 0 : e.key === "End" ? order.length - 1 : -1;
+    if (next < 0) return;
+    e.preventDefault();
+    order[next]!.click();
+    order[next]!.focus({ preventScroll: true });
+  });
+  root.appendChild(slot);
 
   const legend = root.appendChild(el("p", "tw-legend"));
   for (const [mark, text] of [["hit", "right spot"], ["near", "one spot off"], ["miss", "further off"]] as const) {
@@ -56,7 +76,11 @@ export function renderReview(order: readonly number[], entries: readonly Entry[]
   }
 
   function show(view: keyof typeof views) {
-    for (const [key, button] of Object.entries(buttons)) button.setAttribute("aria-selected", String(key === view));
+    for (const [key, button] of Object.entries(buttons)) {
+      button.setAttribute("aria-selected", String(key === view));
+      button.tabIndex = key === view ? 0 : -1;
+    }
+    slot.setAttribute("aria-labelledby", buttons[view].id);
     slot.replaceChildren(reviewList(views[view], view));
   }
   show("timeline");

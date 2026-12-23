@@ -1,13 +1,22 @@
 name: Deploy production (purrhaps.io)
 
-# Production is Cloudflare Pages at purrhaps.io; staging is GitHub Pages
-# (pages.yml). Production ships `main` once a day (the scheduled run), which
-# also publishes upcoming puzzles (PUBLISH_AHEAD_DAYS in
-# scripts/assemble-cdn.ts). To deploy now, or to roll back, run this workflow
-# by hand (Actions → "Deploy production" → Run workflow, or
-# `gh workflow run production.yml -f ref=<branch|tag|sha>`). Every run moves
-# the `production` branch to the commit it deployed. A rollback lasts until
-# the next daily run ships `main` again, so revert on `main` to make it stick.
+# Production is Cloudflare Pages at purrhaps.io, open to everyone; staging is
+# staging.purrhaps.io behind Cloudflare Access (staging.yml).
+#
+# Scheduled runs: hourly through tomorrow's release window, the last 8 hours
+# before midnight Seattle time (packages/core/src/publish.ts). Each run asks
+# purrhaps.io which days it serves (scripts/release-plan.ts) and deploys `main`
+# only if a queued day is missing, so the first run in the window ships `main`
+# once a day and publishes tomorrow, and a late, dropped or failed run is
+# covered by the next one. Every scheduled run ends with the health check,
+# which opens an issue if tomorrow isn't live 4 hours before midnight.
+# Production builds never include a day before its window opens.
+#
+# To deploy now, or to roll back, run this workflow by hand (Actions → "Deploy
+# production" → Run workflow, or `gh workflow run production.yml -f
+# ref=<branch|tag|sha>`); manual runs always deploy. Every deploy moves the
+# `production` branch to the commit it deployed. A rollback lasts until the
+# next release window ships `main` again, so revert on `main` to make it stick.
 #
 # Needs repository secrets CLOUDFLARE_API_TOKEN (Account → Cloudflare Pages →
 # Edit) and CLOUDFLARE_ACCOUNT_ID. The first run creates the Cloudflare Pages
@@ -19,19 +28,54 @@ on:
         description: Branch, tag or commit to deploy to production
         required: true
         default: main
+  # The release window's hours in UTC, PST and PDT alike (23:17 UTC is
+  # outside it in winter and only skips). packages/core/src/publish.test.ts
+  # replays these times against a year of Seattle clocks.
   schedule:
-    - cron: "5 0 * * *"
+    - cron: "17 23,0,1,2,3,4,5,6 * * *"
 
 permissions:
-  contents: write # moves the production branch to the deployed commit
+  contents: read
 
 concurrency:
   group: production
   cancel-in-progress: false
 
 jobs:
-  deploy:
+  # Scheduled runs only: is a queued day missing from purrhaps.io?
+  plan:
+    if: github.event_name == 'schedule'
     runs-on: ubuntu-latest
+    outputs:
+      deploy: ${{ steps.plan.outputs.deploy }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: main
+      - run: git fetch --no-tags --depth=1 origin production || true
+      - uses: ./.github/actions/content
+        with:
+          deploy-key: ${{ secrets.CONTENT_DEPLOY_KEY }}
+          token: ${{ secrets.CONTENT_TOKEN }}
+      - uses: pnpm/action-setup@v6
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: .nvmrc
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - id: plan
+        run: pnpm release:plan
+
+  deploy:
+    needs: plan
+    # Manual runs always deploy. A scheduled run deploys when the plan says so,
+    # or when the plan itself failed (publishing beats skipping).
+    if: >-
+      always() && (github.event_name == 'workflow_dispatch'
+      || needs.plan.outputs.deploy == 'true' || needs.plan.result == 'failure')
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write # moves the production branch to the deployed commit
     environment:
       name: production
       url: https://purrhaps.io
@@ -41,6 +85,12 @@ jobs:
           ref: ${{ github.event_name == 'workflow_dispatch' && inputs.ref || 'main' }}
       - id: commit
         run: echo "sha=$(git rev-parse HEAD)" >> "$GITHUB_OUTPUT"
+      # Refs from before the content split carry content/ in-tree.
+      - if: hashFiles('.gitmodules') != ''
+        uses: ./.github/actions/content
+        with:
+          deploy-key: ${{ secrets.CONTENT_DEPLOY_KEY }}
+          token: ${{ secrets.CONTENT_TOKEN }}
       - uses: pnpm/action-setup@v6
       - uses: actions/setup-node@v7
         with:
@@ -57,6 +107,10 @@ jobs:
           NEXT_PUBLIC_ACCOUNT_PROMPTS: ${{ vars.ACCOUNT_PROMPTS }}
           # "on" puts past days and the random game behind Premium (lib/config.ts).
           NEXT_PUBLIC_PREMIUM: ${{ vars.PREMIUM }}
+          # Unset today: Cloudflare injects Web Analytics automatically (AGENTS.md).
+          # Set it only after switching the purrhaps.io Web Analytics site to JS
+          # Snippet installation, or every host visit counts twice.
+          NEXT_PUBLIC_CF_BEACON_TOKEN: ${{ vars.CF_BEACON_TOKEN }}
           # "on" sends anonymous usage and health events to Supabase (lib/events.ts).
           NEXT_PUBLIC_EVENTS: ${{ vars.EVENTS }}
       # Record the deploy only once the build passed, so `production`
@@ -77,3 +131,13 @@ jobs:
         env:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+
+  # Every scheduled run ends with the health check (it opens an issue if today
+  # or a due tomorrow is missing, or a day is live before its window).
+  health:
+    needs: [plan, deploy]
+    if: always() && github.event_name == 'schedule'
+    permissions:
+      contents: read
+      issues: write
+    uses: ./.github/workflows/health.yml

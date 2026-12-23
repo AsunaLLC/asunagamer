@@ -1,5 +1,6 @@
 import { createLives, el, introButton, onTap, showIntro } from "@purrhaps/game-kit";
 import "@purrhaps/game-kit/kit.css";
+import "@purrhaps/game-kit/verdict.css";
 import { connectToHost, type GameClient, playSound, revealInPage } from "@purrhaps/sdk/game";
 import "@purrhaps/theme/tokens.css";
 import { INTRO } from "./demo";
@@ -50,6 +51,10 @@ function start(puzzle: Puzzle, puzzleNumber: number, state: State, client: GameC
   top.appendChild(introButton({ ...INTRO, puzzleNumber }));
   const message = top.appendChild(el("p", "kit-message"));
   message.setAttribute("aria-live", "polite");
+  /** Live text is set only when it changes, so screen readers don't repeat it on every tap. */
+  const setText = (node: HTMLElement, text: string) => {
+    if (node.textContent !== text) node.textContent = text;
+  };
 
   // Play screen
   const play = el("section", "play");
@@ -62,9 +67,11 @@ function start(puzzle: Puzzle, puzzleNumber: number, state: State, client: GameC
   lives.node.setAttribute("aria-hidden", "true");
   tries.appendChild(lives.node);
   const triesLeft = tries.appendChild(el("p", "tries-left"));
+  triesLeft.setAttribute("aria-live", "polite");
   // The prompt labels the cards, so they sit a related space apart, closer than the header above.
   const board = play.appendChild(el("div", "board"));
   const prompt = board.appendChild(el("h2", "prompt"));
+  prompt.id = "littermates-prompt";
   const grid = board.appendChild(el("div", "grid"));
   grid.setAttribute("role", "group");
   const cards = Array.from({ length: 4 }, (_, i) => grid.appendChild(card(i)));
@@ -72,6 +79,8 @@ function start(puzzle: Puzzle, puzzleNumber: number, state: State, client: GameC
   // The reveal keeps the next action where Submit was, with the why and the tree below it.
   const reveal = play.appendChild(el("div", "reveal"));
   const next = reveal.appendChild(onTap("Next round", "kit-btn primary wide", doNext));
+  // Focus lands here after a round ends; the outcome ("Correct on try 2" or the pair) is read with it.
+  next.setAttribute("aria-describedby", prompt.id);
   const why = reveal.appendChild(el("p", "why"));
   const treeSlot = reveal.appendChild(el("div", "tree-slot"));
   const logSlot = play.appendChild(el("div", "log-slot"));
@@ -146,7 +155,7 @@ function start(puzzle: Puzzle, puzzleNumber: number, state: State, client: GameC
     roundTitle.replaceChildren(el("b", "", `Round ${i + 1} of ${total}`), el("span", "level", round.level));
     const left = revealing ? TRIES_PER_ROUND - playRound.picks.length : prog.left;
     lives.update(left);
-    triesLeft.textContent = `${plural(left, "try", "tries")} left this round · ${plural(prog.points, "point", "points")}`;
+    setText(triesLeft, `${plural(left, "try", "tries")} left this round · ${plural(prog.points, "point", "points")}`);
     grid.setAttribute("aria-label", `Round ${i + 1} species`);
 
     round.species.forEach((s, k) => {
@@ -170,7 +179,7 @@ function start(puzzle: Puzzle, puzzleNumber: number, state: State, client: GameC
       prompt.className = `prompt ${playRound.found ? "hit" : "miss"}`;
       // The results sheet has Mewtex's last word, so the last round gets no quip.
       const kind = !playRound.found ? "out" : n === 1 ? "hit" : "late";
-      message.textContent = prog.finished ? "" : voiceLine(kind, prog.used, puzzleNumber);
+      setText(message, prog.finished ? "" : voiceLine(kind, prog.used, puzzleNumber));
       treeSlot.replaceChildren(treeDiagram(round));
       why.textContent = round.why;
       next.textContent = prog.finished ? "Review all rounds" : "Next round";
@@ -178,17 +187,17 @@ function start(puzzle: Puzzle, puzzleNumber: number, state: State, client: GameC
     }
     prompt.textContent = "Which two are closest relatives?";
     prompt.className = "prompt";
-    if (note) message.textContent = note;
+    if (note) setText(message, note);
     else if (lastMark && selected.length === 0) {
       const last = playRound.picks[playRound.picks.length - 1]!;
-      message.textContent = `${pairText(round, last)}: ${MARK_TEXT[lastMark]}. ${voiceLine(lastMark, prog.used, puzzleNumber)}`;
-    } else if (selected.length === 2) message.textContent = "Two picked. Tap Submit.";
-    else message.textContent = "Tap two species, then Submit.";
+      setText(message, `${pairText(round, last)}: ${MARK_TEXT[lastMark]}. ${voiceLine(lastMark, prog.used, puzzleNumber)}`);
+    } else if (selected.length === 2) setText(message, "Two picked. Tap Submit.");
+    else setText(message, "Tap two species, then Submit.");
   }
 
   // The results sheet shows the tier, the result line and Mewtex; the review is only the puzzle.
   function renderReview(prog: Progress) {
-    message.textContent = "";
+    setText(message, "");
 
     const list = el("ol", "review-list");
     list.setAttribute("aria-label", "Every round, your guesses and the closest pair");

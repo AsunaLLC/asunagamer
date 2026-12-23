@@ -169,7 +169,10 @@ test("Purrflip: out of scored flips is Knocked off, then the stack stays live to
   expect(await sharedBody(page)).toBe(expected.shareBody);
   // The sorted stack was saved: a reload shows it, done.
   const key = `dg:v3:state:${slot.puzzleId}`;
-  expect(JSON.parse((await page.evaluate((k) => localStorage.getItem(k), key))!).flips).toHaveLength(board.cap + board.par);
+  // The last flip's state crosses from the game frame by message: wait for it before reloading.
+  await expect
+    .poll(() => page.evaluate((k) => (JSON.parse(localStorage.getItem(k) ?? "{}") as { flips?: unknown[] }).flips?.length, key))
+    .toBe(board.cap + board.par);
   await page.reload();
   await expect(game.locator(".review .kit-verdict-tag")).toContainText("Out of scored flips", { timeout: 10_000 });
 });

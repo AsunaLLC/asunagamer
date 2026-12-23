@@ -2,8 +2,12 @@
 
 import { type DailyManifest, dayMeter, PUZZLES_PER_DAY, puzzleIdOf } from "@purrhaps/core";
 import { CHARACTER, type Mood, pickLine } from "@purrhaps/theme";
+import Link from "next/link";
 import { type ReactNode, useEffect, useState } from "react";
+import { showsDay } from "@/lib/access";
 import { fetchCatalog, fetchManifest, prefetchGame, PuzzleNotFoundError } from "@/lib/cdn";
+import { IS_STAGING } from "@/lib/config";
+import { useDevTier } from "@/lib/dev";
 import { hostFonts } from "@/lib/fonts";
 import { formatPuzzleDate } from "@/lib/format";
 import { dayComplete, nextSlot, playHref, readDayProgress, type SlotProgress } from "@/lib/progress";
@@ -21,6 +25,7 @@ import { PurrMeter } from "./PurrMeter";
 import { MewtexSays } from "./MewtexSays";
 import { PlayerProfile } from "./PlayerProfile";
 import { SoundButton } from "./SoundButton";
+import { ShareStatus } from "./ShareStatus";
 import { SpinBanner } from "./SpinBanner";
 import { StreakNudge } from "./StreakNudge";
 import { PersonalHistory, StatsPanel, Yesterday } from "./StatsPanel";
@@ -72,7 +77,14 @@ export function Landing({ about }: { about?: ReactNode }) {
   const [today, setToday] = useState<Today>({ status: "loading" });
   // The lullaby once today's three are done; the full theme otherwise.
   useMusicScene(today.status === "ready" && dayComplete(today.progress) ? "napping" : "full");
-  const [catalogSummary, setCatalogSummary] = useState<CatalogSummary | null>(null);
+  const [catalogDays, setCatalogDays] = useState<{ puzzleNumber: number; complete: boolean }[] | null>(null);
+  const devTier = useDevTier();
+  // Days after today count only for the dev tier, as in All days.
+  const listed =
+    catalogDays && puzzleNumber !== null ? catalogDays.filter((d) => showsDay(d.puzzleNumber, puzzleNumber, devTier)) : null;
+  const catalogSummary: CatalogSummary | null = listed
+    ? { total: listed.length, completed: listed.filter((d) => d.complete).length }
+    : null;
   const [shareLabel, setShareLabel] = useState("Share score");
 
   // Everything here depends on the clock or localStorage, so it runs after
@@ -87,10 +99,16 @@ export function Landing({ about }: { about?: ReactNode }) {
         refresh(manifest);
         const progress = readDayProgress(n, manifest.puzzles);
         setToday({ status: "ready", manifest, progress });
-        // Have the next game ready before the player taps Play.
+        // Have the next game ready before the player taps Play, once the card
+        // above has painted (so the download doesn't hold up its first paint).
         const next = manifest.puzzles.find((p) => p.slot === (nextSlot(progress) ?? 1));
-        if (next) prefetchGame(next.game);
-        void hostFonts();
+        requestAnimationFrame(() =>
+          requestAnimationFrame(() => {
+            if (cancelled) return;
+            if (next) prefetchGame(next.game);
+            void hostFonts();
+          }),
+        );
       })
       .catch((err: Error) => {
         if (cancelled) return;
@@ -100,8 +118,12 @@ export function Landing({ about }: { about?: ReactNode }) {
     fetchCatalog()
       .then((catalog) => {
         if (cancelled) return;
-        const completed = catalog.days.filter((day) => dayComplete(readDayProgress(day.puzzleNumber, day.puzzles))).length;
-        setCatalogSummary({ total: catalog.days.length, completed });
+        setCatalogDays(
+          catalog.days.map((day) => ({
+            puzzleNumber: day.puzzleNumber,
+            complete: dayComplete(readDayProgress(day.puzzleNumber, day.puzzles)),
+          })),
+        );
       })
       .catch(() => {
         // Keep the browse link usable even if the optional summary fetch fails.
@@ -217,6 +239,7 @@ export function Landing({ about }: { about?: ReactNode }) {
                   <button type="button" className="primary-button" onClick={() => share(puzzleNumber, today.progress)}>
                     {shareLabel}
                   </button>
+                  <ShareStatus label={shareLabel} />
                 </div>
                 <p className="share-note">{shareNote(entriesOf(today.progress))}</p>
               </div>
@@ -265,6 +288,7 @@ export function Landing({ about }: { about?: ReactNode }) {
         )}
 
         {about}
+        {devTier.dev.status === "ready" && devTier.dev.dev && <DevTools />}
       </main>
       <LegalFooter />
     </div>
@@ -341,5 +365,52 @@ function TodayCard({ eyebrow, today, meta }: { eyebrow: ReactNode; today: Extrac
       <PurrMeter meter={dayMeter(progress.flatMap((p) => (p.result ? [p.result] : [])), progress.length)} compact />
       {!done && <p className="today-meta">{meta}</p>}
     </>
+  );
+}
+
+/**
+ * Dev tier only (is_dev() in the database): the tools for the people building
+ * Purrhaps, under one strip that says so. The admin dashboard is staging-only.
+ */
+function DevTools() {
+  return (
+    <section className="dev-tools" aria-labelledby="dev-tools-title" data-testid="dev-tools">
+      <p className="dev-tools-banner" id="dev-tools-title">
+        <span className="dev-tools-badge">Dev</span>
+        Dev tools: only dev accounts see these
+      </p>
+      <AllGamesBanner />
+      {IS_STAGING && <AdminBanner />}
+    </section>
+  );
+}
+
+/** Dev tier, staging only: adoption, traffic, revenue and health (/admin/). */
+function AdminBanner() {
+  return (
+    <Link href="/admin/" className="browse-banner" data-testid="admin-link">
+      <span className="browse-banner-copy">
+        <span className="browse-banner-title">Admin dashboard</span>
+        <span className="browse-banner-sub">Players, traffic, revenue and errors</span>
+      </span>
+      <span className="browse-banner-cta" aria-hidden="true">
+        →
+      </span>
+    </Link>
+  );
+}
+
+/** Dev tier only: every game and every puzzle, in any order (/all-games/). */
+function AllGamesBanner() {
+  return (
+    <Link href="/all-games/" className="browse-banner" data-testid="all-games-link">
+      <span className="browse-banner-copy">
+        <span className="browse-banner-title">Browse all games</span>
+        <span className="browse-banner-sub">For testing: every game and level, in any order</span>
+      </span>
+      <span className="browse-banner-cta" aria-hidden="true">
+        →
+      </span>
+    </Link>
   );
 }
