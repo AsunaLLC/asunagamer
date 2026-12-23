@@ -185,9 +185,13 @@ Workspace packages are consumed **as TypeScript source** (`exports` points at
   type, plus the privacy page. Call `track()` from effects and handlers only.
   Raw events live 90 days; `event_daily` keeps the totals (pg_cron, hourly).
   Traffic numbers come from Cloudflare Web Analytics on the `purrhaps` Pages
-  project, loaded by the host layout only in production (`CF_BEACON_TOKEN`);
-  the site uses JS Snippet installation, never automatic injection, which
-  would put the beacon into the sandboxed game pages too. `pnpm health` (and `.github/workflows/health.yml`, after midnight
+  project. **Current setup (user's decision):** Cloudflare injects the beacon
+  automatically, with EU, UK and Swiss visitors excluded, so it also lands in
+  the sandboxed game pages and logs two console errors there (accepted).
+  The `CF_BEACON_TOKEN` repository variable stays unset. Setting it makes the
+  host layout load the beacon itself (`lib/config.ts`), which only makes sense
+  after switching the Web Analytics site to JS Snippet installation, or every
+  host visit counts twice. `pnpm health` (and `.github/workflows/health.yml`, after midnight
   Pacific and after the daily deploy) checks that today's and tomorrow's
   puzzles are live.
 - **Playtest feedback goes to one insert-only table.** The results screen's
