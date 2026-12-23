@@ -7,6 +7,7 @@ import {
   publicKey,
   summarizeInvoices,
   summarizeSubscriptions,
+  tokenIssuer,
   utcRange,
 } from "./insights";
 
@@ -107,5 +108,21 @@ describe("publicKey", () => {
   it("prefers the default publishable key, then the legacy anon key", () => {
     expect(publicKey(env({ SUPABASE_PUBLISHABLE_KEYS: '{"default":"sb_publishable_a"}' }))).toBe("sb_publishable_a");
     expect(publicKey(env({ SUPABASE_ANON_KEY: "anon" }))).toBe("anon");
+  });
+});
+
+describe("tokenIssuer", () => {
+  const jwt = (claims: object) =>
+    ["e30", Buffer.from(JSON.stringify(claims)).toString("base64url"), "sig"].join(".");
+
+  it("reads iss from a JWT payload, base64url and unpadded", () => {
+    expect(tokenIssuer(jwt({ iss: "https://abc.supabase.co/auth/v1", sub: "x?>" }))).toBe("https://abc.supabase.co/auth/v1");
+  });
+
+  it("is null for anything that isn't a JWT with a string iss", () => {
+    expect(tokenIssuer("")).toBeNull();
+    expect(tokenIssuer("sb_publishable_abc")).toBeNull();
+    expect(tokenIssuer("a.%%%.c")).toBeNull();
+    expect(tokenIssuer(jwt({ iss: 3 }))).toBeNull();
   });
 });
