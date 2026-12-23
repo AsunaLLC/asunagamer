@@ -2,8 +2,13 @@ import type { ReactNode } from "react";
 import { BASE_PATH } from "@/lib/config";
 import { Wordmark } from "./Mascot";
 
-/** Where players reach us. The repository is public. */
-export const CONTACT_URL = "https://github.com/AsunaLLC/asunagamer/issues";
+/** Where players reach us. Cloudflare Email Routing forwards it to our inbox. */
+export const SUPPORT_EMAIL = "support@purrhaps.io";
+
+/** The support address as a mail link. */
+export function SupportLink() {
+  return <a href={`mailto:${SUPPORT_EMAIL}`}>{SUPPORT_EMAIL}</a>;
+}
 
 /** A plain text page (how to play, privacy policy, terms) with the site header. */
 export function LegalPage({ title, updated, children }: { title: string; updated?: string; children: ReactNode }) {

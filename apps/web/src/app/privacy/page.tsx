@@ -1,5 +1,5 @@
 import { pageMetadata } from "@/lib/seo";
-import { CONTACT_URL, LegalPage } from "@/components/LegalPage";
+import { LegalPage, SupportLink } from "@/components/LegalPage";
 import { BASE_PATH, SITE_NAME } from "@/lib/config";
 
 export const metadata = pageMetadata("/privacy/", `Privacy · ${SITE_NAME}`,
@@ -7,11 +7,12 @@ export const metadata = pageMetadata("/privacy/", `Privacy · ${SITE_NAME}`,
 
 export default function PrivacyPage() {
   return (
-    <LegalPage title="Privacy policy" updated="December 21, 2026">
+    <LegalPage title="Privacy policy" updated="December 23, 2026">
       <p>
-        {SITE_NAME} is a free daily puzzle game run by Asuna LLC (“we”). This page explains what we keep about you.
+        {SITE_NAME} is a daily puzzle game run by Asuna LLC (“we”). This page explains what we keep about you.
         The short version: without an account, everything stays in your browser. With one, we keep your email address
-        and your finished puzzle results so your streak follows you. We count anonymous usage, without cookies or
+        and your finished puzzle results so your streak follows you. If you buy Premium, Stripe takes the payment and we
+        never see your full card number. We count anonymous usage, without cookies or
         any id, to see how the site is doing. We have no ads and no tracking cookies, and we never sell your data.
       </p>
 
@@ -48,6 +49,10 @@ export default function PrivacyPage() {
         them.
       </p>
       <p>
+        If you sign in with an emailed code, <a href="https://resend.com/legal/privacy-policy">Resend</a> delivers
+        that email for us, so it receives your email address and the message.
+      </p>
+      <p>
         {SITE_NAME}’s use of information received from Google APIs follows the{" "}
         <a href="https://developers.google.com/terms/api-services-user-data-policy">
           Google API Services User Data Policy
@@ -55,11 +60,35 @@ export default function PrivacyPage() {
         , including its Limited Use requirements.
       </p>
 
+      <h2>Paying for Premium</h2>
+      <p>
+        Payments are handled by <a href="https://stripe.com/privacy">Stripe</a>, on Stripe’s own pages. You type your
+        card details there, not on {SITE_NAME}, and we never see or store your full card number.
+      </p>
+      <ul>
+        <li>
+          <b>What Stripe receives:</b> from us, your email address, your account’s internal id and what you are
+          buying. From you, the payment and billing details you enter on its pages.
+        </li>
+        <li>
+          <b>What we store:</b> Stripe’s id for you as a customer and for your subscription, the subscription’s
+          status, and when the month you paid for ends. We use this to turn Premium on and off.
+        </li>
+        <li>
+          <b>What we can look up in Stripe:</b> your payments, billing details, and the type and last four digits of
+          your card, so we can help with a payment.
+        </li>
+      </ul>
+      <p>
+        Deleting your account cancels Premium straight away and deletes what we store about it. Stripe keeps its own
+        record of you as a customer and of past payments.
+      </p>
+
       <h2>Anonymous usage statistics</h2>
       <p>
         To see how many people play, which puzzles work and when something breaks, your browser sends us short,
         anonymous notes as you use the site: which page you opened, that a puzzle loaded, started or finished (with
-        its score), that you shared or started signing in, and error messages. Each note also says whether this browser
+        its score), that you shared, signed in or started to buy Premium, and error messages. Each note also says whether this browser
         has played before, its current streak and the site that linked you here (the site’s name only, never the
         page).
       </p>
@@ -81,7 +110,7 @@ export default function PrivacyPage() {
       <h2>Deleting your data</h2>
       <p>
         Open your account on the <a href={`${BASE_PATH}/`}>home page</a> and choose <b>Delete account</b>. This
-        immediately deletes your account and every result saved in it. Signing out removes your results from that
+        immediately deletes your account and every result saved in it, and cancels Premium if you have it. Signing out removes your results from that
         browser. To remove guest data, clear this site’s data in your browser.
       </p>
 
@@ -100,8 +129,8 @@ export default function PrivacyPage() {
 
       <h2>Changes and contact</h2>
       <p>
-        If we change this policy we will update this page and its date. Questions or requests:{" "}
-        <a href={CONTACT_URL}>contact us on GitHub</a>.
+        If we change this policy we will update this page and its date. For questions or requests, email{" "}
+        <SupportLink />. Cloudflare passes your message on to our inbox, and we use it only to help you.
       </p>
     </LegalPage>
   );
