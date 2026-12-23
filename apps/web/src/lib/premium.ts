@@ -55,9 +55,25 @@ function loadPremiumStatus(key: string): Promise<PremiumStatus> {
   return cache.promise;
 }
 
-/** Forget the cached answer, e.g. after returning from checkout. */
+const watchers = new Set<() => void>();
+let watchingPageShow = false;
+
+/** Ask again, e.g. after cancelling: every `usePremium()` on the page updates. */
 export function refreshPremium(): void {
   cache = null;
+  for (const recheck of watchers) recheck();
+}
+
+function watchPremium(recheck: () => void): () => void {
+  watchers.add(recheck);
+  if (!watchingPageShow) {
+    watchingPageShow = true;
+    // Back from Stripe with the Back button: the page is restored as it was, card fixed or not.
+    window.addEventListener("pageshow", (e) => {
+      if (e.persisted) refreshPremium();
+    });
+  }
+  return () => void watchers.delete(recheck);
 }
 
 export function usePremium(): PremiumState {
@@ -68,6 +84,8 @@ export function usePremium(): PremiumState {
     key: null,
     value: { status: "unknown" },
   });
+  const [checks, setChecks] = useState(0);
+  useEffect(() => watchPremium(() => setChecks((n) => n + 1)), []);
 
   useEffect(() => {
     if (account.status === "loading") return;
@@ -96,13 +114,13 @@ export function usePremium(): PremiumState {
         }
         await new Promise((resolve) => setTimeout(resolve, CHECKOUT_POLL_MS));
         if (!live) return;
-        refreshPremium();
+        cache = null;
       }
     })();
     return () => {
       live = false;
     };
-  }, [account.status, key]);
+  }, [account.status, key, checks]);
 
   if (account.status === "loading") return { status: "unknown" };
   return state.key === key ? state.value : { status: "unknown" };

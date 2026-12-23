@@ -1,6 +1,7 @@
 {
   "extends": "./tsconfig.base.json",
   "compilerOptions": {
+    "allowImportingTsExtensions": true,
     "types": [
       "node"
     ]
@@ -8,5 +9,8 @@
   "include": [
     "scripts/**/*.ts",
     "supabase/functions/_shared/**/*.ts"
+  ],
+  "exclude": [
+    "supabase/functions/_shared/store.ts"
   ]
 }

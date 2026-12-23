@@ -3970,6 +3970,25 @@ a.wordmark {
   font-weight: 900;
 }
 
+/* A failed Premium payment, in the account dialog and the Premium sheet (PaymentFailed.tsx). */
+.payment-failed {
+  width: 100%;
+  display: grid;
+  gap: var(--pp-space-group);
+  justify-items: center;
+  text-align: center;
+}
+
+.payment-failed > p,
+.payment-cancelled {
+  margin: 0;
+  text-wrap: balance;
+}
+
+.payment-cancelled {
+  font-weight: 800;
+}
+
 .account-premium {
   margin: var(--pp-space-inline) 0 var(--pp-space-related);
 }

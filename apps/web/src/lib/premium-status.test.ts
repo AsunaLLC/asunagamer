@@ -18,6 +18,11 @@ describe("parsePremiumStatus", () => {
     expect(parsePremiumStatus({ premium: false })).toEqual({ premium: false });
   });
 
+  it("reads a failed payment, which never counts as Premium", () => {
+    expect(parsePremiumStatus({ premium: false, paymentFailed: true })).toEqual({ premium: false, paymentFailed: true });
+    expect(parsePremiumStatus({ premium: false, paymentFailed: "yes" })).toEqual({ premium: false });
+  });
+
   it.each([
     null,
     undefined,

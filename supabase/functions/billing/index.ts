@@ -1,15 +1,23 @@
 // Purrhaps Premium billing, called by the web app with the player's session.
 //
-//   POST { action: "checkout", returnUrl }  -> { url } of a Stripe Checkout page
+//   POST { action: "checkout", returnUrl }  -> { url } of a Stripe Checkout page, or
+//                                              { alreadyPremium: true }, or
+//                                              409 { error, paymentFailed: true }
 //   POST { action: "portal", returnUrl }    -> { url } of the Stripe customer portal
+//   POST { action: "cancel-failed" }        -> { cancelled: n }, subscriptions whose payment is failing
 //   POST { action: "cancel" }               -> { cancelled: n }, before account deletion
+//
+// A player never gets a second subscription: checkout asks Stripe (not our
+// table) what they have, one request at a time (_shared/subscriptions.ts).
 //
 // Secrets (supabase secrets set): STRIPE_SECRET_KEY, STRIPE_PRICE_ID,
 // SITE_ORIGINS (comma-separated, e.g. "https://purrhaps.io/,https://staging.purrhaps.io/,http://localhost:3000").
 // SUPABASE_URL and SUPABASE_SECRET_KEYS (or the legacy service role key) come from the platform.
 
 import { createClient } from "npm:@supabase/supabase-js@2";
-import { allowedReturnUrl, formEncode, withPremiumParam, serverKey } from "../_shared/billing.ts";
+import { allowedReturnUrl, serverKey, withPremiumParam } from "../_shared/billing.ts";
+import { claimCheckout, releaseCheckout, stripeClient, syncEntitlement } from "../_shared/store.ts";
+import { cancelSubscriptions, type CheckoutResult, openCheckout } from "../_shared/subscriptions.ts";
 
 const STRIPE_SECRET_KEY = Deno.env.get("STRIPE_SECRET_KEY") ?? "";
 const STRIPE_PRICE_ID = Deno.env.get("STRIPE_PRICE_ID") ?? "";
@@ -45,19 +53,10 @@ function json(body: unknown, status: number, origin: string | null): Response {
   });
 }
 
-async function stripe(method: "GET" | "POST" | "DELETE", path: string, params?: Record<string, string>) {
-  const res = await fetch(`https://api.stripe.com/v1/${path}`, {
-    method,
-    headers: {
-      Authorization: `Bearer ${STRIPE_SECRET_KEY}`,
-      "Content-Type": "application/x-www-form-urlencoded",
-    },
-    body: params && method !== "GET" ? formEncode(params) : undefined,
-  });
-  const data = await res.json();
-  if (!res.ok) throw new Error(`Stripe ${path}: ${data?.error?.message ?? res.status}`);
-  return data;
-}
+const stripe = stripeClient(STRIPE_SECRET_KEY);
+
+const PAYMENT_FAILED = "Your last Premium payment didn't go through. Update your card or cancel in your account first.";
+const CHECKOUT_BUSY = "A checkout is already going through. Give it a minute, then try again.";
 
 async function customerFor(userId: string, email: string | undefined, create: boolean): Promise<string | null> {
   const { data, error } = await admin.from("stripe_customers").select("customer_id").eq("user_id", userId).maybeSingle();
@@ -66,7 +65,7 @@ async function customerFor(userId: string, email: string | undefined, create: bo
   if (!create) return null;
   const params: Record<string, string> = { "metadata[user_id]": userId };
   if (email) params.email = email;
-  const customer = await stripe("POST", "customers", params);
+  const customer = (await stripe("POST", "customers", params)) as { id: string };
   const { error: insertError } = await admin
     .from("stripe_customers")
     .insert({ user_id: userId, customer_id: customer.id });
@@ -76,7 +75,33 @@ async function customerFor(userId: string, email: string | undefined, create: bo
     if (again.error) throw new Error(insertError.message);
     return again.data.customer_id as string;
   }
-  return customer.id as string;
+  return customer.id;
+}
+
+/** Open a Checkout page while holding the player's checkout slot. */
+async function checkoutFor(userId: string, customer: string, returnUrl: string): Promise<CheckoutResult> {
+  const token = await claimCheckout(admin, userId);
+  if (!token) return { kind: "busy" };
+  let result: CheckoutResult;
+  try {
+    result = await openCheckout(stripe, {
+      customer,
+      userId,
+      price: STRIPE_PRICE_ID,
+      successUrl: withPremiumParam(returnUrl, "success"),
+      cancelUrl: withPremiumParam(returnUrl, "cancelled"),
+    });
+  } catch (err) {
+    await releaseCheckout(admin, userId, token);
+    throw err;
+  }
+  const held = await releaseCheckout(admin, userId, token);
+  if (!held && result.kind === "open" && result.created) {
+    // Too slow: another request may have opened its own page since. Keep only one.
+    await stripe("POST", `checkout/sessions/${encodeURIComponent(result.sessionId)}/expire`);
+    return { kind: "busy" };
+  }
+  return result;
 }
 
 Deno.serve(async (req) => {
@@ -105,30 +130,14 @@ Deno.serve(async (req) => {
     if (body.action === "checkout") {
       const returnUrl = allowedReturnUrl(body.returnUrl, SITE_ORIGINS);
       if (!returnUrl) return json({ error: "Bad return address." }, 400, origin);
-      const { data: premium } = await admin
-        .from("entitlements")
-        .select("status, current_period_end")
-        .eq("user_id", user.id)
-        .maybeSingle();
-      if (
-        premium &&
-        ["active", "trialing"].includes(premium.status as string) &&
-        new Date(premium.current_period_end as string) > new Date()
-      ) {
-        return json({ alreadyPremium: true }, 200, origin);
-      }
-      const customer = await customerFor(user.id, user.email, true);
-      const session = await stripe("POST", "checkout/sessions", {
-        mode: "subscription",
-        customer: customer!,
-        client_reference_id: user.id,
-        "line_items[0][price]": STRIPE_PRICE_ID,
-        "line_items[0][quantity]": "1",
-        "subscription_data[metadata][user_id]": user.id,
-        success_url: withPremiumParam(returnUrl, "success"),
-        cancel_url: withPremiumParam(returnUrl, "cancelled"),
-      });
-      return json({ url: session.url }, 200, origin);
+      const customer = (await customerFor(user.id, user.email, true))!;
+      const result = await checkoutFor(user.id, customer, returnUrl);
+      if (result.kind === "open") return json({ url: result.url }, 200, origin);
+      if (result.kind === "busy") return json({ error: CHECKOUT_BUSY }, 409, origin);
+      // The app offered to sell what they already have: our copy was behind.
+      await syncEntitlement(admin, stripe, customer, user.id);
+      if (result.kind === "active") return json({ alreadyPremium: true }, 200, origin);
+      return json({ error: PAYMENT_FAILED, paymentFailed: true }, 409, origin);
     }
 
     if (body.action === "portal") {
@@ -136,8 +145,18 @@ Deno.serve(async (req) => {
       if (!returnUrl) return json({ error: "Bad return address." }, 400, origin);
       const customer = await customerFor(user.id, user.email, false);
       if (!customer) return json({ error: "No subscription to manage." }, 404, origin);
-      const session = await stripe("POST", "billing_portal/sessions", { customer, return_url: returnUrl });
+      const session = (await stripe("POST", "billing_portal/sessions", { customer, return_url: returnUrl })) as {
+        url: string;
+      };
       return json({ url: session.url }, 200, origin);
+    }
+
+    if (body.action === "cancel-failed") {
+      const customer = await customerFor(user.id, user.email, false);
+      if (!customer) return json({ cancelled: 0 }, 200, origin);
+      const cancelled = await cancelSubscriptions(stripe, customer, "failing");
+      await syncEntitlement(admin, stripe, customer, user.id);
+      return json({ cancelled }, 200, origin);
     }
 
     if (body.action === "cancel") {
@@ -145,14 +164,14 @@ Deno.serve(async (req) => {
       // account is never charged again.
       const customer = await customerFor(user.id, user.email, false);
       if (!customer) return json({ cancelled: 0 }, 200, origin);
-      const list = await stripe("GET", `subscriptions?customer=${encodeURIComponent(customer)}&status=all&limit=100`);
-      let cancelled = 0;
-      for (const sub of list.data as { id: string; status: string }[]) {
-        if (["canceled", "incomplete_expired"].includes(sub.status)) continue;
-        await stripe("DELETE", `subscriptions/${encodeURIComponent(sub.id)}`);
-        cancelled++;
+      // Holding the checkout slot, so no page can open behind the cancelling.
+      const slot = await claimCheckout(admin, user.id);
+      if (!slot) return json({ error: CHECKOUT_BUSY }, 409, origin);
+      try {
+        return json({ cancelled: await cancelSubscriptions(stripe, customer, "all") }, 200, origin);
+      } finally {
+        await releaseCheckout(admin, user.id, slot);
       }
-      return json({ cancelled }, 200, origin);
     }
 
     return json({ error: "Unknown action." }, 400, origin);

@@ -18,6 +18,9 @@ export function stripePageUrl(value: unknown): string | null {
   }
 }
 
+/** Checkout refused: the player's subscription has a payment that failed. */
+class PaymentFailedError extends Error {}
+
 async function callBilling(body: Record<string, unknown>): Promise<Record<string, unknown>> {
   const supabase = await getSupabase();
   if (!supabase) throw new Error("Accounts are not available.");
@@ -30,6 +33,7 @@ async function callBilling(body: Record<string, unknown>): Promise<Record<string
       const reply: unknown = await error.context.json().catch(() => null);
       if (typeof reply === "object" && reply !== null && typeof (reply as { error?: unknown }).error === "string") {
         message = (reply as { error: string }).error;
+        if ((reply as { paymentFailed?: unknown }).paymentFailed === true) throw new PaymentFailedError(message);
       }
     }
     throw new Error(message);
@@ -47,14 +51,16 @@ function returnUrl(): string {
 
 /**
  * Send the player to Stripe Checkout for Premium. Resolves "already" when the
- * account has Premium (nothing to buy); otherwise the page navigates away.
+ * account has Premium (nothing to buy) and "payment-failed" when it has a
+ * subscription to fix or cancel first; otherwise the page navigates away.
  */
-export async function startCheckout(): Promise<"redirecting" | "already"> {
+export async function startCheckout(): Promise<"redirecting" | "already" | "payment-failed"> {
   track({ name: "checkout_start" });
   let reply: Record<string, unknown>;
   try {
     reply = await callBilling({ action: "checkout", returnUrl: returnUrl() });
   } catch (err) {
+    if (err instanceof PaymentFailedError) return "payment-failed";
     trackError("checkout", err instanceof Error ? err.message : String(err));
     throw err;
   }
@@ -75,6 +81,12 @@ export async function openBillingPortal(): Promise<void> {
   const url = stripePageUrl(reply.url);
   if (!url) throw new Error("Billing is unavailable. Try again in a minute.");
   window.location.assign(url);
+}
+
+/** Cancel a subscription whose payment is failing, and drop what it owes. Returns how many were cancelled. */
+export async function cancelFailedSubscription(): Promise<number> {
+  const reply = await callBilling({ action: "cancel-failed" });
+  return typeof reply.cancelled === "number" ? reply.cancelled : 0;
 }
 
 /** Stop every subscription of this account now. Run before deleting the account. */

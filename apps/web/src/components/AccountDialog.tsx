@@ -17,10 +17,11 @@ import { CODE_LENGTH, CODE_MAX, CODE_MIN, cleanCode, SendCodeError } from "@/lib
 import { openBillingPortal, startCheckout } from "@/lib/billing";
 import { BASE_PATH, PREMIUM_ENABLED, PREMIUM_PRICE_LABEL } from "@/lib/config";
 import { currentPuzzleNumber } from "@/lib/day";
-import { type PremiumState, usePremium } from "@/lib/premium";
+import { type PremiumState, refreshPremium, usePremium } from "@/lib/premium";
 import { BotCheckBox, type BotCheckHandle } from "./BotCheckBox";
 import { Dialog } from "./Dialog";
 import { MewtexSays } from "./MewtexSays";
+import { PaymentFailed, SubscriptionCancelled } from "./PaymentFailed";
 
 type Step =
   | { kind: "choose" }
@@ -52,6 +53,8 @@ export function AccountPanel({ onClose }: { onClose(): void }) {
   const [reserved] = useState(() => (enabled === null ? expectedProviderCount() : 0));
   const providers = PROVIDERS.filter((p) => enabled?.includes(p.id));
   const premium = usePremium();
+  const paymentFailed = PREMIUM_ENABLED && premium.status === "ready" && !premium.value.premium && premium.value.paymentFailed === true;
+  const [cancelled, setCancelled] = useState(false);
   const [step, setStep] = useState<Step>({ kind: "choose" });
   const [email, setEmail] = useState("");
   const [code, setCode] = useState("");
@@ -92,6 +95,11 @@ export function AccountPanel({ onClose }: { onClose(): void }) {
     } finally {
       setBusy(false);
     }
+  }
+
+  async function buyPremium() {
+    // Not sent to checkout: this account already has a subscription, so show that one.
+    if ((await startCheckout()) !== "redirecting") refreshPremium();
   }
 
   function sendCode(address: string) {
@@ -148,13 +156,14 @@ export function AccountPanel({ onClose }: { onClose(): void }) {
             {account.email && <b>{account.email}</b>}
           </p>
           <p className="muted">Your results and streak sync to every device you sign in on.</p>
-          <PremiumLine premium={premium} />
-          {PREMIUM_ENABLED && premium.status === "ready" && !premium.value.premium && (
+          {paymentFailed ? <PaymentFailed onCancelled={() => setCancelled(true)} /> : <PremiumLine premium={premium} />}
+          {cancelled && !paymentFailed && <SubscriptionCancelled />}
+          {PREMIUM_ENABLED && premium.status === "ready" && !premium.value.premium && !paymentFailed && (
             <button
               type="button"
               className="primary-button account-wide"
               disabled={busy}
-              onClick={() => void run(async () => void (await startCheckout()))}
+              onClick={() => void run(buyPremium)}
             >
               Get Premium for {PREMIUM_PRICE_LABEL}
             </button>

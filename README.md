@@ -274,6 +274,17 @@ plus `http://localhost:3000`), `STRIPE_SECRET_KEY` and `STRIPE_PRICE_ID` from
 its Stripe mode, and `STRIPE_WEBHOOK_SECRET` from a webhook endpoint in that
 mode pointing at `https://<project ref>.supabase.co/functions/v1/stripe-webhook`.
 
+**One subscription per player.** The `billing` function asks Stripe, not our
+table, before it opens a checkout: with a subscription that is active, on trial
+or failing to collect (`past_due`, `unpaid`, `paused`) there is nothing to buy.
+It takes one checkout request per player at a time and leaves at most one
+payable Checkout page, so two tabs can't both pay. When a renewal fails,
+Premium turns off and the account screen offers to update the card (Stripe's
+customer portal) or cancel. Cancelling happens in the app, ends the
+subscription at once and voids the failed invoice, because the portal hides
+cancelling while a payment is owed. The portal needs payment method updates and
+invoice history turned on, and cancelling set to the end of the period.
+
 **Schema and function changes go to both projects**, staging first:
 `pnpm supabase:push` (needs `npx supabase login`; `--dry-run` lists pending
 migrations). An account on one site does not exist on the other.

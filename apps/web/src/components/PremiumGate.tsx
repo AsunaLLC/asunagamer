@@ -5,11 +5,12 @@ import { useState } from "react";
 import { useAccount } from "@/lib/account";
 import { startCheckout } from "@/lib/billing";
 import { PREMIUM_PRICE_LABEL } from "@/lib/config";
-import { refreshPremium } from "@/lib/premium";
+import { refreshPremium, usePremium } from "@/lib/premium";
 import { AccountDialog } from "./AccountDialog";
 import { Dialog } from "./Dialog";
 import { GameLoader } from "./GameFrame";
 import { MewtexSays } from "./MewtexSays";
+import { PaymentFailed, SubscriptionCancelled } from "./PaymentFailed";
 
 /** What the player tried to open: an unplayed past day, or the random spin. */
 export type PremiumFeature = { kind: "day"; puzzleNumber: number } | { kind: "spin" } | { kind: "browse" };
@@ -28,7 +29,8 @@ function copyFor(feature: PremiumFeature): { line: string; title: string } {
 /**
  * Shown in place of something Premium (a past day the player has not played,
  * or the random spin) when they don't have it. Guests sign in first;
- * signed-in players go to Stripe Checkout. `onDismiss` swaps the way back to
+ * signed-in players go to Stripe Checkout, or fix the payment that failed on
+ * the subscription they have. `onDismiss` swaps the way back to
  * today for a "Not now" button, for use inside a dialog.
  */
 export function PremiumGate({ feature, onDismiss }: { feature: PremiumFeature; onDismiss?: () => void }) {
@@ -36,17 +38,21 @@ export function PremiumGate({ feature, onDismiss }: { feature: PremiumFeature; o
   const [signInOpen, setSignInOpen] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const premium = usePremium();
+  const [cancelled, setCancelled] = useState(false);
   const signedIn = account.status === "signed-in";
+  const paymentFailed = signedIn && premium.status === "ready" && !premium.value.premium && premium.value.paymentFailed === true;
   const copy = copyFor(feature);
 
   async function buy() {
     setBusy(true);
     setError(null);
     try {
-      if ((await startCheckout()) === "already") {
-        refreshPremium();
-        window.location.reload();
-      }
+      const result = await startCheckout();
+      if (result === "redirecting") return;
+      refreshPremium();
+      if (result === "already") window.location.reload();
+      else setBusy(false);
     } catch (err) {
       setError(err instanceof Error ? err.message : "Something went wrong. Try again.");
       setBusy(false);
@@ -56,12 +62,19 @@ export function PremiumGate({ feature, onDismiss }: { feature: PremiumFeature; o
   return (
     <div className="notice notice-stack premium-gate" data-premium-gate>
       <MewtexSays mood="smug" line={copy.line} />
-      <p className="premium-gate-title">{copy.title}</p>
-      <p className="muted">
-        Today&apos;s puzzles are free. Premium unlocks every past day, All days and the random game for{" "}
-        {PREMIUM_PRICE_LABEL}. Cancel any time.
-      </p>
-      {signedIn ? (
+      {!paymentFailed && (
+        <>
+          <p className="premium-gate-title">{copy.title}</p>
+          <p className="muted">
+            Today&apos;s puzzles are free. Premium unlocks every past day, All days and the random game for{" "}
+            {PREMIUM_PRICE_LABEL}. Cancel any time.
+          </p>
+        </>
+      )}
+      {cancelled && !paymentFailed && <SubscriptionCancelled />}
+      {paymentFailed ? (
+        <PaymentFailed onCancelled={() => setCancelled(true)} />
+      ) : signedIn ? (
         <button type="button" className="primary-button" disabled={busy} onClick={() => void buy()}>
           {busy ? "Opening checkout..." : `Get Premium for ${PREMIUM_PRICE_LABEL}`}
         </button>

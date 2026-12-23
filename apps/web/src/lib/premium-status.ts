@@ -6,7 +6,8 @@
 export type PremiumSource = "staff" | "subscription";
 
 export type PremiumStatus =
-  | { premium: false }
+  /** `paymentFailed`: still subscribed, but the payment is failing, so there is one to fix or cancel. */
+  | { premium: false; paymentFailed?: true }
   | { premium: true; source: "staff" }
   | { premium: true; source: "subscription"; periodEnd: string };
 
@@ -19,7 +20,7 @@ const ISO_UTC = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}Z$/;
 export function parsePremiumStatus(value: unknown): PremiumStatus {
   if (typeof value !== "object" || value === null) return { premium: false };
   const v = value as Record<string, unknown>;
-  if (v.premium !== true) return { premium: false };
+  if (v.premium !== true) return v.paymentFailed === true ? { premium: false, paymentFailed: true } : { premium: false };
   if (v.source === "staff") return { premium: true, source: "staff" };
   if (v.source === "subscription" && typeof v.periodEnd === "string" && ISO_UTC.test(v.periodEnd)) {
     if (Number.isNaN(Date.parse(v.periodEnd))) return { premium: false };
