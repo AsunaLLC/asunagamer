@@ -219,7 +219,9 @@ export function orderGame(
       heading.replaceChildren(title, lives(tries, guesses.length));
       // The final submit hid the focused button: keep focus in the game, on what replaced it
       // (the host then moves it to its results, which say the outcome). No scroll: the host decides.
-      if (report && (document.activeElement === lock || document.activeElement === document.body)) {
+      // Only while the game has focus: a finished board restored on reopen reports again, and must
+      // not pull focus out of the host's results sheet (an unfocused frame's activeElement is body).
+      if (report && document.hasFocus() && (document.activeElement === lock || document.activeElement === document.body)) {
         const shown = review.hidden ? list : review;
         shown.tabIndex = -1;
         shown.focus({ preventScroll: true });
