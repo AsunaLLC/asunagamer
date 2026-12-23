@@ -30,6 +30,7 @@ describe("log leak matcher", () => {
     expect(match("queued daily (lantern, harbour, anchor) at 4 tries")).toEqual({ day: 9, kind: "content" });
     expect(match("lantern and harbour")).toBeNull();
     expect(match("deploy-key: *** key key")).toBeNull();
+    expect(match(`lantern ${"x".repeat(200)} harbour ${"y".repeat(200)} anchor`)).toBeNull();
   });
 
   it("finds a day that isn't live named next to a game", () => {

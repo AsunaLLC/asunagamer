@@ -25,7 +25,7 @@ export interface Unreleased {
   secrets: { text: string; day: number }[];
   /**
    * Single words from a puzzle (answers, options) too common to judge alone:
-   * three of the same puzzle on one line give it away. Lowercase.
+   * three of the same puzzle close together give it away. Lowercase.
    */
   words: { text: string; puzzle: string; day: number }[];
   /** Game ids and titles, lowercase. */
@@ -81,6 +81,9 @@ export async function unreleased(now: Date = new Date()): Promise<Unreleased> {
   return { cutoff, last: days.length, secrets, words: [...words.values()], gameNames };
 }
 
+/** How close (in characters) three words of one puzzle must be to count. */
+const NEAR = 160;
+
 const escape = (s: string) => s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 const whole = (alternatives: string[]) =>
   new RegExp(
@@ -100,13 +103,15 @@ export function leakMatcher(u: Unreleased): (line: string) => { day: number; kin
     const line = raw.replace(ANSI, "").replace(/^(?:[^\t]*\t){2}/, "").replace(/^\uFEFF?\d{4}-\d\d-\d\dT[\d:.]+Z /, "");
     const lower = line.toLowerCase();
     for (const m of lower.matchAll(strong)) return { day: dayOf.get(m[0])!, kind: "content" };
-    const seen = new Map<string, Set<string>>();
+    // Three different words of one puzzle close together (a clue or answer
+    // list), not scattered across a long line such as a JSON report.
+    const seen = new Map<string, { at: number; text: string }[]>();
     for (const m of lower.matchAll(weak)) {
       for (const p of puzzlesOf.get(m[0]) ?? []) {
-        const set = seen.get(p.puzzle) ?? new Set<string>();
-        set.add(m[0]);
-        seen.set(p.puzzle, set);
-        if (set.size >= 3) return { day: p.day, kind: "content" };
+        const near = (seen.get(p.puzzle) ?? []).filter((x) => m.index - x.at <= NEAR);
+        near.push({ at: m.index, text: m[0] });
+        seen.set(p.puzzle, near);
+        if (new Set(near.map((x) => x.text)).size >= 3) return { day: p.day, kind: "content" };
       }
     }
     if (leaksSchedule(line, u)) return { day: u.cutoff + 1, kind: "games" };
