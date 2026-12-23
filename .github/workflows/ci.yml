@@ -66,3 +66,47 @@ jobs:
         with:
           name: playwright-report
           path: apps/web/test-results/
+
+  # Production's configuration: accounts on, Premium on. Placeholder Supabase
+  # values, no real secrets: every Supabase call is stubbed by the e2e fixtures
+  # (e2e/fixtures.ts reads .env.local to know accounts and Premium are on).
+  # Runs beside `check`; forks without content access skip it like `check`.
+  e2e-premium:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - id: content
+        uses: ./.github/actions/content
+        with:
+          deploy-key: ${{ secrets.CONTENT_DEPLOY_KEY }}
+          token: ${{ secrets.CONTENT_TOKEN }}
+          required: false
+      - uses: pnpm/action-setup@v6
+        if: steps.content.outputs.available == 'true'
+      - uses: actions/setup-node@v7
+        if: steps.content.outputs.available == 'true'
+        with:
+          node-version-file: .nvmrc
+          cache: pnpm
+      - if: steps.content.outputs.available == 'true'
+        run: pnpm install --frozen-lockfile
+      - if: steps.content.outputs.available == 'true'
+        run: |
+          cat > apps/web/.env.local <<'ENV'
+          NEXT_PUBLIC_SUPABASE_URL=https://placeholder0ci0premium.supabase.co
+          NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY=sb_publishable_placeholder
+          NEXT_PUBLIC_PREMIUM=on
+          ENV
+      - if: steps.content.outputs.available == 'true'
+        run: pnpm build:all
+      - if: steps.content.outputs.available == 'true'
+        run: pnpm --filter @purrhaps/web exec playwright install --with-deps chromium
+      - if: steps.content.outputs.available == 'true'
+        run: pnpm e2e
+        env:
+          CI: "true"
+      - uses: actions/upload-artifact@v7
+        if: failure()
+        with:
+          name: playwright-report-premium
+          path: apps/web/test-results/
