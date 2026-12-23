@@ -35,6 +35,7 @@ and rendered pages stay local and are gitignored.
 ```sh
 pnpm install      # also checks out content/ (the private content submodule) when you have access
 pnpm supabase:push # apply migrations + deploy Edge Functions to the staging, then production Supabase project
+pnpm sign-in-limits <staging|production> [on|off] # sign-in bot check + email limits; `off` is the rollback (README: Bot check and sign-in limits)
 pnpm content:bump # point content/ at the content repo's latest main (stage it, run pnpm check, commit)
 pnpm dev          # build games, assemble cdn/, run Next dev server on :3000
 pnpm check        # typecheck + unit tests + full build. Run before you finish.
@@ -176,6 +177,11 @@ Workspace packages are consumed **as TypeScript source** (`exports` points at
   go to **both** Supabase projects (staging, then production) with
   `pnpm supabase:push`, which also deploys the Edge Functions. Games
   never learn who is signed in. Don't add third-party scripts unless asked.
+  The one we load is Cloudflare Turnstile, when a guest opens sign-in: the bot
+  check before a code is emailed (`apps/web/src/lib/botCheck.ts`). Supabase
+  refuses emailed codes from a build without `NEXT_PUBLIC_TURNSTILE_SITE_KEY`,
+  so roll it back (`pnpm sign-in-limits production off`) **before** deploying
+  a ref older than it.
 - **Usage events are anonymous and host-only.** `apps/web/src/lib/events.ts`
   sends batched events to the `log_events` SQL function (behind
   `NEXT_PUBLIC_EVENTS=on`; never from localhost; nothing under Global Privacy

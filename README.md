@@ -327,6 +327,35 @@ migrations). An account on one site does not exist on the other.
    opens with a "Signed in as" card, and the results dialogs link to sign-in
    too.
 
+### Bot check and sign-in limits
+
+Every emailed code costs one email from a shared allowance, so a guest who
+asks for one passes a bot check first: Cloudflare Turnstile, verified by
+Supabase Auth. It starts when sign-in opens, takes a few seconds in the
+background, and shows a box to tick only if Cloudflare isn't sure. Checking a
+code, Google sign-in and staying signed in never need it, and playing never does.
+
+| Limit | Production | Staging |
+| --- | --- | --- |
+| Emails an hour, whole site (`rate_limit_email_sent`) | 100 | 10 |
+| Code requests from one IP address (`rate_limit_otp`) | 5 per 5 minutes after a burst of 30 | same |
+| Codes to one address (`smtp_max_frequency`) | 1 a minute | same |
+| Resend, both sites together | Free plan: 100 a day (resets at 00:00 UTC), 3,000 a month | |
+
+The tightest is Resend's daily limit. On a paid Resend plan, raise the hourly
+one: `pnpm sign-in-limits production on --emails 500`.
+
+- **Settings:** `pnpm sign-in-limits <staging|production>` shows them, `on`
+  applies the table above, and `off` rolls back to no check and the old limits
+  (30 an hour) with no deploy.
+- **Order:** Supabase refuses emailed codes to a build that sends no token. Deploy
+  first, then `on`; run `off` before deploying a ref from before the check.
+- **Keys:** the widgets are in `npx wrangler turnstile widget list`. Site keys are the
+  repository variables `TURNSTILE_SITE_KEY` and `STAGING_TURNSTILE_SITE_KEY`;
+  secrets live in Supabase, and in the Keychain of whoever set them up.
+- **Local:** only the staging widget works on localhost. Use the staging project with
+  `NEXT_PUBLIC_TURNSTILE_SITE_KEY` set to its site key in `apps/web/.env.local`.
+
 ## Adding a game
 
 See [docs/creating-a-game.md](docs/creating-a-game.md).

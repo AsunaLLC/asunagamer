@@ -3577,6 +3577,26 @@ body:has(.dialog[open]) .game-slot iframe {
   font-size: 16px; /* 16px stops iOS zooming into the field */
 }
 
+/* The bot check: out of the way unless it needs a tick. */
+.account-check {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--pp-space-2);
+  width: 100%;
+  text-align: center;
+}
+
+.account-check > p {
+  margin: 0;
+}
+
+.account-check:not([data-interactive]) {
+  position: absolute;
+  width: 0;
+  height: 0;
+  overflow: hidden;
+}
+
 .account-code {
   font-size: 24px;
   font-weight: 800;

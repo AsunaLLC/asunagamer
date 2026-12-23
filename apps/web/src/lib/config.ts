@@ -46,6 +46,13 @@ export const SUPABASE_PUBLISHABLE_KEY = process.env.NEXT_PUBLIC_SUPABASE_PUBLISH
 export const ACCOUNTS_ENABLED = SUPABASE_URL !== "" && SUPABASE_PUBLISHABLE_KEY !== "";
 
 /**
+ * Cloudflare Turnstile site key (public) for the bot check before a sign-in
+ * code is emailed (lib/botCheck.ts). It must be live before the check is
+ * switched on in Supabase, or email sign-in stops working. Empty runs no check.
+ */
+export const TURNSTILE_SITE_KEY = ACCOUNTS_ENABLED ? (process.env.NEXT_PUBLIC_TURNSTILE_SITE_KEY ?? "") : "";
+
+/**
  * In-site playtest feedback: the results screen's "Something off? Tell us"
  * panel. It sends to the `feedback` table in Supabase
  * (supabase/migrations/20261221120000_feedback.sql), so it shows wherever

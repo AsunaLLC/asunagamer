@@ -1,7 +1,7 @@
 "use client";
 
 import { pickLine } from "@purrhaps/theme";
-import { type SubmitEvent, useEffect, useState } from "react";
+import { type SubmitEvent, useEffect, useRef, useState } from "react";
 import {
   deleteAccount,
   expectedProviderCount,
@@ -13,17 +13,18 @@ import {
   useEnabledProviders,
   verifyEmailCode,
 } from "@/lib/account";
-import { CODE_MAX, CODE_MIN, cleanCode } from "@/lib/authErrors";
+import { CODE_MAX, CODE_MIN, cleanCode, SendCodeError } from "@/lib/authErrors";
 import { openBillingPortal, startCheckout } from "@/lib/billing";
 import { BASE_PATH, PREMIUM_ENABLED, PREMIUM_PRICE_LABEL } from "@/lib/config";
 import { currentPuzzleNumber } from "@/lib/day";
 import { type PremiumState, usePremium } from "@/lib/premium";
+import { BotCheckBox, type BotCheckHandle } from "./BotCheckBox";
 import { Dialog } from "./Dialog";
 import { MewtexSays } from "./MewtexSays";
 
 type Step =
   | { kind: "choose" }
-  | { kind: "code"; email: string; resendAt: number }
+  | { kind: "code"; email: string; resendAt: number; earlier?: boolean }
   | { kind: "confirm-delete" };
 
 const PROVIDERS: { id: OAuthProvider; label: string }[] = [
@@ -57,6 +58,10 @@ export function AccountPanel({ onClose }: { onClose(): void }) {
   const [secondsLeft, setSecondsLeft] = useState(0);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [sending, setSending] = useState(false);
+  // No email is going out, but a code from an earlier one still works.
+  const [offerCode, setOfferCode] = useState(false);
+  const botCheck = useRef<BotCheckHandle>(null);
   // Mewtex's line changes daily; read the date after hydration, not during render.
   const [lineSeed, setLineSeed] = useState(0);
   useEffect(() => {
@@ -90,14 +95,30 @@ export function AccountPanel({ onClose }: { onClose(): void }) {
   }
 
   function sendCode(address: string) {
-    void run(
-      () => sendSignInEmail(address),
-      () => {
+    setOfferCode(false);
+    setSending(true);
+    const choosing = step.kind === "choose";
+    const google = choosing && providers.some((p) => p.id === "google");
+    void run(async () => {
+      try {
+        await sendSignInEmail(address, { captchaToken: await botCheck.current?.token(), google });
         setCode("");
-        setSecondsLeft(RESEND_SECONDS);
-        setStep({ kind: "code", email: address, resendAt: Date.now() + RESEND_SECONDS * 1000 });
-      },
-    );
+        enterCode(address, RESEND_SECONDS);
+      } catch (err) {
+        if (!(err instanceof SendCodeError)) throw err;
+        // A code went out moments ago (sign-in was closed and reopened, say): ask for that one.
+        if (err.reason === "wait") return enterCode(address, err.seconds);
+        setOfferCode(choosing && err.reason === "paused");
+        throw err;
+      } finally {
+        setSending(false);
+      }
+    });
+  }
+
+  function enterCode(address: string, resendIn: number, earlier = false) {
+    setSecondsLeft(resendIn);
+    setStep({ kind: "code", email: address, resendAt: Date.now() + resendIn * 1000, earlier });
   }
 
   function submitEmail(e: SubmitEvent<HTMLFormElement>) {
@@ -220,8 +241,9 @@ export function AccountPanel({ onClose }: { onClose(): void }) {
               value={email}
               onChange={(e) => setEmail(e.target.value)}
             />
+            <BotCheckBox start ref={botCheck} />
             <button type="submit" className="primary-button account-wide" disabled={busy}>
-              Email me a code
+              {sending ? "Sending..." : "Email me a code"}
             </button>
           </form>
           <p className="muted account-legal">
@@ -235,7 +257,8 @@ export function AccountPanel({ onClose }: { onClose(): void }) {
         <>
           <MewtexSays mood="smug" line="Check your email." />
           <p className="account-email" role="status">
-            We sent a {CODE_MIN}-digit code to <bdi>{step.email}</bdi>
+            {step.earlier ? "Enter the newest code we sent to" : `We sent a ${CODE_MIN}-digit code to`}{" "}
+            <bdi>{step.email}</bdi>
           </p>
           <form
             className="account-form"
@@ -265,13 +288,14 @@ export function AccountPanel({ onClose }: { onClose(): void }) {
             </button>
           </form>
           <p className="muted">No email yet? Check your spam folder.</p>
+          <BotCheckBox start={secondsLeft === 0} ref={botCheck} />
           <button
             type="button"
             className="ghost-button account-wide"
             disabled={busy || secondsLeft > 0}
             onClick={() => sendCode(step.email)}
           >
-            {secondsLeft > 0 ? `Send a new code in ${secondsLeft}s` : "Send a new code"}
+            {sending ? "Sending..." : secondsLeft > 0 ? `Send a new code in ${secondsLeft}s` : "Send a new code"}
           </button>
           <button
             type="button"
@@ -293,6 +317,20 @@ export function AccountPanel({ onClose }: { onClose(): void }) {
         <p className="account-error" role="alert">
           {error}
         </p>
+      )}
+      {!signedIn && step.kind === "choose" && offerCode && (
+        <button
+          type="button"
+          className="ghost-button account-wide"
+          disabled={busy}
+          onClick={() => {
+            setError(null);
+            setOfferCode(false);
+            enterCode(email.trim(), 0, true);
+          }}
+        >
+          Enter a code I already have
+        </button>
       )}
     </div>
   );

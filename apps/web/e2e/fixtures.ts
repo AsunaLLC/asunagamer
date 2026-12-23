@@ -27,6 +27,8 @@ const SUPABASE_REF = LOCAL_ENV.match(/NEXT_PUBLIC_SUPABASE_URL=https:\/\/([a-z0-
 export const ACCOUNTS_BUILD = SUPABASE_REF !== null;
 /** Premium locks are on (NEXT_PUBLIC_PREMIUM=on with accounts), as in production. */
 export const PREMIUM_BUILD = ACCOUNTS_BUILD && /^NEXT_PUBLIC_PREMIUM=on\s*$/m.test(LOCAL_ENV);
+/** Email sign-in runs the bot check (Turnstile), as in production. */
+export const BOT_CHECK_BUILD = ACCOUNTS_BUILD && /^NEXT_PUBLIC_TURNSTILE_SITE_KEY=\S/m.test(LOCAL_ENV);
 
 export const test = base.extend<{
   units: "metric" | "imperial" | null;
@@ -64,6 +66,8 @@ export const test = base.extend<{
   premium: [true, { option: true }],
   seedPlayer: [
     async ({ context, player, premium }, use) => {
+      // Never the real bot check: it treats test browsers as bots. Sign-in goes on without it.
+      await context.route("https://challenges.cloudflare.com/**", (route) => route.abort());
       if (SUPABASE_REF && player === "signed-in") {
         const user = { id: "e2e-player", email: "player@example.com", aud: "authenticated", role: "authenticated" };
         await context.addInitScript(({ key, user }) => {

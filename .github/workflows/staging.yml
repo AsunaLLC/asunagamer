@@ -53,6 +53,8 @@ jobs:
           # values, set as repository variables. Unset = guest-only site.
           NEXT_PUBLIC_SUPABASE_URL: ${{ vars.STAGING_SUPABASE_URL }}
           NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY: ${{ vars.STAGING_SUPABASE_PUBLISHABLE_KEY }}
+          # Bot check before a sign-in code is emailed (README: Bot check and sign-in limits).
+          NEXT_PUBLIC_TURNSTILE_SITE_KEY: ${{ vars.STAGING_TURNSTILE_SITE_KEY }}
           # "on" shows guests the streak nudge. Leave unset
           # until a sign-in method works for every player (custom SMTP or Google).
           NEXT_PUBLIC_ACCOUNT_PROMPTS: ${{ vars.ACCOUNT_PROMPTS }}
