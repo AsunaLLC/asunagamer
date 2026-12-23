@@ -64,8 +64,8 @@ test("landing → play → solve → the next puzzle unlocks", async ({ page, re
   await expect(game.getByText(/^Mewtex:/)).toBeVisible();
   await game.getByRole("button", { name: "Start" }).click();
   await guess(game, "whiskers");
-  // Mewtex watches from the top bar and reacts to the guess.
-  await expect(page.locator(".watcher-bubble.visible")).not.toBeEmpty();
+  // Mewtex watches from its perch above the game and always speaks up on the first move.
+  await expect(page.locator(".perch-bubble.visible")).not.toBeEmpty();
 
   // Half-way through: the landing page offers to continue.
   await page.getByRole("link", { name: "Purrhaps" }).click();
@@ -389,7 +389,7 @@ test("a day without its own puzzles shows 'not ready'", async ({ page }) => {
   await expect(page.locator('iframe[title="Daily puzzle"]')).toHaveCount(0);
 });
 
-test("Mewtex watcher uses neutral reactions (never lives-left lines) when a game declares lives: false", async ({ page, request }) => {
+test("Mewtex on the perch uses neutral reactions (never lives-left lines) when a game declares lives: false", async ({ page, request }) => {
   const slot = await serveAsToday(page, request, "price-check");
   // Override today's manifest so slot 1 declares lives: false (5 items, every round played).
   const orig = await (await request.get(`/cdn/daily/${TODAY}/manifest.json`)).json();
@@ -406,13 +406,15 @@ test("Mewtex watcher uses neutral reactions (never lives-left lines) when a game
   const game = page.frameLocator('iframe[title="Daily puzzle"]');
   await game.getByRole("button", { name: "Start" }).click();
 
-  const bubble = page.locator(".watcher-bubble");
-  const cat = page.locator(".watcher .mascot");
+  const bubble = page.locator(".perch-bubble");
+  const cat = page.locator(".perch .mascot");
   // Play 4 of 5 items: items 3 and 4 would normally trigger lowLives ("Two lives left") and lastLife ("One life left").
-  for (const amount of ["1.00", "2.00", "3.00", "4.00"]) {
+  // The first move always gets a line; later ones may be face-only (the cooldown), but never mention lives.
+  for (const [i, amount] of ["1.00", "2.00", "3.00", "4.00"].entries()) {
     await game.getByRole("textbox").fill(amount);
     await game.getByRole("button", { name: "Check price" }).click();
-    await expect(bubble).toHaveClass(/\bvisible\b/);
+    await expect(page.locator(".perch-seat")).toHaveAttribute("data-beat", String((i + 1) % 2));
+    if (i === 0) await expect(bubble).toHaveClass(/\bvisible\b/);
     await expect(bubble).not.toContainText(/life|lives|running low/i);
     await expect(cat).toHaveAttribute("data-mood", "smug");
   }

@@ -143,7 +143,7 @@ Look for:
 - hidden panels that still show (`[hidden]` overridden by `display`)
 - colour-only meaning, low contrast (tangerine on tangerine)
 - the board showing the wrong thing after a move (stale pans, reset selection)
-- Mewtex's watcher bubble covering controls
+- a "fits one screen" layout that no longer fits under Mewtex's 56px perch
 - the demo's feedback matching what the rules would produce
 
 Judge phone layouts only from these screenshots or e2e at real widths: the

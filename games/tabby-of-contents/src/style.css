@@ -287,7 +287,7 @@
 .cards.compact .card-head {
   min-height: 0;
   gap: var(--pp-space-inline);
-  padding: var(--pp-space-inline) 4px;
+  padding: 2px 4px;
 }
 
 .cards.compact .card-letter {
@@ -311,12 +311,12 @@
 .toc-flow {
   list-style: none;
   margin: 0;
-  padding: var(--pp-space-inline) 6px;
+  padding: 2px 6px;
   display: grid;
   gap: 1px;
   font-size: 12px;
   font-weight: 700;
-  line-height: 1.22;
+  line-height: 1.15;
   overflow-wrap: anywhere;
 }
 
@@ -430,12 +430,12 @@
  */
 .dock {
   margin: 0 -10px;
-  padding: 0 10px var(--pp-space-group);
+  padding: 0 10px var(--pp-space-related);
   background: var(--pp-cream);
   border-bottom: var(--pp-outline);
   display: flex;
   flex-direction: column;
-  gap: var(--pp-space-group);
+  gap: var(--pp-space-related);
 }
 
 /* Every title keeps its spot, so the tray never changes height and the cards below never move. */
@@ -471,11 +471,6 @@
 @media (min-width: 380px) {
   .rack {
     grid-template-columns: repeat(auto-fill, minmax(112px, 1fr));
-  }
-
-  .rack .tag,
-  .tag.kit-place-ghost {
-    font-size: 13px;
   }
 }
 
@@ -514,9 +509,11 @@
 }
 
 /* As wide for "Lock in" as for "Check", so arming it moves nothing. */
+/* No taller than its 44px target: the cards below need the room on a phone. */
 .check {
   min-height: 44px;
   min-width: 4.5em;
+  padding-block: var(--pp-space-2);
 }
 
 /* Results review */
