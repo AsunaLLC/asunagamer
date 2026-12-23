@@ -52,15 +52,20 @@ export async function findGame(
  * other puzzles, so a spec can drive one known game through the host's daily
  * flow no matter where the queue put it.
  */
-export async function serveAsToday(page: Page, request: APIRequestContext, game: string): Promise<SlotManifest> {
+export async function serveAsToday(page: Page, request: APIRequestContext, game: string, slot = 1): Promise<SlotManifest> {
+  return (await serveDayAsToday(page, request, game, slot))[slot - 1]!;
+}
+
+/** Serve today with `game` in `slot` (the rest of today's puzzles around it); returns the day's three puzzles. */
+export async function serveDayAsToday(page: Page, request: APIRequestContext, game: string, slot = 1): Promise<SlotManifest[]> {
   const found = await findGame(request, game);
   if (!found) throw new Error(`${game} is not published`);
   const source = await manifest(request, found.day.puzzleNumber);
   const target = source.puzzles[found.slot.slot - 1]!;
   const today = await manifest(request, TODAY);
-  const puzzles = [target, ...today.puzzles.filter((p) => p.game.id !== target.game.id)]
-    .slice(0, 3)
-    .map((p, i) => ({ ...p, slot: i + 1 }));
+  const others = today.puzzles.filter((p) => p.game.id !== target.game.id).slice(0, 2);
+  others.splice(slot - 1, 0, target);
+  const puzzles = others.slice(0, 3).map((p, i) => ({ ...p, slot: i + 1 }));
   const served: DailyManifest = { ...today, puzzles };
   const real = await catalog(request);
   const days = real.days.map((d) =>
@@ -74,7 +79,7 @@ export async function serveAsToday(page: Page, request: APIRequestContext, game:
   });
   await page.route(`**/cdn/${manifestPath(TODAY)}`, (route) => route.fulfill({ json: served }));
   await page.route(`**/cdn/${catalogPath()}`, (route) => route.fulfill({ json: { ...real, days } }));
-  return puzzles[0]!;
+  return puzzles;
 }
 
 /** A finished result for one puzzle, to seed localStorage with. */

@@ -58,7 +58,7 @@ export function Celebration({ kind, run, delayMs = 0 }: { kind: Kind; run: numbe
 }
 
 function origin(): { x: number; y: number } {
-  for (const sel of [".result-summary .tier-pill", ".results-bar .results-tier"]) {
+  for (const sel of [".day-finale[open] .day-finale-stamp", ".result-summary .tier-pill", ".results-bar .results-tier"]) {
     const r = document.querySelector(sel)?.getBoundingClientRect();
     if (r && r.width > 0 && r.bottom > 0 && r.top < window.innerHeight) return { x: r.left + r.width / 2, y: r.top + r.height / 2 };
   }
