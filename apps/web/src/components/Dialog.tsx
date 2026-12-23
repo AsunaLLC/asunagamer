@@ -1,6 +1,7 @@
 "use client";
 
-import { type ReactNode, useId, useLayoutEffect, useRef } from "react";
+import { type ReactNode, useId, useLayoutEffect, useRef, useSyncExternalStore } from "react";
+import { createPortal } from "react-dom";
 
 interface Props {
   open: boolean;
@@ -17,16 +18,29 @@ function seen() {
   return view ? { top: view.offsetTop, height: view.height } : { top: 0, height: window.innerHeight };
 }
 
+const noSubscribe = () => () => {};
+
+/** False while prerendering and hydrating, true in the browser after that (and for anything mounted later). */
+function useInBrowser(): boolean {
+  return useSyncExternalStore(noSubscribe, () => true, () => false);
+}
+
 /**
  * Thin wrapper over the native <dialog> element (focus trap and Esc for free).
  * It opens where the player is and is part of the page, so a long one makes
  * the page scroll instead of scrolling on its own. Its fields stay above a
  * phone keyboard like any other (lib/keyboard.ts).
+ *
+ * The <dialog> itself lives in <body>, wherever the component is used: a
+ * container's rules for its children (no margins, centred text) would
+ * otherwise reach the modal and, say, pin it to the screen's left edge.
+ * React events and context still pass through as if it were in place.
  */
 export function Dialog({ open, title, onClose, onBack, centered, children }: Props) {
   const ref = useRef<HTMLDialogElement>(null);
   const back = useRef<HTMLButtonElement>(null);
   const titleId = useId();
+  const inBrowser = useInBrowser();
 
   useLayoutEffect(() => {
     const dialog = ref.current;
@@ -38,7 +52,7 @@ export function Dialog({ open, title, onClose, onBack, centered, children }: Pro
     dialog.style.setProperty("--dialog-top", `${Math.round(window.scrollY + seen().top + 16)}px`);
     dialog.showModal();
     return () => dialog.close();
-  }, [open]);
+  }, [open, inBrowser]);
 
   useLayoutEffect(() => {
     const dialog = ref.current;
@@ -47,9 +61,10 @@ export function Dialog({ open, title, onClose, onBack, centered, children }: Pro
     const offset = top + Math.max(16, (height - dialog.offsetHeight) / 2);
     dialog.style.setProperty("--dialog-top", `${Math.round(window.scrollY + offset)}px`);
     back.current?.focus({ preventScroll: true });
-  }, [open, title]);
+  }, [open, title, inBrowser]);
 
-  return (
+  if (!inBrowser) return null;
+  return createPortal(
     <dialog
       ref={ref}
       className="dialog"
@@ -80,6 +95,7 @@ export function Dialog({ open, title, onClose, onBack, centered, children }: Pro
         </div>
         {children}
       </div>
-    </dialog>
+    </dialog>,
+    document.body,
   );
 }
