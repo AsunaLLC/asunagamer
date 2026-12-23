@@ -53,6 +53,13 @@ export const ACCOUNTS_ENABLED = SUPABASE_URL !== "" && SUPABASE_PUBLISHABLE_KEY 
 export const TURNSTILE_SITE_KEY = ACCOUNTS_ENABLED ? (process.env.NEXT_PUBLIC_TURNSTILE_SITE_KEY ?? "") : "";
 
 /**
+ * Staging only: production's admin-insights Edge Function. The admin dashboard
+ * on staging reads production's numbers there with the staging session (the
+ * function checks it against staging's dev list). Empty = this project's own.
+ */
+export const ADMIN_API_URL = IS_STAGING ? (process.env.NEXT_PUBLIC_ADMIN_API_URL ?? "") : "";
+
+/**
  * In-site playtest feedback: the results screen's "Something off? Tell us"
  * panel. It sends to the `feedback` table in Supabase
  * (supabase/migrations/20261221120000_feedback.sql), so it shows wherever

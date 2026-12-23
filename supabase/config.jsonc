@@ -490,6 +490,9 @@
     },
     "admin-insights": {
       "verify_jwt": false
+    },
+    "access-session": {
+      "verify_jwt": false
     }
   },
 

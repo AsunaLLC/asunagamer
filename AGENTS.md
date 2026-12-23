@@ -216,9 +216,21 @@ Workspace packages are consumed **as TypeScript source** (`exports` points at
   landing page's "Dev tools" group, which only dev accounts see. The real lock
   is in the backend: `admin_dashboard()` (SQL) and the `admin-insights` Edge
   Function (Cloudflare Web Analytics + Stripe MRR and revenue) both refuse
-  anyone `is_dev()` rejects. Never add an admin read that skips that check,
+  anyone `is_dev()` rejects. Production's numbers come from production's
+  `admin-insights` (`NEXT_PUBLIC_ADMIN_API_URL` in `staging.yml`), which
+  verifies the staging session with the staging project and checks staging's
+  `is_dev()` before reading production with its own key; production keys never
+  leave production. Never add an admin read that skips that check,
   never send personal data (emails, ids) to the page, and keep every new dev
   tool inside the "Dev tools" group with its banner.
+- **Staging signs devs in through Cloudflare Access.** On staging only,
+  `lib/access-sso.ts` gets the Access login token from `/api/access-token`
+  (`apps/web/staging-worker/`, copied into the staging deploy only: staging's
+  one server route) and sends it to the `access-session` Edge Function,
+  which verifies it against the Access team's keys and audience
+  (`ACCESS_TEAM_DOMAIN`, `ACCESS_AUD` secrets in the staging project) and signs
+  in an **existing** account with that email; it never creates one. Signing
+  out pauses it on that device until the next manual sign-in.
 - **Playtest feedback goes to one insert-only table.** The results screen's
   "Something off? Tell us" panel (`apps/web/src/feedback/`) inserts one row per
   puzzle per device into `public.feedback` with `feedbackRow()`, loading

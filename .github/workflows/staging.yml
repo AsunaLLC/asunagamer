@@ -62,6 +62,9 @@ jobs:
           NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY: ${{ vars.STAGING_SUPABASE_PUBLISHABLE_KEY }}
           # Bot check before a sign-in code is emailed (README: Bot check and sign-in limits).
           NEXT_PUBLIC_TURNSTILE_SITE_KEY: ${{ vars.STAGING_TURNSTILE_SITE_KEY }}
+          # The admin dashboard reads production's numbers through production's
+          # admin-insights Edge Function (it checks staging's dev list).
+          NEXT_PUBLIC_ADMIN_API_URL: ${{ vars.SUPABASE_URL }}/functions/v1/admin-insights
           # "on" shows guests the streak nudge. Leave unset
           # until a sign-in method works for every player (custom SMTP or Google).
           NEXT_PUBLIC_ACCOUNT_PROMPTS: ${{ vars.ACCOUNT_PROMPTS }}
@@ -88,6 +91,9 @@ jobs:
       # every staging hostname and the repository variable STAGING_ACCESS is "on".
       - if: vars.STAGING_ACCESS != 'on'
         run: echo "::warning::Not deployed. Set up Cloudflare Access for staging, then set the repository variable STAGING_ACCESS=on."
+      # Staging's only server code: /api/access-token for signing in through
+      # Access (apps/web/staging-worker/_worker.js; _routes.json keeps it to that path).
+      - run: cp apps/web/staging-worker/_worker.js apps/web/staging-worker/_routes.json apps/web/out/
       - if: vars.STAGING_ACCESS == 'on'
         run: >-
           pnpm dlx wrangler@4 pages deploy apps/web/out

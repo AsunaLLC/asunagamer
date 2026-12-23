@@ -222,3 +222,20 @@ export function publicKey(env: { get(name: string): string | undefined }): strin
   }
   return env.get("SUPABASE_ANON_KEY") ?? "";
 }
+
+/**
+ * A Supabase session token's `iss` claim, read WITHOUT verifying it: only to
+ * pick which project's auth server should verify the token. Null if it isn't
+ * a readable JWT.
+ */
+export function tokenIssuer(token: string): string | null {
+  const part = token.split(".")[1];
+  if (!part) return null;
+  try {
+    const b64 = part.replace(/-/g, "+").replace(/_/g, "/").padEnd(Math.ceil(part.length / 4) * 4, "=");
+    const claims: unknown = JSON.parse(atob(b64));
+    return isRecord(claims) && typeof claims.iss === "string" ? claims.iss : null;
+  } catch {
+    return null;
+  }
+}

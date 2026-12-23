@@ -2,7 +2,7 @@ import type { Session } from "@supabase/supabase-js";
 import { useEffect, useState, useSyncExternalStore } from "react";
 import { authErrorMessage, sendCodeError } from "./authErrors";
 import { cancelSubscriptions } from "./billing";
-import { ACCOUNTS_ENABLED, BASE_PATH, PREMIUM_ENABLED, SUPABASE_PUBLISHABLE_KEY, SUPABASE_URL } from "./config";
+import { ACCOUNTS_ENABLED, BASE_PATH, IS_STAGING, PREMIUM_ENABLED, SUPABASE_PUBLISHABLE_KEY, SUPABASE_URL } from "./config";
 import { getResultStore } from "./storage";
 import { flushEvents, track, trackError } from "./events";
 import { getSupabase } from "./supabase";
@@ -48,6 +48,17 @@ export function startAccount() {
       if (!supabase) return;
       supabase.auth.onAuthStateChange((event, session) => {
         setState(fromSession(session));
+        // Staging: a dev already signed in to Cloudflare Access is signed in here
+        // too (lib/access-sso.ts), deferred like the sync below. Sign-out pauses
+        // that; any sign-in while paused was a manual one, so it un-pauses.
+        if (IS_STAGING && event === "SIGNED_IN") {
+          void import("./access-sso").then((m) => m.resumeAccessSignIn());
+        }
+        if (IS_STAGING && event === "INITIAL_SESSION" && !session) {
+          setTimeout(() => {
+            void import("./access-sso").then((m) => m.trySignInWithAccess());
+          }, 0);
+        }
         // Sync on page load and right after signing in. Supabase calls must not
         // run inside this callback (they would wait on the lock it holds), so defer.
         if (session && (event === "INITIAL_SESSION" || event === "SIGNED_IN")) {
@@ -235,6 +246,7 @@ export async function signOut(): Promise<void> {
   await syncResults();
   const { error } = await supabase.auth.signOut();
   if (error) throw new Error(error.message);
+  if (IS_STAGING) void import("./access-sso").then((m) => m.pauseAccessSignIn());
   getResultStore().clearResults();
   notifyResultsChanged();
 }

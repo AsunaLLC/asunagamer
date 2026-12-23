@@ -1,13 +1,17 @@
-// Traffic (Cloudflare Web Analytics) and revenue (Stripe) for the admin
-// dashboard on staging.purrhaps.io. Admins only: the caller's own session must
-// pass is_dev() in the database, the same list that gates the dashboard.
+// The admin dashboard's server side (the page is on staging.purrhaps.io, and
+// this runs in the PRODUCTION project, next to the real data and live Stripe).
+// Admins only: the caller's session must pass is_dev() in the project that
+// issued it, this one or the staging project (STAGING_SUPABASE_*), so a dev
+// signed in on staging can read production's numbers without a second login.
 //
-//   POST { days: 7 | 30 | 90 }  -> { traffic, subscriptions, revenue, range }
+//   POST { days: 7 | 30 | 90 }                     -> { traffic, subscriptions, revenue, range }
+//   POST { days, part: "dashboard", env }          -> { dashboard }  (admin_dashboard() here, service key)
 //   Each of traffic / subscriptions / revenue is { ok: true, ... } or { ok: false, error }.
 //
 // Secrets (supabase secrets set): CLOUDFLARE_API_TOKEN (Account Analytics: Read),
-// CLOUDFLARE_ACCOUNT_ID, CLOUDFLARE_SITE_TAG (Web Analytics site), plus the
-// existing STRIPE_SECRET_KEY and SITE_ORIGINS. SUPABASE_URL and the keys come from the platform.
+// CLOUDFLARE_ACCOUNT_ID, CLOUDFLARE_SITE_TAG (Web Analytics site),
+// STAGING_SUPABASE_URL and STAGING_SUPABASE_PUBLISHABLE_KEY (public values),
+// plus the existing STRIPE_SECRET_KEY and SITE_ORIGINS. SUPABASE_URL and the keys come from the platform.
 
 import { createClient } from "npm:@supabase/supabase-js@2";
 import { serverKey } from "../_shared/billing.ts";
@@ -18,6 +22,7 @@ import {
   parseCloudflare,
   parseRangeDays,
   publicKey,
+  tokenIssuer,
   summarizeInvoices,
   summarizeSubscriptions,
   utcRange,
@@ -28,6 +33,8 @@ const CF_TOKEN = Deno.env.get("CLOUDFLARE_API_TOKEN") ?? "";
 const CF_ACCOUNT = Deno.env.get("CLOUDFLARE_ACCOUNT_ID") ?? "";
 const CF_SITE = Deno.env.get("CLOUDFLARE_SITE_TAG") ?? "";
 const STRIPE_SECRET_KEY = Deno.env.get("STRIPE_SECRET_KEY") ?? "";
+const STAGING_URL = (Deno.env.get("STAGING_SUPABASE_URL") ?? "").replace(/\/+$/, "");
+const STAGING_KEY = Deno.env.get("STAGING_SUPABASE_PUBLISHABLE_KEY") ?? "";
 const SITE_ORIGINS = (Deno.env.get("SITE_ORIGINS") ?? "")
   .split(",")
   .map((s) => s.trim())
@@ -63,15 +70,38 @@ function json(body: unknown, status: number, origin: string | null): Response {
   });
 }
 
-/** Whether this session's player is a dev, asked of the database as that player. */
-async function isDev(token: string): Promise<boolean> {
-  const asPlayer = createClient(SUPABASE_URL, publicKey(Deno.env), {
+/**
+ * The project that issued this session (this one, or staging), or null. The
+ * issuer is read unverified only to pick where to check: that project's auth
+ * server then verifies the token itself.
+ */
+function issuingProject(token: string): { url: string; key: string } | null {
+  const iss = tokenIssuer(token);
+  if (iss === `${SUPABASE_URL.replace(/\/+$/, "")}/auth/v1`) return { url: SUPABASE_URL, key: publicKey(Deno.env) };
+  if (STAGING_URL && STAGING_KEY && iss === `${STAGING_URL}/auth/v1`) return { url: STAGING_URL, key: STAGING_KEY };
+  return null;
+}
+
+/** A signed-in dev in the project that issued the token: verified by that project, asked as that player. */
+async function checkDev(token: string): Promise<"ok" | "signed-out" | "not-dev"> {
+  const project = issuingProject(token);
+  if (!project) return "signed-out";
+  const asPlayer = createClient(project.url, project.key, {
     auth: { persistSession: false, autoRefreshToken: false },
     global: { headers: { Authorization: `Bearer ${token}` } },
   });
+  const { data: auth, error: authError } = await asPlayer.auth.getUser(token);
+  if (authError || !auth.user) return "signed-out";
   const { data, error } = await asPlayer.rpc("is_dev");
   if (error) throw new Error(`is_dev: ${error.message}`);
-  return data === true;
+  return data === true ? "ok" : "not-dev";
+}
+
+/** admin_dashboard() in this project, read with the service key (the caller passed checkDev). */
+async function dashboard(days: number, env: string) {
+  const { data, error } = await admin.rpc("admin_dashboard", { p_days: days, p_env: env });
+  if (error) throw new Error(`admin_dashboard: ${error.message}`);
+  return data;
 }
 
 async function traffic(days: number) {
@@ -132,23 +162,37 @@ Deno.serve(async (req) => {
   if (req.method !== "POST") return json({ error: "Method not allowed" }, 405, origin);
 
   const token = req.headers.get("Authorization")?.replace(/^Bearer\s+/i, "") ?? "";
-  const { data: auth, error: authError } = await admin.auth.getUser(token);
-  if (authError || !auth.user) return json({ error: "Sign in first." }, 401, origin);
   try {
-    if (!(await isDev(token))) return json({ error: "Admins only." }, 403, origin);
+    const access = await checkDev(token);
+    if (access === "signed-out") return json({ error: "Sign in first." }, 401, origin);
+    if (access === "not-dev") return json({ error: "Admins only." }, 403, origin);
   } catch (err) {
     console.error("admin-insights:", err);
     return json({ error: "Could not check access." }, 502, origin);
   }
 
   let days: number | null = null;
+  let part = "insights";
+  let env = "";
   try {
     const body = await req.json();
     days = parseRangeDays(body?.days);
+    if (body?.part === "dashboard") part = "dashboard";
+    if (body?.env === "production" || body?.env === "staging") env = body.env;
   } catch {
     // Falls through to the 400 below.
   }
   if (days === null) return json({ error: "Bad range." }, 400, origin);
+
+  if (part === "dashboard") {
+    if (!env) return json({ error: "Bad deployment." }, 400, origin);
+    try {
+      return json({ dashboard: await dashboard(days, env) }, 200, origin);
+    } catch (err) {
+      console.error("admin-insights:", err);
+      return json({ error: "Could not read the dashboard." }, 502, origin);
+    }
+  }
 
   const [t, s, r] = await Promise.all([settle(() => traffic(days)), settle(subscriptions), settle(() => revenue(days))]);
   const { from, to } = utcRange(days);
