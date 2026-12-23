@@ -57,8 +57,9 @@ streaks and stats. With `NEXT_PUBLIC_PREMIUM=on`, the random game and All days
 
 **Which days are published** depends on the build
 (`packages/core/src/publish.ts`): production (purrhaps.io, and any build
-without `NEXT_PUBLIC_SITE_ENV=staging`) publishes only through tomorrow
-(`PUBLISH_AHEAD_DAYS`), so no answers go out early. Staging publishes every
+without `NEXT_PUBLIC_SITE_ENV=staging`) publishes today, plus tomorrow
+only in its release window (the last `RELEASE_LEAD_HOURS`, 8, before midnight
+Seattle time), so no answers go out early. Staging publishes every
 queued day in `content/daily/` for testing, and so do `pnpm dev`,
 `pnpm build:all` and `pnpm check` (`pnpm assemble --all`). Pass
 `pnpm assemble --through <n>` to cap publication explicitly.
@@ -177,8 +178,9 @@ has the same layout a real CDN would hold, so moving it to Azure later means
 setting `NEXT_PUBLIC_CDN_BASE_URL`.
 
 Answers are client-side by design (the same trade-off the classic daily word games
-make): the manifest contains the answer. Days are published through tomorrow
-(Seattle time), so tomorrow's answer is readable early by anyone who looks.
+make): the manifest contains the answer. A day is published up to 8 hours
+before it starts (Seattle time), so its answers are readable that early by
+anyone who looks.
 
 ## Deployment
 
@@ -189,13 +191,19 @@ make): the manifest contains the answer. Days are published through tomorrow
 engines not to index them.
 
 **Production** is `https://purrhaps.io` on Cloudflare Pages:
-`.github/workflows/production.yml`. It ships `main` automatically once a day
-(00:05 UTC), which also publishes upcoming puzzles. To ship sooner, open
+`.github/workflows/production.yml`. Scheduled runs go hourly through
+tomorrow's release window (the last 8 hours before midnight Seattle time, PST
+or PDT). Each asks purrhaps.io which days it serves (`pnpm release:plan`) and
+deploys `main` only if a queued day is missing, so the first run in the window
+ships `main` and publishes tomorrow, and a late, dropped or failed GitHub run
+is covered by the next one. Every scheduled run ends with the health check,
+which opens an issue if tomorrow isn't live 4 hours before midnight (time to
+deploy by hand) or if a day is live before its window. To ship sooner, open
 Actions → **Deploy production** → Run workflow (default `main`), or run
 `gh workflow run production.yml -f ref=main`. Each run builds and checks the
 commit, uploads the build and moves the `production` branch to it, so
 `production` always names what is live. To roll back, run it with an older
-commit; that lasts until the next daily run ships `main` again, so revert the
+commit; that lasts until the next release window ships `main` again, so revert the
 change on `main` too.
 
 Production setup, once:

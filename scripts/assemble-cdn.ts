@@ -24,7 +24,8 @@
  * Which days are published depends on the build (packages/core/src/publish.ts):
  * staging (NEXT_PUBLIC_SITE_ENV=staging) publishes every queued day for
  * testing; production, and any build that doesn't say otherwise, publishes
- * only through today + `PUBLISH_AHEAD_DAYS` (1), so answers never go out early.
+ * today, plus tomorrow inside its release window (RELEASE_LEAD_HOURS), so
+ * answers never go out early.
  * `--all` publishes every day (local checks and e2e); `--through <n>` caps it.
  *
  * content/daily/ is the stand-in for the future AI content pipeline.

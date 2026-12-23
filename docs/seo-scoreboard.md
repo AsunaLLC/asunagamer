@@ -71,7 +71,8 @@ changes, so the LCP difference cannot be attributed to the SEO work alone.
 
 CI checks the production export, then rebuilds with `NEXT_PUBLIC_SITE_ENV=staging`
 and checks it locally, without needing access to the staging host. Use the
-scheduled **Deploy production** run from `main` (00:05 UTC); confirm the
+scheduled **Deploy production** run from `main` (the first hourly run in the
+evening release window, Seattle time); confirm the
 deployed SHA includes SEO. No manual dispatch is required. From `apps/web`
 with Playwright Chromium installed:
 

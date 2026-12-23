@@ -52,6 +52,7 @@ pnpm lint:spacing # raw vertical margins/padding/gaps in host, shared and game C
 pnpm perf         # Lighthouse scoreboard: median of 5 mobile runs per route (after `pnpm build`; `--assert` checks budgets, `--url` for live)
 pnpm measure:cls  # layout shift (CLS) per page and the elements that moved, 390x844 and 320x560 (after `pnpm build`; `--url` for live)
 pnpm lint:audio   # games never play audio themselves (part of pnpm check)
+pnpm release:plan # would a scheduled production run deploy now? (`--now <iso>` for a dry run)
 pnpm health       # is the live site serving today's and tomorrow's puzzles? (`--url` for staging)
 pnpm feedback     # per-game summary of negative playtest feedback; unflagged games are implicit keeps
                   # reads the Supabase feedback table (service-role key from local env or the logged-in CLI) and GitHub issues
@@ -191,9 +192,9 @@ Workspace packages are consumed **as TypeScript source** (`exports` points at
   The `CF_BEACON_TOKEN` repository variable stays unset. Setting it makes the
   host layout load the beacon itself (`lib/config.ts`), which only makes sense
   after switching the Web Analytics site to JS Snippet installation, or every
-  host visit counts twice. `pnpm health` (and `.github/workflows/health.yml`, after midnight
-  Pacific and after the daily deploy) checks that today's and tomorrow's
-  puzzles are live.
+  host visit counts twice. `pnpm health` (`.github/workflows/health.yml`: after every scheduled
+  production run, after midnight Pacific and after tomorrow's deadline) checks
+  that today's puzzles are live, tomorrow's once due, and nothing early.
 - **The admin dashboard is staging-only and dev-only.** `/admin/` is
   `app/admin/page.staging.tsx`, a page extension only staging builds use
   (`next.config.ts`), so production has no such page or code, and it is linked from the
@@ -310,14 +311,18 @@ Workspace packages are consumed **as TypeScript source** (`exports` points at
 Two static deployments of the same build:
 
 - **Production: `https://purrhaps.io`** on Cloudflare Pages (project
-  `purrhaps`), via `.github/workflows/production.yml`. It deploys `main`
-  automatically once a day (00:05 UTC), which also publishes upcoming
-  puzzles, so **anything merged to `main` is live on purrhaps.io within a
-  day**. Deploy sooner (or roll back to an older ref) by running the workflow
+  `purrhaps`), via `.github/workflows/production.yml`. Scheduled
+  runs go hourly through tomorrow's **release window** (the last 8 hours
+  before midnight Seattle time); each deploys `main` only if a queued day is
+  missing from purrhaps.io, so the first one ships `main` once a day and
+  publishes tomorrow, and a late, dropped or failed run is covered by the
+  next (`releasePlan` in `packages/core/src/publish.ts`; never one fixed
+  cron time). **Anything merged to `main` is live on purrhaps.io within a
+  day.** Deploy sooner (or roll back to an older ref) by running the workflow
   by hand: Actions → "Deploy production" → Run workflow, or
-  `gh workflow run production.yml -f ref=main`. Every run moves the
+  `gh workflow run production.yml -f ref=main`. Every deploy moves the
   `production` branch to the commit it deployed. A rollback only lasts until
-  the next daily run, so fix or revert on `main`. No base path. The domain is registered at Spaceship; its DNS is
+  the next release window, so fix or revert on `main`. No base path. The domain is registered at Spaceship; its DNS is
   on Cloudflare.
 - **Staging: `https://staging.purrhaps.io`** on Cloudflare Pages (project
   `purrhaps-staging`) via `.github/workflows/staging.yml`: every push to
@@ -331,8 +336,9 @@ Two static deployments of the same build:
   which shows a "Staging" badge, publishes every queued day and sets
   `noindex` (`IS_STAGING` in `apps/web/src/lib/config.ts`). Never put
   purrhaps.io itself behind Access.
-  Staging publishes every queued day for testing; production publishes only
-  through tomorrow, so future answers never ship early. That rule lives in
+  Staging publishes every queued day for testing; production publishes today,
+  plus tomorrow only inside its release window, so a day's answers are public
+  for at most 8 hours before it starts (the health check fails otherwise). That rule lives in
   `packages/core/src/publish.ts` (`publishTierOf`, `publishCutoff`): extend it
   there, never in the workflows.
 

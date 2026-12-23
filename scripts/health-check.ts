@@ -1,17 +1,36 @@
 /**
- * Is the live site serving today's and tomorrow's puzzles?
+ * Is the live site serving the puzzles it should, and none it shouldn't?
  *
- *   pnpm health                       # https://purrhaps.io
- *   pnpm health --url http://localhost:3000   # a local build (staging is behind Access)
+ * - today's day, always;
+ * - tomorrow's, once it is due (RELEASE_DEADLINE_HOURS before midnight Seattle
+ *   time, packages/core/src/publish.ts); before that its absence is normal;
+ * - nothing before its release window: tomorrow outside the window, or any
+ *   later day, is a failure (answers out early).
  *
- * Fetches the home page, both days' manifests (validated with parseManifest)
- * and every game bundle they name. Exits 1 and lists what failed. Run on a
- * schedule by .github/workflows/health.yml.
+ *   pnpm health                                # https://purrhaps.io, now
+ *   pnpm health --url http://localhost:3000    # a local build (staging is behind Access)
+ *   pnpm health --now 2026-12-24T05:00:00Z     # judge the live site as if at another time
+ *
+ * Fetches the home page, the manifests (validated with parseManifest) and every
+ * game bundle they name. Exits 1 and lists what failed. Run by
+ * .github/workflows/health.yml, on a schedule and after every scheduled
+ * production run.
  */
-import { gameEntryPath, manifestPath, parseManifest, puzzleNumberAt } from "../packages/core/src/index";
+import {
+  gameEntryPath,
+  inReleaseWindow,
+  manifestPath,
+  parseManifest,
+  puzzleNumberAt,
+  releaseDue,
+} from "../packages/core/src/index";
 
-const flag = process.argv.indexOf("--url");
-const site = (flag >= 0 ? process.argv[flag + 1] : undefined) ?? "https://purrhaps.io";
+const arg = (name: string) => {
+  const i = process.argv.indexOf(name);
+  return i >= 0 ? process.argv[i + 1] : undefined;
+};
+const site = arg("--url") ?? "https://purrhaps.io";
+const now = arg("--now") ? new Date(arg("--now")!) : new Date();
 const base = site.replace(/\/$/, "");
 const cdn = `${base}/cdn`;
 
@@ -44,11 +63,29 @@ async function checkDay(n: number, label: string): Promise<void> {
   }
 }
 
+/** Whether a day's manifest is served, without counting its absence as a problem. */
+async function served(n: number): Promise<boolean> {
+  try {
+    const res = await fetch(`${cdn}/${manifestPath(n)}`, { cache: "no-store", signal: AbortSignal.timeout(20000) });
+    return res.ok;
+  } catch {
+    return false;
+  }
+}
+
 async function main(): Promise<void> {
-  const today = puzzleNumberAt();
+  const today = puzzleNumberAt(now);
   await get(`${base}/`);
   await checkDay(today, "Today");
-  await checkDay(today + 1, "Tomorrow");
+  if (releaseDue(now)) {
+    await checkDay(today + 1, "Tomorrow");
+  } else if (await served(today + 1)) {
+    if (inReleaseWindow(now)) await checkDay(today + 1, "Tomorrow");
+    else problems.push(`Tomorrow (#${today + 1}) is live before its release window: its answers are out early`);
+  } else {
+    console.log(`Tomorrow #${today + 1}: not due yet`);
+  }
+  if (await served(today + 2)) problems.push(`#${today + 2} is live two days early: its answers are out early`);
   if (problems.length) {
     console.error(`Health check failed for ${base}:`);
     for (const p of problems) console.error(`- ${p}`);
