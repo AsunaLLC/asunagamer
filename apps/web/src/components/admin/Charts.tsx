@@ -84,12 +84,14 @@ interface ChartProps {
   days: string[];
   series: Series[];
   format?: (v: number) => string;
+  /** The y-axis labels; defaults to compact numbers. */
+  axisFormat?: (v: number) => string;
   height?: number;
   kind: "line" | "column";
 }
 
 /** Shared by LineChart and ColumnChart: axes, grid, hover and the table. */
-function DayChart({ title, note, days, series, format = (v) => v.toLocaleString("en-US"), height = 180, kind }: ChartProps) {
+function DayChart({ title, note, days, series, format = (v) => v.toLocaleString("en-US"), axisFormat = compact, height = 180, kind }: ChartProps) {
   const [box, width] = useWidth<HTMLDivElement>();
   const [hover, setHover] = useState<number | null>(null);
   const max = Math.max(0, ...series.flatMap((s) => s.values.filter((v): v is number => v !== null)));
@@ -147,12 +149,13 @@ function DayChart({ title, note, days, series, format = (v) => v.toLocaleString(
               <g key={t}>
                 <line className="viz-grid" x1={PAD.left} x2={width - PAD.right} y1={y(t)} y2={y(t)} />
                 <text className="viz-axis" x={PAD.left - 6} y={y(t)} dy="0.32em" textAnchor="end">
-                  {compact(t)}
+                  {axisFormat(t)}
                 </text>
               </g>
             ))}
             {days.map((d, i) =>
-              i % labelEvery === 0 || i === count - 1 ? (
+              // The last day always gets a label; a regular one too close to it is dropped.
+              i === count - 1 || (i % labelEvery === 0 && count - 1 - i >= Math.ceil(labelEvery * 0.6)) ? (
                 <text key={d} className="viz-axis" x={x(i)} y={height - 8} textAnchor={i === 0 && kind === "line" ? "start" : i === count - 1 && kind === "line" ? "end" : "middle"}>
                   {shortDay(d)}
                 </text>
