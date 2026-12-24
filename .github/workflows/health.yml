@@ -50,7 +50,7 @@ jobs:
       - id: health
         run: pnpm health --url "${{ inputs.url || 'https://purrhaps.io' }}" 2>&1 | tee health.log
         shell: bash -o pipefail {0}
-      - if: failure()
+      - if: failure() && !inputs.dry_run
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
