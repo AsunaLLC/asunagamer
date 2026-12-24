@@ -194,6 +194,7 @@ function Revenue({ d, insights }: { d: Dashboard; insights: Load<Insights> }) {
           days={days}
           series={[{ name: "Paid", slot: 1, values: days.map((day) => byDay.get(day) ?? 0) }]}
           format={(v) => formatMoney(v, currency)}
+          axisFormat={(v) => formatMoney(v, currency)}
         />
       ) : (
         <Unavailable message={revenue.error} />
@@ -330,6 +331,7 @@ function Health({ d, titles }: { d: Dashboard; titles: Map<string, string> }) {
           title="Game load time"
           days={days}
           format={ms}
+          axisFormat={ms}
           series={[
             { name: "Median", slot: 1, values: d.daily.map((r) => r.loadP50) },
             { name: "Slowest 5%", slot: 2, values: d.daily.map((r) => r.loadP95) },
