@@ -6,8 +6,8 @@ import { refreshPremium } from "@/lib/premium";
 
 /**
  * For a player whose Premium payment failed: pay or change the card on
- * Stripe's page, or cancel here (Stripe's page doesn't offer to cancel while
- * a payment is owed). Takes the place of every "Get Premium" button, so the
+ * Stripe's page, or cancel here, which ends it at once and drops what is
+ * owed. Takes the place of every "Get Premium" button, so the
  * player is never sold a second subscription. Confirms in place, never in
  * another dialog.
  */
