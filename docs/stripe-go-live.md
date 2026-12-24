@@ -14,9 +14,11 @@ live in the macOS Keychain under account `purrhaps`.
 
 - [ ] **Managed Payments is active on the live account** (step 3). Stripe then
       acts as merchant of record and handles sales tax and VAT.
-- [ ] Stripe Support has set "No local payment methods" for Managed Payments
-      on the live account (step 3), so only cards, Apple Pay, Google Pay and
-      Link show.
+- [ ] Stripe Support has confirmed both Managed Payments settings on the live
+      account (step 3): **uncovered countries blocked**, and no local payment
+      methods.
+- [ ] The country block is checked: in the sandbox (if Support turned it on
+      there) an address in Chile can't pay, and we know what the buyer reads.
 - [ ] The Managed Payments billing code is on `main` and deployed to
       production with `pnpm supabase:push`.
 - [ ] The terms and privacy pages describe Managed Payments.
@@ -43,7 +45,7 @@ is secret.
 | --- | --- |
 | Product `prod_VrRY4mK5hu9kn8` | "Purrhaps Premium", tax code `txcd_10201004` (streamed games, subscription; eligible for Managed Payments). **Never give it a default price**: Stripe refuses to deactivate a default price, and that is how we stop sales (step 6). |
 | Price `price_1Upif1DA3qPEOG4hSXceWHn1` | $3.00 USD a month, tax behavior `inclusive`. **Keep it inclusive**: Managed Payments adds tax on top of any other price. |
-| Customer portal `bpc_1Upif5DA3qPEOG4hQAyM9suN` | The default, which the code relies on. Update card and details: on. Invoice history: on. Cancel: on, at the end of the billing period. Change plan and pause: off. Links to `/terms/` and `/privacy/`. |
+| Customer portal `bpc_1Upif5DA3qPEOG4hQAyM9suN` | The default, which the code relies on. Update card, name, email, phone: on. **Update address: off**, so a subscriber can't move to a country where the tax is ours. Invoice history: on. Cancel: on, at the end of the billing period. Change plan and pause: off. Links to `/terms/` and `/privacy/`. |
 | Webhook `we_1Upif2DA3qPEOG4h1qK6J1by` | Production's `stripe-webhook`, events `customer.subscription.created`, `.updated`, `.deleted`, API version `2026-11-18.endive`, **disabled** until the switch |
 | Payment methods `pmc_1UnVkTDA3qPEOG4h46DP0o26` | Cards (including Apple Pay) and Link only. **Managed Payments ignores this** and has its own setting (step 3). |
 
@@ -75,10 +77,14 @@ Stripe has no API for these.
    eligible tax code. Don't let it change the price or its "inclusive" setting.
 3. On the same page, choose whether refund requests Stripe finds eligible are
    approved automatically (the default) or come to us first.
-4. Ask [Stripe Support](https://support.stripe.com/contact) to set **"No local
-   payment methods"** for Managed Payments. The Dashboard can't do it. Without
-   it, checkout and the portal also offer Cash App Pay in the US, and others
-   elsewhere.
+4. Ask [Stripe Support](https://support.stripe.com/contact) for two settings
+   the Dashboard doesn't have, on the live account and the sandbox:
+   - [Block purchases from countries](https://support.stripe.com/questions/block-payments-from-tax-unsupported-countries)
+     where Stripe doesn't take on the tax. Without it they can buy, and the
+     tax is ours.
+   - ["No local payment methods"](https://support.stripe.com/questions/payment-method-configurations-for-managed-payments).
+     Without it, checkout and the portal also offer Cash App Pay in the US,
+     and others elsewhere.
 
 The API accepts a Managed Payments checkout on the live account already, so
 that is no proof it's active. Trust the Dashboard page.
@@ -251,6 +257,14 @@ Other problems:
   production's `admin-insights`, so it shows real revenue after the switch.
   The key check covers what it needs.
 - Run the key check again after any change that adds a Stripe call.
+- Once a month, look for payments where the tax is ours. There should be none.
+  Buyers can still change their address in Link, and the block only works at
+  checkout. If one shows up, ask the owner.
+
+  ```sh
+  live get "/v1/invoices?status=paid&limit=100" |
+    jq -r '.data[] | select(.automatic_tax.liability.type != "stripe") | [.id, .customer_address.country] | @tsv'
+  ```
 
 ## Managed Payments: tax, prices and what buyers see
 
@@ -279,8 +293,11 @@ one. Checked in the sandbox on 2026-12-25:
 - **Cost:** [3.5% of each payment](https://support.stripe.com/questions/managed-payments-pricing)
   on top of the usual card and subscription fees: roughly 50 cents of each $3
   in the US, and more abroad, before the tax above.
-- **Not every country:** Stripe handles tax in more than 80. In the rest the
-  business stays responsible.
+- **Where we sell:** only in the
+  [countries where Stripe takes on the tax](https://docs.stripe.com/payments/managed-payments/tax-compliance.md)
+  (more than 80). Stripe's block refuses the rest at checkout, before paying,
+  by billing address. The address is what the buyer types, and it's also what
+  the tax is based on, so a VPN or a trip abroad doesn't matter.
 - **Data requests:** a buyer can ask Link to erase their data. Stripe then ends
   the subscription and deletes the customer; the billing function copes.
 - **A declined renewal** can be fixed two ways on Stripe's page. "Update payment
