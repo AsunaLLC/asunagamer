@@ -6,11 +6,13 @@ import {
   currentEntitlement,
   endExtraSubscriptions,
   extraSubscriptions,
-  listSubscriptions,
+  settledSubscriptions,
   type StripeCall,
 } from "./subscriptions.ts";
 
 const STRIPE_TIMEOUT_MS = 10_000;
+/** Pinned, so an account's default can't change the answers. Managed Payments needs 2025-03-31.basil or later. */
+const STRIPE_VERSION = "2026-11-18.endive";
 
 export function stripeClient(secretKey: string): StripeCall {
   return async (method, path, params) => {
@@ -18,6 +20,7 @@ export function stripeClient(secretKey: string): StripeCall {
       method,
       headers: {
         Authorization: `Bearer ${secretKey}`,
+        "Stripe-Version": STRIPE_VERSION,
         "Content-Type": "application/x-www-form-urlencoded",
       },
       body: params && method !== "GET" ? formEncode(params) : undefined,
@@ -64,7 +67,7 @@ export async function syncEntitlement(
   userId: string,
 ): Promise<string> {
   const readAt = new Date();
-  const subs = await listSubscriptions(stripe, customer);
+  const subs = await settledSubscriptions(stripe, customer);
   const row = currentEntitlement(subs, userId, readAt);
   if (!row) return "no subscription";
   const saved = await saveEntitlement(admin, row);

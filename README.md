@@ -281,6 +281,11 @@ mode pointing at `https://<project ref>.supabase.co/functions/v1/stripe-webhook`
 The live setup, key permissions and switch-over steps are in
 [docs/stripe-go-live.md](docs/stripe-go-live.md).
 
+**Tax.** Every checkout uses Stripe
+[Managed Payments](https://docs.stripe.com/payments/managed-payments): Link, a
+Stripe company, is the merchant of record and handles sales tax and VAT, inside
+the $3. The price must stay tax-inclusive.
+
 **One subscription per player.** The `billing` function asks Stripe, not our
 table, before it opens a checkout: with a subscription that is active, on trial
 or failing to collect (`past_due`, `unpaid`, `paused`) there is nothing to buy.
@@ -288,8 +293,9 @@ It takes one checkout request per player at a time and leaves at most one
 payable Checkout page, so two tabs can't both pay. When a renewal fails,
 Premium turns off and the account screen offers to update the card (Stripe's
 customer portal) or cancel. Cancelling happens in the app, ends the
-subscription at once and voids the failed invoice, because the portal hides
-cancelling while a payment is owed. The portal needs payment method updates and
+subscription at once and voids the failed invoice. Cancelling on Stripe's own
+pages while a payment is owed only sets an end date, so the webhook finishes the
+job the same way. The portal needs payment method updates and
 invoice history turned on, and cancelling set to the end of the period.
 
 **Schema and function changes go to both projects**, staging first:

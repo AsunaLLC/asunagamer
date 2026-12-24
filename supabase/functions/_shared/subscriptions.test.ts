@@ -1,6 +1,13 @@
 import { describe, expect, it } from "vitest";
 import type { SubscriptionStatus } from "./billing";
-import { cancelSubscriptions, currentEntitlement, endExtraSubscriptions, openCheckout, type StripeCall } from "./subscriptions";
+import {
+  cancelSubscriptions,
+  currentEntitlement,
+  endExtraSubscriptions,
+  openCheckout,
+  settledSubscriptions,
+  type StripeCall,
+} from "./subscriptions";
 
 const USER = "6f1c2a3b-4d5e-4f60-8a7b-9c0d1e2f3a4b";
 const OPTIONS = {
@@ -11,8 +18,15 @@ const OPTIONS = {
   cancelUrl: "https://purrhaps.io/?premium=cancelled",
 };
 
-interface Page { id: string; status: string; url: string | null; success_url: string; metadata: Record<string, string> }
-interface Sub { id: string; status: SubscriptionStatus; created: number; credited?: boolean }
+interface Page {
+  id: string;
+  status: string;
+  url: string | null;
+  success_url: string;
+  metadata: Record<string, string>;
+  managed_payments: { enabled: boolean };
+}
+interface Sub { id: string; status: SubscriptionStatus; created: number; cancel_at: number | null; credited?: boolean }
 interface Invoice { id: string; subscription: string; status: string }
 
 /** Just enough of Stripe: one customer's subscriptions, Checkout pages and invoices. */
@@ -23,6 +37,7 @@ function fakeStripe(start: { subs?: SubscriptionStatus[]; pages?: Partial<Page>[
     customer: "cus_1",
     status,
     created: i,
+    cancel_at: null,
     metadata: { user_id: USER },
     current_period_end: 1798761600,
   }));
@@ -32,6 +47,7 @@ function fakeStripe(start: { subs?: SubscriptionStatus[]; pages?: Partial<Page>[
     url: `https://checkout.stripe.com/${i}`,
     success_url: OPTIONS.successUrl,
     metadata: { price: OPTIONS.price },
+    managed_payments: { enabled: true },
     ...page,
   }));
   const invoices = start.invoices ?? [];
@@ -70,6 +86,7 @@ function fakeStripe(start: { subs?: SubscriptionStatus[]; pages?: Partial<Page>[
         url: `https://checkout.stripe.com/${pages.length}`,
         success_url: params!.success_url!,
         metadata: { price: params!["metadata[price]"]! },
+        managed_payments: { enabled: params!["managed_payments[enabled]"] === "true" },
       };
       pages.push(page);
       return page;
@@ -147,11 +164,17 @@ describe("openCheckout", () => {
     expect(stripe.open()).toBe(1);
   });
 
+  it("sells only through Managed Payments, never through an older page without it", async () => {
+    const stripe = fakeStripe({ pages: [{ managed_payments: { enabled: false } }] });
+    expect(await openCheckout(stripe.call, OPTIONS)).toMatchObject({ created: true });
+    expect(stripe.pages.filter((p) => p.status === "open").map((p) => p.managed_payments.enabled)).toEqual([true]);
+  });
+
   it("opens nothing when another page is paid while it looks", async () => {
     const stripe = fakeStripe({ pages: [{ success_url: "https://purrhaps.io/play/?premium=success" }] });
     stripe.before("POST checkout/sessions/cs_0/expire", () => {
       stripe.pages[0]!.status = "complete";
-      stripe.subs.push({ id: "sub_new", status: "active", created: 9 });
+      stripe.subs.push({ id: "sub_new", status: "active", created: 9, cancel_at: null });
     });
     expect(await openCheckout(stripe.call, OPTIONS)).toEqual({ kind: "busy" });
     expect(await openCheckout(stripe.call, OPTIONS)).toEqual({ kind: "active" });
@@ -166,12 +189,12 @@ describe("openCheckout", () => {
   });
 });
 
-describe("cancelSubscriptions", () => {
-  const owed = (): Invoice[] => [
-    { id: "in_0", subscription: "sub_0", status: "open" },
-    { id: "in_1", subscription: "sub_0", status: "paid" },
-  ];
+const owed = (): Invoice[] => [
+  { id: "in_0", subscription: "sub_0", status: "open" },
+  { id: "in_1", subscription: "sub_0", status: "paid" },
+];
 
+describe("cancelSubscriptions", () => {
   it("ends a failing subscription and voids what it owes", async () => {
     const stripe = fakeStripe({ subs: ["past_due"], invoices: owed() });
     expect(await cancelSubscriptions(stripe.call, "cus_1", "failing")).toBe(1);
@@ -200,6 +223,22 @@ describe("cancelSubscriptions", () => {
     expect(await cancelSubscriptions(stripe.call, "cus_1", "all")).toBe(2);
     expect(stripe.subs.map((s) => s.status)).toEqual(["canceled", "canceled", "incomplete_expired"]);
     expect(stripe.open()).toBe(0);
+  });
+});
+
+describe("settledSubscriptions", () => {
+  it.each<[SubscriptionStatus, number | null, SubscriptionStatus, string]>([
+    // Cancelled on Stripe's page while a payment was owed: nothing more is charged.
+    ["past_due", 1798761600, "canceled", "void"],
+    // Still wants Premium, so Stripe keeps trying the card.
+    ["past_due", null, "past_due", "open"],
+    // Paid up and cancelled: Premium lasts until the end date.
+    ["active", 1798761600, "active", "open"],
+  ])("%s with end date %s becomes %s", async (status, cancelAt, after, invoice) => {
+    const stripe = fakeStripe({ subs: [status], invoices: owed() });
+    stripe.subs[0]!.cancel_at = cancelAt;
+    expect((await settledSubscriptions(stripe.call, "cus_1")).map((sub) => sub.status)).toEqual([after]);
+    expect(stripe.invoices[0]!.status).toBe(invoice);
   });
 });
 
@@ -236,6 +275,7 @@ describe("currentEntitlement", () => {
     customer: "cus_1",
     status,
     created,
+    cancel_at: null,
     metadata: { user_id: user },
     current_period_end: 1798761600,
   });

@@ -12,16 +12,23 @@ live in the macOS Keychain under account `purrhaps`.
 
 ## 1. Before the switch
 
-- [ ] **Required:** the owner has talked to an accountant about tax and decided
-      how to handle it (last section).
-- [ ] Sandbox: a renewal that was declined can be paid from Stripe's portal
-      page, and Premium comes back. A test clock forces the failure.
+- [ ] **Managed Payments is active on the live account** (step 3). Stripe then
+      acts as merchant of record and handles sales tax and VAT.
+- [ ] Stripe Support has set "No local payment methods" for Managed Payments
+      on the live account (step 3), so only cards, Apple Pay, Google Pay and
+      Link show.
+- [ ] The Managed Payments billing code is on `main` and deployed to
+      production with `pnpm supabase:push`.
+- [ ] The terms and privacy pages describe Managed Payments.
 - [ ] The owner has approved the switch, and one real $3 purchase and refund.
 - [x] The failed-payment fix is on `main` and on production, with its
       migration (checked 2026-12-25).
 - [x] The live account has its product, price, portal, webhook and payment
       methods (step 2).
 - [x] The email settings and the production key are done (step 3).
+- [x] Tested on staging with Managed Payments and test cards (2026-12-25):
+      checkout, card change, declined renewals paid both ways, cancelling,
+      refunds, duplicates and account deletion.
 - [x] The key passes `scripts/stripe-key-check.sh live
       price_1Upif1DA3qPEOG4hSXceWHn1` (2026-12-25). Run it again just before
       the switch; it charges nothing.
@@ -34,11 +41,11 @@ is secret.
 
 | Thing | Setting |
 | --- | --- |
-| Product `prod_VrRY4mK5hu9kn8` | "Purrhaps Premium", tax code `txcd_10201004` (streamed games, subscription). **Never give it a default price**: Stripe refuses to deactivate a default price, and that is how we stop sales (step 6). |
-| Price `price_1Upif1DA3qPEOG4hSXceWHn1` | $3.00 USD a month, tax behavior `inclusive` |
+| Product `prod_VrRY4mK5hu9kn8` | "Purrhaps Premium", tax code `txcd_10201004` (streamed games, subscription; eligible for Managed Payments). **Never give it a default price**: Stripe refuses to deactivate a default price, and that is how we stop sales (step 6). |
+| Price `price_1Upif1DA3qPEOG4hSXceWHn1` | $3.00 USD a month, tax behavior `inclusive`. **Keep it inclusive**: Managed Payments adds tax on top of any other price. |
 | Customer portal `bpc_1Upif5DA3qPEOG4hQAyM9suN` | The default, which the code relies on. Update card and details: on. Invoice history: on. Cancel: on, at the end of the billing period. Change plan and pause: off. Links to `/terms/` and `/privacy/`. |
 | Webhook `we_1Upif2DA3qPEOG4h1qK6J1by` | Production's `stripe-webhook`, events `customer.subscription.created`, `.updated`, `.deleted`, API version `2026-11-18.endive`, **disabled** until the switch |
-| Payment methods `pmc_1UnVkTDA3qPEOG4h46DP0o26` | Cards (including Apple Pay) and Link only; everything else is off. This is the account's default, which Checkout uses by itself. The sandbox's default matches. |
+| Payment methods `pmc_1UnVkTDA3qPEOG4h46DP0o26` | Cards (including Apple Pay) and Link only. **Managed Payments ignores this** and has its own setting (step 3). |
 
 The webhook is disabled because production still checks signatures with the
 sandbox's secret, so it would answer 400 to a live event. None can happen
@@ -58,11 +65,29 @@ stripe get /v1/account | grep '"id"'   # acct_1UnThlRkwdBT0rC9, the sandbox
 
 ## 3. Settings made in the live Dashboard
 
-Done by 2026-12-25. Stripe has no API for these, so check them here if
-something looks wrong.
+Stripe has no API for these.
+
+**Still to do: Managed Payments.** Only the owner should accept its terms.
+
+1. Open [Settings → Managed Payments](https://dashboard.stripe.com/settings/managed-payments)
+   in the live account, read the terms and pricing, and click **Get started**.
+2. Follow its steps. Stripe reviews eligibility; the product already has an
+   eligible tax code. Don't let it change the price or its "inclusive" setting.
+3. On the same page, choose whether refund requests Stripe finds eligible are
+   approved automatically (the default) or come to us first.
+4. Ask [Stripe Support](https://support.stripe.com/contact) to set **"No local
+   payment methods"** for Managed Payments. The Dashboard can't do it. Without
+   it, checkout and the portal also offer Cash App Pay in the US, and others
+   elsewhere.
+
+The API accepts a Managed Payments checkout on the live account already, so
+that is no proof it's active. Trust the Dashboard page.
+
+**Done by 2026-12-25:**
 
 1. **Receipts:** [Settings → Business → Customer emails](https://dashboard.stripe.com/settings/emails).
-   Successful payments and Refunds are on. Stripe emails no receipt otherwise.
+   Successful payments and Refunds are on. Managed Payments receipts and
+   refund emails come from Link whatever this says.
 2. **Billing emails:** [Settings → Billing → Subscriptions and emails](https://dashboard.stripe.com/settings/billing/automatic).
    Emails for failed payments and expiring cards are on, and players update
    their card on Stripe's hosted page. When every retry fails, Stripe cancels
@@ -149,17 +174,18 @@ it doesn't renew into nowhere.
 ## 5. Check it with one real purchase
 
 Use a real card and a player account that isn't staff (staff already have
-Premium). It costs $3, refunded at the end; Stripe keeps its fee, roughly 40
-cents.
+Premium). It costs $3, refunded at the end; Stripe keeps its fees, roughly 50
+cents, and in some places the sales tax.
 
-1. Buy Premium on purrhaps.io. The Stripe page shows $3.00 a month, offers
-   only cards and Link, and has no sandbox or test badge.
+1. Buy Premium on purrhaps.io. The Stripe page shows $3.00 a month with tax
+   included, says "Sold through Link", offers only cards, Apple Pay, Google Pay
+   and Link, and has no sandbox badge.
 2. Pay on Stripe's page. It returns to the site, and Premium turns on within
    about 20 seconds.
 3. In the live Dashboard: the payment is there, and the webhook's event
    deliveries all show 200.
-4. The receipt email arrives. The card statement says PURRHAPS (this can take
-   a day or two).
+4. The receipt email arrives from Link. The card statement says
+   `LINK.COM* PURRHAPS` (this can take a day or two).
 5. Account → Manage subscription: change the card on Stripe's page, and return
    to the site. Premium is still on.
 6. Manage subscription again: cancel. Stripe shows an end date a month away,
@@ -194,13 +220,18 @@ live post /v1/prices/price_1Upif1DA3qPEOG4hSXceWHn1 -d active=true    # resume
 
 It takes effect at once. Buying says "Billing is unavailable"; existing
 subscribers keep Premium, renewals, the portal and cancelling. (Payment pages
-already open can still be paid, so check for late payments.) Then:
+already open can still be paid, so check for late payments.)
+
+**Don't roll back by turning Managed Payments off.** New sales would then leave
+sales tax and VAT to us. If Stripe suspends it, stop sales and ask the owner.
+
+Other problems:
 
 - **Charged but no Premium:** fix the webhook, then resend the failed events
   from the Dashboard. Or refund and cancel.
 - **Billing calls refused:** run the key check, and edit the key's permissions.
-- **Key leaked:** it could bill saved cards, so act at once. Roll it in the Dashboard, save the new one to the Keychain
-  and repeat step 4c with it.
+- **Key leaked:** it could bill saved cards, so act at once. Roll it in
+  the Dashboard, save the new one to the Keychain and repeat step 4c with it.
 - **Don't set the repository variable `PREMIUM` to `off`** once anyone has
   paid. It hides Manage subscription, and deleting an account would no longer
   cancel its subscription, so Stripe would keep charging.
@@ -221,20 +252,37 @@ already open can still be paid, so check for late payments.) Then:
   The key check covers what it needs.
 - Run the key check again after any change that adds a Stripe call.
 
-## Tax and receipts
+## Managed Payments: tax, prices and what buyers see
 
-- **Now:** Checkout doesn't use Stripe Tax and adds no tax. The price is
-  tax-inclusive, so players always pay $3.00 and any tax owed comes out of it.
-- **Home state:** sales tax can apply from the first sale where the business
-  is based. Washington, for one, taxes
-  [all digital products](https://dor.wa.gov/forms-publications/publications-subject/tax-topics/digital-products-including-digital-goods),
-  subscriptions included. Asking an accountant is required before the switch.
-- **Abroad:** a business outside the EU
-  [may have to register for VAT from its first EU sale](https://docs.stripe.com/tax/supported-countries/european-union).
-  Checkout is open to every country today.
-- **Options:** handle it with an accountant; turn on Stripe Tax (paid; it
-  calculates, the business still registers and files); or
-  [Managed Payments](https://docs.stripe.com/payments/managed-payments) (paid;
-  Stripe becomes the seller and handles tax, but it needs a code change).
-- **Receipts:** every payment has a receipt and an invoice in the portal.
-  They are also emailed (step 3).
+Every checkout is a [Managed Payments](https://docs.stripe.com/payments/managed-payments)
+one. Checked in the sandbox on 2026-12-25:
+
+| Buyer | Pays | Tax inside it |
+| --- | --- | --- |
+| Seattle, Washington | $3.00 | $0.29 (10.55%) |
+| Austin, Texas | $3.00 | $0.22 (8%) |
+| Salem, Oregon | $3.00 | none |
+| UK | £2.44 | £0.41 VAT (20%) |
+| France | €2.91 | €0.49 VAT (20%) |
+| Germany | €2.91 | €0.47 VAT (19%) |
+
+- **Who sells:** Asuna LLC provides Premium. Link, a Stripe company, is the
+  merchant of record: checkout, receipts and invoices say "Sold through Link".
+  Don't call Stripe the seller in anything players read.
+- **Card statement:** `LINK.COM* PURRHAPS` (the live account's descriptor).
+- **Local currency** can't be turned off. Stripe's rate includes a 2 to 4% fee
+  the buyer pays, and the local amount can change at each renewal. We found no
+  way for the buyer to switch back to dollars.
+- **Refunds:** we can refund in the Dashboard. Buyers can also ask Link, and
+  Stripe may refund within 60 days, or without us if we don't answer it within
+  48 hours. A refund doesn't end the subscription: cancel it too.
+- **Cost:** [3.5% of each payment](https://support.stripe.com/questions/managed-payments-pricing)
+  on top of the usual card and subscription fees: roughly 50 cents of each $3
+  in the US, and more abroad, before the tax above.
+- **Not every country:** Stripe handles tax in more than 80. In the rest the
+  business stays responsible.
+- **Data requests:** a buyer can ask Link to erase their data. Stripe then ends
+  the subscription and deletes the customer; the billing function copes.
+- **A declined renewal** can be fixed two ways on Stripe's page. "Update payment
+  method" pays and saves the new card. "Pay now" pays but keeps the declined
+  card, so the next renewal fails again. Support should suggest the first.

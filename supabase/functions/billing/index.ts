@@ -61,7 +61,15 @@ const CHECKOUT_BUSY = "A checkout is already going through. Give it a minute, th
 async function customerFor(userId: string, email: string | undefined, create: boolean): Promise<string | null> {
   const { data, error } = await admin.from("stripe_customers").select("customer_id").eq("user_id", userId).maybeSingle();
   if (error) throw new Error(error.message);
-  if (data?.customer_id) return data.customer_id as string;
+  if (data?.customer_id) {
+    const id = data.customer_id as string;
+    const customer = (await stripe("GET", `customers/${encodeURIComponent(id)}`)) as { deleted?: boolean };
+    if (!customer.deleted) return id;
+    // Stripe deletes a buyer, and ends their subscriptions, when they ask it
+    // to erase their data. Forget the id, or nothing here would work again.
+    const { error: forgetError } = await admin.from("stripe_customers").delete().eq("user_id", userId).eq("customer_id", id);
+    if (forgetError) throw new Error(forgetError.message);
+  }
   if (!create) return null;
   const params: Record<string, string> = { "metadata[user_id]": userId };
   if (email) params.email = email;

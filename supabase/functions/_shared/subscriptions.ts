@@ -17,6 +17,8 @@ export interface StripeSubscription {
   id: string;
   status: SubscriptionStatus;
   created: number;
+  /** When it is set to end, if the player cancelled. */
+  cancel_at: number | null;
 }
 
 interface CheckoutSession {
@@ -25,6 +27,7 @@ interface CheckoutSession {
   url: string | null;
   success_url: string | null;
   metadata: Record<string, string> | null;
+  managed_payments: { enabled: boolean } | null;
 }
 
 /** Paid for (or on trial): Premium is on. */
@@ -118,6 +121,9 @@ export type CheckoutResult =
  * Open a Checkout page, unless the customer already has a subscription. Leaves
  * at most one payable page per customer: asking again returns the same page,
  * and any other open page is closed. Run it under the player's checkout claim.
+ *
+ * Every sale goes through Managed Payments: Stripe (as Link) is the merchant of
+ * record and handles sales tax and VAT, only for subscriptions bought this way.
  */
 export async function openCheckout(
   stripe: StripeCall,
@@ -136,7 +142,10 @@ export async function openCheckout(
   const reusable =
     blocked || unfinished.length > 0
       ? undefined
-      : pages.find((page) => page.url && page.success_url === successUrl && page.metadata?.price === price);
+      : pages.find(
+          (page) =>
+            page.url && page.success_url === successUrl && page.metadata?.price === price && page.managed_payments?.enabled,
+        );
   for (const page of pages) {
     if (page !== reusable && !(await closeCheckout(stripe, page.id)) && !blocked) return { kind: "busy" };
   }
@@ -150,6 +159,7 @@ export async function openCheckout(
     client_reference_id: userId,
     "line_items[0][price]": price,
     "line_items[0][quantity]": "1",
+    "managed_payments[enabled]": "true",
     "metadata[price]": price,
     "subscription_data[metadata][user_id]": userId,
     success_url: successUrl,
@@ -197,6 +207,19 @@ export async function cancelSubscriptions(
     await voidOwed(stripe, sub.id);
   }
   return cancelled;
+}
+
+/**
+ * Everything the customer has, after finishing any cancellation made on
+ * Stripe's own pages (the portal, Link) while a payment was owed. Those only
+ * set an end date: Stripe would keep trying the card for a player who has just
+ * been told they cancelled, so end it now, as our own Cancel button does.
+ */
+export async function settledSubscriptions(stripe: StripeCall, customer: string): Promise<StripeSubscription[]> {
+  const subs = await listSubscriptions(stripe, customer);
+  if (!subs.some((sub) => isFailing(sub.status) && sub.cancel_at)) return subs;
+  await cancelSubscriptions(stripe, customer, "failing");
+  return listSubscriptions(stripe, customer);
 }
 
 /** Drop a cancelled subscription's unpaid invoices. Fine if another request dropped them first. */

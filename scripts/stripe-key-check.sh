@@ -58,9 +58,10 @@ call "Customers: write" post /v1/customers -d "description=Purrhaps key check, s
 customer="$(jq -r '.id // empty' <<<"$reply")"
 [ -n "$customer" ] || exit 1
 
+call "Customers: read" get "/v1/customers/$customer"
 call "Checkout Sessions: write" post /v1/checkout/sessions \
   -d mode=subscription -d "customer=$customer" \
-  -d "line_items[0][price]=$price" -d "line_items[0][quantity]=1" \
+  -d "line_items[0][price]=$price" -d "line_items[0][quantity]=1" -d "managed_payments[enabled]=true" \
   -d "success_url=https://purrhaps.io/" -d "cancel_url=https://purrhaps.io/"
 session="$(jq -r '.id // empty' <<<"$reply")"
 
