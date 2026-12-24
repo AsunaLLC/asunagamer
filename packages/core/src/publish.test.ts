@@ -70,10 +70,15 @@ function releaseRuns(): [number, number][] {
   return runs;
 }
 
-/** Scheduled run instants for the night before day `n` unlocks, in time order. */
+const RUNS = releaseRuns();
+const nights = new Map<number, Date[]>();
+
+/** Scheduled run instants for the night before day `n` unlocks, in time order (cached). */
 function runsBefore(n: number): Date[] {
+  const cached = nights.get(n);
+  if (cached) return cached;
   const start = puzzleStartsAt(n).getTime();
-  return releaseRuns()
+  const runs = RUNS
     .map(([h, m]) => {
       // The UTC instant with that clock time in the 24 hours before midnight Pacific.
       const d = new Date(start);
@@ -84,6 +89,8 @@ function runsBefore(n: number): Date[] {
       return new Date(t);
     })
     .sort((a, b) => a.getTime() - b.getTime());
+  nights.set(n, runs);
+  return runs;
 }
 
 /** Play one night: runs (some dropped, all delayed, some failing) until midnight. Returns when tomorrow went live. */
@@ -104,7 +111,8 @@ function night(n: number, opts: { delayHours?: number; dropped?: number[]; faili
   return liveAt;
 }
 
-describe("scheduled production runs", () => {
+// Year-long replays (about 0.1 s each locally): a wide margin for slow, busy CI runners.
+describe("scheduled production runs", { timeout: 60_000 }, () => {
   const LONG_QUEUE = 100_000;
   const firstDay = puzzleNumberAt(at("2027-01-01T20:00:00Z"));
   const everyNightOf2027 = Array.from({ length: 365 }, (_, i) => firstDay + i);
@@ -141,7 +149,7 @@ describe("scheduled production runs", () => {
   });
 
   it("still goes live before midnight when all but the last run are dropped or fail", () => {
-    const last = releaseRuns().length - 1;
+    const last = RUNS.length - 1;
     const others = Array.from({ length: last }, (_, i) => i);
     for (const n of everyNightOf2027) {
       expect(inTime(n, night(n, { dropped: others })), `#${n} dropped`).toBe(true);

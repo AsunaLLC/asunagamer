@@ -26,19 +26,56 @@ const partsFormatter = new Intl.DateTimeFormat("en-US", {
   hourCycle: "h23",
 });
 
-/** Wall-clock fields of `date` in the puzzle time zone. */
-function zonedParts(date: Date) {
-  const get = (type: Intl.DateTimeFormatPartTypes) =>
-    Number(partsFormatter.formatToParts(date).find((p) => p.type === type)?.value);
+const HOUR_MS = 3_600_000;
+
+/** Wall-clock fields of `date` in the puzzle time zone, straight from Intl (slow). */
+function intlParts(date: Date) {
+  const f: Partial<Record<Intl.DateTimeFormatPartTypes, number>> = {};
+  for (const p of partsFormatter.formatToParts(date)) f[p.type] = Number(p.value);
   return {
-    year: get("year"),
-    month: get("month"),
-    day: get("day"),
-    hour: get("hour"),
-    minute: get("minute"),
-    second: get("second"),
+    year: f.year ?? Number.NaN,
+    month: f.month ?? Number.NaN,
+    day: f.day ?? Number.NaN,
+    hour: f.hour ?? Number.NaN,
+    minute: f.minute ?? Number.NaN,
+    second: f.second ?? Number.NaN,
   };
 }
+
+/**
+ * The zone's UTC offset for each UTC hour, cached. Seattle's offset is a whole
+ * number of hours and only changes on a UTC hour (2am local), so one Intl call
+ * per hour is exact; day.test.ts checks it against Intl across a year.
+ */
+const offsetByHour = new Map<number, number>();
+function offsetForHour(hour: number): number {
+  let offset = offsetByHour.get(hour);
+  if (offset === undefined) {
+    if (offsetByHour.size >= 20_000) offsetByHour.clear();
+    const p = intlParts(new Date(hour * HOUR_MS));
+    offset = Date.UTC(p.year, p.month - 1, p.day, p.hour, p.minute, p.second) - hour * HOUR_MS;
+    offsetByHour.set(hour, offset);
+  }
+  return offset;
+}
+
+/** Wall-clock fields of `date` in the puzzle time zone. */
+function zonedParts(date: Date) {
+  const ms = date.getTime();
+  const wall = new Date(ms + offsetForHour(Math.floor(ms / HOUR_MS)));
+  return {
+    year: wall.getUTCFullYear(),
+    month: wall.getUTCMonth() + 1,
+    day: wall.getUTCDate(),
+    hour: wall.getUTCHours(),
+    minute: wall.getUTCMinutes(),
+    second: wall.getUTCSeconds(),
+  };
+}
+
+/** For tests: the same fields computed directly with Intl. */
+export const intlZonedPartsForTest = intlParts;
+export const zonedPartsForTest = zonedParts;
 
 /** Offset of the puzzle time zone from UTC at `date`, in ms (e.g. -8h for PST). */
 function zoneOffsetMs(date: Date): number {

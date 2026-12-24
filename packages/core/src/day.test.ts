@@ -1,10 +1,12 @@
 import { describe, expect, it } from "vitest";
 import {
   dateForPuzzleNumber,
+  intlZonedPartsForTest,
   latestPublishablePuzzleNumber,
   msUntilNextPuzzle,
   puzzleNumberAt,
   puzzleStartsAt,
+  zonedPartsForTest,
 } from "./day";
 
 const HOUR = 3_600_000;
@@ -50,5 +52,23 @@ describe("puzzle numbering (Seattle midnight)", () => {
     const now = new Date("2026-12-20T20:00:00Z"); // Dec 20 Pacific = #5
     expect(latestPublishablePuzzleNumber(now)).toBe(6);
     expect(latestPublishablePuzzleNumber(now, 7)).toBe(12);
+  });
+});
+
+// About 9,000 Intl calls (0.1 s locally): a wide margin for slow, busy CI runners.
+describe("the cached zone offset", { timeout: 60_000 }, () => {
+  it("matches Intl exactly, every hour of 2027 and around each clock change", () => {
+    const start = Date.UTC(2027, 0, 1);
+    const instants: number[] = [];
+    // The last millisecond of each hour: a cached offset from the wrong hour would show there.
+    for (let h = 0; h < 366 * 24; h++) instants.push(start + h * 3_600_000 + 3_599_999);
+    // Both 2027 clock changes, second by second around them (10:00 and 09:00 UTC).
+    for (const change of [Date.UTC(2027, 2, 14, 10), Date.UTC(2027, 10, 7, 9)]) {
+      for (let s = -5; s <= 5; s++) instants.push(change + s * 1000);
+    }
+    for (const ms of instants) {
+      const d = new Date(ms);
+      expect(zonedPartsForTest(d), d.toISOString()).toEqual(intlZonedPartsForTest(d));
+    }
   });
 });
