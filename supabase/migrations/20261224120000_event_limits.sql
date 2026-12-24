@@ -38,7 +38,7 @@ declare
   quota public.event_ingest_limits%rowtype;
   reason text;
 begin
-  if jsonb_typeof(events) <> 'array' or jsonb_array_length(events) > batch_limit
+  if events is null or jsonb_typeof(events) <> 'array' or jsonb_array_length(events) > batch_limit
      or octet_length(events::text) > byte_limit then
     return 0;
   end if;
@@ -79,7 +79,7 @@ begin
         public.event_props(e->'props')
       );
       kept := kept + 1;
-    exception when others then
+    exception when data_exception or integrity_constraint_violation or raise_exception then
       -- Malformed notes are skipped; they never affect play or the quota.
       null;
     end;

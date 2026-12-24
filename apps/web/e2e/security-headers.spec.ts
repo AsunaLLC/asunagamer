@@ -1,5 +1,6 @@
-import { expect, test } from "./fixtures";
+import { ACCOUNTS_BUILD, expect, test } from "./fixtures";
 import { FROZEN_NOW } from "./queue";
+import { signInAs } from "./tiers";
 
 test("static pages and game frames have the enforced security policy", async ({ page, request }) => {
   await page.clock.setFixedTime(FROZEN_NOW);
@@ -25,4 +26,29 @@ test("static pages and game frames have the enforced security policy", async ({ 
   await expect(page.locator("iframe")).toBeVisible();
   await expect(page.frameLocator("iframe").locator("body")).not.toBeEmpty();
   expect(violations).toEqual([]);
+});
+
+test("the staging admin still works without the event quota migration", async ({ page }) => {
+  test.skip(!ACCOUNTS_BUILD, "Guest-only export");
+  const probe = await page.request.get("/admin/");
+  test.skip(probe.status() === 404, "Admin is staging-only");
+  await signInAs(page.context(), "dev");
+  const kpi = { current: 0, previous: 0 };
+  const dashboard = {
+    range: { days: 30, env: "staging", from: "2026-12-01", to: "2026-12-16", generatedAt: "2026-12-16T18:00:00Z" },
+    kpis: { visits: kpi, finishes: kpi, dayCompletes: kpi, shares: kpi, errors: kpi, checkoutStarts: kpi, signups: kpi },
+    accounts: { total: 0, premiumActive: 0, premiumPastDue: 0, premiumEnded: 0 },
+    daily: [], funnel: { loads: 0, starts: 0, finishes: 0, dayCompletes: 0 }, streaks: [], games: [],
+    traffic: { referrers: [], pages: [], standalone: 0 }, health: { byKind: [], top: [] },
+  };
+  await page.context().route("**/rest/v1/rpc/admin_dashboard*", (route) => route.fulfill({ json: dashboard }));
+  await page.context().route("**/rest/v1/rpc/event_ingest_status*", (route) =>
+    route.fulfill({ status: 404, json: { code: "PGRST202", message: "Could not find the function public.event_ingest_status" } }),
+  );
+  await page.goto("/admin/");
+  await expect(page.getByRole("heading", { name: "Admin dashboard" })).toBeVisible();
+  await page.getByRole("radio", { name: "Staging" }).click();
+  await expect(page.getByRole("heading", { name: "Overview" })).toBeVisible();
+  await expect(page.getByText(/Could not find the function public.event_ingest_status/)).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Health" })).toBeVisible();
 });

@@ -14,7 +14,7 @@ beforeAll(async () => {
     create role anon; create role authenticated; create role service_role;
     create schema auth;
     create function auth.role() returns text language sql stable
-      as $$ select current_user $$;
+      as $$ select current_setting('role', true) $$;
     grant usage on schema auth to anon, authenticated, service_role;
     create schema cron;
     create function cron.schedule(text, text, text) returns bigint language sql as 'select 1';
@@ -43,12 +43,13 @@ afterAll(async () => db.close());
 
 describe("anonymous usage limits", () => {
   it("keeps valid events and skips malformed notes without affecting play or quota", async () => {
-    expect(await log([event(), { env: "production", name: "invalid" }, event("staging")])).toBe(2);
+    expect(await log([event(), { env: "production", name: "invalid" }, { ...event(), props: [] }, event("staging")])).toBe(2);
     expect((await db.query("select count(*)::int as n from public.events")).rows).toEqual([{ n: 2 }]);
     expect((await db.query("select hour_kept, day_kept from public.event_ingest_limits")).rows).toEqual([{ hour_kept: 2, day_kept: 2 }]);
   });
 
   it("rejects oversized calls and does not count them as stored events", async () => {
+    expect(await log(null)).toBe(0);
     expect(await log({})).toBe(0);
     expect(await log(Array.from({ length: 26 }, () => event()))).toBe(0);
     expect(await log([{ ...event(), props: { message: "x".repeat(17000) } }])).toBe(0);
