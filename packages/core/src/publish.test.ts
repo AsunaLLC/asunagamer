@@ -21,14 +21,14 @@ describe("which days a build publishes", () => {
   it("publishes tomorrow on production only in its release window", () => {
     const tier = publishTierOf(undefined);
     expect(tier).toBe("production");
-    // #6 unlocks 2026-12-21T08:00Z (midnight PST); its window opens 8 hours before.
-    expect(publishedDays(queue, publishCutoff(tier, at("2026-12-20T23:59:59Z"))).map((d) => d.puzzleNumber)).toEqual([
+    // #6 unlocks 2026-12-29T08:00Z (midnight PST); its window opens 8 hours before.
+    expect(publishedDays(queue, publishCutoff(tier, at("2026-12-28T23:59:59Z"))).map((d) => d.puzzleNumber)).toEqual([
       1, 2, 3, 4, 5,
     ]);
-    expect(publishCutoff(tier, at("2026-12-21T00:00:00Z"))).toBe(6);
-    expect(publishCutoff(tier, at("2026-12-21T07:59:59Z"))).toBe(6);
+    expect(publishCutoff(tier, at("2026-12-29T00:00:00Z"))).toBe(6);
+    expect(publishCutoff(tier, at("2026-12-29T07:59:59Z"))).toBe(6);
     // After midnight #6 is today and #7's window hasn't opened: never two days ahead.
-    expect(publishCutoff(tier, at("2026-12-21T08:00:00Z"))).toBe(6);
+    expect(publishCutoff(tier, at("2026-12-29T08:00:00Z"))).toBe(6);
   });
 
   it("treats any site env other than staging as production", () => {
@@ -37,7 +37,7 @@ describe("which days a build publishes", () => {
   });
 
   it("publishes every queued day on staging and for local checks", () => {
-    const now = at("2026-12-20T20:00:00Z");
+    const now = at("2026-12-28T20:00:00Z");
     expect(publishedDays(queue, publishCutoff(publishTierOf("staging"), now))).toHaveLength(30);
     expect(publishedDays(queue, publishCutoff("all", now))).toHaveLength(30);
   });
@@ -169,7 +169,7 @@ describe("scheduled production runs", { timeout: 60_000 }, () => {
 });
 
 describe("releasePlan", () => {
-  const now = at("2026-12-21T02:00:00Z"); // 18:00 PST: #5 today, #6 in its window
+  const now = at("2026-12-29T02:00:00Z"); // 18:00 PST: #5 today, #6 in its window
   const base: ReleaseState = { now, served: (d) => d <= 5, queued: 30, productionSha: "a", mainSha: "a" };
 
   it("deploys when tomorrow is queued but not live, and skips once it is", () => {
@@ -178,11 +178,17 @@ describe("releasePlan", () => {
   });
 
   it("deploys when today itself is missing (a run that slipped past midnight)", () => {
-    expect(releasePlan({ ...base, now: at("2026-12-21T09:00:00Z"), served: (d) => d <= 5 })).toMatchObject({ deploy: true });
+    expect(releasePlan({ ...base, now: at("2026-12-29T09:00:00Z"), served: (d) => d <= 5 })).toMatchObject({ deploy: true });
   });
 
   it("outside the window it only checks today", () => {
-    expect(releasePlan({ ...base, now: at("2026-12-20T12:00:00Z") })).toMatchObject({ deploy: false });
+    expect(releasePlan({ ...base, now: at("2026-12-28T12:00:00Z") })).toMatchObject({ deploy: false });
+  });
+
+  it("before Day 1 there's no day to deploy, except Day 1 itself in its window", () => {
+    const before = puzzleStartsAt(1).getTime();
+    expect(releasePlan({ ...base, now: new Date(before - 12 * HOUR), served: () => false })).toMatchObject({ deploy: false });
+    expect(releasePlan({ ...base, now: new Date(before - 2 * HOUR), served: () => false })).toMatchObject({ deploy: true });
   });
 
   it("when the queue ends, ships main once and then waits", () => {

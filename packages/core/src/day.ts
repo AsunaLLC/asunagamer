@@ -7,13 +7,15 @@
  * Puzzle #1 is the epoch date below.
  *
  * Never change EPOCH_DATE or PUZZLE_TIME_ZONE after launch: they renumber
- * (or re-time) every puzzle.
+ * (or re-time) every puzzle. (Moved once, before the public launch, from
+ * 2026-12-16 to 2026-12-24; browsers clear pre-launch progress on their next
+ * visit: see EPOCH_DATE in apps/web/src/lib/storage.ts.)
  */
 export const PUZZLE_TIME_ZONE = "America/Los_Angeles";
-export const EPOCH_DATE = "2026-12-16";
+export const EPOCH_DATE = "2026-12-24";
 
 const MS_PER_DAY = 86_400_000;
-const EPOCH_UTC_MS = Date.UTC(2026, 11, 16);
+const EPOCH_UTC_MS = Date.parse(`${EPOCH_DATE}T00:00:00Z`);
 
 const partsFormatter = new Intl.DateTimeFormat("en-US", {
   timeZone: PUZZLE_TIME_ZONE,

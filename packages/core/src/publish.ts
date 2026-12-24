@@ -77,7 +77,8 @@ export interface ReleaseState {
 export function releasePlan(s: ReleaseState): { deploy: boolean; reason: string } {
   const today = puzzleNumberAt(s.now);
   const target = publishCutoff("production", s.now) ?? today;
-  const missing = [today, target].filter((n, i, all) => all.indexOf(n) === i && n <= s.queued && !s.served(n));
+  // Before Day 1, today is 0: no such day to deploy.
+  const missing = [today, target].filter((n, i, all) => all.indexOf(n) === i && n >= 1 && n <= s.queued && !s.served(n));
   if (missing.length > 0) return { deploy: true, reason: `#${missing.join(", #")} queued but not live` };
   if (target > s.queued && s.productionSha !== s.mainSha) {
     return { deploy: true, reason: `#${target} isn't queued; shipping main so it goes out as soon as it is` };
