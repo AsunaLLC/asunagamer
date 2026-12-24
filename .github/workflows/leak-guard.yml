@@ -5,8 +5,9 @@ name: Log leak guard
 # purrhaps.io yet, as of when that run started (scripts/check-log-leaks.ts;
 # reports file, line and day, never the text). A find fails this run and opens
 # an issue. The workflows pipe their output through `pnpm redact`, so a find
-# means something slipped past it: fix the source, then delete that run's logs
-# (`gh api -X DELETE repos/AsunaLLC/asunagamer/actions/runs/<id>/logs`).
+# means something slipped past it: fix the source. Old logs stay (owner's
+# decision). A run that couldn't be scanned (no logs yet, a cancelled run)
+# fails this run but opens no issue.
 on:
   workflow_run:
     workflows:
@@ -57,20 +58,29 @@ jobs:
         run: |
           mkdir -p scan/logs scan/artifacts
           gh api "repos/$GITHUB_REPOSITORY/actions/runs/$RUN/logs" > logs.zip
-          unzip -q -o logs.zip -d scan/logs
+          # A run cancelled before its first step has an empty archive: nothing was logged.
+          if [ "$(unzip -Z1 logs.zip 2>/dev/null | wc -l)" -gt 0 ]; then
+            unzip -q -o logs.zip -d scan/logs
+          else
+            echo "::notice::Run $RUN has no logs to scan."
+          fi
           gh run download "$RUN" -R "$GITHUB_REPOSITORY" -D scan/artifacts || echo "No artifacts."
       - name: Scan for days not live yet
+        id: scan
         if: steps.redacted.outputs.yes == 'true'
         run: pnpm -s leaks:check --now "${{ github.event.workflow_run.created_at }}" scan 2>&1 | tee scan.log
         shell: bash -o pipefail {0}
-      - if: failure()
+      # Only a find opens an issue; a step that failed to download or scan doesn't.
+      - if: failure() && steps.scan.outcome == 'failure' && hashFiles('scan.log') != ''
         env:
           GH_TOKEN: ${{ github.token }}
           RUN_URL: ${{ github.event.workflow_run.html_url }}
           RUN_NAME: ${{ github.event.workflow_run.name }}
           RUN_ID: ${{ github.event.workflow_run.id }}
         run: |
+          grep -q '^Unreleased content in' scan.log || exit 0
           title="Unreleased puzzle content in public logs: run $RUN_ID"
+          body=$(printf '%s run %s may show days that are not live yet. The scan lists places, never the content.\n\nFind the step that printed it and send its output through `pnpm redact` (AGENTS.md). Old logs are left as they are.\n\n```\n%s\n```' "$RUN_NAME" "$RUN_URL" "$(cat scan.log)")
           if [ -z "$(gh issue list --state open --search "in:title \"$title\"" --json number --jq '.[0].number')" ]; then
-            gh issue create --title "$title" --body "$(printf '%s run %s may show days that are not live yet (scan below lists places, not content).\n\nFix the step that printed it, then delete that run'"'"'s logs: `gh api -X DELETE repos/%s/actions/runs/%s/logs`\n\n```\n%s\n```' "$RUN_NAME" "$RUN_URL" "$GITHUB_REPOSITORY" "$RUN_ID" "$(cat scan.log 2>/dev/null)")"
+            gh issue create --title "$title" --body "$body"
           fi

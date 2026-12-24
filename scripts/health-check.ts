@@ -16,6 +16,7 @@
  * .github/workflows/health.yml, on a schedule and after every scheduled
  * production run.
  */
+import { appendFileSync } from "node:fs";
 import {
   gameEntryPath,
   inReleaseWindow,
@@ -35,10 +36,16 @@ const base = site.replace(/\/$/, "");
 const cdn = `${base}/cdn`;
 
 const problems: string[] = [];
+/** Days that should be live but 404: the only failure a deploy can fix (not an outage). */
+const missing: number[] = [];
+
+/** HTTP status of each URL fetched, so only a real 404 counts as a missing day. */
+const statusOf = new Map<string, number>();
 
 async function get(url: string): Promise<Response | null> {
   try {
     const res = await fetch(url, { redirect: "follow", signal: AbortSignal.timeout(20000) });
+    statusOf.set(url, res.status);
     if (!res.ok) problems.push(`${url}: HTTP ${res.status}`);
     return res.ok ? res : null;
   } catch (err) {
@@ -52,6 +59,7 @@ async function checkDay(n: number, label: string): Promise<void> {
   const res = await get(url);
   if (!res) {
     problems.push(`${label} (#${n}) has no manifest`);
+    if (statusOf.get(url) === 404) missing.push(n);
     return;
   }
   try {
@@ -86,6 +94,8 @@ async function main(): Promise<void> {
     console.log(`Tomorrow #${today + 1}: not due yet`);
   }
   if (await served(today + 2)) problems.push(`#${today + 2} is live two days early: its answers are out early`);
+  // For .github/workflows/health.yml: a missing day starts a production deploy.
+  if (process.env.GITHUB_OUTPUT && missing.length) appendFileSync(process.env.GITHUB_OUTPUT, `missing=${missing.join(",")}\n`);
   if (problems.length) {
     console.error(`Health check failed for ${base}:`);
     for (const p of problems) console.error(`- ${p}`);

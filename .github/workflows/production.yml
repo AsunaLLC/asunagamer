@@ -154,4 +154,5 @@ jobs:
     permissions:
       contents: read
       issues: write
+      actions: write # health.yml's heal job starts a deploy if a day is missing
     uses: ./.github/workflows/health.yml

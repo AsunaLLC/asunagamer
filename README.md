@@ -197,8 +197,11 @@ or PDT). Each asks purrhaps.io which days it serves (`pnpm release:plan`) and
 deploys `main` only if a queued day is missing, so the first run in the window
 ships `main` and publishes tomorrow, and a late, dropped or failed GitHub run
 is covered by the next one. Every scheduled run ends with the health check,
-which opens an issue if tomorrow isn't live 4 hours before midnight (time to
-deploy by hand) or if a day is live before its window. To ship sooner, open
+which opens an issue if tomorrow isn't live 4 hours before midnight or if a
+day is live before its window. When the problem is a day that should be live
+returning 404, the health check also starts a production deploy of `main`
+itself (at most one an hour, never for other failures), so one late GitHub
+timer isn't enough to leave a day out. To ship sooner, open
 Actions → **Deploy production** → Run workflow (default `main`), or run
 `gh workflow run production.yml -f ref=main`. Each run builds and checks the
 commit, uploads the build and moves the `production` branch to it, so

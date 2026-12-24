@@ -4,7 +4,9 @@ name: Health check
 # before midnight Seattle time), and nothing before its release window
 # (scripts/health-check.ts)? Runs at the end of every scheduled production run,
 # just after midnight Seattle time (08:15 UTC, PST and PDT) and after the
-# deadline (04:47 UTC). A failure opens an issue.
+# deadline (04:47 UTC). A failure opens an issue. If the failure is a day that
+# should be live returning 404, the `heal` job also starts one production
+# deploy of main, at most once an hour (no other failure triggers a deploy).
 on:
   schedule:
     - cron: "15 8 * * *"
@@ -19,14 +21,22 @@ on:
       url:
         description: Site to check
         default: https://purrhaps.io
+      dry_run:
+        description: Report what the heal job would do, without deploying
+        type: boolean
+        default: false
 
 permissions:
   contents: read
-  issues: write
 
 jobs:
   check:
     runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      issues: write
+    outputs:
+      missing: ${{ steps.health.outputs.missing }}
     steps:
       - uses: actions/checkout@v7
       - uses: pnpm/action-setup@v6
@@ -48,3 +58,43 @@ jobs:
           if [ -z "$(gh issue list --state open --search "in:title \"$title\"" --json number --jq '.[0].number')" ]; then
             gh issue create --title "$title" --body "$(printf 'Run: %s/%s/actions/runs/%s\n\n```\n%s\n```' "$GITHUB_SERVER_URL" "$GITHUB_REPOSITORY" "$GITHUB_RUN_ID" "$(cat health.log 2>/dev/null)")"
           fi
+
+  # Self-heal: a day that should be live is missing (404), so deploy main now
+  # instead of waiting for GitHub's next scheduled run. The dispatched run is a
+  # manual-style run with no health job, so this can't loop. At most one
+  # automatic deploy an hour, and none while a production run is in flight.
+  heal:
+    needs: check
+    # Only a check of purrhaps.io itself deploys; a dry run (never deploys) may check any URL.
+    if: >-
+      always() && needs.check.outputs.missing != ''
+      && ((inputs.url || 'https://purrhaps.io') == 'https://purrhaps.io' || inputs.dry_run)
+    runs-on: ubuntu-latest
+    permissions:
+      actions: write # dispatch production.yml and list its runs
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
+      MISSING: ${{ needs.check.outputs.missing }}
+    steps:
+      - run: |
+          since=$(date -u -d '-60 minutes' +%Y-%m-%dT%H:%M:%SZ)
+          runs="repos/$GH_REPO/actions/workflows/production.yml/runs"
+          recent=$(gh api "$runs?event=workflow_dispatch&created=>=$since&per_page=100" \
+            --jq '[.workflow_runs[] | select(.triggering_actor.login == "github-actions[bot]")] | length')
+          if [ "$recent" -gt 0 ]; then
+            echo "::warning::#$MISSING is missing, but an automatic deploy already started in the last hour. Not starting another."
+            exit 0
+          fi
+          busy=$(gh api "$runs?per_page=20" \
+            --jq "[.workflow_runs[] | select(.id != $GITHUB_RUN_ID and (.status == \"queued\" or .status == \"in_progress\" or .status == \"pending\" or .status == \"waiting\"))] | length")
+          if [ "$busy" -gt 0 ]; then
+            echo "::warning::#$MISSING is missing, but a production run is already in flight. Not starting another."
+            exit 0
+          fi
+          if [ "${{ inputs.dry_run }}" = "true" ]; then
+            echo "::notice::Dry run: #$MISSING is missing; would start a production deploy of main."
+            exit 0
+          fi
+          gh workflow run production.yml --ref main -f ref=main
+          echo "::notice::#$MISSING is missing on purrhaps.io: started a production deploy of main."
