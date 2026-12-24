@@ -286,6 +286,16 @@ The live setup, key permissions and switch-over steps are in
 Stripe company, is the merchant of record and handles sales tax and VAT, inside
 the $3. The price must stay tax-inclusive.
 
+**The admin dashboard's payments** open on Live and have a Test switch.
+`admin-insights` picks the key by its prefix: Live only ever reads
+`STRIPE_SECRET_KEY`, and only when that is a live key; Test reads
+`STRIPE_TEST_SECRET_KEY` (production only: a Stripe **sandbox** key), or
+`STRIPE_SECRET_KEY` while that is still a sandbox key. A missing key is
+said on the page, never filled in from the other mode. Never store a live key
+as the test one. Sales abroad show in US dollars: the invoice stays in the
+price's currency, whatever the buyer paid in. A price in another currency would
+get its own chart; currencies are never added together.
+
 **One subscription per player.** The `billing` function asks Stripe, not our
 table, before it opens a checkout: with a subscription that is active, on trial
 or failing to collect (`past_due`, `unpaid`, `paused`) there is nothing to buy.

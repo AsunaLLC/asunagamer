@@ -3,8 +3,11 @@ import {
   monthlyAmount,
   nextCursor,
   parseCloudflare,
+  parsePayMode,
   parseRangeDays,
   publicKey,
+  readPayments,
+  stripeKeyFor,
   summarizeInvoices,
   summarizeSubscriptions,
   tokenIssuer,
@@ -81,9 +84,10 @@ describe("Stripe", () => {
       { status: "active", items: { data: [] } },
       { status: "trialing", items: { data: [item(300, "month")] } },
       { status: "past_due", items: { data: [item(300, "month")] } },
-      { status: "canceled", items: { data: [item(300, "month")] } },
-    ]);
-    expect(summary).toEqual({ active: 3, trialing: 1, pastDue: 1, mrr: { usd: 550 }, unpriced: 1 });
+      { status: "canceled", ended_at: 1000, items: { data: [item(300, "month")] } },
+      { status: "canceled", ended_at: 999, items: { data: [item(300, "month")] } },
+    ], 1000);
+    expect(summary).toEqual({ active: 3, trialing: 1, pastDue: 1, mrr: { usd: 550 }, unpriced: 1, ended: 1 });
   });
 
   it("sums paid invoices by currency and day", () => {
@@ -95,12 +99,98 @@ describe("Stripe", () => {
     ]);
     expect(revenue.paid).toEqual({ usd: 600 });
     expect(revenue.invoices).toBe(2);
-    expect(revenue.daily).toEqual([{ day: "2025-12-22", cents: 600 }]);
+    expect(revenue.daily).toEqual([{ day: "2025-12-22", currency: "usd", cents: 600 }]);
+  });
+
+  it("keeps every day in several currencies, never added together", () => {
+    const at = 1766400000;
+    const paid = (currency: string, amount_paid: number, created: number) => ({ status: "paid", currency, amount_paid, created });
+    const revenue = summarizeInvoices([paid("usd", 300, at + 86_400), paid("usd", 300, at), paid("eur", 291, at), paid("eur", 291, at)]);
+    expect(revenue.paid).toEqual({ usd: 600, eur: 582 });
+    expect(revenue.daily).toEqual([
+      { day: "2025-12-22", currency: "eur", cents: 582 },
+      { day: "2025-12-22", currency: "usd", cents: 300 },
+      { day: "2025-12-23", currency: "usd", cents: 300 },
+    ]);
   });
 
   it("follows list pages", () => {
     expect(nextCursor({ has_more: true, data: [{ id: "sub_1" }, { id: "sub_2" }] })).toBe("sub_2");
     expect(nextCursor({ has_more: false, data: [{ id: "sub_1" }] })).toBeNull();
+  });
+});
+
+describe("live and test money", () => {
+  // Built from parts so secret scanners don't take them for real keys.
+  const key = (kind: string, mode: string) => `${kind}_${mode}_fixture`;
+  const SANDBOX = key("sk", "test");
+  const LIVE = key("rk", "live");
+  const READ_ONLY = key("rk", "test");
+
+  it("asks for live money unless told otherwise", () => {
+    expect(parsePayMode(undefined)).toBe("live");
+    expect(parsePayMode("test")).toBe("test");
+    expect(parsePayMode("LIVE")).toBeNull();
+    expect(parsePayMode(null)).toBeNull();
+  });
+
+  it.each([
+    ["before the switch", { STRIPE_SECRET_KEY: SANDBOX }, null, SANDBOX],
+    ["before the switch, with the test key ready", { STRIPE_SECRET_KEY: SANDBOX, STRIPE_TEST_SECRET_KEY: READ_ONLY }, null, READ_ONLY],
+    ["after the switch, no test key", { STRIPE_SECRET_KEY: LIVE }, LIVE, null],
+    ["after the switch", { STRIPE_SECRET_KEY: LIVE, STRIPE_TEST_SECRET_KEY: READ_ONLY }, LIVE, READ_ONLY],
+    ["a live key stored as the test one", { STRIPE_SECRET_KEY: SANDBOX, STRIPE_TEST_SECRET_KEY: LIVE }, null, SANDBOX],
+    ["a key that says neither", { STRIPE_SECRET_KEY: "live" }, null, null],
+    ["no keys", {}, null, null],
+  ] as [string, Record<string, string>, string | null, string | null][])("picks each mode's key: %s", (_when, vars, live, test) => {
+    expect(stripeKeyFor("live", env(vars))).toBe(live);
+    expect(stripeKeyFor("test", env(vars))).toBe(test);
+  });
+
+  const paid = (livemode: boolean, cents: number) => ({ livemode, status: "paid", currency: "usd", amount_paid: cents, created: 1766400000 });
+  const since = new Date("2025-12-01T00:00:00Z");
+
+  it("without a live key, says so and never asks Stripe", async () => {
+    const asked: string[] = [];
+    const list = async (_key: string, path: string) => (asked.push(path), [paid(false, 4200)]);
+    const reply = await readPayments("live", since, env({ STRIPE_SECRET_KEY: SANDBOX }), list);
+    const none = { ok: false, error: "Live payments aren't on yet." };
+    expect(reply).toEqual({ mode: "live", subscriptions: none, revenue: none });
+    expect(asked).toEqual([]);
+  });
+
+  it("after the switch, never shows live money as test money", async () => {
+    const reply = await readPayments("test", since, env({ STRIPE_SECRET_KEY: LIVE }), async () => [paid(true, 300)]);
+    expect(reply.mode).toBe("test");
+    expect(reply.revenue).toMatchObject({ ok: false, error: expect.stringContaining("aren't connected") });
+  });
+
+  it("reads each mode with its own key and drops records of the other", async () => {
+    const vars = env({ STRIPE_SECRET_KEY: LIVE, STRIPE_TEST_SECRET_KEY: READ_ONLY });
+    const keys = new Set<string>();
+    const list = async (k: string, path: string) => {
+      keys.add(k);
+      return path.startsWith("invoices") ? [paid(true, 300), paid(false, 4200), { ...paid(true, 999), livemode: undefined }] : [];
+    };
+    const live = await readPayments("live", since, vars, list);
+    expect(live.revenue).toMatchObject({ ok: true, paid: { usd: 300 } });
+    expect(live.subscriptions).toMatchObject({ ok: true, live: true });
+    expect([...keys]).toEqual([LIVE]);
+    keys.clear();
+    const sandbox = await readPayments("test", since, vars, list);
+    expect(sandbox.revenue).toMatchObject({ ok: true, paid: { usd: 4200 } });
+    expect(sandbox.subscriptions).toMatchObject({ ok: true, live: false });
+    expect([...keys]).toEqual([READ_ONLY]);
+  });
+
+  it("keeps one section when the other fails", async () => {
+    const list = async (_key: string, path: string) => {
+      if (path.startsWith("invoices")) throw new Error("Stripe invoices: no permission");
+      return [];
+    };
+    const reply = await readPayments("live", since, env({ STRIPE_SECRET_KEY: LIVE }), list);
+    expect(reply.subscriptions).toMatchObject({ ok: true, active: 0 });
+    expect(reply.revenue).toEqual({ ok: false, error: "Stripe invoices: no permission" });
   });
 });
 

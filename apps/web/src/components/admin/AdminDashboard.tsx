@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { useAccount } from "@/lib/account";
-import { fetchDashboard, fetchEventIngestStatus, fetchInsights, NotAdminError } from "@/lib/admin";
+import { fetchDashboard, fetchEventIngestStatus, fetchPayments, fetchTraffic, NotAdminError } from "@/lib/admin";
 import {
   change,
   compact,
@@ -14,12 +14,14 @@ import {
   formatMoney,
   formatMoneyMap,
   gameFlags,
-  type Insights,
   type Kpi,
+  type Payments,
+  type PayMode,
   percent,
   RANGES,
   type RangeDays,
   shortDay,
+  type SiteTraffic,
 } from "@/lib/admin-data";
 import { fetchLevelCatalog } from "@/lib/cdn";
 import { useDev } from "@/lib/dev";
@@ -60,11 +62,19 @@ function mib(v: number): string {
   return `${(v / 1024 / 1024).toFixed(1)} MiB`;
 }
 
-function Tile({ label, value, kpi, sub }: { label: string; value: string; kpi?: Kpi; sub?: string }) {
+/** Marks a number as sandbox money. */
+function TestTag() {
+  return <span className="admin-flag">Test</span>;
+}
+
+function Tile({ label, value, kpi, sub, test }: { label: string; value: string; kpi?: Kpi; sub?: string; test?: boolean }) {
   const delta = kpi ? change(kpi) : null;
   return (
     <div className="admin-tile">
-      <span className="admin-tile-label">{label}</span>
+      <span className="admin-tile-label">
+        {label}
+        {test && <TestTag />}
+      </span>
       <span className="admin-tile-value">{value}</span>
       {kpi && (
         <span className="admin-tile-sub">
@@ -100,11 +110,11 @@ function Unavailable({ message }: { message: string }) {
   );
 }
 
-function Overview({ d, insights }: { d: Dashboard; insights: Load<Insights> }) {
-  const subs = insights.status === "ready" ? insights.data.subscriptions : null;
-  const revenue = insights.status === "ready" ? insights.data.revenue : null;
-  // A test-mode key means every Stripe number is a test payment: real revenue is zero.
-  const test = subs?.ok === true && !subs.live;
+function Overview({ d, mode, payments }: { d: Dashboard; mode: PayMode; payments: Load<Payments> }) {
+  const subs = payments.status === "ready" ? payments.data.subscriptions : null;
+  const revenue = payments.status === "ready" ? payments.data.revenue : null;
+  const test = mode === "test";
+  const missing = payments.status === "loading" ? "…" : "–";
   return (
     <Section id="admin-overview" title="Overview">
       <div className="admin-tiles">
@@ -114,22 +124,24 @@ function Overview({ d, insights }: { d: Dashboard; insights: Load<Insights> }) {
         <Tile label="New accounts" value={compact(d.kpis.signups.current)} kpi={d.kpis.signups} />
         <Tile label="Shares" value={compact(d.kpis.shares.current)} kpi={d.kpis.shares} />
         <Tile label="Errors" value={compact(d.kpis.errors.current)} kpi={d.kpis.errors} />
-        <Tile label="Active Premium" value={compact(d.accounts.premiumActive)} sub={`${compact(d.accounts.total)} accounts in all`} />
+        <Tile label="Accounts" value={compact(d.accounts.total)} sub="In all, including the team's" />
+        <Tile
+          label="Active Premium"
+          test={test}
+          value={subs?.ok ? compact(subs.active + subs.trialing) : missing}
+          sub={subs?.ok ? "Subscriptions in Stripe" : subs?.error}
+        />
         <Tile
           label="Monthly recurring revenue"
-          value={test ? formatMoneyMap({}) : subs?.ok ? formatMoneyMap(subs.mrr) : insights.status === "loading" ? "…" : "–"}
-          sub={test ? `Stripe is in test mode (${formatMoneyMap(subs.mrr)} in test payments)` : subs?.ok ? "Live Stripe" : subs?.error}
+          test={test}
+          value={subs?.ok ? formatMoneyMap(subs.mrr) : missing}
+          sub={subs?.ok ? (test ? "Stripe test mode" : "Live Stripe") : subs?.error}
         />
         <Tile
           label="Revenue in range"
-          value={test ? formatMoneyMap({}) : revenue?.ok ? formatMoneyMap(revenue.paid) : insights.status === "loading" ? "…" : "–"}
-          sub={
-            test && revenue?.ok
-              ? `Test payments only (${formatMoneyMap(revenue.paid)})`
-              : revenue?.ok
-                ? `${revenue.invoices} paid ${revenue.invoices === 1 ? "invoice" : "invoices"}`
-                : revenue?.error
-          }
+          test={test}
+          value={revenue?.ok ? formatMoneyMap(revenue.paid) : missing}
+          sub={revenue?.ok ? `${revenue.invoices} paid ${revenue.invoices === 1 ? "invoice" : "invoices"}` : revenue?.error}
         />
       </div>
     </Section>
@@ -182,40 +194,46 @@ function Adoption({ d }: { d: Dashboard }) {
   );
 }
 
-function Revenue({ d, insights }: { d: Dashboard; insights: Load<Insights> }) {
-  if (insights.status === "loading") return <Section id="admin-revenue" title="Revenue"><p className="admin-loading">Asking Stripe…</p></Section>;
-  if (insights.status === "error") return <Section id="admin-revenue" title="Revenue"><Unavailable message={insights.message} /></Section>;
-  const { subscriptions: subs, revenue, range } = insights.data;
+function Revenue({ mode, payments }: { mode: PayMode; payments: Load<Payments> }) {
+  const test = mode === "test";
+  const title = test ? "Revenue (test money)" : "Revenue";
+  if (payments.status === "loading") return <Section id="admin-revenue" title={title}><p className="admin-loading">Asking Stripe…</p></Section>;
+  if (payments.status === "error") return <Section id="admin-revenue" title={title}><Unavailable message={payments.message} /></Section>;
+  const { subscriptions: subs, revenue, range } = payments.data;
   const days = daysBetween(range.from, range.to);
-  const byDay = revenue.ok ? new Map(revenue.daily.map((r) => [r.day, r.cents])) : new Map<string, number>();
-  const currency = revenue.ok ? (Object.keys(revenue.paid)[0] ?? "usd") : "usd";
-  const test = subs.ok && !subs.live;
-  const label = (text: string) => (test ? `Test ${text.charAt(0).toLowerCase()}${text.slice(1)}` : text);
+  // One chart per currency, so their amounts are never added or drawn on one scale.
+  const paid = revenue.ok ? Object.keys(revenue.paid).sort() : [];
+  const currencies = paid.length > 0 ? paid : ["usd"];
+  const cents = new Map(revenue.ok ? revenue.daily.map((r) => [`${r.day} ${r.currency}`, r.cents]) : []);
   return (
-    <Section id="admin-revenue" title="Revenue" note="From Stripe, before tax and refunds. Monthly recurring revenue counts active subscriptions at their list price.">
-      {test && (
-        <Unavailable message="Stripe is in test mode: every number below is a test payment, not real money. Production needs live Stripe keys." />
-      )}
+    <Section
+      id="admin-revenue"
+      title={title}
+      note={`From ${test ? "the Stripe sandbox" : "Stripe"}, before refunds, tax and Stripe's fees come out. Sales abroad count in US dollars, whatever the buyer paid in. Monthly recurring revenue counts active subscriptions at their list price.`}
+    >
       {subs.ok ? (
         <div className="admin-tiles">
-          <Tile label={label("Monthly recurring revenue")} value={formatMoneyMap(subs.mrr)} sub={subs.unpriced ? `${subs.unpriced} without a readable price` : undefined} />
-          <Tile label={label("Active subscriptions")} value={compact(subs.active)} sub={`${subs.trialing} trialing`} />
-          <Tile label={label("Past due")} value={compact(subs.pastDue)} />
-          <Tile label="Ended in range" value={compact(d.accounts.premiumEnded)} sub="From the database" />
+          <Tile label="Monthly recurring revenue" test={test} value={formatMoneyMap(subs.mrr)} sub={subs.unpriced ? `${subs.unpriced} without a readable price` : undefined} />
+          <Tile label="Active subscriptions" test={test} value={compact(subs.active)} sub={`${subs.trialing} trialing`} />
+          <Tile label="Past due" test={test} value={compact(subs.pastDue)} />
+          <Tile label="Ended in range" test={test} value={compact(subs.ended)} />
         </div>
       ) : (
         <Unavailable message={subs.error} />
       )}
       {revenue.ok ? (
-        <ColumnChart
-          title={label("Paid per day (UTC)")}
-          days={days}
-          series={[{ name: "Paid", slot: 1, values: days.map((day) => byDay.get(day) ?? 0) }]}
-          format={(v) => formatMoney(v, currency)}
-          axisFormat={(v) => formatMoney(v, currency)}
-        />
+        currencies.map((currency) => (
+          <ColumnChart
+            key={currency}
+            title={`${test ? "Test money paid" : "Paid"} per day in ${currency.toUpperCase()} (UTC)`}
+            days={days}
+            series={[{ name: "Paid", slot: 1, values: days.map((day) => cents.get(`${day} ${currency}`) ?? 0) }]}
+            format={(v) => formatMoney(v, currency)}
+            axisFormat={(v) => formatMoney(v, currency)}
+          />
+        ))
       ) : (
-        <Unavailable message={revenue.error} />
+        (subs.ok || subs.error !== revenue.error) && <Unavailable message={revenue.error} />
       )}
     </Section>
   );
@@ -290,21 +308,21 @@ function Games({ d, titles }: { d: Dashboard; titles: Map<string, string> }) {
   );
 }
 
-function Traffic({ d, insights }: { d: Dashboard; insights: Load<Insights> }) {
-  const cf = insights.status === "ready" ? insights.data.traffic : null;
+function Traffic({ d, site }: { d: Dashboard; site: Load<SiteTraffic> }) {
+  const cf = site.status === "ready" ? site.data.traffic : null;
   const visits = d.kpis.visits.current;
   return (
     <Section id="admin-traffic" title="Traffic" note="Cloudflare Web Analytics counts every visitor on purrhaps.io (UTC days). Our own events add where visits came from inside the site.">
-      {insights.status === "loading" && <p className="admin-loading">Asking Cloudflare…</p>}
-      {insights.status === "error" && <Unavailable message={insights.message} />}
+      {site.status === "loading" && <p className="admin-loading">Asking Cloudflare…</p>}
+      {site.status === "error" && <Unavailable message={site.message} />}
       {cf && !cf.ok && <Unavailable message={cf.error} />}
       {cf?.ok && (
         <div className="admin-grid">
           <LineChart
             title="Visitors (Cloudflare)"
-            days={daysBetween(insights.status === "ready" ? insights.data.range.from : d.range.from, insights.status === "ready" ? insights.data.range.to : d.range.to)}
+            days={daysBetween(site.status === "ready" ? site.data.range.from : d.range.from, site.status === "ready" ? site.data.range.to : d.range.to)}
             series={(() => {
-              const range = insights.status === "ready" ? daysBetween(insights.data.range.from, insights.data.range.to) : [];
+              const range = site.status === "ready" ? daysBetween(site.data.range.from, site.data.range.to) : [];
               const byDay = new Map(cf.daily.map((r) => [r.day, r]));
               return [
                 { name: "Visits", slot: 1 as const, values: range.map((day) => byDay.get(day)?.visits ?? 0) },
@@ -414,7 +432,10 @@ export function AdminDashboard() {
   const [env, setEnv] = useState<Deployment>("production");
   const [rev, setRev] = useState(0);
   const [board, setBoard] = useState<Load<Dashboard>>({ status: "loading" });
-  const [insights, setInsights] = useState<Load<Insights>>({ status: "loading" });
+  // Never remembered: the dashboard opens on live money every time.
+  const [mode, setMode] = useState<PayMode>("live");
+  const [site, setSite] = useState<Load<SiteTraffic>>({ status: "loading" });
+  const [loadedPayments, setPayments] = useState<Load<Payments>>({ status: "loading" });
   const [ingest, setIngest] = useState<Load<EventIngestStatus>>({ status: "loading" });
   const [titles, setTitles] = useState<Map<string, string>>(new Map());
   const [denied, setDenied] = useState(false);
@@ -446,19 +467,40 @@ export function AdminDashboard() {
   useEffect(() => {
     if (!allowed) return;
     let live = true;
-    setInsights({ status: "loading" });
-    fetchInsights(days).then(
-      (data) => live && setInsights({ status: "ready", data }),
+    setSite({ status: "loading" });
+    fetchTraffic(days).then(
+      (data) => live && setSite({ status: "ready", data }),
       (err: unknown) => {
         if (!live) return;
         if (err instanceof NotAdminError) setDenied(true);
-        setInsights({ status: "error", message: err instanceof Error ? err.message : "Traffic and revenue are unavailable." });
+        setSite({ status: "error", message: err instanceof Error ? err.message : "Traffic is unavailable." });
       },
     );
     return () => {
       live = false;
     };
   }, [allowed, days, rev]);
+
+  useEffect(() => {
+    if (!allowed) return;
+    let live = true;
+    setPayments({ status: "loading" });
+    fetchPayments(days, mode).then(
+      (data) => live && setPayments({ status: "ready", data }),
+      (err: unknown) => {
+        if (!live) return;
+        if (err instanceof NotAdminError) setDenied(true);
+        setPayments({ status: "error", message: err instanceof Error ? err.message : "Payments are unavailable." });
+      },
+    );
+    return () => {
+      live = false;
+    };
+  }, [allowed, days, mode, rev]);
+
+  // Between a tap and its new numbers, the old mode's must not show under the new mode's name.
+  const payments: Load<Payments> =
+    loadedPayments.status === "ready" && loadedPayments.data.mode !== mode ? { status: "loading" } : loadedPayments;
 
   useEffect(() => {
     if (!allowed) return;
@@ -520,6 +562,13 @@ export function AdminDashboard() {
               </button>
             ))}
           </div>
+          <div className="admin-segment" role="radiogroup" aria-label="Payments">
+            {(["live", "test"] as const).map((m) => (
+              <button key={m} type="button" role="radio" aria-checked={mode === m} onClick={() => setMode(m)}>
+                {m === "live" ? "Live payments" : "Test payments"}
+              </button>
+            ))}
+          </div>
           <button type="button" className="admin-refresh" onClick={refresh}>
             Refresh
           </button>
@@ -529,15 +578,21 @@ export function AdminDashboard() {
             </span>
           )}
         </div>
+        {mode === "test" && (
+          <p className="admin-test-note" role="status">
+            <TestTag />
+            Every payment number below is a test payment, not real money. Staging's are included.
+          </p>
+        )}
         {board.status === "loading" && <p className="admin-loading">Loading the numbers…</p>}
         {board.status === "error" && <Unavailable message={board.message} />}
         {board.status === "ready" && (
           <>
-            <Overview d={board.data} insights={insights} />
+            <Overview d={board.data} mode={mode} payments={payments} />
             <Adoption d={board.data} />
-            <Revenue d={board.data} insights={insights} />
+            <Revenue mode={mode} payments={payments} />
             <Games d={board.data} titles={titles} />
-            <Traffic d={board.data} insights={insights} />
+            <Traffic d={board.data} site={site} />
             <Health d={board.data} titles={titles} ingest={ingest} />
           </>
         )}

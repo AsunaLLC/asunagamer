@@ -269,8 +269,17 @@ export interface TrafficRow {
   pageViews: number;
 }
 
-export interface Insights {
-  range: { days: number; from: string; to: string };
+/** Real money, or the Stripe sandbox's. */
+export type PayMode = "live" | "test";
+
+interface UtcRange {
+  days: number;
+  from: string;
+  to: string;
+}
+
+export interface SiteTraffic {
+  range: UtcRange;
   traffic: Section<{
     daily: { day: string; visits: number; pageViews: number }[];
     referrers: TrafficRow[];
@@ -278,8 +287,13 @@ export interface Insights {
     paths: TrafficRow[];
     devices: TrafficRow[];
   }>;
-  subscriptions: Section<{ live: boolean; active: number; trialing: number; pastDue: number; mrr: Record<string, number>; unpriced: number }>;
-  revenue: Section<{ paid: Record<string, number>; invoices: number; daily: { day: string; cents: number }[] }>;
+}
+
+export interface Payments {
+  range: UtcRange;
+  mode: PayMode;
+  subscriptions: Section<{ active: number; trialing: number; pastDue: number; mrr: Record<string, number>; unpriced: number; ended: number }>;
+  revenue: Section<{ paid: Record<string, number>; invoices: number; daily: { day: string; currency: string; cents: number }[] }>;
 }
 
 function section<T>(v: unknown, at: string, read: (x: Json) => T): Section<T> {
@@ -289,12 +303,16 @@ function section<T>(v: unknown, at: string, read: (x: Json) => T): Section<T> {
   return { ok: true, ...read(x) };
 }
 
+function currencyCode(v: unknown, at: string): string {
+  if (typeof v !== "string" || !/^[a-z]{3}$/.test(v)) throw new Error(`Unexpected currency at ${at}`);
+  return v;
+}
+
 function money(v: unknown, at: string): Record<string, number> {
   const m = obj(v, at);
   const out: Record<string, number> = {};
   for (const [currency, cents] of Object.entries(m)) {
-    if (!/^[a-z]{3}$/.test(currency)) throw new Error(`Unexpected currency at ${at}`);
-    out[currency] = n(cents, at);
+    out[currencyCode(currency, at)] = n(cents, at);
   }
   return out;
 }
@@ -306,11 +324,15 @@ function trafficRows(v: unknown, at: string): TrafficRow[] {
   });
 }
 
-export function parseInsights(raw: unknown): Insights {
-  const r = obj(raw, "insights");
-  const range = obj(r.range, "range");
+function utcRange(v: unknown): UtcRange {
+  const range = obj(v, "range");
+  return { days: n(range.days, "range"), from: day(range.from, "range"), to: day(range.to, "range") };
+}
+
+export function parseTraffic(raw: unknown): SiteTraffic {
+  const r = obj(raw, "traffic");
   return {
-    range: { days: n(range.days, "range"), from: day(range.from, "range"), to: day(range.to, "range") },
+    range: utcRange(r.range),
     traffic: section(r.traffic, "traffic", (x) => ({
       daily: arr(x.daily, "traffic.daily").map((v) => {
         const d = obj(v, "traffic.daily");
@@ -321,20 +343,34 @@ export function parseInsights(raw: unknown): Insights {
       paths: trafficRows(x.paths, "traffic.paths"),
       devices: trafficRows(x.devices, "traffic.devices"),
     })),
+  };
+}
+
+/** Payments in the mode asked for. A reply that doesn't say it is that mode is refused, not shown. */
+export function parsePayments(raw: unknown, asked: PayMode): Payments {
+  const r = obj(raw, "payments");
+  if (r.mode !== asked) throw new Error(`The server didn't confirm these are ${asked} payments, so they aren't shown.`);
+  return {
+    range: utcRange(r.range),
+    mode: asked,
     subscriptions: section(r.subscriptions, "subscriptions", (x) => ({
-      live: x.live === true,
       active: n(x.active, "subscriptions"),
       trialing: n(x.trialing, "subscriptions"),
       pastDue: n(x.pastDue, "subscriptions"),
       mrr: money(x.mrr, "subscriptions.mrr"),
       unpriced: n(x.unpriced, "subscriptions"),
+      ended: n(x.ended, "subscriptions"),
     })),
     revenue: section(r.revenue, "revenue", (x) => ({
       paid: money(x.paid, "revenue.paid"),
       invoices: n(x.invoices, "revenue"),
       daily: arr(x.daily, "revenue.daily").map((v) => {
         const d = obj(v, "revenue.daily");
-        return { day: day(d.day, "revenue.daily"), cents: n(d.cents, "revenue.daily") };
+        return {
+          day: day(d.day, "revenue.daily"),
+          currency: currencyCode(d.currency, "revenue.daily"),
+          cents: n(d.cents, "revenue.daily"),
+        };
       }),
     })),
   };
@@ -372,8 +408,10 @@ export function compact(value: number): string {
   return new Intl.NumberFormat("en-US", { notation: "compact", maximumFractionDigits: 1 }).format(value);
 }
 
+/** An amount in the currency's smallest unit: cents, or whole yen, which has none. */
 export function formatMoney(cents: number, currency: string): string {
-  return new Intl.NumberFormat("en-US", { style: "currency", currency: currency.toUpperCase() }).format(cents / 100);
+  const format = new Intl.NumberFormat("en-US", { style: "currency", currency: currency.toUpperCase() });
+  return format.format(cents / 10 ** (format.resolvedOptions().maximumFractionDigits ?? 2));
 }
 
 /** Every currency's amount, "$12.00" or "$12.00 + €3.00"; "$0.00" for none. */

@@ -120,6 +120,82 @@ export function parseCloudflare(reply: unknown): Traffic {
 
 // -------------------------------------------------------------------- Stripe
 
+/** Real money, or the Stripe sandbox's. */
+export type PayMode = "live" | "test";
+
+/** The mode a request asks for. Live unless it says test; null for anything else. */
+export function parsePayMode(v: unknown): PayMode | null {
+  if (v === undefined) return "live";
+  return v === "live" || v === "test" ? v : null;
+}
+
+/** Which money a Stripe secret key reaches, from its prefix. Null if it isn't a secret or restricted key. */
+export function stripeKeyMode(key: string): PayMode | null {
+  const match = /^(?:sk|rk)_(live|test)_/.exec(key);
+  return match ? (match[1] as PayMode) : null;
+}
+
+/**
+ * The key for a mode, or null. Live money comes only from the key billing
+ * itself uses, so there is never a second live key. Test money has its own
+ * key; until production goes live, billing's key is a sandbox one and does.
+ */
+export function stripeKeyFor(mode: PayMode, env: { get(name: string): string | undefined }): string | null {
+  const names = mode === "live" ? ["STRIPE_SECRET_KEY"] : ["STRIPE_TEST_SECRET_KEY", "STRIPE_SECRET_KEY"];
+  return names.map((name) => env.get(name) ?? "").find((key) => stripeKeyMode(key) === mode) ?? null;
+}
+
+const NO_KEY: Record<PayMode, string> = {
+  live: "Live payments aren't on yet.",
+  test: "Test payments aren't connected: the server has no Stripe sandbox key.",
+};
+
+export type Settled<T> = ({ ok: true } & T) | { ok: false; error: string };
+
+/** A section that failed says so; the others still show. */
+export async function settle<T>(work: () => Promise<Settled<T>>): Promise<Settled<T>> {
+  try {
+    return await work();
+  } catch (err) {
+    console.error("admin-insights:", err);
+    return { ok: false, error: err instanceof Error ? err.message.slice(0, 200) : "Failed" };
+  }
+}
+
+export interface Payments {
+  mode: PayMode;
+  /** `live` repeats the mode: a page from before the switch reads it, and takes its absence for test money. */
+  subscriptions: Settled<Subscriptions & { live: boolean }>;
+  revenue: Settled<Revenue>;
+}
+
+/**
+ * Subscriptions and revenue in one mode. `list` reads every page of a Stripe
+ * list with the given key. Without a key for the mode it says so and asks
+ * Stripe nothing: the other mode's numbers are never a stand-in.
+ */
+export async function readPayments(
+  mode: PayMode,
+  since: Date,
+  env: { get(name: string): string | undefined },
+  list: (key: string, path: string) => Promise<unknown[]>,
+): Promise<Payments> {
+  const key = stripeKeyFor(mode, env);
+  if (!key) {
+    const none = { ok: false as const, error: NO_KEY[mode] };
+    return { mode, subscriptions: none, revenue: none };
+  }
+  const from = Math.floor(since.getTime() / 1000);
+  // Stripe marks every record live or test; check it as well as the key.
+  const read = async (path: string) =>
+    (await list(key, path)).filter((v) => isRecord(v) && v.livemode === (mode === "live"));
+  const [subscriptions, revenue] = await Promise.all([
+    settle<Subscriptions & { live: boolean }>(async () => ({ ok: true, live: mode === "live", ...summarizeSubscriptions(await read("subscriptions?status=all"), from) })),
+    settle<Revenue>(async () => ({ ok: true, ...summarizeInvoices(await read(`invoices?status=paid&created[gte]=${from}`)) })),
+  ]);
+  return { mode, subscriptions, revenue };
+}
+
 /** Months per billing interval, to turn any price into a monthly amount. */
 const PER_MONTH: Record<string, number> = { day: 365 / 12, week: 52 / 12, month: 1, year: 1 / 12 };
 
@@ -145,14 +221,18 @@ export interface Subscriptions {
   mrr: Record<string, number>;
   /** Active subscriptions whose price couldn't be read: not in the MRR. */
   unpriced: number;
+  /** Ended since the start of the range. */
+  ended: number;
 }
 
-export function summarizeSubscriptions(subs: readonly unknown[]): Subscriptions {
-  const out: Subscriptions = { active: 0, trialing: 0, pastDue: 0, mrr: {}, unpriced: 0 };
+/** `since` is the start of the range, in Unix seconds. */
+export function summarizeSubscriptions(subs: readonly unknown[], since: number): Subscriptions {
+  const out: Subscriptions = { active: 0, trialing: 0, pastDue: 0, mrr: {}, unpriced: 0, ended: 0 };
   for (const sub of subs) {
     if (!isRecord(sub)) continue;
     if (sub.status === "trialing") out.trialing++;
     else if (sub.status === "past_due" || sub.status === "unpaid") out.pastDue++;
+    else if (sub.status === "canceled" && num(sub.ended_at) >= since) out.ended++;
     if (sub.status !== "active") continue;
     out.active++;
     const items = isRecord(sub.items) && Array.isArray(sub.items.data) ? sub.items.data : [];
@@ -171,13 +251,18 @@ export interface Revenue {
   /** Paid invoices in the range, by currency, in cents (before refunds). */
   paid: Record<string, number>;
   invoices: number;
-  /** Paid per UTC day, all currencies' cents added only when there is one currency. */
-  daily: { day: string; cents: number }[];
+  /** Paid per UTC day and currency: currencies are never added together. */
+  daily: { day: string; currency: string; cents: number }[];
 }
 
+/**
+ * Sales abroad arrive here in US dollars. A buyer may pay in pounds or euros,
+ * but the invoice stays in the price's currency, and Stripe settles that same
+ * amount. Only a price in another currency would add a second one.
+ */
 export function summarizeInvoices(invoices: readonly unknown[]): Revenue {
   const paid: Record<string, number> = {};
-  const byDay = new Map<string, number>();
+  const daily = new Map<string, Revenue["daily"][number]>();
   let count = 0;
   for (const inv of invoices) {
     if (!isRecord(inv) || inv.status !== "paid" || typeof inv.currency !== "string") continue;
@@ -188,13 +273,14 @@ export function summarizeInvoices(invoices: readonly unknown[]): Revenue {
     paid[currency] = (paid[currency] ?? 0) + cents;
     const at = isRecord(inv.status_transitions) ? num(inv.status_transitions.paid_at) : 0;
     const day = new Date((at || num(inv.created)) * 1000).toISOString().slice(0, 10);
-    byDay.set(day, (byDay.get(day) ?? 0) + cents);
+    const row = daily.get(`${day} ${currency}`) ?? { day, currency, cents: 0 };
+    row.cents += cents;
+    daily.set(`${day} ${currency}`, row);
   }
-  const single = Object.keys(paid).length <= 1;
   return {
     paid,
     invoices: count,
-    daily: single ? [...byDay].sort(([a], [b]) => a.localeCompare(b)).map(([day, cents]) => ({ day, cents })) : [],
+    daily: [...daily].sort(([a], [b]) => a.localeCompare(b)).map(([, v]) => v),
   };
 }
 

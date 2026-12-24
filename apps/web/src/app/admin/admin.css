@@ -109,6 +109,21 @@
   font-weight: 700;
 }
 
+/* Shown while the money on the page is the Stripe sandbox's. */
+.admin-test-note {
+  margin: 0;
+  padding: var(--pp-space-group) var(--pp-space-4);
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--pp-space-related);
+  background: #fde7d3;
+  color: #7a2e00;
+  border: 2px solid #b84a00;
+  border-radius: var(--pp-radius-sm);
+  font-weight: 800;
+}
+
 .admin-section {
   display: grid;
   gap: var(--pp-space-group);
@@ -155,6 +170,10 @@
 }
 
 .admin-tile-label {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--pp-space-inline);
   font-size: 14px;
   font-weight: 800;
   color: var(--muted);

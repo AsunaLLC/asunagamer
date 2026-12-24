@@ -8,7 +8,19 @@
  * Everything refuses anyone not on the dev list; nothing here grants access.
  * Browser only.
  */
-import { type Dashboard, type Deployment, type EventIngestStatus, type Insights, parseDashboard, parseEventIngestStatus, parseInsights, type RangeDays } from "./admin-data";
+import {
+  type Dashboard,
+  type Deployment,
+  type EventIngestStatus,
+  parseDashboard,
+  parseEventIngestStatus,
+  parsePayments,
+  parseTraffic,
+  type Payments,
+  type PayMode,
+  type RangeDays,
+  type SiteTraffic,
+} from "./admin-data";
 import { ADMIN_API_URL } from "./config";
 import { getSupabase } from "./supabase";
 
@@ -83,6 +95,11 @@ export async function fetchEventIngestStatus(env: Deployment): Promise<EventInge
   return parseEventIngestStatus(data);
 }
 
-export async function fetchInsights(days: RangeDays): Promise<Insights> {
-  return parseInsights(await callInsights({ days }, "Traffic and revenue are unavailable."));
+export async function fetchTraffic(days: RangeDays): Promise<SiteTraffic> {
+  return parseTraffic(await callInsights({ days, part: "traffic" }, "Traffic is unavailable."));
+}
+
+/** Production's Stripe numbers in one mode. The server picks the key and says which mode it read. */
+export async function fetchPayments(days: RangeDays, mode: PayMode): Promise<Payments> {
+  return parsePayments(await callInsights({ days, part: "payments", mode }, "Payments are unavailable."), mode);
 }

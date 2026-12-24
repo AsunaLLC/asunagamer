@@ -9,7 +9,8 @@ import {
   niceTicks,
   parseDashboard,
   parseEventIngestStatus,
-  parseInsights,
+  parsePayments,
+  parseTraffic,
   percent,
 } from "./admin-data";
 
@@ -88,27 +89,37 @@ describe("parseEventIngestStatus", () => {
   });
 });
 
-describe("parseInsights", () => {
-  it("keeps sections that failed as errors", () => {
-    const i = parseInsights({
-      range: { days: 7, from: "2026-12-17", to: "2026-12-23" },
-      traffic: { ok: false, error: "Cloudflare isn't connected yet." },
-      subscriptions: { ok: true, live: true, active: 2, trialing: 0, pastDue: 0, mrr: { usd: 600 }, unpriced: 0 },
-      revenue: { ok: true, paid: { usd: 600 }, invoices: 2, daily: [{ day: "2026-12-22", cents: 600 }] },
-    });
-    expect(i.traffic).toEqual({ ok: false, error: "Cloudflare isn't connected yet." });
-    expect(i.subscriptions.ok && i.subscriptions.mrr).toEqual({ usd: 600 });
+describe("parseTraffic", () => {
+  it("keeps a section that failed as an error", () => {
+    const failed = { ok: false, error: "Cloudflare isn't connected yet." };
+    expect(parseTraffic({ range: { days: 7, from: "2026-12-17", to: "2026-12-23" }, traffic: failed }).traffic).toEqual(failed);
+  });
+});
+
+describe("parsePayments", () => {
+  const reply = (over: Record<string, unknown> = {}) => ({
+    range: { days: 7, from: "2026-12-17", to: "2026-12-23" },
+    mode: "live",
+    subscriptions: { ok: true, active: 2, trialing: 0, pastDue: 0, mrr: { usd: 600 }, unpriced: 0, ended: 1 },
+    revenue: { ok: true, paid: { usd: 600 }, invoices: 2, daily: [{ day: "2026-12-22", currency: "usd", cents: 600 }] },
+    ...over,
+  });
+
+  it("reads payments in the mode asked for", () => {
+    const p = parsePayments(reply(), "live");
+    expect(p.mode).toBe("live");
+    expect(p.subscriptions.ok && p.subscriptions.mrr).toEqual({ usd: 600 });
+  });
+
+  it("refuses a reply in another mode, or one that doesn't say", () => {
+    expect(() => parsePayments(reply({ mode: "test" }), "live")).toThrow("aren't shown");
+    expect(() => parsePayments(reply(), "test")).toThrow("aren't shown");
+    // An older admin-insights: no mode, and its key may be the sandbox's.
+    expect(() => parsePayments(reply({ mode: undefined }), "live")).toThrow("aren't shown");
   });
 
   it("rejects bad currencies", () => {
-    expect(() =>
-      parseInsights({
-        range: { days: 7, from: "2026-12-17", to: "2026-12-23" },
-        traffic: { ok: false, error: "x" },
-        subscriptions: { ok: true, live: true, active: 0, trialing: 0, pastDue: 0, mrr: { "<b>": 1 }, unpriced: 0 },
-        revenue: { ok: false, error: "x" },
-      }),
-    ).toThrow();
+    expect(() => parsePayments(reply({ revenue: { ok: true, paid: { "<b>": 1 }, invoices: 1, daily: [] } }), "live")).toThrow();
   });
 });
 
@@ -132,6 +143,7 @@ describe("helpers", () => {
     expect(compact(12500)).toBe("12.5K");
     expect(formatMoneyMap({ usd: 1250 })).toBe("$12.50");
     expect(formatMoneyMap({})).toBe("$0.00");
+    expect(formatMoneyMap({ usd: 300, jpy: 450 })).toBe("$3.00 + ¥450");
   });
 
   it("lists every day in a range", () => {

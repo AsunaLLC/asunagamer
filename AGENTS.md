@@ -240,7 +240,10 @@ Workspace packages are consumed **as TypeScript source** (`exports` points at
   `admin-insights` (`NEXT_PUBLIC_ADMIN_API_URL` in `staging.yml`), which
   verifies the staging session with the staging project and checks staging's
   `is_dev()` before reading production with its own key; production keys never
-  leave production. Never add an admin read that skips that check,
+  leave production. Payments open on Live every time; the function decides
+  live or test from its key's prefix and returns it, and sandbox money never
+  shows under Live (`readPayments` in `supabase/functions/_shared/insights.ts`).
+  Never add an admin read that skips that check,
   never send personal data (emails, ids) to the page, and keep every new dev
   tool inside the "Dev tools" group with its banner.
 - **Staging signs devs in through Cloudflare Access.** On staging only,
