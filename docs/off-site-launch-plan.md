@@ -161,7 +161,7 @@ named yes/no, sources cited):
 - Never post a day's answers or future puzzles. Screenshots come from the
   random game or an old day.
 - Premium: today's puzzles are free with no sign-up; past days and the
-  random game need Premium ($3 a month). Say so wherever a listing asks
+  random game need Premium (US$3 a month). Say so wherever a listing asks
   about pricing. Show HN and r/WebGames require free play without sign-up,
   and today's three meet that.
 
