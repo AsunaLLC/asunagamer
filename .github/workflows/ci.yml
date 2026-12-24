@@ -50,14 +50,13 @@ jobs:
         run: >-
           pnpm lint:emoji && pnpm lint:labels && pnpm lint:scoring && pnpm lint:units
           && pnpm lint:spacing && pnpm lint:audio && pnpm test:functions
+      # check-seo.mjs needs a headless browser; it downloads during pnpm check.
       - if: steps.content.outputs.available == 'true'
-        run: pnpm check 2>&1 | pnpm -s redact
-      - if: steps.content.outputs.available == 'true'
-        run: pnpm --filter @purrhaps/web exec playwright install --with-deps chromium
-      - if: steps.content.outputs.available == 'true'
-        run: pnpm e2e 2>&1 | pnpm -s redact
-        env:
-          CI: "true"
+        run: |
+          pnpm --filter @purrhaps/web exec playwright install --with-deps --only-shell chromium > /tmp/playwright-install.log 2>&1 &
+          installer=$!
+          pnpm check 2>&1 | pnpm -s redact
+          wait "$installer" || { cat /tmp/playwright-install.log; exit 1; }
       - if: steps.content.outputs.available == 'true'
         run: node check-seo.mjs 2>&1 | pnpm -s -w redact
         working-directory: apps/web
@@ -68,21 +67,24 @@ jobs:
       - if: steps.content.outputs.available == 'true'
         run: node check-seo.mjs --staging 2>&1 | pnpm -s -w redact
         working-directory: apps/web
-      # Failure artifacts are public too: redact the text, blank images and traces.
-      - if: failure() && steps.content.outputs.available == 'true'
-        run: pnpm -s redact --files apps/web/test-results
-      - uses: actions/upload-artifact@v7
-        if: failure()
-        with:
-          name: playwright-report
-          path: apps/web/test-results/
 
-  # Production's configuration: accounts, Premium and the bot check on. Placeholder
-  # values, no real secrets: every Supabase call is stubbed by the e2e fixtures
-  # (e2e/fixtures.ts reads .env.local to know accounts and Premium are on).
-  # Runs beside `check`; forks without content access skip it like `check`.
-  e2e-premium:
+  # The browser tests, split 4 ways and run beside `check` instead of after
+  # it (they were 9 of CI's 13 minutes). Each shard builds the site itself, so
+  # nothing waits on another job. Two builds:
+  #   default  the plain build `pnpm check` makes (accounts off)
+  #   premium  production's configuration: accounts, Premium and the bot check
+  #            on, with placeholder values and no real secrets: every Supabase
+  #            call is stubbed by the e2e fixtures (e2e/fixtures.ts reads
+  #            .env.local to know accounts and Premium are on).
+  # Forks without content access skip it like `check`.
+  e2e:
+    name: e2e (${{ matrix.build }} ${{ matrix.shard }}/4)
     runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        build: [default, premium]
+        shard: [1, 2, 3, 4]
     steps:
       - uses: actions/checkout@v7
       - id: content
@@ -100,7 +102,7 @@ jobs:
           cache: pnpm
       - if: steps.content.outputs.available == 'true'
         run: pnpm install --frozen-lockfile
-      - if: steps.content.outputs.available == 'true'
+      - if: steps.content.outputs.available == 'true' && matrix.build == 'premium'
         run: |
           cat > apps/web/.env.local <<'ENV'
           NEXT_PUBLIC_SUPABASE_URL=https://placeholder0ci0premium.supabase.co
@@ -108,12 +110,15 @@ jobs:
           NEXT_PUBLIC_PREMIUM=on
           NEXT_PUBLIC_TURNSTILE_SITE_KEY=placeholder
           ENV
+      # Chromium downloads while the site builds (its log has no puzzle content).
       - if: steps.content.outputs.available == 'true'
-        run: pnpm build:all 2>&1 | pnpm -s redact
+        run: |
+          pnpm --filter @purrhaps/web exec playwright install --with-deps --only-shell chromium > /tmp/playwright-install.log 2>&1 &
+          installer=$!
+          pnpm build:all 2>&1 | pnpm -s redact
+          wait "$installer" || { cat /tmp/playwright-install.log; exit 1; }
       - if: steps.content.outputs.available == 'true'
-        run: pnpm --filter @purrhaps/web exec playwright install --with-deps chromium
-      - if: steps.content.outputs.available == 'true'
-        run: pnpm e2e 2>&1 | pnpm -s redact
+        run: pnpm --filter @purrhaps/web exec playwright test --shard=${{ matrix.shard }}/4 2>&1 | pnpm -s redact
         env:
           CI: "true"
       # Failure artifacts are public too: redact the text, blank images and traces.
@@ -122,5 +127,5 @@ jobs:
       - uses: actions/upload-artifact@v7
         if: failure()
         with:
-          name: playwright-report-premium
+          name: playwright-report-${{ matrix.build }}-${{ matrix.shard }}
           path: apps/web/test-results/
