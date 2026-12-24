@@ -27,7 +27,7 @@ beforeAll(async () => {
   `);
   await db.exec(sql("20261220000000_events.sql").replace("create extension if not exists pg_cron;", ""));
   await db.exec(sql("20261224120000_event_limits.sql"));
-  await db.exec(sql("20261224130000_event_storage.sql"));
+  await db.exec(sql("20261224140000_event_storage.sql"));
   await db.exec("grant select on public.events to anon, authenticated;");
 });
 
