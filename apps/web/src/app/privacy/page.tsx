@@ -69,26 +69,34 @@ export default function PrivacyPage() {
 
       <h2>Paying for Premium</h2>
       <p>
-        Payments are handled by <a href="https://stripe.com/privacy">Stripe</a>, on Stripe’s own pages. You type your
-        card details there, not on {SITE_NAME}, and we never see or store your full card number.
+        Premium is sold through Link, which is part of Stripe. You pay on Stripe’s own pages. You type your card
+        details there, not on {SITE_NAME}, and we never see or store your full card number.
       </p>
       <ul>
         <li>
-          <b>What Stripe receives:</b> from us, your email address, your account’s internal id and what you are
-          buying. From you, the payment and billing details you enter on its pages.
+          <b>What Stripe and Link receive:</b> from us, your email address, your account’s internal id and what you
+          are buying. From you, your name, billing address and payment details. They also keep a record of your
+          orders, subscription and refunds.
+        </li>
+        <li>
+          <b>How they use it:</b> to take payments, send receipts, answer support and refund requests, prevent fraud
+          and pay tax, which includes sharing data with tax authorities. They decide how they use this data under
+          their own policies: <a href="https://link.com/privacy">Link’s</a> and{" "}
+          <a href="https://stripe.com/privacy">Stripe’s</a>.
         </li>
         <li>
           <b>What we store:</b> Stripe’s id for you as a customer and for your subscription, the subscription’s
           status, and when the month you paid for ends. We use this to turn Premium on and off.
         </li>
         <li>
-          <b>What we can look up in Stripe:</b> your payments, billing details, and the type and last four digits of
+          <b>What we can look up in Stripe:</b> your name, payments, billing details, and the type and last four digits of
           your card, so we can help with a payment.
         </li>
       </ul>
       <p>
         Deleting your account cancels Premium straight away and deletes what we store about it. Stripe keeps its own
-        record of you as a customer and of past payments.
+        record of you as a customer and of past payments. You can ask Link to delete its data about you, which also
+        cancels Premium.
       </p>
 
       <h2>Anonymous usage statistics</h2>

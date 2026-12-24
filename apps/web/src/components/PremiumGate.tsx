@@ -66,7 +66,8 @@ export function PremiumGate({ feature, onDismiss }: { feature: PremiumFeature; o
           <p className="premium-gate-title">{copy.title}</p>
           <p className="muted">
             Today&apos;s puzzles are free. Premium unlocks every past day, All days and the random game for{" "}
-            {PREMIUM_PRICE_LABEL}. Cancel any time.
+            {PREMIUM_PRICE_LABEL}, tax included. It renews every month until you cancel. Outside the US, you usually
+            pay in your own currency. Premium isn&apos;t available in every country.
           </p>
         </>
       )}

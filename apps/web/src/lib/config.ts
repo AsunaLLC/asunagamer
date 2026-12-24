@@ -96,4 +96,4 @@ export const DEV_TIER_ENABLED = ACCOUNTS_ENABLED;
 export const EVENTS_ENABLED = ACCOUNTS_ENABLED && process.env.NEXT_PUBLIC_EVENTS === "on";
 
 /** The price as players read it. Keep in step with the Stripe price. */
-export const PREMIUM_PRICE_LABEL = "$3 a month";
+export const PREMIUM_PRICE_LABEL = "US$3 a month";

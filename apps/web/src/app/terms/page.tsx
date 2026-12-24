@@ -6,7 +6,7 @@ export const metadata = pageMetadata("/terms/", `Terms · ${SITE_NAME}`, `The te
 
 export default function TermsPage() {
   return (
-    <LegalPage title="Terms of service" updated="December 23, 2026">
+    <LegalPage title="Terms of service" updated="December 24, 2026">
       <p>
         These terms apply when you use {SITE_NAME}, a daily puzzle game run by Asuna LLC (“we”). By playing or
         creating an account, you agree to them.
@@ -21,8 +21,18 @@ export default function TermsPage() {
 
       <h2>{SITE_NAME} Premium</h2>
       <p>
-        Premium is an optional subscription that costs {PREMIUM_PRICE_LABEL}, in US dollars. It unlocks every past
-        day, the All days page and the random game. Payments are handled by <a href="https://stripe.com">Stripe</a>.
+        Premium is an optional subscription that costs {PREMIUM_PRICE_LABEL}, including any sales tax or VAT. It
+        unlocks every past day, the All days page and the random game.
+      </p>
+      <p>
+        Premium is our product, sold through Link, which is part of <a href="https://stripe.com">Stripe</a>. Link
+        (Sold through Link, LLC) takes your payment and handles the sales tax and VAT. Its{" "}
+        <a href="https://link.com/terms#sold-through-link-terms">Sold through Link terms</a> also apply to your
+        purchase. Your receipts come from Link, and your card statement shows LINK.COM* PURRHAPS.
+      </p>
+      <p>
+        Premium isn’t available everywhere. We sell it only in countries where Link handles the tax, based on the
+        billing address you enter at checkout. Today’s three puzzles are free in every country.
       </p>
       <ul>
         <li>
@@ -30,8 +40,14 @@ export default function TermsPage() {
           you gave Stripe, until you cancel. If a payment fails, Premium turns off until the payment goes through.
         </li>
         <li>
+          <b>Outside the US,</b> you usually pay in your own currency. Stripe converts the US dollar price, includes
+          its conversion fee, and shows you the total before you pay. That total can change from month to month with
+          the exchange rate.
+        </li>
+        <li>
           <b>You can cancel any time.</b> Open your account on the <a href={`${BASE_PATH}/`}>home page</a>, choose{" "}
-          <b>Manage subscription</b> and cancel on the Stripe page that opens. If you can’t get to it, email{" "}
+          <b>Manage subscription</b> and cancel on the Stripe page that opens. You can also cancel in your{" "}
+          <a href="https://app.link.com/recurring">Link account</a>. If you can’t get to either, email{" "}
           <SupportLink /> and we will cancel it for you.
         </li>
         <li>
@@ -45,8 +61,9 @@ export default function TermsPage() {
           To use it up, cancel first and delete your account later.
         </li>
         <li>
-          <b>If the price changes,</b> we will email you before you are charged the new price, so you can cancel
-          first. A new price never applies to a month you have already paid for.
+          <b>If we change the price,</b> we will email you before you are charged the new price, so you can cancel
+          first. A new price never applies to a month you have already paid for. We don’t email you about exchange
+          rate changes.
         </li>
       </ul>
 
@@ -59,6 +76,15 @@ export default function TermsPage() {
       <p>
         We do give a refund if we charged you by mistake, or where the law requires one. To ask about a payment, email{" "}
         <SupportLink />.
+      </p>
+      <p>
+        Link has its own refund policy, and it applies where ours is stricter. Link may refund a payment within 60
+        days in some cases, such as a payment you didn’t authorize or a purchase that wasn’t as described. Its terms
+        also give buyers in the EU and UK 14 days to cancel for a refund. You can{" "}
+        <a href="https://support.link.com/questions/requesting-a-refund-for-a-sold-through-link-payment">
+          ask Link for a refund
+        </a>{" "}
+        directly. A refund doesn’t cancel Premium by itself, so cancel too if you don’t want to be charged again.
       </p>
 
       <h2>Fair use</h2>
