@@ -4,6 +4,10 @@ import { defineConfig, devices } from "@playwright/test";
 export default defineConfig({
   testDir: "e2e",
   timeout: 30_000,
+  // Tests, not files, are the unit of work: CI's 4 shards (and the workers in
+  // each) split evenly. Every test gets its own browser context, so none may
+  // depend on another having run.
+  fullyParallel: true,
   use: {
     baseURL: "http://localhost:3100",
   },

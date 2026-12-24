@@ -50,8 +50,13 @@ jobs:
         run: >-
           pnpm lint:emoji && pnpm lint:labels && pnpm lint:scoring && pnpm lint:units
           && pnpm lint:spacing && pnpm lint:audio && pnpm test:functions
+      # check-seo.mjs needs a headless browser; it downloads during pnpm check.
       - if: steps.content.outputs.available == 'true'
-        run: pnpm check 2>&1 | pnpm -s redact
+        run: |
+          pnpm --filter @purrhaps/web exec playwright install --with-deps --only-shell chromium > /tmp/playwright-install.log 2>&1 &
+          installer=$!
+          pnpm check 2>&1 | pnpm -s redact
+          wait "$installer" || { cat /tmp/playwright-install.log; exit 1; }
       - if: steps.content.outputs.available == 'true'
         run: node check-seo.mjs 2>&1 | pnpm -s -w redact
         working-directory: apps/web
@@ -108,7 +113,7 @@ jobs:
       # Chromium downloads while the site builds (its log has no puzzle content).
       - if: steps.content.outputs.available == 'true'
         run: |
-          pnpm --filter @purrhaps/web exec playwright install --with-deps chromium > /tmp/playwright-install.log 2>&1 &
+          pnpm --filter @purrhaps/web exec playwright install --with-deps --only-shell chromium > /tmp/playwright-install.log 2>&1 &
           installer=$!
           pnpm build:all 2>&1 | pnpm -s redact
           wait "$installer" || { cat /tmp/playwright-install.log; exit 1; }
