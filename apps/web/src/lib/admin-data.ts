@@ -109,12 +109,31 @@ export interface EventIngestStatus {
   rejectedTotal: number;
   lastRejectedAt: string | null;
   lastRejectedReason: "hour limit" | "day limit" | null;
+  storage?: {
+    limit: number;
+    bytes: number;
+    full: boolean;
+    rejectedTotal: number;
+    lastRejectedAt: string | null;
+    reason: "storage limit" | null;
+  };
 }
 
 export function parseEventIngestStatus(raw: unknown): EventIngestStatus {
   const r = obj(raw, "event ingest");
   const reason = sOrNull(r.lastRejectedReason, "lastRejectedReason");
   if (reason !== null && reason !== "hour limit" && reason !== "day limit") throw new Error("Unexpected event quota reason");
+  const storageReason = sOrNull(r.storageReason, "storageReason");
+  if (storageReason !== null && storageReason !== "storage limit") throw new Error("Unexpected event storage reason");
+  if (r.storageLimit !== undefined && typeof r.storageFull !== "boolean") throw new Error("Unexpected event storage flag");
+  const storage: EventIngestStatus["storage"] = r.storageLimit === undefined ? undefined : {
+    limit: n(r.storageLimit, "storageLimit"),
+    bytes: n(r.storageBytes, "storageBytes"),
+    full: r.storageFull === true,
+    rejectedTotal: n(r.storageRejectedTotal, "storageRejectedTotal"),
+    lastRejectedAt: sOrNull(r.storageLastRejectedAt, "storageLastRejectedAt"),
+    reason: storageReason,
+  };
   return {
     hourLimit: n(r.hourLimit, "hourLimit"),
     dayLimit: n(r.dayLimit, "dayLimit"),
@@ -123,6 +142,7 @@ export function parseEventIngestStatus(raw: unknown): EventIngestStatus {
     rejectedTotal: n(r.rejectedTotal, "rejectedTotal"),
     lastRejectedAt: sOrNull(r.lastRejectedAt, "lastRejectedAt"),
     lastRejectedReason: reason,
+    ...(storage ? { storage } : {}),
   };
 }
 

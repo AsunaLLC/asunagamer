@@ -73,6 +73,19 @@ describe("parseEventIngestStatus", () => {
     }).lastRejectedAt).toBeNull();
     expect(() => parseEventIngestStatus({ rejectedTotal: "bad" })).toThrow();
   });
+
+  it("separates physical storage rejections and accepts an older migration", () => {
+    const old = { hourLimit: 100000, dayLimit: 250000, hourKept: 0, dayKept: 0, rejectedTotal: 2, lastRejectedAt: null, lastRejectedReason: null };
+    expect(parseEventIngestStatus(old)).not.toHaveProperty("storage");
+    expect(parseEventIngestStatus({
+      ...old, storageLimit: 104857600, storageBytes: 104857600, storageFull: true, storageRejectedTotal: 2,
+      storageLastRejectedAt: "2026-12-24T12:00:00Z", storageReason: "storage limit",
+    }).storage).toEqual({
+      limit: 104857600, bytes: 104857600, full: true, rejectedTotal: 2,
+      lastRejectedAt: "2026-12-24T12:00:00Z", reason: "storage limit",
+    });
+    expect(() => parseEventIngestStatus({ ...old, storageLimit: 100, storageBytes: 20, storageFull: "yes" })).toThrow();
+  });
 });
 
 describe("parseInsights", () => {

@@ -34,7 +34,7 @@ test("static pages and game frames have the enforced security policy", async ({ 
   expect(violations).toEqual([]);
 });
 
-test("the staging admin still works without the event quota migration", async ({ page }) => {
+test("the staging admin still works without the event quota migration and shows physical storage when available", async ({ page }) => {
   test.skip(!ACCOUNTS_BUILD, "Guest-only export");
   const probe = await page.request.get("/admin/");
   test.skip(probe.status() === 404, "Admin is staging-only");
@@ -57,4 +57,15 @@ test("the staging admin still works without the event quota migration", async ({
   await expect(page.getByRole("heading", { name: "Overview" })).toBeVisible();
   await expect(page.getByText(/Could not find the function public.event_ingest_status/)).toBeVisible();
   await expect(page.getByRole("heading", { name: "Health" })).toBeVisible();
+  await page.route("**/rest/v1/rpc/event_ingest_status*", (route) => route.fulfill({
+    json: {
+      hourLimit: 100000, dayLimit: 250000, hourKept: 0, dayKept: 0, rejectedTotal: 2,
+      lastRejectedAt: null, lastRejectedReason: null, storageLimit: 104857600, storageBytes: 104857600,
+      storageFull: true, storageRejectedTotal: 2, storageLastRejectedAt: "2026-12-24T12:00:00Z", storageReason: "storage limit",
+    },
+  }));
+  await page.reload();
+  await page.getByRole("radio", { name: "Staging" }).click();
+  await expect(page.getByText(/Anonymous event storage: 100.0 MiB of 100.0 MiB/)).toBeVisible();
+  await expect(page.getByText(/Storage limit reached; new notes are being dropped/)).toBeVisible();
 });

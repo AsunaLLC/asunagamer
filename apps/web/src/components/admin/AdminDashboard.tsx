@@ -56,6 +56,10 @@ function ms(v: number): string {
   return v >= 1000 ? `${(v / 1000).toFixed(1)}s` : `${Math.round(v)}ms`;
 }
 
+function mib(v: number): string {
+  return `${(v / 1024 / 1024).toFixed(1)} MiB`;
+}
+
 function Tile({ label, value, kpi, sub }: { label: string; value: string; kpi?: Kpi; sub?: string }) {
   const delta = kpi ? change(kpi) : null;
   return (
@@ -343,6 +347,13 @@ function Health({ d, titles, ingest }: { d: Dashboard; titles: Map<string, strin
         <p className="admin-unavailable" role="status">
           This project’s usage limits dropped {compact(ingest.data.rejectedTotal)} anonymous event attempts. Counts may be incomplete.
           {ingest.data.lastRejectedAt && ` Last: ${new Date(ingest.data.lastRejectedAt).toLocaleString("en-US")}${ingest.data.lastRejectedReason ? ` (${ingest.data.lastRejectedReason})` : ""}.`}
+        </p>
+      )}
+      {ingest.status === "ready" && ingest.data.storage && (
+        <p className={ingest.data.storage.full ? "admin-unavailable" : "admin-section-note"} role="status">
+          Anonymous event storage: {mib(ingest.data.storage.bytes)} of {mib(ingest.data.storage.limit)}.
+          {ingest.data.storage.full && " Storage limit reached; new notes are being dropped. Daily totals and play are unaffected."}
+          {ingest.data.storage.rejectedTotal > 0 && ` ${compact(ingest.data.storage.rejectedTotal)} notes dropped for storage.`}
         </p>
       )}
       {ingest.status === "error" && <Unavailable message={`Usage limits: ${ingest.message}`} />}
