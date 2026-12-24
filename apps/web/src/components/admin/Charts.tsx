@@ -155,7 +155,7 @@ function DayChart({ title, note, days, series, format = (v) => v.toLocaleString(
             ))}
             {days.map((d, i) =>
               // The last day always gets a label; a regular one too close to it is dropped.
-              i === count - 1 || (i % labelEvery === 0 && count - 1 - i >= Math.ceil(labelEvery * 0.6)) ? (
+              i === count - 1 || (i % labelEvery === 0 && count - 1 - i >= Math.ceil(labelEvery * 0.8)) ? (
                 <text key={d} className="viz-axis" x={x(i)} y={height - 8} textAnchor={i === 0 && kind === "line" ? "start" : i === count - 1 && kind === "line" ? "end" : "middle"}>
                   {shortDay(d)}
                 </text>
