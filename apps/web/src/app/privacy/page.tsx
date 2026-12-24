@@ -7,7 +7,7 @@ export const metadata = pageMetadata("/privacy/", `Privacy · ${SITE_NAME}`,
 
 export default function PrivacyPage() {
   return (
-    <LegalPage title="Privacy policy" updated="December 23, 2026">
+    <LegalPage title="Privacy policy" updated="December 24, 2026">
       <p>
         {SITE_NAME} is a daily puzzle game run by Asuna LLC (“we”). This page explains what we keep about you.
         The short version: without an account, everything stays in your browser. With one, we keep your email address
@@ -47,6 +47,13 @@ export default function PrivacyPage() {
         and sign-in provider is <a href="https://supabase.com/privacy">Supabase</a>, which stores the data in the
         United States. Nobody else can read your results: the database only returns rows to the account that owns
         them.
+      </p>
+      <p>
+        When you open sign-in, Cloudflare Turnstile checks that you’re not a bot, so bots can’t use up our sign-in
+        emails. Your browser connects to Cloudflare, which processes technical details such as your IP address and
+        browser type to tell people from bots, and to improve that detection. It doesn’t run if you play without
+        opening sign-in. See the{" "}
+        <a href="https://www.cloudflare.com/turnstile-privacy-policy/">Turnstile Privacy Addendum</a>.
       </p>
       <p>
         If you sign in with an emailed code, <a href="https://resend.com/legal/privacy-policy">Resend</a> delivers
