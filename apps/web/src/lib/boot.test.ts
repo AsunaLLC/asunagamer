@@ -28,7 +28,7 @@ describe("boot script", () => {
   });
 
   it("leaves other days to the app when past days are locked", () => {
-    const now = new Date("2026-12-20T18:00:00Z");
+    const now = new Date(puzzleStartsAt(5).getTime() + 10 * 3_600_000);
     const today = puzzleNumberAt(now);
     const locked = { ...BOOT_DAY_CONFIG, lock: true };
     expect(day(locked, now, "?n=3", true)).toBeNull();

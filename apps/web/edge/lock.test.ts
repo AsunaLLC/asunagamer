@@ -144,6 +144,7 @@ describe("the Premium lock", () => {
 
   it("never lets a puzzle be cached or shared between players", async () => {
     const { get } = site();
+    expect((await get(manifest(9), undefined, { method: "POST" })).headers.get("X-Content-Type-Options")).toBe("nosniff");
     for (const res of [await get(manifest(TODAY)), await get(manifest(9), "subscriber"), await get(manifest(9))]) {
       expect(res.headers.get("Cache-Control")).toBe("private, no-store");
       expect(res.headers.get("Vary")).toBe("Authorization");

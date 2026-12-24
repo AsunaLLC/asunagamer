@@ -1,4 +1,4 @@
-import { manifestPath } from "@purrhaps/core";
+import { dateForPuzzleNumber, manifestPath, puzzleStartsAt } from "@purrhaps/core";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 const URL = `/cdn/${manifestPath(3)}`;
@@ -8,7 +8,7 @@ const slot = (n: number, id: string, version = "0.1.0") => ({
 const manifest = (version: string) => ({
   schemaVersion: 2,
   puzzleNumber: 3,
-  date: "2026-12-18",
+  date: dateForPuzzleNumber(3),
   puzzles: [slot(1, "fat-cat", version), slot(2, "ricochet"), slot(3, "ranked")],
 });
 const versionOf = (m: { puzzles: { game: { version: string } }[] }) => m.puzzles[0]!.game.version;
@@ -24,7 +24,7 @@ async function cdn() {
 
 beforeEach(() => {
   vi.resetModules();
-  vi.useFakeTimers({ now: Date.UTC(2026, 11, 18, 18), toFake: ["Date"] });
+  vi.useFakeTimers({ now: puzzleStartsAt(3).getTime() + 10 * 3_600_000, toFake: ["Date"] });
   served = manifest("0.1.0");
   session = new Map();
   boot = {};
@@ -136,7 +136,7 @@ describe("with the Premium lock on", () => {
     const now = day(2, "0.2.0");
     answers["/cdn/daily/catalog.json"] = () => Response.json({
       schemaVersion: 2,
-      days: [{ puzzleNumber: 2, date: "2026-12-17", puzzles: now.puzzles.map(({ rules: _r, puzzle: _p, ...rest }) => rest) }],
+      days: [{ puzzleNumber: 2, date: dateForPuzzleNumber(2), puzzles: now.puzzles.map(({ rules: _r, puzzle: _p, ...rest }) => rest) }],
     });
     expect(versionOf(await fetchManifest(2))).toBe("0.2.0");
     expect(asked.map((a) => a.url)).toEqual(["/cdn/daily/catalog.json"]);

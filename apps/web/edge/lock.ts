@@ -92,7 +92,7 @@ function puzzleIds(manifest: string): string[] {
 
 export async function handleLocked(request: Request, deps: LockDeps): Promise<Response> {
   if (request.method !== "GET" && request.method !== "HEAD") {
-    return new Response(null, { status: 405, headers: { Allow: "GET, HEAD" } });
+    return new Response(null, { status: 405, headers: { ...TRANSPORT_SECURITY_HEADERS, Allow: "GET, HEAD" } });
   }
   const { pathname } = new URL(request.url);
   if (!deps.config.premium || PUBLIC.has(pathname)) return deps.asset(request);
