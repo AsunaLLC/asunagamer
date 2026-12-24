@@ -86,8 +86,10 @@ Stripe has no API for these.
      Without it, checkout and the portal also offer Cash App Pay in the US,
      and others elsewhere.
 
-The API accepts a Managed Payments checkout on the live account already, so
-that is no proof it's active. Trust the Dashboard page.
+The API is no proof that it's active: before anyone had knowingly activated it,
+the live account already made a Managed Payments page with the tax inside $3.
+Go by the Dashboard page and Support's confirmation. The first real payment
+then proves it (step 5).
 
 **Done by 2026-12-25:**
 
@@ -132,6 +134,11 @@ Its value stays the same.
 
 ## 4. The switch
 
+The switch keeps sales closed until everything is checked: with the live price
+off, Get Premium says "Billing is unavailable" and nobody can pay. Opening is
+one command. So a to e can run before Managed Payments is confirmed, with the
+owner's go-ahead for the switch. Only f has to wait for it.
+
 Run from the repo root, with `live` defined as in step 2.
 
 ```sh
@@ -140,6 +147,13 @@ LIVE_PRICE_ID=price_1Upif1DA3qPEOG4hSXceWHn1
 
 # Must print the sandbox's id, then live's (step 2). Stop if not.
 stripe get /v1/account | grep '"id"'; live get /v1/account | grep '"id"'
+# Must print rk_liv, then whsec_. Stop if not.
+for n in STRIPE_LIVE_SECRET_KEY STRIPE_LIVE_WEBHOOK_SECRET; do
+  security find-generic-password -a purrhaps -s "$n" -w | cut -c1-6
+done
+
+# Close sales.
+live post "/v1/prices/$LIVE_PRICE_ID" -d active=false
 
 # a. Stop the sandbox talking to production (not staging's endpoint).
 stripe post /v1/webhook_endpoints/we_1Uo0caRkwdBT0rC9VeIFRzQf -d disabled=true
@@ -155,17 +169,31 @@ umask 077; SECRETS="$(mktemp)"
   printf 'STRIPE_WEBHOOK_SECRET='; security find-generic-password -a purrhaps -s STRIPE_LIVE_WEBHOOK_SECRET -w
   printf 'STRIPE_PRICE_ID=%s\n' "$LIVE_PRICE_ID"
 } > "$SECRETS"
-npx --no-install supabase secrets set --remote="$PROD" --env-file "$SECRETS"
+npx --no-install supabase secrets set --remote="$PROD" --env-file "$SECRETS" --yes
 rm -f "$SECRETS"
 
 # d. Straight away, forget the sandbox's customers and subscriptions.
 sed "s/__SWITCH_AT__/$SWITCH_AT/" supabase/manual/stripe-live-cleanup.sql > /tmp/stripe-cleanup.sql
-npx --no-install supabase db query --remote="$PROD" --file /tmp/stripe-cleanup.sql
+npx --no-install supabase db query --remote="$PROD" --file /tmp/stripe-cleanup.sql --yes
 rm /tmp/stripe-cleanup.sql
+
+# e. Check the live webhook and key for free: a one-day trial with no card,
+#    for a customer who isn't a player. Must print 0 (delivered).
+C="$(live post /v1/customers -d "description=webhook check, safe to delete" | jq -r .id)"
+live post /v1/subscriptions -d customer="$C" -d trial_period_days=1 \
+  -d "trial_settings[end_behavior][missing_payment_method]=cancel" \
+  -d "items[0][price_data][product]=prod_VrRY4mK5hu9kn8" -d "items[0][price_data][currency]=usd" \
+  -d "items[0][price_data][unit_amount]=300" -d "items[0][price_data][recurring][interval]=month" | jq .status
+sleep 10
+live get "/v1/events?type=customer.subscription.created&limit=1" | jq '.data[0].pending_webhooks'
+live delete "/v1/customers/$C" --confirm
+
+# f. Open sales. Only once Managed Payments is confirmed active.
+live post "/v1/prices/$LIVE_PRICE_ID" -d active=true
 ```
 
-Step d asks before it writes (an agent passes `--yes`). On 2026-12-25 there
-were 2 customers and 1 entitlement, all from sandbox testing, so expect
+On 2026-12-25 production had 2 customers and 1 entitlement, all from sandbox
+testing, so expect
 `customers_deleted` 2, `entitlements_deleted` 1 and both `_left` counts 0. The
 entitlement goes with its customer. That one test player loses Premium;
 accounts, results and streaks stay.
@@ -189,7 +217,15 @@ cents, and in some places the sales tax.
 2. Pay on Stripe's page. It returns to the site, and Premium turns on within
    about 20 seconds.
 3. In the live Dashboard: the payment is there, and the webhook's event
-   deliveries all show 200.
+   deliveries all show 200. Then prove it was a Managed Payments sale. This
+   must print `stripe`, and the charge must start with `LINK.COM*`:
+
+   ```sh
+   live get "/v1/invoices?limit=1" | jq -r '.data[0].automatic_tax.liability.type'
+   live get "/v1/charges?limit=1" | jq -r '.data[0].calculated_statement_descriptor'
+   ```
+
+   If not, close sales (step 6) and refund.
 4. The receipt email arrives from Link. The card statement says
    `LINK.COM* PURRHAPS` (this can take a day or two).
 5. Account → Manage subscription: change the card on Stripe's page, and return
@@ -254,7 +290,9 @@ Other problems:
   (`security delete-generic-password -a purrhaps -s <name>`). Supabase holds
   the working copies, and either can be replaced from the Dashboard.
 - The admin dashboard on staging reads production's Stripe through
-  production's `admin-insights`, so it shows real revenue after the switch.
+  production's `admin-insights`, so it shows real revenue after the switch. It
+  opens on Live. Its Test view then needs a sandbox key in production's
+  `STRIPE_TEST_SECRET_KEY` (Subscriptions and Invoices, Read).
   The key check covers what it needs.
 - Run the key check again after any change that adds a Stripe call.
 - Once a month, look for payments where the tax is ours. There should be none.
