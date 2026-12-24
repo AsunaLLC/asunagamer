@@ -48,9 +48,14 @@ function readHeaders(dir) {
     for (const line of readFileSync(join(dir, "_headers"), "utf8").split(/\r?\n/)) {
       if (!line.trim() || line.trimStart().startsWith("#")) continue;
       if (!/^\s/.test(line)) {
-        rule = { pattern: line.trim(), headers: {} };
+        rule = { pattern: line.trim(), headers: {}, detach: [] };
         rules.push(rule);
       } else if (rule) {
+        const detach = line.trim().match(/^!\s*(\S+)$/);
+        if (detach) {
+          rule.detach.push(detach[1].toLowerCase());
+          continue;
+        }
         const match = line.trim().match(/^([^:]+):\s*(.*)$/);
         if (match) rule.headers[match[1]] = match[2];
       }
@@ -62,12 +67,23 @@ function readHeaders(dir) {
   }
 }
 
+/** Cloudflare's URL patterns: `*` (a splat) matches anything, `:name` one path segment. */
+function matches(pattern, path) {
+  const source = pattern
+    .split(/(\*|:[A-Za-z]\w*)/)
+    .map((part) => (part === "*" ? ".*" : part.startsWith(":") ? "[^/]+" : part.replace(/[.+?^${}()|[\]\\]/g, "\\$&")))
+    .join("");
+  return new RegExp(`^${source}$`).test(path);
+}
+
+/** Every matching rule in order; `! Name` detaches a header an earlier rule set, as on Cloudflare Pages. */
 function pageHeaders(rules, path) {
   const headers = {};
   for (const rule of rules) {
-    const pattern = rule.pattern;
-    if (pattern === "/*" || pattern === path || (pattern.endsWith("*") && path.startsWith(pattern.slice(0, -1)))) {
-      Object.assign(headers, rule.headers);
+    if (!matches(rule.pattern, path)) continue;
+    Object.assign(headers, rule.headers);
+    for (const name of rule.detach) {
+      for (const key of Object.keys(headers)) if (key.toLowerCase() === name) delete headers[key];
     }
   }
   return headers;

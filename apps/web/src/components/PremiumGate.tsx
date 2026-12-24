@@ -3,14 +3,12 @@
 import Link from "next/link";
 import { useState } from "react";
 import { useAccount } from "@/lib/account";
-import { startCheckout } from "@/lib/billing";
 import { PREMIUM_PRICE_LABEL } from "@/lib/config";
 import { refreshPremium, usePremium } from "@/lib/premium";
-import { AccountDialog } from "./AccountDialog";
 import { Dialog } from "./Dialog";
 import { GameLoader } from "./GameFrame";
 import { MewtexSays } from "./MewtexSays";
-import { PaymentFailed, SubscriptionCancelled } from "./PaymentFailed";
+import { AccountDialog, PaymentFailed, preloadAccount, preloadOn, SubscriptionCancelled } from "./OnDemand";
 
 /** What the player tried to open: an unplayed past day, or the random spin. */
 export type PremiumFeature = { kind: "day"; puzzleNumber: number } | { kind: "spin" } | { kind: "browse" };
@@ -48,6 +46,7 @@ export function PremiumGate({ feature, onDismiss }: { feature: PremiumFeature; o
     setBusy(true);
     setError(null);
     try {
+      const { startCheckout } = await import("@/lib/billing");
       const result = await startCheckout();
       if (result === "redirecting") return;
       refreshPremium();
@@ -83,6 +82,7 @@ export function PremiumGate({ feature, onDismiss }: { feature: PremiumFeature; o
           type="button"
           className="primary-button"
           disabled={account.status === "loading"}
+          {...preloadOn(preloadAccount)}
           onClick={() => setSignInOpen(true)}
         >
           Sign in to get Premium

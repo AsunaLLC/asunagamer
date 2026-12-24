@@ -4,7 +4,7 @@ import Link from "next/link";
 import { type ReactNode, useState } from "react";
 import { usePremiumLocked } from "@/lib/premium-lock";
 import { LockIcon } from "./LockIcon";
-import { PremiumDialog } from "./PremiumGate";
+import { PremiumDialog, preloadOn, preloadPremium } from "./OnDemand";
 
 /**
  * The landing page's way into All days (`/games/`). All days is Premium:
@@ -34,7 +34,7 @@ export function BrowseBanner({ sub, count }: { sub: ReactNode; count: number | n
   }
   return (
     <>
-      <button type="button" className="browse-banner" data-locked onClick={() => setOpen(true)}>
+      <button type="button" className="browse-banner" data-locked {...preloadOn(preloadPremium)} onClick={() => setOpen(true)}>
         {copy}
         <span className="browse-banner-cta browse-banner-cta-locked" aria-hidden="true">
           <LockIcon />

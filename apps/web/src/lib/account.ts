@@ -1,7 +1,6 @@
 import type { Session } from "@supabase/supabase-js";
 import { useEffect, useState, useSyncExternalStore } from "react";
 import { authErrorMessage, sendCodeError } from "./authErrors";
-import { cancelSubscriptions } from "./billing";
 import { ACCOUNTS_ENABLED, BASE_PATH, IS_STAGING, PREMIUM_ENABLED, SUPABASE_PUBLISHABLE_KEY, SUPABASE_URL } from "./config";
 import { getResultStore } from "./storage";
 import { flushEvents, track, trackError } from "./events";
@@ -256,7 +255,7 @@ export async function deleteAccount(): Promise<void> {
   const supabase = await requireClient();
   // Stop billing first: a deleted account must never be charged again. If
   // this fails, the account stays, so the player can try again.
-  if (PREMIUM_ENABLED) await cancelSubscriptions();
+  if (PREMIUM_ENABLED) await (await import("./billing")).cancelSubscriptions();
   const { error } = await supabase.rpc("delete_my_account");
   if (error) throw new Error(`Could not delete your account: ${error.message}`);
   await supabase.auth.signOut({ scope: "local" });

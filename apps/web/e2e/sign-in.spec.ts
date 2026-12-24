@@ -155,6 +155,7 @@ test("a second sign-in draws its provider buttons from the first paint", async (
   await expect.poll(() => page.evaluate(() => localStorage.getItem("dg:auth-providers"))).toBe("1");
   await account.tap();
   // The header asked already, so Google is there the moment sign-in opens.
+  await expect(dialog).toBeVisible();
   expect(await dialog.getByRole("button", { name: "Continue with Google" }).count()).toBe(1);
   await expect(dialog.locator(".account-provider-slot")).toHaveCount(0);
 });

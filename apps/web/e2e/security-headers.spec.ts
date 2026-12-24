@@ -22,6 +22,12 @@ test("static pages and game frames have the enforced security policy", async ({ 
   expect(frame.headers()["access-control-allow-origin"]).toBe("*");
   expect(frame.headers()["x-frame-options"]).toBe("SAMEORIGIN");
   expect(frame.headers()["content-security-policy"]).toContain("frame-ancestors 'self'");
+  // Scripts keep nosniff and HSTS; the policy itself is only for documents (public/_headers).
+  const script = await page.locator("script[src*='/_next/static/']").first().getAttribute("src");
+  const chunk = await request.get(script ?? "");
+  expect(chunk.headers()["x-content-type-options"]).toBe("nosniff");
+  expect(chunk.headers()["strict-transport-security"]).toBe("max-age=31536000");
+  expect(chunk.headers()["content-security-policy"]).toBeUndefined();
   await page.goto("/play/?n=1&p=1");
   await expect(page.locator("iframe")).toBeVisible();
   await expect(page.frameLocator("iframe").locator("body")).not.toBeEmpty();

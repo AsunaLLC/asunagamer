@@ -2,8 +2,8 @@
 
 import { createContext, type ReactNode, useContext, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { loadEnabledProviders, useAccount } from "@/lib/account";
-import { AccountDialog, AccountPanel } from "./AccountDialog";
 import { Dialog } from "./Dialog";
+import { AccountDialog, AccountPanel, preloadAccount, preloadOn } from "./OnDemand";
 
 const OpenAccount = createContext<((trigger: HTMLButtonElement) => void) | null>(null);
 
@@ -68,6 +68,7 @@ export function AccountButton() {
           type="button"
           className="text-button"
           data-testid="account-link"
+          {...preloadOn(preloadAccount)}
           onClick={(e) => openStep ? openStep(e.currentTarget) : setOpen(true)}
         >
           {signedIn ? "Account" : "Sign in"}
@@ -78,11 +79,33 @@ export function AccountButton() {
   );
 }
 
-/** Ask which sign-in providers are on as soon as a way to sign in shows, so their buttons are ready when it opens. */
+/**
+ * Ask which sign-in providers are on as soon as a way to sign in shows, so their buttons are ready when it opens;
+ * and fetch the sign-in dialog's code once the page has loaded and gone idle, off its first paint.
+ */
 export function usePrefetchProviders(guest: boolean) {
   useEffect(() => {
-    if (guest) void loadEnabledProviders();
+    if (!guest) return;
+    void loadEnabledProviders();
+    return whenIdle(preloadAccount);
   }, [guest]);
+}
+
+/** Run `task` after the page's load event, when the browser is idle. Returns a cancel function. */
+function whenIdle(task: () => void): () => void {
+  let idle: number | undefined;
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  const schedule = () => {
+    if (typeof window.requestIdleCallback === "function") idle = window.requestIdleCallback(task, { timeout: 3000 });
+    else timer = setTimeout(task, 1000);
+  };
+  if (document.readyState === "complete") schedule();
+  else window.addEventListener("load", schedule, { once: true });
+  return () => {
+    window.removeEventListener("load", schedule);
+    if (idle !== undefined) window.cancelIdleCallback(idle);
+    clearTimeout(timer);
+  };
 }
 
 /** The profile's account card for signed-in players, first so it shows who is signed in. */
@@ -102,6 +125,7 @@ export function AccountSection() {
         type="button"
         className="ghost-button"
         data-testid="account-link"
+        {...preloadOn(preloadAccount)}
         onClick={(e) => openStep ? openStep(e.currentTarget) : setOpen(true)}
       >
         Account

@@ -3,7 +3,7 @@
 import { useState } from "react";
 import { usePremiumLocked } from "@/lib/premium-lock";
 import { LockIcon } from "./LockIcon";
-import { SpinDialog } from "./SpinDialog";
+import { preloadOn, preloadSpin, SpinDialog } from "./OnDemand";
 
 /** A pair of tumbling dice, drawn in the site's chunky outlined style. */
 function SpinIcon() {
@@ -46,6 +46,7 @@ export function SpinBanner({ variant = "banner" }: { variant?: "banner" | "next"
           <button
             type="button"
             className="primary-button spin-next-button"
+            {...preloadOn(preloadSpin)}
             onClick={() => setOpen(true)}
             data-testid="random-game"
             data-locked={locked || undefined}
@@ -59,6 +60,7 @@ export function SpinBanner({ variant = "banner" }: { variant?: "banner" | "next"
         <button
           type="button"
           className="browse-banner spin-banner"
+          {...preloadOn(preloadSpin)}
           onClick={() => setOpen(true)}
           data-testid="random-game"
           data-locked={locked || undefined}

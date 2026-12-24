@@ -3,7 +3,7 @@ import { useAccount } from "@/lib/account";
 import { AVATARS } from "@/lib/avatars";
 import { withoutEmoji } from "@/lib/format";
 import { type Profile, saveProfile, validName } from "@/lib/profile";
-import { AccountDialog } from "./AccountDialog";
+import { AccountDialog, preloadAccount, preloadOn } from "./OnDemand";
 import { AccountSection, DialogWithAccount, usePrefetchProviders } from "./AccountButton";
 import { Avatar, avatarLabel } from "./Avatar";
 import { SoundSetting } from "./SoundSetting";
@@ -31,7 +31,7 @@ export function PlayerProfile(props: Props) {
     <>
       <div className="header-player" data-pending={account.status === "loading" || undefined}>
         {account.status === "guest" ? (
-          <button type="button" className="primary-button header-signin" aria-haspopup="dialog" onClick={() => setSignInOpen(true)}>
+          <button type="button" className="primary-button header-signin" aria-haspopup="dialog" {...preloadOn(preloadAccount)} onClick={() => setSignInOpen(true)}>
             Sign in
           </button>
         ) : (

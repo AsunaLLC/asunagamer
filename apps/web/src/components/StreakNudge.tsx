@@ -6,7 +6,7 @@ import { ACCOUNT_PROMPTS } from "@/lib/config";
 import { NUDGE_MIN_STREAK, nudgeSnoozed, snoozeNudge } from "@/lib/nudge";
 import { getStorage } from "@/lib/storage";
 import { usePrefetchProviders } from "./AccountButton";
-import { AccountDialog } from "./AccountDialog";
+import { AccountDialog, preloadAccount, preloadOn } from "./OnDemand";
 import { Mascot, PawIcon } from "./Mascot";
 
 /**
@@ -33,7 +33,7 @@ export function StreakNudge({ streak }: { streak: number }) {
         </h2>
         <p>Clear your browser or switch devices and it&apos;s gone. I&apos;d enjoy that. Sign in and keep it everywhere.</p>
         <div className="streak-nudge-actions">
-          <button type="button" className="primary-button" onClick={() => setOpen(true)}>
+          <button type="button" className="primary-button" {...preloadOn(preloadAccount)} onClick={() => setOpen(true)}>
             Save my streak
           </button>
           <button

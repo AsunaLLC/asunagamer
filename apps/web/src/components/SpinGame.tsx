@@ -30,7 +30,7 @@ import { ShareStatus } from "./ShareStatus";
 import { SoundButton } from "./SoundButton";
 import { SoundSetting } from "./SoundSetting";
 import { UnitsSetting } from "./UnitsSetting";
-import { SpinDialog } from "./SpinDialog";
+import { preloadOn, preloadSpin, SpinDialog } from "./OnDemand";
 import { TIER_META } from "./StatsPanel";
 import { Perch } from "./Perch";
 
@@ -261,7 +261,7 @@ export function SpinGame() {
             <div className="notice notice-stack">
               <p>{load.status === "missing" ? "That level doesn't exist. Spin for another one." : load.message}</p>
               <div className="button-row">
-                <button type="button" className="primary-button" onClick={() => setDialog("spin")}>
+                <button type="button" className="primary-button" {...preloadOn(preloadSpin)} onClick={() => setDialog("spin")}>
                   Random game
                 </button>
                 <Link href="/" className="ghost-button">
@@ -314,7 +314,7 @@ export function SpinGame() {
             focusRequest={sheetFocus}
             settled={!(load.status === "ready" && params) || settledFrame === levelKey(params.game, params.level)}
             action={
-              <button type="button" className="primary-button results-action" onClick={() => setDialog("spin")}>
+              <button type="button" className="primary-button results-action" {...preloadOn(preloadSpin)} onClick={() => setDialog("spin")}>
                 <span className="results-action-label">Spin again</span>
               </button>
             }
