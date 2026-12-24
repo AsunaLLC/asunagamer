@@ -76,6 +76,7 @@ Node 22+, pnpm 9. Package manager is **pnpm only**: never add npm or yarn lockfi
 | `packages/game-kit` | DOM helpers for games only: the how-to-play intro and its demo player, paw lives, `kit.css`. |
 | `packages/play` | Shared game engines/helpers (`orderGame`, `course`, `aim`, `motion`, `pairs`) with structured result builder hooks. |
 | `games/*` | Game bundles. Vite, single-file output. |
+| `apps/web/edge/`, `functions/` | The Premium lock: its rules (tested, no Cloudflare types) and the Pages Function that runs them. See `docs/premium-lock.md`. |
 | `content/` | **Private submodule**, AsunaLLC/purrhaps-content: the puzzle queue and level libraries (future answers stay out of this public repo). Commit inside it, push, then `pnpm content:bump` here. |
 | `content/daily/` | The puzzle queue: one `<queued>.json` per day, holding its three puzzles. See `docs/content.md`. |
 | `content/levels/` | Every game's level library for the random spin, one `<game-id>.json` each (3+ levels, stable ids); never part of the queue. See `docs/content.md`. |
@@ -107,6 +108,15 @@ Workspace packages are consumed **as TypeScript source** (`exports` points at
   (`usePremiumLocked`) and open the Premium sheet. Premium comes only from the database (`is_premium()`: an active Stripe
   subscription in `entitlements`, or the staff emails listed in that function).
   The client never grants it, and treats "still checking" as locked.
+- **The real lock is on the server; the interface only mirrors it.** With
+  Premium on, no puzzle is ever a public file: `pnpm assemble` puts every queued
+  day and level inside the Pages Function (`functions/cdn/`, rules in
+  `apps/web/edge/lock.ts`), which decides by its own clock and the database.
+  Never write a payload to `public/`, a log or an artifact, never commit
+  `apps/web/edge/generated/` or `.wrangler/`, and never cache a puzzle
+  response. Keep the Function free of anything today's puzzles don't need: it
+  shares 100,000 free requests a day. Read `docs/premium-lock.md` before
+  touching any of it.
 - **Every day is three puzzles, written by Mewtex and played in order.** Each
   day is one `content/daily/<queued>.json` (`queued` UTC timestamp, `note`,
   three `puzzles` of `game` + payload). `assemble` numbers the files from #1
@@ -168,7 +178,9 @@ Workspace packages are consumed **as TypeScript source** (`exports` points at
 - **SDK protocol changes are versioned.** A breaking change bumps `PROTOCOL_VERSION`,
   and the host must keep supporting versions still referenced by scheduled manifests.
 - **The web app must stay a static export.** No API routes, server actions,
-  `headers()`, middleware or runtime-only Next features. Cloudflare Pages serves
+  `headers()`, middleware or runtime-only Next features. The one piece of
+  server code on the site is the Premium lock's Pages Function (above; staging
+  also has `/api/access-token`); don't add others. Cloudflare Pages serves
   it, and an optional `basePath` comes from `NEXT_PUBLIC_BASE_PATH`.
 - **Anything that depends on the current time or on localStorage runs in
   `useEffect`.** Never compute it during render: pages are prerendered at build
@@ -176,7 +188,7 @@ Workspace packages are consumed **as TypeScript source** (`exports` points at
 - **Accounts are optional; guest play must always work.** Results always live
   on the device via `ResultStore`. Signed-in players also sync finished results
   to Supabase (`apps/web/src/lib/account.ts`, `sync.ts`), straight from the
-  browser. The only server code is two Supabase Edge Functions for Stripe
+  browser. Accounts' only server code is two Supabase Edge Functions for Stripe
   (`supabase/functions/billing`, `stripe-webhook`); the web app stays static
   and reaches Stripe by redirect only (no Stripe script on our pages). Stripe
   keys live in Supabase function secrets, never in the repo or `NEXT_PUBLIC_*`.
@@ -228,8 +240,7 @@ Workspace packages are consumed **as TypeScript source** (`exports` points at
   tool inside the "Dev tools" group with its banner.
 - **Staging signs devs in through Cloudflare Access.** On staging only,
   `lib/access-sso.ts` gets the Access login token from `/api/access-token`
-  (`apps/web/staging-worker/`, copied into the staging deploy only: staging's
-  one server route) and sends it to the `access-session` Edge Function,
+  (`functions/api/access-token.ts`, routed in staging builds only) and sends it to the `access-session` Edge Function,
   which verifies it against the Access team's keys and audience
   (`ACCESS_TEAM_DOMAIN`, `ACCESS_AUD` secrets in the staging project) and signs
   in an **existing** account with that email; it never creates one. Signing

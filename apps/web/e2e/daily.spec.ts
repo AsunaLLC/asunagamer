@@ -376,7 +376,7 @@ test("each game opens on its how-to-play intro", async ({ page, request }) => {
 });
 
 test("a day without its own puzzles shows 'not ready'", async ({ page }) => {
-  await page.route(`**/cdn/daily/${TODAY + 1}/manifest.json`, (route) => route.fulfill({ status: 404 }));
+  await page.route(`**/cdn/daily/${TODAY + 1}/manifest.json`, (route) => route.fulfill({ status: 404, json: { error: "not-found" } }));
   await page.clock.setFixedTime(new Date(FROZEN_NOW.getTime() + 86_400_000));
   await page.goto("/");
   await expect(page.locator("main[data-puzzle-number]")).toHaveAttribute("data-puzzle-number", String(TODAY + 1));

@@ -9,7 +9,7 @@ import { FeedbackPanel } from "@/feedback/FeedbackPanel";
 import { premiumOnlyAccess } from "@/lib/access";
 import { playHostSound } from "@/lib/audio";
 import { FINISH_DELAY_MS, useCelebration } from "@/lib/celebration";
-import { fetchLevelCatalog, fetchLevelManifest, gameUrl, PuzzleNotFoundError } from "@/lib/cdn";
+import { fetchLevelCatalog, fetchLevelManifest, gameUrl, PremiumRequiredError, PuzzleNotFoundError } from "@/lib/cdn";
 import { PREMIUM_ENABLED } from "@/lib/config";
 import { hostFonts } from "@/lib/fonts";
 import { withoutEmoji } from "@/lib/format";
@@ -87,6 +87,7 @@ export function SpinGame() {
   const frame = useRef<GameFrameHandle>(null);
   const celebration = useCelebration();
   const access = premiumOnlyAccess({ enabled: PREMIUM_ENABLED, premium: usePremium() });
+  const open = access === "open";
   /** The game said its board stays playable after a lost result (`continues`): keep saving it. */
   const boardLive = useRef(false);
   const lastBoard = useRef<unknown>(undefined);
@@ -103,6 +104,8 @@ export function SpinGame() {
       setLoad({ status: "missing" });
       return;
     }
+    // The server only gives a level to a Premium player.
+    if (!open) return;
     void hostFonts();
     let cancelled = false;
     Promise.all([fetchLevelManifest(wanted.game, wanted.level), fetchLevelCatalog()])
@@ -130,13 +133,17 @@ export function SpinGame() {
           setLoad({ status: "missing" });
           return;
         }
+        if (err instanceof PremiumRequiredError) {
+          setLoad({ status: "error", message: "Could not check your Premium. Reload the page to try again." });
+          return;
+        }
         trackError("manifest", err.message, { mode: "spin", gameId: wanted.game, puzzleId: `${wanted.game}/${wanted.level}` });
         setLoad({ status: "error", message: err.message });
       });
     return () => {
       cancelled = true;
     };
-  }, [openSheet]);
+  }, [openSheet, open]);
 
   const slot = load.status === "ready" ? load.manifest.puzzle : null;
   const seed = params ? levelSeed(params.game, params.level) : 0;

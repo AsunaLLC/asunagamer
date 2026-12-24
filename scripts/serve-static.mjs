@@ -8,6 +8,9 @@
  *   - optional --base /repo to serve under a base path like a project site
  *   - gzip for text files, like Pages
  *   - Cache-Control: no-cache, or --cache "max-age=600" to match Pages exactly
+ *   - on a Premium build, the locked puzzles too, to anyone who asks: this
+ *     server has no accounts, so only the site's own screens are locked here
+ *     (the real lock is apps/web/edge/lock.ts, covered by its tests)
  *
  * Usage: node scripts/serve-static.mjs <dir> [--port 3000] [--base /asunagamer] [--cache max-age=600]
 
@@ -105,11 +108,22 @@ function send(req, res, status, file, cacheControl, headers) {
   else stream.pipe(res);
 }
 
+/** The puzzles `pnpm assemble` kept out of the export at `dir` (apps/web/out), or null when nothing is locked. */
+function readLocked(dir) {
+  try {
+    const { config, files } = JSON.parse(readFileSync(join(dir, "../edge/generated/locked.json"), "utf8"));
+    return config.premium ? files : null;
+  } catch {
+    return null;
+  }
+}
+
 /** A request handler serving `dir` the way the static host would (see the top of this file). */
 export function createStaticHandler({ dir, base = "", cacheControl = "no-cache" }) {
   const root = resolve(dir);
   const prefix = base.replace(/\/$/, "");
   const rules = readHeaders(root);
+  const locked = readLocked(root);
   return (req, res) => {
     const url = new URL(req.url ?? "/", "http://localhost");
     let path = decodeURIComponent(url.pathname);
@@ -133,6 +147,13 @@ export function createStaticHandler({ dir, base = "", cacheControl = "no-cache" 
       if (statOrNull(index)?.isFile()) return send(req, res, 200, index, cacheControl, headers);
     } else if (stat?.isFile()) {
       return send(req, res, 200, file, cacheControl, headers);
+    }
+
+    const puzzle = locked && /^\/cdn\/((?:daily|levels)\/.+)$/.exec(path)?.[1];
+    if (puzzle) {
+      const body = locked[puzzle];
+      res.writeHead(body ? 200 : 404, { "Content-Type": TYPES[".json"], "Cache-Control": "private, no-store" });
+      return res.end(body ?? JSON.stringify({ error: "not-found" }));
     }
 
     const notFound = join(root, "404.html");

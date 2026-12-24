@@ -29,6 +29,13 @@ export function getSupabase(): Promise<SupabaseClient | null> {
   return client;
 }
 
+/** The signed-in player's access token (refreshed if it has expired), or null for guests. */
+export async function accessToken(): Promise<string | null> {
+  const supabase = await getSupabase();
+  if (!supabase) return null;
+  return (await supabase.auth.getSession()).data.session?.access_token ?? null;
+}
+
 /** supabase-js's default storage key (`sb-<project ref>-auth-token`), also the prefix of its PKCE verifier. */
 function storageKey(): string {
   try {

@@ -27,3 +27,8 @@ manga/**/*.mp4
 manga/**/__pycache__/
 # Lighthouse runs (pnpm perf)
 apps/web/perf/results/
+# The Premium lock's payloads and routes, also from scripts/assemble-cdn.ts. Never commit them.
+apps/web/edge/generated/
+apps/web/public/_routes.json
+# `wrangler pages dev` bundles hold every locked puzzle
+.wrangler/

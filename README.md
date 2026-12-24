@@ -53,7 +53,8 @@ play page opens the next unfinished puzzle. The landing page's **Random game**
 spins for a random game and one of its levels (`content/levels/`), played at
 `/spin/?game=<id>&level=<level>`. Spin results stay apart from daily results,
 streaks and stats. With `NEXT_PUBLIC_PREMIUM=on`, the random game and All days
-(`/games/`) are Premium (`premiumOnlyAccess` in `apps/web/src/lib/access.ts`).
+(`/games/`) are Premium (`premiumOnlyAccess` in `apps/web/src/lib/access.ts`),
+enforced on the server ([docs/premium-lock.md](docs/premium-lock.md)).
 
 **Which days are published** depends on the build
 (`packages/core/src/publish.ts`): production (purrhaps.io, and any build
@@ -177,10 +178,14 @@ That makes it part of the static site, so Cloudflare Pages serves everything. Th
 has the same layout a real CDN would hold, so moving it to Azure later means
 setting `NEXT_PUBLIC_CDN_BASE_URL`.
 
+With Premium on, puzzles are the exception: they are never public files. A
+Cloudflare Pages Function serves today to everyone, past days and random-game
+levels to Premium players, and a later day to nobody. See
+[docs/premium-lock.md](docs/premium-lock.md).
+
 Answers are client-side by design (the same trade-off the classic daily word games
-make): the manifest contains the answer. A day is published up to 8 hours
-before it starts (Seattle time), so its answers are readable that early by
-anyone who looks.
+make): today's manifest contains the answer, for anyone who looks. Without
+Premium, a build also exposes tomorrow up to 8 hours before it starts.
 
 ## Deployment
 

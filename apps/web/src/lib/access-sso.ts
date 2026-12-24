@@ -2,7 +2,7 @@
  * Staging only: sign in with the Cloudflare Access login that already guards
  * staging.purrhaps.io, so devs don't sign in twice. Access attaches its login
  * token to every request it lets through; staging's one worker route,
- * /api/access-token (apps/web/staging-worker), hands it back to the page. The
+ * /api/access-token (functions/api/access-token.ts), hands it back to the page. The
  * access-session Edge Function verifies it and, if that email already has an
  * account, answers with a one-time sign-in hash.
  *

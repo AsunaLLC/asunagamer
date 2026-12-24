@@ -1,5 +1,5 @@
 import { EPOCH_DATE, gameEntryPath, manifestPath, PUZZLE_TIME_ZONE } from "@purrhaps/core";
-import { BASE_PATH, CDN_BASE_URL } from "./config";
+import { BASE_PATH, CDN_BASE_URL, PREMIUM_ENABLED } from "./config";
 
 const N = 987654321;
 
@@ -13,6 +13,9 @@ const N = 987654321;
  * response from `window.__purrhapsBoot`; nothing else depends on it, so if
  * this ever computes the wrong day the app just fetches what it needs itself.
  *
+ * With Premium on, other days wait for the app: it may hold the player's own
+ * copy, and the server has to know who is asking.
+ *
  * The day maths mirrors `puzzleNumberAt` (packages/core/src/day.ts);
  * boot.test.ts keeps them in step.
  * Plain ES2017: it runs before any polyfills.
@@ -21,6 +24,7 @@ export function bootScript(): string {
   const [manifestHead, manifestTail] = `${CDN_BASE_URL}/${manifestPath(N)}`.split(String(N));
   const config = {
     ...BOOT_DAY_CONFIG,
+    lock: PREMIUM_ENABLED,
     base: BASE_PATH.replace(/\/$/, ""),
     manifest: [manifestHead, manifestTail],
     game: `${CDN_BASE_URL}/${gameEntryPath({ id: "{id}", version: "{version}" })}`,
@@ -43,7 +47,10 @@ export const BOOT_DAY = `function (c, now, search, play) {
   var n = Math.round((Date.UTC(get("year"), get("month") - 1, get("day")) - c.epoch) / 86400000) + 1;
   if (play) {
     var q = new URLSearchParams(search).get("n");
-    if (q !== null && /^[1-9][0-9]*$/.test(q) && Number(q) <= Number.MAX_SAFE_INTEGER) n = Number(q);
+    if (q !== null && /^[1-9][0-9]*$/.test(q) && Number(q) <= Number.MAX_SAFE_INTEGER) {
+      if (c.lock && Number(q) !== n) return null;
+      n = Number(q);
+    }
   }
   return n >= 1 ? n : null;
 }`;

@@ -8,6 +8,8 @@
   },
   "include": [
     "scripts/**/*.ts",
+    "apps/web/edge/**/*.ts",
+    "functions/**/*.ts",
     "supabase/functions/_shared/**/*.ts"
   ],
   "exclude": [

@@ -11,8 +11,9 @@ import { execFileSync } from "node:child_process";
 import { appendFileSync, readdirSync } from "node:fs";
 import { join } from "node:path";
 import { parseArgs } from "node:util";
-import { manifestPath, puzzleNumberAt, releasePlan } from "../packages/core/src/index";
+import { puzzleNumberAt, releasePlan } from "../packages/core/src/index";
 import { root } from "./content-lib";
+import { liveDay } from "./live-day";
 
 const { values: args } = parseArgs({
   options: {
@@ -35,9 +36,8 @@ const git = (...a: string[]) => {
 };
 
 async function isServed(n: number): Promise<boolean> {
-  const url = `${args.site.replace(/\/$/, "")}/cdn/${manifestPath(n)}`;
-  const res = await fetch(url, { cache: "no-store", signal: AbortSignal.timeout(20_000) });
-  return res.ok;
+  const { listed, puzzles } = await liveDay(args.site, n);
+  return listed && (puzzles === "open" || (n > puzzleNumberAt(now) && puzzles === "waiting"));
 }
 
 async function main(): Promise<void> {

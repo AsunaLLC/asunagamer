@@ -71,6 +71,9 @@ jobs:
           # "on" puts past days and the random game behind Premium. Leave unset
           # until Stripe is live.
           NEXT_PUBLIC_PREMIUM: ${{ vars.PREMIUM }}
+          # Encrypts the backup of today (docs/premium-lock.md). Matches Vault's day_key_secret
+          # in this Supabase project; the build fails without it.
+          DAY_KEY_SECRET: ${{ secrets.STAGING_DAY_KEY_SECRET }}
       # The first run creates the Pages project and attaches staging.purrhaps.io
       # (Pages then validates it once the DNS record exists); later runs find both.
       - run: |
@@ -91,14 +94,14 @@ jobs:
       # every staging hostname and the repository variable STAGING_ACCESS is "on".
       - if: vars.STAGING_ACCESS != 'on'
         run: echo "::warning::Not deployed. Set up Cloudflare Access for staging, then set the repository variable STAGING_ACCESS=on."
-      # Staging's only server code: /api/access-token for signing in through
-      # Access (apps/web/staging-worker/_worker.js; _routes.json keeps it to that path).
-      - run: cp apps/web/staging-worker/_worker.js apps/web/staging-worker/_routes.json apps/web/out/
+      # Bundles functions/: the Premium lock, and /api/access-token for signing in
+      # through Access. Never add a _worker.js to out/: Pages would ignore functions/.
       - if: vars.STAGING_ACCESS == 'on'
         run: >-
           pnpm dlx wrangler@4 pages deploy apps/web/out
           --project-name=purrhaps-staging --branch=main
           --commit-hash=${{ github.sha }} --commit-dirty=false
+          2>&1 | pnpm -s redact
         env:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}

@@ -27,6 +27,15 @@ describe("boot script", () => {
     }
   });
 
+  it("leaves other days to the app when past days are locked", () => {
+    const now = new Date("2026-12-20T18:00:00Z");
+    const today = puzzleNumberAt(now);
+    const locked = { ...BOOT_DAY_CONFIG, lock: true };
+    expect(day(locked, now, "?n=3", true)).toBeNull();
+    expect(day(locked, now, `?n=${today}`, true)).toBe(today);
+    expect(day(locked, now, "?n=3", false)).toBe(today);
+  });
+
   it("is a self-contained script", () => {
     expect(() => new Function(bootScript())).not.toThrow();
   });

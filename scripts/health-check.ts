@@ -2,14 +2,18 @@
  * Is the live site serving the puzzles it should, and none it shouldn't?
  *
  * - today's day, always;
- * - tomorrow's, once it is due (RELEASE_DEADLINE_HOURS before midnight Seattle
- *   time, packages/core/src/publish.ts); before that its absence is normal;
- * - nothing before its release window: tomorrow outside the window, or any
- *   later day, is a failure (answers out early).
+ * - tomorrow's deployed and waiting, once it is due (RELEASE_DEADLINE_HOURS
+ *   before midnight Seattle time, packages/core/src/publish.ts); before that
+ *   its absence is normal;
+ * - the Premium lock is on (apps/web/edge/lock.ts): without an account,
+ *   yesterday, a random-game level and every later day are refused;
+ * - tomorrow isn't announced before its release window, nor any later day;
+ * - today's encrypted backup opens (needs NEXT_PUBLIC_SUPABASE_URL and
+ *   NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY; skipped without them).
  *
- *   pnpm health                                # https://purrhaps.io, now
- *   pnpm health --url http://localhost:3000    # a local build (staging is behind Access)
- *   pnpm health --now 2026-12-24T05:00:00Z     # judge the live site as if at another time
+ *   pnpm health                                           # https://purrhaps.io, now
+ *   pnpm health --url http://localhost:3000 --unlocked    # a local build, which has no lock (staging is behind Access)
+ *   pnpm health --now 2026-12-24T05:00:00Z                # judge the live site as if at another time
  *
  * Fetches the home page, the manifests (validated with parseManifest) and every
  * game bundle they name. Exits 1 and lists what failed. Run by
@@ -19,33 +23,33 @@
 import { appendFileSync } from "node:fs";
 import {
   gameEntryPath,
+  type GameRef,
   inReleaseWindow,
+  levelManifestPath,
   manifestPath,
   parseManifest,
   puzzleNumberAt,
   releaseDue,
 } from "../packages/core/src/index";
+import { liveDay } from "./live-day";
 
 const arg = (name: string) => {
   const i = process.argv.indexOf(name);
   return i >= 0 ? process.argv[i + 1] : undefined;
 };
 const site = arg("--url") ?? "https://purrhaps.io";
+const lockExpected = !process.argv.includes("--unlocked");
 const now = arg("--now") ? new Date(arg("--now")!) : new Date();
 const base = site.replace(/\/$/, "");
 const cdn = `${base}/cdn`;
 
 const problems: string[] = [];
-/** Days that should be live but 404: the only failure a deploy can fix (not an outage). */
+/** Days that should be deployed and aren't: the only failure a deploy can fix (not an outage). */
 const missing: number[] = [];
-
-/** HTTP status of each URL fetched, so only a real 404 counts as a missing day. */
-const statusOf = new Map<string, number>();
 
 async function get(url: string): Promise<Response | null> {
   try {
     const res = await fetch(url, { redirect: "follow", signal: AbortSignal.timeout(20000) });
-    statusOf.set(url, res.status);
     if (!res.ok) problems.push(`${url}: HTTP ${res.status}`);
     return res.ok ? res : null;
   } catch (err) {
@@ -54,46 +58,75 @@ async function get(url: string): Promise<Response | null> {
   }
 }
 
+const checkBundles = (games: readonly GameRef[]) => Promise.all(games.map((g) => get(`${cdn}/${gameEntryPath(g)}`)));
+
 async function checkDay(n: number, label: string): Promise<void> {
   const url = `${cdn}/${manifestPath(n)}`;
   const res = await get(url);
   if (!res) {
     problems.push(`${label} (#${n}) has no manifest`);
-    if (statusOf.get(url) === 404) missing.push(n);
+    // The lock's own "not-found"; its Function being down is a plain 404 page, which a deploy can't fix.
+    if ((await liveDay(base, n)).undeployed) missing.push(n);
     return;
   }
   try {
     const manifest = parseManifest(await res.json());
-    await Promise.all(manifest.puzzles.map((p) => get(`${cdn}/${gameEntryPath(p.game)}`)));
+    await checkBundles(manifest.puzzles.map((p) => p.game));
     console.log(`${label} #${n}: ${manifest.puzzles.map((p) => `${p.game.id}@${p.game.version}`).join(", ")}`);
   } catch (err) {
     problems.push(`${label} (#${n}) manifest is invalid: ${err instanceof Error ? err.message : String(err)}`);
   }
 }
 
-/** Whether a day's manifest is served, without counting its absence as a problem. */
-async function served(n: number): Promise<boolean> {
-  try {
-    const res = await fetch(`${cdn}/${manifestPath(n)}`, { cache: "no-store", signal: AbortSignal.timeout(20000) });
-    return res.ok;
-  } catch {
-    return false;
+/** Tomorrow: deployed (in the public catalog) with its games, but its puzzles kept back until midnight. */
+async function checkTomorrow(n: number): Promise<void> {
+  const { listed, games, puzzles } = await liveDay(base, n);
+  if (listed && !inReleaseWindow(now)) problems.push(`Tomorrow (#${n}) is announced before its release window`);
+  if (!listed) {
+    if (releaseDue(now)) {
+      problems.push(`Tomorrow (#${n}) isn't deployed`);
+      missing.push(n);
+    } else console.log(`Tomorrow #${n}: not due yet`);
+    return;
   }
+  if (puzzles === "missing") problems.push(`Tomorrow (#${n}) is announced but has no puzzles`);
+  await checkBundles(games);
+  console.log(`Tomorrow #${n}: ${puzzles}, ${games.map((g) => `${g.id}@${g.version}`).join(", ")}`);
+}
+
+async function checkLock(today: number): Promise<void> {
+  const refused = async (path: string) => (await fetch(`${cdn}/${path}`, { signal: AbortSignal.timeout(20000) })).status === 401;
+  if (today > 1 && !(await refused(manifestPath(today - 1)))) problems.push(`Yesterday (#${today - 1}) isn't locked: past days are Premium`);
+  if (!(await refused(levelManifestPath("fat-cat", "l1")))) problems.push("Random-game levels aren't locked: they are Premium");
+  for (const n of [today + 1, today + 2, today + 3]) {
+    if ((await liveDay(base, n)).puzzles === "open") problems.push(`#${n} can be opened now: its answers are out early`);
+  }
+}
+
+/** The way today still loads if the lock's server is down (docs/premium-lock.md). */
+async function checkBackup(today: number): Promise<void> {
+  if (!process.env.NEXT_PUBLIC_SUPABASE_URL || !process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY) return;
+  process.env.NEXT_PUBLIC_CDN_BASE_URL = cdn;
+  const { fetchBackupDay } = await import("../apps/web/src/lib/backupDay");
+  parseManifest(await fetchBackupDay(today));
+  console.log(`Backup of #${today}: opens`);
 }
 
 async function main(): Promise<void> {
   const today = puzzleNumberAt(now);
   await get(`${base}/`);
   await checkDay(today, "Today");
-  if (releaseDue(now)) {
-    await checkDay(today + 1, "Tomorrow");
-  } else if (await served(today + 1)) {
-    if (inReleaseWindow(now)) await checkDay(today + 1, "Tomorrow");
-    else problems.push(`Tomorrow (#${today + 1}) is live before its release window: its answers are out early`);
-  } else {
-    console.log(`Tomorrow #${today + 1}: not due yet`);
+  // The lock opens a day at midnight even if its deploy never ran, but without its backup or its place in All days.
+  if (!missing.includes(today) && !(await liveDay(base, today)).listed) {
+    problems.push(`Today (#${today}) plays, but was never deployed`);
+    missing.push(today);
   }
-  if (await served(today + 2)) problems.push(`#${today + 2} is live two days early: its answers are out early`);
+  await checkTomorrow(today + 1);
+  if ((await liveDay(base, today + 2)).listed) problems.push(`#${today + 2} is announced two days early`);
+  if (lockExpected) {
+    await checkLock(today);
+    await checkBackup(today).catch((err: unknown) => problems.push(`Today's backup doesn't open: ${err instanceof Error ? err.message : String(err)}`));
+  }
   // For .github/workflows/health.yml: a missing day starts a production deploy.
   if (process.env.GITHUB_OUTPUT && missing.length) appendFileSync(process.env.GITHUB_OUTPUT, `missing=${missing.join(",")}\n`);
   if (problems.length) {
@@ -104,4 +137,7 @@ async function main(): Promise<void> {
   console.log(`${base} is healthy.`);
 }
 
-void main();
+main().catch((err: unknown) => {
+  console.error(err);
+  process.exit(1);
+});

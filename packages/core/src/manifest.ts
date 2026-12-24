@@ -178,6 +178,11 @@ export function manifestPath(puzzleNumber: number): string {
 }
 
 /** Path of the published days catalog, relative to the CDN base. */
+/** The encrypted copy of a day the site falls back to (docs/premium-lock.md). */
+export function backupPath(puzzleNumber: number): string {
+  return `backup/${puzzleNumber}.json`;
+}
+
 export function catalogPath(): string {
   return "daily/catalog.json";
 }

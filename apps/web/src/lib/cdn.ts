@@ -15,11 +15,27 @@ import {
   parseLevelCatalog,
   parseLevelManifest,
 } from "@purrhaps/core";
-import { CDN_BASE_URL } from "./config";
+import { CDN_BASE_URL, PREMIUM_ENABLED } from "./config";
+import { currentPuzzleNumber } from "./day";
+import { fetchBackupDay } from "./backupDay";
+import { readSavedDay } from "./savedDays";
+import { accessToken } from "./supabase";
 
 export class PuzzleNotFoundError extends Error {
   override name = "PuzzleNotFoundError";
 }
+
+/** The server says this day or level needs Premium (apps/web/edge/lock.ts). */
+export class PremiumRequiredError extends Error {
+  override name = "PremiumRequiredError";
+  /** Refused for want of a sign-in, so signing in may be enough. */
+  constructor(readonly signedOut: boolean) {
+    super("This needs Purrhaps Premium.");
+  }
+}
+
+/** Past days and levels may be locked: those requests say who is asking. Today never needs it. */
+type Audience = "everyone" | "premium";
 
 /**
  * Manifests and the catalog are reused for this long without asking the
@@ -85,21 +101,34 @@ function writeSession(url: string, loaded: Loaded<unknown>) {
   }
 }
 
-async function request(url: string, early: BootEntry | undefined): Promise<{ res: Response; at: number }> {
-  if (early && Date.now() - early.at < RECHECK_MS) {
-    try {
-      return { res: await early.res, at: early.at };
-    } catch {
-      // The early request failed (e.g. offline for a moment): just ask again.
-    }
-  }
-  const at = Date.now();
-  return { res: await fetch(url, { cache: "no-cache" }), at };
+async function get(url: string, audience: Audience): Promise<Response> {
+  const token = audience === "premium" ? await accessToken() : null;
+  return fetch(url, { cache: "no-cache", ...(token ? { headers: { Authorization: `Bearer ${token}` } } : {}) });
 }
 
-async function fromNetwork<T>(url: string, parse: (json: unknown) => T, notFound: () => Error, early: BootEntry | undefined): Promise<Loaded<T>> {
-  const { res, at } = await request(url, early);
-  if (res.status === 404) throw notFound();
+async function request(url: string, early: BootEntry | undefined, audience: Audience): Promise<{ res: Response; at: number }> {
+  let at = Date.now();
+  let res: Response | null = null;
+  if (early && at - early.at < RECHECK_MS) {
+    // A failed early request (e.g. offline for a moment) is just asked again.
+    res = await early.res.catch(() => null);
+    if (res) at = early.at;
+  }
+  res ??= await get(url, audience);
+  // This device's clock is behind the server's: what it calls today is already a past day.
+  if (res.status === 401 && audience === "everyone" && PREMIUM_ENABLED) res = await get(url, "premium");
+  return { res, at };
+}
+
+async function fromNetwork<T>(url: string, parse: (json: unknown) => T, notFound: () => Error, early: BootEntry | undefined, audience: Audience): Promise<Loaded<T>> {
+  const { res, at } = await request(url, early, audience);
+  if (res.status === 401 || res.status === 403) throw new PremiumRequiredError(res.status === 401);
+  // With the lock on, only its own (JSON) 404 means "no such puzzle". Any other failure is the lock being down.
+  const answered = !PREMIUM_ENABLED || url.endsWith("/catalog.json") || res.headers.get("Content-Type")?.includes("json");
+  if (res.status === 404 && answered) throw notFound();
+  if (!answered || res.status === 503) {
+    throw new Error(`${audience === "premium" ? "the Premium check" : "our server"} isn't answering, try again later`);
+  }
   if (!res.ok) throw new Error(`HTTP ${res.status}`);
   const raw = await res.text();
   const loaded = { value: parse(JSON.parse(raw)), raw, at };
@@ -108,13 +137,15 @@ async function fromNetwork<T>(url: string, parse: (json: unknown) => T, notFound
 }
 
 /** Fetch and validate CDN JSON, reusing a fresh copy from memory or this tab's session. */
-function load<T>(url: string, parse: (json: unknown) => T, notFound: () => Error, fresh = false): Promise<Loaded<T>> {
+function load<T>(url: string, parse: (json: unknown) => T, notFound: () => Error, { fresh = false, audience = "everyone" as Audience } = {}): Promise<Loaded<T>> {
   const early = takeBootEntry(url);
   const slot = memory.get(url);
   if (!fresh && slot && (slot.at === null || Date.now() - slot.at < FRESH_MS)) return slot.promise as Promise<Loaded<T>>;
   const session = fresh ? null : readSession(url, parse);
+  // Not needed after all: an unread, uncacheable response would hold its connection open.
+  if (early && (session || fresh)) early.res.then((res) => res.body?.cancel()).catch(() => {});
   const next: Slot = {
-    promise: session ? Promise.resolve(session) : fromNetwork(url, parse, notFound, fresh ? undefined : early),
+    promise: session ? Promise.resolve(session) : fromNetwork(url, parse, notFound, fresh ? undefined : early, audience),
     at: session?.at ?? null,
   };
   memory.set(url, next);
@@ -130,11 +161,11 @@ function load<T>(url: string, parse: (json: unknown) => T, notFound: () => Error
 }
 
 /** Ask the network again if the copy in use is older than RECHECK_MS. Resolves to the new value, or null if unchanged. */
-async function recheck<T>(url: string, parse: (json: unknown) => T, notFound: () => Error): Promise<T | null> {
+async function recheck<T>(url: string, parse: (json: unknown) => T, notFound: () => Error, audience: Audience = "everyone"): Promise<T | null> {
   const slot = memory.get(url);
   if (!slot || slot.at === null || Date.now() - slot.at < RECHECK_MS) return null;
   const before = await slot.promise;
-  const after = await load(url, parse, notFound, true);
+  const after = await load(url, parse, notFound, { fresh: true, audience });
   return after.raw === before.raw ? null : after.value;
 }
 
@@ -153,18 +184,39 @@ function parseManifestFor(puzzleNumber: number) {
 const manifestNotFound = (puzzleNumber: number) => () =>
   new PuzzleNotFoundError(`Puzzle #${puzzleNumber}'s game isn't ready yet.`);
 
+const dayAudience = (puzzleNumber: number): Audience =>
+  PREMIUM_ENABLED && puzzleNumber !== currentPuzzleNumber() ? "premium" : "everyone";
+
+/** A day's manifest: this device's own copy of a past day it has opened, else the server's. */
 export async function fetchManifest(puzzleNumber: number): Promise<DailyManifest> {
+  const audience = dayAudience(puzzleNumber);
+  if (audience === "premium" && puzzleNumber < currentPuzzleNumber()) {
+    const saved = await readSavedDay(puzzleNumber, fetchCatalog);
+    if (saved) return saved;
+  }
   try {
-    return (await load(manifestUrl(puzzleNumber), parseManifestFor(puzzleNumber), manifestNotFound(puzzleNumber))).value;
+    return (await load(manifestUrl(puzzleNumber), parseManifestFor(puzzleNumber), manifestNotFound(puzzleNumber), { audience })).value;
   } catch (err) {
-    if (err instanceof PuzzleNotFoundError) throw err;
+    // Today is free, so it never waits for the server that guards the rest.
+    if (PREMIUM_ENABLED && audience === "everyone" && !(err instanceof PuzzleNotFoundError)) {
+      try {
+        // Refused: the day is over and this device's clock is behind. Only its own copy will do.
+        if (err instanceof PremiumRequiredError) throw err;
+        return parseManifestFor(puzzleNumber)(await fetchBackupDay(puzzleNumber));
+      } catch (backup) {
+        console.warn(backup);
+        const saved = await readSavedDay(puzzleNumber, fetchCatalog);
+        if (saved) return saved;
+      }
+    }
+    if (err instanceof PuzzleNotFoundError || err instanceof PremiumRequiredError) throw err;
     throw new Error(`Could not load puzzle #${puzzleNumber} (${err instanceof Error ? err.message : String(err)}).`);
   }
 }
 
 /** The manifest again, if the one `fetchManifest` reused was getting old and has changed since (e.g. a deploy). */
 export function recheckManifest(puzzleNumber: number): Promise<DailyManifest | null> {
-  return recheck(manifestUrl(puzzleNumber), parseManifestFor(puzzleNumber), manifestNotFound(puzzleNumber)).catch(() => null);
+  return recheck(manifestUrl(puzzleNumber), parseManifestFor(puzzleNumber), manifestNotFound(puzzleNumber), dayAudience(puzzleNumber)).catch(() => null);
 }
 
 const catalogUrl = () => `${CDN_BASE_URL}/${catalogPath()}`;
@@ -206,9 +258,11 @@ export async function fetchLevelManifest(game: string, level: string): Promise<L
     return manifest;
   };
   try {
-    return (await load(`${CDN_BASE_URL}/${levelManifestPath(game, level)}`, parse, () => new PuzzleNotFoundError("That level doesn't exist."))).value;
+    return (await load(`${CDN_BASE_URL}/${levelManifestPath(game, level)}`, parse, () => new PuzzleNotFoundError("That level doesn't exist."), {
+      audience: PREMIUM_ENABLED ? "premium" : "everyone",
+    })).value;
   } catch (err) {
-    if (err instanceof PuzzleNotFoundError) throw err;
+    if (err instanceof PuzzleNotFoundError || err instanceof PremiumRequiredError) throw err;
     throw new Error(`Could not load that level (${err instanceof Error ? err.message : String(err)}).`);
   }
 }
@@ -234,6 +288,7 @@ export function prefetchGame(game: GameRef, priority: RequestPriority = "low"): 
 export function prefetchPuzzle(day: CatalogDay, priority: RequestPriority = "low", slot = 1): void {
   const next = day.puzzles.find((p) => p.slot === slot);
   if (next) prefetchGame(next.game, priority);
-  fetchManifest(day.puzzleNumber).catch(() => {});
+  // A locked day costs the server an account check: ask only for the one being tapped, not every row on screen.
+  if (priority === "high" || dayAudience(day.puzzleNumber) === "everyone") fetchManifest(day.puzzleNumber).catch(() => {});
   for (const p of day.puzzles) if (p !== next) prefetchGame(p.game, "low");
 }

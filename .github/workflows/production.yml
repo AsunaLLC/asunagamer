@@ -121,6 +121,9 @@ jobs:
           NEXT_PUBLIC_ACCOUNT_PROMPTS: ${{ vars.ACCOUNT_PROMPTS }}
           # "on" puts past days and the random game behind Premium (lib/config.ts).
           NEXT_PUBLIC_PREMIUM: ${{ vars.PREMIUM }}
+          # Encrypts the backup of today (docs/premium-lock.md). Matches Vault's day_key_secret
+          # in this Supabase project; the build fails without it.
+          DAY_KEY_SECRET: ${{ secrets.DAY_KEY_SECRET }}
           # Unset today: Cloudflare injects Web Analytics automatically (AGENTS.md).
           # Set it only after switching the purrhaps.io Web Analytics site to JS
           # Snippet installation, or every host visit counts twice.
@@ -138,10 +141,12 @@ jobs:
         env:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
-      - run: >-
-          pnpm dlx wrangler@4 pages deploy apps/web/out
-          --project-name=purrhaps --branch=main
-          --commit-hash=${{ steps.commit.outputs.sha }} --commit-dirty=false
+      # Bundles functions/ (the Premium lock) with every queued day inside.
+      - run: |
+          redact() { if [ -f scripts/redact-log.ts ]; then pnpm -s redact; else sed -u 's/.*/[hidden]/'; fi; }
+          pnpm dlx wrangler@4 pages deploy apps/web/out \
+            --project-name=purrhaps --branch=main \
+            --commit-hash=${{ steps.commit.outputs.sha }} --commit-dirty=false 2>&1 | redact
         env:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}

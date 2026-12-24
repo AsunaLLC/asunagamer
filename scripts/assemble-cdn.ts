@@ -28,17 +28,30 @@
  * answers never go out early.
  * `--all` publishes every day (local checks and e2e); `--through <n>` caps it.
  *
+ * With Premium on (NEXT_PUBLIC_PREMIUM=on and Supabase configured, from the
+ * environment or apps/web/.env*), no puzzle is a public file. Every queued day
+ * and level goes to apps/web/edge/generated/locked.json instead, which the
+ * Pages Function serves (apps/web/edge/lock.ts), and cdn/ keeps only the game
+ * bundles, the two catalogs and backup/{n}.json, encrypted copies of the days
+ * this build publishes (docs/premium-lock.md).
+ *
  * content/daily/ is the stand-in for the future AI content pipeline.
  *
  * content/levels/ is every game's level library (packages/core/src/levels.ts),
  * played by the random spin. Levels are checked like daily puzzles, never
  * join the queue, and never repeat a daily puzzle or each other.
  *
- * Usage: pnpm assemble [--all | --through <puzzleNumber>]
+ * `--open` keeps every puzzle a public file even with Premium on, for `next
+ * dev`, which can't run the Function. Never deploy that.
+ *
+ * Usage: pnpm assemble [--all | --through <puzzleNumber>] [--open]
  */
 import { cpSync, existsSync, mkdirSync, rmSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
+import { gzipSync } from "node:zlib";
+import type { LockConfig } from "../apps/web/edge/lock";
 import {
+  backupPath,
   buildLevels,
   CATALOG_SCHEMA_VERSION,
   type CatalogDay,
@@ -53,15 +66,42 @@ import {
   publishCutoff,
   publishedDays,
   publishTierOf,
+  puzzleNumberAt,
   parseManifest,
   type LevelFile,
   levelCatalogPath,
   levelManifestPath,
   type SlotManifest,
 } from "../packages/core/src/index";
+import { encryptDay } from "./backup-day";
 import { type GameMeta, readCheckedLevels, readCheckedSchedule, readGames, root } from "./content-lib";
 
-const outDir = join(root, "apps/web/public/cdn");
+const webDir = join(root, "apps/web");
+const outDir = join(webDir, "public/cdn");
+const lockedFile = join(webDir, "edge/generated/locked.json");
+/** Workers' free plan takes 3 MB compressed. Fail while there is still room to move the payloads out. */
+const MAX_LOCKED_GZIP = 2_500_000;
+
+/** The lock's settings, read as `next build` reads them so the site and its Function always agree. */
+function readLockConfig(): LockConfig {
+  for (const name of [".env.production.local", ".env.local", ".env.production", ".env"]) {
+    const file = join(webDir, name);
+    if (existsSync(file)) process.loadEnvFile(file); // never overrides what is already set
+  }
+  const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL ?? "";
+  const supabaseKey = process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY ?? "";
+  return {
+    premium: !process.argv.includes("--open") && process.env.NEXT_PUBLIC_PREMIUM === "on" && supabaseUrl !== "" && supabaseKey !== "",
+    devFuture: publishTierOf(process.env.NEXT_PUBLIC_SITE_ENV) === "staging",
+    supabaseUrl,
+    supabaseKey,
+  };
+}
+
+function writeJson(file: string, value: unknown): void {
+  mkdirSync(dirname(file), { recursive: true });
+  writeFileSync(file, JSON.stringify(value, null, 2) + "\n");
+}
 
 function parseThrough(): number | null {
   if (process.argv.includes("--all")) return null;
@@ -73,6 +113,7 @@ function parseThrough(): number | null {
 }
 
 async function main() {
+  const config = readLockConfig();
   const through = parseThrough();
   const games = readGames();
   const { schedule, keyed } = await readCheckedSchedule(games);
@@ -96,8 +137,16 @@ async function main() {
   }
 
   const catalogDays: CatalogDay[] = [];
+  /** Payloads only the Function may serve, by CDN path. */
+  const locked: Record<string, string> = {};
+  const writePayload = (path: string, manifest: unknown) => {
+    if (config.premium) locked[path] = JSON.stringify(manifest);
+    else writeJson(join(outDir, path), manifest);
+  };
+  const publishedNumbers = new Set(published.map((d) => d.puzzleNumber));
 
-  for (const day of published) {
+  // The Function holds the whole queue, so a day opens at its midnight even if no deploy ran.
+  for (const day of config.premium ? schedule : published) {
     const puzzles: SlotManifest[] = day.puzzles.map((slot, i) => {
       const game = games.get(slot.game)!;
       const tagline = slot.tagline ?? game.tagline;
@@ -120,19 +169,17 @@ async function main() {
     };
     const manifest: DailyManifest = { schemaVersion: MANIFEST_SCHEMA_VERSION, ...header, puzzles };
     parseManifest(manifest); // never publish something the host would reject
-    const file = join(outDir, manifestPath(day.puzzleNumber));
-    mkdirSync(dirname(file), { recursive: true });
-    writeFileSync(file, JSON.stringify(manifest, null, 2) + "\n");
+    writePayload(manifestPath(day.puzzleNumber), manifest);
+    if (!publishedNumbers.has(day.puzzleNumber)) continue;
     catalogDays.push({ ...header, puzzles: puzzles.map(({ rules: _r, puzzle: _p, ...summary }) => summary) });
   }
 
   const catalog: DailyCatalog = { schemaVersion: CATALOG_SCHEMA_VERSION, days: catalogDays };
   parseCatalog(catalog); // never publish something the host would reject
-  const catalogFile = join(outDir, catalogPath());
-  mkdirSync(dirname(catalogFile), { recursive: true });
-  writeFileSync(catalogFile, JSON.stringify(catalog, null, 2) + "\n");
+  writeJson(join(outDir, catalogPath()), catalog);
 
-  const levelGames = writeLevels(games, levels.files);
+  const levelGames = writeLevels(games, levels.files, writePayload);
+  writeLock(config, locked, publishedDays(schedule, publishCutoff("production")).at(-1)?.puzzleNumber ?? 0);
 
   // Build logs are public: name the games only for days already live on purrhaps.io.
   const live = publishCutoff("production") ?? 0;
@@ -154,7 +201,11 @@ async function main() {
 }
 
 /** The level library: a catalog plus one manifest per level. Returns the games with levels. */
-function writeLevels(games: Map<string, GameMeta>, files: Map<string, LevelFile>): string[] {
+function writeLevels(
+  games: Map<string, GameMeta>,
+  files: Map<string, LevelFile>,
+  writePayload: (path: string, manifest: unknown) => void,
+): string[] {
   const { catalog, manifests } = buildLevels(
     [...files.values()].map((file) => {
       const game = games.get(file.game)!;
@@ -170,14 +221,44 @@ function writeLevels(games: Map<string, GameMeta>, files: Map<string, LevelFile>
     }),
   );
   for (const manifest of manifests) {
-    const file = join(outDir, levelManifestPath(manifest.puzzle.game.id, manifest.level.id));
-    mkdirSync(dirname(file), { recursive: true });
-    writeFileSync(file, JSON.stringify(manifest, null, 2) + "\n");
+    writePayload(levelManifestPath(manifest.puzzle.game.id, manifest.level.id), manifest);
   }
-  const catalogFile = join(outDir, levelCatalogPath());
-  mkdirSync(dirname(catalogFile), { recursive: true });
-  writeFileSync(catalogFile, JSON.stringify(catalog, null, 2) + "\n");
+  writeJson(join(outDir, levelCatalogPath()), catalog);
   return catalog.games.map((g) => g.game.id);
+}
+
+/**
+ * What the Pages Function needs: its payloads, which requests reach it
+ * (_routes.json; everything else stays free, unlimited static files), and the
+ * encrypted backups of today and later days up to `newest`.
+ */
+function writeLock(config: LockConfig, files: Record<string, string>, newest: number): void {
+  const size = gzipSync(JSON.stringify(files)).length;
+  if (size > MAX_LOCKED_GZIP) {
+    throw new Error(`The locked puzzles are ${size} bytes compressed, close to the 3 MB a free Worker may be (docs/premium-lock.md).`);
+  }
+  const staging = publishTierOf(process.env.NEXT_PUBLIC_SITE_ENV) === "staging";
+  writeJson(lockedFile, { config, files });
+  writeJson(join(webDir, "public/_routes.json"), {
+    version: 1,
+    // Staging also signs devs in through Cloudflare Access (functions/api/access-token.ts).
+    include: ["/cdn/daily/*", "/cdn/levels/*", ...(staging ? ["/api/access-token"] : [])],
+    exclude: config.premium ? ["/cdn/daily/catalog.json", "/cdn/levels/catalog.json"] : ["/cdn/*"],
+  });
+  if (existsSync(join(webDir, "public/_worker.js"))) throw new Error("A public/_worker.js makes Pages ignore functions/, the Premium lock.");
+  if (!config.premium) return;
+
+  const secret = process.env.DAY_KEY_SECRET;
+  if (secret === undefined) {
+    console.log("No DAY_KEY_SECRET: this build has no backup of today (fine locally, never for a deploy).");
+  } else {
+    // Today and, in its release window, tomorrow: the days this deployment may have to stand in for.
+    for (let n = puzzleNumberAt(); n <= newest; n++) {
+      const manifest = files[manifestPath(n)];
+      if (manifest) writeJson(join(outDir, backupPath(n)), encryptDay(n, manifest, secret));
+    }
+  }
+  console.log(`Premium lock: ${Object.keys(files).length} puzzle file(s) in the Function, ${Math.round(size / 1024)} KB compressed.`);
 }
 
 main().catch((err: unknown) => {

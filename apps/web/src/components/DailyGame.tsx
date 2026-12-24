@@ -19,8 +19,9 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { FeedbackPanel } from "@/feedback/FeedbackPanel";
 import { playHostSound, stingerMs } from "@/lib/audio";
 import { finishReaction, FINISH_DELAY_MS, lineSeed, useCelebration } from "@/lib/celebration";
-import { fetchManifest, gameUrl, PuzzleNotFoundError, recheckManifest } from "@/lib/cdn";
-import { dayAccess } from "@/lib/access";
+import { fetchManifest, gameUrl, PremiumRequiredError, PuzzleNotFoundError, recheckManifest } from "@/lib/cdn";
+import { dayAccess, premiumOnlyAccess } from "@/lib/access";
+import { useAccount } from "@/lib/account";
 import { PREMIUM_ENABLED, SITE_NAME } from "@/lib/config";
 import { currentPuzzleNumber, parseRequestedPuzzleNumber, parseRequestedSlot, parseUnlockAll } from "@/lib/day";
 import { useDevTier } from "@/lib/dev";
@@ -30,6 +31,7 @@ import { trackError, track } from "@/lib/events";
 import { dayComplete, nextSlot, playHref, readDayProgress, type SlotProgress } from "@/lib/progress";
 import { usePremium } from "@/lib/premium";
 import { usePremiumLocked } from "@/lib/premium-lock";
+import { saveDay } from "@/lib/savedDays";
 import { shareDay, shareNote } from "@/lib/share";
 import { getResultStore } from "@/lib/storage";
 import { pushResult, useResultsChanged } from "@/lib/sync";
@@ -60,6 +62,8 @@ import { Perch } from "./Perch";
 type Load =
   | { status: "loading" }
   | { status: "not-ready" }
+  /** The server wants Premium for this day. */
+  | { status: "premium"; signedOut: boolean }
   | { status: "error"; message: string }
   /** The requested puzzle waits on an earlier one of the day. */
   | { status: "locked"; manifest: DailyManifest; slot: number; progress: SlotProgress[] }
@@ -85,6 +89,10 @@ export function DailyGame() {
   const [todayNumber, setTodayNumber] = useState<number | null>(null);
   const [unlockTime, setUnlockTime] = useState("");
   const [load, setLoad] = useState<Load>({ status: "loading" });
+  /** Bumped to ask for the day again once the player signs in or has Premium. */
+  const [attempt, setAttempt] = useState(0);
+  /** What the server has already been asked again as, so a refusal is final. */
+  const askedAs = useRef(new Set<"player" | "premium">());
   /** `?unlock=1`: any puzzle in any order, for the dev tier only. */
   const [unlockAll, setUnlockAll] = useState(false);
   const [result, setResult] = useState<PuzzleResult | null>(null);
@@ -129,6 +137,7 @@ export function DailyGame() {
     let cancelled = false;
     const show = (manifest: DailyManifest, rev: number) => {
       refresh(manifest);
+      if (PREMIUM_ENABLED) void saveDay(manifest);
       boardLive.current = false;
       const progress = readDayProgress(n, manifest.puzzles);
       // No slot asked for: the next unfinished puzzle, or the last one once the day is done.
@@ -159,13 +168,17 @@ export function DailyGame() {
           setLoad({ status: "not-ready" });
           return;
         }
+        if (err instanceof PremiumRequiredError) {
+          setLoad({ status: "premium", signedOut: err.signedOut });
+          return;
+        }
         trackError("manifest", err.message, { mode: "daily", puzzleNumber: n });
         setLoad({ status: "error", message: err.message });
       });
     return () => {
       cancelled = true;
     };
-  }, [refresh, openSheet]);
+  }, [refresh, openSheet, attempt]);
 
   const finished = !!result;
   const closeDialog = useCallback(() => {
@@ -267,6 +280,7 @@ export function DailyGame() {
   // Past days the player hasn't touched need Premium (when Premium is switched on),
   // and days after today are for the dev tier.
   const premium = usePremium();
+  const signedIn = useAccount().status === "signed-in";
   const devTier = useDevTier();
   const access =
     (load.status === "ready" || load.status === "locked") && todayNumber !== null
@@ -278,7 +292,22 @@ export function DailyGame() {
           premium,
           devTier,
         })
-      : "open";
+      : load.status === "premium"
+        ? premiumOnlyAccess({ enabled: PREMIUM_ENABLED, premium })
+        : "open";
+  // Signed in (they may have finished this day elsewhere) or subscribed while the sheet was up: ask the server once more.
+  useEffect(() => {
+    if (load.status !== "premium") return;
+    const as = access === "open" ? "premium" : signedIn && load.signedOut ? "player" : null;
+    if (!as) return;
+    if (askedAs.current.has(as)) {
+      if (as === "premium") setLoad({ status: "error", message: "Could not check your Premium. Reload the page to try again." });
+      return;
+    }
+    askedAs.current.add(as);
+    setLoad({ status: "loading" });
+    setAttempt((n) => n + 1);
+  }, [load, access, signedIn]);
   const devUnlock = unlockAll && devTier.dev.status === "ready" && devTier.dev.dev;
   // A dev's `?unlock=1` opens a puzzle that waits on an earlier one.
   useEffect(() => {

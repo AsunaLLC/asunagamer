@@ -9,7 +9,10 @@ The canonical instructions for AI assistants in this repository are in
 - Everything is cat-themed: host and games use `@purrhaps/theme` and follow the
   "Purrhaps style" rules in `docs/creating-a-game.md`.
 - Run `pnpm check` (typecheck + tests + build) before finishing a change.
-- The web app must stay a static export (Cloudflare Pages). No server features.
+- The web app must stay a static export (Cloudflare Pages). The only server code
+  on the site is the Premium lock's Pages Function (`docs/premium-lock.md`).
+- With Premium on, puzzles are never public files, logs or artifacts: the
+  Function serves them. Never commit `apps/web/edge/generated/` or `.wrangler/`.
 - Game iframes are `sandbox="allow-scripts"` only. Treat game messages and
   manifests as untrusted and validate them via `@purrhaps/sdk/host` / `parseManifest`.
 - One global puzzle day: Seattle midnight (`America/Los_Angeles`). Use
