@@ -1,6 +1,6 @@
 import { readFileSync } from "node:fs";
 import type { BrowserContext } from "@playwright/test";
-import type { DailyManifest } from "@purrhaps/core";
+import { type DailyManifest, dateForPuzzleNumber } from "@purrhaps/core";
 import { handleLocked, type LockedBundle } from "../edge/lock";
 import { dayKey, encryptDay } from "../../../scripts/backup-day";
 import { expect, PREMIUM_BUILD, test } from "./fixtures";
@@ -102,8 +102,8 @@ test("today still opens from its backup when the lock's server is down", async (
   clock.down = true;
   const secret = "an e2e secret that is long enough";
   await context.route(`**/cdn/backup/${TODAY}.json`, (route) =>
-    route.fulfill({ json: encryptDay(TODAY, bundle.files[`daily/${TODAY}/manifest.json`]!, secret) }));
-  await context.route("**/rest/v1/rpc/free_day_key*", (route) => route.fulfill({ json: dayKey(TODAY, secret).toString("base64") }));
+    route.fulfill({ json: encryptDay(dateForPuzzleNumber(TODAY), bundle.files[`daily/${TODAY}/manifest.json`]!, secret) }));
+  await context.route("**/rest/v1/rpc/free_day_key*", (route) => route.fulfill({ json: dayKey(dateForPuzzleNumber(TODAY), secret).toString("base64") }));
   await page.clock.setFixedTime(FROZEN_NOW);
   await page.goto("/play/");
   await expect(page.locator(game)).toBeVisible();

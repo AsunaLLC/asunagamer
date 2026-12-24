@@ -255,7 +255,7 @@ function writeLock(config: LockConfig, files: Record<string, string>, newest: nu
     // Today and, in its release window, tomorrow: the days this deployment may have to stand in for.
     for (let n = puzzleNumberAt(); n <= newest; n++) {
       const manifest = files[manifestPath(n)];
-      if (manifest) writeJson(join(outDir, backupPath(n)), encryptDay(n, manifest, secret));
+      if (manifest) writeJson(join(outDir, backupPath(n)), encryptDay(dateForPuzzleNumber(n), manifest, secret));
     }
   }
   console.log(`Premium lock: ${Object.keys(files).length} puzzle file(s) in the Function, ${Math.round(size / 1024)} KB compressed.`);

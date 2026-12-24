@@ -1,4 +1,4 @@
-import { backupPath } from "@purrhaps/core";
+import { backupPath, dateForPuzzleNumber } from "@purrhaps/core";
 import { CDN_BASE_URL, SUPABASE_PUBLISHABLE_KEY, SUPABASE_URL } from "./config";
 
 /**
@@ -13,7 +13,7 @@ export async function fetchBackupDay(puzzleNumber: number): Promise<unknown> {
     fetch(`${SUPABASE_URL}/rest/v1/rpc/free_day_key`, {
       method: "POST",
       headers: { apikey: SUPABASE_PUBLISHABLE_KEY, "Content-Type": "application/json" },
-      body: JSON.stringify({ day: puzzleNumber }),
+      body: JSON.stringify({ day: dateForPuzzleNumber(puzzleNumber) }),
     }),
   ]);
   if (!file.ok || !keyReply.ok) throw new Error(`No backup for puzzle #${puzzleNumber}.`);

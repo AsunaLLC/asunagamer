@@ -53,8 +53,8 @@ A day finished offline or signed out stays on that device only.
 | Both at once | Loads only in a browser that already opened it today. | Locked, the same. |
 
 The backup is `cdn/backup/{n}.json`: today (and in the release window tomorrow)
-encrypted with AES-256-GCM. `free_day_key()` gives anyone the key while that day
-is free, by the database's clock, and never again. When the quota runs out,
+encrypted with AES-256-GCM. `free_day_key()` gives anyone the key while that
+date is today in Seattle, by the database's clock, and never again. When the quota runs out,
 Cloudflare answers from static files ("fail open", both projects' setting), so
 the site gets a plain 404 page instead of the lock's JSON and switches over.
 Each deployment carries backups for its own days only, so production needs its

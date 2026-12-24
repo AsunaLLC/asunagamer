@@ -1,11 +1,10 @@
-import { readFileSync } from "node:fs";
 import { describe, expect, it, vi } from "vitest";
-import { EPOCH_DATE, puzzleStartsAt } from "../../../packages/core/src/day";
+import { puzzleStartsAt } from "../../../packages/core/src/day";
 import { handleLocked, type LockConfig, type LockDeps } from "./lock";
 
 const day = (n: number) => JSON.stringify({ puzzleNumber: n, puzzles: [{ puzzleId: `a@${n}` }, { puzzleId: `b@${n}` }] });
 const files = {
-  ...Object.fromEntries([1, 8, 9, 10, 11, 12].map((n) => [`daily/${n}/manifest.json`, day(n)])),
+  ...Object.fromEntries([1, 2, 3, 8, 9, 10, 11, 12].map((n) => [`daily/${n}/manifest.json`, day(n)])),
   "levels/fat-cat/l1.json": '{"level":1}',
 };
 const TODAY = 10;
@@ -83,6 +82,22 @@ describe("the Premium lock", () => {
     expect(await status(11 * 60_000, TODAY)).toBe(401);
   });
 
+  it("serves nobody a day before Day 1 starts, then opens days one at a time", async () => {
+    const launch = puzzleStartsAt(1).getTime();
+    const at = (ms: number) => site({ now: new Date(launch + ms) }).get;
+    for (const early of [-24 * 3_600_000, -3_600_000, -11 * 60_000]) {
+      for (const token of [undefined, "subscriber", "dev"]) {
+        expect(await (await at(early)(manifest(1), token)).json()).toEqual({ error: "not-yet" });
+        for (const n of [0, 2, 3]) expect((await at(early)(manifest(n), token)).status).toBe(404);
+      }
+    }
+    const statuses = async (ms: number) => Promise.all([1, 2, 3].map(async (n) => (await at(ms)(manifest(n))).status));
+    expect(await statuses(-9 * 60_000)).toEqual([200, 404, 404]);
+    expect(await statuses(0)).toEqual([200, 404, 404]);
+    expect(await statuses(23 * 3_600_000)).toEqual([200, 404, 404]);
+    expect(await statuses(25 * 3_600_000)).toEqual([401, 200, 404]);
+  });
+
   it("keeps later days from everyone on production, admitting only that tomorrow is loaded", async () => {
     const { get } = site();
     for (const token of [undefined, "subscriber", "dev"]) {
@@ -140,10 +155,4 @@ describe("the Premium lock", () => {
     expect(await (await site().get("/cdn/daily/catalog.json")).text()).toBe("public file");
     expect(await (await site({ config: { premium: false } }).get(manifest(9))).text()).toBe("public file");
   });
-});
-
-it("the database counts days from the same epoch", () => {
-  const sql = readFileSync(new URL("../../../supabase/migrations/20261224130000_open_past_days.sql", import.meta.url), "utf8");
-  const epochs = [...sql.matchAll(/ - date '([\d-]+)' \+ 1/g)].map((m) => m[1]);
-  expect(epochs).toEqual([EPOCH_DATE, EPOCH_DATE]);
 });

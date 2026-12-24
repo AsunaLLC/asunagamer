@@ -115,9 +115,12 @@ async function checkBackup(today: number): Promise<void> {
 async function main(): Promise<void> {
   const today = puzzleNumberAt(now);
   await get(`${base}/`);
-  await checkDay(today, "Today");
+  // Before Day 1 there is no today: only Day 1 may be waiting.
+  const launched = today >= 1;
+  if (launched) await checkDay(today, "Today");
+  else console.log("Before Day 1: no puzzles yet");
   // The lock opens a day at midnight even if its deploy never ran, but without its backup or its place in All days.
-  if (!missing.includes(today) && !(await liveDay(base, today)).listed) {
+  if (launched && !missing.includes(today) && !(await liveDay(base, today)).listed) {
     problems.push(`Today (#${today}) plays, but was never deployed`);
     missing.push(today);
   }
@@ -125,7 +128,7 @@ async function main(): Promise<void> {
   if ((await liveDay(base, today + 2)).listed) problems.push(`#${today + 2} is announced two days early`);
   if (lockExpected) {
     await checkLock(today);
-    await checkBackup(today).catch((err: unknown) => problems.push(`Today's backup doesn't open: ${err instanceof Error ? err.message : String(err)}`));
+    if (launched) await checkBackup(today).catch((err: unknown) => problems.push(`Today's backup doesn't open: ${err instanceof Error ? err.message : String(err)}`));
   }
   // For .github/workflows/health.yml: a missing day starts a production deploy.
   if (process.env.GITHUB_OUTPUT && missing.length) appendFileSync(process.env.GITHUB_OUTPUT, `missing=${missing.join(",")}\n`);

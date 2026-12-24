@@ -2,7 +2,6 @@ import { readFileSync } from "node:fs";
 import { PGlite } from "@electric-sql/pglite";
 import { pgcrypto } from "@electric-sql/pglite/contrib/pgcrypto";
 import { beforeAll, beforeEach, describe, expect, it } from "vitest";
-import { puzzleNumberAt } from "../../packages/core/src/index";
 import { dayKey } from "../../scripts/backup-day";
 
 const sql = (name: string) => readFileSync(new URL(`../migrations/${name}`, import.meta.url), "utf8");
@@ -39,7 +38,7 @@ beforeAll(async () => {
     insert into vault.decrypted_secrets values ('day_key_secret', '${SECRET}');
     insert into auth.users values ('${PLAYER}');
   `);
-  for (const name of ["20261216000000_results.sql", "20261217000000_results_by_puzzle.sql", "20261224130000_open_past_days.sql"]) await db.exec(sql(name));
+  for (const name of ["20261216000000_results.sql", "20261217000000_results_by_puzzle.sql", "20261224130000_open_past_days.sql", "20261225000000_day_keys_by_date.sql"]) await db.exec(sql(name));
 });
 
 beforeEach(async () => {
@@ -73,9 +72,9 @@ describe("can_open_day", () => {
 });
 
 it("free_day_key gives today's key, the one backups are encrypted with, and no other day's", async () => {
-  const today = puzzleNumberAt();
-  const key = async (n: number) => (await db.query<{ key: string | null }>("select public.free_day_key($1) as key", [n])).rows[0]!.key;
-  expect(await key(today)).toBe(dayKey(today, SECRET).toString("base64"));
-  expect(await key(today - 2)).toBeNull();
-  expect(await key(today + 2)).toBeNull();
+  const seattle = (daysFromNow: number) => new Date(Date.now() + daysFromNow * 24 * HOUR).toLocaleDateString("en-CA", { timeZone: "America/Los_Angeles" });
+  const key = async (date: string) => (await db.query<{ key: string | null }>("select public.free_day_key($1) as key", [date])).rows[0]!.key;
+  expect(await key(seattle(0))).toBe(dayKey(seattle(0), SECRET).toString("base64"));
+  expect(await key(seattle(-2))).toBeNull();
+  expect(await key(seattle(2))).toBeNull();
 });
