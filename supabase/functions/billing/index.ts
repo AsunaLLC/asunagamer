@@ -56,6 +56,7 @@ function json(body: unknown, status: number, origin: string | null): Response {
 const stripe = stripeClient(STRIPE_SECRET_KEY);
 
 const PAYMENT_FAILED = "Your last Premium payment didn't go through. Update your card or cancel in your account first.";
+const SALES_CLOSED = "Premium isn't on sale right now. Check back soon.";
 const CHECKOUT_BUSY = "A checkout is already going through. Give it a minute, then try again.";
 
 async function customerFor(userId: string, email: string | undefined, create: boolean): Promise<string | null> {
@@ -142,6 +143,7 @@ Deno.serve(async (req) => {
       const result = await checkoutFor(user.id, customer, returnUrl);
       if (result.kind === "open") return json({ url: result.url }, 200, origin);
       if (result.kind === "busy") return json({ error: CHECKOUT_BUSY }, 409, origin);
+      if (result.kind === "closed") return json({ error: SALES_CLOSED }, 503, origin);
       // The app offered to sell what they already have: our copy was behind.
       await syncEntitlement(admin, stripe, customer, user.id);
       if (result.kind === "active") return json({ alreadyPremium: true }, 200, origin);

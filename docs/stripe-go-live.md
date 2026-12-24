@@ -12,8 +12,9 @@ live in the macOS Keychain under account `purrhaps`.
 
 ## 1. Before the switch
 
-- [ ] **Managed Payments is active on the live account** (step 3). Stripe then
-      acts as merchant of record and handles sales tax and VAT.
+- [ ] **Managed Payments is active on the live account**, confirmed by Stripe.
+      The Dashboard setup is done (2026-12-25). Stripe then acts as merchant of
+      record and handles sales tax and VAT.
 - [ ] Stripe Support has confirmed both Managed Payments settings on the live
       account (step 3): **uncovered countries blocked**, and no local payment
       methods.
@@ -69,7 +70,8 @@ stripe get /v1/account | grep '"id"'   # acct_1UnThlRkwdBT0rC9, the sandbox
 
 Stripe has no API for these.
 
-**Still to do: Managed Payments.** Only the owner should accept its terms.
+**Managed Payments.** The owner did 1 to 3 on 2026-12-25; Support has been asked
+for 4.
 
 1. Open [Settings → Managed Payments](https://dashboard.stripe.com/settings/managed-payments)
    in the live account, read the terms and pricing, and click **Get started**.
@@ -135,7 +137,8 @@ Its value stays the same.
 ## 4. The switch
 
 The switch keeps sales closed until everything is checked: with the live price
-off, Get Premium says "Billing is unavailable" and nobody can pay. Opening is
+off, Get Premium says "Premium isn't on sale right now. Check back soon." and
+nobody can pay. Opening is
 one command. So a to e can run before Managed Payments is confirmed, with the
 owner's go-ahead for the switch. Only f has to wait for it.
 
@@ -260,7 +263,8 @@ live post /v1/prices/price_1Upif1DA3qPEOG4hSXceWHn1 -d active=false   # stop
 live post /v1/prices/price_1Upif1DA3qPEOG4hSXceWHn1 -d active=true    # resume
 ```
 
-It takes effect at once. Buying says "Billing is unavailable"; existing
+It takes effect at once. Buying says "Premium isn't on sale right now. Check
+back soon."; existing
 subscribers keep Premium, renewals, the portal and cancelling. (Payment pages
 already open can still be paid, so check for late payments.)
 

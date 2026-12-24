@@ -115,7 +115,9 @@ export type CheckoutResult =
   /** Subscribed, but the payment is failing: fix or cancel that one first. */
   | { kind: "payment-failed" }
   /** Another checkout is being paid right now. */
-  | { kind: "busy" };
+  | { kind: "busy" }
+  /** Sales are closed: the price is turned off in Stripe (docs/stripe-go-live.md). */
+  | { kind: "closed" };
 
 /**
  * Open a Checkout page, unless the customer already has a subscription. Leaves
@@ -153,7 +155,7 @@ export async function openCheckout(
   if (reusable?.url) return { kind: "open", url: reusable.url, sessionId: reusable.id, created: false };
 
   for (const sub of unfinished) await endSubscription(stripe, sub.id);
-  const session = (await stripe("POST", "checkout/sessions", {
+  const request = stripe("POST", "checkout/sessions", {
     mode: "subscription",
     customer,
     client_reference_id: userId,
@@ -164,7 +166,15 @@ export async function openCheckout(
     "subscription_data[metadata][user_id]": userId,
     success_url: successUrl,
     cancel_url: cancelUrl,
-  })) as CheckoutSession;
+  });
+  let session: CheckoutSession;
+  try {
+    session = (await request) as CheckoutSession;
+  } catch (err) {
+    // Stripe gives this no error code, only the sentence.
+    if (err instanceof Error && /price specified is inactive/i.test(err.message)) return { kind: "closed" };
+    throw err;
+  }
   if (!session.url) throw new Error(`Checkout session ${session.id} has no page`);
   return { kind: "open", url: session.url, sessionId: session.id, created: true };
 }

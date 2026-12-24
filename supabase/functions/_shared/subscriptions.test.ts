@@ -170,6 +170,19 @@ describe("openCheckout", () => {
     expect(stripe.pages.filter((p) => p.status === "open").map((p) => p.managed_payments.enabled)).toEqual([true]);
   });
 
+  it("says sales are closed when the price is turned off, and passes other errors on", async () => {
+    const failing = (message: string): StripeCall => {
+      const stripe = fakeStripe();
+      return async (method, path, params) => {
+        if (method === "POST" && path === "checkout/sessions") throw new Error(`Stripe ${path}: ${message}`);
+        return stripe.call(method, path, params);
+      };
+    };
+    const off = "The price specified is inactive. This field only accepts active prices.";
+    expect(await openCheckout(failing(off), OPTIONS)).toEqual({ kind: "closed" });
+    await expect(openCheckout(failing("No such price"), OPTIONS)).rejects.toThrow("No such price");
+  });
+
   it("opens nothing when another page is paid while it looks", async () => {
     const stripe = fakeStripe({ pages: [{ success_url: "https://purrhaps.io/play/?premium=success" }] });
     stripe.before("POST checkout/sessions/cs_0/expire", () => {
