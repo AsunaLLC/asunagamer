@@ -320,7 +320,8 @@ is Cleared.** Three rules, for every game:
    credit worth keeping, it isn't a loss: it is Cleared.
 3. **The chance line.** Measure what a player who knows nothing scores (a
    random bot: random picks, random orders, typing blind). At least 90% of
-   those runs must be Knocked off, and anything better is a win. Set the
+   those runs must be Knocked off, and anything better is a win (open-ended
+   puzzles have their own check, below: every solve is a win there). Set the
    clear line just above it and state it in the rules ("Hit 4 of the 12
    prints to clear it (random shots rarely do)").
 
@@ -332,7 +333,8 @@ Helpers in `@purrhaps/play/grade`:
 | `aboveChance(raw, chance, max)` | Rescale a raw measure: 0 at or below chance, 100 at max, at least 1 above chance. |
 | `bandScore(raw, chance, good, max?)` | Like `aboveChance`, bent so `good` lands on 60: for accuracy measures where a straight line leaves solid play Cleared (Price Check, Shelf Esteem). |
 | `averageParts(parts)` | Average per-question scores; at least 1 when any part scored. |
-| `solveScore(solved, used, best, worst)` | One-answer games: 100 at `best`, down to 40 (`SLOWEST_SOLVE`) at `worst`, 0 unsolved. |
+| `solveScore(solved, used, best, worst)` | One-answer games with limited tries: 100 at `best`, down to 40 (`SLOWEST_SOLVE`) at `worst`, 0 unsolved. |
+| `openSolveScore(solved, used, lengths, spread?)` | Open-ended puzzles: 100 on the best route, easing towards 50 (`OPEN_SOLVE_FLOOR`) however many moves it takes. |
 
 Partial success is the usual source of a wrong Knocked off. When a game has
 parts (machines, rungs, picks, catches), ask what a player who got some of
@@ -348,7 +350,7 @@ the real rules and checks:
 | Run | Must be |
 | --- | --- |
 | `blank`: nothing right | Knocked off |
-| `chance`: 100+ random-bot runs (`botRuns`) | Knocked off at least 90% of the time |
+| `chance`: 100+ random-bot runs (`botRuns`) | Knocked off at least 90% of the time (open-ended puzzles: below Good at least 90% of the time) |
 | `scrape`: just over the clear line | Cleared |
 | `solid`: a good but imperfect run | Good or better |
 | `perfect`: the best play | Purrfect |
@@ -367,8 +369,7 @@ Pick the model that naturally matches your game's rules:
    the player aims to finish in as few tries/shots/links as possible within `maxTries`.
    - `score`: `100` (`perfect: true`) for the optimal or par-beating finish, stepped down cleanly to `40` for the slowest clear (`solveScore`), `0` when missed. If a miss can still have earned something (parts solved), that is a Cleared below 40, not a loss.
    - `scoreLabel`: `triesLabel` (`"Solved in 2/6"`) or, when the game has a fewest-moves target (par, in code), `parLabel` (`"4 links (Purrfect in 3)"`).
-   - **Move-budget puzzles** (full information, every move counts: Purrhop, Purrflip, Milk Measure, Slippurry) score on the route lengths the board really has, not a fixed step per move. `routeLengths` (`@purrhaps/play/routes`) finds the lengths real routes have (no position twice, so no undo padding or back-and-forth), and `routeScore` (`@purrhaps/play/grade`) puts the shortest on Purrfect, the next real length on Great, the one after on Good, and longer ones on Cleared down to 40 at the last scored move. Every move counts, wasted or undone: a count between two real lengths lands on the longer one's rung. A board with routes of 7, 10 and 11 moves has no 8- or 9-move route, so 8 and 9 are still Great.
-   - **Let the player finish.** Running out of scored moves fixes the result at Knocked off (0), but the board stays live, unscored, until it is solved: send the loss once, with `continues: true`, and keep the result coming only from the scored moves (`scoredState`) so it never changes. Say so in plain words ("Out of scored jumps. Keep going to reach the fish."), and offer a way to see the answer for a player who'd rather stop. The host keeps the results bar collapsed and keeps saving the board. This is for puzzles where a move reveals nothing new; in a guessing or deduction game (each try reveals something), unlimited tries would just give the answer away.
+   - Games where the player works toward a solution by making moves have no `maxTries` limit: see "Open-ended puzzles" below.
 2. **Points** (multi-round quizzes, target-hit challenges):
    the player collects discrete points out of a fixed maximum.
    - `score`: `aboveChance(earned, chancePoints, maxPoints)`: points at the chance line or below score 0, and the rest rescale onto 1..100.
@@ -381,6 +382,56 @@ Pick the model that naturally matches your game's rules:
    - `perfect`: `score === 100` (or every item in place).
    - `scoreLabel`: `percentLabel` (`"91.4% accuracy"`) or, for ordering/ranking games, `scoreOnlyLabel` (`"Score 80"`, `"Score 100"`). Never pair counts: "24/28 pairs" means nothing to a player who sorted 8 cards.
    - **The chance line, not a pass mark (required):** never use exact-penny or all-or-nothing win traps on partial-credit games, and never a pass mark above what guessing gets: anything better than chance is a win, so good runs earn `Cleared`/`Good`/`Great`. Reserve `perfect: true` / `Purrfect` for true mastery.
+
+#### Open-ended puzzles
+
+**Move-based puzzles have unlimited moves, and every solve earns points** (user,
+2026-12-25: "infinite tries so users can get to the solution themselves even if
+they don't get full points"). The test: would a player spend a long time making
+moves to figure it out, with everything they need on screen? Then it is
+open-ended. Today: Purrflip, Purrhop, Milk Measure, Slippurry, Purrcel and
+Catwalk. If each try reveals something the player couldn't have worked out
+(guessing, trivia, memory) or tests aim or timing, keep the tries limited:
+unlimited ones would give the answer away.
+
+- **No limit.** No cap on moves, runs or submissions, and no "N left". An
+  unsolved board is unfinished, not lost: leaving and coming back keeps the
+  board and the count. Fold very long logs into a start position and a count,
+  so saved state stays small and play never stops.
+- **Score with `openSolveScore(solved, used, lengths)`** and nothing of your
+  own. `lengths` are the lengths real routes have, from `routeLengths`
+  (`@purrhaps/play/routes`: no position twice, so no undo padding), because
+  many boards have no route one move longer than the shortest. For a best route
+  of 8 moves:
+
+  | Moves | 8 | 9 | 10 | 11 | 12 | 16 (double) | 24 | 40 (five times) |
+  | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+  | Score | 100 | 95 | 85 | 78 | 73 | 64 | 58 | 54 |
+
+  The best route is Purrfect, the next two real lengths are Great, twice the
+  moves is still Good, and no solve ever scores under 50. A count between two
+  real lengths lands on the longer one's rung: with routes of 7, 10 and 11
+  moves, 8 and 9 score 95. When the fewest is 1 (Catwalk counts submissions),
+  pass a `spread`.
+- **What counts.** Undo and restart stay available. If a move is what the
+  player is scored on, it counts even when undone; say so in the rules.
+- **A way out: `giveUpControl` from `@purrhaps/game-kit`.** The day's puzzles
+  open in order, so a stuck player must be able to move on. "Show answer" is a
+  quiet link under the board, becomes a full button once the player is
+  `struggling` (twice the fewest moves), and confirms in place, never in a
+  dialog. Giving up is the only loss: save it in the state, score 0, label
+  `GAVE_UP`, and show the answer in the review.
+- **Large counts.** `maxTries` is 100 with `"lives": false`; send
+  `tries: openTries(used)` and `reportGuess(openGuess(used), { livesLeft: null })`.
+  The result line carries the real count ("142 flips (Purrfect in 8)"), and
+  `shareMarks` keeps the share card within its length. All in
+  `@purrhaps/play/open`.
+- **Checks.** In the ladder test set `openEnded: true`. A random bot does solve
+  these in the end, so instead of being Knocked off 90% of the time, at least
+  90% of its runs must stay below Good.
+- **Old bundles** (before 2026-12-25) stopped scoring after a set number of
+  moves and sent the loss with `continues: true`. The host still understands it;
+  don't use it in new games. Those saved losses stand.
 
 #### Multi-question games
 
@@ -418,7 +469,7 @@ of `pnpm check`) fails on a `scoreLabel` that writes its own wording.
 
 - No suffixes: no `· Purrfect!`, `first try!`, `· 2 detours`. The host's tier pill shows the grade.
 - Players never read "par": the fewest moves is "Purrfect in N" in counters, prompts and results, and the review shows "Purrfect" or "2 over Purrfect" and "Fewest: N moves". (Code can keep calling it `par`.)
-- A loss in a tries or par game is `OUT_OF_TRIES` ("Out of tries"; `OUT_OF_PAWS` is a compatibility alias). Count and percent games show the same number as a win.
+- A loss in a tries or par game is `OUT_OF_TRIES` ("Out of tries"; `OUT_OF_PAWS` is a compatibility alias). Giving up on an open-ended puzzle is `GAVE_UP` ("Gave up"). Count and percent games show the same number as a win.
 - Use plain unit nouns in `parLabel`/`countLabel`/`percentLabel` (e.g. `"scans"`, `"moves"`, `"accuracy"`); only use a cat noun like `"paw prints"` when it names a real on-screen object.
 - Anything else a player might want to know (which clue cracked it, how many peeks) belongs in the review or the share card, not the result line.
 
@@ -673,6 +724,7 @@ Verify every item before publishing a new game or bumping an existing game's ver
 - [ ] **Right and wrong:** every right/wrong in the UI (trackers, reveals, review rows) uses the verdict marks from `@purrhaps/game-kit`: purple paw, red X, amber ~ for close, plus the word where there is room. Never colour alone, never a dark or blacked-out box for wrong.
 - [ ] **Results review:** after finishing and when reopening a finished puzzle, the game displays the player's answers vs. the correct answers/outcomes (where relevant).
 - [ ] **Complete scoring payload:** `client.complete()` sends `outcome`, `tries` (`1..maxTries`), a one-number `scoreLabel` from `@purrhaps/play/labels` (≤ 80 chars, no puzzle number or title), integer `score` (`0..100`), `perfect` boolean, and a cat-themed, spoiler-free `shareBody` (≤ 600 chars).
+- [ ] **Open-ended puzzles:** no limit on moves, every solve scores through `openSolveScore`, "Show answer" is there and confirms in place, a very long solve still sends a valid result and share card, and the board survives a reload.
 - [ ] **Score ladder:** the result comes from `grade()`; every loss scores 0; the clear line sits just above the chance line and the rules state it; `src/ladder.test.ts` passes (`describeLadder`); `pnpm lint:scoring` passes. Partial success that random play can't reach is Cleared, never Knocked off.
 - [ ] **Copyable share card:** `Purrhaps #N · <Title> · <scoreLabel>` + `shareBody` reads cleanly on its own, reveals no answers, and has no awkward `X/1` or duplicated headers.
 - [ ] **Reload & state safety:** `saveState()` runs after every meaningful move with cloned arrays; mid-game reload resumes cleanly; post-completion reload restores the review view and calls `complete()` again.

@@ -2,7 +2,7 @@
 
 One shared guessing game a day, for everyone, hosted by a smug cat who is
 usually wrong. Every player in the world gets the
-same puzzle, with a limited number of tries, in the spirit of daily word, map and
+same puzzle, in the spirit of daily word, map and
 number games. The puzzle day is Seattle's: a new puzzle unlocks for everyone at
 midnight Pacific time.
 

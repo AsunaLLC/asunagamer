@@ -13,19 +13,19 @@ import { solve as snugSolve } from "../../../games/snug-fit/src/solver";
 import { ARTICLE_COUNT } from "../../../games/tabby-of-contents/src/logic";
 
 /**
- * A finished (lost) board for games a blind player can't end, built with each
+ * A finished board for games a blind player can't end, built with each
  * game's own rules so its restore accepts it. Seeded as the puzzle's saved
  * state, the game reopens on its finished review, which is what the mobile
  * audit checks. Each returns the saved state for (puzzle, maxTries).
  */
 export const FINISHED_BOARDS: Record<string, (puzzle: unknown, maxTries: number) => unknown> = {
-  // Five walks that fit the clues but leave the real route.
-  catwalk: (puzzle, max) => {
+  // Two walks that break the clues, then the cat's own.
+  catwalk: (puzzle) => {
     const board = catwalkBoard(puzzle as CatwalkPuzzle);
     // Any walk from flap to bowl through every paw print, ignoring the edge clues, that isn't the cat's.
     const wrong = routesMatching({ start: board.start, end: board.end, length: board.length }, 2000)
       .filter((r) => board.given.every((g) => r.includes(g)) && r.some((c) => !board.onRoute.has(c)));
-    return { guesses: wrong.filter((_, i) => i % Math.max(1, Math.floor(wrong.length / max)) === 0).slice(0, max) };
+    return { guesses: [wrong[0]!, wrong.at(-1)!, board.route] };
   },
   // Biggest-down all the way: sorted, never at par. Blind taps can end mid-flip, with the rows still animating.
   "flip-stack": (puzzle) => ({ flips: naiveFlips((puzzle as FlipPuzzle).stack) }),
@@ -75,7 +75,7 @@ export const FINISHED_BOARDS: Record<string, (puzzle: unknown, maxTries: number)
     }
     return state;
   },
-  // Move-budget puzzles never end on a loss: finish them solved, on the shortest route.
+  // Open-ended puzzles never end on their own: finish them solved, on the shortest route.
   "milk-measure": (puzzle) => ({ moves: milkBoard(puzzle as MilkPuzzle).solution }),
   "snug-fit": (puzzle) => {
     const board = snugBoard(puzzle as SnugPuzzle);

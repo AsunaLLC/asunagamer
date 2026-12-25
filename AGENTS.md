@@ -8,7 +8,7 @@ source of truth.
 ## What this is
 
 Purrhaps: a cat-themed website (later a mobile app) where everyone plays the
-same guessing game each day with limited tries. The site is a **host shell**. Each
+same puzzles each day. The site is a **host shell**. Each
 day's game is a **sandboxed bundle** that talks to the host only through
 `@purrhaps/sdk`. Games will eventually be AI-generated and tested continuously, so the
 host must treat every game as untrusted.
@@ -311,11 +311,12 @@ Workspace packages are consumed **as TypeScript source** (`exports` points at
   Every game has a `src/ladder.test.ts` (`describeLadder` from
   `@purrhaps/play/testing`); `pnpm lint:scoring` enforces it and the host
   rejects results that break it. Never exact-penny or all-or-nothing traps.
-  **Move-budget puzzles** (Purrhop, Purrflip, Milk Measure, Slippurry) tier on
-  the route lengths the board really has (`routeLengths` + `routeScore`), and
-  running out of scored moves never ends the board: the loss is sent once with
-  `continues: true` and the player can finish unscored. Players never read
-  "par": it's "Purrfect in N".
+  **Open-ended puzzles** (Purrflip, Purrhop, Milk Measure, Slippurry, Purrcel,
+  Catwalk: work it out by making moves) have unlimited moves and every solve
+  earns points, at least 50: `openSolveScore` on the board's real
+  `routeLengths`, never a curve of their own. The only loss is "Show answer"
+  (`giveUpControl`, label `GAVE_UP`). Players never
+  read "par": it's "Purrfect in N".
   See `docs/creating-a-game.md` ("The score ladder") for the full standard and
   QA checklist.
 - **The host owns all sound.** Games call `playSound(cue)` (`SOUND_CUES` in

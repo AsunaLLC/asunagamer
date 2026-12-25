@@ -108,7 +108,7 @@ layout change on `pointerdown`, no unexpected scrolling.
   screen and finished review, on a 390px phone, inside the game frame.
   - Scheduled games open as today's puzzle; the rest open as spin level `l1`.
   - The review needs a `FINISHED_BOARDS` recipe in `e2e/mobile-finish.ts`
-    when a blind player can't end the game. Move-budget games finish solved.
+    when a blind player can't end the game. Open-ended puzzles finish solved.
   - A new game must pass with no entries in `KNOWN` or `PENDING`.
 - **Keyboard e2e:** in your game's spec, play one full round with
   `page.keyboard` only (Tab, Enter, arrows), and assert the status region

@@ -105,13 +105,15 @@ Levers that worked when every game was made harder (December 2026):
   Purrlap, Rule Breaker's sort): edits are free, the answer is graded once,
   and the chance line (3 of 6, 16 of 24) decides the win. Confirm the final
   submission with a second tap.
-- **Tight budgets from par.** Give par plus at most one spare (Purrjury,
+- **Tight budgets from par** (deduction games, never open-ended puzzles).
+  Give par plus at most one spare (Purrjury,
   Purrojection), and score the spare as Good or Cleared, not Great.
-- **Tiers from real routes.** In a move-budget puzzle, check which lengths
-  real routes have (`routeLengths`) before promising "one over par is Great":
-  many boards have no route one move longer than the shortest. Score with
-  `routeScore`, and let the player keep going past the scored moves
-  (`continues`) rather than ending the board.
+- **Tiers from real routes.** In a puzzle solved by making moves, check which
+  lengths real routes have (`routeLengths`) before promising "one over par is
+  Great": many boards have no route one move longer than the shortest. These
+  are open-ended: no limit on moves, every solve scores (`openSolveScore`), and
+  the depth shows in how hard Purrfect is, not in running out ("Open-ended
+  puzzles" in `docs/creating-a-game.md`). A random bot must stay below Good.
 - **Fewer free hints.** Start with less shown and make more cost a try
   (Common Thread starts with two clues; a skip reveals the next).
 
