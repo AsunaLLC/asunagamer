@@ -2,7 +2,8 @@ name: Health check
 
 # Is purrhaps.io serving today's puzzles, tomorrow's once they're due (4 hours
 # before midnight Seattle time), nothing before its release window, and past
-# days only to Premium (scripts/health-check.ts)? Runs at the end of every
+# days only to Premium (scripts/health-check.ts), and is the hourly usage
+# rollup still working (scripts/rollup-health.ts)? Runs at the end of every
 # scheduled production run, just after midnight Seattle time (08:15 UTC, PST and PDT) and after the
 # deadline (04:47 UTC). A failure opens an issue. If the failure is a day that
 # should be deployed and isn't, the `heal` job also starts one production
@@ -51,6 +52,13 @@ jobs:
         run: pnpm health --url "${{ inputs.url || 'https://purrhaps.io' }}" 2>&1 | tee health.log
         shell: bash -o pipefail {0}
         env: # public values, to open today's backup as the site would
+          NEXT_PUBLIC_SUPABASE_URL: ${{ vars.SUPABASE_URL }}
+          NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY: ${{ vars.SUPABASE_PUBLISHABLE_KEY }}
+      # Production's hourly usage rollup (pg_cron) still works (scripts/rollup-health.ts).
+      - if: (success() || failure()) && (inputs.url || 'https://purrhaps.io') == 'https://purrhaps.io'
+        run: pnpm -s rollup:health 2>&1 | tee -a health.log
+        shell: bash -o pipefail {0}
+        env:
           NEXT_PUBLIC_SUPABASE_URL: ${{ vars.SUPABASE_URL }}
           NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY: ${{ vars.SUPABASE_PUBLISHABLE_KEY }}
       - if: failure() && !inputs.dry_run

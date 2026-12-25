@@ -13,6 +13,7 @@
     "assemble": "node scripts/content.mjs require && tsx scripts/assemble-cdn.ts",
     "feedback": "tsx scripts/feedback-summary.ts",
     "health": "tsx scripts/health-check.ts",
+    "rollup:health": "tsx scripts/rollup-health.ts",
     "release:plan": "node scripts/content.mjs require && tsx scripts/release-plan.ts",
     "redact": "tsx scripts/redact-log.ts",
     "leaks:check": "node scripts/content.mjs require && tsx scripts/check-log-leaks.ts",

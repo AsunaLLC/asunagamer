@@ -58,6 +58,7 @@ pnpm release:plan # would a scheduled production run deploy now? (`--now <iso>` 
 pnpm redact       # pipe CI output through it: hides days not live yet (`--files <dir>` redacts files in place)
 pnpm leaks:check <logs|dir>  # do these logs/artifacts show a day that isn't live? (places only, never the text)
 pnpm health       # is the live site serving today's and tomorrow's puzzles? (`--url` for staging)
+pnpm rollup:health # is production's hourly usage rollup (pg_cron) still working? (part of the health check)
 pnpm feedback     # per-game summary of negative playtest feedback; unflagged games are implicit keeps
                   # reads the Supabase feedback table (service-role key from local env or the logged-in CLI) and GitHub issues
                   # the in-site feedback panel shows wherever Supabase is configured (FEEDBACK_ENABLED)
