@@ -1,5 +1,6 @@
 import { el, giveUpControl, introButton, showIntro, verdictTag, type Verdict } from "@purrhaps/game-kit";
 import "@purrhaps/game-kit/kit.css";
+import "@purrhaps/game-kit/giveup.css";
 import "@purrhaps/game-kit/verdict.css";
 import { connectToHost, type GameClient, playSound, revealInPage } from "@purrhaps/sdk/game";
 import "@purrhaps/theme/tokens.css";

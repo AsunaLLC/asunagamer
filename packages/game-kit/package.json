@@ -6,6 +6,7 @@
   "description": "DOM helpers shared by game bundles: lives, buttons, drag-to-place and the animated how-to-play intro.",
   "exports": {
     ".": "./src/index.ts",
+    "./giveup.css": "./src/giveup.css",
     "./kit.css": "./src/kit.css",
     "./place.css": "./src/place.css",
     "./verdict.css": "./src/verdict.css"

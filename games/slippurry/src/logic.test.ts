@@ -273,6 +273,29 @@ describe("a very long game", () => {
   });
 });
 
+describe("a solve after older runs are dropped", () => {
+  it("scores and shows every dash, across a reload, whatever the runs' lengths", () => {
+    let s = fresh();
+    let made = 0;
+    for (let i = 0; i < MAX_RUNS + 15; i++) {
+      const lost = wander([], 1 + (i % 7));
+      s = quit(run(s, [], lost), B);
+      made += lost.length;
+      if (i === MAX_RUNS + 5) s = restoreState(saved(s), B);
+    }
+    expect(s.dropped).toBe(15);
+    expect(totalDashes(s)).toBe(made);
+    const done = run(s, B.solution.cushions, B.solution.dashes);
+    const total = made + B.par;
+    expect(resultOf(done, B)).toMatchObject({
+      outcome: "won",
+      score: scoreFor(total, B),
+      scoreLabel: `${total} dashes (Purrfect in ${B.par})`,
+    });
+    expect(resultOf(restoreState(saved(done), B), B)).toEqual(resultOf(done, B));
+  });
+});
+
 describe("demo room", () => {
   it("is solvable with its one cushion, and not without", () => {
     const d = boardOf(DEMO);

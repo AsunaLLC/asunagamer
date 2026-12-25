@@ -1,5 +1,6 @@
 import { el, giveUpControl, introButton, isDrag, onTap, showIntro } from "@purrhaps/game-kit";
 import "@purrhaps/game-kit/kit.css";
+import "@purrhaps/game-kit/giveup.css";
 import { connectToHost, type GameClient, onPageChange, pageView, playSound, revealInPage } from "@purrhaps/sdk/game";
 import "@purrhaps/theme/tokens.css";
 import { openGuess, struggling } from "@purrhaps/play/open";

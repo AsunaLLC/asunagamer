@@ -415,7 +415,8 @@ unlimited ones would give the answer away.
   pass a `spread`.
 - **What counts.** Undo and restart stay available. If a move is what the
   player is scored on, it counts even when undone; say so in the rules.
-- **A way out: `giveUpControl` from `@purrhaps/game-kit`.** The day's puzzles
+- **A way out: `giveUpControl` from `@purrhaps/game-kit`** (with
+  `import "@purrhaps/game-kit/giveup.css"`). The day's puzzles
   open in order, so a stuck player must be able to move on. "Show answer" is a
   quiet link under the board, becomes a full button once the player is
   `struggling` (twice the fewest moves), and confirms in place, never in a

@@ -103,55 +103,6 @@ button {
   cursor: not-allowed;
 }
 
-/* "Show answer" in open-ended puzzles: a quiet link, a full button once the player is stuck, confirmed in place. */
-
-.kit-giveup {
-  display: flex;
-  justify-content: center;
-}
-
-.kit-giveup-ask {
-  min-height: 44px;
-}
-
-.kit-giveup-ask:not(.kit-btn) {
-  border: 0;
-  background: none;
-  padding: var(--pp-space-2) 14px;
-  color: var(--pp-muted);
-  font-size: 14px;
-  font-weight: 800;
-  text-decoration: underline;
-  text-underline-offset: 3px;
-  cursor: pointer;
-  touch-action: manipulation;
-}
-
-.kit-giveup-confirm {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: var(--pp-space-related);
-}
-
-.kit-giveup-question {
-  margin: 0;
-  font-size: 15px;
-  font-weight: 800;
-  text-align: center;
-}
-
-.kit-giveup-choices {
-  display: flex;
-  flex-wrap: wrap;
-  justify-content: center;
-  gap: var(--pp-space-related);
-}
-
-.kit-giveup-choices .kit-btn {
-  min-height: 44px;
-}
-
 .kit-chip {
   display: inline-flex;
   align-items: center;
