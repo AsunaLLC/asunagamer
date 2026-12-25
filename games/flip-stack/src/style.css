@@ -156,15 +156,6 @@
 
 /* Out of scored flips: the way to give up and see the answer. */
 
-.buttons {
-  display: flex;
-  justify-content: center;
-}
-
-.buttons .kit-btn {
-  min-height: 44px;
-}
-
 /* The review: your flips next to Mewtex's. */
 
 .review-slot:empty {

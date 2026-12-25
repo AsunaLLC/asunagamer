@@ -217,8 +217,9 @@ export interface CompleteResult {
   /** True when the player achieved the game's top ("Purrfect") result. */
   perfect?: boolean;
   /**
-   * A lost move-budget puzzle whose board stays playable: the scored moves
-   * ran out, and the player may keep going to finish it, unscored. The result
+   * A loss whose board stays playable: the player may keep going to finish it,
+   * unscored. Bundles from before open-ended puzzles had no move limit send
+   * it (see docs/creating-a-game.md); new games don't need it. The result
    * stands; the host records it and keeps out of the way (the results stay
    * collapsed, the board keeps saving). Only with `outcome: "lost"`.
    * Additive in protocol v1.

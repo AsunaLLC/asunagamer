@@ -13,6 +13,7 @@
     "./pairs": "./src/pairs.ts",
     "./labels": "./src/labels.ts",
     "./grade": "./src/grade.ts",
+    "./open": "./src/open.ts",
     "./routes": "./src/routes.ts",
     "./testing": "./src/testing.ts",
     "./style.css": "./src/style.css",

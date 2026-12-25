@@ -1,11 +1,11 @@
 /**
- * The route lengths a move-budget puzzle really has. DOM-free.
+ * The route lengths an open-ended puzzle really has. DOM-free.
  *
  * A real route is a way to solve the puzzle that never comes back to a
  * position it has already been in: no undo padding and no pointless
  * back-and-forth. Its length is its number of moves. The shortest is the
  * puzzle's par ("Purrfect in N"); the next lengths that real routes have are
- * the next rungs of the score ladder (`routeScore` in ./grade).
+ * the next rungs of the score ladder (`openSolveScore` in ./grade).
  *
  * Each game says what a position is and how to move (`RouteGraph`); this
  * finds, in order, the lengths some real route has: for each length L, a

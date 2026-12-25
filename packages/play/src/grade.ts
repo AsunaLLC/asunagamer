@@ -81,30 +81,34 @@ export function solveScore(solved: boolean, used: number, best: number, worst: n
   return Math.round(100 - t * (100 - SLOWEST_SOLVE));
 }
 
-/** Where a move-budget puzzle's rungs land (`routeScore`). */
-export const ROUTE_SCORES = { great: 90, good: 70, cleared: 55 } as const;
+/** The least any solve of an open-ended puzzle earns (`openSolveScore`): Cleared, however long it took. */
+export const OPEN_SOLVE_FLOOR = 50;
+/** What the second and third shortest real routes earn: both Great. */
+export const OPEN_ROUTE_SCORES = [100, 95, 85] as const;
 
 /**
- * A move-budget puzzle's score, from the lengths its real routes have
- * (`routeLengths` in ./routes, shortest first): solved in the shortest is
- * Purrfect (100), in the next real length Great (90), in the one after Good
- * (70), and anything longer Cleared, from 55 down to SLOWEST_SOLVE (40) at
- * `budget`, the last move that scores. Past the budget, or unsolved, it's 0.
+ * An open-ended puzzle's score: the player makes moves until they solve it,
+ * with no limit, and every solve earns points. `lengths` are the lengths its
+ * real routes have (`routeLengths` in ./routes, shortest first, up to three).
  *
- * Every move counts, wasted or undone: a count between two real lengths lands
- * on the longer one's rung. When every length is a real route (most boards),
- * each move over the shortest is one rung down.
+ * The shortest is Purrfect (100), the next real length 95 and the one after
+ * 85, both Great. From there the score eases down with every extra move,
+ * quickly at first and then ever more slowly, towards OPEN_SOLVE_FLOOR: about
+ * 64 (Good) for twice the fewest moves, 54 (Cleared) for five times as many.
+ *
+ * `spread` sets how fast it eases: moves as a share of it. It is the fewest
+ * moves unless a game says otherwise (Catwalk counts tries, where the fewest
+ * is 1). Unsolved (the player gave up) is 0.
  */
-export function routeScore(solved: boolean, used: number, lengths: readonly number[], budget: number): number {
-  if (!solved || used > budget || lengths.length === 0) return 0;
-  const [purrfect, great, good] = lengths;
-  if (used <= purrfect!) return 100;
-  if (great !== undefined && used <= great) return ROUTE_SCORES.great;
-  if (good !== undefined && used <= good) return ROUTE_SCORES.good;
-  const from = lengths.at(-1)!;
-  if (budget <= from) return SLOWEST_SOLVE;
-  const t = (used - from - 1) / Math.max(1, budget - from - 1);
-  return Math.round(ROUTE_SCORES.cleared - Math.min(1, Math.max(0, t)) * (ROUTE_SCORES.cleared - SLOWEST_SOLVE));
+export function openSolveScore(solved: boolean, used: number, lengths: readonly number[], spread = lengths[0] ?? 1): number {
+  if (!solved || lengths.length === 0) return 0;
+  const rung = lengths.slice(0, OPEN_ROUTE_SCORES.length).findIndex((n) => used <= n);
+  if (rung >= 0) return OPEN_ROUTE_SCORES[rung]!;
+  const last = Math.min(lengths.length, OPEN_ROUTE_SCORES.length) - 1;
+  // With one known length, the first move past it still starts from the next rung down.
+  const from = last === 0 ? OPEN_ROUTE_SCORES[1] : OPEN_ROUTE_SCORES[last]!;
+  const extra = (used - lengths[last]!) / Math.max(1, spread);
+  return clampScore(OPEN_SOLVE_FLOOR + (from - OPEN_SOLVE_FLOOR) / (1 + 2 * extra));
 }
 
 export type LadderTier = "missed" | "cleared" | "good" | "great" | "purrfect";

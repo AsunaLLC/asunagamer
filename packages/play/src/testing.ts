@@ -9,6 +9,7 @@
  *
  *   blank   → Knocked off   (did nothing, or gave every answer wrong)
  *   chance  → Knocked off   at least CHANCE_MISSED_SHARE of random-bot runs
+ *             (below Good in an open-ended puzzle, where every solve scores)
  *   scrape  → Cleared       (the narrowest real success: slowest solve, one part)
  *   solid   → Good or better
  *   perfect → Purrfect
@@ -40,6 +41,12 @@ export interface LadderPlays {
   perfect: Result | Result[];
   /** Plays in order of rising success; scores never go down. */
   steps?: Result[];
+  /**
+   * An open-ended puzzle: no limit on moves, and every solve earns points. A
+   * random bot does solve it in the end, so instead of being Knocked off, at
+   * least CHANCE_MISSED_SHARE of its runs must stay below Good.
+   */
+  openEnded?: boolean;
 }
 
 const list = (r: Result | Result[]) => (Array.isArray(r) ? r : [r]);
@@ -71,10 +78,11 @@ export function describeLadder(game: string, plays: () => LadderPlays): void {
       for (const r of list(p.blank)) expect(tier(r)).toBe("missed");
     });
 
-    it(`a random bot is Knocked off at least ${CHANCE_MISSED_SHARE * 100}% of the time`, () => {
+    it(`a random bot is ${p.openEnded ? "below Good" : "Knocked off"} at least ${CHANCE_MISSED_SHARE * 100}% of the time`, () => {
       expect(p.chance.length, "give the random bot 100 or more runs").toBeGreaterThanOrEqual(100);
-      const missed = p.chance.filter((r) => tier(r) === "missed").length / p.chance.length;
-      expect(missed).toBeGreaterThanOrEqual(CHANCE_MISSED_SHARE);
+      const low: LadderTier[] = p.openEnded ? ["missed", "cleared"] : ["missed"];
+      const share = p.chance.filter((r) => low.includes(tier(r))).length / p.chance.length;
+      expect(share).toBeGreaterThanOrEqual(CHANCE_MISSED_SHARE);
     });
 
     it("the narrowest real success is Cleared", () => {

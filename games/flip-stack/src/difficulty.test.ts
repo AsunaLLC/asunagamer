@@ -12,12 +12,14 @@
  *   flips run short.
  * - careful: the same, two flips ahead.
  * - strong: the solver (par).
+ *
+ * The game has no limit on flips; a bot that isn't done in `cap` (2n) gives up.
  */
 import { ladderTier } from "@purrhaps/play/grade";
 import { describe, expect, it } from "vitest";
 import { parsePuzzle } from "./content";
 import { generate, type Rand, rng } from "./generate";
-import { type Board, boardOf, flip, gaps, naiveFlips, type Puzzle, resultOf, type Result, solve, stackAfter, type State, statusOf, tap } from "./logic";
+import { type Board, boardOf, flip, gaps, giveUp, naiveFlips, type Puzzle, resultOf, type Result, solve, stackAfter, type State, statusOf, tap } from "./logic";
 
 type Bot = (stack: number[], board: Board, state: State, r: Rand) => number;
 
@@ -51,8 +53,8 @@ const strongBot: Bot = (stack) => solve(stack)[0]!;
 
 function play(board: Board, bot: Bot, r: Rand): Result {
   let state: State = { flips: [] };
-  while (statusOf(state, board) === "playing") state = tap(state, board, bot(stackAfter(board.puzzle, state.flips), board, state, r));
-  return resultOf(state, board)!;
+  while (statusOf(state, board) === "playing" && state.flips.length < board.cap) state = tap(state, board, bot(stackAfter(board.puzzle, state.flips), board, state, r));
+  return resultOf(giveUp(state, board), board)!;
 }
 
 const levels = Object.values(
@@ -90,12 +92,12 @@ describe("Purrflip difficulty", () => {
   it("reports the numbers", () => {
     console.log(JSON.stringify({ boards: BOARDS.length, random, naive, greedy, careful, strong }, null, 1));
   });
-  it("random tapping is Knocked off at least 90% of the time", () => {
+  it("random tapping rarely sorts a stack in twice its boxes", () => {
     expect(random.tiers.missed).toBeGreaterThanOrEqual(90);
   });
-  it("biggest-down always clears but never reaches Good", () => {
+  it("biggest-down always solves it but is never Purrfect", () => {
     expect(naive.tiers.missed).toBe(0);
-    expect(naive.tiers.good + naive.tiers.great + naive.tiers.purrfect).toBe(0);
+    expect(naive.tiers.purrfect).toBe(0);
   });
   it("looking ahead beats the habit, and looking further beats it more", () => {
     expect(greedy.avg).toBeGreaterThan(naive.avg);

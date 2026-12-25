@@ -40,5 +40,8 @@ export function outOfPlaceLabel(misplaced: number): string {
 /** A tries or par ("Purrfect in N") game that ran out of tries. */
 export const OUT_OF_TRIES = "Out of tries";
 
+/** An open-ended puzzle (no limit on moves) where the player asked to see the answer. */
+export const GAVE_UP = "Gave up";
+
 /** @deprecated Prefer `OUT_OF_TRIES`. Alias kept for existing callers. */
 export const OUT_OF_PAWS = OUT_OF_TRIES;

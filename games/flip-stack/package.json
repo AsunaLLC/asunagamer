@@ -7,8 +7,8 @@
     "id": "flip-stack",
     "title": "Purrflip",
     "tagline": "Mewtex stacked the cat boxes all wrong. Flip them into order in as few flips as you can.",
-    "rules": "Tap a box and it flips over with everything stacked on top of it. Sort the stack: biggest at the bottom, smallest at the top. Use as few flips as you can.",
-    "maxTries": 18,
+    "rules": "Tap a box and it flips over with everything stacked on top of it. Sort the stack: biggest at the bottom, smallest at the top. Take as many flips as you need: every solve scores points, and fewer flips score more. If you're stuck, Show answer ends the puzzle with no points.",
+    "maxTries": 100,
     "lives": false
   },
   "scripts": {

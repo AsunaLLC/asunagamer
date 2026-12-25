@@ -300,7 +300,7 @@ export class ResultStore {
 /**
  * The result-line formats games write today, exactly as `@purrhaps/play/labels`
  * builds them (docs/creating-a-game.md, "Result lines"): tries, par, count,
- * percent, score only, out of place. Never a pair count ("24/28 pairs") and
+ * percent, score only, out of place, out of tries, gave up. Never a pair count ("24/28 pairs") and
  * never a suffix ("· shortest trail!").
  */
 const RESULT_LINES: readonly RegExp[] = [
@@ -311,6 +311,7 @@ const RESULT_LINES: readonly RegExp[] = [
   /^Score \d+$/,
   /^(?:In perfect order|\d+ out of place)$/,
   /^Out of tries$/,
+  /^Gave up$/,
 ];
 
 /** True when `label` is in one of today's result-line formats. */

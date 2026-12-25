@@ -6,25 +6,25 @@
  * over together with everything on top of it: the top `k + 1` boxes come back
  * in reverse order. Sorted means smallest on top, biggest at the bottom.
  *
- * The player has `cap` (2n) scored flips. The score follows the lengths real
- * routes have (`routeLengths`: no stack twice, ending the first time it is
- * sorted): the fewest is Purrfect, the next real length Great, the one after
- * Good, longer ones Cleared down to the last scored flip. Every flip counts,
- * even one that undoes the flip before it.
+ * There is no limit on flips: the player goes on until the stack is sorted, and
+ * every solve earns points (`openSolveScore`). The score follows the lengths
+ * real routes have (`routeLengths`: no stack twice, ending the first time it is
+ * sorted): the fewest is Purrfect, the next two real lengths Great, and it eases
+ * down from there. Every flip counts, even one that undoes the flip before it.
  *
- * Running out of scored flips fixes the result at Knocked off, but the stack
- * stays live: the player can keep flipping, unscored, until it is sorted. The
- * result comes from the scored flips alone (`scoredState`).
+ * A stuck player can ask for the answer (`giveUp`): the only way to lose. Until
+ * then an unsorted stack is simply unfinished, however long it is left.
  */
-import { grade, routeScore } from "@purrhaps/play/grade";
-import { OUT_OF_TRIES, parLabel } from "@purrhaps/play/labels";
+import { grade, openSolveScore } from "@purrhaps/play/grade";
+import { GAVE_UP, parLabel } from "@purrhaps/play/labels";
+import { openTries, shareMarks } from "@purrhaps/play/open";
 import { routeLengths } from "@purrhaps/play/routes";
 import { PAW, SHARE_EMOJI } from "@purrhaps/theme";
 
 export const MIN_BOXES = 6;
 export const MAX_BOXES = 9;
-/** Most flips a saved game keeps, scored or not. */
-export const MAX_MOVES = 400;
+/** Most flips the saved log lists. Past it the oldest half fold into `State.from`, so play never stops. */
+export const MAX_LOG = 400;
 
 export interface Puzzle {
   /** Box sizes 1..n from the top of the stack down. */
@@ -34,6 +34,10 @@ export interface Puzzle {
 export interface State {
   /** The index tapped for each flip, in order. */
   flips: number[];
+  /** Where the log starts once older flips are folded away: the stack then, and the flips it took. */
+  from?: { stack: number[]; used: number };
+  /** The player asked to see the answer. */
+  gaveUp?: true;
 }
 
 export type Status = "playing" | "won" | "lost";
@@ -74,7 +78,7 @@ export function canFlip(stack: readonly number[], k: number): boolean {
   return Number.isInteger(k) && k >= 1 && k < stack.length;
 }
 
-/** The scored flips: twice the boxes, always room for the slow way (2n - 3). */
+/** How far the route search looks, and the bots' patience: twice the boxes, always room for the slow way (2n - 3). Never a limit on the player. */
 export function capOf(p: Puzzle): number {
   return 2 * p.stack.length;
 }
@@ -160,7 +164,7 @@ export function tidyParChance(stack: readonly number[], flipsLeft: number): numb
 export interface Board {
   puzzle: Puzzle;
   par: number;
-  /** Scored flips: 2n. */
+  /** How far the route search looks: 2n. Not a limit on flips. */
   cap: number;
   best: number[];
   /** The flip counts real routes have, shortest first (up to three, up to `cap`): the score's rungs. */
@@ -192,72 +196,80 @@ export function stackAfter(p: Puzzle, flips: readonly number[]): number[] {
   return flips.reduce<number[]>((s, k) => flip(s, k), [...p.stack]);
 }
 
-/** Sanitize saved flips: whole numbers for boxes under the top, at most MAX_MOVES, nothing after the stack was sorted. */
+/** Where the log starts: the puzzle's stack, or the one older flips led to. */
+export function firstStack(state: State, board: Board): number[] {
+  return [...(state.from?.stack ?? board.puzzle.stack)];
+}
+
+/** The stack as it is now. */
+export function stackOf(state: State, board: Board): number[] {
+  return stackAfter({ stack: firstStack(state, board) }, state.flips);
+}
+
+/** Every flip made, folded ones included. */
+export function flipsUsed(state: State): number {
+  return (state.from?.used ?? 0) + state.flips.length;
+}
+
+function restoreFrom(raw: unknown, n: number): State["from"] {
+  const { stack, used } = (raw ?? {}) as { stack?: unknown; used?: unknown };
+  if (!Number.isInteger(used) || (used as number) < 1) return undefined;
+  if (!Array.isArray(stack) || stack.length !== n || puzzleProblem({ stack }) !== null) return undefined;
+  return { stack: [...(stack as number[])], used: used as number };
+}
+
+/** Sanitize saved flips: whole numbers for boxes under the top, nothing after the stack was sorted. */
 export function restoreState(raw: unknown, board: Board): State {
   if (typeof raw !== "object" || raw === null) return { flips: [] };
-  const flips = (raw as { flips?: unknown }).flips;
+  const { flips, from, gaveUp } = raw as { flips?: unknown; from?: unknown; gaveUp?: unknown };
   if (!Array.isArray(flips)) return { flips: [] };
   const n = board.puzzle.stack.length;
   if (!flips.every((k) => Number.isInteger(k) && k >= 1 && k < n)) return { flips: [] };
-  const kept: number[] = [];
-  let stack = [...board.puzzle.stack];
-  for (const k of flips as number[]) {
-    if (isSorted(stack) || kept.length >= MAX_MOVES) break;
-    kept.push(k);
-    stack = flip(stack, k);
-  }
-  return { flips: kept };
+  const base = restoreFrom(from, n);
+  let state: State = { flips: [], ...(base ? { from: base } : {}) };
+  for (const k of flips as number[]) state = tap(state, board, k);
+  return gaveUp === true ? giveUp(state, board) : state;
 }
 
-/**
- * The flips that count: up to the one that sorted the stack or spent the last
- * scored flip. Whatever the player does after that is unscored.
- */
-export function scoredState(state: State, board: Board): State {
-  let stack = [...board.puzzle.stack];
-  for (let i = 0; i < state.flips.length; i++) {
-    stack = flip(stack, state.flips[i]!);
-    if (isSorted(stack) || i + 1 >= board.cap) return { flips: state.flips.slice(0, i + 1) };
-  }
-  return { flips: [...state.flips] };
-}
-
-/** The scored result so far: won (sorted within the scored flips), lost (they ran out), or still playing. */
+/** Won once the stack is sorted, lost only if the player gave up, else still playing. */
 export function statusOf(state: State, board: Board): Status {
-  const scored = scoredState(state, board);
-  if (isSorted(stackAfter(board.puzzle, scored.flips))) return "won";
-  return scored.flips.length >= board.cap ? "lost" : "playing";
+  if (state.gaveUp) return "lost";
+  return isSorted(stackOf(state, board)) ? "won" : "playing";
 }
 
-/** The stack is sorted, scored or not: the game is done. */
-export function finished(state: State, board: Board): boolean {
-  return isSorted(stackAfter(board.puzzle, state.flips));
-}
-
-/** Tap box `k`. Ignored once the stack is sorted, past MAX_MOVES, or when the tap changes nothing. Past the scored flips the stack stays live. */
+/** Tap box `k`. Ignored once the puzzle is over, or when the tap changes nothing. */
 export function tap(state: State, board: Board, k: number): State {
-  if (finished(state, board) || state.flips.length >= MAX_MOVES) return state;
-  if (!canFlip(board.puzzle.stack, k)) return state;
-  return { flips: [...state.flips, k] };
+  if (statusOf(state, board) !== "playing" || !canFlip(board.puzzle.stack, k)) return state;
+  const flips = [...state.flips, k];
+  if (flips.length <= MAX_LOG) return { ...state, flips };
+  const old = flips.slice(0, MAX_LOG / 2);
+  return {
+    flips: flips.slice(old.length),
+    from: { stack: stackAfter({ stack: firstStack(state, board) }, old), used: (state.from?.used ?? 0) + old.length },
+  };
 }
 
-/** Real-route model: Purrfect, Great, Good on the three shortest real route lengths, then Cleared down to 40 on the last scored flip. */
+/** Ask for the answer: the puzzle ends unsolved. */
+export function giveUp(state: State, board: Board): State {
+  return statusOf(state, board) === "playing" ? { ...state, gaveUp: true } : state;
+}
+
+/** The shared open-ended curve on this stack's real route lengths. */
 export function scoreFor(used: number, board: Board): number {
-  return routeScore(true, used, board.lengths, board.cap);
+  return openSolveScore(true, used, board.lengths);
 }
 
-/** Spoiler-free card from the scored flips: one mark per flip, purple up to par, orange past it. */
+/** Spoiler-free card: one mark per flip, purple up to par, orange past it. */
 export function shareBody(state: State, board: Board): string {
-  const scored = scoredState(state, board);
-  const status = statusOf(scored, board);
-  const used = scored.flips.length;
-  const marks = scored.flips.map((_, i) => (status === "won" ? (i < board.par ? SHARE_EMOJI.hit : SHARE_EMOJI.near) : SHARE_EMOJI.miss)).join("");
+  const used = flipsUsed(state);
+  const won = statusOf(state, board) === "won";
+  const marks = shareMarks(Array.from({ length: used }, (_, i) => (won ? (i < board.par ? SHARE_EMOJI.hit : SHARE_EMOJI.near) : SHARE_EMOJI.miss)));
   const n = board.puzzle.stack.length;
-  if (status === "won") {
+  if (won) {
     const line = used <= board.par ? `${n} boxes stacked in the fewest flips ${PAW}` : `${n} boxes stacked, ${used - board.par} over Purrfect`;
     return `${line}\n${marks}`;
   }
-  return `The tower of ${n} boxes is still wobbling\n${marks}`;
+  return `The tower of ${n} boxes is still wobbling\n${marks}`.trimEnd();
 }
 
 export interface Result {
@@ -267,23 +279,18 @@ export interface Result {
   tries: number;
   scoreLabel: string;
   shareBody: string;
-  /** On a loss: the stack stays live to finish, unscored. */
-  continues?: boolean;
 }
 
-/** The result of the scored flips, the same whatever came after. A loss `continues`: the stack stays live. */
+/** The result once the stack is sorted or the player gave up; null while they play. */
 export function resultOf(state: State, board: Board): Result | null {
-  const scored = scoredState(state, board);
-  const status = statusOf(scored, board);
+  const status = statusOf(state, board);
   if (status === "playing") return null;
-  const used = scored.flips.length;
-  const share = shareBody(scored, board);
-  if (status === "lost") return { ...grade({ score: 0 }), tries: Math.max(1, used), scoreLabel: OUT_OF_TRIES, shareBody: share, continues: true };
+  const used = flipsUsed(state);
   return {
-    ...grade({ score: scoreFor(used, board), perfect: used <= board.par }),
-    tries: Math.max(1, used),
-    scoreLabel: parLabel(used, ["flip", "flips"], board.par),
-    shareBody: share,
+    ...grade({ score: status === "won" ? scoreFor(used, board) : 0 }),
+    tries: openTries(used),
+    scoreLabel: status === "won" ? parLabel(used, ["flip", "flips"], board.par) : GAVE_UP,
+    shareBody: shareBody(state, board),
   };
 }
 

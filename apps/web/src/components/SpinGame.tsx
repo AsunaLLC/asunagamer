@@ -88,7 +88,7 @@ export function SpinGame() {
   const celebration = useCelebration();
   const access = premiumOnlyAccess({ enabled: PREMIUM_ENABLED, premium: usePremium() });
   const open = access === "open";
-  /** The game said its board stays playable after a lost result (`continues`): keep saving it. */
+  /** The board stays playable after a saved loss: keep saving it (see DailyGame). */
   const boardLive = useRef(false);
   const lastBoard = useRef<unknown>(undefined);
 
@@ -117,14 +117,15 @@ export function SpinGame() {
         const existing = spins.get(wanted.game, wanted.level);
         setResult(existing);
         if (existing) openSheet();
-        boardLive.current = false;
+        const savedState = existing && existing.outcome !== "lost" ? null : spins.loadBoard(wanted.game, wanted.level);
+        boardLive.current = existing?.outcome === "lost" && savedState !== null;
         lastBoard.current = undefined;
         setLoad({
           status: "ready",
           manifest,
           levelNumber: index >= 0 ? index + 1 : 1,
           // A finished level's board is gone, except one still being played past a loss.
-          savedState: existing && existing.outcome !== "lost" ? null : spins.loadBoard(wanted.game, wanted.level),
+          savedState,
         });
       })
       .catch((err: Error) => {
@@ -160,7 +161,7 @@ export function SpinGame() {
   const onComplete = useCallback(
     (r: CompleteResult) => {
       if (load.status !== "ready" || !params) return;
-      if (r.continues) boardLive.current = true;
+      boardLive.current = r.continues === true;
       // A restored game reports its result again on reopen: the first one stands.
       if (result) return;
       let recorded: SpinResult;
@@ -197,7 +198,7 @@ export function SpinGame() {
         props: { outcome: r.outcome, score: r.score, perfect: r.perfect, tries: r.tries, maxTries: load.manifest.puzzle.maxTries },
       });
       setResult(recorded);
-      // Out of scored moves but still playable: the result is in the bar, and the board keeps the player.
+      // Lost but still playable: the result is in the bar, and the board keeps the player.
       if (r.continues) setSheetOpen(false);
       else openSheet();
       celebration.start();

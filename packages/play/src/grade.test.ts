@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { aboveChance, averageParts, bandScore, clampScore, grade, ladderTier, routeScore, solveScore } from "./grade";
+import { aboveChance, averageParts, bandScore, clampScore, grade, ladderTier, OPEN_SOLVE_FLOOR, openSolveScore, solveScore } from "./grade";
 
 describe("grade", () => {
   it("decides the outcome from the score alone", () => {
@@ -69,29 +69,34 @@ describe("bandScore", () => {
   });
 });
 
-describe("routeScore", () => {
-  const tierOf = (score: number) => ladderTier(grade({ score }));
+describe("openSolveScore", () => {
+  const L = [8, 9, 10];
+  const score = (used: number, lengths: readonly number[] = L) => openSolveScore(true, used, lengths);
 
-  it("puts the shortest, the next and the one after on Purrfect, Great and Good", () => {
-    expect([7, 8, 9].map((u) => tierOf(routeScore(true, u, [7, 8, 9], 12)))).toEqual(["purrfect", "great", "good"]);
+  it("the best route is Purrfect and the next two real lengths are Great", () => {
+    expect([8, 9, 10].map((u) => score(u))).toEqual([100, 95, 85]);
   });
 
-  it("is Cleared past the third real length, down to 40 on the last scored move", () => {
-    expect([10, 11, 12].map((u) => routeScore(true, u, [7, 8, 9], 12))).toEqual([55, 48, 40]);
-    expect(tierOf(routeScore(true, 10, [7, 8, 9], 12))).toBe("cleared");
+  it("eases down from there: Good at twice the fewest moves, Cleared at five times", () => {
+    expect([11, 12, 13, 16, 24, 40].map((u) => score(u))).toEqual([78, 73, 70, 64, 58, 54]);
   });
 
-  it("lands a count between two real lengths on the longer one's rung", () => {
-    // Real routes of 6, 8 and 10 moves (parity): 7 moves is Great, 9 is Good.
-    expect([6, 7, 8, 9, 10, 11].map((u) => tierOf(routeScore(true, u, [6, 8, 10], 14)))).toEqual(["purrfect", "great", "great", "good", "good", "cleared"]);
+  it("never rises with more moves, and every solve keeps the floor however long it took", () => {
+    for (let u = 9; u < 400; u++) expect(score(u)).toBeLessThanOrEqual(score(u - 1));
+    expect(score(100_000)).toBe(OPEN_SOLVE_FLOOR);
   });
 
-  it("scores 0 unsolved or past the budget", () => {
-    expect(routeScore(false, 7, [7, 8, 9], 12)).toBe(0);
-    expect(routeScore(true, 13, [7, 8, 9], 12)).toBe(0);
+  it("a count no real route has lands on the next real length's rung", () => {
+    expect([7, 8, 9, 10, 11].map((u) => score(u, [7, 10, 11]))).toEqual([100, 95, 95, 95, 85]);
   });
 
-  it("handles fewer than three real lengths", () => {
-    expect([5, 6, 7].map((u) => tierOf(routeScore(true, u, [5], 7)))).toEqual(["purrfect", "cleared", "cleared"]);
+  it("works with fewer real lengths, and only an unsolved puzzle scores 0", () => {
+    expect(score(6, [5])).toBeLessThan(95);
+    expect(score(6, [5])).toBeGreaterThanOrEqual(80);
+    expect(openSolveScore(false, 8, L)).toBe(0);
+  });
+
+  it("a wider spread is gentler: tries, where the fewest is 1", () => {
+    expect([1, 2, 3, 4, 6, 10].map((u) => openSolveScore(true, u, [1], 3))).toEqual([100, 77, 69, 65, 60, 56]);
   });
 });

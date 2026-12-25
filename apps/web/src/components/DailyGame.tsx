@@ -115,7 +115,10 @@ export function DailyGame() {
   const [finale, setFinale] = useState<"closed" | "fresh" | "open">("closed");
   const frame = useRef<GameFrameHandle>(null);
   const celebration = useCelebration();
-  /** The game said its board stays playable after a lost result (`continues`): keep saving it. */
+  /**
+   * The board stays playable after a saved loss: keep saving it. A game from before open-ended puzzles had
+   * no move limit said so itself (`continues`); a board it left unsolved carries on until the game reports it done.
+   */
   const boardLive = useRef(false);
 
   const openSheet = useCallback(() => {
@@ -138,7 +141,6 @@ export function DailyGame() {
     const show = (manifest: DailyManifest, rev: number) => {
       refresh(manifest);
       if (PREMIUM_ENABLED) void saveDay(manifest);
-      boardLive.current = false;
       const progress = readDayProgress(n, manifest.puzzles);
       // No slot asked for: the next unfinished puzzle, or the last one once the day is done.
       const want = requestedSlot ?? nextSlot(progress) ?? PUZZLES_PER_DAY;
@@ -151,6 +153,7 @@ export function DailyGame() {
       setResult(existing);
       if (existing) openSheet();
       const savedState = getResultStore().loadGameState(slot.puzzleId);
+      boardLive.current = existing?.outcome === "lost" && savedState !== null;
       setLoad({ status: "ready", manifest, slot, progress, savedState, boardless: !!existing && savedState === null, rev });
     };
     fetchManifest(n)
@@ -228,7 +231,7 @@ export function DailyGame() {
       // A puzzle left open past midnight is no longer today's: don't record it.
       if (load.status !== "ready" || todayNumber !== currentPuzzleNumber()) return;
       const { manifest, slot } = load;
-      if (r.continues) boardLive.current = true;
+      boardLive.current = r.continues === true;
       // A restored game reports its result again on reopen: the first one stands, and the
       // sheet stays as the player left it (they may have collapsed it to see the review).
       if (result && result.puzzleNumber === manifest.puzzleNumber && slotOf(result) === slot.slot) return;
@@ -261,7 +264,7 @@ export function DailyGame() {
       if (dayComplete(nextProgress)) track({ mode: "daily", puzzleNumber: manifest.puzzleNumber, name: "day_complete" });
       setResult(recorded);
       setLoad({ ...load, progress: nextProgress });
-      // Out of scored moves but still playable: the result is in the bar, and the board keeps the player.
+      // Lost but still playable: the result is in the bar, and the board keeps the player.
       if (r.continues) setSheetOpen(false);
       else if (dayComplete(nextProgress)) {
         // The day's last finish: Mewtex's Verdict takes the place of the puzzle's own reveal and celebration.

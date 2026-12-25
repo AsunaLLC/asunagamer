@@ -32,7 +32,7 @@ export function Yesterday({ personal }: { personal: PersonalStats }) {
                 </span>
               </div>
               {previousWinAverage !== null && (
-                <p>Your earlier wins in this game with the same limit averaged {previousWinAverage.toFixed(1)} tries.</p>
+                <p>Your earlier wins in this game averaged {previousWinAverage.toFixed(1)} tries.</p>
               )}
             </li>
           );

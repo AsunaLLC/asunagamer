@@ -3,7 +3,8 @@ import { type FrameLocator, type Page } from "@playwright/test";
 import { expect, test } from "./fixtures";
 import { type Board, boardOf, type Puzzle, resultOf, type State } from "../../../games/flip-stack/src/logic";
 import { catalogPath, type DailyManifest, manifestPath, type SlotManifest } from "@purrhaps/core";
-import { catalog, FROZEN_NOW, findGame, manifest, serveAsToday, TODAY } from "./queue";
+import { giveUpTwice, leaveBoard, showAnswer, storedResults } from "./open-ended";
+import { catalog, FROZEN_NOW, findGame, finished, manifest, seedResults, serveAsToday, TODAY } from "./queue";
 import { collapseResults, results } from "./results";
 import { sharedBody } from "./share";
 
@@ -46,7 +47,7 @@ test("Purrflip: intro, flips animate, a top-box tap is free, reload mid-game res
   const game = await openLevel(page);
   await start(game);
   await expect(game.locator(".stack .row")).toHaveCount(L1.puzzle.stack.length);
-  await expect(meter(game)).toContainText(`0 flips · Purrfect in ${L1.par} · ${L1.cap} left`);
+  await expect(meter(game)).toContainText(`0 flips · Purrfect in ${L1.par}`);
 
   // The top box has nothing on it: no flip, no cost.
   await row(game, 0).tap();
@@ -114,10 +115,10 @@ test("Purrflip as today's puzzle: win over the fewest flips, share a spoiler-fre
   await flips(game, board, plan);
   const state: State = { flips: plan };
   const expected = resultOf(state, board)!;
-  expect(expected).toMatchObject({ outcome: "won", perfect: false, score: 70 });
+  expect(expected).toMatchObject({ outcome: "won", perfect: false, score: 85 });
   const sheet = results(page);
   await expect(sheet).toContainText(expected.scoreLabel);
-  await expect(sheet).toContainText("Good");
+  await expect(sheet).toContainText("Great");
   const card = await sharedBody(page);
   expect(card).toBe(expected.shareBody);
   expect(card).not.toContain(board.puzzle.stack.join(""));
@@ -130,49 +131,75 @@ test("Purrflip as today's puzzle: win over the fewest flips, share a spoiler-fre
   await expect(game.getByRole("dialog")).toHaveCount(0);
 });
 
-test("Purrflip: out of scored flips is Knocked off, then the stack stays live to sort it, unscored", async ({ page, request }) => {
+test("Purrflip: a board left far past the old flip limit carries on, and sorting it still scores", async ({ page, request }) => {
   await page.emulateMedia({ reducedMotion: "reduce" });
   const slot = await openAsToday(page, request);
   const board = boardOf(slot.puzzle as Puzzle);
+  const bottom = board.puzzle.stack.length - 1;
+  const before = Array.from({ length: 60 }, () => bottom);
+  await leaveBoard(page, slot.puzzleId, { flips: before });
+  await page.goto("/play/?p=1");
+  const game = page.frameLocator('iframe[title="Daily puzzle"]');
+  await expect(meter(game)).toContainText(`60 flips · Purrfect in ${board.par}`, { timeout: 10_000 });
+  await expect(game.getByRole("dialog")).toHaveCount(0);
+  await expect(results(page)).toHaveCount(0);
+  expect(await storedResults(page)).toEqual([]);
+
+  await flips(game, board, board.best, 60);
+  const expected = resultOf({ flips: [...before, ...board.best] }, board)!;
+  expect(expected.outcome).toBe("won");
+  const sheet = results(page);
+  await expect(sheet).toContainText("Cleared");
+  await expect(sheet).toContainText(expected.scoreLabel);
+  expect(await storedResults(page)).toEqual([expect.objectContaining({ outcome: "won", score: expected.score, tries: expected.tries })]);
+  expect(await sharedBody(page)).toBe(expected.shareBody);
+});
+
+test("Purrflip: Show answer asks first in place, then ends the puzzle as Knocked off with the fewest flips", async ({ page, request }) => {
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await openAsToday(page, request);
   await page.goto("/play/?p=1");
   const game = page.frameLocator('iframe[title="Daily puzzle"]');
   await start(game);
-  // The bottom box back and forth: an even number of flips leaves the stack as it started.
-  const bottom = board.puzzle.stack.length - 1;
-  const wasted = Array.from({ length: board.cap }, () => bottom);
-  await flips(game, board, wasted);
-  const expected = resultOf({ flips: wasted }, board)!;
-  expect(expected).toMatchObject({ outcome: "lost", score: 0, scoreLabel: "Out of tries", continues: true });
-  // The result is in, in the bar: the sheet stays out of the way, and the stack keeps the player.
+  await row(game, 2).tap();
+  await expect(meter(game)).toContainText("1 flip ·");
+
+  await giveUpTwice(page, game);
   const sheet = results(page);
-  await expect(sheet).toContainText("Out of tries");
-  await expect(page.locator(".results-body")).toBeHidden();
-  await expect(game.locator(".kit-message")).toContainText("Out of scored flips. Keep going");
-  await expect(meter(game)).not.toContainText("left");
-  await expect(game.locator(".review")).toBeHidden();
-  const stored = () => page.evaluate(() => Object.values(JSON.parse(localStorage.getItem("dg:v3:results") ?? "{}")) as { outcome: string; score: number }[]);
-  await expect.poll(stored).toEqual([expect.objectContaining({ outcome: "lost", score: 0 })]);
-
-  // Giving up shows the fewest flips, and the stack stays live.
-  await game.getByRole("button", { name: "Show the fewest flips" }).tap();
-  const review = game.locator(".review");
-  await expect(review).toContainText(`Fewest: ${board.par} flips`);
-  await expect(row(game, 1)).toBeEnabled();
-
-  // Mewtex's flips sort it, unscored.
-  await flips(game, board, board.best, board.cap);
-  await expect(review.locator(".kit-verdict-tag")).toContainText("Out of scored flips");
-  await expect(review).toContainText(`Your flips: ${board.cap + board.par}, ${board.cap} scored`);
+  await expect(sheet).toContainText("Knocked off");
+  await expect(sheet).toContainText("Gave up");
+  expect(await storedResults(page)).toEqual([expect.objectContaining({ outcome: "lost", score: 0 })]);
+  await collapseResults(page);
+  await expect(game.locator(".review")).toContainText("Fewest:");
   await expect(row(game, 1)).toBeDisabled();
-  // The result never changes and is never sent twice.
-  expect(await stored()).toEqual([expect.objectContaining({ outcome: "lost", score: 0 })]);
-  expect(await sharedBody(page)).toBe(expected.shareBody);
-  // The sorted stack was saved: a reload shows it, done.
-  const key = `dg:v3:state:${slot.puzzleId}`;
-  // The last flip's state crosses from the game frame by message: wait for it before reloading.
-  await expect
-    .poll(() => page.evaluate((k) => (JSON.parse(localStorage.getItem(k) ?? "{}") as { flips?: unknown[] }).flips?.length, key))
-    .toBe(board.cap + board.par);
+
+  // Still over after a reload, and the next puzzle is open.
   await page.reload();
-  await expect(game.locator(".review .kit-verdict-tag")).toContainText("Out of scored flips", { timeout: 10_000 });
+  await expect(game.locator(".review")).toContainText("Fewest:", { timeout: 10_000 });
+  await expect(showAnswer(game)).toBeHidden();
+  await page.goto("/play/?p=2");
+  await expect(page.locator('iframe[title="Daily puzzle"]')).toBeVisible();
+});
+
+test("Purrflip: a loss saved under the old flip limit stands, and its board can still be sorted", async ({ page, request }) => {
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  const slot = await openAsToday(page, request);
+  const board = boardOf(slot.puzzle as Puzzle);
+  const before = Array.from({ length: board.cap }, () => board.puzzle.stack.length - 1);
+  await leaveBoard(page, slot.puzzleId, { flips: before });
+  await page.goto("/");
+  await seedResults(page, [
+    finished(TODAY, 1, slot.game.id, { puzzleId: slot.puzzleId, outcome: "lost", tries: board.cap, maxTries: 18, score: 0, perfect: false, scoreLabel: "Out of tries" }),
+  ]);
+  await page.goto("/play/?p=1");
+  const game = page.frameLocator('iframe[title="Daily puzzle"]');
+  await expect(results(page)).toContainText("Out of tries", { timeout: 10_000 });
+  await collapseResults(page);
+  await flips(game, board, board.best, board.cap);
+  await expect(game.locator(".review")).toContainText(`Your flips: ${board.cap + board.par}`);
+  expect(await storedResults(page)).toEqual([expect.objectContaining({ outcome: "lost", score: 0 })]);
+  // Every flip after the loss was saved: a reload shows the sorted stack.
+  await expect
+    .poll(() => page.evaluate((k) => (JSON.parse(localStorage.getItem(k) ?? "{}") as { flips?: unknown[] }).flips?.length, `dg:v3:state:${slot.puzzleId}`))
+    .toBe(board.cap + board.par);
 });

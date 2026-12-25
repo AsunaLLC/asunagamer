@@ -6,21 +6,22 @@ import {
   canFlip,
   capOf,
   DEMO,
-  finished,
+  flipsUsed,
   flip,
   gaps,
+  giveUp,
   isSorted,
-  MAX_MOVES,
+  MAX_LOG,
   naiveFlips,
   type Puzzle,
   realLengths,
   restoreState,
   resultOf,
-  scoredState,
   scoreFor,
   shareBody,
   solve,
   stackAfter,
+  stackOf,
   type State,
   statusOf,
   tap,
@@ -132,72 +133,82 @@ describe("play and scoring", () => {
     const r = resultOf(state, board)!;
     expect(r).toMatchObject({ outcome: "won", score: 100, perfect: true, scoreLabel: `${board.par} flips (Purrfect in ${board.par})` });
   });
-  it("scores by real route lengths: Purrfect, Great, Good, then Cleared down to 40 on the last scored flip", () => {
+  it("scores by real route lengths, and every solve scores however long it took", () => {
     expect(board.lengths).toEqual([board.par, board.par + 1, board.par + 2]);
-    expect([0, 1, 2, 3].map((x) => scoreFor(board.par + x, board))).toEqual([100, 90, 70, 55]);
-    expect(scoreFor(board.cap, board)).toBe(40);
-    expect(scoreFor(board.cap + 1, board)).toBe(0);
+    expect([0, 1, 2].map((x) => scoreFor(board.par + x, board))).toEqual([100, 95, 85]);
+    expect(scoreFor(2 * board.par, board)).toBeGreaterThanOrEqual(60);
+    expect(scoreFor(50 * board.par, board)).toBeGreaterThanOrEqual(50);
   });
   it("a count no real route has lands on the next real length's rung", () => {
     const gappy = { ...board, lengths: [board.par, board.par + 2, board.par + 3] };
-    expect([0, 1, 2, 3, 4].map((x) => scoreFor(board.par + x, gappy))).toEqual([100, 90, 90, 70, 55]);
+    expect([0, 1, 2, 3, 4].map((x) => scoreFor(board.par + x, gappy))).toEqual([100, 95, 95, 85, 76]);
   });
   it("wasted flips count: one flipped back is two more", () => {
     const bottom = P.stack.length - 1;
     const r = resultOf({ flips: [bottom, bottom, ...board.best] }, board)!;
-    expect(r).toMatchObject({ outcome: "won", score: 70, perfect: false, tries: board.par + 2 });
+    expect(r).toMatchObject({ outcome: "won", score: 85, perfect: false, tries: board.par + 2 });
   });
-  it("running out of scored flips is a loss scoring 0 that continues", () => {
-    let state: State = { flips: [] };
-    while (statusOf(state, board) === "playing") state = tap(state, board, state.flips.length % 2 ? 1 : 2);
-    expect(state.flips.length).toBe(board.cap);
-    expect(resultOf(state, board)).toMatchObject({ outcome: "lost", score: 0, perfect: false, scoreLabel: "Out of tries", tries: board.cap, continues: true });
-  });
-  it("past the scored flips the stack stays live; the result stays the loss it was", () => {
+  it("far past the old limit the stack still plays, and sorting it is a win with the real count", () => {
     const bottom = P.stack.length - 1;
-    const out: State = { flips: Array.from({ length: board.cap }, () => bottom) };
-    expect(stackAfter(P, out.flips)).toEqual(P.stack);
-    expect(statusOf(out, board)).toBe("lost");
-    expect(finished(out, board)).toBe(false);
-    const lost = resultOf(out, board)!;
-    expect(lost).toMatchObject({ outcome: "lost", score: 0, continues: true, scoreLabel: "Out of tries" });
-    // Keep flipping, unscored: a wasted pair, then the fewest flips sort it.
-    let state = out;
-    for (const k of [1, 1, ...board.best]) {
-      const next = tap(state, board, k);
-      expect(next).not.toBe(state);
-      state = next;
-      expect(resultOf(state, board)).toEqual(lost);
+    let state: State = { flips: [] };
+    for (let i = 0; i < 150; i++) {
+      state = tap(state, board, bottom);
+      expect(resultOf(state, board)).toBeNull();
     }
-    expect(finished(state, board)).toBe(true);
-    expect(statusOf(state, board)).toBe("lost");
-    expect(scoredState(state, board)).toEqual(out);
-    expect(tap(state, board, 2)).toBe(state);
-    expect(resultOf(state, board)).toEqual(lost);
-    expect(shareBody(state, board)).toBe(lost.shareBody);
+    for (const k of board.best) state = tap(state, board, k);
+    const r = resultOf(state, board)!;
+    expect(r).toMatchObject({ outcome: "won", tries: 100, scoreLabel: `${150 + board.par} flips (Purrfect in ${board.par})` });
+    expect(r.score).toBeGreaterThanOrEqual(50);
+    expect(r.score).toBeLessThan(60);
+    expect(r.shareBody.length).toBeLessThanOrEqual(600);
   });
-  it("ignores taps on the top box, after the stack is sorted, and past the most flips a game keeps", () => {
+  it("folds a very long log without losing the stack or the count, and restores it", () => {
+    const r = rng(5);
+    let state: State = { flips: [] };
+    let stack = [...P.stack];
+    let used = 0;
+    while (used < MAX_LOG * 2) {
+      const k = 1 + Math.floor(r() * (stack.length - 1));
+      if (isSorted(flip(stack, k))) continue;
+      state = tap(state, board, k);
+      stack = flip(stack, k);
+      used++;
+    }
+    expect(state.flips.length).toBeLessThanOrEqual(MAX_LOG);
+    expect(stackOf(state, board)).toEqual(stack);
+    expect(flipsUsed(state)).toBe(used);
+    expect(restoreState(JSON.parse(JSON.stringify(state)), board)).toEqual(state);
+  });
+  it("giving up is the only loss: it scores 0, ends the board and survives a reload", () => {
+    const state = giveUp({ flips: [2, 3] }, board);
+    expect(resultOf(state, board)).toMatchObject({ outcome: "lost", score: 0, perfect: false, scoreLabel: "Gave up", tries: 2 });
+    expect(resultOf(giveUp({ flips: [] }, board), board)).toMatchObject({ outcome: "lost", tries: 1 });
+    expect(tap(state, board, 2)).toBe(state);
+    expect(restoreState(state, board)).toEqual(state);
+    const won = { flips: [...board.best] };
+    expect(giveUp(won, board)).toBe(won);
+  });
+  it("ignores taps on the top box and after the stack is sorted", () => {
     const s0 = { flips: [] };
     expect(tap(s0, board, 0)).toBe(s0);
     const won = { flips: [...board.best] };
     expect(tap(won, board, 2)).toBe(won);
-    const bottom = P.stack.length - 1;
-    const full = { flips: Array.from({ length: MAX_MOVES }, () => bottom) };
-    expect(tap(full, board, 2)).toBe(full);
   });
   it("restores saved flips and drops garbage", () => {
     expect(restoreState({ flips: [2, 3] }, board)).toEqual({ flips: [2, 3] });
     expect(restoreState({ flips: [0] }, board)).toEqual({ flips: [] });
     expect(restoreState("x", board)).toEqual({ flips: [] });
     expect(restoreState({ flips: [...board.best, 2] }, board)).toEqual({ flips: board.best });
+    expect(restoreState({ flips: [2], from: { stack: [1, 1, 1, 1, 1, 1], used: 9 } }, board)).toEqual({ flips: [2] });
   });
-  it("restores unscored flips past the cap, up to the sort, and at most MAX_MOVES", () => {
+  it("a board saved past the old limit carries on, and still scores", () => {
     const bottom = P.stack.length - 1;
-    const done = [...Array.from({ length: board.cap + 2 }, () => bottom), ...board.best];
-    expect(restoreState({ flips: [...done, 1, 2] }, board)).toEqual({ flips: done });
-    expect(resultOf(restoreState({ flips: done }, board), board)).toMatchObject({ outcome: "lost", score: 0, continues: true });
-    const long = Array.from({ length: MAX_MOVES + 3 }, () => bottom);
-    expect(restoreState({ flips: long }, board).flips).toHaveLength(MAX_MOVES);
+    const old = { flips: Array.from({ length: board.cap + 2 }, () => bottom) };
+    let state = restoreState(old, board);
+    expect(state).toEqual(old);
+    expect(resultOf(state, board)).toBeNull();
+    for (const k of board.best) state = tap(state, board, k);
+    expect(resultOf(state, board)).toMatchObject({ outcome: "won" });
   });
   it("share card never shows the stack", () => {
     const bottom = P.stack.length - 1;
