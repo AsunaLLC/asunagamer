@@ -12,9 +12,9 @@ live in the macOS Keychain under account `purrhaps`.
 
 ## 1. Before the switch
 
-- [ ] **Managed Payments is active on the live account**, confirmed by Stripe.
-      The Dashboard setup is done (2026-12-25). Stripe then acts as merchant of
-      record and handles sales tax and VAT.
+- [x] **Managed Payments is active on the live account** (Stripe Support, in
+      chat, 2026-12-25). Stripe then acts as merchant of record and handles
+      sales tax and VAT.
 - [ ] Stripe Support has confirmed both Managed Payments settings on the live
       account (step 3): **uncovered countries blocked**, and no local payment
       methods.
@@ -90,8 +90,8 @@ for 4.
 
 The API is no proof that it's active: before anyone had knowingly activated it,
 the live account already made a Managed Payments page with the tax inside $3.
-Go by the Dashboard page and Support's confirmation. The first real payment
-then proves it (step 5).
+Support confirmed it on 2026-12-25. The first real payment then proves it
+(step 5).
 
 **Done by 2026-12-25:**
 
