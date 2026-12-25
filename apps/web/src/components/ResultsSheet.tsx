@@ -37,15 +37,15 @@ function reducedMotion() {
 
 /** Phones: the sheet's top under the top bar. Wide screens: just enough to show it. */
 /**
- * "9 jumps (Purrfect in 7)": the note can take a second line on a phone, but it
- * never breaks inside, so the line reads "9 jumps" then "(Purrfect in 7)".
+ * "9 jumps (Purrfect in 7)": the count and the note each stay whole, so a
+ * second line reads "9 jumps" then "(Purrfect in 7)".
  */
 function scoreParts(score: string) {
   const at = score.lastIndexOf(" (");
   if (at < 0 || !score.endsWith(")")) return score;
   return (
     <>
-      {score.slice(0, at)} <span className="results-bar-note">{score.slice(at + 1)}</span>
+      <span className="results-bar-note">{score.slice(0, at)}</span> <span className="results-bar-note">{score.slice(at + 1)}</span>
     </>
   );
 }

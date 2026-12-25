@@ -4,6 +4,7 @@ import { settled } from "./layout";
 import { FROZEN_NOW, finished, manifest, serveAsToday, TODAY } from "./queue";
 import { collapseResults, expandResults, results } from "./results";
 import { sharedText } from "./share";
+import { catalogPath, type DailyCatalog, type LevelCatalog, levelCatalogPath } from "@purrhaps/core";
 import { type LineKind, linesOf } from "@purrhaps/theme";
 
 test.use({ viewport: { width: 320, height: 560 }, hasTouch: true, isMobile: true });
@@ -241,6 +242,112 @@ const ring = (page: Page) =>
     block: getComputedStyle(document.querySelector(".results-toggle")!).outlineStyle,
     chevron: getComputedStyle(document.querySelector(".results-chevron")!).outlineStyle,
   }));
+
+/** Every published game's title: any of them can be the next puzzle. */
+async function allTitles(request: Parameters<typeof manifest>[0]): Promise<string[]> {
+  const daily = (await (await request.get(`/cdn/${catalogPath()}`)).json()) as DailyCatalog;
+  const levels = (await (await request.get(`/cdn/${levelCatalogPath()}`)).json()) as LevelCatalog;
+  return [...new Set([...daily.days.flatMap((d) => d.puzzles.map((p) => p.title)), ...levels.games.map((g) => g.title)])];
+}
+
+/**
+ * The Next button with each title in turn, measured in the page once it has laid out: what's cut
+ * short, clipped by an ancestor, or outside the bar or the screen.
+ */
+async function nextBoxProblems(action: Locator, titles: readonly string[]): Promise<string[]> {
+  return action.evaluate(async (el, titles) => {
+    const frame = () => new Promise<void>((done) => requestAnimationFrame(() => requestAnimationFrame(() => done())));
+    const label = el.querySelector<HTMLElement>(".results-action-label")!;
+    const bar = el.closest<HTMLElement>(".results-bar")!;
+    const inside = (r: DOMRect, o: { top: number; bottom: number; left: number; right: number }) =>
+      r.top >= o.top - 0.5 && r.bottom <= o.bottom + 0.5 && r.left >= o.left - 0.5 && r.right <= o.right + 0.5;
+    const problems: string[] = [];
+    for (const title of titles) {
+      label.textContent = title;
+      await frame();
+      const says = (what: string) => problems.push(`${title} at ${window.innerWidth}px: ${what}`);
+      for (const text of el.querySelectorAll<HTMLElement>(".results-action-kicker, .results-action-label")) {
+        if (text.scrollWidth > text.clientWidth + 0.5) says(`"${text.textContent}" is cut short`);
+        const range = document.createRange();
+        range.selectNodeContents(text);
+        for (let a: HTMLElement | null = text; a && a !== document.body; a = a.parentElement) {
+          const style = getComputedStyle(a);
+          if (style.overflowX === "visible" && style.overflowY === "visible" && style.clipPath === "none") continue;
+          const r = a.getBoundingClientRect();
+          const box = { top: r.top + a.clientTop, left: r.left + a.clientLeft, bottom: r.top + a.clientTop + a.clientHeight, right: r.left + a.clientLeft + a.clientWidth };
+          for (const line of range.getClientRects()) if (!inside(line, box)) says(`"${text.textContent}" is clipped by .${a.className}`);
+        }
+        // The text sits inside the button.
+        for (const line of range.getClientRects()) if (!inside(line, el.getBoundingClientRect())) says(`"${text.textContent}" spills out of the button`);
+      }
+      const button = el.getBoundingClientRect();
+      const row = bar.getBoundingClientRect();
+      // Its hard shadow too (2px), pressed or not.
+      const shadowed = new DOMRect(button.x, button.y, button.width + 2, button.height + 2);
+      if (!inside(shadowed, row)) says("the button sticks out of the bar");
+      if (!inside(shadowed, { top: 0, left: 0, bottom: window.innerHeight, right: window.innerWidth })) says("the button is off the screen");
+      for (const part of bar.querySelectorAll<HTMLElement>(".results-tier, .results-bar-score, .results-chevron")) {
+        if (!inside(part.getBoundingClientRect(), row)) says(`.${part.className} sticks out of the bar`);
+      }
+      if (bar.querySelector(".results-toggle")!.getBoundingClientRect().right > button.left + 0.5) says("the button overlaps the score");
+    }
+    return problems;
+  }, titles);
+}
+
+// The bar's Next names the next game. Every title must show whole (on two lines if it needs them):
+// never cut short with an ellipsis or clipped, beside the widest scores, after puzzle 1 and 2.
+test("the Next button shows every game's whole title beside any score, at every phone width and on desktop", async ({ page, request }) => {
+  test.setTimeout(90_000);
+  await page.clock.setFixedTime(FROZEN_NOW);
+  const titles = await allTitles(request);
+  expect(titles.length).toBeGreaterThanOrEqual(20);
+  const day = await manifest(request, TODAY);
+  await page.route("**/cdn/games/**", (route) => route.abort());
+  const scores = {
+    "a loss": { outcome: "lost", tries: 6, maxTries: 6, score: 0, scoreLabel: "Out of tries" },
+    "a two-line score": { outcome: "won", score: 55, scoreLabel: "9 moves (Purrfect in 7)" },
+  } as const;
+  const problems: string[] = [];
+  for (const [after, done] of [[1, [1]], [2, [1, 2]]] as const) {
+    for (const [kind, extras] of Object.entries(scores)) {
+      const seed = done.map((n) => {
+        const p = day.puzzles[n - 1]!;
+        return finished(TODAY, n, p.game.id, { puzzleId: p.puzzleId, ...extras });
+      });
+      await page.evaluate(() => localStorage.clear()).catch(() => {});
+      await page.addInitScript((rs) => {
+        if (window === window.top) localStorage.setItem("dg:v3:results", JSON.stringify(Object.fromEntries(rs.map((r) => [r.puzzleId ?? r.gameId, r]))));
+      }, seed);
+      await page.goto(`/play/?p=${after}`);
+      const action = results(page).getByRole("link", { name: /^Next: / });
+      await expect(action).toBeVisible();
+      for (const width of [320, 360, 390, 430, 1280]) {
+        await page.setViewportSize({ width, height: 800 });
+        for (const p of await nextBoxProblems(action, titles)) problems.push(`after puzzle ${after}, ${kind}: ${p}`);
+      }
+    }
+  }
+  expect(problems).toEqual([]);
+
+  // The keyboard's ring stays inside the bar too, so it shows even while the bar rides the screen's bottom edge.
+  await page.setViewportSize({ width: 320, height: 560 });
+  const action = results(page).getByRole("link", { name: /^Next: / });
+  await action.evaluate((el) => (el.querySelector(".results-action-label")!.textContent = "Tabby of Contents"));
+  await results(page).locator(".results-toggle").focus();
+  await page.keyboard.press("Tab");
+  await expect(action).toBeFocused();
+  const ring = await action.evaluate((el) => {
+    const s = getComputedStyle(el);
+    const out = parseFloat(s.outlineWidth) + parseFloat(s.outlineOffset);
+    const r = el.getBoundingClientRect();
+    const bar = el.closest(".results-bar")!.getBoundingClientRect();
+    return { top: r.top - out - bar.top, bottom: bar.bottom - (r.bottom + out), style: s.outlineStyle };
+  });
+  expect(ring.style).toBe("solid");
+  expect(ring.top).toBeGreaterThanOrEqual(-0.5);
+  expect(ring.bottom).toBeGreaterThanOrEqual(-0.5);
+});
 
 test.describe("on a desktop with a mouse", () => {
   test.use({ viewport: { width: 1280, height: 800 }, hasTouch: false, isMobile: false });

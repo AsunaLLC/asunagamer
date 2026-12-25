@@ -2194,15 +2194,19 @@ body:has(.shell > .topbar) {
   box-shadow: 0 0 0 100vh var(--surface);
 }
 
+/*
+ * The bar is one 68px row. Text that needs more (a very large text setting)
+ * makes it taller rather than spilling over its edges.
+ */
 .results-bar-slot {
-  height: calc(var(--sheet-bar) - 3px);
+  min-height: calc(var(--sheet-bar) - 3px);
 }
 
 .results-bar {
   display: flex;
   align-items: center;
   gap: var(--pp-space-2);
-  height: 100%;
+  min-height: calc(var(--sheet-bar) - 3px);
   padding: 0 10px 0 8px;
   background: var(--surface);
   border-radius: 20px 20px 0 0;
@@ -2216,7 +2220,7 @@ body:has(.shell > .topbar) {
   right: 0;
   bottom: 0;
   width: min(100%, 600px);
-  height: calc(var(--sheet-bar) + env(safe-area-inset-bottom));
+  min-height: calc(var(--sheet-bar) + env(safe-area-inset-bottom));
   margin-inline: auto;
   padding-bottom: env(safe-area-inset-bottom);
   border: var(--pp-outline);
@@ -2300,8 +2304,13 @@ body:has(.shell > .topbar) {
   text-overflow: ellipsis;
 }
 
-/* "(Purrfect in 7)" after the count: whole, on a second line when the bar is narrow. */
+/*
+ * "(Purrfect in 7)" after the count: whole, on a second line when the bar is
+ * narrow. As wide as its longer line, not the one-line text, so the next
+ * game's title beside it keeps that room.
+ */
 .results-bar-score:has(.results-bar-note) {
+  width: min-content;
   white-space: normal;
   overflow: visible;
   line-height: 1.1;
@@ -2332,15 +2341,25 @@ body:has(.shell > .topbar) {
   transform: none;
 }
 
-/* The day's next step: "Next" (title shrinks to fit) or "Share score". */
+/*
+ * The day's next step: "Next" and the next game's whole title, or "Share score".
+ * A title that doesn't fit beside the score wraps onto a second line (the
+ * button grows to fit it) instead of being cut short.
+ */
 .results-action {
   flex: 0 1 auto;
   min-width: 0;
   max-width: 220px;
-  height: 48px;
+  height: auto;
+  min-height: 48px;
   gap: var(--pp-space-2);
-  padding: 0 14px;
+  padding: 2px 14px; /* spacing: hairline, so a two-line title and its focus ring fit the bar's row */
   font-size: 15px;
+}
+
+/* Close in, so the ring stays inside the bar's row (and on screen when the bar rides the bottom edge). */
+.results-action:focus-visible {
+  outline-offset: 1px;
 }
 
 .results-action svg {
@@ -2351,7 +2370,7 @@ body:has(.shell > .topbar) {
   display: grid;
   min-width: 0;
   text-align: left;
-  line-height: 1.15;
+  line-height: 1.1;
 }
 
 .results-action-kicker {
@@ -2363,9 +2382,8 @@ body:has(.shell > .topbar) {
 
 .results-action-label {
   min-width: 0;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
+  overflow-wrap: break-word;
+  text-wrap: balance;
 }
 
 /*
@@ -2419,7 +2437,7 @@ body:has(.shell > .topbar) {
 
 @media (max-width: 420px) {
   .results-action {
-    padding: 0 12px;
+    padding-inline: 12px;
   }
 }
 
@@ -2440,7 +2458,7 @@ body:has(.shell > .topbar) {
 
   /* "Next:" already says where it goes: the arrow's room goes to the title. */
   .results-action {
-    padding: 0 10px;
+    padding-inline: 10px;
   }
 
   .results-action svg {
