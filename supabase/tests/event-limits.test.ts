@@ -18,6 +18,8 @@ beforeAll(async () => {
     grant usage on schema auth to anon, authenticated, service_role;
     create schema cron;
     create table cron.jobs (name text, schedule text, command text);
+    create table cron.job (jobid bigint, jobname text);
+    create table cron.job_run_details (jobid bigint, start_time timestamptz, status text);
     create function cron.schedule(name text, schedule text, command text) returns bigint language sql
       as $$ insert into cron.jobs values (name, schedule, command) returning 1 $$;
     create function public.is_dev() returns boolean language sql stable
@@ -27,7 +29,7 @@ beforeAll(async () => {
   `);
   await db.exec(sql("20261220000000_events.sql").replace("create extension if not exists pg_cron;", ""));
   await db.exec(sql("20261224120000_event_limits.sql"));
-  await db.exec(sql("20261225010000_fix_event_rollup.sql"));
+  await db.exec(sql("20261225020000_fix_event_rollup.sql"));
   await db.exec(sql("20261225030000_event_storage.sql"));
   await db.exec("grant select on public.events to anon, authenticated;");
 });
