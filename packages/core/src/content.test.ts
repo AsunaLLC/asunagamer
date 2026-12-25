@@ -41,4 +41,11 @@ describe("findRepeats", () => {
       ]),
     ).toEqual(["#3 puzzle 1 (odd-one-out) repeats the content of #2"]);
   });
+
+  it("counts a retired day's answers as used", () => {
+    const retired = { ...keyed(0, 1, "common-thread", "fire", ["cease", "brand"]), label: "retired 2026-12-16T00-04-00Z.json" };
+    expect(findRepeats([keyed(4, 3, "common-thread", "Fire", ["wild", "camp"]), retired])).toEqual([
+      '#4 puzzle 3 (common-thread) repeats the answer "Fire" from retired 2026-12-16T00-04-00Z.json',
+    ]);
+  });
 });

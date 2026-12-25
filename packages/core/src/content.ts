@@ -16,7 +16,10 @@ export interface ContentKeys {
 }
 
 export interface KeyedPuzzle {
+  /** The day's number; 0 for a retired day (`label` names it). */
   puzzleNumber: number;
+  /** How messages name the day, when not `#puzzleNumber` (a retired day). */
+  label?: string;
   slot: number;
   game: string;
   keys: ContentKeys;
@@ -52,17 +55,17 @@ export function findRepeats(puzzles: readonly KeyedPuzzle[]): string[] {
   const sets = new Map<string, KeyedPuzzle>();
   const ordered = [...puzzles].sort((a, b) => a.puzzleNumber - b.puzzleNumber || a.slot - b.slot);
   for (const p of ordered) {
-    const where = `#${p.puzzleNumber} puzzle ${p.slot} (${p.game})`;
+    const where = `${p.label ?? `#${p.puzzleNumber}`} puzzle ${p.slot} (${p.game})`;
     const { answer, content: set } = repeatKeys(p.game, p.keys);
     const earlierAnswer = answers.get(answer);
     if (earlierAnswer) {
-      problems.push(`${where} repeats the answer "${p.keys.answer}" from #${earlierAnswer.puzzleNumber}`);
+      problems.push(`${where} repeats the answer "${p.keys.answer}" from ${earlierAnswer.label ?? `#${earlierAnswer.puzzleNumber}`}`);
     } else {
       answers.set(answer, p);
     }
     const earlierSet = sets.get(set);
     if (earlierSet) {
-      problems.push(`${where} repeats the content of #${earlierSet.puzzleNumber}`);
+      problems.push(`${where} repeats the content of ${earlierSet.label ?? `#${earlierSet.puzzleNumber}`}`);
     } else {
       sets.set(set, p);
     }

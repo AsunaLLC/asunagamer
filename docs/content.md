@@ -95,6 +95,14 @@ Pin published days (or only ever append) before this goes live.
 
 These files are the stand-in for the future AI generation pipeline.
 
+## Retired days
+
+A day players could already see (an old deployment, the public history) can
+be taken out of the queue: move its file from `daily/` to `retired/`, and give
+its replacement the old day's `order` so the days after it keep their places.
+A retired day is never published, but its answers and content still count as
+used, so no later puzzle or level can repeat them (`pnpm mewtex check`).
+
 ## Levels
 
 `content/levels/` is every game's **level library**: puzzles outside the daily queue,

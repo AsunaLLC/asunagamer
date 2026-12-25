@@ -266,7 +266,7 @@ export function findLevelRepeats(queued: readonly KeyedPuzzle[], levels: readonl
   const contents = new Map<string, string>();
   for (const p of queued) {
     const keys = repeatKeys(p.game, p.keys);
-    const where = `day #${p.puzzleNumber} puzzle ${p.slot}`;
+    const where = `${p.label ?? `day #${p.puzzleNumber}`} puzzle ${p.slot}`;
     if (!answers.has(keys.answer)) answers.set(keys.answer, where);
     if (!contents.has(keys.content)) contents.set(keys.content, where);
   }

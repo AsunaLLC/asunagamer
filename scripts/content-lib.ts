@@ -22,6 +22,11 @@ import {
 export const root = join(dirname(fileURLToPath(import.meta.url)), "..");
 export const contentDir = join(root, "content/daily");
 export const levelsDir = join(root, "content/levels");
+/**
+ * Days taken out of the queue after players could see them: never scheduled,
+ * but their answers and content count as used, so no later puzzle repeats them.
+ */
+export const retiredDir = join(root, "content/retired");
 
 export interface GameMeta {
   dir: string;
@@ -80,7 +85,7 @@ export async function loadContentModule(game: GameMeta): Promise<ContentModule> 
 
 export interface CheckedSchedule {
   schedule: ScheduledDay[];
-  /** Keys of every scheduled puzzle, for reports. */
+  /** Keys of every scheduled puzzle, then every retired one (puzzleNumber 0, with a label). */
   keyed: KeyedPuzzle[];
   /** Day file of each puzzle number. */
   files: Map<number, string>;
@@ -129,6 +134,27 @@ export async function readCheckedSchedule(games: Map<string, GameMeta>): Promise
       } catch (err) {
         problems.push(`${at}: ${err instanceof Error ? err.message : String(err)}`);
       }
+    }
+  }
+  for (const file of existsSync(retiredDir) ? readdirSync(retiredDir).sort() : []) {
+    const where = `content/retired/${file}`;
+    try {
+      if (!file.endsWith(".json")) throw new Error("expected <queued>.json");
+      const day = parseQueuedDay(JSON.parse(readFileSync(join(retiredDir, file), "utf8")), file);
+      if (fileOf.has(day.queued)) throw new Error(`is still queued as ${fileOf.get(day.queued)}`);
+      for (const [i, slot] of day.puzzles.entries()) {
+        const game = games.get(slot.game);
+        if (!game) throw new Error(`puzzle ${i + 1}: unknown game "${slot.game}"`);
+        let mod = modules.get(game.id);
+        if (!mod) {
+          mod = await loadContentModule(game);
+          modules.set(game.id, mod);
+        }
+        const keys = mod.contentKeys(mod.parsePuzzle(slot.puzzle) as never);
+        keyed.push({ puzzleNumber: 0, label: `retired ${file}`, slot: i + 1, game: game.id, keys });
+      }
+    } catch (err) {
+      problems.push(`${where}: ${err instanceof Error ? err.message : String(err)}`);
     }
   }
   problems.push(...findRepeats(keyed));

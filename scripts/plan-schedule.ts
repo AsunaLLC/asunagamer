@@ -2,7 +2,7 @@
  * Plans which three games play on each upcoming day, before anyone writes the
  * puzzles. Deterministic: the same queue and settings always give the same plan.
  *
- *   pnpm plan [--fixed <n>] [--through <n>]
+ *   pnpm plan [--fixed <n>] [--through <n>] [--cap <game>=<plays>]...
  *
  * Days #1–#<fixed> are taken as they are queued in content/daily/ (default:
  * every queued day); the plan fills #<fixed + 1>–#<through>. In order of
@@ -25,8 +25,13 @@ import { join } from "node:path";
 import { parseQueuedDay, scheduleDays } from "../packages/core/src/index";
 import { root } from "./content-lib";
 
-/** Most plays a game may get in the plan, where its fresh content is limited (see the report). */
-const PLAN_CAPS: Record<string, number> = {};
+/** Most plays a game may get in the plan, where its fresh content is limited: `--cap sell-the-mews=1`. */
+const PLAN_CAPS: Record<string, number> = Object.fromEntries(
+  process.argv.flatMap((a, i) => (process.argv[i - 1] === "--cap" ? [a.split("=")] : [])).map(([g, n]) => {
+    if (!g || !Number.isInteger(Number(n)) || Number(n) < 0) throw new Error(`--cap ${g}=${n}: expects <game>=<plays>`);
+    return [g, Number(n)];
+  }),
+);
 
 /**
  * Slot weight: 1 = quick warm-up, 2 = a solid middle, 3 = long or fiddly
@@ -136,7 +141,7 @@ function search(fixedDays: string[][], through: number, games: string[], family:
     // Enough room left for every slot, and for every game's first play.
     const slots = (through - d + 1) * 3;
     if (games.reduce((s, g) => s + capacity(g, d), 0) < slots) return;
-    if (games.some((g) => planned.get(g) === 0 && capacity(g, d) === 0)) return;
+    if (games.some((g) => planned.get(g) === 0 && (PLAN_CAPS[g] ?? 1) > 0 && capacity(g, d) === 0)) return;
     const eligible = games
       .filter((g) => (last.get(g) ?? -Infinity) + gap <= d && capacity(g, d) > 0)
       .sort((a, b) => (byCount ? count.get(a)! - count.get(b)! : 0) || (last.get(a) ?? 0) - (last.get(b) ?? 0) || count.get(a)! - count.get(b)! || noise.get(a)! - noise.get(b)!);

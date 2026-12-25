@@ -175,7 +175,7 @@ async function status(): Promise<void> {
 
   lines.push("", "Answers already used by days and levels (never reuse them in the same game):");
   const byGame = new Map<string, string[]>();
-  for (const k of keyed) byGame.set(k.game, [...(byGame.get(k.game) ?? []), `#${k.puzzleNumber}: ${k.keys.answer}`]);
+  for (const k of keyed) byGame.set(k.game, [...(byGame.get(k.game) ?? []), `${k.label ?? `#${k.puzzleNumber}`}: ${k.keys.answer}`]);
   for (const k of levels.keyed) byGame.set(k.game, [...(byGame.get(k.game) ?? []), `${k.where.replace(/^content\/levels\/\S+ /, "")}: ${k.keys.answer}`]);
   for (const [game, answers] of [...byGame].sort()) {
     lines.push(`  ${game}`);
