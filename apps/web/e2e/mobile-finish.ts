@@ -2,12 +2,14 @@ import { newState as biscuitState, type Puzzle as BiscuitPuzzle } from "../../..
 import { boardOf as catwalkBoard, type Puzzle as CatwalkPuzzle } from "../../../games/catwalk/src/logic";
 import { routesMatching } from "../../../games/catwalk/src/solver";
 import { naiveFlips, type Puzzle as FlipPuzzle } from "../../../games/flip-stack/src/logic";
+import { boardOf as hopBoard, type Puzzle as HopPuzzle, shortestRoute } from "../../../games/leap-tiles/src/logic";
 import { boardOf as milkBoard, type Puzzle as MilkPuzzle } from "../../../games/milk-measure/src/logic";
 import type { Puzzle as PricePuzzle } from "../../../games/price-check/src/content";
 import { pounce as shed, type Puzzle as LadderPuzzle, type State as LadderState } from "../../../games/shedding-season/src/logic";
 import {
   boardOf as shelfBoard, canPlace, CUBBIES, emptyLayout, type Layout, lockedLayout, markOf, type Puzzle as ShelfPuzzle,
 } from "../../../games/shelf-esteem/src/logic";
+import { boardOf as slipBoard, type Puzzle as SlipPuzzle } from "../../../games/slippurry/src/logic";
 import { boardOf as snugBoard, type Puzzle as SnugPuzzle } from "../../../games/snug-fit/src/logic";
 import { solve as snugSolve } from "../../../games/snug-fit/src/solver";
 import { ARTICLE_COUNT } from "../../../games/tabby-of-contents/src/logic";
@@ -76,6 +78,8 @@ export const FINISHED_BOARDS: Record<string, (puzzle: unknown, maxTries: number)
     return state;
   },
   // Open-ended puzzles never end on their own: finish them solved, on the shortest route.
+  "leap-tiles": (puzzle) => ({ moves: shortestRoute(hopBoard(puzzle as HopPuzzle)).slice(1) }),
+  slippurry: (puzzle) => ({ runs: [slipBoard(puzzle as SlipPuzzle).solution], draft: [] }),
   "milk-measure": (puzzle) => ({ moves: milkBoard(puzzle as MilkPuzzle).solution }),
   "snug-fit": (puzzle) => {
     const board = snugBoard(puzzle as SnugPuzzle);

@@ -36,6 +36,12 @@ function review(board: Board, state: State): HTMLElement {
     const head = box.appendChild(el("div", "review-head"));
     head.append(verdictTag(verdict, used <= board.par ? "Purrfect" : `${used - board.par} over Purrfect`));
   }
+  const fewest = [
+    el("h2", "review-title", `Fewest: ${board.par} ${board.par === 1 ? "flip" : "flips"}`),
+    flipStrip(board.puzzle.stack, board.best, "Mewtex's flips, one stack per flip"),
+  ];
+  // Asked for the answer: it comes first.
+  if (state.gaveUp) box.append(...fewest);
   if (used > 0) {
     const shown = state.flips.slice(-MAX_STRIP);
     const hidden = state.flips.length - shown.length;
@@ -46,10 +52,7 @@ function review(board: Board, state: State): HTMLElement {
       flipStrip(first, shown, "Your flips, one stack per flip", earlier),
     );
   }
-  box.append(
-    el("h2", "review-title", `Fewest: ${board.par} ${board.par === 1 ? "flip" : "flips"}`),
-    flipStrip(board.puzzle.stack, board.best, "Mewtex's flips, one stack per flip"),
-  );
+  if (!state.gaveUp) box.append(...fewest);
   return box;
 }
 
