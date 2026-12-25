@@ -9,7 +9,7 @@
  * priority it:
  *   1. never repeats a day's set of three games (in any order), and keeps the
  *      `pnpm mewtex check` rules: three mechanic families a day, the cooldown,
- *      only schedulable games;
+ *      only schedulable games; plus the ledger's spacing (APART);
  *   2. makes the shortest gap between two plays of the same game, counting
  *      only gaps that end on a planned day, as long as possible;
  *   3. spreads plays fairly: every schedulable game plays at least once in the
@@ -45,6 +45,9 @@ const WEIGHT: Record<string, number> = {
 };
 
 const SCHEDULABLE = new Set(["testing", "live", "fix"]);
+/** Games that never play within APART_DAYS of each other (docs/game-ledger.json, Purrcession's notes). */
+const APART: readonly [string, string][] = [["purrcession", "time-warp"], ["purrcession", "wiki-pulse"]];
+const APART_DAYS = 7;
 /** As in scripts/mewtex.ts (importing it would run its command line). */
 const COOLDOWN_DAYS = 2;
 const SEEDS = 400;
@@ -150,6 +153,8 @@ function search(fixedDays: string[][], through: number, games: string[], family:
         for (let k = j + 1; k < eligible.length; k++) {
           const trio = [eligible[i]!, eligible[j]!, eligible[k]!];
           if (new Set(trio.map((g) => family.get(g))).size < 3 || used.has(trioKey(trio))) continue;
+          const near = (g: string) => trio.includes(g) || d - (last.get(g) ?? -Infinity) < APART_DAYS;
+          if (APART.some(([a, b]) => (trio.includes(a) && near(b)) || (trio.includes(b) && near(a)))) continue;
           const saved = trio.map((g) => last.get(g));
           trio.forEach((g) => { last.set(g, d); count.set(g, count.get(g)! + 1); planned.set(g, planned.get(g)! + 1); });
           used.add(trioKey(trio));
