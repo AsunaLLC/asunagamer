@@ -1,8 +1,8 @@
 # Switching production to live Stripe payments
 
 **Status:** production has used live Stripe since 2026-12-25 01:04 UTC, and
-**sales have been open** since 01:29 UTC. Still to do: check the owner's real
-purchase and refund it (step 5).
+**sales have been open** since 01:29 UTC. The first real purchase was checked
+and refunded the same day (step 5). Still to do: "Afterwards".
 
 This moves production (`qvskhrntyactrowgazqv`) from the Stripe sandbox to real
 payments. Staging stays on the sandbox for good.
@@ -122,15 +122,15 @@ Support confirmed it on 2026-12-25. The first real payment then proves it
    ```
 
    **What it can't do** (tested 2026-12-25): see the balance, payouts,
-   transfers, charges or disputes; cancel payouts; change products, prices,
+   transfers, charges or disputes; **refund**; cancel payouts; change products, prices,
    coupons, webhooks or payment methods. Those five permissions also bring
    read access to products, payment intents, setup intents and credit notes.
 
    **What it still can do:** Subscriptions and Invoices Write can bill a card a
    customer has saved, and Customer portal Write can change the portal's
-   settings. The app needs all three. **Not settled: refunds.** The key can't
-   list them, but Stripe answered a refund of an unpaid payment with "no
-   successful charge", not "permission denied". Step 5 settles it.
+   settings. The app needs all three. Refunds were settled with the first real
+   sale: "permission denied". Keep it that way, so a leaked key can't send
+   money out, and refund in the Dashboard.
 
 If the key check names a missing permission, edit the key in the Dashboard.
 Its value stays the same.
@@ -238,18 +238,16 @@ cents, and in some places the sales tax.
    to the site. Premium is still on.
 6. Manage subscription again: cancel. Stripe shows an end date a month away,
    and **Premium stays on** at purrhaps.io.
-7. Refund the payment in full, trying the production key first, which settles
-   whether it can refund. The payment's id (`pi_...`) is in the Dashboard:
-
-   ```sh
-   STRIPE_API_KEY="$(security find-generic-password -a purrhaps -s STRIPE_LIVE_SECRET_KEY -w)" \
-     stripe post /v1/refunds -d payment_intent=<pi_...> --live
-   ```
-
-   "Permission denied" is the better answer: then refund it in the Dashboard.
-   Either way, write the result in step 3.
+7. Refund the payment in full in the Dashboard. The production key can't
+   (step 3).
 8. In the Dashboard, cancel the subscription immediately. Premium turns off,
    and the refund email arrives.
+
+**Done on 2026-12-25** with one $3.00 sale in Washington: Managed Payments, the
+tax on Stripe, Premium on within seconds and still on after cancelling. The
+refund returned the $3.00, and Stripe returned the $0.28 tax. It kept a $0.39
+processing fee; its 3.5% Managed Payments fee wasn't in that entry. Changing the
+card was tested only in the sandbox.
 
 If step 2 fails, look at the webhook deliveries first, then the
 `stripe-webhook` logs in Supabase. Stripe retries for three days, so a fixed
@@ -321,10 +319,10 @@ no personal details. It only reads. Exit code 0: none. 1: some need a refund.
 pnpm uncovered-sales refund <invoice id>
 ```
 
-That ends the subscription at once, refunds the payment in full and takes the
-sale off the list. It asks for confirmation; an agent with the owner's OK for
-that sale adds `--yes`. If the key turns out not to be allowed to refund, it
-says so after cancelling: refund it in the Dashboard, then run
+That ends the subscription at once and, where the key may refund (the
+sandbox), refunds it in full and takes it off the list. It asks for
+confirmation; an agent with the owner's OK for that sale adds `--yes`. The live
+key can't refund, so on live it cancels and then says so: refund it in the Dashboard, then run
 `pnpm uncovered-sales done <invoice id>`.
 
 Tested on staging with a sale to Chile (2026-12-25).
