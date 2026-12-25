@@ -59,7 +59,10 @@ jobs:
           mkdir -p scan/logs scan/artifacts
           gh api "repos/$GITHUB_REPOSITORY/actions/runs/$RUN/logs" > logs.zip
           # A run cancelled before its first step has an empty archive: nothing was logged.
-          if [ "$(unzip -Z1 logs.zip 2>/dev/null | wc -l)" -gt 0 ]; then
+          # Count its entries with zipfile: unzip -Z1 prints a warning line for an empty
+          # archive (so it looked non-empty), and a corrupt download must still fail here.
+          entries=$(python3 -c 'import sys, zipfile; print(len(zipfile.ZipFile(sys.argv[1]).namelist()))' logs.zip)
+          if [ "$entries" -gt 0 ]; then
             unzip -q -o logs.zip -d scan/logs
           else
             echo "::notice::Run $RUN has no logs to scan."
