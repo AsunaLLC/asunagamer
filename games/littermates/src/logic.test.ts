@@ -1,3 +1,4 @@
+import { dayFileName, FIRST_PUZZLES } from "@purrhaps/core";
 import { describe, expect, it } from "vitest";
 import { DEMO_ROUND } from "./demo-round";
 import {
@@ -29,7 +30,11 @@ const days = import.meta.glob<{ puzzles: { game: string; puzzle: unknown }[] }>(
   import: "default",
 });
 const mine = Object.entries(days).flatMap(([file, d]) => d.puzzles.filter((p) => p.game === "littermates").map((p) => [file, p] as const));
-const PUZZLE = mine[0]?.[1].puzzle as Puzzle;
+/** The game's launch puzzle (FIRST_PUZZLES), still queued or retired: the one these tests were written against. */
+const LAUNCH = Object.entries(
+  import.meta.glob<{ puzzles: { game: string; puzzle: unknown }[] }>("../../../content/{daily,retired}/*.json", { eager: true, import: "default" }),
+).find(([file]) => file.endsWith(`/${dayFileName(FIRST_PUZZLES["littermates"]!)}`))?.[1].puzzles.find((p) => p.game === "littermates")?.puzzle;
+const PUZZLE = LAUNCH as Puzzle;
 const ROUNDS = PUZZLE?.rounds ?? [];
 
 const ALL_PAIRS: Pick[] = [[0, 1], [0, 2], [0, 3], [1, 2], [1, 3], [2, 3]];

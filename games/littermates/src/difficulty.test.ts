@@ -13,6 +13,7 @@
  * random player clear the pass bar up to 10% of the time
  * (references/depth-and-difficulty.md).
  */
+import { dayFileName, FIRST_PUZZLES } from "@purrhaps/core";
 import { describe, expect, it } from "vitest";
 import { kinOf, markOf, type Pick, type Puzzle, type Round, toPick, TRIES_PER_ROUND } from "./logic";
 import { type Case, rng, simulateAll, table } from "./sim";
@@ -20,11 +21,11 @@ import { type Case, rng, simulateAll, table } from "./sim";
 const GENERATED = 60;
 const RUNS_PER_PUZZLE = 20;
 
-const days = import.meta.glob<{ puzzles: { game: string; puzzle: Puzzle }[] }>("../../../content/daily/*.json", {
-  eager: true,
-  import: "default",
-});
-const TODAY = Object.values(days).flatMap((d) => d.puzzles).find((p) => p.game === "littermates")!.puzzle;
+/** The game's launch puzzle (FIRST_PUZZLES), still queued or retired: the one these tests were written against. */
+const LAUNCH = Object.entries(
+  import.meta.glob<{ puzzles: { game: string; puzzle: Puzzle }[] }>("../../../content/{daily,retired}/*.json", { eager: true, import: "default" }),
+).find(([file]) => file.endsWith(`/${dayFileName(FIRST_PUZZLES["littermates"]!)}`))?.[1].puzzles.find((p) => p.game === "littermates")?.puzzle;
+const TODAY = LAUNCH!;
 
 /**
  * The tempting wrong pair in each of today's rounds: one littermate and the

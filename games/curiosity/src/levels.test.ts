@@ -5,6 +5,7 @@
  * sim.ts must rate it as fair, no easier than the average daily file, and
  * harder than the level before it. Per-level numbers are recorded in LEVELS.md.
  */
+import { dayFileName, FIRST_PUZZLES } from "@purrhaps/core";
 import { describe, expect, it } from "vitest";
 import library from "../../../content/levels/curiosity.json";
 import CANDIDATES from "./candidates.json";
@@ -19,6 +20,11 @@ const queued = Object.values(
   .flatMap((d) => d.puzzles)
   .filter((p) => p.game === "curiosity")
   .map((p) => p.puzzle);
+
+/** The game's launch puzzle (FIRST_PUZZLES), still queued or retired: the one these tests were written against. */
+const LAUNCH = Object.entries(
+  import.meta.glob<{ puzzles: { game: string; puzzle: Puzzle }[] }>("../../../content/{daily,retired}/*.json", { eager: true, import: "default" }),
+).find(([file]) => file.endsWith(`/${dayFileName(FIRST_PUZZLES["curiosity"]!)}`))?.[1].puzzles.find((p) => p.game === "curiosity")?.puzzle;
 
 /** The typical bot's win rate across today's file and 59 generated ones (difficulty.test.ts). */
 const AVERAGE_TYPICAL_WIN = 0.6;
@@ -67,7 +73,7 @@ describe("levels", () => {
         strong: simulate([file], strongBot, 1),
       };
     });
-    const today = queued[0] ? simulate([fileFromPuzzle(queued[0])], typicalBot, SEEDS) : null;
+    const today = LAUNCH ? simulate([fileFromPuzzle(LAUNCH)], typicalBot, SEEDS) : null;
     console.table(
       Object.fromEntries(
         rows.map((r) => [
@@ -83,7 +89,7 @@ describe("levels", () => {
         ]),
       ),
     );
-    if (today) console.log(`first daily file, typical: win ${today.winRate}, Purrfect ${today.perfects / SEEDS}`);
+    if (today) console.log(`launch daily, typical: win ${today.winRate}, Purrfect ${today.perfects / SEEDS}`);
 
     it.each(rows)("$name is fair: a strong player wins with lives to spare, pouncing blind loses", (r) => {
       expect(r.strong.winRate).toBe(1);

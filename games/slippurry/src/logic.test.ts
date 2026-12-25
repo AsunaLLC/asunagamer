@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import day from "../../../content/daily/2026-12-17T01-54-11Z.json";
+import { dayFileName, FIRST_PUZZLES } from "@purrhaps/core";
 import levels from "../../../content/levels/slippurry.json";
 import { contentKeys, parsePuzzle } from "./content";
 import {
@@ -34,6 +34,11 @@ import {
   totalDashes,
 } from "./logic";
 import { generate, rng } from "./generate";
+
+/** The launch puzzle (FIRST_PUZZLES), still queued or retired. */
+const LAUNCH = Object.entries(
+  import.meta.glob<{ puzzles: { game: string; puzzle: unknown }[] }>("../../../content/{daily,retired}/*.json", { eager: true, import: "default" }),
+).find(([file]) => file.endsWith(`/${dayFileName(FIRST_PUZZLES.slippurry!)}`))![1];
 
 const P = generate(1, 42)[0]!;
 const B = boardOf(P);
@@ -103,10 +108,10 @@ describe("board", () => {
   // Real runs (one run, any cushions, never the same tile with the same bowls eaten twice).
   it.each([
     ...levels.levels.map((l) => [l.id, l.puzzle] as const),
-    ["daily 2026-12-17", day.puzzles.find((p) => p.game === "slippurry")!.puzzle] as const,
+    ["launch daily", LAUNCH.puzzles.find((p) => p.game === "slippurry")!.puzzle] as const,
   ])("%s has real runs of par, par + 1 and par + 2 dashes", (id, puzzle) => {
     const board = boardOf(puzzle as Puzzle);
-    const want: Record<string, number[]> = { l1: [6, 7, 8], l2: [9, 10, 11], l3: [8, 9, 10], "daily 2026-12-17": [7, 8, 9] };
+    const want: Record<string, number[]> = { l1: [6, 7, 8], l2: [9, 10, 11], l3: [8, 9, 10], "launch daily": [7, 8, 9] };
     expect(board.lengths).toEqual(want[id]);
     expect(board.lengths[0]).toBe(board.par);
   });
