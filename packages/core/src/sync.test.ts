@@ -1,6 +1,7 @@
+import { PROGRESS_RESET_AT } from "./day";
 import { describe, expect, it } from "vitest";
 import { MemoryStore, type PuzzleResult, ResultStore } from "./results";
-import { finishedBefore, parsePuzzleResult, planSync } from "./sync";
+import { finishedBefore, parsePuzzleResult, planSync, sinceProgressReset } from "./sync";
 
 function result(n: number, gameId: string, completedAt: string, extras: Partial<PuzzleResult> = {}): PuzzleResult {
   return { puzzleNumber: n, gameId, outcome: "won", tries: 3, maxTries: 6, shareBody: "", completedAt, ...extras };
@@ -99,5 +100,13 @@ describe("ResultStore account helpers", () => {
     store.clearResults();
     expect(store.all()).toEqual([]);
     expect(store.loadGameState("a")).toBeNull();
+  });
+});
+
+describe("sinceProgressReset", () => {
+  it("drops results finished before the pre-launch reset, keeps later ones", () => {
+    const at = Date.parse(PROGRESS_RESET_AT);
+    expect(sinceProgressReset({ completedAt: new Date(at - 1).toISOString() })).toBe(false);
+    expect(sinceProgressReset({ completedAt: new Date(at).toISOString() })).toBe(true);
   });
 });

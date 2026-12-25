@@ -91,7 +91,10 @@ Workspace packages are consumed **as TypeScript source** (`exports` points at
 ## Invariants: do not break these
 
 - **Never change `EPOCH_DATE` or `PUZZLE_TIME_ZONE`** in `packages/core/src/day.ts`.
-  They renumber or re-time every puzzle.
+  They renumber or re-time every puzzle. Day #1 is **2026-12-24** (Seattle),
+  moved once for the public launch (it was 2026-12-16 in pre-launch testing).
+  `PROGRESS_RESET_AT` beside it marks that reset: browsers clear older
+  progress once and account sync ignores results finished before it.
 - **There is one global puzzle day: Seattle's** (`America/Los_Angeles`, with DST).
   Everyone switches puzzles at midnight Pacific. Use `puzzleNumberAt()` /
   `msUntilNextPuzzle()`. Never derive puzzle numbers from the player's local date.

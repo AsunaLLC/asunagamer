@@ -14,6 +14,14 @@
 export const PUZZLE_TIME_ZONE = "America/Los_Angeles";
 export const EPOCH_DATE = "2026-12-24";
 
+/**
+ * Results finished before this instant are pre-launch testing: browsers clear
+ * them once (apps/web/src/lib/storage.ts) and account sync ignores them
+ * (`sinceProgressReset`). Set it to the release time whenever EPOCH_DATE
+ * moves before launch: `pnpm launch:reset <YYYY-MM-DD>` updates both.
+ */
+export const PROGRESS_RESET_AT = "2026-12-24T23:30:00Z";
+
 const MS_PER_DAY = 86_400_000;
 const EPOCH_UTC_MS = Date.parse(`${EPOCH_DATE}T00:00:00Z`);
 

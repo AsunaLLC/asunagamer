@@ -1,4 +1,4 @@
-import { parsePuzzleResult, planSync, type PuzzleResult, puzzleIdOf } from "@purrhaps/core";
+import { parsePuzzleResult, planSync, type PuzzleResult, puzzleIdOf, sinceProgressReset } from "@purrhaps/core";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { useEffect } from "react";
 import { getResultStore } from "./storage";
@@ -90,10 +90,13 @@ async function runSync(): Promise<void> {
 
   const remote = await supabase.from("results").select("*").eq("user_id", userId);
   if (remote.error) throw new Error(`Could not load your account's results: ${remote.error.message}`);
-  const remoteResults = (remote.data as unknown[]).map(fromRow).filter((r): r is PuzzleResult => r !== null);
+  // Results from before the launch reset (pre-launch testing) never come back or go up.
+  const remoteResults = (remote.data as unknown[])
+    .map(fromRow)
+    .filter((r): r is PuzzleResult => r !== null && sinceProgressReset(r));
 
   const store = getResultStore();
-  const plan = planSync(store.all(), remoteResults);
+  const plan = planSync(store.all().filter(sinceProgressReset), remoteResults);
   // Update the device first: it never depends on the upload succeeding.
   if (store.mergeEarliest(plan.merged) > 0) notifyResultsChanged();
   await upload(supabase, plan.upload);
@@ -114,6 +117,7 @@ export function syncResults(): Promise<void> {
  * the next sync (every page load while signed in) uploads it.
  */
 export function pushResult(result: PuzzleResult): void {
+  if (!sinceProgressReset(result)) return;
   void signedInClient()
     .then((signedIn) => signedIn && upload(signedIn.supabase, [result]))
     .catch((err: unknown) => {

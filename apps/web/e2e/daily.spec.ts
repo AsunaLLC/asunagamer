@@ -299,7 +299,7 @@ test("stale results from a game that used to sit in a slot are ignored", async (
   // A different game finished today's first puzzle before the queue shifted.
   await page.addInitScript((n) => {
     if (localStorage.getItem("dg:v2:game:" + n)) return;
-    const stale = { puzzleNumber: n, gameId: "retired-game", outcome: "won", tries: 2, maxTries: 6, shareBody: "", completedAt: "2026-12-16T10:00:00Z" };
+    const stale = { puzzleNumber: n, gameId: "retired-game", outcome: "won", tries: 2, maxTries: 6, shareBody: "", completedAt: "2026-12-24T23:40:00Z" };
     localStorage.setItem("dg:v2:results", JSON.stringify({ [n]: stale }));
     localStorage.setItem("dg:v2:state:" + n, JSON.stringify({ guesses: ["crane", "chalk"] }));
   }, TODAY);
@@ -432,7 +432,7 @@ test("the results sheet shows this game's all-time record, and no score tiers", 
   expect(first.game.id).not.toBe(second.game.id);
   await seedResults(page, [
     finished(TODAY, 1, first.game.id, { puzzleId: first.puzzleId, outcome: "lost", tries: 6, score: 0, perfect: false, scoreLabel: "Out of tries" }),
-    finished(TODAY, 2, second.game.id, { puzzleId: second.puzzleId, score: 20, perfect: false, scoreLabel: "Solved in 6/6", completedAt: "2026-12-16T18:05:00Z" }),
+    finished(TODAY, 2, second.game.id, { puzzleId: second.puzzleId, score: 20, perfect: false, scoreLabel: "Solved in 6/6", completedAt: "2026-12-25T01:05:00Z" }),
   ]);
 
   await page.goto(`/play/?n=${TODAY}&p=2`);

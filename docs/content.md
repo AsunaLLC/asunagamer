@@ -20,7 +20,7 @@ builds and tests with.
 `content/daily/` is the **puzzle queue**. Each file is one puzzle day: the **three
 puzzles** Mewtex wrote for it, played in order. Days are numbered
 automatically: the files are sorted by their `queued` timestamp and numbered
-#1, #2, #3, … (#1 = 2026-12-16, Seattle time). You never pick a day by hand.
+#1, #2, #3, … (#1 = 2026-12-24, Seattle time). You never pick a day by hand.
 
 Write new days with the `mewtex-daily` skill (`/mewtex-daily` in Claude Code;
 `.claude/skills/mewtex-daily/SKILL.md` for other tools).

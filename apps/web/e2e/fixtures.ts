@@ -1,6 +1,7 @@
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { test as base } from "@playwright/test";
+import { PROGRESS_RESET_AT } from "@purrhaps/core";
 
 export { expect } from "@playwright/test";
 
@@ -33,12 +34,28 @@ export const BOT_CHECK_BUILD = ACCOUNTS_BUILD && /^NEXT_PUBLIC_TURNSTILE_SITE_KE
 export const test = base.extend<{
   units: "metric" | "imperial" | null;
   pinUnits: void;
+  /** Mark this browser as already past the pre-launch progress reset, so seeded results stay. */
+  pastProgressReset: boolean;
+  markProgressReset: void;
   player: "signed-in" | "guest";
   /** The signed-in player's Premium, as `premium_status()` answers it. */
   premium: boolean;
   seedPlayer: void;
 }>({
   units: ["metric", { option: true }],
+  pastProgressReset: [true, { option: true }],
+  markProgressReset: [
+    async ({ context, pastProgressReset }, use) => {
+      if (pastProgressReset) {
+        await context.addInitScript((at) => {
+          if (window !== window.top) return;
+          if (localStorage.getItem("dg:progress-reset") === null) localStorage.setItem("dg:progress-reset", at);
+        }, PROGRESS_RESET_AT);
+      }
+      await use();
+    },
+    { auto: true },
+  ],
   pinUnits: [
     async ({ context, units }, use) => {
       if (units) {

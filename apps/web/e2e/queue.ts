@@ -13,8 +13,8 @@ import {
   type SlotSummary,
 } from "@purrhaps/core";
 
-/** Every spec freezes the clock here: 10am in Seattle on puzzle #1's day. */
-export const FROZEN_NOW = new Date("2026-12-16T18:00:00Z");
+/** Every spec freezes the clock here: 5pm in Seattle on puzzle #1's day (after PROGRESS_RESET_AT). */
+export const FROZEN_NOW = new Date("2026-12-25T01:00:00Z");
 export const TODAY = puzzleNumberAt(FROZEN_NOW);
 
 /** Day files queued in content/daily/ (one <queued>.json per day of three puzzles). */
@@ -97,7 +97,7 @@ export function finished(
     tries: 2,
     maxTries: 6,
     shareBody: "🐾",
-    completedAt: "2026-12-16T18:00:00Z",
+    completedAt: "2026-12-25T01:00:00Z",
     ...extras,
   };
 }

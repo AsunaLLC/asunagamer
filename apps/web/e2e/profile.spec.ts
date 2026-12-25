@@ -6,7 +6,7 @@ test.use({ viewport: { width: 360, height: 740 }, isMobile: true, hasTouch: true
 
 const score = {
   puzzleNumber: 1, gameId: "common-thread", outcome: "won", tries: 3, maxTries: 5,
-  shareBody: "", completedAt: "2026-12-16T15:00:00.000Z",
+  shareBody: "", completedAt: "2026-12-24T23:45:00.000Z",
 };
 
 test("profile and account navigation never stack dialogs", async ({ page }) => {
@@ -108,7 +108,7 @@ test("only the exact old guest default changes, and the new name fits a narrow h
 
 test("a new profile keeps existing results across edits and the Seattle rollover", async ({ page, request }) => {
   await serveAsToday(page, request, score.gameId);
-  await page.clock.setFixedTime(new Date("2026-12-17T07:59:59Z"));
+  await page.clock.setFixedTime(new Date("2026-12-25T07:59:59Z"));
   await page.addInitScript((result) => localStorage.setItem("dg:v2:results", JSON.stringify({ 1: result })), score);
   await page.goto("/");
   const profile = page.getByRole("button", { name: /Profile$/ });
@@ -126,7 +126,7 @@ test("a new profile keeps existing results across edits and the Seattle rollover
   expect(await page.evaluate(() => JSON.parse(localStorage.getItem("dg:v2:profile")!))).toMatchObject({
     id, displayName: "River",
   });
-  await page.clock.setFixedTime(new Date("2026-12-17T08:00:00Z"));
+  await page.clock.setFixedTime(new Date("2026-12-25T08:00:00Z"));
   await page.evaluate(() => document.dispatchEvent(new Event("visibilitychange")));
   await expect(page.locator("main")).toHaveAttribute("data-puzzle-number", "2");
   const yesterday = page.getByRole("region", { name: "Yesterday" });
@@ -142,7 +142,7 @@ test("a new profile keeps existing results across edits and the Seattle rollover
 
 test("a finished result without a local board cannot reopen the game", async ({ page, request }) => {
   await serveAsToday(page, request, score.gameId);
-  const dayOne = new Date("2026-12-16T20:00:00Z");
+  const dayOne = new Date("2026-12-25T03:00:00Z");
   await page.clock.setFixedTime(dayOne);
   await page.addInitScript((r) => {
     localStorage.setItem("dg:v2:results", JSON.stringify({ 1: r }));
@@ -155,7 +155,7 @@ test("a finished result without a local board cannot reopen the game", async ({ 
 });
 
 test("legacy games keep their own result and board after the queue shifts", async ({ page, request }) => {
-  await page.clock.setFixedTime(new Date("2026-12-16T18:00:00Z"));
+  await page.clock.setFixedTime(new Date("2026-12-25T01:00:00Z"));
   await serveAsToday(page, request, "common-thread");
   await page.goto("/");
   await page.evaluate((result) => {

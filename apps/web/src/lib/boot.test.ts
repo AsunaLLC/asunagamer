@@ -1,4 +1,4 @@
-import { puzzleNumberAt } from "@purrhaps/core";
+import { puzzleNumberAt, puzzleStartsAt } from "@purrhaps/core";
 import { describe, expect, it } from "vitest";
 import { BOOT_DAY, BOOT_DAY_CONFIG, bootScript } from "./boot";
 import { parseRequestedPuzzleNumber } from "./day";
@@ -18,7 +18,7 @@ describe("boot script", () => {
   });
 
   it("honours ?n= only on the play page", () => {
-    const now = new Date("2026-12-20T18:00:00Z");
+    const now = new Date(puzzleStartsAt(5).getTime() + 10 * 3_600_000);
     const today = puzzleNumberAt(now);
     expect(day(BOOT_DAY_CONFIG, now, "?n=3", false)).toBe(today);
     expect(day(BOOT_DAY_CONFIG, now, "", true)).toBe(today);

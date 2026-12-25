@@ -5,6 +5,7 @@
  * Results are identified by puzzle id (`puzzleIdOf`), never by day number:
  * a puzzle is played once, while (pre-launch) days can be renumbered.
  */
+import { PROGRESS_RESET_AT } from "./day";
 import { isPuzzleResult, type PuzzleResult, puzzleIdOf } from "./results";
 
 const OPTIONAL = ["slot", "puzzleId", "gameTitle", "scoreLabel", "score", "perfect"] as const;
@@ -41,6 +42,11 @@ export function parsePuzzleResult(json: unknown): PuzzleResult | null {
  */
 export function finishedBefore(a: PuzzleResult, b: PuzzleResult): boolean {
   return Date.parse(a.completedAt) < Date.parse(b.completedAt);
+}
+
+/** Whether a result was finished after the pre-launch progress reset (PROGRESS_RESET_AT). */
+export function sinceProgressReset(r: Pick<PuzzleResult, "completedAt">): boolean {
+  return Date.parse(r.completedAt) >= Date.parse(PROGRESS_RESET_AT);
 }
 
 export interface SyncPlan {

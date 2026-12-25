@@ -140,7 +140,7 @@ apps/web/perf/      measure-load.ts (`pnpm measure`: how fast games open on a th
 
 A day works like this:
 
-1. The host computes the **puzzle number** from the current date in Seattle (`America/Los_Angeles`; #1 = 2026-12-16).
+1. The host computes the **puzzle number** from the current date in Seattle (`America/Los_Angeles`; #1 = 2026-12-24).
 2. It fetches `cdn/daily/{n}/manifest.json`, which lists the day's three puzzles: each names a game bundle and carries its puzzle payload.
 3. For the puzzle being played (the next unfinished one, unless `?p=` picks a finished one), it loads `cdn/games/{id}/{version}/index.html` in an iframe with `sandbox="allow-scripts"` (an opaque origin, so the game cannot touch the host's storage or DOM).
 4. The game says `ready`; the host answers with `init` (the puzzle, any saved state, and the brand font, so bundles don't each carry a copy).

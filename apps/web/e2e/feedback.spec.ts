@@ -28,7 +28,7 @@ async function seedFinished(page: Page, n: number, gameId: string) {
             scoreLabel: "24/28 points",
             score: 86,
             perfect: false,
-            completedAt: "2026-12-16T18:00:00Z",
+            completedAt: "2026-12-25T01:00:00Z",
           },
         }),
       ),

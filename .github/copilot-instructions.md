@@ -14,7 +14,7 @@ The canonical instructions for AI assistants in this repository are in
   manifests as untrusted and validate them via `@purrhaps/sdk/host` / `parseManifest`.
 - One global puzzle day: Seattle midnight (`America/Los_Angeles`). Use
   `puzzleNumberAt()` / `currentPuzzleNumber()`, never the player's local date.
-- Never change `EPOCH_DATE` or `PUZZLE_TIME_ZONE`.
+- Never change `EPOCH_DATE` (Day 1 = 2026-12-24) or `PUZZLE_TIME_ZONE`.
 - Every day is three puzzles, played in order: add one
   `content/daily/<queued>.json` (`queued` UTC timestamp, `note`, three
   `puzzles`) and `assemble` gives it the next day. A game may return, but never

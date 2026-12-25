@@ -1,4 +1,4 @@
-import type { PuzzleResult } from "@purrhaps/core";
+import { dateForPuzzleNumber, type PuzzleResult } from "@purrhaps/core";
 import type { Page } from "@playwright/test";
 import { expect, test } from "./fixtures";
 import { catalog, FROZEN_NOW, finished, seedResults } from "./queue";
@@ -63,7 +63,10 @@ test("the stats count up into view and show the Purr Meter trend and personal be
   const bestDay = section.getByTestId("best-day");
   await expect(bestDay.locator(".best-value")).toHaveText("300/300");
   await expect(bestDay.locator(".tier-pill")).toHaveText("Purrfect");
-  await expect(bestDay).toContainText("Thu, Dec 17");
+  // Day 2's date, as the profile shows it (en-US, Seattle calendar).
+  await expect(bestDay).toContainText(
+    new Date(`${dateForPuzzleNumber(2)}T12:00:00Z`).toLocaleDateString("en-US", { weekday: "short", month: "short", day: "numeric", timeZone: "UTC" }),
+  );
   const run = section.getByTestId("best-run");
   await expect(run.locator(".best-value")).toHaveText("3 in a row");
   await expect(run).toContainText("Still going");
