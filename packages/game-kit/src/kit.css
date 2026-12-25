@@ -510,6 +510,9 @@ button {
   color: var(--pp-purple-dark);
   filter: drop-shadow(1.5px 1.5px 0 var(--pp-ink));
   pointer-events: none;
+  /* Stamp in from its bottom-right corner, so the big tilted start never reaches past where it
+     lands: a seal on a row that fills a phone never makes the page slide sideways. */
+  transform-origin: 100% 100%;
   animation: kit-stamp 0.38s cubic-bezier(0.2, 1.6, 0.4, 1) calc(var(--kit-land-delay, 0ms) + 0.25s) backwards;
 }
 

@@ -157,6 +157,11 @@
   gap: var(--pp-space-1);
 }
 
+/* The rows fill a phone: the paw seal hangs only as far off the corner as the page's 8px edge allows. */
+.verdict .kit-seal {
+  right: -6px;
+}
+
 .verdict {
   display: flex;
   align-items: center;

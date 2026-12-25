@@ -74,6 +74,11 @@
   box-shadow: var(--pp-shadow-sm);
 }
 
+/* The cards fill a phone: a right call's paw seal hangs only as far off the corner as the page's 8px edge allows. */
+.cat .kit-seal {
+  right: -6px;
+}
+
 .cat.is-culprit {
   background: #fff0e0;
 }
