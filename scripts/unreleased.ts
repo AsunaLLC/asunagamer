@@ -54,13 +54,16 @@ export async function unreleased(now: Date = new Date()): Promise<Unreleased> {
     for (const s of strings(JSON.parse(readFileSync(join(levelsDir, f), "utf8")))) isPublic.add(norm(s));
   }
 
+  // Words already public on their own (in a released day or a level) say nothing about a future day.
+  const publicWords = new Set([...isPublic].flatMap((s) => s.match(/\p{L}[\p{L}\p{N}'-]*/gu) ?? []));
+
   const found = new Map<string, number>();
   const words = new Map<string, { text: string; puzzle: string; day: number }>();
   const add = (text: string, day: number, puzzle: string) => {
     const key = norm(text);
     if (!key || isPublic.has(key) || found.has(key) || !/\p{L}/u.test(key)) return;
     if (/\s/.test(key) ? key.length >= 6 : key.length >= 12) found.set(key, day);
-    else if (key.length >= 3 && !/\s/.test(key)) words.set(`${puzzle} ${key}`, { text: key, puzzle, day });
+    else if (key.length >= 3 && !/\s/.test(key) && !publicWords.has(key)) words.set(`${puzzle} ${key}`, { text: key, puzzle, day });
   };
   for (const day of days.filter((d) => d.puzzleNumber > cutoff)) {
     if (day.note) add(day.note, day.puzzleNumber, `#${day.puzzleNumber}`);
