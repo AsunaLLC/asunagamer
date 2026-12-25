@@ -1,5 +1,9 @@
 # Switching production to live Stripe payments
 
+**Status:** production has used live Stripe since 2026-12-25 01:04 UTC, and
+**sales have been open** since 01:29 UTC. Still to do: check the owner's real
+purchase and refund it (step 5).
+
 This moves production (`qvskhrntyactrowgazqv`) from the Stripe sandbox to real
 payments. Staging stays on the sandbox for good.
 
@@ -18,10 +22,12 @@ live in the macOS Keychain under account `purrhaps`.
 - [x] Selling before the country block is on: the owner's decision, 2026-12-25.
       We cancel and refund any sale from an uncovered country, and the terms
       say so. "Every day" below finds them.
-- [ ] The Managed Payments billing code is on `main` and deployed to
+- [x] The Managed Payments billing code is on `main` and deployed to
       production with `pnpm supabase:push`.
-- [ ] The terms and privacy pages describe Managed Payments.
-- [ ] The owner has approved the switch, and one real $3 purchase and refund.
+- [x] The terms and privacy pages describe Managed Payments.
+- [x] The owner has approved the switch, with sales closed (2026-12-25).
+- [x] The owner has approved opening sales, and one real $3 purchase and refund
+      (2026-12-25).
 - [x] The failed-payment fix is on `main` and on production, with its
       migration (checked 2026-12-25).
 - [x] The live account has its product, price, portal, webhook and payment
@@ -45,12 +51,9 @@ is secret.
 | Product `prod_VrRY4mK5hu9kn8` | "Purrhaps Premium", tax code `txcd_10201004` (streamed games, subscription; eligible for Managed Payments). **Never give it a default price**: Stripe refuses to deactivate a default price, and that is how we stop sales (step 6). |
 | Price `price_1Upif1DA3qPEOG4hSXceWHn1` | $3.00 USD a month, tax behavior `inclusive`. **Keep it inclusive**: Managed Payments adds tax on top of any other price. |
 | Customer portal `bpc_1Upif5DA3qPEOG4hQAyM9suN` | The default, which the code relies on. Update card, name, email, phone: on. **Update address: off**, so a subscriber can't move to a country where the tax is ours. Invoice history: on. Cancel: on, at the end of the billing period. Change plan and pause: off. Links to `/terms/` and `/privacy/`. |
-| Webhook `we_1Upif2DA3qPEOG4h1qK6J1by` | Production's `stripe-webhook`, events `customer.subscription.created`, `.updated`, `.deleted`, API version `2026-11-18.endive`, **disabled** until the switch |
+| Webhook `we_1Upif2DA3qPEOG4h1qK6J1by` | Production's `stripe-webhook`, events `customer.subscription.created`, `.updated`, `.deleted` and `checkout.session.completed`, API version `2026-11-18.endive` |
 | Payment methods `pmc_1UnVkTDA3qPEOG4h46DP0o26` | Cards (including Apple Pay) and Link only. **Managed Payments ignores this** and has its own setting (step 3). |
 
-The webhook is disabled because production still checks signatures with the
-sandbox's secret, so it would answer 400 to a live event. None can happen
-before there are live subscriptions, but disabled means none is even tried.
 Its signing secret is in the Keychain as `STRIPE_LIVE_WEBHOOK_SECRET`.
 
 **The CLI's live login has its own config file.** With only `-p`, logging in
