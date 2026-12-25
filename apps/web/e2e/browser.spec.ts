@@ -1,7 +1,7 @@
 import { expect, test } from "./fixtures";
 import { signInAs } from "./tiers";
 import { pounce, type Puzzle as LadderPuzzle, resultOf, type State as LadderState } from "../../../games/shedding-season/src/logic";
-import { catalog, findGame, FROZEN_NOW, manifest, reloadAfterSave } from "./queue";
+import { catalog, FROZEN_NOW, manifest, reloadAfterSave } from "./queue";
 import { results } from "./results";
 
 test.use({ viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true });
@@ -17,9 +17,9 @@ test("landing → browser lists every published day, plays one of its puzzles, a
   const total = days.length;
   const first = days[0]!;
   // Shedding Season opens its day, so it can be played straight from the browser.
-  const found = (await findGame(request, "shedding-season"))!;
-  expect(found.slot.slot).toBe(1);
-  const n = found.day.puzzleNumber;
+  const opener = days.find((d) => d.puzzles[0]?.game.id === "shedding-season");
+  expect(opener, "a published day must open with Shedding Season").toBeTruthy();
+  const n = opener!.puzzleNumber;
   const ladder = (await manifest(request, n)).puzzles[0]!.puzzle as LadderPuzzle;
   const words = ladder.rungs.map((r) => r.word);
   const consoleErrors: string[] = [];
@@ -72,7 +72,7 @@ test("landing → browser lists every published day, plays one of its puzzles, a
   };
   await game.getByRole("button", { name: "Start", exact: true }).tap();
   await typeRung(game, 0);
-  await reloadAfterSave(page, found.slot.puzzleId);
+  await reloadAfterSave(page, opener!.puzzles[0]!.puzzleId);
 
   await page.getByRole("link", { name: "All days", exact: true }).click();
   await expect(page).toHaveURL(/\/games\/$/);

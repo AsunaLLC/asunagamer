@@ -1,9 +1,11 @@
-import { readdirSync } from "node:fs";
+import { existsSync, readdirSync, readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { expect, type APIRequestContext, type Page } from "@playwright/test";
 import {
   type CatalogDay,
   catalogPath,
+  dayFileName,
+  FIRST_PUZZLES,
   type DailyCatalog,
   type DailyManifest,
   manifestPath,
@@ -51,6 +53,24 @@ export async function findGame(
 }
 
 /**
+ * A game's launch puzzle (the one specs are written against) when it was
+ * retired from the queue: `published`, one of the game's queued puzzles,
+ * carrying the launch payload and id instead. Otherwise `published` itself.
+ */
+function retiredLaunch(published: SlotManifest): SlotManifest {
+  const game = published.game.id;
+  const launch = FIRST_PUZZLES[game];
+  if (published.puzzleId === game || !launch) return published;
+  const file = fileURLToPath(new URL(`../../../content/retired/${dayFileName(launch)}`, import.meta.url));
+  if (!existsSync(file)) return published;
+  const day = JSON.parse(readFileSync(file, "utf8")) as { puzzles: { game: string; tagline?: string; puzzle: unknown }[] };
+  const slot = day.puzzles.find((p) => p.game === game);
+  if (!slot) return published;
+  const { tagline: _t, ...rest } = published;
+  return { ...rest, ...(slot.tagline ? { tagline: slot.tagline } : {}), puzzleId: game, puzzle: slot.puzzle };
+}
+
+/**
  * Serve `game`'s published puzzle as puzzle 1 of today, followed by today's
  * other puzzles, so a spec can drive one known game through the host's daily
  * flow no matter where the queue put it.
@@ -64,7 +84,7 @@ export async function serveDayAsToday(page: Page, request: APIRequestContext, ga
   const found = await findGame(request, game);
   if (!found) throw new Error(`${game} is not published`);
   const source = await manifest(request, found.day.puzzleNumber);
-  const target = source.puzzles[found.slot.slot - 1]!;
+  const target = retiredLaunch(source.puzzles[found.slot.slot - 1]!);
   const today = await manifest(request, TODAY);
   const others = today.puzzles.filter((p) => p.game.id !== target.game.id).slice(0, 2);
   others.splice(slot - 1, 0, target);
