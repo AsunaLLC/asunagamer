@@ -99,6 +99,8 @@ function Unavailable({ message }: { message: string }) {
 function Overview({ d, insights }: { d: Dashboard; insights: Load<Insights> }) {
   const subs = insights.status === "ready" ? insights.data.subscriptions : null;
   const revenue = insights.status === "ready" ? insights.data.revenue : null;
+  // A test-mode key means every Stripe number is a test payment: real revenue is zero.
+  const test = subs?.ok === true && !subs.live;
   return (
     <Section id="admin-overview" title="Overview">
       <div className="admin-tiles">
@@ -111,13 +113,19 @@ function Overview({ d, insights }: { d: Dashboard; insights: Load<Insights> }) {
         <Tile label="Active Premium" value={compact(d.accounts.premiumActive)} sub={`${compact(d.accounts.total)} accounts in all`} />
         <Tile
           label="Monthly recurring revenue"
-          value={subs?.ok ? formatMoneyMap(subs.mrr) : insights.status === "loading" ? "…" : "–"}
-          sub={subs?.ok ? (subs.live ? "Live Stripe" : "Stripe test mode") : subs?.error}
+          value={test ? formatMoneyMap({}) : subs?.ok ? formatMoneyMap(subs.mrr) : insights.status === "loading" ? "…" : "–"}
+          sub={test ? `Stripe is in test mode (${formatMoneyMap(subs.mrr)} in test payments)` : subs?.ok ? "Live Stripe" : subs?.error}
         />
         <Tile
           label="Revenue in range"
-          value={revenue?.ok ? formatMoneyMap(revenue.paid) : insights.status === "loading" ? "…" : "–"}
-          sub={revenue?.ok ? `${revenue.invoices} paid ${revenue.invoices === 1 ? "invoice" : "invoices"}` : revenue?.error}
+          value={test ? formatMoneyMap({}) : revenue?.ok ? formatMoneyMap(revenue.paid) : insights.status === "loading" ? "…" : "–"}
+          sub={
+            test && revenue?.ok
+              ? `Test payments only (${formatMoneyMap(revenue.paid)})`
+              : revenue?.ok
+                ? `${revenue.invoices} paid ${revenue.invoices === 1 ? "invoice" : "invoices"}`
+                : revenue?.error
+          }
         />
       </div>
     </Section>
@@ -177,13 +185,18 @@ function Revenue({ d, insights }: { d: Dashboard; insights: Load<Insights> }) {
   const days = daysBetween(range.from, range.to);
   const byDay = revenue.ok ? new Map(revenue.daily.map((r) => [r.day, r.cents])) : new Map<string, number>();
   const currency = revenue.ok ? (Object.keys(revenue.paid)[0] ?? "usd") : "usd";
+  const test = subs.ok && !subs.live;
+  const label = (text: string) => (test ? `Test ${text.charAt(0).toLowerCase()}${text.slice(1)}` : text);
   return (
     <Section id="admin-revenue" title="Revenue" note="From Stripe, before tax and refunds. Monthly recurring revenue counts active subscriptions at their list price.">
+      {test && (
+        <Unavailable message="Stripe is in test mode: every number below is a test payment, not real money. Production needs live Stripe keys." />
+      )}
       {subs.ok ? (
         <div className="admin-tiles">
-          <Tile label="Monthly recurring revenue" value={formatMoneyMap(subs.mrr)} sub={subs.unpriced ? `${subs.unpriced} without a readable price` : undefined} />
-          <Tile label="Active subscriptions" value={compact(subs.active)} sub={`${subs.trialing} trialing`} />
-          <Tile label="Past due" value={compact(subs.pastDue)} />
+          <Tile label={label("Monthly recurring revenue")} value={formatMoneyMap(subs.mrr)} sub={subs.unpriced ? `${subs.unpriced} without a readable price` : undefined} />
+          <Tile label={label("Active subscriptions")} value={compact(subs.active)} sub={`${subs.trialing} trialing`} />
+          <Tile label={label("Past due")} value={compact(subs.pastDue)} />
           <Tile label="Ended in range" value={compact(d.accounts.premiumEnded)} sub="From the database" />
         </div>
       ) : (
@@ -191,7 +204,7 @@ function Revenue({ d, insights }: { d: Dashboard; insights: Load<Insights> }) {
       )}
       {revenue.ok ? (
         <ColumnChart
-          title="Paid per day (UTC)"
+          title={label("Paid per day (UTC)")}
           days={days}
           series={[{ name: "Paid", slot: 1, values: days.map((day) => byDay.get(day) ?? 0) }]}
           format={(v) => formatMoney(v, currency)}
