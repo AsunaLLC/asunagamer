@@ -32,7 +32,8 @@ export default function TermsPage() {
       </p>
       <p>
         Premium isn’t available everywhere. We sell it only in countries where Link handles the tax, based on the
-        billing address you enter at checkout. Today’s three puzzles are free in every country.
+        billing address you enter at checkout. If a purchase from another country goes through, we’ll cancel and refund
+        it. Today’s three puzzles are free in every country.
       </p>
       <ul>
         <li>
