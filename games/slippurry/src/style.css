@@ -28,13 +28,30 @@
 
 .meter {
   margin: 0;
+  font-size: 15px;
   font-weight: 800;
+  text-align: center;
   color: var(--pp-muted);
+}
+
+.meter span {
+  white-space: nowrap;
 }
 
 .meter b {
   color: var(--pp-ink);
-  font-size: 18px;
+  font-size: 17px;
+}
+
+/* Small phones: total, best and bowls on one line. */
+@media (max-width: 359px) {
+  .meter {
+    font-size: 14px;
+  }
+
+  .meter b {
+    font-size: 15px;
+  }
 }
 
 .play {
@@ -281,6 +298,13 @@ button.cushion:focus-visible {
   color: inherit;
 }
 
+.run-more {
+  font-size: 14px;
+  font-weight: 700;
+  text-align: center;
+  color: var(--pp-muted);
+}
+
 /* Demo */
 
 .demo-room {
@@ -291,11 +315,6 @@ button.cushion:focus-visible {
   width: 100%;
   min-width: 0;
   box-shadow: var(--pp-shadow-sm);
-}
-
-.demo-lives {
-  display: flex;
-  justify-content: center;
 }
 
 @media (prefers-reduced-motion: reduce) {

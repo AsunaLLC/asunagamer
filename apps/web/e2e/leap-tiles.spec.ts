@@ -3,7 +3,8 @@ import { catalogPath, type DailyManifest, levelManifestPath, type LevelManifest,
 import { expect, test } from "./fixtures";
 import { type Board, boardOf, landings, type Puzzle, resultOf, shortestRoute, type State, UNDO } from "../../../games/leap-tiles/src/logic";
 import { settled } from "./layout";
-import { catalog, findGame, FROZEN_NOW, manifest, serveAsToday, TODAY } from "./queue";
+import { giveUpTwice, leaveBoard, showAnswer, storedResults } from "./open-ended";
+import { catalog, findGame, finished, FROZEN_NOW, manifest, seedResults, serveAsToday, TODAY } from "./queue";
 import { collapseResults, results } from "./results";
 import { sharedBody } from "./share";
 
@@ -35,12 +36,18 @@ async function serveToday(page: Page, request: APIRequestContext): Promise<SlotM
   return target;
 }
 
-async function open(page: Page, request: APIRequestContext) {
+/** Serve Purrhop as today's first puzzle without opening it yet. */
+async function serve(page: Page, request: APIRequestContext) {
   await page.clock.setFixedTime(FROZEN_NOW);
   const slot = await serveToday(page, request);
-  await page.goto("/play/?p=1");
   const game = page.frameLocator('iframe[title="Daily puzzle"]');
-  return { game, board: boardOf(slot.puzzle as Puzzle), key: `dg:v3:state:${slot.puzzleId}` };
+  return { slot, game, board: boardOf(slot.puzzle as Puzzle), key: `dg:v3:state:${slot.puzzleId}` };
+}
+
+async function open(page: Page, request: APIRequestContext) {
+  const served = await serve(page, request);
+  await page.goto("/play/?p=1");
+  return served;
 }
 
 const tile = (game: FrameLocator, c: number) => game.locator(`.board [data-cell="${c}"]`);
@@ -70,7 +77,6 @@ test("Purrhop: tap ringed tiles to the fish in the fewest jumps, resume mid-way,
   const route = shortestRoute(board);
   await expectTargets(game, board, board.start);
   await expect(meter(game)).toContainText(`0 jumps · Purrfect in ${board.par}`);
-  await expect(meter(game)).toContainText(`${board.cap} left`);
   await expect(game.getByRole("button", { name: "Undo" })).toBeDisabled();
 
   // Half the shortest route, then reload: no intro, same spot.
@@ -105,46 +111,84 @@ test("Purrhop: tap ringed tiles to the fish in the fewest jumps, resume mid-way,
   expect(errors).toEqual([]);
 });
 
-test("Purrhop: out of scored jumps is Knocked off, then the floor stays live to finish it, unscored", async ({ page, request }) => {
-  const { game, board, key } = await open(page, request);
-  await start(page, game);
-  // A first jump with somewhere to go next, so the last scored jump doesn't leave the cat stuck.
-  const firsts = landings(board.numbers, board.size, board.start);
-  const away = firsts.find((c) => landings(board.numbers, board.size, c).length > 0) ?? firsts[0]!;
-  const moves: number[] = [];
-  for (let used = 0; used < board.cap; used++) {
-    await tile(game, away).tap();
-    moves.push(away);
-    if (used + 1 < board.cap) {
-      await game.getByRole("button", { name: "Undo" }).tap();
-      moves.push(UNDO);
-      await expect(meter(game)).toContainText(`${board.cap - used - 1} left`);
-    }
-  }
-  const expected = resultOf({ moves }, board)!;
-  expect(expected).toMatchObject({ outcome: "lost", score: 0, scoreLabel: "Out of tries", continues: true });
-  // The result is in, in the bar: the sheet stays out of the way, and the floor keeps the player.
-  const sheet = results(page);
-  await expect(sheet).toContainText("Out of tries");
-  await expect(page.locator(".results-body")).toBeHidden();
-  await expect(game.locator(".kit-message")).toContainText("Out of scored jumps. Keep going");
-  await expect(game.locator(".review")).toBeHidden();
-  const stored = () => page.evaluate(() => Object.values(JSON.parse(localStorage.getItem("dg:v3:results") ?? "{}")) as { outcome: string; score: number }[]);
-  await expect.poll(stored).toEqual([expect.objectContaining({ outcome: "lost", score: 0 })]);
+/** `n` jumps out from the start, each undone: the cat is back where it began. */
+const wander = (board: Board, n: number) => Array.from({ length: n }, () => [landings(board.numbers, board.size, board.start)[0]!, UNDO]).flat();
 
-  // Back to the start, then the shortest route: the cat reaches the fish, unscored.
+test("Purrhop: a board left far past the old jump limit carries on, and reaching the fish still scores", async ({ page, request }) => {
+  const { slot, game, board } = await serve(page, request);
+  const before = wander(board, 60);
+  await leaveBoard(page, slot.puzzleId, { moves: before });
+  await page.goto("/play/?p=1");
+  await expect(meter(game)).toContainText(`60 jumps · Purrfect in ${board.par}`, { timeout: 10_000 });
+  await expect(game.getByRole("dialog")).toHaveCount(0);
+  await expect(results(page)).toHaveCount(0);
+  expect(await storedResults(page)).toEqual([]);
+  await expectTargets(game, board, board.start);
+
+  // An undone jump still counts.
+  const route = shortestRoute(board).slice(1);
+  await tile(game, route[0]!).tap();
   await game.getByRole("button", { name: "Undo" }).tap();
-  for (const c of shortestRoute(board).slice(1)) await tile(game, c).tap();
-  await expect(game.locator(".review .kit-verdict")).toContainText("Out of scored jumps");
-  await expect(game.locator(".review")).toContainText(`A shortest route: ${board.par} jumps`);
-  // The result never changes and is never sent twice.
-  expect(await stored()).toEqual([expect.objectContaining({ outcome: "lost", score: 0 })]);
+  await expect(meter(game)).toContainText("61 jumps ·");
+  await expect(tile(game, board.start)).toHaveClass(/\bcat\b/);
+  for (const c of route) await tile(game, c).tap();
+
+  const moves = [...before, route[0]!, UNDO, ...route];
+  const expected = resultOf({ moves }, board)!;
+  expect(expected).toMatchObject({ outcome: "won", scoreLabel: `${61 + board.par} jumps (Purrfect in ${board.par})` });
+  const sheet = results(page);
+  await expect(sheet).toContainText("Cleared");
+  await expect(sheet).toContainText(expected.scoreLabel!);
+  expect(await storedResults(page)).toEqual([expect.objectContaining({ outcome: "won", score: expected.score, tries: expected.tries })]);
   expect(await sharedBody(page)).toBe(expected.shareBody);
-  // The finished floor was saved: a reload shows it, done.
-  // The last jump's state crosses from the game frame by message: wait for it before reloading.
-  await expect
-    .poll(() => page.evaluate((k) => (JSON.parse(localStorage.getItem(k) ?? "{}") as { moves?: unknown[] }).moves?.length, key))
-    .toBe(moves.length + 1 + board.par);
+  await collapseResults(page);
+  await expect(game.locator(".review .kit-verdict")).toContainText(`${61 + board.par} jumps, 61 undone`);
+});
+
+test("Purrhop: Show answer asks first in place, then ends the puzzle as Knocked off with a shortest route", async ({ page, request }) => {
+  const { game, board } = await open(page, request);
+  await start(page, game);
+  await tile(game, landings(board.numbers, board.size, board.start)[0]!).tap();
+  await expect(meter(game)).toContainText("1 jump ·");
+
+  await giveUpTwice(page, game);
+  const sheet = results(page);
+  await expect(sheet).toContainText("Knocked off");
+  await expect(sheet).toContainText("Gave up");
+  expect(await storedResults(page)).toEqual([expect.objectContaining({ outcome: "lost", score: 0 })]);
+  await collapseResults(page);
+  const review = game.locator(".review");
+  await expect(review).toContainText("You made 1 jump.");
+  await expect(review).toContainText(`A shortest route: ${board.par} jumps`);
+  await expect(game.locator(".board .tile:enabled")).toHaveCount(0);
+  await expect(game.locator(".buttons")).toBeHidden();
+
+  // Still over after a reload, and the next puzzle is open.
   await page.reload();
-  await expect(game.locator(".review .kit-verdict")).toContainText("Out of scored jumps", { timeout: 10_000 });
+  await expect(review).toContainText("A shortest route:", { timeout: 10_000 });
+  await expect(showAnswer(game)).toBeHidden();
+  await page.goto("/play/?p=2");
+  await expect(page.locator('iframe[title="Daily puzzle"]')).toBeVisible();
+});
+
+test("Purrhop: a loss saved under the old jump limit stands, and its board can still be finished", async ({ page, request }) => {
+  const { slot, game, board, key } = await serve(page, request);
+  const before = wander(board, board.cap);
+  await leaveBoard(page, slot.puzzleId, { moves: before });
+  await page.goto("/");
+  await seedResults(page, [
+    finished(TODAY, 1, GAME, { puzzleId: slot.puzzleId, outcome: "lost", tries: board.cap, maxTries: 17, score: 0, perfect: false, scoreLabel: "Out of tries" }),
+  ]);
+  await page.goto("/play/?p=1");
+  await expect(results(page)).toContainText("Out of tries", { timeout: 10_000 });
+  await collapseResults(page);
+  for (const c of shortestRoute(board).slice(1)) await tile(game, c).tap();
+  await expect(game.locator(".review .kit-verdict")).toContainText(`${board.cap + board.par} jumps`);
+  expect(await storedResults(page)).toEqual([expect.objectContaining({ outcome: "lost", score: 0 })]);
+  // Every jump after the loss was saved: a reload shows the finished floor.
+  await expect
+    .poll(() => page.evaluate((k) => (JSON.parse(localStorage.getItem(k) ?? "{}") as Partial<State>).moves?.length, key))
+    .toBe(before.length + board.par);
+  await page.reload();
+  await expect(game.locator(".review .kit-verdict")).toContainText(`${board.cap + board.par} jumps`, { timeout: 10_000 });
 });

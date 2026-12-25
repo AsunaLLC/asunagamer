@@ -13,8 +13,9 @@ import {
   DEMO,
   type Dir,
   DIRS,
-  finished,
+  giveUp,
   isValidPuzzle,
+  MAX_DASHES,
   MAX_RUNS,
   type Puzzle,
   puzzleProblem,
@@ -30,10 +31,10 @@ import {
   SLACK,
   type State,
   statusOf,
+  totalDashes,
 } from "./logic";
-import { generate } from "./generate";
+import { generate, rng } from "./generate";
 
-const MAX = 3;
 const P = generate(1, 42)[0]!;
 const B = boardOf(P);
 const fresh = (): State => ({ runs: [], draft: [] });
@@ -45,21 +46,20 @@ function run(state: State, cushions: number[], dashes: readonly Dir[]): State {
   return s;
 }
 
-/** A dash list that wastes the whole budget without winning. */
-function wasted(cushions: number[]): Dir[] {
-  const out: Dir[] = [];
-  let s: State = { runs: [], draft: cushions };
-  while (out.length < B.budget) {
-    const d = (["up", "down", "left", "right"] as Dir[]).find((x) => {
-      if (dashProblem(s, B, x)) return false;
-      const n = dash(s, B, x);
-      return statusOf(n, B, MAX) !== "won";
-    })!;
+/** `n` dashes of one run, starting with `first`, that never eat every bowl. */
+function wander(cushions: number[], n: number, first: readonly Dir[] = []): Dir[] {
+  const out = [...first];
+  let s = run(fresh(), cushions, first);
+  while (out.length < n) {
+    // Another way each time, so a long wander doesn't just go back and forth.
+    const d = [0, 1, 2, 3].map((k) => DIRS[(out.length + k) % 4]!).find((x) => !dashProblem(s, B, x) && statusOf(dash(s, B, x), B) !== "won")!;
     out.push(d);
     s = dash(s, B, d);
   }
   return out;
 }
+
+const saved = (s: State): unknown => JSON.parse(JSON.stringify(s));
 
 describe("sliding", () => {
   const none = () => false;
@@ -94,7 +94,7 @@ describe("puzzle validation", () => {
 });
 
 describe("board", () => {
-  it("par is the solver's best, and the budget adds slack", () => {
+  it("par is the solver's best, and the route search looks a little past it", () => {
     expect(B.solution.dashes.length).toBe(B.par);
     expect(B.budget).toBe(B.par + SLACK);
     expect(shortest(B, B.solution.cushions)!.length).toBe(B.par);
@@ -134,48 +134,52 @@ describe("runs", () => {
   });
   it("the solution wins in one run, purrfectly", () => {
     const s = run(fresh(), B.solution.cushions, B.solution.dashes);
-    expect(statusOf(s, B, MAX)).toBe("won");
-    const r = resultOf(s, B, MAX)!;
-    expect(r).toMatchObject({ outcome: "won", tries: 1, score: 100, perfect: true });
+    expect(statusOf(s, B)).toBe("won");
+    const r = resultOf(s, B)!;
+    expect(r).toMatchObject({ outcome: "won", tries: B.par, score: 100, perfect: true });
     expect(r.scoreLabel).toBe(`${B.par} dashes (Purrfect in ${B.par})`);
   });
-  it("a run ends when the budget is spent; three spent runs lose", () => {
-    let s = fresh();
-    for (let i = 0; i < MAX; i++) {
-      s = run(s, [], wasted([]));
-      expect(activeRun(s, B)).toBeNull();
+  it("one run has no dash limit: stumbling on far past the old one can still win", () => {
+    const r = rng(3);
+    let s: State = { runs: [], draft: B.solution.cushions };
+    let total = 0;
+    while (statusOf(s, B) === "playing") {
+      const next = dash(s, B, DIRS[Math.floor(r() * 4)]!);
+      if (next !== s) total++;
+      s = next;
     }
-    expect(statusOf(s, B, MAX)).toBe("lost");
-    const r = resultOf(s, B, MAX)!;
-    expect(r).toMatchObject({ outcome: "lost", tries: 3, score: 0, perfect: false, continues: true });
-    expect(r.scoreLabel).toBe("Out of tries");
+    expect(s.runs).toHaveLength(1);
+    expect(total).toBeGreaterThan(B.budget);
+    expect(resultOf(s, B)).toMatchObject({ outcome: "won", scoreLabel: `${total} dashes (Purrfect in ${B.par})` });
   });
-  it("past the scored runs the room stays live, unscored; the result stays the loss it was", () => {
+  it("solving on the tenth run, far past the old limits, is a win with every dash counted", () => {
     let s = fresh();
-    for (let i = 0; i < MAX; i++) s = run(s, [], wasted([]));
-    const lost = resultOf(s, B, MAX)!;
-    expect(canStartRun(s, B)).toBe(true);
-    // A fourth run, called back, then a fifth on Mewtex's route.
-    s = quit(run(s, [], B.solution.dashes.slice(0, 1)), B);
-    expect(s.runs).toHaveLength(4);
-    expect(statusOf(s, B, MAX)).toBe("lost");
-    expect(resultOf(s, B, MAX)).toEqual(lost);
-    const done = run(s, B.solution.cushions, B.solution.dashes);
-    expect(done.runs).toHaveLength(5);
-    expect(finished(done, B)).toBe(true);
-    expect(statusOf(done, B, MAX)).toBe("lost");
-    expect(resultOf(done, B, MAX)).toEqual(lost);
-    // Every bowl eaten: the room is done.
-    expect(canStartRun(done, B)).toBe(false);
-    expect(DIRS.map((d) => dashProblem(done, B, d))).toEqual(DIRS.map(() => "over"));
-    // A reload keeps the unscored runs.
-    expect(restoreState(JSON.parse(JSON.stringify(done)), B)).toEqual(done);
+    const lost = wander([], 2 * B.budget);
+    for (let i = 0; i < 9; i++) {
+      s = quit(run(s, [], lost), B);
+      expect(resultOf(s, B)).toBeNull();
+      expect(canStartRun(s, B)).toBe(true);
+    }
+    s = run(s, B.solution.cushions, B.solution.dashes);
+    const total = 18 * B.budget + B.par;
+    const r = resultOf(s, B)!;
+    expect(r).toMatchObject({ outcome: "won", tries: 100, perfect: false, scoreLabel: `${total} dashes (Purrfect in ${B.par})` });
+    expect(r.score).toBeGreaterThanOrEqual(50);
+    expect(r.score).toBeLessThan(60);
   });
-  it("no run follows a scored win", () => {
-    const s = run(fresh(), B.solution.cushions, B.solution.dashes);
-    expect(finished(s, B)).toBe(true);
-    expect(canStartRun(s, B)).toBe(false);
+  it("giving up is the only loss: it scores 0, ends the room and survives a reload", () => {
+    const s = giveUp(run(fresh(), [], wander([], 3)), B);
+    expect(resultOf(s, B)).toMatchObject({ outcome: "lost", score: 0, perfect: false, scoreLabel: "Gave up", tries: 3 });
+    expect(resultOf(giveUp(fresh(), B), B)).toMatchObject({ outcome: "lost", tries: 1 });
     expect(DIRS.map((d) => dash(s, B, d))).toEqual(DIRS.map(() => s));
+    expect(canStartRun(s, B)).toBe(false);
+    expect(restoreState(saved(s), B)).toEqual(s);
+  });
+  it("nothing follows a win", () => {
+    const s = run(fresh(), B.solution.cushions, B.solution.dashes);
+    expect(canStartRun(s, B)).toBe(false);
+    expect(DIRS.map((d) => dashProblem(s, B, d))).toEqual(DIRS.map(() => "over"));
+    expect(giveUp(s, B)).toBe(s);
   });
   it("calling the cat back ends the run", () => {
     let s = run(fresh(), [], B.solution.dashes.slice(0, 1));
@@ -183,9 +187,9 @@ describe("runs", () => {
     expect(activeRun(s, B)).toBeNull();
     expect(s.runs).toHaveLength(1);
     s = run(s, B.solution.cushions, B.solution.dashes);
-    const r = resultOf(s, B, MAX)!;
+    const r = resultOf(s, B)!;
     // The called-back run's dash counts too.
-    expect(r).toMatchObject({ outcome: "won", tries: 2, score: 90, perfect: false, scoreLabel: `${B.par + 1} dashes (Purrfect in ${B.par})` });
+    expect(r).toMatchObject({ outcome: "won", tries: B.par + 1, score: 95, perfect: false, scoreLabel: `${B.par + 1} dashes (Purrfect in ${B.par})` });
   });
   it("replay eats a bowl only when the cat stops on it", () => {
     const { eaten, ate } = replay(B, B.solution.cushions, B.solution.dashes);
@@ -195,16 +199,12 @@ describe("runs", () => {
 });
 
 describe("scoring", () => {
-  it("Purrfect, Great and Good on the real dash counts, then Cleared down to 40 at the scored runs' last dash", () => {
-    const board = { lengths: [7, 8, 9], budget: 10 };
-    expect([7, 8, 9, 10, 20, 30].map((n) => scoreFor(n, board, MAX))).toEqual([100, 90, 70, 55, 48, 40]);
-  });
-  it("a count no real run has lands on the next real count's rung", () => {
-    const board = { lengths: [7, 9, 10], budget: 10 };
-    expect([7, 8, 9, 10, 11].map((n) => scoreFor(n, board, MAX))).toEqual([100, 90, 90, 70, 55]);
-  });
-  it("dashes over par in a single run: Great, Good, then Cleared", () => {
-    expect([1, 2, 3].map((k) => scoreFor(B.par + k, B, MAX))).toEqual([90, 70, 55]);
+  it("scores by real dash counts, and every solve scores however long it took", () => {
+    const board = { lengths: [7, 9, 10] };
+    // 8 is no real run's count: it lands on the next real one's rung.
+    expect([7, 8, 9, 10].map((n) => scoreFor(n, board))).toEqual([100, 95, 95, 85]);
+    expect(scoreFor(14, board)).toBeGreaterThanOrEqual(60);
+    expect(scoreFor(5000, board)).toBe(50);
   });
   it("share text shows the shape of each run, never the room", () => {
     const s = run(quit(run(fresh(), [], B.solution.dashes.slice(0, 1)), B), B.solution.cushions, B.solution.dashes);
@@ -213,6 +213,16 @@ describe("scoring", () => {
     expect(body).toMatch(/^Purrfect in \d+\n/);
     expect(body.length).toBeLessThanOrEqual(600);
     expect(body).not.toMatch(/up|down|left|right|\d\.\d/);
+  });
+  it("the share card fits however many runs and dashes there were", () => {
+    let s = fresh();
+    const lost = wander([], 60);
+    for (let i = 0; i < MAX_RUNS + 20; i++) s = quit(run(s, [], lost), B);
+    for (const end of [giveUp(s, B), run(s, B.solution.cushions, B.solution.dashes)]) {
+      const body = resultOf(end, B)!.shareBody!;
+      expect(body.length).toBeLessThanOrEqual(600);
+      expect(body).toMatch(/\d+ earlier runs/);
+    }
   });
 });
 
@@ -227,13 +237,39 @@ describe("restore", () => {
     s = run(s, B.solution.cushions, B.solution.dashes.slice(0, 2));
     expect(restoreState(JSON.parse(JSON.stringify(s)), B)).toEqual(s);
   });
-  it("keeps unscored runs, up to MAX_RUNS", () => {
-    const five = { runs: Array(5).fill({ cushions: [], dashes: wasted([]) }), draft: [] };
-    expect(restoreState(five, B).runs).toHaveLength(5);
-    const tooMany = { runs: Array(MAX_RUNS + 5).fill({ cushions: [], dashes: wasted([]) }), draft: [] };
-    const s = restoreState(tooMany, B);
+  it("a board from the three-run days carries on: spent runs were called back, the last one goes on", () => {
+    const spent = { cushions: [], dashes: wander([], B.budget) };
+    const s = restoreState({ runs: Array(5).fill(spent), draft: B.solution.cushions }, B);
+    expect(s.runs.map((r) => !!r.quit)).toEqual([true, true, true, true, false]);
+    expect(resultOf(s, B)).toBeNull();
+    expect(activeRun(s, B)!.dashes).toHaveLength(B.budget);
+    const done = run(quit(s, B), B.solution.cushions, B.solution.dashes);
+    expect(resultOf(done, B)).toMatchObject({ outcome: "won", scoreLabel: `${5 * B.budget + B.par} dashes (Purrfect in ${B.par})` });
+  });
+});
+
+describe("a very long game", () => {
+  it("folds a long run without losing the cat's place, the bowls or the count", () => {
+    const { ate } = replay(B, B.solution.cushions, B.solution.dashes);
+    const dashes = wander(B.solution.cushions, 5 * MAX_DASHES, B.solution.dashes.slice(0, ate.indexOf(true) + 1));
+    const s = run(fresh(), B.solution.cushions, dashes);
+    expect(s.runs[0]!.dashes.length).toBeLessThanOrEqual(MAX_DASHES);
+    expect(totalDashes(s)).toBe(dashes.length);
+    const now = replay(B, B.solution.cushions, s.runs[0]!.dashes);
+    const real = replay(B, B.solution.cushions, dashes);
+    expect([now.pos, now.eaten]).toEqual([real.pos, real.eaten]);
+    expect(real.eaten.size).toBeGreaterThan(0);
+    expect(restoreState(saved(s), B)).toEqual(s);
+  });
+  it("drops the oldest runs, keeps every dash and run counted, and stays small to save", () => {
+    let s = fresh();
+    const lost = wander([], MAX_DASHES);
+    for (let i = 0; i < 2 * MAX_RUNS; i++) s = quit(run(s, [], lost), B);
     expect(s.runs).toHaveLength(MAX_RUNS);
-    expect(canStartRun(s, B)).toBe(false);
+    expect(s.dropped).toBe(MAX_RUNS);
+    expect(totalDashes(s)).toBe(2 * MAX_RUNS * MAX_DASHES);
+    expect(JSON.stringify(s).length).toBeLessThan(45_000);
+    expect(restoreState(saved(s), B)).toEqual(s);
   });
 });
 

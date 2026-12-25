@@ -1,5 +1,5 @@
 /** The how-to-play walkthrough, drawn with the game's own garden. */
-import { createLives, el, type IntroOptions } from "@purrhaps/game-kit";
+import { el, type IntroOptions } from "@purrhaps/game-kit";
 import { boardOf, brokenClues, DEMO, knowledge } from "./logic";
 import { createGarden, createYard } from "./view";
 
@@ -37,11 +37,9 @@ export const INTRO: IntroOptions = {
   title: "Catwalk",
   tagline: "Mewtex's cat took a secret stroll across the garden. Work out every step.",
   rules: [
-    "The cat walked from the cat flap to its bowl, never using the same tile twice.",
-    "The numbers on the edges say how many tiles the walk used in each row and each column. Paw prints are tiles it surely used.",
-    "Only one walk fits every number. Drag from the flap to draw it, then submit.",
-    "A wrong walk marks the numbers it broke in pink. Fix it and try again.",
-    "You have three tries: 100 on the first, 70 on the second, 40 on the third.",
+    "The cat walked from the flap to its bowl, never using a tile twice.",
+    "Draw a walk that fits the numbers (its tiles in each row and column) and passes every paw print.",
+    "Drawing is free. Submit as many walks as you need: every solve scores, and fewer tries score more.",
   ],
   demo: [
     {
@@ -71,14 +69,8 @@ export const INTRO: IntroOptions = {
       render: drawing(board.route, 6, 200),
     },
     {
-      caption: "Each walk you submit uses one try. You have three.",
-      render(stage) {
-        const lives = createLives(3);
-        lives.update(2);
-        lives.node.setAttribute("aria-hidden", "true");
-        const counter = stage.appendChild(el("div", "demo-lives counter"));
-        counter.append(lives.node, el("p", "tries-left", "2 tries left"));
-      },
+      caption: "Solved on the second try. Every solve scores, and fewer tries score more.",
+      render: (stage) => yard(stage, board.route, "2 tries · Purrfect in 1"),
     },
   ],
 };

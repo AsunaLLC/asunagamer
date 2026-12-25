@@ -7,7 +7,7 @@
     "id": "snug-fit",
     "title": "Purrcel",
     "tagline": "Mewtex cut the cat bed into odd pieces. Fit them all back in, with no gaps.",
-    "rules": "Fit every piece into the cat bed with no gaps. Drag a piece to place it, tap it to turn it. Each piece you put down is a move. Use as few as you can.",
+    "rules": "Fit every piece into the cat bed with no gaps. Drag a piece to place it, or tap it and then the bed. To turn a piece, tap it and press Turn. Each piece you put down is a move; turning a piece or taking it off is free. Take as many moves as you need: every solve scores points, and fewer moves score more. If you're stuck, Show answer ends the puzzle with no points.",
     "maxTries": 100,
     "lives": false
   },

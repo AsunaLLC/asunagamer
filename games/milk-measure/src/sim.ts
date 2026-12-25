@@ -2,7 +2,7 @@
  * Bots that play Milk Measure through the real rules, for the difficulty
  * simulation, the ladder test and the content quality gate. DOM-free.
  */
-import { type Board, play, type State, statusOf, levelsOf, resultOf } from "./logic";
+import { type Board, giveUp, levelsOf, movesUsed, play, resultOf, type State, statusOf } from "./logic";
 import { legalMoves, type Levels, type Move, pour, solve } from "./solver";
 import type { CompleteResult } from "@purrhaps/sdk";
 
@@ -11,15 +11,21 @@ export type Bot = (board: Board, r: Rand) => (state: State, levels: Levels) => M
 
 export const pick = <T>(xs: readonly T[], r: Rand): T => xs[Math.floor(r() * xs.length)]!;
 
-/** Play one bot to the end. */
-export function playOut(board: Board, bot: Bot, r: Rand): { state: State; result: CompleteResult } {
+/**
+ * Play one bot until it measures the target, or gives up after `patience` moves.
+ * Each move folds into `State.from`, so a long run never replays its log: count
+ * the moves with `movesUsed`.
+ */
+export function playOut(board: Board, bot: Bot, r: Rand, patience = board.limit): { state: State; result: CompleteResult } {
   const next = bot(board, r);
   let state: State = { moves: [] };
-  while (statusOf(state, board) === "playing") {
-    const before = state;
-    state = play(state, board, next(state, levelsOf(state, board)));
+  while (statusOf(state, board) === "playing" && movesUsed(state) < patience) {
+    const levels = levelsOf(state, board);
+    const before: State = { moves: [], from: { levels, used: movesUsed(state) } };
+    state = play(before, board, next(state, levels));
     if (state === before) throw new Error("bot made an illegal move");
   }
+  state = giveUp(state, board);
   return { state, result: resultOf(state, board)! };
 }
 

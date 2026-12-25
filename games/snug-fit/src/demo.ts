@@ -2,7 +2,7 @@
 import { el, type IntroOptions } from "@purrhaps/game-kit";
 import { DEMO } from "./demo-data";
 import { boardOf, newState, type State, turned } from "./logic";
-import { solve } from "./solver";
+import { laidOut, solve } from "./solver";
 import { bedView, pieceNode } from "./view";
 
 
@@ -10,14 +10,7 @@ const board = boardOf(DEMO);
 const answer = solve(board, 1)[0]!;
 
 /** The bed with the first `n` pieces of the answer in place. */
-function filled(n: number): State {
-  const s = newState(board);
-  for (const p of answer.slice(0, n)) {
-    s.turns[p.piece] = p.turn;
-    s.spots[p.piece] = p.spot;
-  }
-  return s;
-}
+const filled = (n: number): State => laidOut(board, answer.slice(0, n));
 
 function scene(stage: HTMLElement, state: State, note?: string) {
   const wrap = stage.appendChild(el("div", "demo"));
@@ -55,9 +48,8 @@ export const INTRO: IntroOptions = {
   tagline: "Mewtex cut the cat bed into odd pieces. Fit them all back in, with no gaps.",
   rules: [
     "Fit every piece into the cat bed with no gaps.",
-    "Drag a piece onto the bed, or tap it and then the bed (or use the arrow keys).",
-    "Tap a piece and press Turn to turn it.",
-    "Each piece you put down is a move. Use as few as you can.",
+    "Drag a piece onto the bed, or tap it and then the bed. To turn a piece, tap it and press Turn.",
+    "Each piece you put down is a move; turning or taking one off is free. Every solve scores, and fewer moves score more.",
   ],
   demo: [
     {
@@ -92,12 +84,12 @@ export const INTRO: IntroOptions = {
       render: filling(0, 2, 1200),
     },
     {
-      caption: "Pick each spot with care: moving a piece again costs another move.",
+      caption: "Taking a piece off is free. Putting it down again is another move.",
       duration: 3600,
       render: filling(2, 4, 1200),
     },
     {
-      caption: "No gaps left: one move per piece is a Purrfect.",
+      caption: "No gaps left: one move per piece is a Purrfect. More moves still score.",
       render: (stage) => void scene(stage, filled(answer.length), `${board.par} moves · Purrfect in ${board.par}`),
     },
   ],

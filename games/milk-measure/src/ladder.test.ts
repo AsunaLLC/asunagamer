@@ -1,6 +1,6 @@
 import { botRuns, describeLadder } from "@purrhaps/play/testing";
 import library from "../../../content/levels/milk-measure.json";
-import { boardOf, type Move, play, type Puzzle, resultOf, type State } from "./logic";
+import { boardOf, giveUp, type Move, play, type Puzzle, resultOf, type State } from "./logic";
 import { playOut, randomBot } from "./sim";
 
 const boards = library.levels.map((l) => boardOf(l.puzzle as Puzzle));
@@ -17,18 +17,15 @@ function run(extra: number) {
 }
 
 describeLadder("Milk Measure", () => ({
-  // Fill and empty a bowl until the scored moves run out.
-  blank: (() => {
-    let state: State = { moves: [] };
-    for (let i = 0; i < B.limit; i++) state = play(state, B, waste[i % 2]!);
-    return resultOf(state, B)!;
-  })(),
-  // Random pours on every level until a bowl holds the target or the moves run out.
-  chance: botRuns(300, (r) => playOut(boards[Math.floor(r() * boards.length)]!, randomBot, r).result),
-  // The slowest scored finish: the last scored move.
-  scrape: run(B.limit - B.par),
-  // Two moves over par: every level has a real route that long, so it's Good.
-  solid: run(2),
+  openEnded: true,
+  // Asking for the answer, at once or after a while.
+  blank: [resultOf(giveUp({ moves: [] }, B), B)!, resultOf(giveUp({ moves: waste }, B), B)!],
+  // Random pours until a bowl happens to hold the target, or 1,000 moves.
+  chance: botRuns(300, (r) => playOut(boards[Math.floor(r() * boards.length)]!, randomBot, r, 1000).result),
+  // Far more moves than it needs.
+  scrape: [run(4 * B.par), run(300)],
+  // Twice the fewest moves is still Good.
+  solid: [run(2), run(B.par)],
   perfect: run(0),
-  steps: [run(B.limit - B.par), run(B.par + 2), run(B.par), run(4), run(2), run(0)],
+  steps: [resultOf(giveUp({ moves: [] }, B), B)!, run(300), run(20), run(B.par), run(4), run(2), run(0)],
 }));

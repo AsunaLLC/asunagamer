@@ -6,14 +6,20 @@
  * how many tiles the walk uses in each row and each column, and a few paw
  * prints mark tiles it certainly used. Exactly one walk fits every clue
  * (content.ts checks it), so the puzzle is solved by reasoning, not guessing.
- * The player has three tries; a wrong walk shows which row and column counts
- * it broke.
+ * A wrong walk shows which row and column counts it broke, which a player
+ * could count for themselves, so it gives nothing away.
+ *
+ * There is no limit on tries: the player goes on until they find the walk, and
+ * finding it always earns points (`openSolveScore`). Drawing is free; only a
+ * submitted walk counts. A stuck player can ask for the answer (`giveUp`): the
+ * only way to lose.
  *
  * Reworked in 0.6.0 from "draw a walk, see which tiles light up": that loop
  * played as guess and try again.
  */
-import { grade, solveScore } from "@purrhaps/play/grade";
-import { OUT_OF_TRIES, triesLabel } from "@purrhaps/play/labels";
+import { grade, openSolveScore } from "@purrhaps/play/grade";
+import { GAVE_UP, parLabel } from "@purrhaps/play/labels";
+import { openTries } from "@purrhaps/play/open";
 import { PAW, SHARE_EMOJI } from "@purrhaps/theme";
 import type { CompleteResult } from "@purrhaps/sdk";
 
@@ -36,6 +42,11 @@ export interface Puzzle {
 /** At most this many paw prints. */
 export const MAX_GIVEN = 4;
 
+/** Most submitted walks a saved game lists. Older ones are only counted (`State.before`), so play never stops. */
+export const MAX_KEPT = 50;
+/** Most tries the share card draws. */
+export const SHARE_ROWS = 6;
+
 /** The puzzle in cell indexes (row * SIZE + col), as the game uses it. */
 export interface Board {
   start: number;
@@ -51,8 +62,14 @@ export interface Board {
 }
 
 export interface State {
-  /** Each try: the drawn route as cell indexes, cat flap first. */
+  /** The latest tries, oldest first: each the drawn route as cell indexes, cat flap first. */
   guesses: number[][];
+  /** Tries made before those in `guesses`. */
+  before?: number;
+  /** The walk being drawn, when it isn't the last one submitted. */
+  path?: number[];
+  /** The player asked to see the answer. */
+  gaveUp?: true;
 }
 
 export const cell = (row: number, col: number) => row * SIZE + col;
@@ -195,43 +212,81 @@ function solves(guess: readonly number[], board: Board): boolean {
   return guess.length === board.length && guess.every((c) => board.onRoute.has(c));
 }
 
-export function statusOf(state: State, board: Board, maxTries: number): Status {
-  if (state.guesses.some((g) => solves(g, board))) return "won";
-  return state.guesses.length >= maxTries ? "lost" : "playing";
+/** Won once the cat's walk is submitted, lost only if the player gave up, else still playing. */
+export function statusOf(state: State, board: Board): Status {
+  if (state.gaveUp) return "lost";
+  return state.guesses.some((g) => solves(g, board)) ? "won" : "playing";
 }
 
-/** Attempts model: the first try is Purrfect (the clues are enough), falling to 40 (Cleared) on the last try. */
-export function scoreFor(tries: number, maxTries: number): number {
-  return solveScore(true, tries, 1, maxTries);
+/** Every walk submitted, including those no longer listed. */
+export function triesUsed(state: State): number {
+  return (state.before ?? 0) + state.guesses.length;
 }
 
-/** One row per try: a square per edge clue (six rows, then six columns), kept or broken. Never positions. */
+/** The walk on the board: the one being drawn, else the last one submitted, else just the flap. */
+export function drawnWalk(state: State, board: Board): number[] {
+  return [...(state.path ?? state.guesses.at(-1) ?? [board.start])];
+}
+
+/** Submit a finished walk as the next try. Ignored once the puzzle is over. */
+export function submitWalk(state: State, board: Board, walk: readonly number[]): State {
+  if (statusOf(state, board) !== "playing") return state;
+  const guesses = [...state.guesses, [...walk]];
+  const before = (state.before ?? 0) + Math.max(0, guesses.length - MAX_KEPT);
+  return { guesses: guesses.slice(-MAX_KEPT), ...(before > 0 ? { before } : {}) };
+}
+
+/** Ask for the answer: the puzzle ends unsolved. */
+export function giveUp(state: State, board: Board): State {
+  return statusOf(state, board) === "playing" ? { ...state, gaveUp: true } : state;
+}
+
+/** The shared open-ended curve, counted in tries: the first is Purrfect (the clues are enough). */
+export function scoreFor(tries: number): number {
+  return openSolveScore(true, tries, [1], 3);
+}
+
+/** One row per try, the last SHARE_ROWS of them: a square per edge clue (six rows, then six columns), kept or broken. Never positions. */
 export function shareBody(state: State, board: Board): string {
-  const rows = state.guesses.map((g) => {
+  const rows = state.guesses.slice(-SHARE_ROWS).map((g) => {
     const { rows: br, cols: bc } = brokenClues(g, board);
     const mark = (broken: number[]) => Array.from({ length: SIZE }, (_, i) => SHARE_EMOJI[broken.includes(i) ? "miss" : "hit"]).join("");
     return `${mark(br)} ${mark(bc)}`;
   });
+  const earlier = triesUsed(state) - rows.length;
+  if (earlier > 0) rows.push(`and ${earlier} earlier ${earlier === 1 ? "try" : "tries"}`);
   return [`${PAW} ${board.length}-tile walk`, ...rows].join("\n");
 }
 
-export function resultOf(state: State, board: Board, maxTries: number): CompleteResult | null {
-  const status = statusOf(state, board, maxTries);
+/** The result once the walk is found or the player gave up; null while they play. */
+export function resultOf(state: State, board: Board): CompleteResult | null {
+  const status = statusOf(state, board);
   if (status === "playing") return null;
-  const tries = state.guesses.length;
-  const graded = grade({ score: status === "won" ? scoreFor(tries, maxTries) : 0 });
-  const scoreLabel = graded.outcome === "won" ? triesLabel(tries, maxTries) : OUT_OF_TRIES;
-  return { ...graded, tries, shareBody: shareBody(state, board), scoreLabel };
+  const tries = triesUsed(state);
+  return {
+    ...grade({ score: status === "won" ? scoreFor(tries) : 0 }),
+    tries: openTries(tries),
+    shareBody: shareBody(state, board),
+    scoreLabel: status === "won" ? parLabel(tries, ["try", "tries"], 1) : GAVE_UP,
+  };
+}
+
+/** A walk the player could have drawn: from the flap, one legal step at a time. */
+function isDrawable(path: unknown, board: Board): path is number[] {
+  if (!Array.isArray(path) || path[0] !== board.start || !isWalk(path as number[])) return false;
+  return path.every((c: number, i) => i === 0 || extendProblem(path.slice(0, i), c, board) === null);
 }
 
 /** Sanitize state restored from the host (it round-trips through storage). */
-export function restoreState(saved: unknown, board: Board, maxTries: number): State {
-  const guesses = (saved as State | null)?.guesses;
+export function restoreState(saved: unknown, board: Board): State {
+  const { guesses, before, path, gaveUp } = (saved ?? {}) as Record<keyof State, unknown>;
   if (!Array.isArray(guesses)) return { guesses: [] };
-  const clean = (guesses as unknown[]).filter(
-    (g): g is number[] => Array.isArray(g) && g.every((c) => typeof c === "number") && isCompleteGuess(g, board),
-  );
-  return { guesses: clean.slice(0, maxTries).map((g) => [...g]) };
+  let state: State = { guesses: [], ...(Number.isSafeInteger(before) && (before as number) > 0 ? { before: before as number } : {}) };
+  for (const g of guesses as unknown[]) {
+    if (Array.isArray(g) && isCompleteGuess(g as number[], board)) state = submitWalk(state, board, g as number[]);
+  }
+  if (statusOf(state, board) === "playing" && isDrawable(path, board)) state = { ...state, path: [...path] };
+  return gaveUp === true ? giveUp(state, board) : state;
 }
 
 /** The how-to-play demo (not today's puzzle): a 15-tile walk, and a first try that breaks two clues. */

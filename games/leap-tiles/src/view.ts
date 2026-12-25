@@ -8,6 +8,9 @@ const SVG = "http://www.w3.org/2000/svg";
 export const CAT_SVG = `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9 3.5 2.5 9 6h6l5.5-3.5L20 9c1.3 1.5 2 3.3 2 5.2C22 19 17.5 22 12 22S2 19 2 14.2C2 12.3 2.7 10.5 4 9z" fill="${PALETTE.tangerine}" stroke="${PALETTE.ink}" stroke-width="1.8" stroke-linejoin="round"/><circle cx="8.5" cy="13.5" r="1.4" fill="${PALETTE.ink}"/><circle cx="15.5" cy="13.5" r="1.4" fill="${PALETTE.ink}"/><path d="M10.6 16.6 12 17.6l1.4-1" fill="none" stroke="${PALETTE.ink}" stroke-width="1.4" stroke-linecap="round"/></svg>`;
 export const FISH_SVG = `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2.5 12c3-4.5 7.5-6 11-5 2.4.7 4 2.6 4.8 5-.8 2.4-2.4 4.3-4.8 5-3.5 1-8-.5-11-5z" fill="${PALETTE.pink}" stroke="${PALETTE.ink}" stroke-width="1.8" stroke-linejoin="round"/><path d="M18.3 12 22 8v8z" fill="${PALETTE.pink}" stroke="${PALETTE.ink}" stroke-width="1.8" stroke-linejoin="round"/><circle cx="7" cy="11" r="1.2" fill="${PALETTE.ink}"/></svg>`;
 
+/** Most jumps the route line draws, the latest ones: a long hunt would cover the floor in lines. */
+export const MAX_TRAIL = 20;
+
 export interface FloorView {
   numbers: readonly number[];
   fish: number;
@@ -17,7 +20,7 @@ export interface FloorView {
   targets: readonly number[];
   /** A second route drawn in purple (the review's shortest route). */
   best?: readonly number[];
-  /** Draw the cat's route as a line. Default true. */
+  /** Draw the end of the cat's route as a line. Default true. */
   trail?: boolean;
 }
 
@@ -93,7 +96,7 @@ export function createFloor(size: number, label: string, onPick?: (cell: number)
     }
     svg.replaceChildren();
     if (v.best && v.best.length > 1) svg.appendChild(line(v.best, size, "best-line"));
-    if (v.trail !== false && v.route.length > 1) svg.appendChild(line(v.route, size, "route-line"));
+    if (v.trail !== false && v.route.length > 1) svg.appendChild(line(v.route.slice(-MAX_TRAIL - 1), size, "route-line"));
   }
 
   return { node, tiles, set };

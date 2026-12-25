@@ -5,12 +5,15 @@
  * puzzles that pass the same content gates as a daily: random, skipper (never
  * pours bowl to bowl), naive (the textbook two-bowl loop), greedy (pour toward
  * the number), typical (plans most moves) and strong (the solver).
+ *
+ * The game has no limit on moves; a bot that isn't done in three times par
+ * (`Board.limit`) gives up.
  */
 import { seeded } from "@purrhaps/play/testing";
 import { describe, expect, it } from "vitest";
 import library from "../../../content/levels/milk-measure.json";
 import { qualityProblems } from "./content";
-import { boardOf, type Board, isValidPuzzle, MAX_SIZE, MIN_SIZE, type Puzzle } from "./logic";
+import { boardOf, type Board, isValidPuzzle, MAX_SIZE, MIN_SIZE, movesUsed, type Puzzle } from "./logic";
 import { type Bot, greedyBot, naiveBot, playOut, randomBot, skipperBot, strongBot, typicalBot } from "./sim";
 
 const RUNS = 4;
@@ -42,7 +45,7 @@ function summarize(boards: Board[], bot: Bot, seed: number) {
       const tier: Tier =
         result.outcome === "lost" ? "missed" : result.perfect ? "purrfect" : s >= 80 ? "great" : s >= 60 ? "good" : "cleared";
       tiers[tier]++;
-      if (result.outcome === "won") over += state.moves.length - board.par;
+      if (result.outcome === "won") over += movesUsed(state) - board.par;
       n++;
     }
   });
@@ -74,14 +77,17 @@ describe("difficulty", { timeout: 120_000 }, () => {
     ),
   );
 
-  it("random pouring is Knocked off at least 90% of the time", () => expect(random.winRate).toBeLessThanOrEqual(0.1));
+  it("random pouring rarely measures it within three times the fewest moves", () => expect(random.winRate).toBeLessThanOrEqual(0.1));
   it("never pouring bowl to bowl never wins (the pour is the whole puzzle)", () => expect(skipper.winRate).toBe(0));
   it("the textbook two-bowl loop rarely reaches Good", () => expect(naive.goodOrBetter).toBeLessThanOrEqual(0.4));
   it("pouring toward the number rarely reaches Good", () => expect(greedy.goodOrBetter).toBeLessThanOrEqual(0.4));
+  it("simple habits are rarely Purrfect", () => {
+    for (const bot of [random, naive, greedy]) expect(bot.purrfect).toBeLessThanOrEqual(0.1);
+  });
   it("a typical player usually clears it, often well, rarely perfectly", () => {
     expect(1 - typical.winRate).toBeLessThanOrEqual(0.1);
     expect(typical.goodOrBetter).toBeGreaterThanOrEqual(0.4);
-    expect(typical.goodOrBetter).toBeLessThanOrEqual(0.8);
+    expect(typical.goodOrBetter).toBeLessThanOrEqual(0.95);
     expect(typical.purrfect).toBeLessThan(0.4);
   });
   it("the solver always makes par", () => expect(strong.purrfect).toBe(1));

@@ -3,23 +3,25 @@
  *
  * The rules, as the player reads them:
  *   The number on the cat's tile says exactly how many squares it jumps next:
- *   up, down, left or right. Reach the fish. Use as few jumps as you can;
- *   every jump counts, even one you undo.
+ *   up, down, left or right. Reach the fish. Take as many jumps as you need:
+ *   every solve scores points, and fewer jumps score more. A jump you undo
+ *   still counts.
  *
  * The board is fully visible. Par is the fewest jumps (breadth-first search).
- * The player has par + SLACK scored jumps: the score follows the lengths real
- * routes have (`routeLengths`: no tile twice), so the shortest is Purrfect,
- * the next real length Great, the one after Good, longer ones Cleared. Undo
+ * There is no limit on jumps: the player goes on until the cat reaches the
+ * fish, and every solve earns points (`openSolveScore`). The score follows the
+ * lengths real routes have (`routeLengths`: no tile twice): the shortest is
+ * Purrfect, the next two real lengths Great, and it eases down from there. Undo
  * takes the cat back a tile but never gives a jump back: without that, trial
  * and error is free and the puzzle stops being about planning.
  *
- * Running out of scored jumps fixes the result at Knocked off, but the floor
- * stays live: the player can keep jumping, unscored, until the cat reaches
- * the fish. The result comes from the scored jumps alone (`scoredState`).
+ * A stuck player can ask for the answer (`giveUp`): the only way to lose. Until
+ * then a cat short of the fish is simply unfinished, however long it is left.
  */
-import { grade, routeScore } from "@purrhaps/play/grade";
+import { grade, openSolveScore } from "@purrhaps/play/grade";
+import { GAVE_UP, parLabel } from "@purrhaps/play/labels";
+import { openTries, shareMarks } from "@purrhaps/play/open";
 import { routeLengths } from "@purrhaps/play/routes";
-import { OUT_OF_TRIES, parLabel } from "@purrhaps/play/labels";
 import type { CompleteResult } from "@purrhaps/sdk";
 import { PAW, SHARE_EMOJI } from "@purrhaps/theme";
 
@@ -28,14 +30,17 @@ export const MAX_SIZE = 7;
 /** Par range a payload must have (tuned by difficulty.test.ts). */
 export const MIN_PAR = 5;
 export const MAX_PAR = 12;
-/** Spare jumps on top of par. The last spare jump is the slowest clear (Cleared). */
+/** How far past par the route search looks, and the bots' patience. Never a limit on the player. */
 export const SLACK = 5;
-/** The host's maxTries: no puzzle can need more jumps than this. */
-export const MAX_JUMPS = MAX_PAR + SLACK;
 /** A move in the log that undoes the last jump. */
 export const UNDO = -1;
-/** Most moves a saved game keeps (jumps and undos, scored or not). */
-export const MAX_MOVES = 400;
+/** Most moves (jumps and undos) the saved log lists. Past it the oldest half fold into `State.from`, so play never stops. */
+export const MAX_LOG = 400;
+/**
+ * How many of the route's last tiles a fold keeps as they were; the tiles before them lose their loops.
+ * More than the moves left in the log, so undoing any of those still lands on the right tile.
+ */
+const FOLD_TAIL = MAX_LOG / 2 + 100;
 
 export type Status = "playing" | "won" | "lost";
 
@@ -55,7 +60,7 @@ export interface Board {
   fish: number;
   /** Fewest jumps from start to fish. */
   par: number;
-  /** Scored jumps: par + SLACK. */
+  /** How far the route search looks and the bots' patience: par + SLACK. Not a limit on jumps. */
   cap: number;
   /** The jump counts real routes have, shortest first (up to three, up to `cap`): the score's rungs. */
   lengths: number[];
@@ -64,6 +69,10 @@ export interface Board {
 export interface State {
   /** Every move in order: a landing cell, or UNDO. */
   moves: number[];
+  /** Where the log starts once older moves are folded away: the cat's route then (start first), and the jumps it took. */
+  from?: { route: number[]; used: number };
+  /** The player asked to see the answer. */
+  gaveUp?: true;
 }
 
 const DIRS: readonly [number, number][] = [
@@ -189,10 +198,10 @@ export function boardOf(puzzle: Puzzle): Board {
   return { size, cells: size * size, numbers, start, fish, par, cap, lengths };
 }
 
-/** The cat's route now (start first) and the jumps spent, derived from the move log. */
+/** The cat's route now (start first) and every jump made, folded and undone ones included. */
 export function replay(state: State, board: Board): { route: number[]; used: number } {
-  const route = [board.start];
-  let used = 0;
+  const route = [...(state.from?.route ?? [board.start])];
+  let used = state.from?.used ?? 0;
   for (const m of state.moves) {
     if (m === UNDO) {
       if (route.length > 1) route.pop();
@@ -204,82 +213,99 @@ export function replay(state: State, board: Board): { route: number[]; used: num
   return { route, used };
 }
 
-/**
- * The moves that count: up to the one that reached the fish or spent the last
- * scored jump. Whatever the player does after that is unscored.
- */
-export function scoredState(state: State, board: Board): State {
-  const route = [board.start];
-  let used = 0;
-  for (let i = 0; i < state.moves.length; i++) {
-    const m = state.moves[i]!;
-    if (m === UNDO) {
-      if (route.length > 1) route.pop();
-      continue;
-    }
-    route.push(m);
-    used++;
-    if (m === board.fish || used >= board.cap) return { moves: state.moves.slice(0, i + 1) };
-  }
-  return { moves: [...state.moves] };
-}
-
-/** The scored result so far: won (fish within the scored jumps), lost (they ran out), or still playing. */
+/** Won once the cat is on the fish, lost only if the player gave up, else still playing. */
 export function statusOf(state: State, board: Board): Status {
-  const { route, used } = replay(scoredState(state, board), board);
-  if (route.at(-1) === board.fish) return "won";
-  return used >= board.cap ? "lost" : "playing";
+  if (state.gaveUp) return "lost";
+  return replay(state, board).route.at(-1) === board.fish ? "won" : "playing";
 }
 
-/** The cat is on the fish, scored or not: the floor is done. */
-export function finished(state: State, board: Board): boolean {
-  return replay(state, board).route.at(-1) === board.fish;
-}
-
-/** Landings the cat can jump to now ([] once it's on the fish). Past the scored jumps the floor stays live. */
+/** Landings the cat can jump to now ([] once the puzzle is over). */
 export function legalJumps(state: State, board: Board): number[] {
-  if (finished(state, board) || state.moves.length >= MAX_MOVES) return [];
-  const at = replay(state, board).route.at(-1)!;
-  return landings(board.numbers, board.size, at);
+  if (statusOf(state, board) !== "playing") return [];
+  return landings(board.numbers, board.size, replay(state, board).route.at(-1)!);
 }
 
 export function canUndo(state: State, board: Board): boolean {
-  return !finished(state, board) && state.moves.length < MAX_MOVES && replay(state, board).route.length > 1;
+  return statusOf(state, board) === "playing" && replay(state, board).route.length > 1;
 }
 
-/** Real-route model: Purrfect, Great, Good on the three shortest real route lengths, then Cleared down to 40 on the last scored jump. */
+/** A shorter way along the same jumps: every loop back to a tile is cut out. */
+function withoutLoops(route: readonly number[]): number[] {
+  const out: number[] = [];
+  for (const c of route) {
+    const seen = out.indexOf(c);
+    if (seen >= 0) out.length = seen;
+    out.push(c);
+  }
+  return out;
+}
+
+/** The route to keep when moves are folded: still legal jumps from the start, so Undo can always go all the way back. */
+function foldedRoute(route: readonly number[]): number[] {
+  const cut = Math.max(0, route.length - FOLD_TAIL);
+  return [...withoutLoops(route.slice(0, cut + 1)), ...route.slice(cut + 1)];
+}
+
+/** Make one move: a jump to a landing cell, or UNDO. Ignored when it isn't legal. */
+export function step(state: State, board: Board, move: number): State {
+  if (!(move === UNDO ? canUndo(state, board) : legalJumps(state, board).includes(move))) return state;
+  const moves = [...state.moves, move];
+  if (moves.length <= MAX_LOG) return { ...state, moves };
+  const { route, used } = replay({ ...state, moves: moves.slice(0, MAX_LOG / 2) }, board);
+  return { moves: moves.slice(MAX_LOG / 2), from: { route: foldedRoute(route), used } };
+}
+
+/** Ask for the answer: the puzzle ends unsolved. */
+export function giveUp(state: State, board: Board): State {
+  return statusOf(state, board) === "playing" ? { ...state, gaveUp: true } : state;
+}
+
+/** The shared open-ended curve on this board's real route lengths. */
 export function scoreFor(used: number, board: Board): number {
-  return routeScore(true, used, board.lengths, board.cap);
+  return openSolveScore(true, used, board.lengths);
 }
 
 /** One square per jump: purple up to par, tangerine past it. Never the route. */
 export function shareBody(used: number, board: Board, won: boolean): string {
-  if (!won) return `${PAW} The fish got away\n${SHARE_EMOJI.miss.repeat(Math.min(used, 20))}`;
-  const squares = SHARE_EMOJI.hit.repeat(Math.min(used, board.par)) + SHARE_EMOJI.near.repeat(Math.max(0, used - board.par));
-  return `${PAW} ${used === board.par ? "Straight to the fish" : "Got the fish"}\n${squares}`;
+  const marks = shareMarks(Array.from({ length: used }, (_, i) => (won ? (i < board.par ? SHARE_EMOJI.hit : SHARE_EMOJI.near) : SHARE_EMOJI.miss)));
+  if (!won) return `${PAW} The fish got away\n${marks}`.trimEnd();
+  return `${PAW} ${used === board.par ? "Straight to the fish" : "Got the fish"}\n${marks}`;
 }
 
-/** The result of the scored jumps, the same whatever came after. A loss `continues`: the floor stays live. */
+/** The result once the cat reaches the fish or the player gives up; null while they play. */
 export function resultOf(state: State, board: Board): CompleteResult | null {
-  const scored = scoredState(state, board);
-  const status = statusOf(scored, board);
+  const status = statusOf(state, board);
   if (status === "playing") return null;
-  const { used } = replay(scored, board);
-  const graded = grade({ score: status === "won" ? scoreFor(used, board) : 0 });
-  const won = graded.outcome === "won";
-  const scoreLabel = won ? parLabel(used, ["jump", "jumps"], board.par) : OUT_OF_TRIES;
-  return { ...graded, tries: Math.max(1, Math.min(used, MAX_JUMPS)), scoreLabel, shareBody: shareBody(used, board, won), ...(won ? {} : { continues: true }) };
+  const { used } = replay(state, board);
+  const won = status === "won";
+  return {
+    ...grade({ score: won ? scoreFor(used, board) : 0 }),
+    tries: openTries(used),
+    scoreLabel: won ? parLabel(used, ["jump", "jumps"], board.par) : GAVE_UP,
+    shareBody: shareBody(used, board, won),
+  };
+}
+
+/** The folded start of a saved log, or null when it isn't one `step` could have written. */
+function restoreFrom(raw: unknown, board: Board): State["from"] | null {
+  const { route, used } = (raw ?? {}) as { route?: unknown; used?: unknown };
+  if (!Array.isArray(route) || route[0] !== board.start || route.length > board.cells + FOLD_TAIL) return null;
+  if (!Number.isSafeInteger(used) || (used as number) < Math.max(1, route.length - 1)) return null;
+  const cells = route as number[];
+  if (cells.includes(board.fish)) return null;
+  if (!cells.every((c, i) => i === 0 || landings(board.numbers, board.size, cells[i - 1]!).includes(c))) return null;
+  return { route: [...cells], used: used as number };
 }
 
 /** Sanitize state restored from the host: replay it, keeping only legal moves. */
 export function restoreState(saved: unknown, board: Board): State {
-  const moves = (saved as State | null)?.moves;
-  const state: State = { moves: [] };
-  if (!Array.isArray(moves)) return state;
-  for (const m of moves as unknown[]) {
-    if (finished(state, board) || state.moves.length >= MAX_MOVES) break;
-    if (m === UNDO && canUndo(state, board)) state.moves.push(UNDO);
-    else if (typeof m === "number" && legalJumps(state, board).includes(m)) state.moves.push(m);
+  const { moves, from, gaveUp } = (saved ?? {}) as { moves?: unknown; from?: unknown; gaveUp?: unknown };
+  let state: State = { moves: [] };
+  const base = from === undefined ? undefined : restoreFrom(from, board);
+  // Moves only make sense from where they started: without that, the board starts over.
+  if (Array.isArray(moves) && base !== null) {
+    if (base) state.from = base;
+    for (const m of moves as unknown[]) if (typeof m === "number") state = step(state, board, m);
   }
-  return state;
+  return gaveUp === true ? giveUp(state, board) : state;
 }

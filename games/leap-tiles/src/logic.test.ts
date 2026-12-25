@@ -1,3 +1,4 @@
+import { seeded } from "@purrhaps/play/shuffle";
 import { describe, expect, it } from "vitest";
 import library from "../../../content/levels/leap-tiles.json";
 import { contentKeys, parsePuzzle, qualityProblems } from "./content";
@@ -5,10 +6,10 @@ import {
   boardOf,
   canUndo,
   distancesTo,
-  finished,
+  giveUp,
   landings,
   legalJumps,
-  MAX_JUMPS,
+  MAX_LOG,
   type Puzzle,
   puzzleProblem,
   replay,
@@ -17,12 +18,13 @@ import {
   scoreFor,
   shareBody,
   shortestRoute,
-  SLACK,
   type State,
   statusOf,
+  step,
   UNDO,
 } from "./logic";
 import { DEMO } from "./demo-board";
+import { pick } from "./sim";
 
 const level = library.levels[0]!.puzzle as Puzzle;
 const B = boardOf(level);
@@ -100,6 +102,11 @@ describe("parsePuzzle", () => {
 });
 
 describe("play", () => {
+  const away = landings(B.numbers, B.size, B.start)[0]!;
+  /** `n` jumps out from the start, each undone. */
+  const wander = (n: number) => Array.from({ length: n }, () => [away, UNDO]).flat();
+  const walk = (state: State, moves: readonly number[]) => moves.reduce((s, m) => step(s, B, m), state);
+
   it("only legal landings, undo takes the cat back but the jump still counts", () => {
     const first = legalJumps({ moves: [] }, B);
     expect(first).toEqual(landings(B.numbers, B.size, B.start));
@@ -109,74 +116,95 @@ describe("play", () => {
     expect(statusOf(s, B)).toBe("playing");
   });
 
-  it("wins on the fish, loses when the jumps run out", () => {
-    const route = shortestRoute(B).slice(1);
-    expect(statusOf({ moves: route }, B)).toBe("won");
-    const away = landings(B.numbers, B.size, B.start)[0]!;
-    const wasted = Array.from({ length: B.cap }, (_, i) => (i % 2 === 0 ? away : UNDO));
-    // cap/2 jumps spent so far; keep going until cap jumps are spent.
-    const moves: number[] = [];
-    while (replay({ moves }, B).used < B.cap) moves.push(away, UNDO);
-    expect(statusOf({ moves: moves.slice(0, -1) }, B)).toBe("lost");
-    expect(wasted.length).toBe(B.cap);
-    expect(legalJumps({ moves: route }, B)).toEqual([]);
+  it("wins on the fish, and the floor is done", () => {
+    const won = { moves: shortestRoute(B).slice(1) };
+    expect(statusOf(won, B)).toBe("won");
+    expect(legalJumps(won, B)).toEqual([]);
+    expect(canUndo(won, B)).toBe(false);
+    expect(giveUp(won, B)).toBe(won);
   });
 
-  it("scores by real route lengths: Purrfect, Great, Good, then Cleared down to 40 on the last scored jump", () => {
+  it("scores by real route lengths, and every solve scores however long it took", () => {
     // Level 1 has real routes (no tile twice) of 7, 8 and 9 jumps.
     expect(B.lengths).toEqual([B.par, B.par + 1, B.par + 2]);
-    expect(scoreFor(B.par, B)).toBe(100);
-    expect(scoreFor(B.par + 1, B)).toBe(90);
-    expect(scoreFor(B.par + 2, B)).toBe(70);
-    expect(scoreFor(B.par + 3, B)).toBe(55);
-    expect(scoreFor(B.par + SLACK, B)).toBe(40);
-    expect(B.cap).toBe(B.par + SLACK);
-    expect(B.cap).toBeLessThanOrEqual(MAX_JUMPS);
+    expect([0, 1, 2].map((x) => scoreFor(B.par + x, B))).toEqual([100, 95, 85]);
+    expect(scoreFor(2 * B.par, B)).toBeGreaterThanOrEqual(60);
+    expect(scoreFor(50 * B.par, B)).toBeGreaterThanOrEqual(50);
   });
 
   it("a count no real route has lands on the next real length's rung", () => {
-    // Real routes of 7, 10 and 11 jumps: 8 or 9 (a wasted jump or two) is still Great.
+    // Real routes of 7, 10 and 11 jumps: 8 or 9 (a wasted jump or two) scores like 10.
     const board = { ...B, par: 7, cap: 12, lengths: [7, 10, 11] };
-    expect([7, 8, 9, 10, 11, 12].map((u) => scoreFor(u, board))).toEqual([100, 90, 90, 90, 70, 55]);
+    expect([7, 8, 9, 10, 11].map((u) => scoreFor(u, board))).toEqual([100, 95, 95, 95, 85]);
   });
 
-  it("past the scored jumps the floor stays live; the result stays the loss it was", () => {
-    const away = landings(B.numbers, B.size, B.start)[0]!;
-    const moves: number[] = [];
-    while (replay({ moves }, B).used < B.cap) moves.push(away, UNDO);
-    moves.pop();
-    const out: State = { moves };
-    expect(statusOf(out, B)).toBe("lost");
-    const lost = resultOf(out, B)!;
-    expect(lost).toMatchObject({ outcome: "lost", score: 0, continues: true, scoreLabel: "Out of tries" });
-    // Keep jumping: back to the start, then the shortest route to the fish.
-    const done: State = { moves: [...moves, UNDO, ...shortestRoute(B).slice(1)] };
-    expect(legalJumps(out, B).length).toBeGreaterThan(0);
-    expect(canUndo(out, B)).toBe(true);
-    expect(finished(done, B)).toBe(true);
-    expect(legalJumps(done, B)).toEqual([]);
-    expect(resultOf(done, B)).toEqual(lost);
-    // A reload keeps the unscored jumps too.
-    expect(restoreState(done, B).moves).toEqual(done.moves);
-  });
-
-  it("result fields: par label, spoiler-free share, loss scores 0", () => {
+  it("result fields: real count, spoiler-free share", () => {
     const win = resultOf({ moves: shortestRoute(B).slice(1) }, B)!;
     expect(win).toMatchObject({ outcome: "won", score: 100, perfect: true, tries: B.par, scoreLabel: `${B.par} jumps (Purrfect in ${B.par})` });
     expect(win.shareBody).not.toMatch(/\d/);
-    const away = landings(B.numbers, B.size, B.start)[0]!;
-    const moves: number[] = [];
-    while (replay({ moves }, B).used < B.cap) moves.push(away, UNDO);
-    const loss = resultOf({ moves }, B)!;
-    expect(loss).toMatchObject({ outcome: "lost", score: 0, perfect: false, scoreLabel: "Out of tries" });
-    expect(shareBody(B.par + 2, B, true).length).toBeLessThan(600);
   });
 
-  it("restoreState keeps only legal moves and stops at the end", () => {
-    const route = shortestRoute(B).slice(1);
-    expect(restoreState({ moves: [...route, route[0]] }, B).moves).toEqual(route);
+  it("a board saved far past the old limit carries on, and reaching the fish is a win with the real count", () => {
+    const old: State = { moves: wander(150) };
+    const state = restoreState(old, B);
+    expect(state).toEqual(old);
+    expect(resultOf(state, B)).toBeNull();
+    const r = resultOf(walk(state, shortestRoute(B).slice(1)), B)!;
+    expect(r).toMatchObject({ outcome: "won", perfect: false, tries: 100, scoreLabel: `${150 + B.par} jumps (Purrfect in ${B.par})` });
+    expect(r.score).toBeGreaterThanOrEqual(50);
+    expect(r.score).toBeLessThan(60);
+    expect(r.shareBody.length).toBeLessThanOrEqual(600);
+  });
+
+  it("giving up is the only loss: it scores 0, ends the board and survives a reload", () => {
+    const state = giveUp({ moves: wander(2) }, B);
+    expect(resultOf(state, B)).toMatchObject({ outcome: "lost", score: 0, perfect: false, scoreLabel: "Gave up", tries: 2 });
+    expect(resultOf(giveUp({ moves: [] }, B), B)).toMatchObject({ outcome: "lost", tries: 1 });
+    expect(legalJumps(state, B)).toEqual([]);
+    expect(step(state, B, away)).toBe(state);
+    expect(restoreState(state, B)).toEqual(state);
+  });
+
+  it("folds a very long log without losing the cat, the count or Undo, and restores it", () => {
+    const r = seeded(5);
+    let state: State = { moves: [] };
+    const route = [B.start];
+    let used = 0;
+    while (used < MAX_LOG * 3) {
+      const options = landings(B.numbers, B.size, route.at(-1)!).filter((c) => c !== B.fish);
+      const move = options.length ? pick(options, r) : UNDO;
+      state = step(state, B, move);
+      if (move === UNDO) route.pop();
+      else {
+        route.push(move);
+        used++;
+      }
+      expect(replay(state, B).route.at(-1)).toBe(route.at(-1));
+    }
+    expect(state.moves.length).toBeLessThanOrEqual(MAX_LOG);
+    expect(replay(state, B).used).toBe(used);
+    expect(restoreState(JSON.parse(JSON.stringify(state)), B)).toEqual(state);
+
+    // A long run of undos, across a fold, takes back the real route, then all the way to the start.
+    for (let i = 0; i < MAX_LOG / 2; i++) {
+      state = step(state, B, UNDO);
+      route.pop();
+      expect(replay(state, B).route.at(-1)).toBe(route.at(-1));
+    }
+    while (canUndo(state, B)) state = step(state, B, UNDO);
+    expect(replay(state, B)).toEqual({ route: [B.start], used });
+  });
+
+  it("restoreState keeps only legal moves, stops at the end and refuses a made-up fold", () => {
+    const route = shortestRoute(B);
+    const moves = route.slice(1);
+    expect(restoreState({ moves: [...moves, moves[0]] }, B).moves).toEqual(moves);
     expect(restoreState({ moves: [99, "x", UNDO] }, B).moves).toEqual([]);
     expect(restoreState(null, B).moves).toEqual([]);
+    const from = { route: route.slice(0, 3), used: 9 };
+    expect(restoreState({ moves: [moves[2]], from }, B)).toEqual({ moves: [moves[2]], from });
+    const bad = [{ ...from, used: 1 }, { ...from, used: 9.5 }, { ...from, route: [] }, { ...from, route: route.slice(1, 3) }, { ...from, route: [B.start, B.start] }, { route, used: 9 }, null];
+    for (const f of bad) expect(restoreState({ moves: [moves[2]], from: f }, B)).toEqual({ moves: [] });
   });
 
   it("the demo board is not a level", () => {

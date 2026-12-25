@@ -1,30 +1,32 @@
 import { botRuns, describeLadder } from "@purrhaps/play/testing";
 import library from "../../../content/levels/leap-tiles.json";
-import { type Board, boardOf, landings, type Puzzle, resultOf, SLACK, shortestRoute, type State, UNDO } from "./logic";
-import { playOut, randomBot } from "./sim";
+import { type Board, boardOf, giveUp, landings, type Puzzle, resultOf, shortestRoute, type State, step, UNDO } from "./logic";
+import { pick, playOut, randomBot } from "./sim";
 
 const boards = (library.levels as unknown as { puzzle: Puzzle }[]).map((l) => boardOf(l.puzzle));
 const B = boards[0]!;
+const gaveUp = (moves: number[]) => resultOf(giveUp({ moves }, B), B)!;
 
-/** `wasted` jumps out from the start and undone, then the shortest route (or, past the cap, never). */
+/** `wasted` jumps out from the start and undone, then the shortest route. */
 function play(board: Board, wasted: number): ReturnType<typeof resultOf> & object {
   const away = landings(board.numbers, board.size, board.start)[0]!;
-  const moves: number[] = [];
-  for (let i = 0; i < wasted && i < board.cap; i++) moves.push(away, UNDO);
-  if (wasted <= SLACK) moves.push(...shortestRoute(board).slice(1));
-  const state: State = { moves };
-  return resultOf(state, board)!;
+  const moves = [...Array.from({ length: wasted }, () => [away, UNDO]).flat(), ...shortestRoute(board).slice(1)];
+  return resultOf(moves.reduce<State>((s, m) => step(s, board, m), { moves: [] }), board)!;
 }
 
 describeLadder("Purrhop", () => ({
-  blank: play(B, B.cap),
-  // Any legal jump, Undo out of a dead end: what a player who doesn't plan gets.
+  openEnded: true,
+  // Asking for the answer, at once or after a while.
+  blank: [gaveUp([]), gaveUp(shortestRoute(B).slice(1, 4))],
+  // Any legal jump, Undo out of a dead end, until it happens on the fish or 1,000 jumps: what a player who doesn't plan gets.
   chance: botRuns(300, (r) => {
-    const board = boards[Math.floor(r() * boards.length)]!;
-    return resultOf(playOut(board, randomBot, r), board)!;
+    const board = pick(boards, r);
+    return resultOf(playOut(board, randomBot, r, 1000), board)!;
   }),
-  scrape: play(B, SLACK),
-  solid: [play(B, 1), play(B, 2)],
+  // Far more jumps than it needs.
+  scrape: [play(B, 4 * B.par), play(B, 300)],
+  // Twice the fewest jumps is still Good.
+  solid: [play(B, 1), play(B, B.par)],
   perfect: boards.map((b) => play(b, 0)),
-  steps: [play(B, B.cap), ...Array.from({ length: SLACK + 1 }, (_, i) => play(B, SLACK - i))],
+  steps: [gaveUp([]), ...[300, 20, 5, 4, 3, 2, 1, 0].map((n) => play(B, n))],
 }));

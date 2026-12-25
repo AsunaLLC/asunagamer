@@ -6,10 +6,13 @@ import {
   DEMO,
   brokenClues,
   cluesKept,
+  drawnWalk,
   extendProblem,
+  giveUp,
   isCompleteGuess,
   isValidPuzzle,
   knowledge,
+  MAX_KEPT,
   missedGiven,
   type Puzzle,
   puzzleProblem,
@@ -20,6 +23,8 @@ import {
   shareBody,
   type State,
   statusOf,
+  submitWalk,
+  triesUsed,
   turns,
 } from "./logic";
 import { contentProblem } from "./content";
@@ -32,11 +37,14 @@ const P: Puzzle = {
   ],
 };
 const B = boardOf(P);
-const MAX = 3;
 const truth = B.route;
 
 /** Another legal walk of the same length, for wrong guesses. */
 const other = routesMatching({ start: B.start, end: B.end, length: B.length }, 50).find((r) => r.some((c) => !B.onRoute.has(c)))!;
+
+/** `n` wrong walks submitted. */
+const missed = (n: number, from: State = { guesses: [] }): State => Array.from({ length: n }).reduce<State>((s) => submitWalk(s, B, other), from);
+const solvedAfter = (misses: number) => submitWalk(missed(misses), B, truth);
 
 describe("puzzle validation", () => {
   it("accepts a good route", () => expect(puzzleProblem(P)).toBeNull());
@@ -116,60 +124,95 @@ describe("clues and status", () => {
     expect(missedGiven(truth, board)).toEqual([]);
     expect(missedGiven(other, board).length).toBe(other.includes(cell(1, 2)) ? 0 : 1);
   });
-  it("wins on the route, loses after the last try", () => {
-    expect(statusOf({ guesses: [] }, B, MAX)).toBe("playing");
-    expect(statusOf({ guesses: [other, truth] }, B, MAX)).toBe("won");
-    expect(statusOf({ guesses: Array(MAX - 1).fill(other) }, B, MAX)).toBe("playing");
-    expect(statusOf({ guesses: Array(MAX).fill(other) }, B, MAX)).toBe("lost");
+  it("wins on the route, plays on after any number of wrong walks, and is lost only by giving up", () => {
+    expect(statusOf({ guesses: [] }, B)).toBe("playing");
+    expect(statusOf(missed(30), B)).toBe("playing");
+    expect(statusOf(solvedAfter(1), B)).toBe("won");
+    expect(statusOf(giveUp(missed(1), B), B)).toBe("lost");
+  });
+  it("ignores walks and giving up once the puzzle is over", () => {
+    const won = solvedAfter(0);
+    expect(submitWalk(won, B, other)).toBe(won);
+    expect(giveUp(won, B)).toBe(won);
+    const quit = giveUp(missed(1), B);
+    expect(submitWalk(quit, B, truth)).toBe(quit);
   });
 });
 
 describe("scoring", () => {
-  it("maps tries to the Purrhaps tiers", () => {
-    expect([1, 2, 3].map((t) => scoreFor(t, 3))).toEqual([100, 70, 40]);
+  it("scores every solve, fewer tries more", () => {
+    expect([1, 2, 3, 4, 5, 6].map(scoreFor)).toEqual([100, 77, 69, 65, 62, 60]);
+    expect(scoreFor(5000)).toBe(50);
   });
   it("reports a Purrfect win on the first try", () => {
-    const r = resultOf({ guesses: [truth] }, B, MAX)!;
-    expect(r).toMatchObject({ outcome: "won", tries: 1, score: 100, perfect: true, scoreLabel: "Solved in 1/3" });
+    expect(resultOf(solvedAfter(0), B)).toMatchObject({ outcome: "won", tries: 1, score: 100, perfect: true, scoreLabel: "1 try (Purrfect in 1)" });
   });
-  it("reports a plain win", () => {
-    const r = resultOf({ guesses: [other, other, truth] }, B, MAX)!;
-    expect(r).toMatchObject({ outcome: "won", tries: 3, score: 40, perfect: false, scoreLabel: "Solved in 3/3" });
+  it("the right walk on try 12 is a win with the real count", () => {
+    const r = resultOf(solvedAfter(11), B)!;
+    expect(r).toMatchObject({ outcome: "won", tries: 12, perfect: false, scoreLabel: "12 tries (Purrfect in 1)" });
+    expect(r.score).toBeGreaterThanOrEqual(50);
   });
-  it("reports a loss", () => {
-    const r = resultOf({ guesses: Array(MAX).fill(other) }, B, MAX)!;
-    expect(r.outcome).toBe("lost");
-    expect(r.score).toBe(0);
-    expect(r.scoreLabel).toBe("Out of tries");
+  it("keeps the latest walks and counts the rest, past what the host stores", () => {
+    const state = solvedAfter(149);
+    expect(state.guesses).toHaveLength(MAX_KEPT);
+    expect(triesUsed(state)).toBe(150);
+    expect(resultOf(state, B)).toMatchObject({ outcome: "won", tries: 100, scoreLabel: "150 tries (Purrfect in 1)" });
+    expect(restoreState(JSON.parse(JSON.stringify(state)), B)).toEqual(state);
   });
-  it("is still playing mid-game", () => expect(resultOf({ guesses: [other] }, B, MAX)).toBeNull());
+  it("giving up scores 0 and survives a reload", () => {
+    const state = giveUp(missed(2), B);
+    expect(resultOf(state, B)).toMatchObject({ outcome: "lost", score: 0, perfect: false, tries: 2, scoreLabel: "Gave up" });
+    expect(restoreState(JSON.parse(JSON.stringify(state)), B)).toEqual(state);
+    expect(resultOf(giveUp({ guesses: [] }, B), B)).toMatchObject({ outcome: "lost", score: 0, tries: 1 });
+  });
   it("shares kept and broken clues, never positions", () => {
-    const state: State = { guesses: [other, truth] };
-    const body = shareBody(state, B);
-    const lines = body.split("\n");
+    const lines = shareBody(solvedAfter(1), B).split("\n");
     expect(lines).toHaveLength(3);
     expect(lines[0]).toContain("15-tile walk");
-    expect(lines[2]).toBe(`${"🟪".repeat(6)} ${"🟪".repeat(6)}`);
     expect(lines[1]).toContain("⬛");
-    expect(body.length).toBeLessThan(600);
-    const r = resultOf(state, B, MAX)!;
-    expect(r.scoreLabel!.length).toBeLessThanOrEqual(80);
+    expect(lines[2]).toBe(`${"🟪".repeat(6)} ${"🟪".repeat(6)}`);
+  });
+  it("the share card shows the last tries and stays short however many there were", () => {
+    expect(shareBody(solvedAfter(6), B)).toMatch(/\nand 1 earlier try$/);
+    const long = shareBody({ ...solvedAfter(60), before: 1_000_000 }, B);
+    expect(long).toMatch(/\nand \d+ earlier tries$/);
+    expect(long.length).toBeLessThanOrEqual(600);
   });
 });
 
 describe("restore", () => {
-  it.each([null, 3, "x", {}, { guesses: "no" }, { guesses: [[1, 2, 3]] }, { guesses: [[...truth, 99]] }])(
+  it.each([null, 3, "x", {}, { guesses: "no" }, { guesses: [[1, 2, 3]] }, { guesses: [[...truth, 99]] }, { guesses: [], before: -2 }])(
     "sanitizes %j to a fresh game",
-    (saved) => expect(restoreState(saved, B, MAX)).toEqual({ guesses: [] }),
+    (saved) => expect(restoreState(saved, B)).toEqual({ guesses: [] }),
   );
-  it("keeps good guesses and copies them", () => {
-    const saved = { guesses: [other] };
-    const state = restoreState(saved, B, MAX);
-    expect(state.guesses).toEqual([other]);
-    expect(state.guesses[0]).not.toBe(other);
+  it("an old board with three wrong walks, once a loss, plays on and can be won", () => {
+    const state = restoreState({ guesses: [other, other, other] }, B);
+    expect(resultOf(state, B)).toBeNull();
+    expect(drawnWalk(state, B)).toEqual(other);
+    expect(resultOf(submitWalk(state, B, truth), B)).toMatchObject({ outcome: "won", tries: 4 });
   });
-  it("caps at maxTries", () => {
-    expect(restoreState({ guesses: Array(9).fill(other) }, B, MAX).guesses).toHaveLength(MAX);
+  it("keeps the walk being drawn, with or without tries", () => {
+    for (const guesses of [[], [other]]) {
+      for (const path of [truth.slice(0, 4), truth, [B.start]]) {
+        const state = restoreState({ guesses, path }, B);
+        expect(state).toEqual({ guesses, path });
+        expect(drawnWalk(state, B)).toEqual(path);
+      }
+    }
+    expect(submitWalk({ guesses: [], path: truth }, B, other)).toEqual({ guesses: [other] });
+  });
+  it.each([
+    ["not a list", "x"],
+    ["empty", []],
+    ["off the flap", truth.slice(1, 4)],
+    ["a gap", [truth[0], truth[2]]],
+    ["a repeat", [truth[0], truth[1], truth[0]]],
+    ["outside the garden", [B.start, B.start - 1]],
+    ["not whole tiles", [B.start, "13"]],
+    ["too long", [...truth, cell(0, 5)]],
+    ["a finished length off the bowl", [...truth.slice(0, -1), cell(0, 4)]],
+  ])("drops a bad walk: %s", (_, path) => {
+    expect(restoreState({ guesses: [other], path }, B)).toEqual({ guesses: [other] });
   });
 });
 
@@ -202,7 +245,7 @@ describe("demo", () => {
     const b = boardOf(DEMO.puzzle);
     expect(isCompleteGuess(DEMO.firstTry, b)).toBe(true);
     expect(missedGiven(DEMO.firstTry, b)).toEqual([]);
-    expect(statusOf({ guesses: [DEMO.firstTry] }, b, MAX)).toBe("playing");
+    expect(statusOf({ guesses: [DEMO.firstTry] }, b)).toBe("playing");
     // The demo caption names rows 3 and 4 and columns 3 and 4.
     expect(brokenClues(DEMO.firstTry, b)).toEqual({ rows: [2, 3], cols: [2, 3] });
   });

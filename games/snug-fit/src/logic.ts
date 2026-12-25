@@ -5,14 +5,16 @@
  * pieces (3 to 5 squares each) whose squares add up to the bed exactly. The
  * player drags pieces onto the bed and taps them in the tray to turn them a
  * quarter turn (no flipping). Every time a piece is put down on the bed it
- * costs a move; taking one back off is free. There is no move limit: the
- * player always fills the bed, and the move count is the score. One move per
- * piece is par (Purrfect); KNOCK_FACTOR x par or more is no better than random
- * play (Knocked off, though the bed is full).
+ * costs a move; taking one back off is free. There is no move limit: filling
+ * the bed always earns points (`openSolveScore`), and fewer moves earn more. One
+ * move per piece is par (Purrfect).
+ *
+ * A stuck player can ask for the answer (`giveUp`): the only way to lose.
  */
 import type { CompleteResult } from "@purrhaps/sdk";
-import { grade, solveScore } from "@purrhaps/play/grade";
-import { parLabel } from "@purrhaps/play/labels";
+import { grade, openSolveScore } from "@purrhaps/play/grade";
+import { GAVE_UP, parLabel } from "@purrhaps/play/labels";
+import { openTries, shareMarks } from "@purrhaps/play/open";
 import { SHARE_EMOJI } from "@purrhaps/theme";
 
 export interface Puzzle {
@@ -35,8 +37,12 @@ export interface State {
   turns: number[];
   /** Where each piece lies on the bed, or null while it is in the tray. */
   spots: (Spot | null)[];
-  /** The piece put down by each move, in order. Its length is the moves used. */
+  /** The piece put down by each move, in order. `movesUsed` counts the moves. */
   log: number[];
+  /** Older moves folded out of a very long log. */
+  before?: number;
+  /** The player asked to see the answer. */
+  gaveUp?: true;
 }
 
 export interface Board {
@@ -46,16 +52,12 @@ export interface Board {
   bed: ReadonlySet<number>;
   /** Each piece's squares as it lies with no turns. */
   pieces: Cell[][];
-  /** Moves at which the score reaches 0 (no better than random play): KNOCK_FACTOR x par. */
-  knock: number;
   /** One move per piece. */
   par: number;
 }
 
-/** Random play almost never fills a bed in 4x par moves (95th percentile is 12x par). */
-export const KNOCK_FACTOR = 4;
-/** The host's cap on reported tries (and package.json purrhaps.maxTries); moves past it are still counted on screen. */
-export const MAX_TRIES = 100;
+/** Most moves the saved log lists. Past it the oldest half fold into `State.before`, so play never stops. */
+export const MAX_LOG = 400;
 export const MIN_PIECES = 4;
 export const MAX_PIECES = 9;
 export const MIN_SIZE = 3;
@@ -158,7 +160,6 @@ export function boardOf(p: Puzzle): Board {
     cols,
     bed: new Set(cellsOf(p.bed).map(([r, c]) => r * cols + c)),
     pieces: p.pieces.map((rowsOf) => normalize(cellsOf(rowsOf))),
-    knock: p.pieces.length * KNOCK_FACTOR,
     par: p.pieces.length,
   };
 }
@@ -197,15 +198,17 @@ export function fits(board: Board, state: State, piece: number, spot: Spot, turn
   return cover.every((sq) => !taken.has(sq));
 }
 
-export type Status = "playing" | "won";
+export type Status = "playing" | "won" | "lost";
 
-export function statusOf(board: Board, state: State): Status {
+/** Won once the bed is full, lost only if the player gave up, else still playing. */
+export function statusOf(_board: Board, state: State): Status {
+  if (state.gaveUp) return "lost";
   if (state.spots.every((s) => s !== null)) return "won";
   return "playing";
 }
 
-/** For bots only: past the Knocked-off line, more moves can't change the score. */
-export const hopeless = (board: Board, state: State) => statusOf(board, state) === "playing" && state.log.length >= board.knock;
+/** Every put-down so far, folded ones included. */
+export const movesUsed = (state: State): number => (state.before ?? 0) + state.log.length;
 
 export const newState = (board: Board): State => ({
   turns: board.pieces.map(() => 0),
@@ -213,7 +216,16 @@ export const newState = (board: Board): State => ({
   log: [],
 });
 
-const clone = (s: State): State => ({ turns: [...s.turns], spots: s.spots.map((x) => (x ? { ...x } : null)), log: [...s.log] });
+const clone = (s: State): State => ({ ...s, turns: [...s.turns], spots: s.spots.map((x) => (x ? { ...x } : null)), log: [...s.log] });
+
+/** Fold the oldest moves of a very long log into `before`, keeping the ones whose piece still lies where they put it. */
+function fold(state: State): State {
+  if (state.log.length <= MAX_LOG) return state;
+  const kept = keptMoves(state);
+  const recent = state.log.length - MAX_LOG / 2;
+  const log = state.log.filter((_, i) => i >= recent || kept[i]);
+  return { ...state, log, before: movesUsed(state) - log.length };
+}
 
 /**
  * Put `piece` down at `spot`: one move. Returns the new state, or null when it
@@ -227,7 +239,7 @@ export function place(board: Board, state: State, piece: number, spot: Spot): St
   const next = clone(state);
   next.spots[piece] = { r: spot.r, c: spot.c };
   next.log.push(piece);
-  return next;
+  return fold(next);
 }
 
 /** Take a piece off the bed, back to the tray: free. */
@@ -246,6 +258,11 @@ export function turn(board: Board, state: State, piece: number): State | null {
   return next;
 }
 
+/** Ask for the answer: the puzzle ends unsolved. */
+export function giveUp(board: Board, state: State): State {
+  return statusOf(board, state) === "playing" ? { ...state, gaveUp: true } : state;
+}
+
 /** Saved state from the host, checked square by square. Anything wrong falls back to a fresh board. */
 export function restoreState(saved: unknown, board: Board): State {
   const fresh = newState(board);
@@ -258,6 +275,7 @@ export function restoreState(saved: unknown, board: Board): State {
   if (!s.turns.every((t) => int(t, 0, 3))) return fresh;
   if (!s.log.every((p) => int(p, 0, n - 1))) return fresh;
   const state: State = { turns: [...(s.turns as number[])], spots: board.pieces.map(() => null), log: [...(s.log as number[])] };
+  if (int(s.before, 1, Number.MAX_SAFE_INTEGER)) state.before = s.before;
   for (const [i, spot] of s.spots.entries()) {
     if (spot === null) continue;
     if (typeof spot !== "object" || !int((spot as Spot).r, -MAX_ROWS, MAX_ROWS) || !int((spot as Spot).c, -MAX_COLS, MAX_COLS)) return fresh;
@@ -265,60 +283,43 @@ export function restoreState(saved: unknown, board: Board): State {
     if (!fits(board, state, i, at)) return fresh;
     state.spots[i] = at;
   }
-  return state;
+  const folded = fold(state);
+  return s.gaveUp === true ? giveUp(board, folded) : folded;
 }
 
 // ---------------------------------------------------------------- result
 
-/** For each move: did that put-down stay (the piece's last move, and it's still on the bed)? */
+/** For each move in the log: did that put-down stay (the piece's last move, and it's still on the bed)? */
 export function keptMoves(state: State): boolean[] {
-  return state.log.map((piece, i) => state.spots[piece] !== null && state.log.lastIndexOf(piece) === i);
+  const last = new Map(state.log.map((piece, i) => [piece, i]));
+  return state.log.map((piece, i) => state.spots[piece] !== null && last.get(piece) === i);
 }
 
+/** Spoiler-free card: one mark per move, showing which put-downs stayed (none do once the player gives up). */
 export function shareBody(board: Board, state: State): string {
-  const marks = keptMoves(state)
-    .map((kept) => (kept ? SHARE_EMOJI.hit : SHARE_EMOJI.miss))
-    .join("");
-  const wasted = state.log.length - keptMoves(state).filter(Boolean).length;
-  const line =
-    wasted === 0
-      ? "Every piece went straight in. Snug as a sleeping cat."
-      : `Tucked in with ${wasted} extra move${wasted === 1 ? "" : "s"}.`;
+  const won = statusOf(board, state) === "won";
+  const folded = Array<boolean>(state.before ?? 0).fill(false);
+  const marks = shareMarks([...folded, ...keptMoves(state)].map((kept) => (won && kept ? SHARE_EMOJI.hit : SHARE_EMOJI.miss)));
+  const wasted = movesUsed(state) - board.par;
+  if (!won) return `${marks}\nThe cat bed still has gaps in it.`.trimStart();
+  const line = wasted <= 0 ? "Every piece went straight in. Snug as a sleeping cat." : `Tucked in with ${wasted} extra move${wasted === 1 ? "" : "s"}.`;
   return `${marks}\n${line}`;
 }
 
-/**
- * The score from the move count alone: 100 at par, falling evenly to 40 at
- * twice par, then on down to 1 just under KNOCK_FACTOR x par, and 0 from there.
- */
-export function movesScore(board: Board, used: number): number {
-  const { par, knock } = board;
-  if (used <= par) return 100;
-  if (used >= knock) return 0;
-  if (used <= 2 * par) return solveScore(true, used, par, 2 * par);
-  return Math.max(1, Math.round((40 * (knock - used)) / (knock - 2 * par)));
+/** The shared open-ended curve: one move per piece is the fewest, and one or two extra are both really possible. */
+export function scoreFor(board: Board, used: number): number {
+  return openSolveScore(true, used, [board.par, board.par + 1, board.par + 2]);
 }
 
+/** The result once the bed is full or the player gave up; null while they play. */
 export function resultOf(board: Board, state: State): CompleteResult | null {
-  if (statusOf(board, state) === "playing") return null;
-  const used = Math.max(1, state.log.length);
-  const graded = grade({ score: movesScore(board, used), perfect: used <= board.par });
+  const status = statusOf(board, state);
+  if (status === "playing") return null;
+  const used = movesUsed(state);
   return {
-    ...graded,
-    tries: Math.min(used, MAX_TRIES),
-    scoreLabel: parLabel(used, ["move", "moves"], board.par),
+    ...grade({ score: status === "won" ? scoreFor(board, used) : 0 }),
+    tries: openTries(used),
+    scoreLabel: status === "won" ? parLabel(used, ["move", "moves"], board.par) : GAVE_UP,
     shareBody: shareBody(board, state),
   };
-}
-
-/** For bots only: a run that stopped short of a full bed scores like random play. */
-export function botResult(board: Board, state: State): CompleteResult {
-  return (
-    resultOf(board, state) ?? {
-      ...grade({ score: 0, perfect: false }),
-      tries: Math.min(Math.max(1, state.log.length), MAX_TRIES),
-      scoreLabel: parLabel(Math.max(1, state.log.length), ["move", "moves"], board.par),
-      shareBody: "",
-    }
-  );
 }

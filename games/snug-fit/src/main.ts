@@ -1,13 +1,17 @@
-import { el, introButton, isDrag, onTap, showIntro } from "@purrhaps/game-kit";
+import { el, giveUpControl, introButton, isDrag, onTap, showIntro } from "@purrhaps/game-kit";
 import "@purrhaps/game-kit/kit.css";
-import { connectToHost, type GameClient, onPageChange, pageView, playSound } from "@purrhaps/sdk/game";
+import { connectToHost, type GameClient, onPageChange, pageView, playSound, revealInPage } from "@purrhaps/sdk/game";
 import "@purrhaps/theme/tokens.css";
+import { openGuess, struggling } from "@purrhaps/play/open";
 import { INTRO } from "./demo";
 import {
   type Board,
   boardOf,
+  coverAt,
   fits,
+  giveUp,
   lift,
+  movesUsed,
   newState,
   place,
   type Puzzle,
@@ -22,7 +26,7 @@ import {
   turned,
 } from "./logic";
 import "./style.css";
-import { solve } from "./solver";
+import { laidOut, solve } from "./solver";
 import { bedView, describeRows, describeShape, pieceNode, previewSquares } from "./view";
 
 /** A tray slot fits the piece at any turn. */
@@ -66,7 +70,8 @@ function start(puzzle: Puzzle, puzzleNumber: number, initial: State, client: Gam
     status.textContent = text;
   };
 
-  const bedCells = [...board.bed].map((i) => [Math.floor(i / board.cols), i % board.cols] as const);
+  const cellAt = (i: number) => [Math.floor(i / board.cols), i % board.cols] as const;
+  const bedCells = [...board.bed].map(cellAt);
   const bed = bedView(board, `The cat bed, ${board.bed.size} squares.`);
   const tray = el("div", "tray");
   tray.setAttribute("role", "group");
@@ -90,12 +95,33 @@ function start(puzzle: Puzzle, puzzleNumber: number, initial: State, client: Gam
     }),
   );
 
-  const review = el("div", "review");
+  const answer = giveUpControl(() => {
+    if (drag?.ghost) return; // another finger is still holding a piece
+    drag = null;
+    held = null;
+    keyMove = null;
+    state = giveUp(board, state);
+    client.saveState(state);
+    render();
+    say(`The answer is on the bed: ${board.par} pieces, one move each.`);
+    finish();
+    revealInPage(meter.getBoundingClientRect().top, bed.node.getBoundingClientRect().bottom);
+  });
+
   const play = el("div", "board");
-  play.append(top, meter, bed.node, tray, buttons);
-  app.replaceChildren(play, review);
+  play.append(top, meter, bed.node, tray, buttons, answer.node);
+  app.replaceChildren(play);
 
   const over = () => statusOf(board, state) !== "playing";
+
+  /** The puzzle is over: send the result. The tray is gone, so keyboard focus moves to the line above the bed. */
+  function finish() {
+    const result = resultOf(board, state);
+    if (!result) return;
+    meter.tabIndex = -1;
+    meter.focus({ preventScroll: true });
+    setTimeout(() => client.complete(result), 900);
+  }
 
   /**
    * Square sizes: as big as the width allows, but small enough that the bed and
@@ -145,25 +171,19 @@ function start(puzzle: Puzzle, puzzleNumber: number, initial: State, client: Gam
   function commit(next: State, moved: boolean) {
     state = next;
     client.saveState(state);
-    if (moved) client.reportGuess(state.log.length);
+    if (moved) client.reportGuess(openGuess(movesUsed(state)), { livesLeft: null });
     render();
-    const result = resultOf(board, state);
     if (moved) {
-      const used = state.log.length;
+      const used = movesUsed(state);
       const toGo = state.spots.filter((s) => s === null).length;
       say(
-        result
+        over()
           ? `Bed filled in ${plural(used, "move", "moves")}. Purrfect in ${board.par}.`
           : `Piece ${(state.log.at(-1) ?? 0) + 1} placed. ${plural(used, "move", "moves")}, ${plural(toGo, "piece", "pieces")} to go.`,
       );
     }
-    if (result) {
-      playSound(result.outcome === "won" ? "correct" : "wrong");
-      // The tray is gone: keep keyboard focus on the page, on the result line.
-      meter.tabIndex = -1;
-      meter.focus({ preventScroll: true });
-      setTimeout(() => client.complete(result), 900);
-    }
+    if (over()) playSound("correct");
+    finish();
   }
 
   // ------------------------------------------------------------ dragging
@@ -532,11 +552,13 @@ function start(puzzle: Puzzle, puzzleNumber: number, initial: State, client: Gam
   }
 
   function render() {
-    const status = statusOf(board, state);
-    const done = status !== "playing";
+    const done = over();
+    // Given up: the bed shows the answer. It's only drawn, never part of the player's state.
+    const placements = state.gaveUp ? (solve(board, 1)[0] ?? []) : null;
+    const shown = placements ? laidOut(board, placements) : state;
     if (done) held = null;
     sizeCells();
-    bed.set(state, { held });
+    bed.set(shown, { held });
     bed.node.classList.toggle("done", done);
     renderTray();
     const turnable = held !== null && !state.spots[held];
@@ -546,9 +568,11 @@ function start(puzzle: Puzzle, puzzleNumber: number, initial: State, client: Gam
     buttons.hidden = done;
     clearButton.disabled = done || state.spots.every((s) => s === null);
 
-    const used = state.log.length;
+    const used = movesUsed(state);
+    answer.set({ hidden: done, struggling: struggling(used, board.par) });
     meter.replaceChildren();
-    if (done) meter.append(el("b", "", "Your bed"), ` · ${plural(used, "move", "moves")} · Purrfect in ${board.par}`);
+    if (state.gaveUp) meter.append(el("b", "", "The answer"), ` · Purrfect in ${board.par}`);
+    else if (done) meter.append(el("b", "", "Your bed"), ` · ${plural(used, "move", "moves")} · Purrfect in ${board.par}`);
     else meter.append(el("b", "", plural(used, "move", "moves")), ` · Purrfect in ${board.par}`);
 
     message.classList.remove("warn");
@@ -559,14 +583,14 @@ function start(puzzle: Puzzle, puzzleNumber: number, initial: State, client: Gam
     else if (used === 0 && toGo === board.pieces.length) message.textContent = "Drag a piece onto the bed, or tap it and then the bed.";
     else message.textContent = `${plural(toGo, "piece", "pieces")} to go. Drag a piece back to the tray to take it off.`;
 
-    review.hidden = true;
-
-    const taken = occupancy(board, state);
+    const taken = occupancy(board, shown);
     const empty = bedCells.filter(([r, c]) => !taken.has(r * board.cols + c));
     bed.node.setAttribute(
       "aria-label",
-      `The cat bed, ${board.bed.size} squares, ${empty.length} empty. ${describeRows(bedCells)}` +
-        (empty.length && empty.length < bedCells.length ? ` Empty squares: ${describeRows(empty)}` : ""),
+      placements
+        ? `The answer. ${placements.map((p) => `Piece ${p.piece + 1}: ${describeRows((coverAt(board, p.piece, p.turn, p.spot) ?? []).map(cellAt))}`).join(" ")}`
+        : `The cat bed, ${board.bed.size} squares, ${empty.length} empty. ${describeRows(bedCells)}` +
+            (empty.length && empty.length < bedCells.length ? ` Empty squares: ${describeRows(empty)}` : ""),
     );
     bed.setTargets(held === null || done ? null : new Set(empty.map(([r, c]) => r * board.cols + c)));
     if (keyMove && !done) showKeyMove();
@@ -599,7 +623,7 @@ connectToHost<unknown, State>()
     }
     const puzzle = init.puzzle as Puzzle;
     const state = restoreState(init.savedState, boardOf(puzzle));
-    if (state.log.length === 0 && state.spots.every((s) => s === null)) await showIntro({ ...INTRO, puzzleNumber: init.puzzleNumber });
+    if (movesUsed(state) === 0 && !state.gaveUp && state.spots.every((s) => s === null)) await showIntro({ ...INTRO, puzzleNumber: init.puzzleNumber });
     start(puzzle, init.puzzleNumber, state, client);
   })
   .catch((err: Error) => {

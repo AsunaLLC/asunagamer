@@ -7,8 +7,9 @@
     "id": "leap-tiles",
     "title": "Purrhop",
     "tagline": "Mewtex numbered the floor tiles. Hop the cat to the fish in as few jumps as you can.",
-    "rules": "The number on the cat's tile says exactly how many squares it jumps next: up, down, left or right. Reach the fish. Use as few jumps as you can; every jump counts, even one you undo.",
-    "maxTries": 17
+    "rules": "The number on the cat's tile says exactly how many squares it jumps next: up, down, left or right. Reach the fish. Take as many jumps as you need: every solve scores points, and fewer jumps score more. A jump you undo still counts. If you're stuck, Show answer ends the puzzle with no points.",
+    "maxTries": 100,
+    "lives": false
   },
   "scripts": {
     "build": "vite build",

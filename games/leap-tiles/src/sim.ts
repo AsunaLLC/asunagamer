@@ -1,9 +1,12 @@
 /**
  * Bots that play Purrhop's real rules, for the difficulty simulation, the
  * ladder test and the content quality gate. DOM-free.
+ *
+ * The game has no limit on jumps; a bot that isn't on the fish within its
+ * patience (`board.cap`: par + SLACK, unless told otherwise) gives up.
  */
 import { seeded } from "@purrhaps/play/shuffle";
-import { type Board, distancesTo, landings, replay, resultOf, shortestRouteCount, type State, statusOf, UNDO } from "./logic";
+import { type Board, distancesTo, giveUp, landings, resultOf, shortestRouteCount, type State, UNDO } from "./logic";
 
 export type Rand = () => number;
 /** Pick the next move: a landing cell, or UNDO. */
@@ -92,16 +95,21 @@ export const strongBot: Bot = (board, route, r) => {
   );
 };
 
-/** Play one game with a bot; returns the final state. */
-export function playOut(board: Board, bot: Bot, r: Rand): State {
-  const state: State = { moves: [] };
-  for (let guard = 0; guard < 500 && statusOf(state, board) === "playing"; guard++) {
-    const { route } = replay(state, board);
+/** Play one game with a bot that gives up after `patience` jumps; returns the final state. */
+export function playOut(board: Board, bot: Bot, r: Rand, patience = board.cap): State {
+  const moves: number[] = [];
+  const route = [board.start];
+  for (let used = 0; route.at(-1) !== board.fish && used < patience; ) {
     const m = bot(board, route, r);
     if (m === UNDO && route.length <= 1) break;
-    state.moves.push(m);
+    moves.push(m);
+    if (m === UNDO) route.pop();
+    else {
+      route.push(m);
+      used++;
+    }
   }
-  return state;
+  return giveUp({ moves }, board);
 }
 
 export interface Stats {
@@ -142,7 +150,7 @@ export interface Quality {
   greedyPar: number;
   shortestRoutes: number;
   fishEntrances: number;
-  /** A careful planner (three jumps ahead, two back from the fish) reaches the fish this often: the board is fair. */
+  /** A careful planner (three jumps ahead, two back from the fish) reaches the fish within `cap` this often: the board is fair. */
   carefulWin: number;
   /** ...and makes par this often: par takes more than careful local planning. */
   carefulPar: number;

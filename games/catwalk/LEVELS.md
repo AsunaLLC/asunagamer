@@ -19,7 +19,8 @@ the walk is worked out, not guessed. Make candidates with
 Bots are in `src/sim.ts`. **rows** and **cols** use only half the clues (and
 the paw prints); **typical** plans each walk from the clues it noticed,
 overlooking each with probability 0.5 (`TYPICAL_SLIP`), but never one a wrong
-try turned pink. Win rate · Purrfect rate (first try), 200 runs:
+try turned pink. The game has no limit on tries; a bot that isn't done in
+three gives up (`PATIENCE`). Win rate · Purrfect rate (first try), 200 runs:
 
 | Bot | Morning stroll | Afternoon prowl | Midnight patrol |
 | --- | --- | --- | --- |

@@ -19,7 +19,7 @@ export function contentKeys(p: Puzzle): ContentKeys {
 
 /** Limits a board must meet to be worth a day (see difficulty.test.ts for where they come from). */
 export const QUALITY = {
-  /** Random jumping (with undo out of dead ends) reaches the fish within the jumps allowed at most this often. */
+  /** Random jumping (with undo out of dead ends) reaches the fish within the bots' patience (par + SLACK) at most this often. */
   maxRandomWin: 0.08,
   /** Hopping always to the landing nearest the fish makes par at most this often. */
   maxGreedyPar: 0.15,
@@ -27,7 +27,7 @@ export const QUALITY = {
   maxShortestRoutes: 4,
   /** At most this many tiles jump straight onto the fish: work backwards from it. */
   maxFishEntrances: 2,
-  /** A careful planner (three jumps ahead, two back) reaches the fish at least this often: fair. */
+  /** A careful planner (three jumps ahead, two back) reaches the fish within the same jumps at least this often: fair. */
   minCarefulWin: 0.6,
   /** ...and makes par at most this often: par takes real thought. */
   maxCarefulPar: 0.6,

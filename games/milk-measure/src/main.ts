@@ -1,18 +1,22 @@
-import { el, introButton, onTap, placeable, showIntro, verdictMark } from "@purrhaps/game-kit";
+import { el, giveUpControl, introButton, placeable, showIntro, verdictMark } from "@purrhaps/game-kit";
 import "@purrhaps/game-kit/kit.css";
 import "@purrhaps/game-kit/place.css";
 import "@purrhaps/game-kit/verdict.css";
 import { connectToHost, type GameClient, playSound, revealInPage } from "@purrhaps/sdk/game";
 import "@purrhaps/theme/tokens.css";
+import { openGuess, struggling } from "@purrhaps/play/open";
 import { parsePuzzle } from "./content";
 import { INTRO } from "./demo";
 import {
   type Board,
   boardOf,
   empty,
-  finished,
+  firstLevels,
+  giveUp,
+  levelsAfter,
   levelsOf,
   type Move,
+  movesUsed,
   play,
   restoreState,
   resultOf,
@@ -20,11 +24,14 @@ import {
   statusOf,
   tryMove,
 } from "./logic";
-import { pour } from "./solver";
+import type { Levels } from "./solver";
 import "./style.css";
 import { createCounter, JUG, LETTERS, moveRow, moveText, SINK, targetCard } from "./view";
 
 const app = document.getElementById("app")!;
+
+/** Most of the player's moves a list shows: a long game shows its latest ones. */
+const MAX_ROWS = 20;
 
 const plural = (n: number, one: string, many: string) => `${n} ${n === 1 ? one : many}`;
 
@@ -36,6 +43,26 @@ function moveOf(item: string, target: string): Move | null {
   if (item === JUG) return to === "sink" ? null : { from: "jug", to };
   const from = bowl(item);
   return from === null ? null : { from, to };
+}
+
+/** A list of moves with the bowls after each: `first`, then `moves`. `before` moves came earlier. */
+function moveList(board: Board, first: Levels, moves: readonly Move[], before = 0): HTMLElement {
+  const list = el("ol", "log");
+  let levels = [...first];
+  moves.forEach((m, i) => {
+    levels = levelsAfter(board, levels, [m]);
+    list.appendChild(moveRow(before + i + 1, m, levels, board.sizes, board.target));
+  });
+  return list;
+}
+
+/** The player's latest moves, and how many of them the list shows. */
+function latestMoves(board: Board, state: State): { list: HTMLElement; shown: number } {
+  const moves = state.moves.slice(-MAX_ROWS);
+  const first = levelsAfter(board, firstLevels(state, board), state.moves.slice(0, state.moves.length - moves.length));
+  const list = moveList(board, first, moves, movesUsed(state) - moves.length);
+  list.setAttribute("aria-label", "Your moves");
+  return { list, shown: moves.length };
 }
 
 function start(board: Board, puzzleNumber: number, initial: State, client: GameClient<State>) {
@@ -53,25 +80,26 @@ function start(board: Board, puzzleNumber: number, initial: State, client: GameC
   const meter = goal.appendChild(el("p", "meter"));
 
   const counter = createCounter(board.sizes);
-  const log = el("ol", "log");
-  log.setAttribute("aria-label", "Your moves");
+  const log = el("div", "moves");
   const review = el("section", "review");
   review.setAttribute("aria-label", "Review");
-  // Out of scored moves, a player who'd rather not finish can see the answer.
-  let showAnswer = false;
-  const answerButton = onTap("Show the fewest moves", "kit-btn", () => {
-    showAnswer = true;
+  const answer = giveUpControl(() => {
+    if (placer.held !== null) placer.release();
+    state = giveUp(state, board);
+    client.saveState(state);
     render();
+    status.textContent = `The answer: ${board.target} measured in ${plural(board.par, "move", "moves")}.`;
+    focusReview();
     const box = review.getBoundingClientRect();
     revealInPage(box.top, box.bottom);
-    focusReview();
+    finish();
   });
 
-  app.replaceChildren(top, goal, counter.node, answerButton, log, review);
+  app.replaceChildren(top, goal, counter.node, answer.node, log, review);
 
   const placer = placeable({
     root: counter.node,
-    enabled: () => !finished(state, board),
+    enabled: () => statusOf(state, board) === "playing",
     accepts(item, target) {
       const move = moveOf(item, target);
       return move !== null && tryMove(state, board, move) !== null;
@@ -88,46 +116,37 @@ function start(board: Board, puzzleNumber: number, initial: State, client: GameC
     },
   });
 
-  /** The result goes to the host once: when the target is measured or the scored moves run out. */
-  let completed = false;
+  /** The result goes to the host once: when the target is measured or the player gives up. */
+  function finish() {
+    const result = resultOf(state, board);
+    if (result) setTimeout(() => client.complete(result), 900);
+  }
+
   function commit(move: Move) {
-    const scoring = statusOf(state, board) === "playing";
     const next = play(state, board, move);
     if (next === state) return;
     state = next;
     client.saveState(state);
-    if (scoring) client.reportGuess(state.moves.length, { livesLeft: null });
-    const result = resultOf(state, board);
-    const first = result !== null && !completed;
-    if (first) {
-      completed = true;
-      playSound(result.outcome === "won" ? "correct" : "wrong");
-    } else if (!scoring && finished(state, board)) {
-      playSound("correct");
-    }
+    client.reportGuess(openGuess(movesUsed(state)), { livesLeft: null });
     render(true);
-    announce(move, scoring);
-    if (finished(state, board)) focusReview();
-    if (first) setTimeout(() => client.complete(result), 900);
+    announce(move);
+    if (statusOf(state, board) !== "won") return;
+    playSound("correct");
+    focusReview();
+    finish();
   }
 
-  /** Speak what the move did: the bowls after it and the moves left, or how it ended. */
-  function announce(move: Move, scoring: boolean) {
+  /** Speak what the move did: the bowls after it and the moves so far, or how it ended. */
+  function announce(move: Move) {
     const levels = levelsOf(state, board);
     const bowls = levels.map((x, i) => `${LETTERS[i]} ${x} of ${board.sizes[i]}`).join(", ");
-    const used = state.moves.length;
-    const left = board.limit - used;
-    let after: string;
-    if (finished(state, board)) {
-      const hit = levels.findIndex((x) => x === board.target);
-      after = `Measured ${board.target} in bowl ${LETTERS[hit]} in ${plural(used, "move", "moves")}. Purrfect in ${board.par}.`;
-    } else if (statusOf(state, board) === "lost") {
-      after = scoring ? "Out of scored moves. Keep going to measure it." : plural(used, "move", "moves") + ".";
-    } else after = `${plural(used, "move", "moves")}, ${left} left.`;
+    const used = plural(movesUsed(state), "move", "moves");
+    const hit = levels.indexOf(board.target);
+    const after = hit >= 0 ? `Measured ${board.target} in bowl ${LETTERS[hit]} in ${used}. Purrfect in ${board.par}.` : `${used}.`;
     status.textContent = `${moveText(move)}. Bowls: ${bowls}. ${after}`;
   }
 
-  /** The bowls are disabled once it's measured: keep focus on the page, on the review. */
+  /** The bowls are disabled once it's over: keep focus on the page, on the review. */
   function focusReview() {
     const head = review.querySelector<HTMLElement>(".review-head");
     if (!head) return;
@@ -137,86 +156,57 @@ function start(board: Board, puzzleNumber: number, initial: State, client: GameC
 
   function render(animate = false) {
     const levels = levelsOf(state, board);
-    const status = statusOf(state, board);
-    // The bowls are done once a bowl holds the target; past the scored moves they stay live till then.
-    const done = finished(state, board);
-    const unscored = status === "lost" && !done;
-    const used = state.moves.length;
+    const done = statusOf(state, board) !== "playing";
+    const used = movesUsed(state);
     counter.set(levels, { target: board.target, animate: animate && !reducedMotion() });
     counter.node.classList.toggle("done", done);
     for (const b of [counter.jug, counter.sink, ...counter.bowls.map((x) => x.button)]) b.disabled = done;
-    answerButton.hidden = !unscored || showAnswer;
+    answer.set({ hidden: done, struggling: struggling(used, board.par) });
 
-    const scoring = status === "playing";
-    const left = board.limit - used;
-    const parts = [
-      el("span", "meter-moves", plural(used, "move", "moves")),
-      el("span", "meter-par", `Purrfect in ${board.par}`),
-      el("span", "meter-left", scoring ? `${left} left` : ""),
-    ];
-    for (const p of parts) p.setAttribute("aria-hidden", "true");
-    // A paragraph can't take aria-label: the spoken line is hidden text instead.
-    const spoken = el(
-      "span",
-      "kit-sr",
-      scoring ? `${plural(used, "move", "moves")} made, Purrfect in ${board.par}, ${left} left` : `${plural(used, "move", "moves")}, Purrfect in ${board.par}`,
-    );
-    meter.replaceChildren(...parts, spoken);
+    // The space keeps the two apart in the text (flex ignores it).
+    meter.replaceChildren(el("span", "", plural(used, "move", "moves")), " ", el("span", "meter-par", `Purrfect in ${board.par}`));
 
     message.hidden = done;
     if (!done && placer.held === null) {
-      if (unscored) message.textContent = "Out of scored moves. Keep going to measure it.";
-      else if (used === 0) message.textContent = "Drag or tap the jug, then a bowl.";
-      else if (left <= 3) message.textContent = `Careful: ${plural(left, "move", "moves")} left.`;
-      else message.textContent = "Drag a bowl onto another to pour, or onto the sink to empty it.";
+      message.textContent = used === 0 ? "Drag or tap the jug, then a bowl." : "Drag a bowl onto another to pour, or onto the sink to empty it.";
     }
 
-    const showReview = done || showAnswer;
-    let after = empty(board);
-    const rows = state.moves.map((m, i) => {
-      after = pour(board.sizes, after, m) ?? after;
-      return moveRow(i + 1, m, after, board.sizes, board.target);
-    });
-    log.replaceChildren(...rows);
-    log.hidden = showReview || rows.length === 0;
-    review.hidden = !showReview;
-    if (showReview) drawReview(status === "won", done);
+    log.hidden = done || used === 0;
+    review.hidden = !done;
+    if (done) drawReview();
+    else drawLog();
   }
 
-  function drawReview(won: boolean, measured: boolean) {
-    const n = state.moves.length;
-    const mine = el("div", "review-col");
-    const head = mine.appendChild(el("h2", "review-head"));
-    const words = won
-      ? ` Your ${plural(n, "move", "moves")}`
-      : measured
-        ? ` Out of scored moves: measured in ${plural(n, "move", "moves")}`
-        : ` Out of scored moves: ${plural(n, "move", "moves")} so far`;
-    head.append(verdictMark(won ? "right" : "wrong", won ? "Measured." : undefined), document.createTextNode(words));
-    const ol = mine.appendChild(el("ol", "log"));
-    let after = empty(board);
-    state.moves.forEach((m, i) => {
-      after = pour(board.sizes, after, m) ?? after;
-      ol.appendChild(moveRow(i + 1, m, after, board.sizes, board.target));
-    });
+  function drawLog() {
+    const { list, shown } = latestMoves(board, state);
+    const used = movesUsed(state);
+    log.replaceChildren(...(used > shown ? [el("p", "moves-note", `The last ${shown} of ${used} moves`)] : []), list);
+  }
 
-    const par = el("div", "review-col");
-    par.appendChild(el("h2", "review-head", `Fewest: ${plural(board.par, "move", "moves")}`));
-    const pl = par.appendChild(el("ol", "log"));
-    after = empty(board);
-    board.solution.forEach((m, i) => {
-      after = pour(board.sizes, after, m) ?? after;
-      pl.appendChild(moveRow(i + 1, m, after, board.sizes, board.target));
-    });
-    review.replaceChildren(mine, par);
+  function drawReview() {
+    const won = statusOf(state, board) === "won";
+    const used = movesUsed(state);
+    const cols: HTMLElement[] = [];
+    if (used > 0) {
+      const { list, shown } = latestMoves(board, state);
+      const mine = el("div", "review-col");
+      const head = mine.appendChild(el("h2", "review-head"));
+      if (won) head.appendChild(verdictMark("right", "Measured."));
+      head.append(`Your moves: ${used}${used > shown ? `, the last ${shown} shown` : ""}`);
+      mine.appendChild(list);
+      cols.push(mine);
+    }
+    const fewest = el("div", "review-col");
+    fewest.append(el("h2", "review-head", `Fewest: ${plural(board.par, "move", "moves")}`), moveList(board, empty(board), board.solution));
+    // A player who asked for the answer gets it first.
+    if (won) cols.push(fewest);
+    else cols.unshift(fewest);
+    review.replaceChildren(...cols);
   }
 
   render();
   const restored = resultOf(state, board);
-  if (restored) {
-    completed = true;
-    client.complete(restored);
-  }
+  if (restored) client.complete(restored);
 }
 
 function reducedMotion(): boolean {
@@ -233,7 +223,7 @@ connectToHost<unknown, State>()
       return;
     }
     const state = restoreState(init.savedState, board);
-    if (state.moves.length === 0) await showIntro({ ...INTRO, puzzleNumber: init.puzzleNumber });
+    if (movesUsed(state) === 0 && !state.gaveUp) await showIntro({ ...INTRO, puzzleNumber: init.puzzleNumber });
     start(board, init.puzzleNumber, state, client);
   })
   .catch((err: Error) => {

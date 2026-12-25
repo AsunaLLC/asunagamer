@@ -12,10 +12,11 @@
  * Bots never repeat a walk (the game refuses repeats). A wrong try only says
  * which clues it broke, which the clues on screen already tell a careful player.
  */
-import { type Board, boardOf, brokenClues, type Puzzle, resultOf, sameWalk, type State, statusOf } from "./logic";
+import { type Board, boardOf, brokenClues, giveUp, type Puzzle, resultOf, sameWalk, type State, statusOf, submitWalk, triesUsed } from "./logic";
 import { routesMatching } from "./solver";
 
-export const MAX_TRIES = 3; // keep in step with package.json purrhaps.maxTries
+/** The bots' patience, not a limit on the player: the game has none. A bot that isn't done in three tries gives up, so the win rates keep their meaning. */
+export const PATIENCE = 3;
 
 export function rng(seed: number) {
   let a = seed >>> 0;
@@ -99,9 +100,9 @@ export function simulate(puzzles: readonly Puzzle[], bot: Bot, seed: number): St
   const r = rng(seed);
   const runs = puzzles.map((p) => {
     const board = boardOf(p);
-    const state: State = { guesses: [] };
-    while (statusOf(state, board, MAX_TRIES) === "playing") state.guesses.push(bot(board, state, r));
-    const res = resultOf(state, board, MAX_TRIES)!;
+    let state: State = { guesses: [] };
+    while (statusOf(state, board) === "playing" && triesUsed(state) < PATIENCE) state = submitWalk(state, board, bot(board, state, r));
+    const res = resultOf(giveUp(state, board), board)!;
     return { won: res.outcome === "won", tries: res.tries, score: res.score ?? 0 };
   });
   const wins = runs.filter((x) => x.won).map((x) => x.tries).sort((a, b) => a - b);

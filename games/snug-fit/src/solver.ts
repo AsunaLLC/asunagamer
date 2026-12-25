@@ -2,7 +2,7 @@
  * Exact solver: every way the pieces fill the bed. Pieces with the same shape
  * are interchangeable, so swapping two of them is not a new way. DOM-free.
  */
-import { type Board, canonicalKey, type Cell, shapeKey, type Spot, turned } from "./logic";
+import { type Board, canonicalKey, type Cell, newState, shapeKey, type Spot, type State, turned } from "./logic";
 
 export interface Placement {
   piece: number;
@@ -110,6 +110,16 @@ export function solve(board: Board, limit = 2, filled: ReadonlySet<number> = new
   }
   dfs(0);
   return out;
+}
+
+/** The bed with `placements` lying on it: for showing an answer, never a position the player made. */
+export function laidOut(board: Board, placements: readonly Placement[]): State {
+  const s = newState(board);
+  for (const p of placements) {
+    s.turns[p.piece] = p.turn;
+    s.spots[p.piece] = p.spot;
+  }
+  return s;
 }
 
 export const countSolutions = (board: Board, limit = 3) => solve(board, limit).length;

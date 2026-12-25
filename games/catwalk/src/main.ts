@@ -1,6 +1,7 @@
-import { createLives, el, introButton, onTap, showIntro } from "@purrhaps/game-kit";
+import { el, giveUpControl, introButton, onTap, showIntro } from "@purrhaps/game-kit";
 import "@purrhaps/game-kit/kit.css";
-import { connectToHost, type GameClient, playSound } from "@purrhaps/sdk/game";
+import { openGuess } from "@purrhaps/play/open";
+import { connectToHost, type GameClient, playSound, revealInPage } from "@purrhaps/sdk/game";
 import "@purrhaps/theme/tokens.css";
 import { INTRO } from "./demo";
 import {
@@ -11,6 +12,8 @@ import {
   type ExtendProblem,
   extendProblem,
   brokenClues,
+  drawnWalk,
+  giveUp,
   isCompleteGuess,
   isValidPuzzle,
   knowledge,
@@ -23,6 +26,8 @@ import {
   SIZE,
   type State,
   statusOf,
+  submitWalk,
+  triesUsed,
 } from "./logic";
 import "./style.css";
 import { createGarden, createYard, tileKind, tileName, tryRow } from "./view";
@@ -46,12 +51,18 @@ function refusal(problem: ExtendProblem, board: Board): string {
   }
 }
 
-const triesText = (left: number) => `${left} ${left === 1 ? "try" : "tries"} left`;
+const triesText = (n: number) => `${n} ${n === 1 ? "try" : "tries"}`;
 
-function start(puzzle: Puzzle, puzzleNumber: number, maxTries: number, state: State, client: GameClient<State>) {
+/** Most tries the list under the garden draws. */
+const LOG_ROWS = 10;
+/** This many wrong tries is clearly stuck: "Show answer" gets easier to spot. */
+const STUCK = 3;
+
+function start(puzzle: Puzzle, puzzleNumber: number, initial: State, client: GameClient<State>) {
   const board = boardOf(puzzle);
+  let state = initial;
   // The walk being drawn. A wrong try stays on the board, with the clues it broke marked, so it can be fixed.
-  let path: number[] = [...(state.guesses.at(-1) ?? [board.start])];
+  let path = drawnWalk(state, board);
   let dragging = false;
   let lastProblemTile = -1;
   const known = knowledge(board);
@@ -86,23 +97,42 @@ function start(puzzle: Puzzle, puzzleNumber: number, maxTries: number, state: St
   const clearButton = buttons.appendChild(onTap("Clear", "kit-btn", () => setPath([board.start])));
   const sendButton = buttons.appendChild(onTap("Submit walk", "kit-btn primary", send));
 
-  // Paw icons show the tries; the text says it plainly (and is what screen readers hear).
-  const counter = el("div", "counter");
-  const lives = createLives(maxTries);
-  lives.node.setAttribute("aria-hidden", "true");
-  const triesLeft = el("p", "tries-left");
-  counter.append(lives.node, triesLeft);
+  const answer = giveUpControl(() => {
+    state = giveUp(state, board);
+    client.saveState(state);
+    render();
+    // Focus reads the garden's label: it now shows the cat's real walk.
+    garden.node.focus({ preventScroll: true });
+    const box = yard.node.getBoundingClientRect();
+    revealInPage(box.top, box.bottom);
+    finish();
+  });
+  const counter = el("p", "counter");
   const log = el("ol", "log");
   log.setAttribute("aria-label", "Your tries");
 
   const play = el("div", "board");
-  play.append(top, meter, yard.node, buttons, counter);
+  play.append(top, meter, yard.node, buttons, answer.node, counter);
   app.replaceChildren(play, log);
 
-  const over = () => statusOf(state, board, maxTries) !== "playing";
+  const over = () => statusOf(state, board) !== "playing";
+
+  /** The result goes to the host once: when the walk is found or the player gives up. */
+  function finish() {
+    const result = resultOf(state, board);
+    if (result) setTimeout(() => client.complete(result), 900);
+  }
+
+  /** Save the walk being drawn. A drag saves where it lets go, not on every tile. */
+  function savePath() {
+    if (dragging || over() || sameWalk(path, drawnWalk(state, board))) return;
+    state = { ...state, path };
+    client.saveState(state);
+  }
 
   function setPath(next: number[]) {
     path = next;
+    savePath();
     render();
     sayWalk();
   }
@@ -192,6 +222,7 @@ function start(puzzle: Puzzle, puzzleNumber: number, maxTries: number, state: St
   });
   const stop = () => {
     dragging = false;
+    savePath();
   };
   garden.node.addEventListener("pointerup", stop);
   garden.node.addEventListener("pointercancel", () => {
@@ -239,23 +270,21 @@ function start(puzzle: Puzzle, puzzleNumber: number, maxTries: number, state: St
     if (state.guesses.some((g) => sameWalk(g, path))) {
       return flash("You already tried that walk. Change at least one tile.");
     }
-    state.guesses.push(structuredClone(path));
+    state = submitWalk(state, board, path);
     client.saveState(state);
-    client.reportGuess(state.guesses.length);
+    const n = triesUsed(state);
+    client.reportGuess(openGuess(n), { livesLeft: null });
     fresh = true;
     render();
-    const result = resultOf(state, board, maxTries);
-    const n = state.guesses.length;
-    if (result?.outcome === "won") say(`That's the cat's walk! Solved on try ${n}.`);
-    else if (result) say("Out of tries. The garden now shows the cat's real walk.");
-    else {
-      const b = brokenClues(path, board);
-      const names = [...b.rows.map((r) => `row ${r + 1}`), ...b.cols.map((c) => `column ${c + 1}`)];
-      say(`Try ${n} broke ${names.length} ${names.length === 1 ? "clue" : "clues"}${names.length ? `: ${names.join(", ")}` : ""}. ${triesText(maxTries - n)}. Fix your walk and submit try ${n + 1}.`);
+    if (over()) {
+      say(`That's the cat's walk! Solved on try ${n}.`);
+      playSound("correct");
+      return finish();
     }
-    if (result?.outcome === "won") playSound("correct");
-    else if (!result) playSound("wrong");
-    if (result) setTimeout(() => client.complete(result), 900);
+    const b = brokenClues(path, board);
+    const names = [...b.rows.map((r) => `row ${r + 1}`), ...b.cols.map((c) => `column ${c + 1}`)];
+    say(`Try ${n} broke ${names.length} ${names.length === 1 ? "clue" : "clues"}: ${names.join(", ")}. Fix your walk and submit it again.`);
+    playSound("wrong");
   }
 
   /** A walk was just scored: highlight its row in the tries once. */
@@ -270,7 +299,7 @@ function start(puzzle: Puzzle, puzzleNumber: number, maxTries: number, state: St
   }
 
   function render() {
-    const status = statusOf(state, board, maxTries);
+    const status = statusOf(state, board);
     const done = status !== "playing";
     const last = state.guesses.at(-1);
 
@@ -310,29 +339,32 @@ function start(puzzle: Puzzle, puzzleNumber: number, maxTries: number, state: St
       meter.classList.toggle("full", complete);
     }
 
-    lives.update(maxTries - state.guesses.length);
-    triesLeft.textContent = triesText(maxTries - state.guesses.length);
+    const used = triesUsed(state);
+    counter.textContent = `${triesText(used)} · Purrfect in 1`;
+    answer.set({ hidden: done, struggling: used >= STUCK });
     // Finished: the host's results sheet has the score and Mewtex's reaction; the review is the real walk and the tries.
-    counter.hidden = done;
+    counter.hidden = done || used === 0;
     message.hidden = done;
     const broken = (g: number[]) => {
       const b = brokenClues(g, board);
       return b.rows.length + b.cols.length;
     };
-    const rows = state.guesses.map((g, i) => tryRow(i + 1, g, broken(g), board.start, board.end));
+    const shown = state.guesses.slice(-LOG_ROWS);
+    const earlier = used - shown.length;
+    const rows = shown.map((g, i) => tryRow(earlier + i + 1, g, broken(g), board.start, board.end));
     // The clues the last try broke stay red while the walk on the board is still that try.
     const lastBroke = last && !done && sameWalk(last, path) ? brokenClues(last, board) : { rows: [], cols: [] };
     yard.setBroken(lastBroke.rows, lastBroke.cols);
     if (fresh) rows.at(-1)?.classList.add("new");
     log.replaceChildren(...rows.reverse());
+    if (earlier > 0) log.appendChild(el("li", "earlier", `and ${earlier} earlier ${earlier === 1 ? "try" : "tries"}`));
     fresh = false;
 
     message.classList.remove("warn");
-    const n = state.guesses.length;
     if (done) message.textContent = "";
     else if (last && sameWalk(last, path)) {
       const b = broken(last);
-      message.textContent = `Try ${n} broke ${b} ${b === 1 ? "clue" : "clues"}, marked in pink. Fix your walk and submit try ${n + 1}.`;
+      message.textContent = `That walk broke ${b} ${b === 1 ? "clue" : "clues"}, marked in pink. Fix it and submit again.`;
     } else if (complete) message.textContent = `All ${board.length} tiles drawn. Tap Submit walk.`;
     else if (path.length === 1) {
       message.textContent = `Draw a ${board.length}-tile walk from the cat flap to the bowl that fits the numbers on the edges.`;
@@ -342,7 +374,7 @@ function start(puzzle: Puzzle, puzzleNumber: number, maxTries: number, state: St
 
   render();
 
-  const restored = resultOf(state, board, maxTries);
+  const restored = resultOf(state, board);
   if (restored) client.complete(restored);
 }
 
@@ -353,9 +385,10 @@ connectToHost<unknown, State>()
       return;
     }
     const board = boardOf(init.puzzle);
-    const state = restoreState(init.savedState, board, init.maxTries);
-    if (state.guesses.length === 0) await showIntro({ ...INTRO, puzzleNumber: init.puzzleNumber });
-    start(init.puzzle, init.puzzleNumber, init.maxTries, state, client);
+    const state = restoreState(init.savedState, board);
+    const started = triesUsed(state) > 0 || drawnWalk(state, board).length > 1 || state.gaveUp;
+    if (!started) await showIntro({ ...INTRO, puzzleNumber: init.puzzleNumber });
+    start(init.puzzle, init.puzzleNumber, state, client);
   })
   .catch((err: Error) => {
     app.replaceChildren(el("p", "kit-message", err.message));

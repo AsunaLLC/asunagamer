@@ -7,8 +7,8 @@
     "id": "milk-measure",
     "title": "Milk Measure",
     "tagline": "Mewtex wants an exact amount of milk and gave you the wrong-sized bowls. Pour your way there.",
-    "rules": "Three bowls of different sizes, and a jug of milk. Fill a bowl, empty one, or pour one bowl into another until it's full or empty. Get exactly the target amount into one bowl. To move, drag the jug onto a bowl, a bowl onto another bowl, or a bowl onto the sink (or tap one, then the other). Use the fewest moves for a Purrfect. Any finish within three times that many moves clears it; after that, you can keep pouring to finish, unscored.",
-    "maxTries": 42,
+    "rules": "Three bowls of different sizes, and a jug of milk. Fill a bowl, empty one, or pour one bowl into another until it's full or empty. Get exactly the target amount into one bowl. To move, drag the jug onto a bowl, a bowl onto another bowl, or a bowl onto the sink (or tap one, then the other). Take as many moves as you need: every solve scores points, and fewer moves score more. If you're stuck, Show answer ends the puzzle with no points.",
+    "maxTries": 100,
     "lives": false
   },
   "scripts": {

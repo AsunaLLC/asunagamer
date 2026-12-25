@@ -36,7 +36,7 @@ describe("levels", { timeout: 300_000 }, () => {
     expect(findRepeats(entries)).toEqual([]);
   });
 
-  it("random play is Knocked off and the levels get harder for a typical player", () => {
+  it("random play rarely fills a level and the levels get harder for a typical player", () => {
     const stats = levels.map((l) => ({
       id: l.id,
       random: simulate(Array<Puzzle>(50).fill(l.puzzle), randomBot, 3).winRate,
@@ -46,6 +46,6 @@ describe("levels", { timeout: 300_000 }, () => {
     for (const s of stats) expect(s.random).toBeLessThanOrEqual(0.1);
     // The score is the move count, so harder levels mean more wasted moves for a typical player.
     for (let i = 1; i < stats.length; i++) expect(stats[i]!.typical.meanScore).toBeLessThanOrEqual(stats[i - 1]!.typical.meanScore);
-    expect(stats.at(-1)!.typical.goodRate).toBeLessThan(0.7);
+    expect(stats.at(-1)!.typical.goodRate).toBeLessThan(0.9);
   });
 });

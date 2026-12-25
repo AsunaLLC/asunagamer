@@ -18,7 +18,7 @@
   -webkit-user-select: none;
 }
 
-/* The board: help, status line, jump meter, floor and Undo are one idea in parts. */
+/* The board: help, status line, jump meter, floor, Undo and Show answer are one idea in parts. */
 .board,
 .top {
   width: 100%;
@@ -36,11 +36,7 @@
 
 .meter {
   margin: 0;
-  display: flex;
-  flex-wrap: wrap;
-  justify-content: center;
-  row-gap: var(--pp-space-inline);
-  column-gap: 14px;
+  text-align: center;
   font-weight: 800;
   color: var(--pp-muted);
 }
@@ -48,10 +44,6 @@
 .meter b {
   color: var(--pp-ink);
   font-size: 20px;
-}
-
-.meter .low b {
-  color: var(--pp-purple-dark);
 }
 
 /* The floor: an n x n grid of number tiles with the cat's route drawn over it. */

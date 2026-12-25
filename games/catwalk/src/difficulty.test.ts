@@ -3,8 +3,9 @@
  *
  * Bots (src/sim.ts) play the real rules on every scheduled walk and fresh
  * generated ones: random (ignores the clues), rows (only the row counts),
- * cols (only the column counts) and typical (overlooks clues). Both halves of
- * the clues must matter, and guessing must lose.
+ * cols (only the column counts) and typical (overlooks clues). The game has no
+ * limit on tries; a bot that isn't done in three gives up. Both halves of the
+ * clues must matter, and guessing must get nowhere.
  */
 import { describe, expect, it } from "vitest";
 import { contentProblem } from "./content";
@@ -49,7 +50,7 @@ describe("difficulty", { timeout: 120_000 }, () => {
   it("every scheduled walk is unique from its clues", () => {
     for (const p of scheduled) expect(routesMatching(boardOf(p), 2)).toHaveLength(1);
   });
-  it("random play never wins", () => expect(random.winRate).toBeLessThanOrEqual(0.02));
+  it("random play never finds the walk", () => expect(random.winRate).toBeLessThanOrEqual(0.02));
   it("both halves of the clues matter", () => {
     // Averaged over fresh walks, some of which lean on one half: scripts/generate.ts reports each, and
     // levels.test.ts holds every level to 50%.

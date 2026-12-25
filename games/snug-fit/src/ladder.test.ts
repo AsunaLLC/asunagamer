@@ -1,7 +1,7 @@
 import { botRuns, describeLadder } from "@purrhaps/play/testing";
 import library from "../../../content/levels/snug-fit.json";
-import { botResult, boardOf, lift, newState, place, type Puzzle, resultOf, type State, turn } from "./logic";
-import { randomBot } from "./sim";
+import { boardOf, giveUp, lift, newState, place, type Puzzle, resultOf, type State, turn } from "./logic";
+import { botResult, randomBot } from "./sim";
 import { solve } from "./solver";
 
 const boards = library.levels.map((l) => boardOf(l.puzzle as Puzzle));
@@ -22,19 +22,21 @@ function play(wasted: number) {
   return resultOf(B, s)!;
 }
 
-/** Shuffles one piece on and off until random play would have done as well, then fills the bed. */
-const blank = () => play(B.knock);
+const asked = (s: State) => resultOf(B, giveUp(B, s))!;
 
 describeLadder("Purrcel", () => ({
-  blank: blank(),
-  // Random pieces, at random turns, anywhere they fit, until the bed fills or the score hits 0.
+  openEnded: true,
+  // Asking for the answer, at once or with a piece on the bed.
+  blank: [asked(newState(B)), asked(place(B, turnedRight(newState(B)), first.piece, first.spot)!)],
+  // Random pieces, at random turns, anywhere they fit, until the bed fills or 25 x par moves.
   chance: botRuns(150, (r) => {
     const board = boards[Math.floor(r() * boards.length)]!;
-    return botResult(board, randomBot(board, r));
+    return botResult(board, randomBot(board, r, undefined, 25));
   }),
-  // One move short of the Knocked-off line.
-  scrape: play(B.knock - B.par - 1),
-  solid: play(1),
+  // Far more moves than it needs.
+  scrape: [play(4 * B.par), play(500)],
+  // Twice the fewest moves is still Good.
+  solid: [play(2), play(B.par)],
   perfect: play(0),
-  steps: [blank(), play(B.knock - B.par - 1), play(B.par), play(2), play(1), play(0)],
+  steps: [asked(newState(B)), play(500), play(4 * B.par), play(B.par), play(2), play(1), play(0)],
 }));

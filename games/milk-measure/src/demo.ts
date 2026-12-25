@@ -45,9 +45,9 @@ export const INTRO: IntroOptions = {
   title: "Milk Measure",
   tagline: "Mewtex wants an exact amount of milk and gave you the wrong-sized bowls. Pour your way there.",
   rules: [
-    "Three bowls of different sizes, and a jug of milk.",
     "Fill a bowl, empty one, or pour one bowl into another until it's full or empty.",
     "Get exactly the target amount into one bowl.",
+    "Take as many moves as you need: every solve scores, and fewer moves score more.",
   ],
   demo: [
     {
@@ -59,7 +59,7 @@ export const INTRO: IntroOptions = {
     { caption: "Drag a bowl onto the sink to empty it.", duration: 2600, render: step(2) },
     { caption: "Pour again: only 1 is left in B. Measured!", duration: 3000, render: step(3) },
     {
-      caption: "Every fill, empty or pour is a move. Use the fewest moves for a Purrfect.",
+      caption: "Every fill, empty or pour is a move. The fewest is Purrfect, and more moves still score.",
       render: (stage) => void sceneOf(stage, states[4]!),
     },
   ],

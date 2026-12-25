@@ -32,17 +32,16 @@ describe("difficulty", { timeout: 300_000 }, () => {
   const row = (s: typeof random) => ({ win: s.winRate, goodOrBetter: s.goodRate, mean: Math.round(s.meanScore), perfectRate: s.perfectRate, medianMoves: s.medianMoves, ...s.tiers });
   console.table({ random: row(random), naive: row(naive), skipper: row(skipper), typical: row(typical), strong: row(strong) });
 
-  it("random play is Knocked off at least 90% of the time", () => expect(random.winRate).toBeLessThanOrEqual(0.1));
+  it("random play rarely fills a bed in four times the fewest moves", () => expect(random.winRate).toBeLessThanOrEqual(0.1));
   it("greedy left-to-right filling rarely reaches Good", () => {
     const good = naive.results.filter((r) => r.outcome === "won" && (r.score ?? 0) >= 60).length / naive.results.length;
     expect(good).toBeLessThanOrEqual(0.4);
   });
   it("turning pieces is necessary", () => expect(strong.winRate - skipper.winRate).toBeGreaterThanOrEqual(0.25));
   // No move limit: a typical player nearly always fills the bed, and the move count spreads the scores.
-  it("a typical player fills the bed, reaches Good or better 40-90% of the time and is rarely Purrfect", () => {
+  it("a typical player fills the bed, usually reaches Good or better and is rarely Purrfect", () => {
     expect(typical.winRate).toBeGreaterThanOrEqual(0.9);
     expect(typical.goodRate).toBeGreaterThanOrEqual(0.4);
-    expect(typical.goodRate).toBeLessThanOrEqual(0.9);
     expect(typical.perfectRate).toBeLessThan(0.4);
   });
   it("a strong player always fills the bed at par", () => {

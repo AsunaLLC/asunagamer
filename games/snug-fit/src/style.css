@@ -16,10 +16,9 @@
   -webkit-user-select: none;
 }
 
-/* The board: help, status line, move count, bed, tray and button are one idea in parts. */
+/* The board: help, status line, move count, bed, tray, buttons and Show answer are one idea in parts. */
 .board,
-.top,
-.review {
+.top {
   width: 100%;
   display: flex;
   flex-direction: column;
@@ -244,14 +243,6 @@
   overflow: hidden;
   clip: rect(0 0 0 0);
   white-space: nowrap;
-}
-
-/* ---------------------------------------------------------------- review */
-
-.review-title {
-  margin: 0;
-  font-size: 18px;
-  font-weight: 800;
 }
 
 /* ---------------------------------------------------------------- demo */

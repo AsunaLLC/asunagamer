@@ -1,14 +1,17 @@
 /**
- * Milk Measure has no day in the queue yet, so it is played through the
- * random spin's level page (its first level), like the other new games.
+ * Milk Measure: the gestures on the random spin's level page (its first level),
+ * then the open-ended daily flow (no move limit, Show answer) as today's puzzle.
  */
 import { readFileSync } from "node:fs";
 import { type FrameLocator, type Locator, type Page } from "@playwright/test";
 import { boardOf, type Move, type Puzzle, resultOf } from "../../../games/milk-measure/src/logic";
+import { catalogPath, type DailyManifest, manifestPath, type SlotManifest } from "@purrhaps/core";
 import { expect, test } from "./fixtures";
 import { settled } from "./layout";
-import { FROZEN_NOW } from "./queue";
+import { giveUpTwice, leaveBoard, showAnswer, storedResults } from "./open-ended";
+import { catalog, findGame, FROZEN_NOW, manifest, serveAsToday, TODAY } from "./queue";
 import { collapseResults, results } from "./results";
+import { sharedBody } from "./share";
 
 test.use({ viewport: { width: 320, height: 560 }, hasTouch: true, isMobile: true });
 
@@ -65,7 +68,6 @@ test("Milk Measure: drag to fill and pour, refuse a no-op for free, resume, and 
   await expect(game.locator(".target-value")).toHaveText(String(board.target));
   await expect(meter(game)).toContainText(`0 moves`);
   await expect(meter(game)).toContainText(`Purrfect in ${board.par}`);
-  await expect(meter(game)).toContainText(`${board.limit} left`);
 
   const [first, second, ...rest] = board.solution;
   // Drag the jug onto a bowl to fill it, then that bowl onto another to pour.
@@ -103,46 +105,87 @@ test("Milk Measure: drag to fill and pour, refuse a no-op for free, resume, and 
   await expect(review.locator(".chip-hit")).toHaveCount(2);
   await expect(jug(game)).toBeDisabled();
 
-  // (A finished spin reopens as a fresh board, so the finished reload is the daily's to test once Milk Measure has a day.)
   expect(errors).toEqual([]);
 });
 
-test("Milk Measure: out of scored moves is Knocked off, then the bowls stay live to measure it, unscored", async ({ page }) => {
-  const game = await open(page);
-  await start(game);
-  const fill: Move = { from: "jug", to: 0 };
-  const empty: Move = { from: 0, to: "sink" };
-  const moves = Array.from({ length: board.limit }, (_, i) => (i % 2 ? empty : fill));
-  for (const m of moves) await tapMove(game, m);
-  const expected = resultOf({ moves }, board)!;
-  expect(expected).toMatchObject({ outcome: "lost", score: 0, scoreLabel: "Out of tries", continues: true });
-  // The result is in, in the bar: the sheet stays out of the way, and the bowls keep the player.
+/**
+ * Today's puzzle 1 is Milk Measure: its published daily through serveAsToday once
+ * Mewtex has scheduled one, until then its first level served the same way.
+ */
+async function openAsToday(page: Page, request: Parameters<typeof serveAsToday>[1]): Promise<SlotManifest> {
+  await page.clock.setFixedTime(FROZEN_NOW);
+  if (await findGame(request, "milk-measure")) return serveAsToday(page, request, "milk-measure");
+  const first = (await (await request.get(`/cdn/levels/milk-measure/${level.id}.json`)).json()) as { puzzle: SlotManifest };
+  const today = await manifest(request, TODAY);
+  const puzzles = [first.puzzle, ...today.puzzles.slice(0, 2)].map((p, i) => ({ ...p, slot: i + 1 }));
+  const served: DailyManifest = { ...today, puzzles };
+  const real = await catalog(request);
+  const days = real.days.map((d) => (d.puzzleNumber === TODAY ? { ...d, puzzles: puzzles.map(({ rules: _r, puzzle: _p, ...summary }) => summary) } : d));
+  await page.addInitScript(() => {
+    if (window !== window.top) return;
+    for (const key of Object.keys(sessionStorage)) if (key.startsWith("purrhaps:cdn:")) sessionStorage.removeItem(key);
+  });
+  await page.route(`**/cdn/${manifestPath(TODAY)}`, (route) => route.fulfill({ json: served }));
+  await page.route(`**/cdn/${catalogPath()}`, (route) => route.fulfill({ json: { ...real, days } }));
+  return puzzles[0]!;
+}
+
+test("Milk Measure: a board left far past the old move limit carries on, and measuring it still scores", async ({ page, request }) => {
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  const slot = await openAsToday(page, request);
+  const today = boardOf(slot.puzzle as Puzzle);
+  // Fill a bowl and empty it again, 60 moves in all: the bowls end empty.
+  const before = Array.from({ length: 60 }, (_, i): Move => (i % 2 ? { from: 0, to: "sink" } : { from: "jug", to: 0 }));
+  await leaveBoard(page, slot.puzzleId, { moves: before });
+  await page.goto("/play/?p=1");
+  const game = page.frameLocator('iframe[title="Daily puzzle"]');
+  await expect(meter(game)).toContainText(`60 moves Purrfect in ${today.par}`, { timeout: 10_000 });
+  await expect(game.getByRole("dialog")).toHaveCount(0);
+  await expect(results(page)).toHaveCount(0);
+  expect(await storedResults(page)).toEqual([]);
+  // The list keeps to the latest moves, says so, and fits a 320px screen.
+  await expect(game.locator(".moves")).toContainText("The last 20 of 60 moves");
+  await expect(game.locator(".moves .move")).toHaveCount(20);
+  await expect(game.locator(".moves .move-n").last()).toHaveText("60");
+  expect(await game.locator("body").evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
+
+  for (const [i, m] of today.solution.entries()) {
+    await tapMove(game, m);
+    await expect(meter(game)).toContainText(`${60 + i + 1} moves`);
+  }
+  const expected = resultOf({ moves: [...before, ...today.solution] }, today)!;
+  expect(expected.outcome).toBe("won");
   const sheet = results(page);
-  await expect(sheet).toContainText("Out of tries", { timeout: 10_000 });
-  await expect(sheet).toContainText("Knocked off");
-  await expect(page.locator(".results-body")).toBeHidden();
-  await expect(game.locator(".kit-message")).toContainText("Out of scored moves. Keep going");
-  await expect(meter(game)).toContainText(`${board.limit} moves`);
-  await expect(meter(game)).not.toContainText("left");
+  await expect(sheet).toContainText("Cleared", { timeout: 10_000 });
+  await expect(sheet).toContainText(expected.scoreLabel!);
+  expect(await storedResults(page)).toEqual([expect.objectContaining({ outcome: "won", score: expected.score, tries: expected.tries })]);
+  expect(await sharedBody(page)).toBe(expected.shareBody);
+});
+
+test("Milk Measure: Show answer asks first in place, then ends the puzzle as Knocked off with the fewest moves", async ({ page, request }) => {
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await openAsToday(page, request);
+  await page.goto("/play/?p=1");
+  const game = page.frameLocator('iframe[title="Daily puzzle"]');
+  await start(game);
+  await tapMove(game, { from: "jug", to: 0 });
+  await expect(meter(game)).toContainText("1 move ");
+
+  await giveUpTwice(page, game);
+  const sheet = results(page);
+  await expect(sheet).toContainText("Knocked off", { timeout: 10_000 });
+  await expect(sheet).toContainText("Gave up");
+  expect(await storedResults(page)).toEqual([expect.objectContaining({ outcome: "lost", score: 0 })]);
+  await collapseResults(page);
   const review = game.getByRole("region", { name: "Review" });
-  await expect(review).toBeHidden();
-  const stored = () => page.evaluate(() => Object.values(JSON.parse(localStorage.getItem("dg:spin:v1:results") ?? "{}")) as { outcome: string; score: number }[]);
-  await expect.poll(stored).toEqual([expect.objectContaining({ outcome: "lost", score: 0 })]);
-
-  // A player who'd rather not finish can see the answer; the bowls stay live.
-  await game.getByRole("button", { name: "Show the fewest moves" }).tap();
-  await expect(review).toContainText(`Fewest: ${board.par} moves`);
-  await expect(review).toContainText("so far");
-  await expect(game.getByRole("button", { name: "Show the fewest moves" })).toBeHidden();
-  await expect(jug(game)).toBeEnabled();
-
-  // Keep pouring, unscored: Mewtex's way measures it (the last move left the bowls empty).
-  for (const m of board.solution) await tapMove(game, m);
-  await expect(review).toContainText(`Out of scored moves: measured in ${board.limit + board.par} moves`);
-  await expect(review).toContainText(`Fewest: ${board.par} moves`);
-  await expect(game.locator(".kit-message")).toBeHidden();
+  await expect(review.locator(".review-head").first()).toContainText("Fewest:");
+  await expect(review).toContainText("Your moves: 1");
   await expect(jug(game)).toBeDisabled();
-  // The result never changes and is never sent twice.
-  expect(await stored()).toEqual([expect.objectContaining({ outcome: "lost", score: 0 })]);
-  await expect(sheet).toContainText("Out of tries");
+
+  // Still over after a reload, and the next puzzle is open.
+  await page.reload();
+  await expect(review).toContainText("Fewest:", { timeout: 10_000 });
+  await expect(showAnswer(game)).toBeHidden();
+  await page.goto("/play/?p=2");
+  await expect(page.locator('iframe[title="Daily puzzle"]')).toBeVisible();
 });

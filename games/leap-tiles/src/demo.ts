@@ -37,8 +37,8 @@ function hopping(path: readonly number[], from: number, every = 900) {
 
 export const RULES = [
   "The number on the cat's tile says exactly how many squares it jumps next: up, down, left or right.",
-  "Reach the fish.",
-  "Use as few jumps as you can; every jump counts, even one you undo.",
+  "Reach the fish. Take as many jumps as you need: every solve scores, and fewer jumps score more.",
+  "A jump you undo still counts.",
 ];
 
 export const INTRO: IntroOptions = {
@@ -66,7 +66,7 @@ export const INTRO: IntroOptions = {
       render: hopping(route, 2, 1200),
     },
     {
-      caption: "3 jumps, the fewest there are: Purrfect. Undo steps back, but the jump still counts.",
+      caption: "3 jumps, the fewest there are: Purrfect. More jumps still score.",
       render: moment(route, false, "3 jumps · Purrfect in 3"),
     },
   ],

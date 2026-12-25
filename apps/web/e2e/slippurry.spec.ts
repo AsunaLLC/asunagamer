@@ -1,7 +1,8 @@
 import { type FrameLocator, type Page } from "@playwright/test";
 import { expect, test } from "./fixtures";
-import { boardOf, dash, type Dir, type Puzzle, quit, resultOf, type State } from "../../../games/slippurry/src/logic";
+import { type Board, boardOf, dash, type Dir, type Puzzle, quit, resultOf, type State } from "../../../games/slippurry/src/logic";
 import { settled } from "./layout";
+import { giveUpTwice, leaveBoard, showAnswer, storedResults } from "./open-ended";
 import { FROZEN_NOW, serveAsToday } from "./queue";
 import { collapseResults, results } from "./results";
 import { sharedBody } from "./share";
@@ -9,20 +10,25 @@ import { sharedBody } from "./share";
 test.use({ viewport: { width: 320, height: 560 }, hasTouch: true, isMobile: true });
 
 const STATE = "dg:v3:state:slippurry";
-const MAX = 3;
 
-async function open(page: Page, request: Parameters<typeof serveAsToday>[1]) {
+/** Serve Slippurry as today's puzzle 1. */
+async function serve(page: Page, request: Parameters<typeof serveAsToday>[1]) {
   await page.clock.setFixedTime(FROZEN_NOW);
   const manifest = await serveAsToday(page, request, "slippurry");
+  return { game: page.frameLocator('iframe[title="Daily puzzle"]'), board: boardOf(manifest.puzzle as Puzzle), puzzleId: manifest.puzzleId };
+}
+
+async function open(page: Page, request: Parameters<typeof serveAsToday>[1]) {
+  const served = await serve(page, request);
   await page.goto("/play/?p=1");
-  const game = page.frameLocator('iframe[title="Daily puzzle"]');
-  return { game, board: boardOf(manifest.puzzle as Puzzle) };
+  return served;
 }
 
 const cushion = (game: FrameLocator, i: number) => game.locator(`[data-place-item="c${i}"]`);
 const tile = (game: FrameLocator, c: number) => game.locator(`[data-cell="${c}"]`);
-const lives = (game: FrameLocator) => game.locator(".kit-lives");
-const livesLeft = (n: number) => `${n} ${n === 1 ? "life" : "lives"} left`;
+const meter = (game: FrameLocator) => game.locator(".meter");
+/** The meter while playing: every dash so far, and the fewest. */
+const tally = (n: number, board: Board) => `${n} ${n === 1 ? "dash" : "dashes"} · Purrfect in ${board.par} ·`;
 const dashButton = (game: FrameLocator, d: Dir) => game.getByRole("button", { name: `Dash ${d}` });
 
 async function start(game: FrameLocator) {
@@ -63,7 +69,7 @@ test("Slippurry: drag cushions down, swipe and tap the dashes, resume mid-run, w
     await tile(game, cushions[i]!).tap();
     await expect(tile(game, cushions[i]!).locator(".cushion")).toBeVisible();
   }
-  await expect(lives(game)).toHaveAttribute("aria-label", livesLeft(3)); // placing is free
+  await expect(meter(game)).toHaveText(`${tally(0, board)} 0 of ${board.bowls.length} bowls`); // placing is free
 
   // First dash by swiping the room, the next ones on the pad.
   const room = game.getByRole("group", { name: /The room/ });
@@ -73,20 +79,20 @@ test("Slippurry: drag cushions down, swipe and tap the dashes, resume mid-run, w
   await page.mouse.down();
   await page.mouse.move(box.x + box.width / 2 + dx! * 60, box.y + box.height / 2 + dy! * 60, { steps: 6 });
   await page.mouse.up();
-  await expect(game.locator(".meter")).toContainText(`1 of ${board.budget} dashes`);
+  await expect(meter(game)).toContainText(tally(1, board));
   const half = Math.ceil(dashes.length / 2);
   for (const [k, d] of dashes.slice(1, half).entries()) {
     await dashButton(game, d).tap();
-    await expect(game.locator(".meter"), `dash ${k + 2}: ${d}`).toContainText(`${k + 2} of ${board.budget} dashes`);
+    await expect(meter(game), `dash ${k + 2}: ${d}`).toContainText(tally(k + 2, board));
   }
-  await expect(game.locator(".meter")).toContainText(`${half} of ${board.budget} dashes`);
+  await expect(meter(game)).toContainText(tally(half, board));
 
   // Reload mid-run: no intro, same run.
   await expect
     .poll(() => page.evaluate((k) => (JSON.parse(localStorage.getItem(k) ?? "{}") as Partial<State>).runs?.[0]?.dashes.length, STATE))
     .toBe(half);
   await page.reload();
-  await expect(game.locator(".meter")).toContainText(`${half} of ${board.budget} dashes`, { timeout: 10_000 });
+  await expect(meter(game)).toContainText(tally(half, board), { timeout: 10_000 });
   await expect(game.getByRole("dialog")).toHaveCount(0);
   expect(await game.locator("body").evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
 
@@ -97,13 +103,13 @@ test("Slippurry: drag cushions down, swipe and tap the dashes, resume mid-run, w
 
   let state: State = { runs: [], draft: [...cushions] };
   for (const d of dashes) state = dash(state, board, d);
-  const expected = resultOf(state, board, MAX)!;
+  const expected = resultOf(state, board)!;
   expect(expected).toMatchObject({ outcome: "won", perfect: true });
   const sheet = results(page);
   await expect(sheet).toContainText(expected.scoreLabel!);
   expect(await sharedBody(page)).toBe(expected.shareBody);
   await collapseResults(page);
-  await expect(game.locator(".meter")).toContainText("Mewtex's route");
+  await expect(meter(game)).toContainText("Mewtex's route");
   await expect(game.locator(".controls")).toBeHidden();
 
   await page.reload();
@@ -113,64 +119,70 @@ test("Slippurry: drag cushions down, swipe and tap the dashes, resume mid-run, w
   expect(errors).toEqual([]);
 });
 
-test("Slippurry: three runs called back is Knocked off, then the room stays live to finish it, unscored", async ({ page, request }) => {
+test("Slippurry: a board left after five spent runs carries on, and eating every bowl still scores", async ({ page, request }) => {
+  const { game, board, puzzleId } = await serve(page, request);
+  const { cushions, dashes } = board.solution;
+  // Five runs as they were saved when a run ended at its dash limit: nothing marks them as over.
+  const d = (["up", "down", "left", "right"] as const).find((x) => dash({ runs: [], draft: [] }, board, x).runs.length > 0)!;
+  const back = ({ up: "down", down: "up", left: "right", right: "left" } as const)[d];
+  const spent = { cushions: [], dashes: Array.from({ length: board.budget }, (_, i) => (i % 2 ? back : d)) };
+  await leaveBoard(page, puzzleId, { runs: Array(5).fill(spent), draft: cushions });
+  await page.goto("/play/?p=1");
+  let total = 5 * board.budget;
+  await expect(meter(game)).toContainText(tally(total, board), { timeout: 10_000 });
+  await expect(game.getByRole("dialog")).toHaveCount(0);
+  await expect(results(page)).toHaveCount(0);
+  expect(await storedResults(page)).toEqual([]);
+
+  // The fifth run is still going: call the cat back, and the cushions are free to move again.
+  await expect(game.locator(".log .run").first()).toContainText("running");
+  await expect(game.locator(".basket")).toBeHidden();
+  await game.getByRole("button", { name: "Call the cat back" }).tap();
+  await expect(game.locator(".log .run").first()).not.toContainText("running");
+  await expect(game.locator(".basket")).toBeVisible();
+  await expect(meter(game)).toContainText(tally(total, board));
+
+  let state: State = { runs: Array(5).fill({ ...spent, quit: true }), draft: [...cushions] };
+  for (const [k, x] of dashes.entries()) {
+    await dashButton(game, x).tap();
+    state = dash(state, board, x);
+    total++;
+    if (k < dashes.length - 1) await expect(meter(game), `dash ${k + 1}: ${x}`).toContainText(tally(total, board));
+  }
+  const expected = resultOf(state, board)!;
+  expect(expected).toMatchObject({ outcome: "won", perfect: false, scoreLabel: `${total} dashes (Purrfect in ${board.par})` });
+  const sheet = results(page);
+  await expect(sheet).toContainText("Cleared");
+  await expect(sheet).toContainText(expected.scoreLabel!);
+  expect(await storedResults(page)).toEqual([expect.objectContaining({ outcome: "won", score: expected.score, tries: expected.tries })]);
+  expect(await sharedBody(page)).toBe(expected.shareBody);
+  await collapseResults(page);
+  await expect(game.locator(".log .run")).toHaveCount(6);
+  await expect(game.locator(".log .run").first()).toContainText("every bowl!");
+});
+
+test("Slippurry: Show answer asks first in place, then ends the puzzle as Knocked off with Mewtex's route", async ({ page, request }) => {
   const { game, board } = await open(page, request);
   await start(game);
-  let state: State = { runs: [], draft: [] };
-  for (let run = 0; run < MAX; run++) {
-    const d = (["up", "down", "left", "right"] as const).find((x) => dash(state, board, x) !== state)!;
-    await dashButton(game, d).tap();
-    state = dash(state, board, d);
-    await game.getByRole("button", { name: "Call the cat back" }).tap();
-    state = quit(state, board);
-    if (run < MAX - 1) await expect(lives(game)).toHaveAttribute("aria-label", livesLeft(MAX - run - 1));
-  }
-  const expected = resultOf(state, board, MAX)!;
-  expect(expected).toMatchObject({ outcome: "lost", score: 0, scoreLabel: "Out of tries", continues: true });
-  // The result is in, in the bar: the sheet stays out of the way, and the room keeps the player.
+  const d = (["up", "down", "left", "right"] as const).find((x) => dash({ runs: [], draft: [] }, board, x).runs.length > 0)!;
+  await dashButton(game, d).tap();
+  await expect(meter(game)).toContainText(tally(1, board));
+  const expected = resultOf({ ...quit(dash({ runs: [], draft: [] }, board, d), board), gaveUp: true }, board)!;
+
+  await giveUpTwice(page, game);
   const sheet = results(page);
   await expect(sheet).toContainText("Knocked off");
-  await expect(sheet).toContainText(expected.scoreLabel!);
-  await expect(page.locator(".results-body")).toBeHidden();
-  await expect(game.locator(".kit-message")).toContainText("Out of scored runs. Keep going");
-  await expect(lives(game)).toBeHidden();
-  const stored = () => page.evaluate(() => Object.values(JSON.parse(localStorage.getItem("dg:v3:results") ?? "{}")) as { outcome: string; score: number }[]);
-  await expect.poll(stored).toEqual([expect.objectContaining({ outcome: "lost", score: 0 })]);
-
-  // A peek at Mewtex's route, then back to the room.
-  await game.getByRole("button", { name: "Show Mewtex's route" }).tap();
-  await expect(game.locator(".meter")).toContainText("Mewtex's route");
-  await expect(game.locator(".controls")).toBeHidden();
-  await game.getByRole("button", { name: "Keep playing" }).tap();
-  await expect(game.locator(".controls")).toBeVisible();
-
-  // A fourth run, unscored, with Mewtex's cushions and dashes: every bowl.
-  const { cushions, dashes } = board.solution;
-  for (let i = 0; i < cushions.length; i++) {
-    await cushion(game, i).tap();
-    await tile(game, cushions[i]!).tap();
-    await expect(tile(game, cushions[i]!).locator(".cushion")).toBeVisible();
-  }
-  for (const [k, d] of dashes.entries()) {
-    await dashButton(game, d).tap();
-    if (k < dashes.length - 1) await expect(game.locator(".meter"), `dash ${k + 1}: ${d}`).toContainText(`${k + 1} of ${board.budget} dashes`);
-  }
-  await expect(game.locator(".meter")).toContainText(`Mewtex's route · Purrfect in ${board.par} dashes`);
-  await expect(game.locator(".controls")).toBeHidden();
-  await expect(game.locator(".log .run")).toHaveCount(MAX + 1);
-  await expect(game.locator(".log .run").first()).toContainText("every bowl! · not scored");
-  // The result never changes and is never sent twice.
-  expect(await stored()).toEqual([expect.objectContaining({ outcome: "lost", score: 0 })]);
+  await expect(sheet).toContainText("Gave up");
+  expect(await storedResults(page)).toEqual([expect.objectContaining({ outcome: "lost", score: 0 })]);
   expect(await sharedBody(page)).toBe(expected.shareBody);
-  // The finished room was saved: a reload shows it, done. A run is saved from its first dash,
-  // so wait for the last run's every dash, not just the run count.
-  await expect
-    .poll(() => page.evaluate((k) => {
-      const runs = (JSON.parse(localStorage.getItem(k) ?? "{}") as Partial<State>).runs ?? [];
-      return [runs.length, runs.at(-1)?.dashes.length];
-    }, STATE))
-    .toEqual([MAX + 1, dashes.length]);
+  await collapseResults(page);
+  await expect(meter(game)).toContainText(`Mewtex's route · Purrfect in ${board.par} dashes`);
+  await expect(game.locator(".controls")).toBeHidden();
+
+  // Still over after a reload, and the next puzzle is open.
   await page.reload();
-  await expect(game.locator(".meter")).toContainText("Mewtex's route", { timeout: 10_000 });
-  await expect(game.locator(".log .run")).toHaveCount(MAX + 1);
+  await expect(meter(game)).toContainText("Mewtex's route", { timeout: 10_000 });
+  await expect(showAnswer(game)).toBeHidden();
+  await page.goto("/play/?p=2");
+  await expect(page.locator('iframe[title="Daily puzzle"]')).toBeVisible();
 });

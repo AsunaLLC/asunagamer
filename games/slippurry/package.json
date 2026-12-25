@@ -7,8 +7,9 @@
     "id": "slippurry",
     "title": "Slippurry",
     "tagline": "Mewtex's cat has the zoomies on a slippery floor. Place a few cushions, then steer it to every bowl.",
-    "rules": "The cat can only dash: it runs in a straight line until it hits furniture, a cushion or the wall. It eats a bowl only by stopping on it. Before a run, drag your cushions onto the floor to make new places to stop. Swipe (or use the arrows) to dash; the cushions stay put once the cat moves. Eat every bowl within the run's dashes. You have three scored runs, and calling the cat back ends a run. Every dash in them counts: the fewest dashes is Purrfect. After them you can keep going, unscored, until the cat eats every bowl.",
-    "maxTries": 3
+    "rules": "The cat can only dash: it runs in a straight line until it hits furniture, a cushion or the wall. It eats a bowl only by stopping on it. First drag your cushions onto the floor to make new places to stop, then swipe (or use the arrows) to dash. Eat every bowl in one run. The cushions stay put once the cat moves; call the cat back any time to move them and start again. Take as many dashes as you need: every solve scores points, and fewer dashes score more, counting every run. If you're stuck, Show answer ends the puzzle with no points.",
+    "maxTries": 100,
+    "lives": false
   },
   "scripts": {
     "build": "vite build",

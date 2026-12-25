@@ -8,7 +8,12 @@
  * - skipper: never plans cushions (random spots each run), then dashes perfectly
  *   for the cushions it has. Shows that placing cushions is the puzzle.
  * - strong: the solver; par in the first run.
+ *
+ * The game has no limit on runs or dashes; a bot calls the cat back after
+ * `budget` dashes and gives up after RUNS_EACH runs, so the wins show how hard
+ * a room is to solve in a few goes.
  */
+import { ladderTier } from "@purrhaps/play/grade";
 import { describe, expect, it } from "vitest";
 import { generate, type Rand, rng } from "./generate";
 import {
@@ -22,8 +27,10 @@ import {
   DIRS,
   type Dir,
   freeTiles,
+  giveUp,
   isValidPuzzle,
   type Puzzle,
+  quit,
   replay,
   resultOf,
   shortest,
@@ -33,7 +40,7 @@ import {
 } from "./logic";
 
 const pick = <T,>(xs: readonly T[], r: Rand): T => xs[Math.floor(r() * xs.length)]!;
-const MAX_TRIES = 3; // keep in step with package.json purrhaps.maxTries
+const RUNS_EACH = 3;
 const RUNS = 50;
 
 const scheduled = Object.values(
@@ -97,9 +104,15 @@ function play(puzzle: Puzzle, makeBot: (board: Board, r: Rand) => Bot, seed: num
   const r = rng(seed);
   const bot = makeBot(board, r);
   let state: State = { runs: [], draft: [] };
-  for (let guard = 0; guard < 200 && statusOf(state, board, MAX_TRIES) === "playing"; guard++) {
+  while (statusOf(state, board) === "playing") {
+    const running = activeRun(state, board);
+    if (running && running.dashes.length >= board.budget) {
+      state = quit(state, board);
+      continue;
+    }
+    if (!running && state.runs.length >= RUNS_EACH) break;
     const move = bot(board, state, r);
-    if (!activeRun(state, board) && move.cushions) {
+    if (!running && move.cushions) {
       expect(move.cushions.every((c) => canCushion(board, c))).toBe(true);
       state = { ...state, draft: move.cushions };
     }
@@ -107,7 +120,7 @@ function play(puzzle: Puzzle, makeBot: (board: Board, r: Rand) => Bot, seed: num
     expect(next).not.toBe(state);
     state = next;
   }
-  return resultOf(state, board, MAX_TRIES)!;
+  return resultOf(giveUp(state, board), board)!;
 }
 
 /** Tiles right next to a bowl: a cushion there can stop the cat on it. The obvious human idea. */
@@ -165,8 +178,9 @@ describe("difficulty", () => {
         {
           win: Math.round((wins.length / results.length) * 1000) / 10,
           perfect: Math.round((results.filter((x) => x.perfect).length / results.length) * 1000) / 10,
-          tiers: [100, 80, 60, 1, 0].map((t, i, a) => results.filter((x) => { const sc = x.outcome === "won" ? x.score! : -1; return i === 0 ? sc === 100 : i === 4 ? sc < 0 : sc >= t && sc < a[i - 1]!; }).length).join("/"),
-          medianScore: median(results.map((x) => (x.outcome === "won" ? x.score! : 0))),
+          goodPlus: Math.round((results.filter((x) => x.score! >= 60).length / results.length) * 1000) / 10,
+          tiers: (["purrfect", "great", "good", "cleared", "missed"] as const).map((t) => results.filter((x) => ladderTier({ outcome: x.outcome, score: x.score!, perfect: x.perfect === true }) === t).length).join("/"),
+          medianScore: median(results.map((x) => x.score!)),
         },
       ];
     }),
@@ -175,7 +189,10 @@ describe("difficulty", () => {
   const pars = puzzles.map((p) => boardOf(p).par);
   console.log(`par: min ${Math.min(...pars)}, median ${median(pars)}, max ${Math.max(...pars)}`);
 
-  it("random play rarely wins", () => expect(table.random!.win).toBeLessThanOrEqual(5));
+  it("random play rarely wins in a few runs, and is almost never Good", () => {
+    expect(table.random!.win).toBeLessThanOrEqual(5);
+    expect(table.random!.goodPlus).toBeLessThanOrEqual(5);
+  });
   it("naive play often fails", () => expect(table.naive!.win).toBeLessThanOrEqual(40));
   it("skipping the cushion plan does much worse than planning", () =>
     expect(table.strong!.win - table.skipper!.win).toBeGreaterThanOrEqual(25));

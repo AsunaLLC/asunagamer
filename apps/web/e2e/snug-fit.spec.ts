@@ -1,10 +1,12 @@
 import { type FrameLocator, type Page } from "@playwright/test";
 import { expect, test } from "./fixtures";
 import library from "../../../content/levels/snug-fit.json" with { type: "json" };
-import { boardOf, type Puzzle, turned } from "../../../games/snug-fit/src/logic";
-import { type Placement, solve } from "../../../games/snug-fit/src/solver";
+import { boardOf, type Puzzle, resultOf, type State, turned } from "../../../games/snug-fit/src/logic";
+import { laidOut, type Placement, solve } from "../../../games/snug-fit/src/solver";
+import { giveUpTwice, leaveBoard, showAnswer, storedResults } from "./open-ended";
 import { findGame, FROZEN_NOW, serveAsToday } from "./queue";
 import { collapseResults, results } from "./results";
+import { sharedBody } from "./share";
 import { spinOnly } from "./spin";
 
 test.use({ viewport: { width: 390, height: 780 }, hasTouch: true, isMobile: true });
@@ -108,25 +110,24 @@ test("Purrcel: turn and drag every piece in at par for a Purrfect; reload resume
   expect(errors).toEqual([]);
 });
 
-test("Purrcel: a drop that doesn't fit costs nothing; there is no move limit, and extra moves lower the score", async ({ page, request }) => {
+test("Purrcel: a drop that doesn't fit and taking a piece off cost nothing; every put-down is a move", async ({ page, request }) => {
   const { game, puzzle } = await open(page, request);
   const board = boardOf(puzzle);
   const answer = solve(board, 1)[0]!;
   await start(game);
   const turns = board.pieces.map(() => 0);
+  const placed = game.locator(".board .bed .piece.placed");
 
   // Off the bed's edge: refused, no move.
   const first = answer[0]!;
   await put(page, game, puzzle, { ...first, spot: { r: board.rows, c: board.cols } }, turns);
-  await expect(game.locator(".board .bed .piece.placed")).toHaveCount(0);
+  await expect(placed).toHaveCount(0);
   await expect(game.locator(".meter")).toContainText("0 moves");
 
-  // Put the same piece down and drag it back to the tray, past where a move limit would be.
-  const extra = board.par + 3;
-  for (let i = 0; i < extra; i++) {
+  // Put the same piece down and drag it back to the tray: a move each time.
+  for (let i = 0; i < 2; i++) {
     await put(page, game, puzzle, first, turns);
-    await expect(game.locator(".board .bed .piece.placed")).toHaveCount(1);
-    const placed = game.locator(".board .bed .piece.placed");
+    await expect(placed).toHaveCount(1);
     const box = (await placed.boundingBox())!;
     const tray = (await game.locator(".tray").boundingBox())!;
     const cell = (await game.locator(".board .bed").boundingBox())!.width / board.cols;
@@ -136,18 +137,84 @@ test("Purrcel: a drop that doesn't fit costs nothing; there is no move limit, an
     await page.mouse.move(box.x + 20, box.y + 20, { steps: 3 });
     await page.mouse.move(tray.x + tray.width / 2, tray.y + tray.height - 10, { steps: 8 });
     await page.mouse.up();
-    await expect(game.locator(".board .bed .piece.placed")).toHaveCount(0);
+    await expect(placed).toHaveCount(0);
   }
-  await expect(game.locator(".meter")).toContainText(`${extra} moves · Purrfect in ${board.par}`);
-  await expect(game.locator(".tray")).toBeVisible();
+  await expect(game.locator(".meter")).toContainText(`2 moves · Purrfect in ${board.par}`);
 
-  // Still playing: fill the bed. The score is the move count.
   for (const p of answer) await put(page, game, puzzle, p, turns);
-  const used = extra + board.par;
   const sheet = results(page);
-  await expect(sheet).toContainText(`${used} moves (Purrfect in ${board.par})`, { timeout: 10_000 });
-  await expect(sheet).not.toContainText("Out of tries");
+  await expect(sheet).toContainText(`${2 + board.par} moves (Purrfect in ${board.par})`, { timeout: 10_000 });
+  await expect(sheet).toContainText("Great");
+});
+
+/** Today's puzzle 1 is Purrcel, with a board on the device as the player left it. Needs a scheduled day. */
+async function openLeft(page: Page, request: Parameters<typeof serveAsToday>[1], left: (puzzle: Puzzle) => State): Promise<{ game: FrameLocator; puzzle: Puzzle }> {
+  test.skip(!(await findGame(request, "snug-fit")), "Purrcel has no published day");
+  await page.clock.setFixedTime(FROZEN_NOW);
+  const slot = await serveAsToday(page, request, "snug-fit");
+  const puzzle = slot.puzzle as Puzzle;
+  await leaveBoard(page, slot.puzzleId, left(puzzle));
+  await page.goto("/play/?p=1");
+  return { game: page.frameLocator('iframe[title="Daily puzzle"]'), puzzle };
+}
+
+test("Purrcel: a board left far past the old move limit carries on, and filling the bed still scores", async ({ page, request }) => {
+  // One piece short of a full bed, after ten times the fewest moves.
+  const short = (puzzle: Puzzle): State => {
+    const board = boardOf(puzzle);
+    const answer = solve(board, 1)[0]!;
+    const last = answer.at(-1)!;
+    const s = laidOut(board, answer);
+    s.spots[last.piece] = null;
+    return { ...s, log: [...Array<number>(10 * board.par).fill(last.piece), ...answer.slice(0, -1).map((p) => p.piece)] };
+  };
+  const { game, puzzle } = await openLeft(page, request, short);
+  const board = boardOf(puzzle);
+  const last = solve(board, 1)[0]!.at(-1)!;
+  const before = short(puzzle);
+  await expect(game.locator(".meter")).toContainText(`${before.log.length} moves · Purrfect in ${board.par}`, { timeout: 10_000 });
+  await expect(game.getByRole("dialog")).toHaveCount(0);
+  await expect(results(page)).toHaveCount(0);
+  expect(await storedResults(page)).toEqual([]);
+
+  await put(page, game, puzzle, last, [...before.turns]);
+  const expected = resultOf(board, { ...laidOut(board, solve(board, 1)[0]!), log: [...before.log, last.piece] })!;
+  expect(expected.outcome).toBe("won");
+  const sheet = results(page);
+  await expect(sheet).toContainText(expected.scoreLabel!, { timeout: 10_000 });
+  await expect(sheet).toContainText("Cleared");
   await expect(sheet).not.toContainText("Knocked off");
+  expect(await storedResults(page)).toEqual([expect.objectContaining({ outcome: "won", score: expected.score, tries: expected.tries })]);
+  expect(await sharedBody(page)).toBe(expected.shareBody);
+});
+
+test("Purrcel: Show answer asks first in place, then ends the puzzle as Knocked off with the answer on the bed", async ({ page, request }) => {
+  const one = (puzzle: Puzzle): State => {
+    const board = boardOf(puzzle);
+    const first = solve(board, 1)[0]!.slice(0, 1);
+    return { ...laidOut(board, first), log: first.map((p) => p.piece) };
+  };
+  const { game, puzzle } = await openLeft(page, request, one);
+  const board = boardOf(puzzle);
+  const placed = game.locator(".board .bed .piece.placed");
+  await expect(placed).toHaveCount(1, { timeout: 10_000 });
+
+  await giveUpTwice(page, game);
+  await expect(game.getByRole("status")).toContainText("The answer is on the bed");
+  const sheet = results(page);
+  await expect(sheet).toContainText("Knocked off", { timeout: 10_000 });
+  await expect(sheet).toContainText("Gave up");
+  expect(await storedResults(page)).toEqual([expect.objectContaining({ outcome: "lost", score: 0 })]);
+  await collapseResults(page);
+
+  // Still over after a reload, with the whole answer on the bed.
+  for (const reload of [false, true]) {
+    if (reload) await page.reload();
+    await expect(game.locator(".meter")).toHaveText(`The answer · Purrfect in ${board.par}`, { timeout: 10_000 });
+    await expect(placed).toHaveCount(board.pieces.length);
+    await expect(game.locator(".tray")).toBeHidden();
+    await expect(showAnswer(game)).toBeHidden();
+  }
 });
 
 test("Purrcel: tap a piece, Turn it and tap the bed (no dragging); a picked-up piece goes back to the tray for free", async ({ page, request }) => {

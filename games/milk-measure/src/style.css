@@ -74,13 +74,8 @@
   font-size: 15px;
 }
 
-.meter-par,
-.meter-left {
+.meter-par {
   color: var(--pp-muted);
-}
-
-.meter-left:empty {
-  display: none;
 }
 
 /* The counter: jug and sink above, bowls below. */
@@ -269,6 +264,21 @@
 
 /* Move lists (during play and in the review). */
 
+.moves {
+  display: flex;
+  flex-direction: column;
+  gap: var(--pp-space-related);
+  width: 100%;
+}
+
+.moves-note {
+  margin: 0;
+  color: var(--pp-muted);
+  font-size: 14px;
+  font-weight: 800;
+  text-align: center;
+}
+
 .log {
   display: flex;
   flex-direction: column;
@@ -281,7 +291,7 @@
 
 .move {
   display: grid;
-  grid-template-columns: 28px minmax(0, 1fr) auto;
+  grid-template-columns: minmax(28px, max-content) minmax(0, 1fr) auto;
   align-items: center;
   gap: var(--pp-space-related);
   padding: var(--pp-space-1) var(--pp-space-2);

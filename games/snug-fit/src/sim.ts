@@ -10,12 +10,18 @@
  * - typical: works on the tightest empty spot, avoids leaving holes too small
  *   for any piece, and sometimes (insight) sees a dead end before committing.
  * - strong: solves the bed in its head, then puts each piece down once.
+ *
+ * The game has no move limit; a bot with an unfilled bed after BOT_PATIENCE x
+ * par moves gives up.
  */
 import { seeded } from "@purrhaps/play/shuffle";
-import { type Board, boardOf, coverAt, MIN_SIZE, newState, occupancy, place, type Puzzle, type Spot, type State, statusOf, lift, botResult, hopeless } from "./logic";
-import { kindsOf, solve, turnFor } from "./solver";
+import { type Board, boardOf, coverAt, MIN_SIZE, newState, occupancy, place, type Puzzle, type Spot, type State, statusOf, lift, giveUp, movesUsed, resultOf } from "./logic";
+import { type Kind, kindsOf, solve, turnFor } from "./solver";
 import type { CompleteResult } from "@purrhaps/sdk";
 import { ladderTier, type LadderTier } from "@purrhaps/play/grade";
+
+/** Moves a bot spends, times par, before it gives up. Not a limit on the player: they can go on for ever. */
+export const BOT_PATIENCE = 4;
 
 export type Rand = () => number;
 export const rng = seeded;
@@ -40,30 +46,64 @@ function put(board: Board, state: State, c: Candidate): State | null {
   return place(board, turned, c.piece, c.spot);
 }
 
-/** Every distinct way a tray piece can cover bed square `target` without overlapping. */
-export function candidatesAt(board: Board, state: State, target: number, turns = true): Candidate[] {
-  const taken = occupancy(board, state);
-  const out: Candidate[] = [];
-  const tr = Math.floor(target / board.cols);
-  const tc = target % board.cols;
-  const seenShape = new Set<string>();
-  for (const kind of kindsOf(board)) {
-    const piece = kind.pieces.find((p) => state.spots[p] === null);
-    if (piece === undefined) continue;
-    for (const o of kind.orientations) {
-      const turn = turnFor(board, piece, o.cells);
-      if (!turns && turn !== state.turns[piece]) continue;
-      for (const [r, c] of o.cells) {
-        const spot = { r: tr - r, c: tc - c };
-        const key = `${piece}:${turn}:${spot.r},${spot.c}`;
-        if (seenShape.has(key)) continue;
-        seenShape.add(key);
-        const cover = coverAt(board, piece, turn, spot);
-        if (cover && cover.every((s) => !taken.has(s))) out.push({ piece, turn, spot });
+type Way = Candidate & { cover: number[] };
+
+/** What the bots look up again and again, worked out once per board. */
+interface Lookup {
+  kinds: Kind[];
+  /** Every way each piece can lie inside the empty bed. */
+  ways: Way[][];
+  /** The distinct ways a piece can cover a bed square, by `piece:square`. */
+  covering: Map<string, Way[]>;
+}
+const lookups = new WeakMap<Board, Lookup>();
+
+function lookupOf(board: Board): Lookup {
+  let found = lookups.get(board);
+  if (!found) {
+    const ways = board.pieces.map((_, piece) => {
+      const of: Way[] = [];
+      for (let turn = 0; turn < 4; turn++) {
+        for (let r = 0; r < board.rows; r++) {
+          for (let c = 0; c < board.cols; c++) {
+            const cover = coverAt(board, piece, turn, { r, c });
+            if (cover) of.push({ piece, turn, spot: { r, c }, cover });
+          }
+        }
       }
-    }
+      return of;
+    });
+    found = { kinds: kindsOf(board), ways, covering: new Map() };
+    lookups.set(board, found);
   }
-  return out;
+  return found;
+}
+
+function waysCovering(board: Board, kind: Kind, piece: number, target: number): Way[] {
+  const { covering } = lookupOf(board);
+  const key = `${piece}:${target}`;
+  let ways = covering.get(key);
+  if (!ways) {
+    ways = kind.orientations.flatMap((o) => {
+      const turn = turnFor(board, piece, o.cells);
+      return o.cells.flatMap(([r, c]) => {
+        const spot = { r: Math.floor(target / board.cols) - r, c: (target % board.cols) - c };
+        const cover = coverAt(board, piece, turn, spot);
+        return cover ? [{ piece, turn, spot, cover }] : [];
+      });
+    });
+    covering.set(key, ways);
+  }
+  return ways;
+}
+
+/** Every distinct way a tray piece can cover bed square `target` without overlapping. */
+export function candidatesAt(board: Board, state: State, target: number, turns = true, taken = occupancy(board, state)): Candidate[] {
+  return lookupOf(board).kinds.flatMap((kind) => {
+    const piece = kind.pieces.find((p) => state.spots[p] === null);
+    if (piece === undefined) return [];
+    return waysCovering(board, kind, piece, target).filter((w) => (turns || w.turn === state.turns[piece]) && w.cover.every((s) => !taken.has(s)));
+  });
 }
 
 const empties = (board: Board, state: State) => {
@@ -149,7 +189,7 @@ export function searchBot(style: SearchStyle) {
       top.piece = cand.piece;
       if (!done(board, state)) open();
     }
-    // Out of ideas: shuffle pieces around until the bed fills or the score hits 0.
+    // Out of ideas: shuffle pieces around until the bed fills or patience runs out.
     return !done(board, state) ? randomBot(board, r, state) : state;
   };
 }
@@ -160,8 +200,9 @@ const firstEmpty = (board: Board, state: State) => empties(board, state)[0]!;
 function tightest(board: Board, state: State, turns: boolean): number {
   let best = -1;
   let fewest = Infinity;
+  const taken = occupancy(board, state);
   for (const s of empties(board, state)) {
-    const n = candidatesAt(board, state, s, turns).length;
+    const n = candidatesAt(board, state, s, turns, taken).length;
     if (n < fewest) {
       fewest = n;
       best = s;
@@ -199,23 +240,12 @@ export function strongBot(board: Board): State {
   return state;
 }
 
-export function randomBot(board: Board, r: Rand, from: State = newState(board)): State {
+export function randomBot(board: Board, r: Rand, from: State = newState(board), patience = BOT_PATIENCE): State {
+  const { ways } = lookupOf(board);
   let state = from;
-  for (let guard = 0; guard < 400 && !done(board, state); guard++) {
-    const unplaced = state.spots.flatMap((s, i) => (s ? [] : [i]));
-    const options: Candidate[] = [];
-    for (const piece of unplaced) {
-      for (let turn = 0; turn < 4; turn++) {
-        for (let sr = -4; sr < board.rows; sr++) {
-          for (let sc = -4; sc < board.cols; sc++) {
-            const spot = { r: sr, c: sc };
-            const tryState = { ...state, turns: state.turns.map((t, i) => (i === piece ? turn : t)) };
-            const cover = coverAt(board, piece, turn, spot);
-            if (cover && cover.every((s) => !occupancy(board, tryState).has(s))) options.push({ piece, turn, spot });
-          }
-        }
-      }
-    }
+  while (!done(board, state, patience)) {
+    const taken = occupancy(board, state);
+    const options = ways.flatMap((of, piece) => (state.spots[piece] ? [] : of.filter((c) => c.cover.every((s) => !taken.has(s)))));
     if (options.length === 0) {
       // Stuck: take a random piece back off and carry on.
       const placed = state.spots.flatMap((s, i) => (s ? [i] : []));
@@ -227,8 +257,11 @@ export function randomBot(board: Board, r: Rand, from: State = newState(board)):
   return state;
 }
 
-/** A bot stops when the bed is full or more moves can no longer score. */
-const done = (board: Board, state: State) => statusOf(board, state) === "won" || hopeless(board, state);
+/** A bot stops when the bed is full or its patience runs out. */
+const done = (board: Board, state: State, patience = BOT_PATIENCE) => statusOf(board, state) !== "playing" || movesUsed(state) >= patience * board.par;
+
+/** The result a bot's run ends in: a win, or giving up on an unfilled bed. */
+export const botResult = (board: Board, state: State): CompleteResult => resultOf(board, giveUp(board, state))!;
 
 export type Bot = (board: Board, r: Rand) => State;
 

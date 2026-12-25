@@ -3,6 +3,7 @@ import { expect, test } from "./fixtures";
 import { boardOf, brokenClues, type Puzzle } from "../../../games/catwalk/src/logic";
 import { routesMatching } from "../../../games/catwalk/src/solver";
 import { sharedBody } from "./share";
+import { giveUpTwice, showAnswer, storedResults } from "./open-ended";
 import { findGame, FROZEN_NOW, manifest, reloadAfterSave as reloadPuzzle, serveAsToday, TODAY } from "./queue";
 import { settled } from "./layout";
 import { collapseResults, results } from "./results";
@@ -332,6 +333,17 @@ async function tapWalk(frame: Frame, walk: readonly number[]) {
   for (const c of walk) await tileOf(frame, c).tap();
 }
 
+/** Wait until today's first puzzle has a saved board with this many walks submitted and this walk drawn since. */
+async function walkSaved(page: Page, tries: number, path?: readonly number[]) {
+  const id = await page.locator("main[data-puzzle-id]").getAttribute("data-puzzle-id");
+  const saved = () =>
+    page.evaluate((key) => {
+      const state = JSON.parse(localStorage.getItem(key) ?? "{}") as { guesses?: unknown[]; path?: number[] };
+      return { tries: state.guesses?.length, path: state.path };
+    }, `dg:v3:state:${id}`);
+  await expect.poll(saved).toEqual({ tries, path });
+}
+
 /** Wrong walks for the board: right length, flap to bowl, every paw print, not the cat's walk. */
 function wrongWalks(board: ReturnType<typeof boardOf>, count: number, spread = 1) {
   return routesMatching({ start: board.start, end: board.end, length: board.length }, 4000)
@@ -380,10 +392,10 @@ test("Catwalk draws by drag and by tap, marks the clues a walk breaks, keeps the
   await tapWalk(frame, wrong.slice(-2));
   await send.tap();
   // The wrong walk stays on the board, with the clues it broke in pink.
-  await expect(frame.locator(".kit-message")).toContainText(`Try 1 broke ${broke} ${broke === 1 ? "clue" : "clues"}, marked in pink.`);
+  await expect(frame.locator(".kit-message")).toContainText(`That walk broke ${broke} ${broke === 1 ? "clue" : "clues"}, marked in pink.`);
   await expect(frame.locator(".clue.broken")).toHaveCount(broke);
   await expect(frame.locator(".tile.on-path")).toHaveCount(board.length);
-  await expect(frame.locator(".tries-left")).toHaveText("2 tries left");
+  await expect(frame.locator(".counter")).toHaveText("1 try · Purrfect in 1");
   await expect(frame.locator(".try")).toHaveCount(1);
 
   // Submitting the same walk again is refused and costs nothing.
@@ -392,6 +404,7 @@ test("Catwalk draws by drag and by tap, marks the clues a walk breaks, keeps the
   await expect(frame.locator(".try")).toHaveCount(1);
 
   // Reload: no intro, the try and its broken clues are still there.
+  await walkSaved(page, 1);
   await reloadAfterSave(page, day);
   await expect(frame.locator(".try")).toHaveCount(1);
   await expect(frame.getByRole("dialog")).toHaveCount(0);
@@ -400,7 +413,7 @@ test("Catwalk draws by drag and by tap, marks the clues a walk breaks, keeps the
   // Fallback: tap out the real walk, tile by tile, starting from the flap.
   await tapWalk(frame, board.route);
   await frame.getByRole("button", { name: "Submit walk" }).tap();
-  const label = "Solved in 2/3";
+  const label = "2 tries (Purrfect in 1)";
   await expect(results(page)).toContainText(label);
   expect(await savedShareBody(page)).toContain(`${board.length}-tile walk`);
 
@@ -417,22 +430,60 @@ test("Catwalk draws by drag and by tap, marks the clues a walk breaks, keeps the
   await verifyResult(page, label);
 });
 
-test("Catwalk is lost after three wrong walks and shows the real one", async ({ page }) => {
+test("Catwalk keeps the walk being drawn, plays on past three wrong walks and still scores the solve", async ({ page }) => {
   const board = await catwalkBoard(page);
-  const wrongs = wrongWalks(board, 3, 50);
-  expect(wrongs).toHaveLength(3);
+  const wrongs = wrongWalks(board, 5, 50);
+  expect(wrongs).toHaveLength(5);
   const { frame } = await openGame(page, "Catwalk");
   await frame.getByRole("button", { name: "Start" }).tap();
-  for (const walk of wrongs) {
+
+  // A half-drawn walk is there after a reload, with no intro and no try used.
+  const half = wrongs[0]!.slice(0, 6);
+  await tapWalk(frame, half);
+  await walkSaved(page, 0, half);
+  await page.reload();
+  await expect(frame.locator(".meter")).toHaveText(`6 of ${board.length} tiles`, { timeout: 10_000 });
+  await expect(frame.getByRole("dialog")).toHaveCount(0);
+  await expect(frame.locator(".counter")).toBeHidden();
+
+  for (const [i, walk] of wrongs.entries()) {
     await tapWalk(frame, walk);
     await frame.getByRole("button", { name: "Submit walk" }).tap();
+    await expect(frame.locator(".try")).toHaveCount(i + 1);
   }
+  await expect(frame.locator(".counter")).toHaveText("5 tries · Purrfect in 1");
+  await expect(results(page)).toHaveCount(0);
+  expect(await storedResults(page)).toEqual([]);
+
+  await tapWalk(frame, board.route);
+  await frame.getByRole("button", { name: "Submit walk" }).tap();
+  const sheet = results(page);
+  await expect(sheet).toContainText("6 tries (Purrfect in 1)");
+  await expect(sheet).toContainText("Good");
+  expect(await storedResults(page)).toEqual([expect.objectContaining({ outcome: "won", score: 60, tries: 6 })]);
+});
+
+test("Catwalk: Show answer asks first in place, then ends the puzzle as Knocked off with the cat's real walk", async ({ page }) => {
+  const board = await catwalkBoard(page);
+  const { frame } = await openGame(page, "Catwalk");
+  await frame.getByRole("button", { name: "Start" }).tap();
+  await tapWalk(frame, wrongWalks(board, 1)[0]!);
+  await frame.getByRole("button", { name: "Submit walk" }).tap();
+  await expect(frame.locator(".try")).toHaveCount(1);
+
+  await giveUpTwice(page, frame);
   const sheet = results(page);
   await expect(sheet).toContainText("Knocked off");
-  await expect(sheet).toContainText("Out of tries");
+  await expect(sheet).toContainText("Gave up");
+  expect(await storedResults(page)).toEqual([expect.objectContaining({ outcome: "lost", score: 0 })]);
+
+  // Still over after a reload.
+  await page.reload();
   await collapseResults(page);
   await expect(frame.locator(".tile.truth")).toHaveCount(board.length);
-  await expect(frame.locator(".try")).toHaveCount(3);
+  await expect(frame.locator(".try")).toHaveCount(1);
+  await expect(showAnswer(frame)).toBeHidden();
+  await expect(frame.getByRole("button", { name: "Submit walk" })).toBeHidden();
 });
 
 test.describe("Littermates", () => {

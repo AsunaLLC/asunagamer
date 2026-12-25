@@ -7,8 +7,9 @@
     "id": "catwalk",
     "title": "Catwalk",
     "tagline": "Mewtex's cat took a secret stroll across the garden. Work out every step.",
-    "rules": "The cat walked from the cat flap to its bowl without using any tile twice. The numbers along the top and left edges say how many tiles the walk used in each column and row, and paw prints mark tiles it surely used. Only one walk fits every number. Drag from the flap to draw it, then tap Submit walk. A wrong walk marks the numbers it broke in pink and stays on the board so you can fix it. You have three tries: 100 on the first, 70 on the second, 40 on the third.",
-    "maxTries": 3
+    "rules": "The cat walked from the cat flap to its bowl without using any tile twice. The numbers along the top and left edges say how many tiles the walk used in each column and row, and paw prints mark tiles it surely used. Only one walk fits every number. Drag from the flap to draw it, then tap Submit walk. A wrong walk marks the numbers it broke in pink and stays on the board so you can fix it. Drawing is free, and you can submit as many walks as you need: every solve scores points, and fewer tries score more. If you're stuck, Show answer ends the puzzle with no points.",
+    "maxTries": 100,
+    "lives": false
   },
   "scripts": {
     "build": "vite build",

@@ -18,7 +18,7 @@
   -webkit-user-select: none;
 }
 
-/* The board: help, status line, tile count, garden, its buttons and tries left are one idea in parts. */
+/* The board: help, status line, tile count, garden, its buttons and the count of tries are one idea in parts. */
 .board,
 .top {
   width: 100%;
@@ -255,25 +255,14 @@
   white-space: nowrap;
 }
 
-/* Tries left: paw icons with the plain count beside them. */
+/* Tries: how many so far, then the latest ones. */
 
 .counter {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: center;
-  /* The paws and their count: inline when the count wraps below them, related beside them. */
-  gap: var(--pp-space-inline) var(--pp-space-related);
-}
-
-.tries-left {
   margin: 0;
   font-size: 14px;
   font-weight: 800;
   color: var(--pp-muted);
 }
-
-/* Tries */
 
 .log {
   list-style: none;
@@ -319,6 +308,13 @@
   font-weight: 900;
 }
 
+.earlier {
+  font-size: 14px;
+  font-weight: 700;
+  color: var(--pp-muted);
+  text-align: center;
+}
+
 .thumb {
   width: 52px;
   height: 52px;
@@ -355,16 +351,17 @@
 
 /* Demo */
 
+/* The note sits beside the garden, and the garden shrinks on narrow screens, so all of it fits the 16:10 stage. */
 .demo-garden {
   display: flex;
-  flex-direction: column;
   align-items: center;
+  justify-content: center;
   gap: var(--pp-space-related);
-  width: min(200px, 100%);
+  width: 100%;
 }
 
 .demo-garden .garden {
-  width: 170px;
+  width: min(170px, 42vw);
   min-width: 0;
   box-shadow: var(--pp-shadow-sm);
   cursor: default;
@@ -378,12 +375,8 @@
 
 .demo-note {
   margin: 0;
+  max-width: 84px;
   font-weight: 900;
-}
-
-.demo-lives {
-  display: flex;
-  justify-content: center;
 }
 
 @media (prefers-reduced-motion: reduce) {
