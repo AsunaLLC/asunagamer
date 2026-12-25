@@ -27,7 +27,8 @@ beforeAll(async () => {
   `);
   await db.exec(sql("20261220000000_events.sql").replace("create extension if not exists pg_cron;", ""));
   await db.exec(sql("20261224120000_event_limits.sql"));
-  await db.exec(sql("20261225010000_event_storage.sql"));
+  await db.exec(sql("20261225010000_fix_event_rollup.sql"));
+  await db.exec(sql("20261225030000_event_storage.sql"));
   await db.exec("grant select on public.events to anon, authenticated;");
 });
 
@@ -149,6 +150,15 @@ describe("anonymous usage limits", () => {
     expect((await db.query("select storage_checked_at from public.event_ingest_limits")).rows).toEqual([{ storage_checked_at: null }]);
     await db.exec("update public.event_ingest_limits set storage_limit = 104857600");
     expect(await log([event()])).toBe(1);
+  });
+
+  it("keeps the rollup's Seattle midnight boundary when the storage cap is in place", async () => {
+    await log([event()]);
+    await db.exec(`insert into public.events (at,env,name,page,props)
+      select ((now() at time zone 'America/Los_Angeles')::date - 1)::timestamp at time zone 'America/Los_Angeles'
+        + interval '1 minute', 'production', 'visit', 'landing', '{}'::jsonb;`);
+    await db.exec("select public.rollup_events(); select public.rollup_events()");
+    expect((await db.query("select n::int from public.event_daily where name = 'visit' order by day")).rows).toEqual([{ n: 1 }, { n: 1 }]);
   });
 
   it("compacts a full table after cleanup and can accept notes again without touching daily totals", async () => {

@@ -149,35 +149,25 @@ $$;
 revoke all on function public.event_ingest_status() from public, anon;
 grant execute on function public.event_ingest_status() to authenticated, service_role;
 
--- Cleanup still runs when writes are refused. Reset the cheap cached size so
--- the next call can see any pages reclaimed by a vacuum. Existing rollup logic
--- is unchanged; raw notes older than 90 days are never needed for daily totals.
-create or replace function public.rollup_events()
-returns void
-language sql
+-- Cleanup still runs when writes are refused. Reset the cheap cached size when
+-- it deletes raw events so the next call can see space reclaimed by a vacuum.
+-- Leave rollup_events() itself to its own migration.
+create function public.reset_event_storage_after_cleanup()
+returns trigger
+language plpgsql
 security definer
 set search_path = ''
 as $$
-  delete from public.event_daily
-   where day >= ((now() at time zone 'America/Los_Angeles')::date - 1);
-
-  insert into public.event_daily (day, env, name, page, mode, game_id, n, wins, perfects, score_sum, ms_sum)
-  select (at at time zone 'America/Los_Angeles')::date,
-         env, name, coalesce(page, ''), coalesce(mode, ''), coalesce(game_id, ''),
-         count(*),
-         count(*) filter (where name = 'puzzle_finish' and props->>'outcome' = 'won'),
-         count(*) filter (where name = 'puzzle_finish' and props->>'perfect' = 'true'),
-         coalesce(sum((props->>'score')::integer) filter (where name = 'puzzle_finish'), 0),
-         coalesce(sum((props->>'ms')::integer) filter (where name = 'puzzle_load'), 0)
-    from public.events
-   where at >= (((now() at time zone 'America/Los_Angeles')::date - 1) at time zone 'America/Los_Angeles')
-   group by 1, 2, 3, 4, 5, 6;
-
-  delete from public.events where at < now() - interval '90 days';
+begin
   update public.event_ingest_limits set storage_checked_at = null where singleton;
+  return null;
+end;
 $$;
 
-revoke all on function public.rollup_events() from public, anon, authenticated;
+revoke all on function public.reset_event_storage_after_cleanup() from public, anon, authenticated;
+create trigger reset_event_storage_after_cleanup
+  after delete on public.events
+  for each statement execute function public.reset_event_storage_after_cleanup();
 
 -- Plain VACUUM reuses freed pages but does not shrink a heap when live rows
 -- remain at its end. A daily FULL vacuum compacts the capped 100 MiB table and
