@@ -3,7 +3,7 @@
 This moves production (`qvskhrntyactrowgazqv`) from the Stripe sandbox to real
 payments. Staging stays on the sandbox for good.
 
-The switch changes three Edge Function secrets on production and nothing in
+The switch changes four Edge Function secrets on production and nothing in
 the site, so it needs no deploy. **Don't start step 4 without the owner's
 go-ahead for real payments.**
 
@@ -15,11 +15,9 @@ live in the macOS Keychain under account `purrhaps`.
 - [x] **Managed Payments is active on the live account** (Stripe Support, in
       chat, 2026-12-25). Stripe then acts as merchant of record and handles
       sales tax and VAT.
-- [ ] Stripe Support has confirmed both Managed Payments settings on the live
-      account (step 3): **uncovered countries blocked**, and no local payment
-      methods.
-- [ ] The country block is checked: in the sandbox (if Support turned it on
-      there) an address in Chile can't pay, and we know what the buyer reads.
+- [x] Selling before the country block is on: the owner's decision, 2026-12-25.
+      We cancel and refund any sale from an uncovered country, and the terms
+      say so. "Every day" below finds them.
 - [ ] The Managed Payments billing code is on `main` and deployed to
       production with `pnpm supabase:push`.
 - [ ] The terms and privacy pages describe Managed Payments.
@@ -70,8 +68,8 @@ stripe get /v1/account | grep '"id"'   # acct_1UnThlRkwdBT0rC9, the sandbox
 
 Stripe has no API for these.
 
-**Managed Payments.** The owner did 1 to 3 on 2026-12-25; Support has been asked
-for 4.
+**Managed Payments.** The owner did 1 to 3 on 2026-12-25. Support passed 4 to a
+specialized team, who will email; launch doesn't wait for it.
 
 1. Open [Settings → Managed Payments](https://dashboard.stripe.com/settings/managed-payments)
    in the live account, read the terms and pricing, and click **Get started**.
@@ -164,13 +162,15 @@ stripe post /v1/webhook_endpoints/we_1Uo0caRkwdBT0rC9VeIFRzQf -d disabled=true
 # b. Start the live webhook.
 live post /v1/webhook_endpoints/we_1Upif2DA3qPEOG4h1qK6J1by -d disabled=false
 
-# c. Note the time, then set all three secrets in one go.
+# c. Note the time, then set the secrets in one go. The test key is the sandbox
+#    key production uses today, for the admin dashboard's Test view.
 SWITCH_AT="$(date -u +%Y-%m-%dT%H:%M:%SZ)"; echo "$SWITCH_AT"
 umask 077; SECRETS="$(mktemp)"
 {
   printf 'STRIPE_SECRET_KEY='; security find-generic-password -a purrhaps -s STRIPE_LIVE_SECRET_KEY -w
   printf 'STRIPE_WEBHOOK_SECRET='; security find-generic-password -a purrhaps -s STRIPE_LIVE_WEBHOOK_SECRET -w
   printf 'STRIPE_PRICE_ID=%s\n' "$LIVE_PRICE_ID"
+  printf 'STRIPE_TEST_SECRET_KEY='; security find-generic-password -a purrhaps -s STRIPE_SANDBOX_SECRET_KEY -w
 } > "$SECRETS"
 npx --no-install supabase secrets set --remote="$PROD" --env-file "$SECRETS" --yes
 rm -f "$SECRETS"
@@ -289,24 +289,42 @@ Other problems:
   everyday login was also authorized for live: run `stripe login --new-session`
   and approve **only the sandbox**. To block live CLI access for everyone, use
   [Settings → Team and security → MCP and CLI access](https://dashboard.stripe.com/settings/mcp).
-- With production working, delete `STRIPE_LIVE_SECRET_KEY` and
-  `STRIPE_LIVE_WEBHOOK_SECRET` from the Keychain
-  (`security delete-generic-password -a purrhaps -s <name>`). Supabase holds
-  the working copies, and either can be replaced from the Dashboard.
+- With production working, delete `STRIPE_LIVE_WEBHOOK_SECRET` from the Keychain
+  (`security delete-generic-password -a purrhaps -s STRIPE_LIVE_WEBHOOK_SECRET`).
+  Supabase holds the working copy. Keep `STRIPE_LIVE_SECRET_KEY`: the daily
+  check uses it.
 - The admin dashboard on staging reads production's Stripe through
   production's `admin-insights`, so it shows real revenue after the switch. It
-  opens on Live. Its Test view then needs a sandbox key in production's
-  `STRIPE_TEST_SECRET_KEY` (Subscriptions and Invoices, Read).
+  opens on Live. Its Test view uses `STRIPE_TEST_SECRET_KEY`, set in step 4c.
   The key check covers what it needs.
 - Run the key check again after any change that adds a Stripe call.
-- Once a month, look for payments where the tax is ours. There should be none.
-  Buyers can still change their address in Link, and the block only works at
-  checkout. If one shows up, ask the owner.
+- When Stripe turns on the country block, check it with an address in Chile, in
+  the sandbox if it's on there. Keep the daily check: the block only works at
+  checkout, and buyers can still change their address in Link.
 
-  ```sh
-  live get "/v1/invoices?status=paid&limit=100" |
-    jq -r '.data[] | select(.automatic_tax.liability.type != "stripe") | [.id, .customer_address.country] | @tsv'
-  ```
+## Every day: sales from uncovered countries
+
+```sh
+pnpm uncovered-sales
+```
+
+It lists paid sales where Stripe didn't take on the tax, with the country and
+no personal details. It only reads. Exit code 0: none. 1: some need a refund.
+3: the check itself failed, so run it again.
+
+**Each refund needs the owner's OK.** Then:
+
+```sh
+pnpm uncovered-sales refund <invoice id>
+```
+
+That ends the subscription at once, refunds the payment in full and takes the
+sale off the list. It asks for confirmation; an agent with the owner's OK for
+that sale adds `--yes`. If the key turns out not to be allowed to refund, it
+says so after cancelling: refund it in the Dashboard, then run
+`pnpm uncovered-sales done <invoice id>`.
+
+Tested on staging with a sale to Chile (2026-12-25).
 
 ## Managed Payments: tax, prices and what buyers see
 
@@ -337,9 +355,8 @@ one. Checked in the sandbox on 2026-12-25:
   in the US, and more abroad, before the tax above.
 - **Where we sell:** only in the
   [countries where Stripe takes on the tax](https://docs.stripe.com/payments/managed-payments/tax-compliance.md)
-  (more than 80). Stripe's block refuses the rest at checkout, before paying,
-  by billing address. The address is what the buyer types, and it's also what
-  the tax is based on, so a VPN or a trip abroad doesn't matter.
+  (more than 80), by the billing address typed at checkout. Until Stripe turns
+  on its block, buyers elsewhere can pay, and we cancel and refund them.
 - **Data requests:** a buyer can ask Link to erase their data. Stripe then ends
   the subscription and deletes the customer; the billing function copes.
 - **A declined renewal** can be fixed two ways on Stripe's page. "Update payment

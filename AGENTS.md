@@ -36,6 +36,7 @@ and rendered pages stay local and are gitignored.
 pnpm install      # also checks out content/ (the private content submodule) when you have access
 pnpm supabase:push # apply migrations + deploy Edge Functions to the staging, then production Supabase project
 pnpm sign-in-limits <staging|production> [on|off] # sign-in bot check + email limits; `off` is the rollback (README: Bot check and sign-in limits)
+pnpm uncovered-sales # live Premium sales where the tax isn't Stripe's; refunds need the owner's OK (docs/stripe-go-live.md)
 pnpm content:bump # point content/ at the content repo's latest main (stage it, run pnpm check, commit)
 pnpm dev          # build games, assemble cdn/, run Next dev server on :3000
 pnpm check        # typecheck + unit tests + full build. Run before you finish.

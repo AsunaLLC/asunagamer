@@ -42,6 +42,7 @@
     "perf": "pnpm --filter @purrhaps/web perf",
     "supabase:push": "bash scripts/supabase-push.sh",
     "sign-in-limits": "node scripts/sign-in-limits.mjs",
+    "uncovered-sales": "tsx scripts/uncovered-sales.ts",
     "test:scripts": "vitest run scripts"
   },
   "devDependencies": {
