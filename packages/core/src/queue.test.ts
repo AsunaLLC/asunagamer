@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { dayFileName, parseQueuedDay, QueueError, scheduleDays } from "./queue";
+import { dayFileName, FIRST_PUZZLES, parseQueuedDay, type QueuedDay, QueueError, scheduleDays } from "./queue";
 
 const day = {
   queued: "2026-12-16T10:05:00Z",
@@ -64,11 +64,30 @@ describe("scheduleDays", () => {
 
   it("gives a game's first puzzle its game id and a returning game's puzzles the day's queued time", () => {
     const slot = (game: string) => ({ game, puzzle: {} });
-    const later = { queued: "2026-12-18T08:00:00Z", puzzles: [slot("fat-cat"), slot("ranked"), slot("ricochet")] };
-    const first = { queued: "2026-12-16T09:00:00Z", puzzles: [slot("time-warp"), slot("fat-cat"), slot("one-under")] };
+    const later = { queued: "2026-12-18T08:00:00Z", puzzles: [slot("new-a"), slot("new-b"), slot("new-c")] };
+    const first = { queued: "2026-12-16T09:00:00Z", puzzles: [slot("new-d"), slot("new-a"), slot("new-e")] };
     expect(scheduleDays([later, first]).map((d) => d.puzzles.map((p) => p.puzzleId))).toEqual([
-      ["time-warp", "fat-cat", "one-under"],
-      ["fat-cat@2026-12-18T08:00:00Z", "ranked", "ricochet"],
+      ["new-d", "new-a", "new-e"],
+      ["new-a@2026-12-18T08:00:00Z", "new-b", "new-c"],
     ]);
+  });
+
+  it("places a day by its order, and moving or removing days never changes a puzzle's id", () => {
+    const slot = (game: string) => ({ game, puzzle: {} });
+    const launch = { queued: FIRST_PUZZLES.ranked!, puzzles: [slot("ranked"), slot("new-a"), slot("new-b")] };
+    const later = { queued: "2026-12-30T08:00:00Z", puzzles: [slot("ranked"), slot("new-a"), slot("new-c")] };
+    const ids = (days: QueuedDay[]) => Object.fromEntries(scheduleDays(days).flatMap((d) => d.puzzles.map((p) => [`${p.game} ${d.queued}`, p.puzzleId])));
+    const before = ids([launch, later]);
+    const moved = scheduleDays([launch, { ...later, order: "2026-12-01T00:00:00Z" }]);
+    expect(moved.map((d) => d.queued)).toEqual([later.queued, launch.queued]);
+    expect(ids([launch, { ...later, order: "2026-12-01T00:00:00Z" }])).toEqual(before);
+    // The launch-day ranked puzzle keeps the bare id; without it, the later one still doesn't take it.
+    expect(before[`ranked ${launch.queued}`]).toBe("ranked");
+    expect(ids([later])[`ranked ${later.queued}`]).toBe(`ranked@${later.queued}`);
+    expect(ids([later])[`new-a ${later.queued}`]).toBe("new-a");
+  });
+
+  it("rejects two days placed at the same time", () => {
+    expect(() => scheduleDays([a, { ...b, order: a.queued }])).toThrow(/placed/);
   });
 });

@@ -22,6 +22,7 @@
  */
 import { readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
+import { parseQueuedDay, scheduleDays } from "../packages/core/src/index";
 import { root } from "./content-lib";
 
 /** Most plays a game may get in the plan, where its fresh content is limited (see the report). */
@@ -54,12 +55,13 @@ function arg(name: string): number | null {
   return n;
 }
 
+/** Each queued day's games, in play order (a day's `order` can place it ahead of its file name). */
 function readQueue(): string[][] {
   const dir = join(root, "content/daily");
-  return readdirSync(dir)
+  const days = readdirSync(dir)
     .filter((f) => f.endsWith(".json"))
-    .sort()
-    .map((f) => (JSON.parse(readFileSync(join(dir, f), "utf8")) as { puzzles: { game: string }[] }).puzzles.map((p) => p.game));
+    .map((f) => parseQueuedDay(JSON.parse(readFileSync(join(dir, f), "utf8")), f));
+  return scheduleDays(days).map((d) => d.puzzles.map((p) => p.game));
 }
 
 function mulberry32(seed: number): () => number {

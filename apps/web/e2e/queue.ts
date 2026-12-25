@@ -35,16 +35,19 @@ export async function manifest(request: APIRequestContext, n: number): Promise<D
   return (await res.json()) as DailyManifest;
 }
 
-/** The first day (and slot) that schedules a game, by id or title. Null when unpublished. */
+/**
+ * A game's launch puzzle (the one keyed by its bare game id), wherever the
+ * queue now places it, else the first day that schedules the game; by id or
+ * title. Specs are written against that puzzle. Null when unpublished.
+ */
 export async function findGame(
   request: APIRequestContext,
   game: string,
 ): Promise<{ day: CatalogDay; slot: SlotSummary } | null> {
-  for (const day of (await catalog(request)).days) {
-    const slot = day.puzzles.find((p) => p.game.id === game || p.title === game);
-    if (slot) return { day, slot };
-  }
-  return null;
+  const found = (await catalog(request)).days.flatMap((day) =>
+    day.puzzles.filter((p) => p.game.id === game || p.title === game).map((slot) => ({ day, slot })),
+  );
+  return found.find((f) => f.slot.puzzleId === f.slot.game.id) ?? found[0] ?? null;
 }
 
 /**

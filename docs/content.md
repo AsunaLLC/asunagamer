@@ -38,10 +38,17 @@ Write new days with the `mewtex-daily` skill (`/mewtex-daily` in Claude Code;
 ```
 
 - File name: the `queued` time with `:` replaced by `-`
-  (`2026-12-16T10-05-00Z.json`), so the folder lists in queue order.
+  (`2026-12-16T10-05-00Z.json`), so the folder lists in queue order unless a
+  day has an `order`.
 - `queued`: when the day joined the queue, as a UTC timestamp. Use the current
   time (`date -u +%Y-%m-%dT%H:%M:%SZ`) so the day lands at the end of the
-  queue. Never change it afterwards: it decides the day's number.
+  queue. Never change it afterwards: it decides the day's number and names
+  its puzzles (results and feedback are kept under those names).
+- `order` (optional, a UTC timestamp): places the day in the queue instead of
+  `queued`, to move a day that hasn't been published. Its puzzles keep their
+  names, so moving a day never touches saved results or feedback. A
+  replacement for a removed day takes over that day's `order`. Never move a
+  day that is live or past.
 - `note` (optional, ≤ 140 characters): Mewtex's dare for the day, shown on the
   landing page. Spoiler-free, no emoji.
 - `puzzles`: exactly three, in play order. Players unlock puzzle 2 by

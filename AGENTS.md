@@ -123,7 +123,10 @@ Workspace packages are consumed **as TypeScript source** (`exports` points at
   day is one `content/daily/<queued>.json` (`queued` UTC timestamp, `note`,
   three `puzzles` of `game` + payload). `assemble` numbers the files from #1
   in `queued` order, so a new day joins the end. Never hand-number days, never
-  change a `queued` time, never edit a published day. **A game may come back,
+  change a `queued` time, never edit a published day. An unpublished day can
+  move with an optional `order` timestamp; puzzle ids come from `queued` (and
+  `FIRST_PUZZLES` in `packages/core/src/queue.ts`), so moving or removing a
+  day never changes another puzzle's id. **A game may come back,
   but never with an answer or content it has used before**: every game has a
   DOM-free `src/content.ts` (`parsePuzzle`, `contentKeys`) and `assemble`
   rejects repeats. Payloads are explicit: no built-in puzzle banks or seeds.
