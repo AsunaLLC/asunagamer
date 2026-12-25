@@ -1,4 +1,5 @@
 import { readFileSync } from "node:fs";
+import { fileURLToPath } from "node:url";
 import type { BrowserContext } from "@playwright/test";
 import { type DailyManifest, dateForPuzzleNumber } from "@purrhaps/core";
 import { handleLocked, type LockedBundle } from "../edge/lock";
@@ -17,12 +18,16 @@ test.beforeEach(() => {
 
 const DAY_MS = 86_400_000;
 
-/** Put the lock in front of every puzzle request. `clock.now` is the server's time; `clock.down` is Cloudflare's out-of-quota 404. */
+/**
+ * Put the lock in front of every puzzle request. `clock.now` is the server's
+ * time. `clock.down`: out of quota, Cloudflare skips the Function and serves
+ * the export's own file.
+ */
 async function lockSite(context: BrowserContext, finishedElsewhere = false) {
   const bundle = JSON.parse(readFileSync(new URL("../edge/generated/locked.json", import.meta.url), "utf8")) as LockedBundle;
   const clock = { now: FROZEN_NOW, down: false };
   await context.route(/\/cdn\/(daily|levels)\/(?!catalog\.json)/, async (route) => {
-    if (clock.down) return route.fulfill({ status: 404, contentType: "text/html", body: "<h1>Not found</h1>" });
+    if (clock.down) return route.fulfill({ path: fileURLToPath(new URL(`../out${new URL(route.request().url()).pathname}`, import.meta.url)) });
     const res = await handleLocked(new Request(route.request().url(), { headers: await route.request().allHeaders() }), {
       ...bundle,
       now: () => clock.now,

@@ -156,7 +156,8 @@ describe("with the Premium lock on", () => {
     vi.doMock("./backupDay", () => ({ fetchBackupDay: async (n: number) => day(n) }));
     const { fetchManifest, fetchLevelManifest, PuzzleNotFoundError } = await cdn();
     await expect(fetchManifest(9)).rejects.toBeInstanceOf(PuzzleNotFoundError);
-    // Cloudflare serves its plain 404 page when the Function can't run.
+    // When the Function can't run, Cloudflare serves the export's placeholder, or its plain 404 page.
+    for (const n of [2, 3]) answers[`/cdn/${manifestPath(n)}`] = () => Response.json({ error: "unavailable" });
     await expect(fetchManifest(2)).rejects.toThrow("isn't answering");
     await expect(fetchLevelManifest("fat-cat", "l1")).rejects.toThrow("isn't answering");
     expect((await fetchManifest(3)).puzzleNumber).toBe(3);

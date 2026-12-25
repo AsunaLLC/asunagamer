@@ -134,6 +134,14 @@ export function createStaticHandler({ dir, base = "", cacheControl = "no-cache" 
       path = path.slice(prefix.length);
     }
 
+    // Before the export's own files, which hold only placeholders for these.
+    const puzzle = locked && /^\/cdn\/((?:daily|levels)\/(?!catalog\.json$).+)$/.exec(path)?.[1];
+    if (puzzle) {
+      const body = locked[puzzle];
+      res.writeHead(body ? 200 : 404, { "Content-Type": TYPES[".json"], "Cache-Control": "private, no-store" });
+      return res.end(body ?? JSON.stringify({ error: "not-found" }));
+    }
+
     const file = normalize(join(root, path));
     if (file !== root && !file.startsWith(root + sep)) return res.writeHead(403).end();
     const headers = pageHeaders(rules, path);
@@ -147,13 +155,6 @@ export function createStaticHandler({ dir, base = "", cacheControl = "no-cache" 
       if (statOrNull(index)?.isFile()) return send(req, res, 200, index, cacheControl, headers);
     } else if (stat?.isFile()) {
       return send(req, res, 200, file, cacheControl, headers);
-    }
-
-    const puzzle = locked && /^\/cdn\/((?:daily|levels)\/.+)$/.exec(path)?.[1];
-    if (puzzle) {
-      const body = locked[puzzle];
-      res.writeHead(body ? 200 : 404, { "Content-Type": TYPES[".json"], "Cache-Control": "private, no-store" });
-      return res.end(body ?? JSON.stringify({ error: "not-found" }));
     }
 
     const notFound = join(root, "404.html");

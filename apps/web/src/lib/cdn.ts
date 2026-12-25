@@ -120,17 +120,20 @@ async function request(url: string, early: BootEntry | undefined, audience: Audi
   return { res, at };
 }
 
+const lockDown = (audience: Audience) =>
+  new Error(`${audience === "premium" ? "the Premium check" : "our server"} isn't answering, try again later`);
+
 async function fromNetwork<T>(url: string, parse: (json: unknown) => T, notFound: () => Error, early: BootEntry | undefined, audience: Audience): Promise<Loaded<T>> {
   const { res, at } = await request(url, early, audience);
   if (res.status === 401 || res.status === 403) throw new PremiumRequiredError(res.status === 401);
   // With the lock on, only its own (JSON) 404 means "no such puzzle". Any other failure is the lock being down.
   const answered = !PREMIUM_ENABLED || url.endsWith("/catalog.json") || res.headers.get("Content-Type")?.includes("json");
   if (res.status === 404 && answered) throw notFound();
-  if (!answered || res.status === 503) {
-    throw new Error(`${audience === "premium" ? "the Premium check" : "our server"} isn't answering, try again later`);
-  }
+  if (!answered || res.status === 503) throw lockDown(audience);
   if (!res.ok) throw new Error(`HTTP ${res.status}`);
   const raw = await res.text();
+  // The lock is down, and this is the placeholder Cloudflare serves in its place (scripts/assemble-cdn.ts).
+  if (PREMIUM_ENABLED && /^\s*\{\s*"error"/.test(raw)) throw lockDown(audience);
   const loaded = { value: parse(JSON.parse(raw)), raw, at };
   writeSession(url, loaded);
   return loaded;

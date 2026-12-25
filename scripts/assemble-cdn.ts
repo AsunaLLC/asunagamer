@@ -32,8 +32,9 @@
  * environment or apps/web/.env*), no puzzle is a public file. Every queued day
  * and level goes to apps/web/edge/generated/locked.json instead, which the
  * Pages Function serves (apps/web/edge/lock.ts), and cdn/ keeps only the game
- * bundles, the two catalogs and backup/{n}.json, encrypted copies of the days
- * this build publishes (docs/premium-lock.md).
+ * bundles, the two catalogs, backup/{n}.json (encrypted copies of the days this
+ * build publishes) and empty placeholders where puzzles used to be
+ * (docs/premium-lock.md).
  *
  * content/daily/ is the stand-in for the future AI content pipeline.
  *
@@ -81,6 +82,12 @@ const outDir = join(webDir, "public/cdn");
 const lockedFile = join(webDir, "edge/generated/locked.json");
 /** Workers' free plan takes 3 MB compressed. Fail while there is still room to move the payloads out. */
 const MAX_LOCKED_GZIP = 2_500_000;
+
+/**
+ * Days that get a placeholder file (`writePlaceholders`): more than were ever
+ * public files, and a fixed number so it says nothing about the queue.
+ */
+const PLACEHOLDER_DAYS = 60;
 
 /** The lock's settings, read as `next build` reads them so the site and its Function always agree. */
 function readLockConfig(): LockConfig {
@@ -247,6 +254,7 @@ function writeLock(config: LockConfig, files: Record<string, string>, newest: nu
   });
   if (existsSync(join(webDir, "public/_worker.js"))) throw new Error("A public/_worker.js makes Pages ignore functions/, the Premium lock.");
   if (!config.premium) return;
+  writePlaceholders(Object.keys(files));
 
   const secret = process.env.DAY_KEY_SECRET;
   if (secret === undefined) {
@@ -259,6 +267,19 @@ function writeLock(config: LockConfig, files: Record<string, string>, newest: nu
     }
   }
   console.log(`Premium lock: ${Object.keys(files).length} puzzle file(s) in the Function, ${Math.round(size / 1024)} KB compressed.`);
+}
+
+/**
+ * An empty answer at every address a puzzle had as a public file. Cloudflare
+ * Pages keeps serving files an earlier deployment had, for up to a week, when
+ * the current one has nothing at that address. The Function comes first, so
+ * this only matters when it can't run; then these are served, not old puzzles.
+ */
+function writePlaceholders(locked: readonly string[]): void {
+  const days = Array.from({ length: PLACEHOLDER_DAYS }, (_, i) => manifestPath(i + 1));
+  for (const path of [...days, ...locked.filter((p) => p.startsWith("levels/"))]) {
+    writeJson(join(outDir, path), { error: "unavailable" });
+  }
 }
 
 main().catch((err: unknown) => {

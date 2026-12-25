@@ -56,10 +56,16 @@ The backup is `cdn/backup/{n}.json`: today (and in the release window tomorrow)
 encrypted with AES-256-GCM. `free_day_key()` gives anyone the key while that
 date is today in Seattle, by the database's clock, and never again. When the quota runs out,
 Cloudflare answers from static files ("fail open", both projects' setting), so
-the site gets a plain 404 page instead of the lock's JSON and switches over.
+the site gets a placeholder instead of the lock's answer and switches over.
 Each deployment carries backups for its own days only, so production needs its
 daily deploy for this; the health check starts one if it was missed. Staging,
 deployed only on a push, may have none.
+
+Cloudflare also keeps serving a file that an earlier deployment had, for up to a
+week, when the current one has nothing at that address. The Function hides that,
+but in an outage old public puzzles would come back. So `assemble` puts an empty
+placeholder (`{"error":"unavailable"}`) where every day and level used to be;
+the site reads one as "the lock is down".
 
 ## Secrets
 
