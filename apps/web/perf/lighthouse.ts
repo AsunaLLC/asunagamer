@@ -11,6 +11,12 @@
  *
  * Scores (Performance, Accessibility, Best Practices, SEO), LCP, TBT, CLS, FCP,
  * Speed Index and transfer sizes go to a markdown scoreboard and a JSON file.
+ *
+ * `/` and `/games/` prefetch the game bundles of whichever days are current,
+ * so their weight changes with the date. For them, "Worst day KB" is the
+ * total with the largest bundle in the build (every game ships, for the
+ * spin) in each slot they fetched: the budget on it holds on any day the
+ * queue could bring, without reading the queue.
  * With `--assert`, the medians are checked against perf/lighthouse-budgets.json
  * and the command fails on any regression (CI runs this).
  *
@@ -20,14 +26,17 @@
  *   pnpm perf --url https://purrhaps.io
  *   pnpm perf --out /tmp/lh                     # where results go (default apps/web/perf/results)
  *   pnpm perf --baseline                        # also save the medians as perf/lighthouse-baseline.json
+ *   pnpm perf --now 2027-01-30T20:00:00Z        # pin the pages' clock (pair with `pnpm assemble --through <n>`)
  *
  * Needs Chrome (chrome-launcher finds it, or set CHROME_PATH).
  */
-import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
-import { join } from "node:path";
+import { existsSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
+import { join, resolve } from "node:path";
+import { gzipSync } from "node:zlib";
 import { fileURLToPath } from "node:url";
 import * as chromeLauncher from "chrome-launcher";
 import lighthouse from "lighthouse";
+import puppeteer, { type Page } from "puppeteer-core";
 import { flag, opt, startLocalServer } from "./harness";
 
 const PERF_DIR = fileURLToPath(new URL(".", import.meta.url));
@@ -37,6 +46,26 @@ const REMOTE = opt("--url")?.replace(/\/$/, "");
 const LOCAL_DIR = opt("--dir") ?? "apps/web/out";
 const BUDGETS = join(PERF_DIR, "lighthouse-budgets.json");
 const BASELINE = join(PERF_DIR, "lighthouse-baseline.json");
+/** Pin the pages' clock (`--now 2027-01-30T20:00:00Z`): which days exist and what /games/ lists depend on it. */
+const NOW = opt("--now");
+const nowMs = NOW === undefined ? null : Date.parse(NOW);
+if (nowMs !== null && Number.isNaN(nowMs)) throw new Error(`--now: not a date: ${NOW}`);
+
+/** Runs in every document before its scripts: Date (and so Intl formatting) starts at `now` and keeps ticking. */
+function pinClock(now: number) {
+  const offset = now - Date.now();
+  const Real = Date;
+  class Pinned extends Real {
+    constructor(...args: unknown[]) {
+      if (args.length === 0) super(Real.now() + offset);
+      else super(...(args as [number]));
+    }
+    static override now() {
+      return Real.now() + offset;
+    }
+  }
+  globalThis.Date = Pinned as DateConstructor;
+}
 
 const ROUTES: Record<string, string> = {
   landing: "/",
@@ -45,6 +74,8 @@ const ROUTES: Record<string, string> = {
   "spin-curiosity": "/spin/?game=curiosity&level=l1",
   "spin-shelf-esteem": "/spin/?game=shelf-esteem&level=l1",
 };
+/** Routes whose game bundles depend on the day (see the top of this file). */
+const VARIES_BY_DAY = new Set(["landing", "games"]);
 const only = opt("--routes")?.split(",");
 const routes = Object.entries(ROUTES).filter(([name]) => !only || only.includes(name));
 
@@ -90,6 +121,30 @@ function rowOf(lhr: Lhr): Row {
   return row;
 }
 
+/** Gzipped size of every game bundle in a local export, keyed by its URL path. */
+function bundleSizes(dir: string): Map<string, number> {
+  const sizes = new Map<string, number>();
+  const root = join(dir, "cdn/games");
+  if (!existsSync(root)) return sizes;
+  for (const id of readdirSync(root))
+    for (const version of readdirSync(join(root, id))) {
+      const file = join(root, id, version, "index.html");
+      if (existsSync(file)) sizes.set(`/cdn/games/${id}/${version}/index.html`, gzipSync(readFileSync(file)).length);
+    }
+  return sizes;
+}
+
+/** KB the page would add if every game bundle it downloaded were the build's largest. */
+function worstDayExtraKB(lhr: Lhr, sizes: Map<string, number>): number {
+  const largest = Math.max(0, ...sizes.values());
+  let extra = 0;
+  for (const item of lhr.audits["network-requests"]?.details?.items ?? []) {
+    const size = typeof item.url === "string" ? sizes.get(new URL(item.url).pathname) : undefined;
+    if (size !== undefined && typeof item.transferSize === "number" && item.transferSize > 0) extra += largest - size;
+  }
+  return extra / 1024;
+}
+
 const median = (xs: number[]) => {
   const s = [...xs].sort((a, b) => a - b);
   const m = s.length >> 1;
@@ -127,11 +182,11 @@ const fmt = {
 
 function table(results: Record<string, Row>): string {
   const head =
-    "| Route | Perf | A11y | BP | SEO | FCP ms | LCP ms | TBT ms | CLS | SI ms | Total KB | JS KB | CSS KB | Font KB | Img KB |\n" +
-    "|---|--:|--:|--:|--:|--:|--:|--:|--:|--:|--:|--:|--:|--:|--:|";
+    "| Route | Perf | A11y | BP | SEO | FCP ms | LCP ms | TBT ms | CLS | SI ms | Total KB | Worst day KB | JS KB | CSS KB | Font KB | Img KB |\n" +
+    "|---|--:|--:|--:|--:|--:|--:|--:|--:|--:|--:|--:|--:|--:|--:|--:|";
   const rows = Object.entries(results).map(
     ([name, r]) =>
-      `| ${name} | ${r.performance} | ${r.accessibility} | ${r["best-practices"]} | ${r.seo} | ${fmt.ms(r.fcp!)} | ${fmt.ms(r.lcp!)} | ${fmt.ms(r.tbt!)} | ${fmt.cls(r.cls!)} | ${fmt.ms(r.si!)} | ${fmt.kb(r.totalKB!)} | ${fmt.kb(r.scriptKB!)} | ${fmt.kb(r.stylesheetKB!)} | ${fmt.kb(r.fontKB!)} | ${fmt.kb(r.imageKB!)} |`,
+      `| ${name} | ${r.performance} | ${r.accessibility} | ${r["best-practices"]} | ${r.seo} | ${fmt.ms(r.fcp!)} | ${fmt.ms(r.lcp!)} | ${fmt.ms(r.tbt!)} | ${fmt.cls(r.cls!)} | ${fmt.ms(r.si!)} | ${fmt.kb(r.totalKB!)} | ${r.worstDayKB === undefined ? "-" : fmt.kb(r.worstDayKB)} | ${fmt.kb(r.scriptKB!)} | ${fmt.kb(r.stylesheetKB!)} | ${fmt.kb(r.fontKB!)} | ${fmt.kb(r.imageKB!)} |`,
   );
   return [head, ...rows].join("\n");
 }
@@ -157,26 +212,36 @@ function assertBudgets(results: Record<string, Row>): string[] {
 
 async function main() {
   const local = REMOTE ? null : await startLocalServer(LOCAL_DIR);
+  const sizes = REMOTE ? new Map<string, number>() : bundleSizes(resolve(fileURLToPath(new URL("../../../", import.meta.url)), LOCAL_DIR));
   const base = REMOTE ?? local!.base;
   mkdirSync(OUT, { recursive: true });
   const results: Record<string, Row> = {};
   const notes: string[] = [];
   const chrome = await chromeLauncher.launch({ chromeFlags: ["--headless=new", "--no-sandbox", "--disable-gpu"] });
+  const browser = nowMs === null ? null : await puppeteer.connect({ browserURL: `http://127.0.0.1:${chrome.port}` });
   try {
     for (const [name, path] of routes) {
       const runs: Row[] = [];
       let medianLhr: { lhr: Lhr; perf: number } | null = null;
       const lhrs: Lhr[] = [];
       for (let i = 0; i < RUNS; i++) {
-        const result = await lighthouse(`${base}${path}`, {
-          port: chrome.port,
-          output: "json",
-          logLevel: "error",
-          onlyCategories: [...CATEGORIES],
-        });
+        let page: Page | undefined;
+        if (browser && nowMs !== null) {
+          page = await browser.newPage();
+          await page.evaluateOnNewDocument(pinClock, nowMs);
+        }
+        const result = await lighthouse(
+          `${base}${path}`,
+          { port: chrome.port, output: "json", logLevel: "error", onlyCategories: [...CATEGORIES] },
+          undefined,
+          page,
+        );
+        await page?.close();
         const lhr = result?.lhr as unknown as Lhr | undefined;
         if (!lhr || lhr.runtimeError) throw new Error(`${name}: ${lhr?.runtimeError?.message ?? "no result"}`);
-        runs.push(rowOf(lhr));
+        const row = rowOf(lhr);
+        if (VARIES_BY_DAY.has(name) && sizes.size > 0) row.worstDayKB = row.totalKB! + worstDayExtraKB(lhr, sizes);
+        runs.push(row);
         lhrs.push(lhr);
         process.stdout.write(`${name} run ${i + 1}/${RUNS}: perf ${runs.at(-1)!.performance}\n`);
       }
@@ -196,6 +261,7 @@ async function main() {
       );
     }
   } finally {
+    await browser?.disconnect();
     await chrome.kill();
     local?.server.kill();
   }
