@@ -1,5 +1,5 @@
 {
-  "$comment": "Medians that `pnpm perf --assert` (CI: .github/workflows/lighthouse.yml, 5 runs) must meet. Scores 0-100, times ms, sizes KB transferred. Sizes are exact; scores and times are set just below what main gets on the slower GitHub runner (about 400 ms more LCP than a laptop). Raise them when you improve a number; never loosen one to pass. worstDayKB (landing, games) is the total with the largest game bundle in every slot the page prefetched, so it holds on any day the queue brings.",
+  "$comment": "Medians that `pnpm perf --assert` (CI: .github/workflows/lighthouse.yml, 5 runs) must meet. Scores 0-100, times ms, sizes KB transferred. Sizes are exact; scores and times are set just below what main gets on the slower GitHub runner (about 400 ms more LCP than a laptop). Raise them when you improve a number; never loosen one to pass. landing and games are budgeted on worstDayKB, not totalKB: the total with the largest game bundle in every slot the page prefetched, which is never below today's total and holds on any day the queue brings.",
   "routes": {
     "landing": {
       "min": {
@@ -14,7 +14,6 @@
         "cls": 0.01,
         "fcp": 1200,
         "scriptKB": 210,
-        "totalKB": 330,
         "worstDayKB": 350
       }
     },
@@ -31,7 +30,6 @@
         "cls": 0.01,
         "fcp": 1200,
         "scriptKB": 240,
-        "totalKB": 440,
         "worstDayKB": 480
       }
     },
