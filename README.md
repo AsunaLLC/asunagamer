@@ -156,9 +156,9 @@ Opening a game is kept fast on purpose:
   to 10 minutes (Pages' own `max-age`), then rechecked in the background
   (`apps/web/src/lib/cdn.ts`).
 - The landing page prefetches the next puzzle's bundle, and `/games/`
-  prefetches each day's manifest and bundles when its card scrolls into view
-  or is touched. Bundle paths are versioned, so the sandboxed frame reuses the
-  cached copy.
+  prefetches each day's manifest and the bundle it opens on when its card
+  scrolls into view, and the whole day when it is touched. Bundle paths are
+  versioned, so the sandboxed frame reuses the cached copy.
 - Mewtex holds the game's box while it loads, so the page never sits blank or
   jumps.
 

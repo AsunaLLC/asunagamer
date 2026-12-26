@@ -145,9 +145,10 @@ export function GameBrowser({ children }: { children: ReactNode }) {
   const progress = load.status === "ready" ? load.progress : {};
   const list = useRef<HTMLOListElement>(null);
 
-  // Fetch a game's manifest and bundle as soon as its card is on screen, so
-  // tapping it opens the game straight away. Touching a card (below) does the
-  // same at high priority, which also covers players on data saver.
+  // Fetch a day's manifest and the bundle of the puzzle it opens on as soon as
+  // its card is on screen, so tapping it opens the game straight away.
+  // Touching a card (below) warms the whole day at high priority, which also
+  // covers players on data saver.
   useEffect(() => {
     const rows = list.current?.querySelectorAll<HTMLElement>("[data-puzzle-number]");
     const saveData = (navigator as Navigator & { connection?: { saveData?: boolean } }).connection?.saveData;
@@ -159,7 +160,7 @@ export function GameBrowser({ children }: { children: ReactNode }) {
         if (!isIntersecting || !day) continue;
         observer.unobserve(target);
         const dayProgress = progress[day.puzzleNumber];
-        prefetchPuzzle(day, "low", (dayProgress && nextSlot(dayProgress)) ?? 1);
+        prefetchPuzzle(day, "low", (dayProgress && nextSlot(dayProgress)) ?? 1, false);
       }
     });
     rows.forEach((row) => observer.observe(row));

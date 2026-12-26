@@ -286,12 +286,14 @@ export function prefetchGame(game: GameRef, priority: RequestPriority = "low"): 
 
 /**
  * Everything a day needs to open instantly: its manifest and its game
- * bundles. The puzzle about to be played (`slot`) goes first.
+ * bundles. The puzzle about to be played (`slot`) goes first. With
+ * `whole: false` (a row merely on screen) only that puzzle's bundle: the
+ * day's other two load once the card is touched, or on the play page.
  */
-export function prefetchPuzzle(day: CatalogDay, priority: RequestPriority = "low", slot = 1): void {
+export function prefetchPuzzle(day: CatalogDay, priority: RequestPriority = "low", slot = 1, whole = true): void {
   const next = day.puzzles.find((p) => p.slot === slot);
   if (next) prefetchGame(next.game, priority);
   // A locked day costs the server an account check: ask only for the one being tapped, not every row on screen.
   if (priority === "high" || dayAudience(day.puzzleNumber) === "everyone") fetchManifest(day.puzzleNumber).catch(() => {});
-  for (const p of day.puzzles) if (p !== next) prefetchGame(p.game, "low");
+  if (whole) for (const p of day.puzzles) if (p !== next) prefetchGame(p.game, "low");
 }
