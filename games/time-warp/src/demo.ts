@@ -15,7 +15,7 @@ const DEMO = [
 const ARROW_SVG = '<svg viewBox="0 0 12 12" aria-hidden="true"><path d="M6 10.5V2M2.5 5.5 6 2l3.5 3.5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>';
 
 /** The same cards the game draws while you sort. */
-function board(stage: HTMLElement, order: number[], pop = false, clues?: Record<number, string>) {
+function board(stage: HTMLElement, order: number[], pop = false, clues?: Record<number, "up" | "down">) {
   const wrap = stage.appendChild(el("div", "ordering tw-demo"));
   const list = wrap.appendChild(el("ol"));
   const rows = order.map((id, i) => {
@@ -28,15 +28,14 @@ function board(stage: HTMLElement, order: number[], pop = false, clues?: Record<
     const moves = el("span", "order-moves");
     moves.append(el("span", "order-move", "↑"), el("span", "order-move", "↓"));
     const label = el("span", "order-label", DEMO[id]!.label);
+    const grip = el("span", "order-grip", "⠿");
     const clue = clues?.[id];
     if (clue) {
-      const up = clue.startsWith("Before");
       card.classList.add("miss");
-      const chip = label.appendChild(el("span", `order-dir ${up ? "up" : "down"}`));
-      chip.innerHTML = ARROW_SVG; // static SVG
-      chip.append(clue);
+      grip.className = `order-grip order-dir ${clue}`;
+      grip.innerHTML = ARROW_SVG; // static SVG
     } else if (clues && id === i) card.classList.add("hit");
-    card.append(el("span", "rank", String(i + 1)), el("span", "order-grip", "⠿"), label, moves);
+    card.append(el("span", "rank", String(i + 1)), grip, label, moves);
     return li;
   });
   return { wrap, rows };
@@ -64,7 +63,7 @@ export const INTRO: IntroOptions = {
     "Sort eight milestones from earliest at the top to latest at the bottom.",
     "Drag a card to move it, or use its arrow buttons, then submit.",
     "Right on the first submission scores 100.",
-    "Not quite? Each card in the wrong place shows which way it belongs, like Before 3 or After 2. You get one more submission.",
+    "Not quite? Each card in the wrong place gets an arrow pointing the way it belongs, until you move it past where it was. You get one more submission.",
     "Right on the second scores 85, 70 or 50, depending on how close your first order was.",
   ],
   demo: [
@@ -99,10 +98,10 @@ export const INTRO: IntroOptions = {
       },
     },
     {
-      caption: "Not quite? Cards in the wrong place point the way they belong. Fix them and submit again.",
+      caption: "Not quite? Cards in the wrong place get an arrow pointing the way they belong. Fix them and submit again.",
       duration: 4200,
       render(stage) {
-        board(stage, [0, 2, 1, 3], true, { 2: "After 2", 1: "Before 3" });
+        board(stage, [0, 2, 1, 3], true, { 2: "down", 1: "up" });
       },
     },
     {

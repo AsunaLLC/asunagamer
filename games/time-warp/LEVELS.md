@@ -33,8 +33,9 @@ years apart, and l3 swapped Dolly the sheep for Google.
 ## Scoring
 
 Two submissions. Right on the first scores 100 (the only Purrfect). If not,
-each row in the wrong place shows which way it belongs, relative to where it
-was submitted ("Before 5", "After 2"), and the chip travels with the row. Right
+each row in the wrong place shows an arrow (in its grip's place) pointing the
+way it belongs from the slot it was submitted in; the arrow travels with the
+row and goes once the row has moved past that slot. Right
 on the second scores 85, 70 or 50 for a first order with 1, 2, or 3 or more
 rows out of place. Still wrong after the second: 0 (Knocked off). There is no
 near-miss credit: a no-knowledge player who follows the arrows ends one row

@@ -10,7 +10,7 @@ import "./style.css";
 orderGame((raw) => timeline(parsePuzzle(raw)), {
   intro: INTRO,
   tries: TRIES,
-  // A wrong first order shows each misplaced row which way it belongs: "Before 5", "After 2".
+  // A wrong first order points each misplaced row the way it belongs; screen readers hear "goes before 5".
   directions: { up: "Before", down: "After" },
   result: ({ guesses }) => orderResult(guesses),
   review: (container, { order, entries }) => container.append(

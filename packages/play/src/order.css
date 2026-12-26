@@ -136,23 +136,10 @@ main .order-move {
 /* The mark before the label: a paw (white on purple) or a red X. */
 .order-label > .kit-mark { width: 15px; height: 15px; margin-right: var(--pp-space-inline); vertical-align: -2px; }
 .order-card.hit .order-label > .kit-mark { color: inherit; }
-/* Directions: "Before 5" after a wrong row's label, pointing the way it belongs. It travels with the row.
-   Inline, so it takes the label's spare room and a row only grows when there is none. */
-.order-dir {
-  display: inline-flex;
-  vertical-align: 1px;
-  margin-left: var(--pp-space-related);
-  align-items: center;
-  gap: var(--pp-space-inline);
-  padding: 0 6px;
-  border: 2px solid currentColor;
-  border-radius: 999px;
-  font-size: 12px;
-  font-weight: 800;
-  white-space: nowrap;
-}
-.order-dir svg { width: 12px; height: 12px; }
-.order-dir.down svg { transform: rotate(180deg); }
+/* Directions: an arrow in the grip's place, pointing the way a wrong row belongs. Same box as the grip, so nothing moves. */
+.order-grip.order-dir { display: grid; place-items: center; color: var(--pp-ink); }
+.order-grip.order-dir svg { width: 16px; height: 16px; }
+.order-grip.order-dir.down svg { transform: rotate(180deg); }
 
 /* Focus lands on the review or answer list after the final submit (a container, not a control): no ring. */
 .ordering .play-review:focus,

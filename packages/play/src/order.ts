@@ -68,10 +68,11 @@ export interface OrderGameOptions {
    */
   tries?: number;
   /**
-   * With retries, a row in the wrong place also gets an arrow chip pointing the way it belongs,
-   * relative to the slot it was submitted in: `{ up: "Before", down: "After" }` reads
-   * "Before 5" on a row that sat at #5 and belongs higher. The chip stays on the row as it moves,
-   * so the clue is never lost. Without it, wrong rows only get an X while they sit where they were marked.
+   * With retries, a row in the wrong place shows an arrow (in place of its grip) pointing the way
+   * it belongs from the slot it was submitted in. The arrow travels with the row and goes once the
+   * row has moved past that slot. The words name the clue for screen readers: `{ up: "Before",
+   * down: "After" }` reads "goes before 5". Without it, wrong rows only get an X while they sit
+   * where they were marked.
    */
   directions?: { up: string; down: string };
 }
@@ -102,6 +103,8 @@ export function summarizeOrder(
   return { order: copy, entries, correctPairs, totalPairs, exactPositions, size, seed, guesses: guesses.map((g) => [...g]), tries };
 }
 
+/** The sortable list's grip glyph, which a direction arrow stands in for. */
+const GRIP = "⠿";
 /** An arrow pointing up; CSS turns it down. */
 const ARROW_SVG = '<svg viewBox="0 0 12 12" aria-hidden="true"><path d="M6 10.5V2M2.5 5.5 6 2l3.5 3.5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>';
 
@@ -188,16 +191,19 @@ export function orderGame(
       decorate(card, id, pos) {
         card.classList.remove(...MARKED);
         card.querySelector(".order-label > .kit-mark")?.remove();
-        card.querySelector(".order-dir")?.remove();
+        const grip = card.querySelector<HTMLElement>(".order-grip");
+        if (grip?.classList.contains("order-dir")) {
+          grip.classList.remove("order-dir", "up", "down");
+          grip.textContent = GRIP;
+        }
         const last = guesses.at(-1);
         if (tries < 2 || locked || !last) return;
         const clue = directions ? clueOf(id) : null;
-        if (clue && directions) {
+        // The clue stands until the row has moved past the slot it was submitted in.
+        if (clue && directions && grip && (clue.up ? pos >= clue.at : pos <= clue.at)) {
           const word = clue.up ? directions.up : directions.down;
-          const chip = element("span", "", `order-dir ${clue.up ? "up" : "down"}`);
-          chip.innerHTML = ARROW_SVG; // static SVG
-          chip.append(`${word} ${clue.at + 1}`);
-          card.querySelector(".order-label")?.append(chip);
+          grip.classList.add("order-dir", clue.up ? "up" : "down");
+          grip.innerHTML = ARROW_SVG; // static SVG
           card.classList.toggle("miss", last[pos] === id);
           card.setAttribute(
             "aria-label",
