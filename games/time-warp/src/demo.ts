@@ -1,7 +1,7 @@
 /** The how-to-play walkthrough, drawn with the game's own pieces. */
 import { el, type IntroOptions } from "@purrhaps/game-kit";
 import { PAW_SVG } from "@purrhaps/theme";
-import { formatDate, PASS_SCORE, trueOrder, yourOrder } from "./logic";
+import { formatDate, trueOrder } from "./logic";
 import { reviewList } from "./review";
 
 // Demo milestones (never in a real puzzle), in true order.
@@ -12,8 +12,10 @@ const DEMO = [
   ["1985-09-13", "Super Mario Bros."],
 ].map(([date, label]) => ({ label: label!, value: formatDate(date!) }));
 
+const ARROW_SVG = '<svg viewBox="0 0 12 12" aria-hidden="true"><path d="M6 10.5V2M2.5 5.5 6 2l3.5 3.5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+
 /** The same cards the game draws while you sort. */
-function board(stage: HTMLElement, order: number[], pop = false) {
+function board(stage: HTMLElement, order: number[], pop = false, clues?: Record<number, "up" | "down">) {
   const wrap = stage.appendChild(el("div", "ordering tw-demo"));
   const list = wrap.appendChild(el("ol"));
   const rows = order.map((id, i) => {
@@ -25,8 +27,15 @@ function board(stage: HTMLElement, order: number[], pop = false) {
     const card = li.appendChild(el("div", "order-card"));
     const moves = el("span", "order-moves");
     moves.append(el("span", "order-move", "↑"), el("span", "order-move", "↓"));
-    card.append(el("span", "rank", String(i + 1)), el("span", "order-grip", "⠿"),
-      el("span", "order-label", DEMO[id]!.label), moves);
+    const label = el("span", "order-label", DEMO[id]!.label);
+    const grip = el("span", "order-grip", "⠿");
+    const clue = clues?.[id];
+    if (clue) {
+      card.classList.add("miss");
+      grip.className = `order-grip order-dir ${clue}`;
+      grip.innerHTML = ARROW_SVG; // static SVG
+    } else if (clues && id === i) card.classList.add("hit");
+    card.append(el("span", "rank", String(i + 1)), grip, label, moves);
     return li;
   });
   return { wrap, rows };
@@ -49,13 +58,13 @@ function slideUp(stage: HTMLElement, before: number[], from: number, after: numb
 
 export const INTRO: IntroOptions = {
   title: "Time Warp",
-  tagline: "Eight milestones, one shot at the right order.",
+  tagline: "Eight milestones, two shots at the right order.",
   rules: [
     "Sort eight milestones from earliest at the top to latest at the bottom.",
-    "Drag a card to move it, or use its arrow buttons.",
-    "Lock in when you're done. You get one try.",
-    `The closer your order is to the real one, the higher your score. A perfect order scores 100; ${PASS_SCORE} or more clears it.`,
-    "Then see the real dates and where each one belonged.",
+    "Drag a card to move it, or use its arrow buttons, then submit.",
+    "Right on the first submission scores 100.",
+    "Not quite? Each card in the wrong place gets an arrow pointing the way it belongs, until you move it past where it was. You get one more submission.",
+    "Right on the second scores 85, 70 or 50, depending on how close your first order was.",
   ],
   demo: [
     {
@@ -79,42 +88,28 @@ export const INTRO: IntroOptions = {
       },
     },
     {
-      caption: "Happy with it? Lock in. You get one try.",
+      caption: "Happy with it? Submit. Right the first time scores 100.",
       render(stage) {
         const col = stage.appendChild(el("div", "tw-demo-col"));
         const lives = col.appendChild(el("span", "lives tw-demo-tries"));
         lives.appendChild(el("span")).innerHTML = PAW_SVG; // static SVG from the theme
-        lives.append("1 try");
-        col.appendChild(el("span", "tw-demo-lock kit-tap", "Lock in order"));
+        lives.append("2 tries");
+        col.appendChild(el("span", "tw-demo-lock kit-tap", "Submit order"));
       },
     },
     {
-      caption: "Then the real timeline appears, with dates. Purple is the right spot, orange is one spot off.",
-      duration: 4000,
+      caption: "Not quite? Cards in the wrong place get an arrow pointing the way they belong. Fix them and submit again.",
+      duration: 4200,
+      render(stage) {
+        board(stage, [0, 2, 1, 3], true, { 2: "down", 1: "up" });
+      },
+    },
+    {
+      caption: "Then the real timeline appears, with dates.",
+      duration: 3600,
       render(stage) {
         const wrap = stage.appendChild(el("div", "tw-demo tw-review"));
-        wrap.appendChild(reviewList(trueOrder([0, 2, 1, 3], DEMO), "timeline")).classList.add("kit-pop");
-      },
-    },
-    {
-      caption: "Flip to your order to see where to move each one.",
-      duration: 3400,
-      render(stage) {
-        const wrap = stage.appendChild(el("div", "tw-demo tw-review"));
-        wrap.appendChild(reviewList(yourOrder([0, 2, 1, 3], DEMO), "yours")).classList.add("kit-pop");
-      },
-    },
-    {
-      caption: `The closer to the real order, the higher your score. ${PASS_SCORE} or more clears it. A perfect order scores 100.`,
-      duration: 3800,
-      render(stage) {
-        const col = stage.appendChild(el("div", "tw-demo-col"));
-        col.appendChild(el("p", "tw-summary")).append(el("strong", "", "Score 80"));
-        col.style.setProperty("--pass", `${PASS_SCORE}%`);
-        const meter = col.appendChild(el("div", "tw-meter"));
-        meter.appendChild(el("i", "tw-meter-fill")).style.width = "80%";
-        const scale = col.appendChild(el("div", "tw-meter-scale"));
-        scale.append(el("span", "", "0"), el("span", "tw-pass", `${PASS_SCORE}+ clears it`), el("span", "", "100"));
+        wrap.appendChild(reviewList(trueOrder([0, 1, 2, 3], DEMO), "timeline")).classList.add("kit-pop");
       },
     },
   ],

@@ -54,7 +54,9 @@ test("Random game spins to a level, plays it apart from the daily, and offers Sp
   // Play it to the end: the bar shows tier and score, with Spin again as its one action.
   const game = page.frameLocator('iframe[title="Random game"]');
   await game.getByRole("button", { name: "Start" }).tap();
-  await game.getByText("Lock in order").tap();
+  // Time Warp takes two submissions; the dealt order is never right.
+  await game.getByText("Submit order").tap();
+  await game.getByText("Submit order").tap();
   const sheet = results(page);
   await expect(sheet.locator(".results-tier")).toHaveText(/Knocked off|Cleared|Good|Great|Purrfect/);
   await expect(sheet.locator(".results-bar").getByRole("button", { name: "Spin again" })).toBeVisible();
@@ -116,7 +118,9 @@ test("a finished spin offers the same feedback control, sent against the game an
   await page.goto("/spin/?game=time-warp&level=l2");
   const game = page.frameLocator('iframe[title="Random game"]');
   await game.getByRole("button", { name: "Start" }).tap();
-  await game.getByText("Lock in order").tap();
+  // Time Warp takes two submissions; the dealt order is never right.
+  await game.getByText("Submit order").tap();
+  await game.getByText("Submit order").tap();
 
   const sheet = results(page);
   const toggle = sheet.getByRole("button", { name: "Something off? Tell us" });

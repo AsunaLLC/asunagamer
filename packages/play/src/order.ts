@@ -67,6 +67,14 @@ export interface OrderGameOptions {
    * fully right marks the rows already in the right place and the player tries again.
    */
   tries?: number;
+  /**
+   * With retries, a row in the wrong place shows an arrow (in place of its grip) pointing the way
+   * it belongs from the slot it was submitted in. The arrow travels with the row and goes once the
+   * row has moved past that slot. The words name the clue for screen readers: `{ up: "Before",
+   * down: "After" }` reads "goes before 5". Without it, wrong rows only get an X while they sit
+   * where they were marked.
+   */
+  directions?: { up: string; down: string };
 }
 
 /** The review's pick pill: a paw when exact, otherwise ~ or X and where the player put it. */
@@ -94,6 +102,11 @@ export function summarizeOrder(
   const exactPositions = copy.filter((id, i) => id === i).length;
   return { order: copy, entries, correctPairs, totalPairs, exactPositions, size, seed, guesses: guesses.map((g) => [...g]), tries };
 }
+
+/** The sortable list's grip glyph, which a direction arrow stands in for. */
+const GRIP = "⠿";
+/** An arrow pointing up; CSS turns it down. */
+const ARROW_SVG = '<svg viewBox="0 0 12 12" aria-hidden="true"><path d="M6 10.5V2M2.5 5.5 6 2l3.5 3.5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>';
 
 const HINT = "Drag rows to reorder, or use the arrow buttons.";
 
@@ -128,12 +141,13 @@ export function orderGame(
         }
         guesses = list.map((g: number[]) => [...g]);
       } else if (locked) {
-        // Saved by the one-try engine: the locked order was the only submission.
+        // Saved by the one-try engine: the locked order was the only submission, and it was final.
         guesses = [[...order]];
       }
       const last = guesses.at(-1);
       const finished = last !== undefined && (inPlace(last) === size || guesses.length >= tries);
-      if (locked !== finished) throw new Error("Invalid saved order.");
+      const oneTrySave = saved.guesses === undefined && locked;
+      if (locked !== finished && !oneTrySave) throw new Error("Invalid saved order.");
     }
 
     const main = document.querySelector("main")!;
@@ -155,6 +169,13 @@ export function orderGame(
     const labelOf = (id: number) => entries[id]?.label ?? "";
     const save = () => client.saveState(tries > 1 ? { order: [...order], locked, guesses } : { order: [...order], locked });
     const MARKED = ["hit", "miss"];
+    const directions = options.directions;
+    /** Where row `id` sat in the last submission, and where it belongs. */
+    const clueOf = (id: number) => {
+      const last = guesses.at(-1);
+      const at = last ? last.indexOf(id) : -1;
+      return at < 0 || at === id ? null : { at, up: id < at };
+    };
 
     const sortable = sortableList(list, {
       labels: entries.map((entry) => entry.label),
@@ -170,8 +191,27 @@ export function orderGame(
       decorate(card, id, pos) {
         card.classList.remove(...MARKED);
         card.querySelector(".order-label > .kit-mark")?.remove();
+        const grip = card.querySelector<HTMLElement>(".order-grip");
+        if (grip?.classList.contains("order-dir")) {
+          grip.classList.remove("order-dir", "up", "down");
+          grip.textContent = GRIP;
+        }
         const last = guesses.at(-1);
-        if (tries < 2 || locked || !last || last[pos] !== id) return;
+        if (tries < 2 || locked || !last) return;
+        const clue = directions ? clueOf(id) : null;
+        // The clue stands until the row has moved past the slot it was submitted in.
+        if (clue && directions && grip && (clue.up ? pos >= clue.at : pos <= clue.at)) {
+          const word = clue.up ? directions.up : directions.down;
+          grip.classList.add("order-dir", clue.up ? "up" : "down");
+          grip.innerHTML = ARROW_SVG; // static SVG
+          card.classList.toggle("miss", last[pos] === id);
+          card.setAttribute(
+            "aria-label",
+            `${pos + 1} of ${size}: ${labelOf(id)}, goes ${word.toLowerCase()} ${clue.at + 1}. Drag, or press the arrow keys, Home or End to reorder.`,
+          );
+          return;
+        }
+        if (last[pos] !== id) return;
         const right = id === pos;
         card.classList.add(right ? "hit" : "miss");
         card.querySelector(".order-label")?.prepend(verdictMark(right ? "right" : "wrong"));

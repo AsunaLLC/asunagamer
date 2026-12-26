@@ -121,7 +121,9 @@ for (const viewport of [{ width: 320, height: 560 }, { width: 390, height: 844 }
       for (const step of ["intro", "results"]) {
         if (step === "results") {
           await start.tap();
-          await game.getByText("Lock in order").tap();
+          // Time Warp takes two submissions; the dealt order is never right.
+          await game.getByText("Submit order").tap();
+          await game.getByText("Submit order").tap();
           await expect(results(page)).toBeVisible();
         }
         await settle(page, shifts);
@@ -198,7 +200,9 @@ for (const viewport of [{ width: 320, height: 560 }, { width: 390, height: 844 }
       shifts.length = 0;
       const game = page.frameLocator('iframe[title="Random game"]');
       await game.getByRole("button", { name: "Start" }).tap();
-      await game.getByText("Lock in order").tap();
+      // Time Warp takes two submissions; the dealt order is never right.
+      await game.getByText("Submit order").tap();
+      await game.getByText("Submit order").tap();
       await expect(results(page)).toBeVisible();
       await settle(page, shifts);
       expectStable(shifts, "spin level and results");
@@ -215,7 +219,9 @@ for (const viewport of [{ width: 320, height: 560 }, { width: 390, height: 844 }
       expectStable(shifts, "loading and Start");
 
       shifts.length = 0;
-      await game.getByText("Lock in order").tap();
+      // Time Warp takes two submissions; the dealt order is never right.
+      await game.getByText("Submit order").tap();
+      await game.getByText("Submit order").tap();
       await expect(results(page)).toBeVisible();
       await settle(page, shifts);
       expectStable(shifts, "results");

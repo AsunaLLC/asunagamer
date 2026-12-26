@@ -98,15 +98,16 @@
     {
       "id": "time-warp",
       "name": "Time Warp",
-      "concept": "Put eight pop culture milestones in chronological order; one point per correctly ordered pair.",
+      "concept": "Put eight well-known milestones in chronological order; a wrong first order shows which way each misplaced one belongs, and you get one more submission.",
       "mechanic": "ordering",
       "status": "testing",
       "verdictDate": null,
-      "feedback": "Feedback round 2026-12-19: \"some of our levels are way too hard, they should be generic events people would know but cannot immediately pinpoint when and have to think. the 1st level is good in this sense\".",
+      "feedback": "Feedback round 2026-12-19: \"some of our levels are way too hard, they should be generic events people would know but cannot immediately pinpoint when and have to think. the 1st level is good in this sense\". Feedback round 2026-12-24: \"too hard, many events are not something average person would remotely know\" and \"should have multiple guesses based on feedback on failed attempt. Obviously more guesses means lower score. Purrfect should only be on first order first attempt\". The user chose earlier/later arrows with 3 submissions, then 2 submissions once the sim showed arrows with 3 let a player who knows no dates sort it 58% of the time.",
       "lessons": [
-        "Timeline entries should be events most players have heard of but can't date at once. Obscure firsts or events weeks apart (Gagarin and Shepard, Voyager 1 and 2) turn reasoning into a coin flip."
+        "Timeline entries should be events most players have heard of but can't date at once. Obscure firsts or events weeks apart (Gagarin and Shepard, Voyager 1 and 2) turn reasoning into a coin flip.",
+        "Directional feedback (earlier/later per row) carries almost as much information as the dates themselves: with 3 submissions a player who knows nothing sorts 8 items 58% of the time, with 2 about 4%. Simulate a no-knowledge bot that reads the feedback before adding retries to a knowledge game."
       ],
-      "notes": "Made harder (v0.6.0, 2026-12-17): passes at 2 or fewer out of place (scores 100/85/65, then 30). Sim, casual: 11-85% win by level; strong 88-100%. Content reworked 2026-12-19: levels l2 (Pop culture) and l3 (The '80s and '90s) and the queued space and travel days now use widely known events, a few years apart, instead of near-simultaneous firsts. Sim, casual: 92/87/43% by level."
+      "notes": "Made harder (v0.6.0, 2026-12-17): passes at 2 or fewer out of place (scores 100/85/65, then 30). Sim, casual: 11-85% win by level; strong 88-100%. Content reworked 2026-12-19: levels l2 (Pop culture) and l3 (The '80s and '90s) and the queued space and travel days now use widely known events, a few years apart, instead of near-simultaneous firsts. Sim, casual: 92/87/43% by level. Reworked 2026-12-24 (v0.8.0): two submissions. After a wrong first one, each misplaced row shows an arrow in its grip's place, pointing the way it belongs, until it has moved past the slot it was submitted in (orderGame's new `directions` option; an earlier text chip made rows taller and failed the layout-shift budget). Right on the first: 100 (only Purrfect). Right on the second: 85/70/50 by how many rows the first order had out of place (1, 2, 3+). Still wrong: 0. No near-miss credit: one row out of place on the second would let the no-knowledge arrow reader clear 13% (ladder allows 10%). Sim (4,000 runs, win / Purrfect): arrow reader 4% / 0%; casual l1 91% / 14%, l2 87% / 10%, l3 52% / 1%; strong 100% everywhere. Content: the unpublished video game day (#6 after the launch reorder) rewritten with famous games spread over decades; l3 swaps Dolly the sheep for Google's founding."
     },
     {
       "id": "price-check",

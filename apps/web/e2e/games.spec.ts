@@ -80,7 +80,9 @@ test("Time Warp opens on its intro, reorders via drag and reviews both orders", 
   await reloadAfterSave(page, day);
   await expect(cards.first()).toContainText(secondLabel);
   await expect(frame.getByRole("dialog")).toHaveCount(0);
-  await frame.getByText("Lock in order").tap();
+  // Time Warp takes two submissions; the dealt order is never right.
+  await frame.getByText("Submit order").tap();
+  await frame.getByText("Submit order").tap();
   // The starting shuffle comes from the puzzle's content, so read the score back.
   await expect(results(page)).toContainText(/Score \d+/);
   const label = (await results(page).textContent())!.match(/Score \d+/)![0];
@@ -107,7 +109,7 @@ test("Time Warp opens on its intro, reorders via drag and reviews both orders", 
   await verifyResult(page, label);
   await viewBoard(page);
   const share = await savedShareBody(page);
-  expect(share).toMatch(/^\S+ [🟪🟧⬛]{8} 🐾$/u);
+  expect(share).toMatch(/^\S+ Time Warp\n[🟪🟧⬛]{8}(\n[🟪🟧⬛]{8})?\n.+ 🐾$/u);
   expect(share).not.toContain(secondLabel);
 });
 

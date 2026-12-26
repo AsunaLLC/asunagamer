@@ -196,6 +196,8 @@ test("playtest feedback shows wherever Supabase is configured, staging or produc
   await page.goto("/spin/?game=time-warp&level=l2");
   const game = page.frameLocator('iframe[title="Random game"]');
   await game.getByRole("button", { name: "Start" }).click();
-  await game.getByText("Lock in order").click();
+  // Time Warp takes two submissions; the dealt order is never right.
+  await game.getByText("Submit order").click();
+  await game.getByText("Submit order").click();
   await expectFeedback("spin results");
 });
