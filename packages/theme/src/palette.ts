@@ -5,7 +5,8 @@
 export const PALETTE = {
   cream: "#fff3dc",
   paper: "#fffaf0",
-  ink: "#2a1b3d",
+  ink: "#000000",
+  plum: "#2a1b3d",
   muted: "#6d5f80",
   tangerine: "#ffb347",
   pink: "#ff8fa3",

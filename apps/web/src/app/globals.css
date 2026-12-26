@@ -167,6 +167,10 @@ a {
   line-height: 1.35;
 }
 
+.mewtex-says .bubble {
+  border-radius: 18px 15px 20px 14px / 14px 21px 13px 18px;
+}
+
 /* Tail pointing left, at Mewtex */
 .mewtex-says .bubble::before,
 .mewtex-says .bubble::after {
@@ -483,7 +487,7 @@ a {
   text-align: center;
   background: var(--surface);
   border: var(--pp-outline);
-  border-radius: 22px;
+  border-radius: 25px 19px 23px 18px / 20px 26px 19px 24px;
   box-shadow: 6px 6px 0 var(--pp-ink);
 }
 
@@ -1189,8 +1193,6 @@ button:disabled {
 .browse-banner[data-locked],
 .game-row[data-premium] {
   background: var(--pp-cream);
-  border-color: var(--pp-muted);
-  box-shadow: 4px 4px 0 var(--pp-muted);
 }
 
 .browse-banner[data-locked] .browse-banner-title,

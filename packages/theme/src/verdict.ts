@@ -33,8 +33,8 @@ export interface VerdictSwatch {
 export const VERDICT_COLORS: Readonly<Record<Verdict, VerdictSwatch>> = {
   right: { bg: PALETTE.purpleDark, text: "#ffffff", soft: "#ebe6ff", word: PALETTE.purpleDark },
   wrong: { bg: "#c8243a", text: "#ffffff", soft: "#fbe1e3", word: "#c8243a" },
-  close: { bg: "#be7c00", text: PALETTE.ink, soft: "#fcefd2", word: "#8a5a00" },
-  skipped: { bg: PALETTE.paper, text: PALETTE.muted, soft: PALETTE.paper, word: PALETTE.ink },
+  close: { bg: "#be7c00", text: PALETTE.plum, soft: "#fcefd2", word: "#8a5a00" },
+  skipped: { bg: PALETTE.paper, text: PALETTE.muted, soft: PALETTE.paper, word: PALETTE.plum },
 };
 
 const icon = (path: string) =>
