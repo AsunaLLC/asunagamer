@@ -20,7 +20,9 @@ queued space and travel days (Voyager 1 and 2 two weeks apart, two 1869
 events). On 2026-12-24 ("too hard, many events are not something average
 person would remotely know") the unpublished video game day (#6 after the launch
 reorder: Japanese release dates, Tetris's creation) was rewritten with famous
-games spread over decades, and l3 swapped Dolly the sheep for Google.
+games spread over decades, Days 25, 31 and 38 (sport, music, books; pairs a
+year apart and six books from 1949-1954) got famous milestones at least four
+years apart, and l3 swapped Dolly the sheep for Google.
 
 ## Sources
 
@@ -54,7 +56,7 @@ level. Cells are win rate, Purrfect rate and mean score.
 | l1 Big moments | 0% | 0% | 4%, 0%, 2 | 25%, 0%, 16 | 91%, 14%, 74 | 100%, 100%, 100 |
 | l2 Pop culture | 0% | 0% | 4%, 0%, 2 | 26%, 0%, 16 | 87%, 10%, 68 | 100%, 96%, 99 |
 | l3 The '80s and '90s | 0% | 0% | 4%, 0%, 2 | 12%, 0%, 7 | 52%, 1%, 35 | 100%, 57%, 92 |
-| *Queued daily payloads (5)* | 0% | 0% | 4%, 0%, 2 | 18%, 0%, 11 | 71%, 7%, 53 | 100%, 72%, 95 |
+| *Queued daily payloads (5)* | 0% | 0% | 4%, 0%, 2 | 50%, 5%, 37 | 91%, 40%, 79 | 100%, 91%, 99 |
 | *60 generated timelines* | 0% | 0% | 4%, 0%, 2 | 8%, 0%, 4 | 25%, 0%, 16 | 89%, 20%, 73 |
 
 Every level passes the gates: guessing never pays (random and skipper 0%,
