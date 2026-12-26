@@ -16,7 +16,8 @@
  * so their weight changes with the date. For them, "Worst day KB" is the
  * total with the largest bundle in the build (every game ships, for the
  * spin) in each slot they fetched: the budget on it holds on any day the
- * queue could bring, without reading the queue.
+ * queue could bring, without reading the queue. Their size budget is on it,
+ * not on today's total.
  * With `--assert`, the medians are checked against perf/lighthouse-budgets.json
  * and the command fails on any regression (CI runs this).
  *
@@ -202,10 +203,11 @@ function assertBudgets(results: Record<string, Row>): string[] {
   for (const [name, row] of Object.entries(results)) {
     const b = budgets.routes[name];
     if (!b) continue;
+    // A number the run couldn't measure (worstDayKB with --url) is skipped, not failed.
     for (const [key, min] of Object.entries(b.min ?? {}))
-      if (min !== undefined && !(row[key]! >= min)) problems.push(`${name}: ${key} ${row[key]} < ${min}`);
+      if (min !== undefined && row[key] !== undefined && !(row[key] >= min)) problems.push(`${name}: ${key} ${row[key]} < ${min}`);
     for (const [key, max] of Object.entries(b.max ?? {}))
-      if (max !== undefined && !(row[key]! <= max)) problems.push(`${name}: ${key} ${row[key]} > ${max}`);
+      if (max !== undefined && row[key] !== undefined && !(row[key] <= max)) problems.push(`${name}: ${key} ${row[key]} > ${max}`);
   }
   return problems;
 }
