@@ -19,12 +19,12 @@
   --pp-wrong-soft: #fbe1e3;
   --pp-wrong-word: #c8243a;
   --pp-close: #be7c00;
-  --pp-close-text: var(--pp-ink);
+  --pp-close-text: var(--pp-plum);
   --pp-close-soft: #fcefd2;
   /* The ~ mark keeps the brighter amber (3:1 for a mark); its word needs 4.5:1. */
   --pp-close-word: #8a5a00;
   --pp-skipped: var(--pp-paper);
   --pp-skipped-text: var(--pp-muted);
   --pp-skipped-soft: var(--pp-paper);
-  --pp-skipped-word: var(--pp-ink);
+  --pp-skipped-word: var(--pp-plum);
 }

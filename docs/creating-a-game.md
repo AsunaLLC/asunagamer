@@ -506,7 +506,7 @@ Every game is cat-themed. Depend on `@purrhaps/theme` and:
 
 - **Look.** `import "@purrhaps/theme/tokens.css"` (Vite inlines it into your
   bundle) and build from its variables: `--pp-cream` background, `--pp-ink`
-  text and outlines, `--pp-outline` / `--pp-shadow` for the sticker look,
+  black text and outlines, `--pp-outline` / `--pp-shadow` for the sticker look,
   `--pp-font`. Don't introduce other palettes or fonts.
 - **Font.** Don't bundle it. The host sends the brand font in `init` and
   `connectToHost()` installs it before it resolves, so draw after connecting
@@ -531,8 +531,9 @@ Every game is cat-themed. Depend on `@purrhaps/theme` and:
   score tier), so a game doesn't print one. Other line kinds (`dare`, `watch`,
   `lowLives`, `lastLife`, …) are in `packages/theme/src/voice.ts`; always pick
   with `pickLine(kind, seed)`, never at random.
-- **Mascot.** `mascotSvg(mood)` draws Mewtex (`smug`, `won` = grumpy,
-  `lost` = gloating, `napping` = compiling, `error`) if the game wants it on
+- **Mascot.** `mascotSvg(mood)` draws ink Mewtex with closed crescent eyes
+  (`smug`, `won` = chin on paws, `lost` = waving, `napping` = curled up,
+  `error` = surprised) if the game wants it on
   screen. The host already shows Mewtex on the landing page, perched on a
   56px strip above the game (it reacts to `reportGuess`, so call it after
   every guess or round; it also naps when the player goes quiet and saves

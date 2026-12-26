@@ -233,7 +233,7 @@ button {
   padding: var(--pp-space-2) 12px;
   border: 2px solid var(--pp-ink);
   border-radius: var(--pp-radius-sm);
-  background: var(--pp-paper);
+  background: #fff;
   font-weight: 700;
   font-size: 14px;
 }
@@ -246,7 +246,7 @@ button {
   left: 20px;
   width: 12px;
   height: 12px;
-  background: var(--pp-paper);
+  background: inherit;
   border-left: 2px solid var(--pp-ink);
   border-top: 2px solid var(--pp-ink);
   transform: rotate(45deg);
@@ -304,7 +304,7 @@ button {
   border: var(--pp-outline);
   border-radius: var(--pp-radius);
   box-shadow: var(--pp-shadow);
-  background: var(--pp-ink);
+  background: var(--pp-plum);
   overflow: hidden;
 }
 
@@ -327,7 +327,7 @@ button {
 }
 
 .kit-player-caption {
-  background: var(--pp-ink);
+  background: var(--pp-plum);
   color: #fff;
   font-weight: 800;
   font-size: 14px;

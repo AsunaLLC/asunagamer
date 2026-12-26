@@ -4,9 +4,9 @@
  *
  * Descending visual hierarchy on cream/paper (every pair >= 4.5:1 WCAG AA):
  *   purrfect (100)    – brand purple (`--pp-purple-dark`), white text (5.77:1)
- *   great    (80–99)  – fresh mint-teal, ink text (7.82:1)
- *   good     (60–79)  – brand tangerine, ink text (8.91:1)
- *   cleared  (<60)    – soft warm biscuit, ink text (10.80:1)
+ *   great    (80–99)  – fresh mint-teal, plum text (7.82:1)
+ *   good     (60–79)  – brand tangerine, plum text (8.91:1)
+ *   cleared  (<60)    – soft warm biscuit, plum text (10.80:1)
  *   missed   (lost)   – muted lilac (`--pp-lilac`), muted plum ink (5.40:1)
  */
 import { PALETTE } from "./palette";
@@ -42,19 +42,19 @@ export const TIER_COLORS: Readonly<Record<Tier, TierSwatch>> = {
   },
   great: {
     bg: "#5ac9a6",
-    text: PALETTE.ink,
+    text: PALETTE.plum,
     bgVar: "var(--pp-tier-great)",
     textVar: "var(--pp-tier-great-text)",
   },
   good: {
     bg: PALETTE.tangerine,
-    text: PALETTE.ink,
+    text: PALETTE.plum,
     bgVar: "var(--pp-tier-good)",
     textVar: "var(--pp-tier-good-text)",
   },
   cleared: {
     bg: "#edd29a",
-    text: PALETTE.ink,
+    text: PALETTE.plum,
     bgVar: "var(--pp-tier-cleared)",
     textVar: "var(--pp-tier-cleared-text)",
   },
