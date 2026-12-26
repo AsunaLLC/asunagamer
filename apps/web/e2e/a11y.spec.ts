@@ -160,7 +160,8 @@ test("keyboard focus shows an ink ring on host controls", async ({ page }) => {
   await page.keyboard.press("Shift+Tab");
   await page.keyboard.press("Tab");
   await expect(play).toBeFocused();
-  expect(await play.evaluate((el) => getComputedStyle(el).outlineColor)).toBe("rgb(42, 27, 61)");
+  await expect(play).toHaveCSS("outline-style", "solid");
+  await expect(play).toHaveCSS("outline-color", "rgb(0, 0, 0)");
 });
 
 test("the how-to-play intro is a modal: the game behind it is out of reach, and Escape closes it", async ({ page, request }) => {
