@@ -57,7 +57,9 @@ test("on a 320×560 phone only the page scrolls: landing, browser, a long intro 
   await expect.poll(() => innerScrollers(page)).toEqual([]);
   expect(await pageScrolls(page)).toBe(true);
   await game.getByRole("button", { name: "Start" }).tap();
-  await game.getByText("Lock in order").tap();
+  // Time Warp takes two submissions; the dealt order is never right.
+  await game.getByText("Submit order").tap();
+  await game.getByText("Submit order").tap();
 
   const sheet = results(page);
   await expect(sheet.getByRole("region", { name: "Statistics" })).toBeVisible();

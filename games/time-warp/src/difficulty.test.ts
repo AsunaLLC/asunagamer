@@ -2,16 +2,17 @@
  * Difficulty simulation (see .claude/skills/purrhaps-game-generation).
  *
  * Time Warp is decided by how well you remember when things happened, so the
- * bots model recall: each one guesses every date with Gaussian noise and locks
- * in the order of its guesses. Bots are named by their median recall error.
- * Results go in games/time-warp/LEVELS.md.
+ * bots model recall: each one guesses every date with Gaussian noise and submits
+ * the order of its guesses. If that's wrong, it submits again: the closest order
+ * to its guesses that agrees with every arrow. Bots are named by their median
+ * recall error. Results go in games/time-warp/LEVELS.md.
  */
 import { describe, expect, it } from "vitest";
-import { outOfPlace, pairs } from "@purrhaps/play/pairs";
+import { pairs } from "@purrhaps/play/pairs";
 import { contentSeed, seededShuffle } from "@purrhaps/play/shuffle";
 import levelFile from "../../../content/levels/time-warp.json";
 import { parsePuzzle, type Puzzle } from "./content";
-import { PASS_OUT_OF_PLACE, scoreOrder, SIZE } from "./logic";
+import { outcomeOf, SIZE } from "./logic";
 
 const RUNS = 4000;
 const YEAR_MS = 365.25 * 86_400_000;
@@ -38,32 +39,77 @@ function dealt(raw: unknown) {
   return pairs([...order]) === 28 ? order.reverse() : order;
 }
 
-type Bot = (raw: unknown, p: Puzzle, r: Rand) => number[];
-const randomBot: Bot = (_raw, _p, r) => seededShuffle(ids(), Math.floor(r() * 2 ** 31));
-/** Plays without the core mechanic: locks in the dealt order untouched. */
-const skipperBot: Bot = (raw) => dealt(raw);
+type Bot = (raw: unknown, p: Puzzle, r: Rand) => number[][];
+const isSorted = (o: readonly number[]) => o.every((id, i) => id === i);
+const shuffle = (r: Rand) => seededShuffle(ids(), Math.floor(r() * 2 ** 31));
+
+/** Slots each row may take after `first`: its own if it was right, else the way its arrow points. */
+function allowedAfter(first: readonly number[]) {
+  return ids().map((id) => {
+    const at = first.indexOf(id);
+    return ids().filter((s) => (at === id ? s === at : id < at ? s < at : s > at));
+  });
+}
+
+/**
+ * The order agreeing with every arrow that is closest to `rank` (each row's preferred slot):
+ * rows placed in order of preference, each trying its nearest allowed slot first.
+ */
+function closestAllowed(first: readonly number[], rank: readonly number[]) {
+  const allowed = allowedAfter(first);
+  const byRank = ids().sort((a, b) => allowed[a]!.length - allowed[b]!.length || rank[a]! - rank[b]!);
+  const order: number[] = Array(SIZE).fill(-1);
+  const place = (k: number): boolean => {
+    if (k === SIZE) return true;
+    const id = byRank[k]!;
+    const slots = [...allowed[id]!].sort((a, b) => Math.abs(a - rank[id]!) - Math.abs(b - rank[id]!));
+    for (const s of slots) {
+      if (order[s] !== -1) continue;
+      order[s] = id;
+      if (place(k + 1)) return true;
+      order[s] = -1;
+    }
+    return false;
+  };
+  place(0);
+  return order;
+}
+
+const twice = (first: number[], second: () => number[]) => (isSorted(first) ? [first] : [first, second()]);
+/** Ignores the arrows: two blind shuffles. */
+const randomBot: Bot = (_raw, _p, r) => twice(shuffle(r), () => shuffle(r));
+/** Plays without the core mechanic: submits the dealt order untouched, twice. */
+const skipperBot: Bot = (raw) => twice(dealt(raw), () => dealt(raw));
+/** Knows no dates, reads every arrow: a random order that agrees with them. */
+const arrowBot: Bot = (_raw, _p, r) => {
+  const first = shuffle(r);
+  return twice(first, () => closestAllowed(first, shuffle(r)));
+};
 const recallBot = (median: number): Bot => (_raw, p, r) => {
   const sigma = median / 0.6745;
   const guess = years(p).map((y) => y + sigma * gauss(r));
-  return ids().sort((a, b) => guess[a]! - guess[b]!);
+  const first = ids().sort((a, b) => guess[a]! - guess[b]!);
+  const rank: number[] = [];
+  first.forEach((id, i) => { rank[id] = i; });
+  return twice(first, () => closestAllowed(first, rank));
 };
 const BOTS = {
   random: randomBot,
   skipper: skipperBot,
+  arrows: arrowBot,
   naive: recallBot(RECALL.naive),
   casual: recallBot(RECALL.casual),
   strong: recallBot(RECALL.strong),
 };
 
-function tier(order: number[]) {
-  const s = scoreOrder(order);
+function tier(guesses: number[][]) {
+  const s = outcomeOf(guesses);
   if (s.outcome === "lost") return "missed";
   return s.perfect ? "purrfect" : s.score >= 80 ? "great" : s.score >= 60 ? "good" : "cleared";
 }
 
 function simulate(puzzles: unknown[], bot: Bot, seed: number) {
   const r = rng(seed);
-  const scores: number[] = [];
   const points: number[] = [];
   const tiers: Record<string, number> = {};
   let won = 0;
@@ -71,22 +117,20 @@ function simulate(puzzles: unknown[], bot: Bot, seed: number) {
   for (const raw of puzzles) {
     const p = parsePuzzle(raw);
     for (let k = 0; k < Math.ceil(RUNS / puzzles.length); k++) {
-      const order = bot(raw, p, r);
-      const s = scoreOrder(order);
-      scores.push(s.misplaced);
+      const guesses = bot(raw, p, r);
+      const s = outcomeOf(guesses);
       points.push(s.score);
       if (s.outcome === "won") won++;
       if (s.perfect) perfect++;
-      tiers[tier(order)] = (tiers[tier(order)] ?? 0) + 1;
+      tiers[tier(guesses)] = (tiers[tier(guesses)] ?? 0) + 1;
     }
   }
-  scores.sort((a, b) => a - b);
   points.sort((a, b) => a - b);
   return {
-    winRate: won / scores.length,
-    perfectRate: perfect / scores.length,
-    medianMisplaced: scores[scores.length >> 1]!,
+    winRate: won / points.length,
+    perfectRate: perfect / points.length,
     medianScore: points[points.length >> 1]!,
+    meanScore: points.reduce((a, b) => a + b, 0) / points.length,
     tiers,
   };
 }
@@ -102,7 +146,8 @@ const pct = (x: number) => `${Math.round(x * 100)}%`;
 function table(name: string, stats: ReturnType<typeof report>) {
   console.log(`\n${name}`);
   console.table(Object.fromEntries(Object.entries(stats).map(([bot, s]) => [bot, {
-    win: pct(s.winRate), perfect: pct(s.perfectRate), "median score": s.medianScore, "median out of place": s.medianMisplaced,
+    win: pct(s.winRate), perfect: pct(s.perfectRate), "median score": s.medianScore, "mean score": Math.round(s.meanScore),
+    tiers: Object.entries(s.tiers).map(([t, n]) => `${t} ${n}`).join(", "),
   }])));
 }
 
@@ -126,25 +171,20 @@ const queued = Object.values(days).flatMap((d) => d.puzzles.filter((p) => p.game
 
 describe("difficulty: levels", () => {
   const levels = levelFile.levels.map((level) => ({ name: level.name, raw: level.puzzle, stats: report([level.puzzle]) }));
-  for (const { name, raw, stats } of levels) table(`${name} (dealt order: score ${scoreOrder(dealt(raw)).score}, ${outOfPlace(dealt(raw))} out of place)`, stats);
+  for (const { name, stats } of levels) table(name, stats);
 
-  describe.each(levels)("$name", ({ raw, stats }) => {
-    // About 4% of all 40,320 orders have 2 or fewer out of place, so a blind shuffle
-    // almost never clears.
-    it("random play rarely wins", () => expect(stats.random.winRate).toBeLessThanOrEqual(0.2));
-    it("locking in the dealt order loses", () => {
-      expect(outOfPlace(dealt(raw))).toBeGreaterThan(PASS_OUT_OF_PLACE);
-      expect(stats.strong.winRate - stats.skipper.winRate).toBeGreaterThanOrEqual(0.25);
+  describe.each(levels)("$name", ({ stats }) => {
+    it("guessing never pays, even reading every arrow", () => {
+      expect(stats.random.winRate).toBeLessThanOrEqual(0.05);
+      expect(stats.skipper.winRate).toBe(0);
+      expect(stats.arrows.winRate).toBeLessThanOrEqual(0.1);
     });
-    it("vague recall usually loses", () => {
-      // Out of place (pass at 2).
-      expect(stats.naive.winRate).toBeLessThanOrEqual(0.45);
-      expect(stats.naive.medianMisplaced).toBeGreaterThan(PASS_OUT_OF_PLACE);
+    it("vague recall wins less often than it loses", () => {
+      expect(stats.naive.winRate).toBeLessThanOrEqual(0.5);
     });
-    it("sharp recall usually wins, sometimes purrfectly", () => {
-      // Pass at 2 out of place: close dates cost even a sharp player now and then.
-      expect(stats.strong.winRate).toBeGreaterThanOrEqual(0.85);
-      expect(stats.strong.perfectRate).toBeGreaterThan(0);
+    it("sharp recall almost always wins, often on the first submission", () => {
+      expect(stats.strong.winRate).toBeGreaterThanOrEqual(0.95);
+      expect(stats.strong.perfectRate).toBeGreaterThan(0.3);
     });
     it("results spread across at least three Score tiers", () => {
       expect(new Set(Object.values(stats).flatMap((s) => Object.keys(s.tiers))).size).toBeGreaterThanOrEqual(3);
@@ -152,7 +192,7 @@ describe("difficulty: levels", () => {
   });
 
   it("ramps from approachable to hard for a casual player", () => {
-    const casual = levels.map((l) => l.stats.casual.winRate);
+    const casual = levels.map((l) => l.stats.casual.meanScore);
     expect(casual[0]!).toBeGreaterThan(casual[1]!);
     expect(casual[1]!).toBeGreaterThan(casual[2]!);
   });
@@ -164,10 +204,10 @@ describe("difficulty: queued days and generated timelines", () => {
   table(`Queued daily payloads (${queued.length})`, daily);
   table("Generated timelines (60, spans 5-25 years)", synthetic);
 
-  it("random play rarely wins and sharp recall always does", () => {
+  it("guessing never pays and sharp recall wins", () => {
     for (const stats of [daily, synthetic]) {
-      expect(stats.random.winRate).toBeLessThanOrEqual(0.2);
-      // Synthetic spans as short as 5 years put dates weeks apart; a few adjacent swaps can cost a pass.
+      expect(stats.arrows.winRate).toBeLessThanOrEqual(0.1);
+      // Synthetic spans as short as 5 years put dates weeks apart; even sharp recall misses some.
       expect(stats.strong.winRate).toBeGreaterThanOrEqual(0.85);
     }
   });

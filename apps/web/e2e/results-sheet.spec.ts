@@ -24,7 +24,9 @@ test("Mewtex idles in the intro and results, but not on the perch or with reduce
   await page.emulateMedia({ reducedMotion: "reduce" });
   await expect.poll(() => moving(intro)).toBe(0);
   await game.getByRole("button", { name: "Start" }).tap();
-  await game.getByText("Lock in order").tap();
+  // Time Warp takes two submissions; the dealt order is never right.
+  await game.getByText("Submit order").tap();
+  await game.getByText("Submit order").tap();
   const cat = results(page).locator(".mewtex-says-cat svg");
   await expect(cat).toBeVisible();
   expect(await moving(cat)).toBe(0);
@@ -53,7 +55,9 @@ test("results dock under the game: collapse to see the review beside the score b
   await page.goto("/play/?p=1");
   const game = page.frameLocator('iframe[title="Daily puzzle"]');
   await game.getByRole("button", { name: "Start" }).tap();
-  await game.getByText("Lock in order").tap();
+  // Time Warp takes two submissions; the dealt order is never right.
+  await game.getByText("Submit order").tap();
+  await game.getByText("Submit order").tap();
 
   // Finishing opens the sheet expanded under the game and scrolls the page to it, with focus in it.
   const sheet = results(page);

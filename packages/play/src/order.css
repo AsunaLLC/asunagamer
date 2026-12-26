@@ -131,9 +131,28 @@ main .order-move {
 .order-card.hit { background: var(--pp-hit); color: var(--pp-hit-text); }
 .order-card.miss { background: var(--pp-miss); color: var(--pp-miss-text); }
 .ordering .order-card:is(.hit, .miss) :is(.rank, .order-grip) { color: inherit; }
+/* The move buttons keep their own paper fill, so their arrows stay ink on a purple row. */
+.ordering .order-card.hit .order-move { color: var(--pp-ink); }
 /* The mark before the label: a paw (white on purple) or a red X. */
 .order-label > .kit-mark { width: 15px; height: 15px; margin-right: var(--pp-space-inline); vertical-align: -2px; }
 .order-card.hit .order-label > .kit-mark { color: inherit; }
+/* Directions: "Before 5" after a wrong row's label, pointing the way it belongs. It travels with the row.
+   Inline, so it takes the label's spare room and a row only grows when there is none. */
+.order-dir {
+  display: inline-flex;
+  vertical-align: 1px;
+  margin-left: var(--pp-space-related);
+  align-items: center;
+  gap: var(--pp-space-inline);
+  padding: 0 6px;
+  border: 2px solid currentColor;
+  border-radius: 999px;
+  font-size: 12px;
+  font-weight: 800;
+  white-space: nowrap;
+}
+.order-dir svg { width: 12px; height: 12px; }
+.order-dir.down svg { transform: rotate(180deg); }
 
 /* Focus lands on the review or answer list after the final submit (a container, not a control): no ring. */
 .ordering .play-review:focus,

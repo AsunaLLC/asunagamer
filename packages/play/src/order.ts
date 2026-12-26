@@ -67,6 +67,13 @@ export interface OrderGameOptions {
    * fully right marks the rows already in the right place and the player tries again.
    */
   tries?: number;
+  /**
+   * With retries, a row in the wrong place also gets an arrow chip pointing the way it belongs,
+   * relative to the slot it was submitted in: `{ up: "Before", down: "After" }` reads
+   * "Before 5" on a row that sat at #5 and belongs higher. The chip stays on the row as it moves,
+   * so the clue is never lost. Without it, wrong rows only get an X while they sit where they were marked.
+   */
+  directions?: { up: string; down: string };
 }
 
 /** The review's pick pill: a paw when exact, otherwise ~ or X and where the player put it. */
@@ -94,6 +101,9 @@ export function summarizeOrder(
   const exactPositions = copy.filter((id, i) => id === i).length;
   return { order: copy, entries, correctPairs, totalPairs, exactPositions, size, seed, guesses: guesses.map((g) => [...g]), tries };
 }
+
+/** An arrow pointing up; CSS turns it down. */
+const ARROW_SVG = '<svg viewBox="0 0 12 12" aria-hidden="true"><path d="M6 10.5V2M2.5 5.5 6 2l3.5 3.5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>';
 
 const HINT = "Drag rows to reorder, or use the arrow buttons.";
 
@@ -128,12 +138,13 @@ export function orderGame(
         }
         guesses = list.map((g: number[]) => [...g]);
       } else if (locked) {
-        // Saved by the one-try engine: the locked order was the only submission.
+        // Saved by the one-try engine: the locked order was the only submission, and it was final.
         guesses = [[...order]];
       }
       const last = guesses.at(-1);
       const finished = last !== undefined && (inPlace(last) === size || guesses.length >= tries);
-      if (locked !== finished) throw new Error("Invalid saved order.");
+      const oneTrySave = saved.guesses === undefined && locked;
+      if (locked !== finished && !oneTrySave) throw new Error("Invalid saved order.");
     }
 
     const main = document.querySelector("main")!;
@@ -155,6 +166,13 @@ export function orderGame(
     const labelOf = (id: number) => entries[id]?.label ?? "";
     const save = () => client.saveState(tries > 1 ? { order: [...order], locked, guesses } : { order: [...order], locked });
     const MARKED = ["hit", "miss"];
+    const directions = options.directions;
+    /** Where row `id` sat in the last submission, and where it belongs. */
+    const clueOf = (id: number) => {
+      const last = guesses.at(-1);
+      const at = last ? last.indexOf(id) : -1;
+      return at < 0 || at === id ? null : { at, up: id < at };
+    };
 
     const sortable = sortableList(list, {
       labels: entries.map((entry) => entry.label),
@@ -170,8 +188,24 @@ export function orderGame(
       decorate(card, id, pos) {
         card.classList.remove(...MARKED);
         card.querySelector(".order-label > .kit-mark")?.remove();
+        card.querySelector(".order-dir")?.remove();
         const last = guesses.at(-1);
-        if (tries < 2 || locked || !last || last[pos] !== id) return;
+        if (tries < 2 || locked || !last) return;
+        const clue = directions ? clueOf(id) : null;
+        if (clue && directions) {
+          const word = clue.up ? directions.up : directions.down;
+          const chip = element("span", "", `order-dir ${clue.up ? "up" : "down"}`);
+          chip.innerHTML = ARROW_SVG; // static SVG
+          chip.append(`${word} ${clue.at + 1}`);
+          card.querySelector(".order-label")?.append(chip);
+          card.classList.toggle("miss", last[pos] === id);
+          card.setAttribute(
+            "aria-label",
+            `${pos + 1} of ${size}: ${labelOf(id)}, goes ${word.toLowerCase()} ${clue.at + 1}. Drag, or press the arrow keys, Home or End to reorder.`,
+          );
+          return;
+        }
+        if (last[pos] !== id) return;
         const right = id === pos;
         card.classList.add(right ? "hit" : "miss");
         card.querySelector(".order-label")?.prepend(verdictMark(right ? "right" : "wrong"));

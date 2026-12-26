@@ -115,7 +115,9 @@ test("results: the sheet, its feedback panel and its collapsed bar pass axe, and
   await page.goto("/play/?p=1");
   const game = page.frameLocator('iframe[title="Daily puzzle"]');
   await game.getByRole("button", { name: "Start" }).click();
-  await game.getByText("Lock in order").click();
+  // Time Warp takes two submissions; the dealt order is never right.
+  await game.getByText("Submit order").click();
+  await game.getByText("Submit order").click();
 
   const sheet = results(page);
   await expect(sheet).toBeFocused();

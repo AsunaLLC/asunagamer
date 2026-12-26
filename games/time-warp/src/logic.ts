@@ -1,15 +1,20 @@
-import { grade } from "@purrhaps/play/grade";
+import { grade, type Graded } from "@purrhaps/play/grade";
 import { scoreOnlyLabel } from "@purrhaps/play/labels";
-import { OUT_OF_PLACE_PASS, outOfPlace, outOfPlaceScore } from "@purrhaps/play/pairs";
+import { outOfPlace } from "@purrhaps/play/pairs";
 import { SHARE_EMOJI } from "@purrhaps/theme";
 import type { Puzzle } from "./content";
 
 export { SIZE } from "./content";
-import { SIZE } from "./content";
-/** Clear it with this many milestones or fewer out of place: the chance line (2% of random shuffles manage it). */
-export const PASS_OUT_OF_PLACE = OUT_OF_PLACE_PASS;
-/** The same pass line as players see it: the score it earns. */
-export const PASS_SCORE = outOfPlaceScore(PASS_OUT_OF_PLACE);
+
+/** Submissions allowed: a wrong first one shows which way each misplaced row belongs. */
+export const TRIES = 2;
+/**
+ * Sorted on the second submission: the score depends on how close the first order was
+ * (1, 2, or 3 or more out of place). Sorting it on the first scores 100.
+ */
+export const SECOND_TRY_SCORES = [85, 70, 50] as const;
+/** The lowest winning score: sorted on the second submission after a first order far off. */
+export const PASS_SCORE = SECOND_TRY_SCORES[2];
 
 export interface Milestone {
   label: string;
@@ -44,29 +49,41 @@ export function marks(order: readonly number[]): Mark[] {
 
 type Shown = Readonly<{ label: string; value: string }>;
 
+const sorted = (order: readonly number[]) => order.every((id, i) => id === i);
+
 /**
- * Scored internally by how many milestones you'd have to move to fix the order;
- * players only see the 0..100 score ("Score 80"), where closer is higher.
+ * Score a run of submissions. Sorted on the first: 100 (Purrfect). Sorted on the second:
+ * 85, 70 or 50 by how many rows the first order had out of place (1, 2, 3 or more).
+ * Not sorted by the last submission: 0 (Knocked off). Only one submission (a board saved
+ * by the old one-try game) counts as out of submissions.
  */
-export function scoreOrder(order: readonly number[]) {
-  const misplaced = outOfPlace(order);
-  const graded = grade({ score: misplaced <= PASS_OUT_OF_PLACE ? outOfPlaceScore(misplaced) : 0, perfect: misplaced === 0 });
+export function outcomeOf(guesses: readonly (readonly number[])[]) {
+  const first = guesses[0];
+  if (!first) throw new Error("no submissions");
+  const at = guesses.findIndex(sorted);
+  const firstMisplaced = outOfPlace(first);
+  const raw = at === 0 ? 100 : at === 1 ? SECOND_TRY_SCORES[Math.min(firstMisplaced, 3) - 1]! : 0;
+  const graded: Graded = grade({ score: raw, perfect: at === 0 });
   return {
-    misplaced,
     ...graded,
+    used: guesses.length,
+    firstMisplaced,
     scoreLabel: scoreOnlyLabel(graded.score),
+    shareBody: shareBody(guesses, graded),
   };
 }
 
-/** Spoiler-free: one square per slot, in the player's order. */
-export function shareBody(order: readonly number[]) {
-  return `🕰️ ${marks(order).map((m) => SHARE_EMOJI[m]).join("")} 🐾`;
+/** Spoiler-free: one row of squares per submission, then the verdict. */
+export function shareBody(guesses: readonly (readonly number[])[], { outcome, perfect }: Pick<Graded, "outcome" | "perfect">) {
+  const rows = guesses.map((g) => marks(g).map((m) => SHARE_EMOJI[m]).join(""));
+  const line = perfect ? "😻 Purrfect timeline" : outcome === "won" ? "😼 Timeline fixed" : "🙀 Lost in time";
+  return `🕰️ Time Warp\n${rows.join("\n")}\n${line} 🐾`;
 }
 
-/** Everything the host needs from a locked-in order. */
-export function orderResult(order: readonly number[]) {
-  const r = scoreOrder(order);
-  return { ...grade(r), scoreLabel: r.scoreLabel, shareBody: shareBody(order) };
+/** Everything the host needs from a finished board. */
+export function orderResult(guesses: readonly (readonly number[])[]) {
+  const r = outcomeOf(guesses);
+  return { ...grade(r), scoreLabel: r.scoreLabel, shareBody: r.shareBody };
 }
 
 export interface ReviewRow {

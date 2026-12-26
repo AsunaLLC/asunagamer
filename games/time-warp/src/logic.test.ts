@@ -5,7 +5,7 @@ import levelFile from "../../../content/levels/time-warp.json";
 import { contentKeys, parsePuzzle } from "./content";
 import pkg from "../package.json";
 import { INTRO } from "./demo";
-import { marks, orderResult, PASS_OUT_OF_PLACE, PASS_SCORE, scoreOrder, shareBody, timeline, trueOrder, yourOrder } from "./logic";
+import { marks, orderResult, outcomeOf, PASS_SCORE, SECOND_TRY_SCORES, TRIES, timeline, trueOrder, yourOrder } from "./logic";
 
 const identity = [0, 1, 2, 3, 4, 5, 6, 7];
 
@@ -48,29 +48,33 @@ it("preserves partial credit and rejects duplicate saved picks", () => {
   expect(permutation([0, 1, 1], 3)).toBe(false);
 });
 
-describe("scoreOrder", () => {
-  it("scores by milestones out of place, shown to players as a plain score", () => {
-    expect(scoreOrder(identity)).toEqual({
-      misplaced: 0, score: 100, perfect: true, outcome: "won", scoreLabel: "Score 100",
-    });
-    expect(scoreOrder([...identity].reverse())).toMatchObject({ misplaced: 7, score: 0, perfect: false, outcome: "lost" });
-    expect(scoreOrder([0, 1, 2, 3, 4, 5, 7, 6])).toMatchObject({ misplaced: 1, score: 80, outcome: "won", scoreLabel: "Score 80" });
+describe("outcomeOf", () => {
+  const sorted = [...identity];
+  it("is Purrfect only when the first submission is right", () => {
+    expect(outcomeOf([sorted])).toMatchObject({ score: 100, perfect: true, outcome: "won", scoreLabel: "Score 100" });
+    expect(outcomeOf([[0, 1, 2, 3, 4, 5, 7, 6], sorted])).toMatchObject({ perfect: false });
+  });
+
+  it("scores a second-submission fix by how close the first order was", () => {
+    expect(TRIES).toBe(2);
+    expect(SECOND_TRY_SCORES).toEqual([85, 70, 50]);
     // One milestone dropped in early pushes the rest along but is still one to move.
-    expect(scoreOrder([7, 0, 1, 2, 3, 4, 5, 6])).toMatchObject({ misplaced: 1, score: 80 });
+    expect(outcomeOf([[7, 0, 1, 2, 3, 4, 5, 6], sorted])).toMatchObject({ firstMisplaced: 1, score: 85, outcome: "won" });
+    expect(outcomeOf([[1, 0, 2, 4, 3, 5, 6, 7], sorted])).toMatchObject({ firstMisplaced: 2, score: 70, outcome: "won" });
+    expect(outcomeOf([[2, 1, 0, 4, 3, 5, 6, 7], sorted])).toMatchObject({ firstMisplaced: 3, score: 50, outcome: "won" });
+    expect(outcomeOf([[...identity].reverse(), sorted])).toMatchObject({ score: PASS_SCORE, outcome: "won", scoreLabel: "Score 50" });
   });
 
-  it("clears it with 2 or fewer out of place, which players see as a score of 40 or more", () => {
-    expect(PASS_OUT_OF_PLACE).toBe(2);
-    expect(PASS_SCORE).toBe(40);
-    expect(scoreOrder([1, 0, 2, 4, 3, 5, 6, 7])).toMatchObject({ misplaced: 2, score: 40, outcome: "won", scoreLabel: "Score 40" });
-    expect(scoreOrder([2, 1, 0, 4, 3, 5, 6, 7])).toMatchObject({ misplaced: 3, score: 0, outcome: "lost", scoreLabel: "Score 0" });
-    expect(scoreOrder([4, 3, 2, 1, 0, 5, 6, 7])).toMatchObject({ misplaced: 4, score: 0, outcome: "lost", scoreLabel: "Score 0" });
+  it("is Knocked off when the last submission is still wrong, however close", () => {
+    expect(outcomeOf([[1, 0, 2, 3, 4, 5, 6, 7], [0, 1, 2, 3, 4, 5, 7, 6]])).toMatchObject({ score: 0, outcome: "lost", scoreLabel: "Score 0" });
+    // A board saved by the old one-try game: its one order was final.
+    expect(outcomeOf([[0, 1, 2, 3, 4, 5, 7, 6]])).toMatchObject({ score: 0, outcome: "lost" });
   });
 
-  it("explains the score plainly, with the real pass line", () => {
+  it("explains the score plainly", () => {
     const copy = [pkg.purrhaps.rules, ...INTRO.rules, ...INTRO.demo.map((d) => d.caption)].join(" ");
-    expect(pkg.purrhaps.rules).toContain(`${PASS_SCORE} or more clears it`);
-    expect(copy).toContain("perfect order scores 100");
+    expect(pkg.purrhaps.maxTries).toBe(TRIES);
+    for (const n of [100, ...SECOND_TRY_SCORES]) expect(pkg.purrhaps.rules).toContain(String(n));
     expect(copy).not.toMatch(/pairs?\b|out of place|pounce|purrfect/i);
   });
 });
@@ -95,16 +99,13 @@ describe("review", () => {
     );
   });
 
-  it("reports the full result payload", () => {
-    expect(orderResult(order)).toEqual({
-      outcome: "won", scoreLabel: "Score 40", score: 40, perfect: false,
-      shareBody: "🕰️ 🟧🟧🟪🟪⬛🟧🟧🟧 🐾",
+  it("reports the full result payload, one spoiler-free row per submission", () => {
+    expect(orderResult([order, identity])).toEqual({
+      outcome: "won", scoreLabel: "Score 70", score: 70, perfect: false,
+      shareBody: "🕰️ Time Warp\n🟧🟧🟪🟪⬛🟧🟧🟧\n🟪🟪🟪🟪🟪🟪🟪🟪\n😼 Timeline fixed 🐾",
     });
-  });
-
-  it("shares a spoiler-free row of squares", () => {
-    const body = shareBody(order);
-    expect(body).toBe("🕰️ 🟧🟧🟪🟪⬛🟧🟧🟧 🐾");
+    const body = orderResult([order, order]).shareBody;
+    expect(body).toContain("Lost in time");
     for (const e of entries) expect(body).not.toContain(e.label.split(" ")[0]);
   });
 });

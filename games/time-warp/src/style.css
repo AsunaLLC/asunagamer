@@ -5,18 +5,6 @@
   gap: var(--pp-space-group);
 }
 
-.tw-summary {
-  color: var(--pp-ink);
-  font-weight: 800;
-  font-size: 15px;
-  text-align: center;
-}
-
-.tw-summary strong {
-  font-size: 1.35em;
-  font-weight: 1000;
-}
-
 .tw-tabs {
   display: grid;
   grid-template-columns: 1fr 1fr;
@@ -187,53 +175,9 @@
 .tw-demo-col .lives svg { width: 30px; height: 30px; }
 .tw-demo-tries { align-items: center; gap: var(--pp-space-related); font-weight: 900; }
 
-.tw-meter {
-  position: relative;
-  width: 100%;
-  height: 18px;
-  border: 2px solid var(--pp-ink);
-  border-radius: 999px;
-  background: var(--pp-faint);
-  overflow: hidden;
-}
-
-.tw-meter-fill {
-  display: block;
-  height: 100%;
-  background: var(--pp-hit);
-  transform-origin: left;
-  animation: tw-fill .9s ease-out backwards;
-}
-
-/* The pass line, drawn over the fill. */
-.tw-meter::after {
-  content: "";
-  position: absolute;
-  top: -2px;
-  bottom: -2px;
-  left: var(--pass);
-  width: 3px;
-  background: var(--pp-pink);
-}
-
-@keyframes tw-fill {
-  from { transform: scaleX(0); }
-}
-
-.tw-meter-scale {
-  position: relative;
-  display: flex;
-  justify-content: space-between;
-  width: 100%;
-  color: var(--pp-muted);
+.tw-note {
   font-size: 12px;
-  font-weight: 800;
-}
-
-.tw-pass {
-  position: absolute;
-  left: var(--pass);
-  transform: translateX(-50%);
-  color: var(--pp-ink);
-  white-space: nowrap;
+  font-weight: 700;
+  text-align: center;
+  color: var(--pp-muted);
 }
