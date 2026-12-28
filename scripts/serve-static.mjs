@@ -111,8 +111,14 @@ function send(req, res, status, file, cacheControl, headers) {
 /** The puzzles `pnpm assemble` kept out of the export at `dir` (apps/web/out), or null when nothing is locked. */
 function readLocked(dir) {
   try {
-    const { config, files } = JSON.parse(readFileSync(join(dir, "../edge/generated/locked.json"), "utf8"));
-    return config.premium ? files : null;
+    const { config, files, free } = JSON.parse(readFileSync(join(dir, "../edge/generated/locked.json"), "utf8"));
+    if (!config.premium) return null;
+    // Every day with its free random game, as the lock serves today (withFreeLevel).
+    for (const [day, level] of Object.entries(free)) {
+      const path = `daily/${day}/manifest.json`;
+      files[path] = `${files[path].slice(0, -1)},"freeLevel":${files[level]}}`;
+    }
+    return files;
   } catch {
     return null;
   }

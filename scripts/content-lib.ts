@@ -10,11 +10,16 @@ import {
   type ContentKeys,
   findLevelRepeats,
   findRepeats,
+  type FreePicks,
+  type FreePlan,
   type KeyedLevel,
   type KeyedPuzzle,
   type LevelFile,
+  parseFreePicks,
   parseLevelFile,
   parseQueuedDay,
+  planFreeLevels,
+  puzzleNumberAt,
   type ScheduledDay,
   scheduleDays,
 } from "../packages/core/src/index";
@@ -26,6 +31,7 @@ export const levelsDir = join(root, "content/levels");
  * Days taken out of the queue after players could see them: never scheduled,
  * but their answers and content count as used, so no later puzzle repeats them.
  */
+export const freeFile = join(root, "content/free.json");
 export const retiredDir = join(root, "content/retired");
 
 export interface GameMeta {
@@ -160,6 +166,22 @@ export async function readCheckedSchedule(games: Map<string, GameMeta>): Promise
   problems.push(...findRepeats(keyed));
   if (problems.length) throw new Error(problems.join("\n"));
   return { schedule, keyed, files };
+}
+
+/** Each day's free random game (`content/free.json`, written by `pnpm free-games`). */
+export function readFreePicks(): FreePicks {
+  return existsSync(freeFile) ? parseFreePicks(JSON.parse(readFileSync(freeFile, "utf8"))) : {};
+}
+
+/** What the picks should be for this queue and library; `changes` is empty when `content/free.json` is up to date. */
+export function planFree(schedule: readonly ScheduledDay[], levels: CheckedLevels, rng: () => number): FreePlan {
+  return planFreeLevels({
+    days: schedule.map((d) => ({ puzzleNumber: d.puzzleNumber, queued: d.queued, games: d.puzzles.map((p) => p.game) })),
+    levels: [...levels.files.values()].flatMap((f) => f.levels.map((l) => ({ game: f.game, level: l.id }))),
+    picks: readFreePicks(),
+    today: puzzleNumberAt(),
+    rng,
+  });
 }
 
 export interface CheckedLevels {

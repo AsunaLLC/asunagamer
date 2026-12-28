@@ -1,6 +1,7 @@
 import type { Locator, Page } from "@playwright/test";
 import { expect, PREMIUM_BUILD, test } from "./fixtures";
 import { FROZEN_NOW } from "./queue";
+import { playedFreeGame } from "./spin";
 
 // A player whose Premium payment failed can fix or cancel it, and is never sold a second subscription.
 test.use({ premium: false, viewport: { width: 320, height: 560 }, hasTouch: true, isMobile: true });
@@ -72,7 +73,7 @@ test("cancelling confirms in the same dialog, then Premium can be bought again",
   expect(actions).toEqual(["cancel-failed"]);
 });
 
-test("the Premium sheet offers the fix instead of a second subscription", async ({ page }) => {
+test("the Premium sheet offers the fix instead of a second subscription", async ({ page, request }) => {
   // The page still thinks there is nothing to fix until checkout is refused.
   const status: Status = { premium: false };
   const actions = await stubBilling(page, status, () => {
@@ -80,6 +81,8 @@ test("the Premium sheet offers the fix instead of a second subscription", async 
     return { status: 409, json: { error: "refused", paymentFailed: true } };
   });
   await page.goto("/");
+  await playedFreeGame(page, request);
+  await page.reload();
   await page.getByTestId("random-game").tap();
   const dialog = page.locator("dialog[open]");
   await dialog.getByRole("button", { name: /^Get Premium/ }).tap();

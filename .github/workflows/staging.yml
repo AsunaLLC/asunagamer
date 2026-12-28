@@ -68,7 +68,7 @@ jobs:
           # "on" shows guests the streak nudge. Leave unset
           # until a sign-in method works for every player (custom SMTP or Google).
           NEXT_PUBLIC_ACCOUNT_PROMPTS: ${{ vars.ACCOUNT_PROMPTS }}
-          # "on" puts past days and the random game behind Premium. Leave unset
+          # "on" puts past days and unlimited random games behind Premium. Leave unset
           # until Stripe is live.
           NEXT_PUBLIC_PREMIUM: ${{ vars.PREMIUM }}
           # Encrypts the backup of today (docs/premium-lock.md). Matches Vault's day_key_secret

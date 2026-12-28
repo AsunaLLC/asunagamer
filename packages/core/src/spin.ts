@@ -85,14 +85,6 @@ export interface SpinResult {
   completedAt: string;
 }
 
-/**
- * How many spins the player may start today. Every spin is free for now:
- * this is the one place a future free/paid cap would go.
- */
-export function spinAllowance(_spinsToday: number): { allowed: boolean; remaining: number | null } {
-  return { allowed: true, remaining: null };
-}
-
 const NAMESPACE = "dg:spin:v1";
 
 function isRecord(v: unknown): v is Record<string, unknown> {
@@ -181,6 +173,18 @@ export class SpinStore {
     this.write("results", Object.fromEntries(all));
     this.store.removeItem(`${NAMESPACE}:board:${key}`);
     return parsed;
+  }
+
+  /**
+   * Forget a finished level, so it plays from the start. For the day's free
+   * game coming round to a level this device finished on an earlier day.
+   */
+  startOver(game: string, level: string): void {
+    const all = this.results();
+    const key = levelKey(game, level);
+    if (!all.delete(key)) return;
+    this.write("results", Object.fromEntries(all));
+    this.store.removeItem(`${NAMESPACE}:board:${key}`);
   }
 
   loadBoard(game: string, level: string): unknown {

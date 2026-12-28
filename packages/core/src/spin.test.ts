@@ -74,6 +74,16 @@ describe("SpinStore", () => {
     expect(keys.every((k) => k.startsWith("dg:spin:v1:"))).toBe(true);
   });
 
+  it("starts one level over without touching the others", () => {
+    const spins = new SpinStore(new MemoryStore());
+    spins.record(result);
+    spins.record({ ...result, level: "l3" });
+    spins.startOver("fat-cat", "l2");
+    expect(spins.get("fat-cat", "l2")).toBeNull();
+    expect(spins.get("fat-cat", "l3")).toEqual({ ...result, level: "l3" });
+    expect(spins.record({ ...result, score: 10 }).score).toBe(10);
+  });
+
   it("drops junk results and counts spins per puzzle day", () => {
     const kv = new MemoryStore();
     kv.setItem("dg:spin:v1:results", JSON.stringify({ "fat-cat/l2": { ...result, tries: 9 }, "x/l1": result }));

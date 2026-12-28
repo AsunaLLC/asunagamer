@@ -1,6 +1,7 @@
 import type { Locator, Page } from "@playwright/test";
 import { ACCOUNTS_BUILD, expect, PREMIUM_BUILD, test } from "./fixtures";
 import { FROZEN_NOW, finished, manifest, seedResults, TODAY } from "./queue";
+import { playedFreeGame } from "./spin";
 import { results } from "./results";
 
 test.use({ viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true });
@@ -33,12 +34,12 @@ async function close(dialog: Locator) {
 }
 
 /** Today's three finished, and the last one's results sheet open: the one with "Spin a random game". */
-async function allDoneSheet(page: Page, request: Parameters<typeof manifest>[0]) {
+async function allDoneSheet(page: Page, request: Parameters<typeof manifest>[0], button = /^Spin a random game/) {
   await page.goto("/");
   const puzzles = (await manifest(request, TODAY)).puzzles;
   await seedResults(page, puzzles.map((p) => finished(TODAY, p.slot, p.game.id, { puzzleId: p.puzzleId })));
   await page.goto("/play/?p=3");
-  const spin = results(page).getByRole("button", { name: /^Spin a random game/ });
+  const spin = results(page).getByRole("button", { name: button });
   await expect(spin).toBeVisible();
   return spin;
 }
@@ -60,10 +61,11 @@ test("finishing the day, the results sheet's random game opens the spinner centr
 test.describe("a free player on a Premium export", () => {
   test.use({ premium: false });
 
-  test("finishing the day, the results sheet's random game opens the Premium sheet centred at every width", async ({ page, request }) => {
+  test("finishing the day with the free random game played, the results sheet's offer opens the Premium sheet centred at every width", async ({ page, request }) => {
     test.skip(!PREMIUM_BUILD, "Premium is off in this export");
-    const spin = await allDoneSheet(page, request);
-    await expect(spin).toHaveAttribute("data-locked", "true");
+    await page.goto("/");
+    await playedFreeGame(page, request);
+    const spin = await allDoneSheet(page, request, /^Get unlimited random games/);
     for (const width of WIDTHS) {
       await page.setViewportSize({ width, height: 844 });
       await spin.click();

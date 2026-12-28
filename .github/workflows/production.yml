@@ -119,7 +119,7 @@ jobs:
           # Bot check before a sign-in code is emailed (README: Bot check and sign-in limits).
           NEXT_PUBLIC_TURNSTILE_SITE_KEY: ${{ vars.TURNSTILE_SITE_KEY }}
           NEXT_PUBLIC_ACCOUNT_PROMPTS: ${{ vars.ACCOUNT_PROMPTS }}
-          # "on" puts past days and the random game behind Premium (lib/config.ts).
+          # "on" puts past days and unlimited random games behind Premium (lib/config.ts).
           NEXT_PUBLIC_PREMIUM: ${{ vars.PREMIUM }}
           # Encrypts the backup of today (docs/premium-lock.md). Matches Vault's day_key_secret
           # in this Supabase project; the build fails without it.

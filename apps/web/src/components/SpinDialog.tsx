@@ -1,15 +1,13 @@
 "use client";
 
-import { type LevelCatalog, pickSpin, type SpinPick } from "@purrhaps/core";
+import { type LevelCatalog, type LevelManifest, pickSpin, type SpinPick } from "@purrhaps/core";
 import { CHARACTER } from "@purrhaps/theme";
 import { type CSSProperties, useEffect, useRef, useState } from "react";
 import { playHostSound } from "@/lib/audio";
 import { fetchLevelCatalog, fetchLevelManifest, fetchManifest, prefetchGame } from "@/lib/cdn";
-import { premiumOnlyAccess } from "@/lib/access";
-import { BASE_PATH, PREMIUM_ENABLED } from "@/lib/config";
+import { BASE_PATH } from "@/lib/config";
 import { currentPuzzleNumber } from "@/lib/day";
-import { usePremium } from "@/lib/premium";
-import { getSpinStore, spinHref, useSpinAllowance } from "@/lib/spin";
+import { getSpinStore, spinHref, type SpinOffer } from "@/lib/spin";
 import { Dialog } from "./Dialog";
 import { GameLoader } from "./GameFrame";
 import { PremiumGate } from "./PremiumGate";
@@ -51,6 +49,17 @@ function frameDelay(frame: number): number {
   return Math.round(FIRST_MS + (LAST_MS - FIRST_MS) * t * t * t);
 }
 
+/** Where the dice land for a free player: the day's free game, whatever the reel shows on the way. */
+function freePick(catalog: LevelCatalog, { level, puzzle }: LevelManifest): SpinPick {
+  const entry = catalog.games.find((g) => g.game.id === puzzle.game.id);
+  const levels = entry?.levels ?? [level];
+  return {
+    game: { game: puzzle.game, title: puzzle.title, maxTries: puzzle.maxTries, levels },
+    level: level.id,
+    levelNumber: Math.max(0, levels.findIndex((l) => l.id === level.id)) + 1,
+  };
+}
+
 const reelStyle = {
   "--spin-duration": `${Array.from({ length: FRAMES }, (_, i) => frameDelay(i)).reduce((a, b) => a + b)}ms`,
   "--spin-walk": `url("${BASE_PATH}/mewtex-walk.webp")`,
@@ -60,10 +69,12 @@ const reelStyle = {
  * The random spin: a short reel of game names that slows and lands on a
  * random game and level (`pickSpin`), holds the pick for a moment and opens
  * it on the spin page by itself. It is the only dialog it shows; reduced
- * motion skips the reel and shows the pick straight away. With Premium on,
- * players without it get the Premium sheet instead and nothing spins.
+ * motion skips the reel and shows the pick straight away. Without Premium it
+ * lands on the day's free game; once that's played, the dialog offers Premium
+ * and a way back to it instead. `offer` comes from the button that opens it,
+ * so it opens at its full height, already centered.
  */
-export function SpinDialog({ open, onClose }: { open: boolean; onClose(): void }) {
+export function SpinDialog({ open, offer, onClose }: { open: boolean; offer: SpinOffer; onClose(): void }) {
   const [phase, setPhase] = useState<Phase>({ status: "loading" });
 
   // The reel ticks past each game and lands with a little run.
@@ -76,13 +87,12 @@ export function SpinDialog({ open, onClose }: { open: boolean; onClose(): void }
     if (landedOn) playHostSound("spin-land");
   }, [landedOn]);
   const [attempt, setAttempt] = useState(0);
-  const allowance = useSpinAllowance();
-  const { count } = allowance;
-  const access = premiumOnlyAccess({ enabled: PREMIUM_ENABLED, premium: usePremium() });
+  const free = offer.kind === "free" && !offer.played ? offer.level : null;
+  const spins = offer.kind === "unlimited" || free !== null;
   const timers = useRef<ReturnType<typeof setTimeout>[]>([]);
 
   useEffect(() => {
-    if (!open || access !== "open") return;
+    if (!open || !spins) return;
     let cancelled = false;
     const clear = () => {
       for (const t of timers.current) clearTimeout(t);
@@ -96,17 +106,21 @@ export function SpinDialog({ open, onClose }: { open: boolean; onClose(): void }
     Promise.all([fetchLevelCatalog(), today])
       .then(([catalog, todayGames]) => {
         if (cancelled) return;
-        const spins = getSpinStore();
-        const pick = pickSpin(catalog, { todayGames, played: spins.results().keys(), lastGame: spins.lastGame() });
+        const store = getSpinStore();
+        const pick = free ? freePick(catalog, free) : pickSpin(catalog, { todayGames, played: store.results().keys(), lastGame: store.lastGame() });
         if (!pick) {
           setPhase({ status: "error", message: `${CHARACTER.name} hasn't written any levels yet.` });
           return;
         }
-        count(pick.game.game.id);
+        try {
+          store.countSpin(currentPuzzleNumber(), pick.game.game.id);
+        } catch {
+          // Storage full or blocked: the spin still plays.
+        }
         const href = spinHref(pick.game.game.id, pick.level);
         // Warm the game and its level while the reel turns.
         prefetchGame(pick.game.game, "high");
-        fetchLevelManifest(pick.game.game.id, pick.level).catch(() => {});
+        if (!free) fetchLevelManifest(pick.game.game.id, pick.level).catch(() => {});
         const land = () => {
           setPhase({ status: "landed", pick, href, stalled: false });
           later(LANDED_MS, () => window.location.assign(href));
@@ -131,18 +145,21 @@ export function SpinDialog({ open, onClose }: { open: boolean; onClose(): void }
       cancelled = true;
       clear();
     };
-  }, [open, attempt, count, access]);
+  }, [open, attempt, spins, free]);
 
   const landed = phase.status === "landed" ? phase : null;
   const reelText =
     phase.status === "spinning" ? phase.title : landed ? landed.pick.game.title : phase.status === "loading" ? "\u00a0" : "";
-  if (access !== "open") {
+  if (!spins) {
     return (
       <Dialog open={open} title="Random game" onClose={onClose} centered>
-        {access === "checking" ? (
-          <GameLoader label="Checking your Premium..." />
+        {offer.kind === "checking" ? (
+          <GameLoader label="Getting the dice…" />
         ) : (
-          <PremiumGate feature={{ kind: "spin" }} onDismiss={onClose} />
+          <PremiumGate
+            feature={offer.kind === "free" ? { kind: "spin-played", href: spinHref(offer.level.puzzle.game.id, offer.level.level.id) } : { kind: "spin" }}
+            onDismiss={onClose}
+          />
         )}
       </Dialog>
     );

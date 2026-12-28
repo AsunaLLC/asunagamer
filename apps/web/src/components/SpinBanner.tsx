@@ -1,8 +1,7 @@
 "use client";
 
-import { useState } from "react";
-import { usePremiumLocked } from "@/lib/premium-lock";
-import { LockIcon } from "./LockIcon";
+import { useEffect, useRef, useState } from "react";
+import { useSpinOffer } from "@/lib/spin";
 import { preloadOn, preloadSpin, SpinDialog } from "./OnDemand";
 
 /** A pair of tumbling dice, drawn in the site's chunky outlined style. */
@@ -26,59 +25,76 @@ function SpinIcon() {
   );
 }
 
+/** The words for each kind of player, the same wherever the random game is offered. */
+const WORDS = {
+  unlimited: { action: "Spin a random game", sub: "A random game and level, any time. Doesn't touch your streak.", cta: "Spin" },
+  free: { action: "Play today's free random game", sub: "One free a day, the same for everyone. Doesn't touch your streak.", cta: "Play" },
+  played: { action: "Get unlimited random games", sub: "You've played today's free one. Premium has unlimited random games.", cta: "More" },
+  none: { action: "Get unlimited random games", sub: "One free a day. Premium has unlimited random games.", cta: "More" },
+};
+const longest = (key: "action" | "sub") => Object.values(WORDS).map((w) => w[key]).reduce((a, b) => (b.length > a.length ? b : a));
+const ROOM = { action: longest("action"), sub: longest("sub") };
+
 /**
- * The landing page's way into the random spin: a game and level outside
- * today's three. A quiet card while today's puzzles are the next step
- * (`banner`); once they're all done, the obvious next action (`next`).
- * Without Premium it is greyed out with a lock in place of the dice, and
- * opens the Premium sheet.
+ * The way into the random game: a game and level outside today's three. A
+ * quiet card on the landing page while today's puzzles are the next step
+ * (`banner`); once they're all done, the obvious next action (`next`); under
+ * Share on Mewtex's Verdict (`finale`). Premium players spin freely, everyone
+ * else gets the day's free one, then the offer of more (SpinDialog).
+ * `onReturn` runs when its dialog closes without another taking over.
  */
-export function SpinBanner({ variant = "banner" }: { variant?: "banner" | "next" }) {
+export function SpinBanner({ variant = "banner", onReturn }: { variant?: "banner" | "next" | "finale"; onReturn?: () => void }) {
   const [open, setOpen] = useState(false);
-  const locked = usePremiumLocked();
-  const icon = locked ? <LockIcon /> : <SpinIcon />;
-  const premiumNote = locked ? <span className="visually-hidden"> (Premium)</span> : null;
+  const offer = useSpinOffer();
+  const { action, sub, cta } = WORDS[offer.kind === "checking" ? "unlimited" : offer.kind === "free" && offer.played ? "played" : offer.kind];
+  // Who is playing takes a moment to find out. Until then the words are hidden, so the wrong ones never show, and
+  // every version gets the room of the longest (`data-room`), so nothing moves when they arrive.
+  const checking = offer.kind === "checking" || undefined;
+
+  const wasOpen = useRef(false);
+  useEffect(() => {
+    // Signing in from the Premium sheet opens its own dialog in place of this one: that isn't a return.
+    if (wasOpen.current && !open && !document.querySelector("dialog[open]")) onReturn?.();
+    wasOpen.current = open;
+  }, [open, onReturn]);
+
+  const opener = { ...preloadOn(preloadSpin), onClick: () => setOpen(true), "data-testid": "random-game", "data-offer": offer.kind };
+  const button = (
+    <button type="button" className={variant === "finale" ? "ghost-button spin-finale-button" : "primary-button spin-next-button"} {...opener}>
+      <span className="spin-words spin-label" data-room={ROOM.action}>
+        <span data-checking={checking}>
+          <SpinIcon />
+          <span>{action}</span>
+        </span>
+      </span>
+    </button>
+  );
   return (
     <>
-      {variant === "next" ? (
+      {variant === "finale" ? (
+        button
+      ) : variant === "next" ? (
         <div className="spin-next">
           <p className="spin-next-line">Want more?</p>
-          <button
-            type="button"
-            className="primary-button spin-next-button"
-            {...preloadOn(preloadSpin)}
-            onClick={() => setOpen(true)}
-            data-testid="random-game"
-            data-locked={locked || undefined}
-          >
-            {icon}
-            Spin a random game
-            {premiumNote}
-          </button>
+          {button}
         </div>
       ) : (
-        <button
-          type="button"
-          className="browse-banner spin-banner"
-          {...preloadOn(preloadSpin)}
-          onClick={() => setOpen(true)}
-          data-testid="random-game"
-          data-locked={locked || undefined}
-        >
+        <button type="button" className="browse-banner spin-banner" {...opener}>
           <span className="browse-banner-copy">
-            <span className="browse-banner-title">
-              Random game
-              {premiumNote}
+            <span className="browse-banner-title">Random game</span>
+            <span className="browse-banner-sub spin-words" data-room={ROOM.sub}>
+              <span data-checking={checking}>{sub}</span>
             </span>
-            <span className="browse-banner-sub">A random game and level, any time. Doesn&apos;t touch your streak.</span>
           </span>
           <span className="browse-banner-cta spin-banner-cta" aria-hidden="true">
-            {icon}
-            Spin
+            <SpinIcon />
+            <span className="spin-cta-word" data-checking={checking}>
+              {cta}
+            </span>
           </span>
         </button>
       )}
-      <SpinDialog open={open} onClose={() => setOpen(false)} />
+      <SpinDialog open={open} offer={offer} onClose={() => setOpen(false)} />
     </>
   );
 }

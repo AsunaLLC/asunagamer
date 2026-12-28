@@ -1174,9 +1174,16 @@ button:disabled {
   font-weight: 800;
 }
 
+/* The label may take two lines (a narrow phone, large text): the button grows instead of clipping it. */
+.spin-next-button,
+.spin-finale-button {
+  height: auto;
+  min-height: 48px;
+  padding-block: var(--pp-space-2);
+}
+
 .spin-next-button {
   width: 100%;
-  gap: var(--pp-space-related);
   background: var(--pp-pink);
   color: var(--pp-ink);
 }
@@ -1184,6 +1191,55 @@ button:disabled {
 .spin-next-button:hover {
   background: var(--pp-pink);
   filter: brightness(1.04);
+}
+
+/* On Mewtex's Verdict, under Share: outlined, so Share stays the main button. */
+.spin-finale-button {
+  width: 100%;
+}
+
+/* The words, over an invisible copy of the longest version: the same size for every kind of player. */
+.spin-words {
+  display: grid;
+  align-items: center;
+}
+
+.spin-words > *,
+.spin-words::after {
+  grid-area: 1 / 1;
+}
+
+.spin-words::after {
+  content: attr(data-room);
+  visibility: hidden;
+}
+
+.browse-banner-sub.spin-words {
+  align-items: start;
+}
+
+/* The dice stay beside the words, however short; the reserved copy leaves room for both. */
+.spin-label {
+  justify-items: center;
+}
+
+.spin-label > * {
+  display: flex;
+  align-items: center;
+  gap: var(--pp-space-related);
+}
+
+.spin-label::after {
+  padding-inline-start: calc(22px + var(--pp-space-related));
+}
+
+.spin-cta-word {
+  min-width: 4.5ch;
+  text-align: center;
+}
+
+[data-checking] {
+  visibility: hidden;
 }
 
 /*
@@ -1201,8 +1257,6 @@ button:disabled {
 }
 
 .browse-banner[data-locked] .browse-banner-cta,
-.spin-next-button[data-locked],
-.spin-next-button[data-locked]:hover,
 .ghost-button[data-locked],
 .icon-button[data-locked] {
   background: var(--pp-faint);
@@ -1242,19 +1296,8 @@ button.browse-banner {
   bottom: 3px;
 }
 
-.spin-banner[data-locked]:hover .lock-icon,
-.spin-next-button[data-locked]:hover .lock-icon {
-  transform: none;
-}
-
 .lock-icon {
   flex: none;
-}
-
-.spin-banner-cta .lock-icon {
-  width: 20px;
-  height: 20px;
-  margin-block: -3px;
 }
 
 .spin {
@@ -3984,6 +4027,11 @@ a.wordmark {
 }
 
 /* Premium: the sheet on a locked past day, and the account dialog's status line. */
+/* The dialog already pads its content; twice squeezes Mewtex's words at 320px. */
+.dialog .premium-gate {
+  padding: 0;
+}
+
 .premium-gate-title {
   margin: 0;
   font-size: 20px;
@@ -4123,7 +4171,7 @@ body:has(.shell > .topbar) > .staging-badge {
 }
 
 .day-finale-mewtex {
-  width: 150px;
+  width: 134px;
 }
 
 .day-finale-stamp {

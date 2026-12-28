@@ -4,7 +4,8 @@
  *
  *   - today: free for everyone, with no account check at all;
  *   - a past day: Premium, or a day the player already finished (`can_open_day()`);
- *   - a level: Premium (`is_premium()`, which includes devs);
+ *   - a level: Premium (`is_premium()`, which includes devs). Everyone else
+ *     gets one a day, the same for all: it comes inside today's own answer;
  *   - a later day: nobody on production; on staging, devs (`is_dev()`).
  *
  * "Today" is this server's clock, never the player's. Every queued day and
@@ -32,6 +33,8 @@ export interface LockedBundle {
   config: LockConfig;
   /** JSON text by CDN path, e.g. "daily/3/manifest.json". */
   files: Record<string, string>;
+  /** Each day's free random game, by day number: its path in `files`. */
+  free: Record<string, string>;
 }
 
 export interface LockDeps extends LockedBundle {
@@ -121,7 +124,7 @@ export async function handleLocked(request: Request, deps: LockDeps): Promise<Re
     return refuse(file !== undefined && day === newestFree + 1 ? "not-yet" : "not-found");
   }
   if (file === undefined) return refuse("not-found");
-  if (day >= oldestFree) return answer("yes", file);
+  if (day >= oldestFree) return answer("yes", withFreeLevel(file, deps.files[deps.free[day] ?? ""]));
   return answer(
     await ask(request, deps, "can_open_day", {
       puzzle_ids: puzzleIds(file),
@@ -130,6 +133,11 @@ export async function handleLocked(request: Request, deps: LockDeps): Promise<Re
     }),
     file,
   );
+}
+
+/** Today's manifest with its free random game added. A day's manifest never carries it once the day is over. */
+export function withFreeLevel(manifest: string, level: string | undefined): string {
+  return level === undefined ? manifest : `${manifest.slice(0, -1)},"freeLevel":${level}}`;
 }
 
 function answer(allowed: Answer, file: string): Response {

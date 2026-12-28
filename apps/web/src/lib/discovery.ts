@@ -45,7 +45,7 @@ export interface Faq {
 /** The landing page's questions. The FAQPage JSON-LD repeats them word for word. */
 export function faqs(): Faq[] {
   const free = PREMIUM_ENABLED
-    ? `Yes. Today's three puzzles are free for everyone, with nothing to download. Past days and the random game are part of ${SITE_NAME} Premium, ${PREMIUM_PRICE_LABEL}.`
+    ? `Yes. Today's three puzzles and one random game a day are free for everyone, with nothing to download. Past days and unlimited random games are part of ${SITE_NAME} Premium, ${PREMIUM_PRICE_LABEL}.`
     : `Yes. Every puzzle is free to play in your browser, with nothing to download.`;
   const account = ACCOUNTS_ENABLED
     ? `No. You can play as a guest and your results stay on your device. A free account is optional: it keeps your streak and results in step across devices${PREMIUM_ENABLED ? ", and Premium needs one" : ""}.`

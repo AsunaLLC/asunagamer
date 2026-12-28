@@ -52,8 +52,9 @@ lists all published days; a puzzle is played at `/play/?p=<1|2|3>` (plus
 play page opens the next unfinished puzzle. The landing page's **Random game**
 spins for a random game and one of its levels (`content/levels/`), played at
 `/spin/?game=<id>&level=<level>`. Spin results stay apart from daily results,
-streaks and stats. With `NEXT_PUBLIC_PREMIUM=on`, the random game and All days
-(`/games/`) are Premium (`premiumOnlyAccess` in `apps/web/src/lib/access.ts`),
+streaks and stats. With `NEXT_PUBLIC_PREMIUM=on`, everyone gets one free random
+game a day, the same for all (`useSpinOffer` in `apps/web/src/lib/spin.ts`);
+unlimited random games and All days (`/games/`) are Premium (`premiumOnlyAccess` in `apps/web/src/lib/access.ts`),
 enforced on the server ([docs/premium-lock.md](docs/premium-lock.md)).
 
 **Which days are published** depends on the build

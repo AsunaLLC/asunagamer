@@ -48,6 +48,7 @@ pnpm indexnow     # after a production deploy: ping IndexNow (Bing) with every s
 pnpm ledger       # validate docs/game-ledger.json and regenerate docs/game-ledger.md
 pnpm mewtex status   # next day to write, eligible games, answers already used
 pnpm mewtex check    # every rule a day must pass (part of pnpm check)
+pnpm free-games      # choose the free random game for new or changed days (content/free.json); never prints them
 pnpm plan [--fixed <n>] [--through <n>]  # which three games play each upcoming day (unique trios, longest gaps)
 pnpm measure      # time landing → play and /games/ → game on a throttled phone (after `pnpm build`; `--url` for live)
 pnpm lint:spacing # raw vertical margins/padding/gaps in host, shared and game CSS
@@ -81,6 +82,7 @@ Node 22+, pnpm 9. Package manager is **pnpm only**: never add npm or yarn lockfi
 | `apps/web/edge/`, `functions/` | The Premium lock: its rules (tested, no Cloudflare types) and the Pages Function that runs them. See `docs/premium-lock.md`. |
 | `content/` | **Private submodule**, AsunaLLC/purrhaps-content: the puzzle queue and level libraries (future answers stay out of this public repo). Commit inside it, push, then `pnpm content:bump` here. |
 | `content/daily/` | The puzzle queue: one `<queued>.json` per day, holding its three puzzles. See `docs/content.md`. |
+| `content/free.json` | The free random game of each queued day, written by `pnpm free-games`. |
 | `content/levels/` | Every game's level library for the random spin, one `<game-id>.json` each (3+ levels, stable ids); never part of the queue. See `docs/content.md`. |
 | `supabase/migrations/` | Database schema for optional accounts (results table, merge and delete functions). |
 | `scripts/assemble-cdn.ts` | Numbers the queue into days, validates every payload and builds the `cdn/` tree; stand-in for the future AI pipeline. |
@@ -102,11 +104,12 @@ Workspace packages are consumed **as TypeScript source** (`exports` points at
   Everyone switches puzzles at midnight Pacific. Use `puzzleNumberAt()` /
   `msUntilNextPuzzle()`. Never derive puzzle numbers from the player's local date.
   In the web app use `currentPuzzleNumber()`.
-- **Today's puzzles are free; past days, All days and the random game are Purrhaps Premium.** With
+- **Today's puzzles and one random game a day are free; past days, All days and
+  unlimited random games are Purrhaps Premium.** With
   `NEXT_PUBLIC_PREMIUM=on`, an unplayed past day needs Premium (`dayAccess` in
   `apps/web/src/lib/access.ts`); days a player already started or finished stay
-  open. All days (`/games/`) and the random game need Premium
-  (`premiumOnlyAccess`); their buttons are greyed out with a lock
+  open. All days (`/games/`) and unlimited random games need Premium
+  (`premiumOnlyAccess`); All days' buttons are greyed out with a lock
   (`usePremiumLocked`) and open the Premium sheet. Premium comes only from the database (`is_premium()`: an active Stripe
   subscription in `entitlements`, or the staff emails listed in that function).
   The client never grants it, and treats "still checking" as locked.
@@ -157,9 +160,15 @@ Workspace packages are consumed **as TypeScript source** (`exports` points at
   The home page's **Random game** spin plays a random game and level (never
   today's three puzzles); spin results live apart from daily results
   (`apps/web/src/lib/spin.ts`) and never touch streaks, stats, tiers or the day
-  list. With `NEXT_PUBLIC_PREMIUM=on` the spin is Premium only
-  (`premiumOnlyAccess` in `apps/web/src/lib/access.ts`, checked by both the spin
-  dialog and `/spin/`); `useSpinAllowance` is the hook point for a daily cap.
+  list. **With `NEXT_PUBLIC_PREMIUM=on`, players without Premium get one free
+  random game a day, the same for everyone;** Premium spins freely. Every way in
+  asks `useSpinOffer` (`apps/web/src/lib/spin.ts`) and uses `SpinBanner`'s words.
+  Picks are drawn ahead by `pnpm free-games` (rules in
+  `packages/core/src/freeLevel.ts`) into the private `content/free.json`: run it
+  after adding or moving days or changing levels (`pnpm mewtex check` fails until
+  you do). The server adds the level to a day's manifest only while that day is
+  today (`withFreeLevel`, `apps/web/edge/lock.ts`). Never work out a pick in
+  public code, print one in CI, or change today's.
   **Keep results and boards keyed by puzzle id** (`SlotSummary.puzzleId`): a
   game's first puzzle is its game id (so `dg:v2` and older `dg:v3` data stays
   attached), a returning game's puzzles are `<game-id>@<queued>`.

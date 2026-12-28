@@ -1,6 +1,7 @@
 # The Premium lock
 
-Past days and the random game are Premium. The server enforces that; the site's
+Past days and unlimited random games are Premium; today's puzzles and one
+random game a day are free. The server enforces that; the site's
 own locks (`apps/web/src/lib/access.ts`) only show the right screen.
 
 ## How it works
@@ -12,9 +13,9 @@ which `wrangler pages deploy` bundles into the Pages Function
 
 | Request | Who gets it |
 | --- | --- |
-| Today | Everyone. No sign-in, no database call. |
+| Today, with the day's free random game | Everyone. No sign-in, no database call. |
 | A past day | Premium, or a player who finished one of its puzzles (below). |
-| A random-game level | Premium. |
+| A random-game level, by its own address | Premium. Today's free one too: it only comes with today. |
 | A later day | Nobody on production. On staging, devs. |
 
 - "Today" is the server's clock, with ten minutes of grace either side of
@@ -32,6 +33,20 @@ which `wrangler pages deploy` bundles into the Pages Function
 - `next dev` can't run the Function, so `pnpm dev` keeps puzzles public
   (`assemble --open`), and `scripts/serve-static.mjs` serves them to anyone.
   Run the real thing with `pnpm dlx wrangler@4 pages dev apps/web/out`.
+
+## The free random game
+
+Everyone without Premium gets one level a day, the same for all. It travels
+inside today's manifest (`freeLevel`), so it costs no extra request, the server
+alone decides which one it is, and the encrypted backup carries it too.
+`withFreeLevel` adds it only while the day is today by the server's clock, with
+the same ten minutes of grace. A past or later day never includes it, whoever
+asks.
+
+The picks are in the private `content/free.json` and in the Function's own
+code, never in a public file. `pnpm free-games` draws them with real randomness
+(`packages/core/src/freeLevel.ts` has the rules), so this public repository
+doesn't give later ones away. Today's pick never changes once the day is live.
 
 ## Days a player keeps without Premium
 

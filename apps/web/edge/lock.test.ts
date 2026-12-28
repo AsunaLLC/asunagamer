@@ -6,7 +6,12 @@ const day = (n: number) => JSON.stringify({ puzzleNumber: n, puzzles: [{ puzzleI
 const files = {
   ...Object.fromEntries([1, 2, 3, 8, 9, 10, 11, 12].map((n) => [`daily/${n}/manifest.json`, day(n)])),
   "levels/fat-cat/l1.json": '{"level":1}',
+  "levels/ranked/l2.json": '{"level":2}',
+  "levels/catwalk/l3.json": '{"level":3}',
 };
+/** Each day's free random game. */
+const free = { 9: "levels/fat-cat/l1.json", 10: "levels/ranked/l2.json", 11: "levels/catwalk/l3.json" };
+const withFree = (n: number, level: number) => ({ ...JSON.parse(day(n)), freeLevel: { level } });
 const TODAY = 10;
 const NOON = new Date(puzzleStartsAt(TODAY).getTime() + 12 * 3_600_000);
 
@@ -34,7 +39,7 @@ function site({ now = NOON, config = {}, fetch = database() as LockDeps["fetch"]
   const asset = vi.fn(async (_request: Request) => new Response("public file"));
   const deps: LockDeps = {
     config: { premium: true, devFuture: false, supabaseUrl: "https://db.test", supabaseKey: "key", ...config },
-    files, asset, now: () => now, fetch,
+    files, free, asset, now: () => now, fetch,
   };
   const get = async (path: string, token?: string, init: RequestInit = {}) =>
     handleLocked(new Request(`https://purrhaps.io${path}`, { ...init, headers: token ? { Authorization: `Bearer ${token}` } : {} }), deps);
@@ -48,7 +53,7 @@ describe("the Premium lock", () => {
     const { get, fetch } = site();
     const res = await get(manifest(TODAY));
     expect(res.status).toBe(200);
-    expect(await res.text()).toBe(day(TODAY));
+    expect(await res.json()).toEqual(withFree(TODAY, 2));
     expect(fetch).not.toHaveBeenCalled();
   });
 
@@ -71,6 +76,46 @@ describe("the Premium lock", () => {
     const args = JSON.parse(String(fetch.mock.calls[0]![1]!.body)) as { free_from: string; free_until: string };
     expect(Date.parse(args.free_from)).toBe(puzzleStartsAt(8).getTime() - 600_000);
     expect(Date.parse(args.free_until)).toBe(puzzleStartsAt(9).getTime() + 600_000);
+  });
+
+  it("gives everyone today's free random game with today, and no other level", async () => {
+    const { get } = site();
+    for (const token of [undefined, "expired", "free", "subscriber"]) {
+      expect(await (await get(manifest(TODAY), token)).json(), token).toEqual(withFree(TODAY, 2));
+    }
+    // Levels asked for directly stay Premium, today's free one included.
+    for (const path of ["/cdn/levels/ranked/l2.json", "/cdn/levels/catwalk/l3.json", LEVEL]) {
+      expect((await get(path)).status, path).toBe(401);
+      expect((await get(path, "free")).status, path).toBe(403);
+      expect((await get(path, "subscriber")).status, path).toBe(200);
+    }
+    // Nothing the browser sends changes which one it is.
+    expect(await (await get(`${manifest(TODAY)}?free=levels/fat-cat/l1.json&n=9`)).json()).toEqual(withFree(TODAY, 2));
+  });
+
+  it("switches the free random game at midnight, and never hands out another day's", async () => {
+    const midnight = puzzleStartsAt(TODAY + 1).getTime();
+    const freeAt = async (ms: number, n: number, token?: string) =>
+      ((await (await site({ now: new Date(midnight + ms) }).get(manifest(n), token)).json()) as { freeLevel?: { level: number } }).freeLevel?.level;
+    expect(await freeAt(-11 * 60_000, TODAY)).toBe(2);
+    expect(await freeAt(-11 * 60_000, TODAY + 1)).toBeUndefined();
+    // The ten minutes of grace: both days are open, each with its own.
+    for (const ms of [-9 * 60_000, 9 * 60_000]) {
+      expect(await freeAt(ms, TODAY)).toBe(2);
+      expect(await freeAt(ms, TODAY + 1)).toBe(3);
+    }
+    expect(await freeAt(11 * 60_000, TODAY + 1)).toBe(3);
+    // Over: whoever may still open the day gets its three puzzles only.
+    expect(await freeAt(11 * 60_000, TODAY, "subscriber")).toBeUndefined();
+    const { get } = site();
+    expect(await (await get(manifest(8), "finisher")).json()).toEqual(JSON.parse(day(8)));
+    // Nor does a dev looking ahead on staging.
+    expect(await (await site({ config: { devFuture: true } }).get(manifest(TODAY + 1), "dev")).json()).toEqual(JSON.parse(day(TODAY + 1)));
+  });
+
+  it("still serves a day that has no free random game", async () => {
+    const early = site({ now: new Date(puzzleStartsAt(1).getTime() + 3_600_000) });
+    expect(await (await early.get(manifest(1))).json()).toEqual(JSON.parse(day(1)));
   });
 
   it("switches days by its own clock, a few minutes loosely", async () => {

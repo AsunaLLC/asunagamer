@@ -6,7 +6,7 @@ export const metadata = pageMetadata("/terms/", `Terms · ${SITE_NAME}`, `The te
 
 export default function TermsPage() {
   return (
-    <LegalPage title="Terms of service" updated="December 24, 2026">
+    <LegalPage title="Terms of service" updated="December 28, 2026">
       <p>
         These terms apply when you use {SITE_NAME}, a daily puzzle game run by Asuna LLC (“we”). By playing or
         creating an account, you agree to them.
@@ -14,7 +14,7 @@ export default function TermsPage() {
 
       <h2>Playing</h2>
       <p>
-        Today’s three puzzles are free, and you can play them without an account. An account is free and optional: it
+        Today’s three puzzles and one random game a day are free, and you can play them without an account. An account is free and optional: it
         keeps your results in step across devices, and you need one to buy Premium. You are responsible for keeping
         access to the email or sign-in account you use.
       </p>
@@ -22,7 +22,7 @@ export default function TermsPage() {
       <h2>{SITE_NAME} Premium</h2>
       <p>
         Premium is an optional subscription that costs {PREMIUM_PRICE_LABEL}, including any sales tax or VAT. It
-        unlocks every past day, the All days page and the random game.
+        unlocks every past day, the All days page and unlimited random games.
       </p>
       <p>
         Premium is our product, sold through Link, which is part of <a href="https://stripe.com">Stripe</a>. Link
@@ -33,7 +33,7 @@ export default function TermsPage() {
       <p>
         Premium isn’t available everywhere. We sell it only in countries where Link handles the tax, based on the
         billing address you enter at checkout. If a purchase from another country goes through, we’ll cancel and refund
-        it. Today’s three puzzles are free in every country.
+        it. Today’s three puzzles and the day’s random game are free in every country.
       </p>
       <ul>
         <li>
@@ -53,7 +53,7 @@ export default function TermsPage() {
         </li>
         <li>
           <b>After you cancel,</b> you are not charged again, and you keep Premium until the end of the month you
-          have paid for. After that, past days, All days and the random game lock again. Your results stay, and
+          have paid for. After that, past days and All days lock again, and you’re back to one random game a day. Your results stay, and
           you can still open past days you finished, or started on the same device. You can subscribe again whenever
           you like.
         </li>

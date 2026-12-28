@@ -10,6 +10,7 @@ import { Countdown } from "./Countdown";
 import { Mascot } from "./Mascot";
 import { PurrMeter } from "./PurrMeter";
 import { ShareStatus } from "./ShareStatus";
+import { SpinBanner } from "./SpinBanner";
 import { TIER_META } from "./StatsPanel";
 
 /** When each beat of a fresh finale lands (ms): cards, then the meter, then the verdict. Keep in step with globals.css. */
@@ -29,6 +30,8 @@ interface Props {
   /** A day just finished: play the sequence. Reopened later, it shows the end state. */
   fresh: boolean;
   onClose(): void;
+  /** Back from the random game's dialog, which takes this one's place. */
+  onReturn(): void;
   puzzleNumber: number;
   /** The day's finished puzzles, in slot order. */
   entries: readonly { title: string; result: PuzzleResult }[];
@@ -46,7 +49,7 @@ interface Props {
  * A native modal <dialog> (focus trap and Esc for free), so nothing on the
  * page underneath moves.
  */
-export function DayFinale({ open, fresh, onClose, puzzleNumber, entries, meter, streaks, onShare, shareLabel }: Props) {
+export function DayFinale({ open, fresh, onClose, onReturn, puzzleNumber, entries, meter, streaks, onShare, shareLabel }: Props) {
   const ref = useRef<HTMLDialogElement>(null);
   const verdict = dayVerdict(meter);
   const look = VERDICT[verdict];
@@ -155,6 +158,7 @@ export function DayFinale({ open, fresh, onClose, puzzleNumber, entries, meter, 
             {shareLabel || "Share day"}
           </button>
           <ShareStatus label={shareLabel} />
+          <SpinBanner variant="finale" onReturn={onReturn} />
           <div className="day-finale-foot">
             <button type="button" className="text-button" onClick={onClose}>
               See puzzle {entries.length}

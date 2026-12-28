@@ -60,9 +60,10 @@ export function dayAccess(opts: {
 }
 
 /**
- * May the player use a Premium-only feature (the random spin, All days)? With
- * Premium on, only Premium players may; everyone else, guests included, sees
- * the Premium sheet. While Premium is still being checked, wait.
+ * May the player use a Premium-only feature (unlimited random games, All
+ * days)? With Premium on, only Premium players may; everyone else, guests
+ * included, sees the Premium sheet. While Premium is still being checked,
+ * wait. The one free random game a day is `useSpinOffer` (lib/spin.ts).
  */
 export function premiumOnlyAccess(opts: { enabled: boolean; premium: PremiumState }): DayAccess {
   const { enabled, premium } = opts;

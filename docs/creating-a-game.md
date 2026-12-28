@@ -737,6 +737,7 @@ onUnitsChange((units) => redraw(units));
    each a fresh payload that shares no answer or content with any daily
    puzzle. The random spin on the home page plays them, and
    `pnpm mewtex check` fails for a testing, live or fix game without them.
+   Then run `pnpm free-games`: new levels join the days' free random games.
 5. Test `parsePuzzle`, `contentKeys` and any `qualityProblems` in
    your tests (`src/*.test.ts`), and test your rules against every scheduled payload
    by globbing `content/daily/*.json` and picking the puzzles with your `game`

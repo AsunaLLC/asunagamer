@@ -1,6 +1,6 @@
 import { CHARACTER } from "@purrhaps/theme";
 import { LegalPage } from "@/components/LegalPage";
-import { BASE_PATH, IS_STAGING, SITE_NAME } from "@/lib/config";
+import { BASE_PATH, IS_STAGING, PREMIUM_ENABLED, SITE_NAME } from "@/lib/config";
 import { aboutText, faqs } from "@/lib/discovery";
 import { guideGames } from "@/lib/guide";
 import { absolute, pageMetadata } from "@/lib/seo";
@@ -39,6 +39,9 @@ export default function HowToPlayPage() {
       <p>
         <a href={`${BASE_PATH}/play/`}>Play today&apos;s puzzles</a>, browse <a href={`${BASE_PATH}/games/`}>past days</a> or
         spin for a <a href={`${BASE_PATH}/spin/`}>random game</a>.
+        {PREMIUM_ENABLED &&
+          " One random game a day is free, the same for everyone. Premium adds past days and unlimited random games."}{" "}
+        Random games never count toward your streak or the Purr Meter.
       </p>
 
       <h2>Scoring and the Purr Meter</h2>

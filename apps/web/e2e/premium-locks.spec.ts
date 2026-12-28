@@ -18,17 +18,9 @@ async function expect44(control: Locator, what: string) {
   expect(box.width, `${what} width`).toBeGreaterThanOrEqual(44);
 }
 
-test("a free player sees the random game, All days and past days locked, each a 44px tap to the Premium sheet", async ({ page }) => {
-  await page.goto("/");
-  const spin = page.getByTestId("random-game");
-  await expect(spin).toHaveAttribute("data-locked", "true");
-  await expect44(spin, "Random game");
-  await spin.tap();
-  await expect(page.locator("dialog[open] [data-premium-gate]")).toBeVisible();
-  await page.keyboard.press("Escape");
-
-  // Not by URL either: the spin page and an unplayed past day show the gate, never a game.
-  await page.goto("/spin/?game=time-warp&level=l1");
+test("a free player sees All days and past days locked, each a 44px tap to the Premium sheet", async ({ page }) => {
+  // Not by URL either: a random game that isn't today's free one shows the gate, never a game.
+  await page.goto("/spin/?game=no-such-game&level=l1");
   await expect(page.locator("[data-premium-gate]:visible")).toBeVisible();
   await expect(page.locator("iframe")).toHaveCount(0);
   await page.goto("/games/");

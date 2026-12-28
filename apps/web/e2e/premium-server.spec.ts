@@ -1,10 +1,7 @@
-import { readFileSync } from "node:fs";
-import { fileURLToPath } from "node:url";
-import type { BrowserContext } from "@playwright/test";
 import { type DailyManifest, dateForPuzzleNumber } from "@purrhaps/core";
-import { handleLocked, type LockedBundle } from "../edge/lock";
 import { dayKey, encryptDay } from "../../../scripts/backup-day";
 import { expect, PREMIUM_BUILD, test } from "./fixtures";
+import { DAY_MS, lockSite } from "./lock-site";
 import { FROZEN_NOW, TODAY } from "./queue";
 
 // The site against the real lock (apps/web/edge/lock.ts), run in place of the
@@ -15,29 +12,6 @@ test.use({ player: "guest" });
 test.beforeEach(() => {
   test.skip(!PREMIUM_BUILD, "Premium locks are off in this build");
 });
-
-const DAY_MS = 86_400_000;
-
-/**
- * Put the lock in front of every puzzle request. `clock.now` is the server's
- * time. `clock.down`: out of quota, Cloudflare skips the Function and serves
- * the export's own file.
- */
-async function lockSite(context: BrowserContext, finishedElsewhere = false) {
-  const bundle = JSON.parse(readFileSync(new URL("../edge/generated/locked.json", import.meta.url), "utf8")) as LockedBundle;
-  const clock = { now: FROZEN_NOW, down: false };
-  await context.route(/\/cdn\/(daily|levels)\/(?!catalog\.json)/, async (route) => {
-    if (clock.down) return route.fulfill({ path: fileURLToPath(new URL(`../out${new URL(route.request().url()).pathname}`, import.meta.url)) });
-    const res = await handleLocked(new Request(route.request().url(), { headers: await route.request().allHeaders() }), {
-      ...bundle,
-      now: () => clock.now,
-      asset: async () => new Response(null, { status: 404 }),
-      fetch: async (url) => Response.json(finishedElsewhere && String(url).endsWith("/can_open_day")),
-    });
-    await route.fulfill({ status: res.status, headers: Object.fromEntries(res.headers), body: await res.text() });
-  });
-  return { clock, bundle };
-}
 
 const game = 'iframe[title="Daily puzzle"]';
 
@@ -70,7 +44,7 @@ test("a day started here reopens later without Premium; one never opened doesn't
 });
 
 test("signing in at the Premium sheet opens a day finished on another device, without paying", async ({ page, context }) => {
-  const { clock, bundle } = await lockSite(context, true);
+  const { clock, bundle } = await lockSite(context, { can_open_day: true });
   const { puzzles } = JSON.parse(bundle.files[`daily/${TODAY}/manifest.json`]!) as DailyManifest;
   const [first] = puzzles;
   clock.now = new Date(FROZEN_NOW.getTime() + DAY_MS);

@@ -10,15 +10,25 @@ import { GameLoader } from "./GameFrame";
 import { MewtexSays } from "./MewtexSays";
 import { AccountDialog, PaymentFailed, preloadAccount, preloadOn, SubscriptionCancelled } from "./OnDemand";
 
-/** What the player tried to open: an unplayed past day, or the random spin. */
-export type PremiumFeature = { kind: "day"; puzzleNumber: number } | { kind: "spin" } | { kind: "browse" };
+/**
+ * What the player tried to open: an unplayed past day, a random game that
+ * isn't today's free one, another random game after the free one (`href`
+ * reopens it), or All days.
+ */
+export type PremiumFeature =
+  | { kind: "day"; puzzleNumber: number }
+  | { kind: "spin" }
+  | { kind: "spin-played"; href?: string }
+  | { kind: "browse" };
 
 function copyFor(feature: PremiumFeature): { line: string; title: string } {
   switch (feature.kind) {
     case "day":
       return { line: "Think you can beat my back catalogue? That costs extra.", title: `Puzzle #${feature.puzzleNumber} is a Premium day` };
     case "spin":
-      return { line: "My spare levels are for Premium players. Today's three are on the house.", title: "Random game is Premium" };
+      return { line: "One random game a day is on the house. This isn't it.", title: "This random game is Premium" };
+    case "spin-played":
+      return { line: "One a day is on the house, and you've had it. The rest cost extra.", title: "You've played today's free random game" };
     case "browse":
       return { line: "My back catalogue is for Premium players. Today's three are on the house.", title: "All days is Premium" };
   }
@@ -65,7 +75,8 @@ export function PremiumGate({ feature, onDismiss }: { feature: PremiumFeature; o
         <>
           <p className="premium-gate-title">{copy.title}</p>
           <p className="muted">
-            Today&apos;s puzzles are free. Premium unlocks every past day, All days and the random game for{" "}
+            Today&apos;s puzzles and one random game a day are free. Premium unlocks every past day, All days and
+            unlimited random games for{" "}
             {PREMIUM_PRICE_LABEL}, tax included. It renews every month until you cancel. Outside the US, you usually
             pay in your own currency. Premium isn&apos;t available in every country.
           </p>
@@ -95,6 +106,11 @@ export function PremiumGate({ feature, onDismiss }: { feature: PremiumFeature; o
         </p>
       )}
       <div className="button-row">
+        {feature.kind === "spin-played" && feature.href && (
+          <a className="ghost-button" href={feature.href}>
+            See today&apos;s free game
+          </a>
+        )}
         {onDismiss ? (
           <button type="button" className="ghost-button" onClick={onDismiss}>
             Not now

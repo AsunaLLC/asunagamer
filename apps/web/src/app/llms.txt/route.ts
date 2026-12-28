@@ -1,6 +1,6 @@
 import { readFileSync } from "node:fs";
 import { levelCatalogPath, parseLevelCatalog } from "@purrhaps/core";
-import { SITE_NAME, SITE_TAGLINE } from "@/lib/config";
+import { PREMIUM_ENABLED, SITE_NAME, SITE_TAGLINE } from "@/lib/config";
 import { aboutText, faqs } from "@/lib/discovery";
 import { absolute } from "@/lib/seo";
 
@@ -29,7 +29,7 @@ export function GET() {
     `- [How to play](${absolute("/how-to-play/")}): how a day works, the Purr Meter score and the rules of every game`,
     `- [Play](${absolute("/play/")}): play today's puzzles in order`,
     `- [Puzzle games and daily archive](${absolute("/games/")}): every game with a short description, and past days`,
-    `- [Random game](${absolute("/spin/")}): a random game and level`,
+    `- [Random game](${absolute("/spin/")}): a random game and level${PREMIUM_ENABLED ? ", one a day free for everyone and unlimited with Premium" : ""}`,
     "",
     "## Games",
     "",

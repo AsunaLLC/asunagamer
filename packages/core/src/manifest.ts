@@ -4,6 +4,7 @@
  * `daily/{n}/manifest.json`. It carries the day's three puzzles, in play
  * order: each names its game bundle and carries the game-specific payload.
  */
+import { type LevelManifest, parseLevelManifest } from "./levels";
 import { MAX_NOTE_LENGTH, MAX_TAGLINE_LENGTH, PUZZLES_PER_DAY } from "./queue";
 import { isPuzzleId } from "./results";
 
@@ -60,6 +61,8 @@ export interface DailyCatalog {
 export interface DailyManifest<P = unknown> extends Omit<CatalogDay, "puzzles"> {
   schemaVersion: typeof MANIFEST_SCHEMA_VERSION;
   puzzles: SlotManifest<P>[];
+  /** The day's free random game, for players without Premium. Only while the day is today (apps/web/edge/lock.ts). */
+  freeLevel?: LevelManifest;
 }
 
 export class ManifestError extends Error {
@@ -146,11 +149,23 @@ export function parseManifest(json: unknown): DailyManifest {
     throw new ManifestError(`unsupported schemaVersion: ${String(json.schemaVersion)}`);
   }
   const { puzzles, ...day } = parseDayFields(json);
+  const freeLevel = parseFreeLevel(json.freeLevel);
   return {
     schemaVersion: MANIFEST_SCHEMA_VERSION,
     ...day,
     puzzles: puzzles.map((raw, i) => parseSlotManifest(raw, i + 1)),
+    ...(freeLevel ? { freeLevel } : {}),
   };
+}
+
+/** A bad extra must not take the day's puzzles down with it: it reads as none. */
+function parseFreeLevel(json: unknown): LevelManifest | null {
+  if (json === undefined) return null;
+  try {
+    return parseLevelManifest(json);
+  } catch {
+    return null;
+  }
 }
 
 /** Validate untrusted JSON into a DailyCatalog, or throw ManifestError. */

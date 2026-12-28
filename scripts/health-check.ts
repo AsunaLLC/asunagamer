@@ -73,6 +73,10 @@ async function checkDay(n: number, label: string): Promise<void> {
     const manifest = parseManifest(await res.json());
     await checkBundles(manifest.puzzles.map((p) => p.game));
     console.log(`${label} #${n}: ${manifest.puzzles.map((p) => `${p.game.id}@${p.game.version}`).join(", ")}`);
+    if (!lockExpected) return;
+    const free = manifest.freeLevel?.puzzle.game;
+    if (!free) problems.push(`${label} (#${n}) has no free random game (pnpm free-games)`);
+    else await checkBundles([free]);
   } catch (err) {
     problems.push(`${label} (#${n}) manifest is invalid: ${err instanceof Error ? err.message : String(err)}`);
   }
@@ -108,7 +112,7 @@ async function checkBackup(today: number): Promise<void> {
   if (!process.env.NEXT_PUBLIC_SUPABASE_URL || !process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY) return;
   process.env.NEXT_PUBLIC_CDN_BASE_URL = cdn;
   const { fetchBackupDay } = await import("../apps/web/src/lib/backupDay");
-  parseManifest(await fetchBackupDay(today));
+  if (!parseManifest(await fetchBackupDay(today)).freeLevel) problems.push("Today's backup has no free random game");
   console.log(`Backup of #${today}: opens`);
 }
 

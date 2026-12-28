@@ -16,11 +16,13 @@
  *     content/levels/ (games in LEVELS_PENDING are let off until they do),
  *     and no level shares an answer or content with a daily puzzle or
  *     another level
+ *   - every day has its free random game, and later ones still fit the queue
+ *     and the levels (`pnpm free-games` fixes both)
  */
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { dateForPuzzleNumber, type LevelFile, MIN_LEVELS, PUZZLES_PER_DAY, puzzleNumberAt, type ScheduledDay } from "../packages/core/src/index";
-import { type GameMeta, loadContentModule, readCheckedLevels, readCheckedSchedule, readGames, root } from "./content-lib";
+import { type GameMeta, loadContentModule, planFree, readCheckedLevels, readCheckedSchedule, readGames, root } from "./content-lib";
 
 /** Days a game sits out after it is played: used on #n, it may return on #n + COOLDOWN_DAYS + 1. */
 export const COOLDOWN_DAYS = 2;
@@ -132,6 +134,8 @@ async function check(): Promise<void> {
     ...(await qualityChecks(schedule, games, today)),
     ...levelProblems(games, ledger, levels.files),
     ...(await levelQualityChecks(levels.files, games)),
+    // Which game it is stays out of the message: CI logs are public.
+    ...planFree(schedule, levels, Math.random).changes.slice(0, 5).map((c) => `#${c.puzzleNumber}'s free random game: ${c.reason}. Run pnpm free-games.`),
   ];
   if (problems.length) {
     console.error(`Mewtex check failed:\n- ${problems.join("\n- ")}`);

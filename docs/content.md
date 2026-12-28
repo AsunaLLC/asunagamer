@@ -103,6 +103,16 @@ its replacement the old day's `order` so the days after it keep their places.
 A retired day is never published, but its answers and content still count as
 used, so no later puzzle or level can repeat them (`pnpm mewtex check`).
 
+## Free random games
+
+`content/free.json` holds one level per queued day: that day's free random game,
+the same for everyone, by the day's `queued` time. Don't write it by hand. Run
+`pnpm free-games` after adding, moving or retiring days, or changing levels, and
+commit it with them. It never repeats a level until all have been used, keeps a
+game apart from its last turn and from that day's three, and leaves today and
+earlier alone. It doesn't print its choices. `pnpm mewtex check` fails while a day
+has none or no longer fits.
+
 ## Levels
 
 `content/levels/` is every game's **level library**: puzzles outside the daily queue,

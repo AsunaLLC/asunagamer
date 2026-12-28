@@ -373,6 +373,8 @@ export function DailyGame() {
     openSheet();
   }, [openSheet]);
 
+  const reopenFinale = useCallback(() => setFinale("open"), []);
+
   // The theme plays softly while you think, brightly over the results, and as a lullaby once the day is done.
   useMusicScene(load.status === "loading" ? null : complete ? "napping" : load.status === "ready" && !result ? "focus" : "full");
 
@@ -617,6 +619,7 @@ export function DailyGame() {
           open={finale !== "closed"}
           fresh={finale === "fresh"}
           onClose={closeFinale}
+          onReturn={reopenFinale}
           puzzleNumber={load.manifest.puzzleNumber}
           entries={entries}
           meter={meter}

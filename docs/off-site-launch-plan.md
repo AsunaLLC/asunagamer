@@ -160,8 +160,8 @@ named yes/no, sources cited):
 - Never name another game in a title. "If you like Wordle" in the body is fine.
 - Never post a day's answers or future puzzles. Screenshots come from the
   random game or an old day.
-- Premium: today's puzzles are free with no sign-up; past days and the
-  random game need Premium (US$3 a month). Say so wherever a listing asks
+- Premium: today's puzzles and one random game a day are free with no sign-up;
+  past days and unlimited random games need Premium (US$3 a month). Say so wherever a listing asks
   about pricing. Show HN and r/WebGames require free play without sign-up,
   and today's three meet that.
 
@@ -274,7 +274,7 @@ original puzzles or articles with one credit link, no paid promos).
   > a chart, pour exact amounts with the wrong-sized bowls. Each takes a few
   > minutes. Play in your browser with no download or sign-up, keep a
   > streak, and share your score without spoilers. Today's puzzles are
-  > free; past days and a random-game mode are Premium.
+  > free; past days and unlimited random games are Premium.
 
 - **First comment (maker):**
 
@@ -321,7 +321,7 @@ original puzzles or articles with one credit link, no paid promos).
 >   off", so no game can be won by mashing buttons.
 > - Results live on the device; accounts are optional and only sync.
 >
-> Past days and a random-game mode are a $3/month subscription; today's
+> Past days and unlimited random games are a $3/month subscription; today's
 > three are free. I'd really like feedback on which games feel unfair or
 > unclear.
 
@@ -370,7 +370,7 @@ sign-up walls, and say you made it.
 >
 > https://purrhaps.io
 >
-> Past days and a random-game mode are a paid extra, which I mention up
+> Past days and unlimited random games are a paid extra, which I mention up
 > front so nobody's surprised. If a game feels unfair or its rules are
 > unclear, I'd really like to know which one.
 

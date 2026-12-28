@@ -1,9 +1,9 @@
 import { catalogPath, manifestPath } from "@purrhaps/core";
 import { type Page } from "@playwright/test";
-import { expect, test } from "./fixtures";
+import { expect, PREMIUM_BUILD, test } from "./fixtures";
 import { FROZEN_NOW, finished, manifest, serveAsToday, TODAY } from "./queue";
 import { results } from "./results";
-import { spinOnly } from "./spin";
+import { playedFreeGame, spinOnly } from "./spin";
 
 /**
  * Cumulative Layout Shift stays at or under 0.01 on every page (a tenth of
@@ -167,6 +167,40 @@ for (const viewport of [{ width: 320, height: 560 }, { width: 390, height: 844 }
         await page.unrouteAll({ behavior: "ignoreErrors" });
       }
     });
+
+    // The words for a free player arrive only once Premium has been checked, here slowly.
+    for (const player of ["guest", "signed-in"] as const) {
+      test.describe(player === "guest" ? "a guest" : "a free account", () => {
+        test.use({ player, premium: false });
+
+        test("the random game's words settle without moving the page: unplayed, played and all done", async ({ page, request }) => {
+          test.skip(!PREMIUM_BUILD, "Premium is off in this build");
+          const shifts = await record(page);
+          await page.context().route("**/rest/v1/rpc/premium_status*", async (route) => {
+            await new Promise((r) => setTimeout(r, 1200));
+            await route.fulfill({ json: { premium: false } });
+          });
+          const today = (await manifest(request, TODAY)).puzzles;
+          const done = Object.fromEntries(today.map((p) => [p.puzzleId, finished(TODAY, p.slot, p.game.id, { puzzleId: p.puzzleId, score: 90 })]));
+          const button = page.getByTestId("random-game");
+          await page.goto("/");
+          for (const [state, words] of [["unplayed", /One free a day/], ["played", /You've played today's free one/], ["all done", /Get unlimited random games/]] as const) {
+            if (state === "played") await playedFreeGame(page, request);
+            if (state === "all done") await page.evaluate((json) => localStorage.setItem("dg:v3:results", json), JSON.stringify(done));
+            await slowLoad(page);
+            shifts.length = 0;
+            await page.reload();
+            await expect(button).toBeVisible();
+            const before = (await button.boundingBox())!;
+            await expect(button.getByText(words)).toBeVisible();
+            await settle(page, shifts);
+            expectStable(shifts, state);
+            expect((await button.boundingBox())!.height, `${state}: the button's height`).toBe(before.height);
+            await page.unrouteAll({ behavior: "ignoreErrors" });
+          }
+        });
+      });
+    }
 
     test("the profile dialog holds still as the avatar, name and units change", async ({ page }) => {
       const shifts = await record(page);

@@ -16,7 +16,7 @@ import { withoutEmoji } from "@/lib/format";
 import { track, trackError } from "@/lib/events";
 import { shareSpin } from "@/lib/share";
 import { usePremium } from "@/lib/premium";
-import { getSpinStore, parseSpinParams } from "@/lib/spin";
+import { fetchFreeLevel, freeResult, getSpinStore, parseSpinParams, useSpinOffer } from "@/lib/spin";
 import { useMusicScene } from "@/lib/useSound";
 import { useWatch } from "@/lib/useWatch";
 import { Celebration } from "./Celebration";
@@ -30,7 +30,7 @@ import { ShareStatus } from "./ShareStatus";
 import { SoundButton } from "./SoundButton";
 import { SoundSetting } from "./SoundSetting";
 import { UnitsSetting } from "./UnitsSetting";
-import { preloadOn, preloadSpin, SpinDialog } from "./OnDemand";
+import { PremiumDialog, preloadOn, preloadPremium, preloadSpin, SpinDialog } from "./OnDemand";
 import { TIER_META } from "./StatsPanel";
 import { Perch } from "./Perch";
 
@@ -67,15 +67,17 @@ function displaySpinScore(result: SpinResult): string {
  * One level from the random spin (`/spin/?game=<id>&level=<level>`). It plays
  * like a daily puzzle, but its result and board are kept by `SpinStore`, so
  * streaks, stats and the day list never see it. The results bar's one
- * action is Spin again. With Premium on, players without it get the Premium
- * sheet in place of the game, even from a direct link.
+ * action is Spin again. Without Premium only the day's free game opens here
+ * (it comes with today's puzzles, so the server decides which it is); any
+ * other level shows the Premium sheet, even from a direct link.
  */
 export function SpinGame() {
   const [warmHome, setWarmHome] = useState(false);
   const [params, setParams] = useState<{ game: string; level: string } | null>(null);
   const [load, setLoad] = useState<Load>({ status: "loading" });
   const [result, setResult] = useState<SpinResult | null>(null);
-  const [dialog, setDialog] = useState<"none" | "help" | "spin">("none");
+  const [dialog, setDialog] = useState<"none" | "help" | "spin" | "premium">("none");
+  const offer = useSpinOffer();
   const [sheetOpen, setSheetOpen] = useState(true);
   const [sheetFocus, setSheetFocus] = useState(0);
   const [saveError, setSaveError] = useState("");
@@ -87,7 +89,11 @@ export function SpinGame() {
   const [settledFrame, setSettledFrame] = useState<string | null>(null);
   const frame = useRef<GameFrameHandle>(null);
   const celebration = useCelebration();
-  const access = premiumOnlyAccess({ enabled: PREMIUM_ENABLED, premium: usePremium() });
+  /** Today's free game when that's the level asked for, null when it's another one, undefined until known. */
+  const [free, setFree] = useState<LevelManifest | null | undefined>(undefined);
+  const premiumAccess = premiumOnlyAccess({ enabled: PREMIUM_ENABLED, premium: usePremium() });
+  // No level asked for: the page just offers a spin, to everyone.
+  const access = free || load.status === "missing" ? "open" : free === undefined ? "checking" : premiumAccess;
   const open = access === "open";
   /** The board stays playable after a saved loss: keep saving it (see DailyGame). */
   const boardLive = useRef(false);
@@ -105,16 +111,29 @@ export function SpinGame() {
       setLoad({ status: "missing" });
       return;
     }
-    // The server only gives a level to a Premium player.
-    if (!open) return;
+    let live = true;
+    void fetchFreeLevel().then((level) => {
+      if (live) setFree(level?.puzzle.game.id === wanted.game && level.level.id === wanted.level ? level : null);
+    });
+    return () => {
+      live = false;
+    };
+  }, []);
+
+  useEffect(() => {
+    const wanted = parseSpinParams(window.location.search);
+    // The server only gives any other level to a Premium player.
+    if (!wanted || !open || free === undefined) return;
     void hostFonts();
     let cancelled = false;
-    Promise.all([fetchLevelManifest(wanted.game, wanted.level), fetchLevelCatalog()])
+    Promise.all([free ?? fetchLevelManifest(wanted.game, wanted.level), fetchLevelCatalog()])
       .then(([manifest, catalog]) => {
         if (cancelled) return;
         const levels = catalog.games.find((g) => g.game.id === wanted.game)?.levels ?? [];
         const index = levels.findIndex((l) => l.id === wanted.level);
         const spins = getSpinStore();
+        // Finished here on an earlier day, and now it's the free one again: a fresh go.
+        if (free && !freeResult(free)) spins.startOver(wanted.game, wanted.level);
         const existing = spins.get(wanted.game, wanted.level);
         setResult(existing);
         if (existing) openSheet();
@@ -145,7 +164,7 @@ export function SpinGame() {
     return () => {
       cancelled = true;
     };
-  }, [openSheet, open]);
+  }, [openSheet, open, free]);
 
   const slot = load.status === "ready" ? load.manifest.puzzle : null;
   const seed = params ? levelSeed(params.game, params.level) : 0;
@@ -255,7 +274,14 @@ export function SpinGame() {
       {saveError && <p role="alert">{saveError}</p>}
       <div className={access === "open" && result && tier ? "play-area has-results" : "play-area"}>
         <section className="stage">
-          {access === "checking" && <PremiumChecking />}
+          {access === "checking" &&
+            (free === undefined ? (
+              <div className="game-slot">
+                <GameLoader label="Loading your random game…" />
+              </div>
+            ) : (
+              <PremiumChecking />
+            ))}
           {access === "premium" && <PremiumGate feature={{ kind: "spin" }} />}
           {/* Mewtex perches from the first paint and stays after the finish, so the game never moves under him. */}
           {access === "open" && (load.status === "loading" || (load.status === "ready" && params)) && (
@@ -268,7 +294,13 @@ export function SpinGame() {
           )}
           {access === "open" && (load.status === "missing" || load.status === "error") && (
             <div className="notice notice-stack">
-              <p>{load.status === "missing" ? "That level doesn't exist. Spin for another one." : load.message}</p>
+              <p>
+                {load.status === "error"
+                  ? load.message
+                  : params
+                    ? "That level doesn't exist. Spin for another one."
+                    : "Roll the dice for a game and level outside today's three."}
+              </p>
               <div className="button-row">
                 <button type="button" className="primary-button" {...preloadOn(preloadSpin)} onClick={() => setDialog("spin")}>
                   Random game
@@ -323,16 +355,25 @@ export function SpinGame() {
             focusRequest={sheetFocus}
             settled={!(load.status === "ready" && params) || settledFrame === levelKey(params.game, params.level)}
             action={
-              <button type="button" className="primary-button results-action" {...preloadOn(preloadSpin)} onClick={() => setDialog("spin")}>
-                <span className="results-action-label">Spin again</span>
-              </button>
+              premiumAccess === "premium" ? (
+                <button type="button" className="primary-button results-action" {...preloadOn(preloadPremium)} onClick={() => setDialog("premium")}>
+                  <span className="results-action-label">Get unlimited random games</span>
+                </button>
+              ) : (
+                <button type="button" className="primary-button results-action" {...preloadOn(preloadSpin)} onClick={() => setDialog("spin")}>
+                  <span className="results-action-label">Spin again</span>
+                </button>
+              )
             }
           >
             <div className="result-summary" data-play={celebration.playing || undefined}>
               <MewtexSays mood={finish!.mood} line={finish!.line} react={celebration.playing ? finish!.kind : undefined} />
             </div>
             <div className="spin-done">
-              <p className="spin-done-note">Random games don&apos;t count toward your streak or stats.</p>
+              <p className="spin-done-note">
+                Random games don&apos;t count toward your streak or stats.
+                {premiumAccess === "premium" && " There's a new free one every day at midnight Seattle time."}
+              </p>
               <div className="button-row">
                 <button type="button" className="ghost-button" onClick={share} data-testid="spin-share">
                   {shareLabel || "Share score"}
@@ -354,12 +395,13 @@ export function SpinGame() {
       <Dialog open={dialog === "help"} title={slot ? `How to play ${slot.title}` : "How to play"} onClose={closeDialog}>
         <p>{slot?.rules ?? "A random game and level, outside today's puzzles."}</p>
         <p className="muted">
-          Random games are extra levels to play any time. They never count toward your streak, stats or today&apos;s puzzles.
+          Random games are extra levels, outside today&apos;s three. They never count toward your streak, stats or today&apos;s puzzles.
         </p>
         <SoundSetting />
         <UnitsSetting />
       </Dialog>
-      <SpinDialog open={dialog === "spin"} onClose={closeDialog} />
+      <SpinDialog open={dialog === "spin"} offer={offer} onClose={closeDialog} />
+      <PremiumDialog open={dialog === "premium"} onClose={closeDialog} feature={{ kind: "spin-played" }} title="Random game" />
     </main>
   );
 }

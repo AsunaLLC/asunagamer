@@ -20,6 +20,16 @@ const valid = {
 };
 
 describe("parseManifest", () => {
+  it("keeps the day's free random game, and drops a malformed one without losing the day", () => {
+    const freeLevel = { schemaVersion: 1, level: { id: "l2", name: "Two" }, puzzle: { ...valid.puzzles[0]!, slot: 1 } };
+    expect(parseManifest({ ...valid, freeLevel }).freeLevel).toMatchObject({ level: { id: "l2" } });
+    for (const bad of [null, {}, { ...freeLevel, level: { id: "../l2", name: "Two" } }]) {
+      const day = parseManifest({ ...valid, freeLevel: bad });
+      expect(day.puzzles).toHaveLength(3);
+      expect(day).not.toHaveProperty("freeLevel");
+    }
+  });
+
   it("accepts a valid manifest", () => {
     expect(parseManifest(valid)).toEqual(valid);
   });
