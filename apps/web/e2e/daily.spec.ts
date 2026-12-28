@@ -1,4 +1,5 @@
 import { type FrameLocator } from "@playwright/test";
+import { X_POST_LIMIT, xWeightedLength } from "@purrhaps/core";
 import { expect, test } from "./fixtures";
 import { signInAs } from "./tiers";
 import { catalog, findGame, finished, FROZEN_NOW, queuedDayFiles, seedResults, serveAsToday, TODAY } from "./queue";
@@ -170,22 +171,20 @@ test("finishing all three keeps the streak and shares one card for the day", asy
   await today.getByRole("button", { name: "Share score" }).click();
   await expect(today.getByRole("button", { name: "Copied!" })).toBeVisible();
   const text = await page.evaluate(() => navigator.clipboard.readText());
-  const lines = text.split("\n");
-  // The Purr Meter line: the day's points out of 300 and how it went against Mewtex.
-  expect(lines[1]).toMatch(/^Purr meter \d+\/300 · (you beat Mewtex|\d+ short of Mewtex|a Purrfect day)$/);
-  expect([lines[0], ...lines.slice(2, -1)]).toEqual([
-    `Purrhaps #${TODAY} · 2/3 beaten`,
+  // One X post: the day's total, the meter with Mewtex at 200 (176 is a Cleared day, short of him),
+  // a square and line per puzzle (a cross for the loss), how far short, and the link home. No game cards.
+  expect(text.split("\n")).toEqual([
+    `Purrhaps #${TODAY} · 176/300`,
+    "🟨🟨🟨🟨🟨⬜🐱⬜⬜⬜",
     "",
-    `1. ${a!.title} · 22/28 points`,
-    "🟪🟧",
+    `🟩 ${a!.title} · 22/28 points`,
+    `❌ ${b!.title} · Out of tries`,
+    `🟩 ${c!.title} · Solved in 2/6`,
     "",
-    `2. ${b!.title} · Out of tries`,
-    "",
-    `3. ${c!.title} · Solved in 2/6`,
-    "🐾🐾",
-    "",
+    "24 short of Mewtex",
+    new URL("/", page.url()).href,
   ]);
-  expect(lines.at(-1)).toBe(new URL("/", page.url()).href);
+  expect(xWeightedLength(text)).toBeLessThanOrEqual(X_POST_LIMIT);
 
   // The results sheet of the last puzzle offers the same combined share, and the streak counts the day.
   // Its stats are this game's own: one played, and no day streak among them.

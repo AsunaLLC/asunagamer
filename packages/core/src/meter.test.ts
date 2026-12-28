@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { DAY_TARGET, dayMeter, dayVerdict, dayPoints, dayTier, LOSS_CAP, meterShareLine, meterStep, mewtexStreaks } from "./meter";
+import { DAY_TARGET, dayMeter, dayVerdict, dayPoints, dayTier, LOSS_CAP, meterStep, mewtexStreaks } from "./meter";
 import type { PuzzleResult } from "./results";
 
 const r = (puzzleNumber: number, slot: number, score: number, outcome: "won" | "lost" = "won"): PuzzleResult => ({
@@ -38,12 +38,6 @@ describe("dayMeter", () => {
 
   it("ignores other days and repeats of a slot", () => {
     expect(dayMeter([r(1, 1, 70), r(1, 1, 100), r(2, 2, 90)], 3, 1).total).toBe(70);
-  });
-
-  it("writes a spoiler-free share line", () => {
-    expect(meterShareLine(dayMeter([r(1, 1, 100), r(1, 2, 85), r(1, 3, 40)], 3))).toBe("Purr meter 225/300 · you beat Mewtex");
-    expect(meterShareLine(dayMeter([r(1, 1, 70), r(1, 2, 65), r(1, 3, 0, "lost")], 3))).toBe("Purr meter 135/300 · 65 short of Mewtex");
-    expect(meterShareLine(dayMeter([r(1, 1, 100), r(1, 2, 100), r(1, 3, 100)], 3))).toBe("Purr meter 300/300 · a Purrfect day");
   });
 });
 

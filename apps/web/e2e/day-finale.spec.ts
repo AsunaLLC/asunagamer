@@ -49,7 +49,9 @@ test("finishing the day's last puzzle opens Mewtex's Verdict in place of its res
   // Share sends the day's card, the same as the bar's Share score.
   await finale.getByRole("button", { name: "Share day" }).click();
   await expect(finale.getByRole("button", { name: "Copied!" })).toBeVisible();
-  expect(await page.evaluate(() => navigator.clipboard.readText())).toMatch(/^Purrhaps #\d+ · 3\/3 beaten\nPurr meter 260\/300 · you beat Mewtex/);
+  const shared = await page.evaluate(() => navigator.clipboard.readText());
+  expect(shared).toMatch(/^Purrhaps #\d+ · 260\/300\n🟩🟩🟩🟩🟩🟩🐱🟩🟩⬜\n/);
+  expect(shared).toContain("\nBeat Mewtex by 60\n");
   expect(await axeViolations(page, { exclude: ["iframe"] })).toEqual([]);
 
   // Closing lands on the last puzzle's results, which can reopen the verdict without replaying it.

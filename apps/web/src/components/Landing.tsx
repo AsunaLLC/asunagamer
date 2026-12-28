@@ -11,7 +11,7 @@ import { useDevTier } from "@/lib/dev";
 import { hostFonts } from "@/lib/fonts";
 import { formatPuzzleDate } from "@/lib/format";
 import { dayComplete, nextSlot, playHref, readDayProgress, type SlotProgress } from "@/lib/progress";
-import { shareDay, shareNote } from "@/lib/share";
+import { SHARE_NOTE, shareDay } from "@/lib/share";
 import { playHostSound } from "@/lib/audio";
 import { useMusicScene } from "@/lib/useSound";
 import { usePlayer } from "@/lib/usePlayer";
@@ -241,7 +241,7 @@ export function Landing({ about }: { about?: ReactNode }) {
                   </button>
                   <ShareStatus label={shareLabel} />
                 </div>
-                <p className="share-note">{shareNote(entriesOf(today.progress))}</p>
+                <p className="share-note">{SHARE_NOTE}</p>
               </div>
               {/* All done: a random game is the next thing to do, right after sharing. */}
               <SpinBanner variant="next" />

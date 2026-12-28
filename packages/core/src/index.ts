@@ -10,5 +10,6 @@ export * from "./personal";
 export * from "./publish";
 export * from "./queue";
 export * from "./results";
+export * from "./share";
 export * from "./spin";
 export * from "./sync";

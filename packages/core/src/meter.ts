@@ -109,12 +109,6 @@ export function dayVerdict(meter: Pick<DayMeter, "purrfect" | "beat">): DayVerdi
   return meter.beat ? "beat" : "short";
 }
 
-/** One spoiler-free share line, e.g. "Purr meter 227/300 · you beat Mewtex". */
-export function meterShareLine(meter: DayMeter): string {
-  const verdict = meter.purrfect ? "a Purrfect day" : meter.beat ? "you beat Mewtex" : `${meter.target - meter.total} short of Mewtex`;
-  return `Purr meter ${meter.total}/${meter.max} · ${verdict}`;
-}
-
 /**
  * Days (finished, in full) that beat Mewtex's line: the current run ending
  * today or yesterday, and the longest run.

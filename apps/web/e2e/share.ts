@@ -1,5 +1,4 @@
 import { type Page } from "@playwright/test";
-import { publicShareBody } from "../src/lib/share";
 
 /** Tap a share button with the share sheet stubbed, and return the text it would send. */
 export async function sharedText(page: Page, button = "Share score") {
@@ -15,9 +14,9 @@ export async function sharedText(page: Page, button = "Share score") {
 }
 
 /**
- * The card today's puzzle would share. The day shares as one card once all
- * three are done, so read the saved result and apply the same filter the
- * share does.
+ * The card the game sent with its result (`shareBody`), read from the saved
+ * result. Games still send one, but the host's share text never includes it:
+ * the day and random-game shares are built from tiers and result lines.
  */
 export async function sharedBody(page: Page): Promise<string> {
   // The puzzle on screen, or (on the landing page) the one finished last.
@@ -27,5 +26,5 @@ export async function sharedBody(page: Page): Promise<string> {
     const last = results.sort(([, a], [, b]) => (a.completedAt ?? "").localeCompare(b.completedAt ?? "")).at(-1);
     return (id ? results.find(([k]) => k === id)?.[1] : last?.[1])?.shareBody ?? "";
   }, id);
-  return publicShareBody(body) ?? "";
+  return body;
 }

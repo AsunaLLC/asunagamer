@@ -214,11 +214,11 @@ export function SpinGame() {
   );
 
   const share = useCallback(async () => {
-    if (!result || !tier) return;
-    const outcome = await shareSpin(result.gameTitle, score, TIER_META[tier].label);
+    if (!result) return;
+    const outcome = await shareSpin(result.gameTitle, { ...result, scoreLabel: result.scoreLabel && withoutEmoji(result.scoreLabel) });
     if (outcome === "copied") playHostSound("share");
     setShareLabel(outcome === "copied" ? "Copied!" : outcome === "failed" ? "Not shared" : "");
-  }, [result, tier, score]);
+  }, [result]);
 
   const closeDialog = useCallback(() => {
     setDialog("none");

@@ -73,10 +73,9 @@ test("Random game spins to a level, plays it apart from the daily, and offers Sp
   expect(stored.spin).toEqual([`time-warp/${first}`]);
   expect(stored.count).toEqual({ day: TODAY, count: 1 });
 
-  // The share is score-only and links home, never to the level.
+  // The share is the day's style: tier, title and score, and links home, never to the level.
   const text = (await sharedText(page, "Share score"))!;
-  expect(text).toContain("Purrhaps random spin");
-  expect(text).toContain("Time Warp · ");
+  expect(text).toMatch(/^Purrhaps random game\n(🟪|🟩|🟧|🟨|❌) Time Warp · /);
   expect(text.trim().split("\n").at(-1)).toBe(new URL("/", page.url()).href);
   expect(text).not.toMatch(/spin\/|level|\?/);
 

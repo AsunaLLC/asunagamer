@@ -1,9 +1,11 @@
-import { buildDayShareText, type DayShareEntry, dayMeter, meterShareLine, PUZZLES_PER_DAY, type PuzzleResult } from "@purrhaps/core";
-import { MAX_SHARE_BODY_LENGTH } from "@purrhaps/sdk";
+import { buildDayShareText, buildSpinShareText, type DayShareEntry, normalizedScore, type PuzzleResult } from "@purrhaps/core";
 import { BASE_PATH, SITE_NAME } from "./config";
 import { track } from "./events";
 
 export type ShareOutcome = "shared" | "copied" | "failed";
+
+/** Said beside the day's Share button. */
+export const SHARE_NOTE = "Share your scores without revealing the answers.";
 
 function landingUrl(): string {
   return `${window.location.origin}${BASE_PATH.replace(/\/$/, "")}/`;
@@ -16,59 +18,38 @@ function containsLink(text: string): boolean {
   return scheme.test(normalized) || domain.test(normalized) || /\b(?:\d{1,3}\.){3}\d{1,3}\b/.test(normalized);
 }
 
-/** Games own the card. Only the host appends a link. */
-export function publicShareBody(body: string): string | null {
-  if (body.length > MAX_SHARE_BODY_LENGTH) return null;
-  const text = body.replace(/\r\n?|[\u2028\u2029]/g, "\n")
-    .replace(/(?!\n)[\p{Cc}\p{Cs}\p{Bidi_Control}\u200b\ufeff]/gu, "");
-  return text.trim() && !containsLink(text) ? text : null;
-}
-
-function shareCard(title: string, result: PuzzleResult) {
-  const safeTitle = publicShareBody(title)?.replaceAll("\n", " ");
-  const scoreLabel = result.scoreLabel ? publicShareBody(result.scoreLabel)?.replaceAll("\n", " ") : undefined;
-  const body = publicShareBody(result.shareBody);
-  return {
-    title: safeTitle ?? "Game",
-    result: { ...result, scoreLabel, shareBody: body ?? "" },
-    fallback: !body || !safeTitle || (result.scoreLabel !== undefined && !scoreLabel),
-  };
-}
-
-/** What sharing the day will send, said before the player taps Share. */
-export function shareNote(entries: readonly DayShareEntry[]): string {
-  if (entries.some((e) => shareCard(e.title, e.result).fallback)) {
-    return "A full card is unavailable for one puzzle. You can still share your scores.";
-  }
-  return "Share your scores without revealing the answers.";
-}
-
-/** Share a finished day as one card with a plain link home. */
-export function shareDay(puzzleNumber: number, entries: readonly DayShareEntry[]): Promise<ShareOutcome> {
-  return share({ mode: "daily", puzzleNumber }, () => buildDayShareText({
-    siteName: SITE_NAME,
-    puzzleNumber,
-    entries: entries.map((e) => {
-      const { title, result } = shareCard(e.title, e.result);
-      return { title, result };
-    }),
-    meterLine: meterShareLine(dayMeter(entries.map((e) => e.result), PUZZLES_PER_DAY)),
-    url: landingUrl(),
-  }));
-}
-
 /**
- * A spin result's share text: the game, score and tier only (no board, no
- * level), with a link to the home page rather than to the level.
+ * A game's title or result line as one line of share text, or null when it
+ * can't be shared: blank, or carrying a link (only the host adds one).
  */
-export function spinShareText(title: string, score: string, tierLabel: string, url: string): string {
-  const safeTitle = publicShareBody(title)?.replaceAll("\n", " ") ?? "Random game";
-  const safeScore = publicShareBody(score)?.replaceAll("\n", " ");
-  return [`${SITE_NAME} random spin`, [safeTitle, safeScore, tierLabel].filter(Boolean).join(" · "), "Spin one yourself:", url].join("\n");
+export function shareLine(text: string): string | null {
+  const line = text.replace(/[\p{Cc}\p{Cs}\p{Bidi_Control}\p{Zl}\p{Zp}\u200b\ufeff]/gu, " ").replace(/\s+/g, " ").trim();
+  return line && !containsLink(line) ? line : null;
 }
 
-export function shareSpin(title: string, score: string, tierLabel: string): Promise<ShareOutcome> {
-  return share({ mode: "spin" }, () => spinShareText(title, score, tierLabel, landingUrl()));
+type ShareResult = Pick<PuzzleResult, "outcome" | "tries" | "maxTries" | "scoreLabel" | "score" | "perfect">;
+
+/** The title and result line safe to share: a result line that isn't says the score instead. */
+function shareable<R extends ShareResult>(title: string, result: R): { title: string; result: R } {
+  const label = result.scoreLabel === undefined ? undefined : (shareLine(result.scoreLabel) ?? `Score ${normalizedScore(result)}`);
+  return { title: shareLine(title) ?? "Game", result: { ...result, scoreLabel: label } };
+}
+
+/** Share a finished day as one post: the total against Mewtex, a line per puzzle, and a plain link home. */
+export function shareDay(puzzleNumber: number, entries: readonly DayShareEntry[]): Promise<ShareOutcome> {
+  return share({ mode: "daily", puzzleNumber }, () =>
+    buildDayShareText({
+      siteName: SITE_NAME,
+      puzzleNumber,
+      entries: entries.map((e) => shareable(e.title, e.result)),
+      url: landingUrl(),
+    }),
+  );
+}
+
+/** Share a random game in the day's style: its tier, title and result line (never the level), and the link home. */
+export function shareSpin(title: string, result: ShareResult): Promise<ShareOutcome> {
+  return share({ mode: "spin" }, () => buildSpinShareText({ siteName: SITE_NAME, ...shareable(title, result), url: landingUrl() }));
 }
 
 /** Native share sheet on touch devices, clipboard elsewhere. */

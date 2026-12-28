@@ -429,29 +429,3 @@ export function computeStats(results: PuzzleResult[], today: number, puzzlesPerD
     tiers,
   };
 }
-
-export interface DayShareEntry {
-  title: string;
-  result: PuzzleResult;
-}
-
-/** One combined, spoiler-free share card for a whole day: every puzzle's headline and share body. */
-export function buildDayShareText(opts: {
-  siteName: string;
-  puzzleNumber: number;
-  entries: readonly DayShareEntry[];
-  url?: string;
-  /** The day's Purr Meter line (`meterShareLine`), shown under the header. */
-  meterLine?: string;
-}): string {
-  const { siteName, puzzleNumber, entries, url, meterLine } = opts;
-  const won = entries.filter((e) => e.result.outcome === "won").length;
-  const lines = [`${siteName} #${puzzleNumber} · ${won}/${entries.length} beaten`];
-  if (meterLine) lines.push(meterLine);
-  entries.forEach(({ title, result }, i) => {
-    lines.push("", `${i + 1}. ${title} · ${formatResultScore(result)}`);
-    if (result.shareBody) lines.push(result.shareBody);
-  });
-  if (url) lines.push("", url);
-  return lines.join("\n");
-}

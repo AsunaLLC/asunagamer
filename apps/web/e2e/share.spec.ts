@@ -1,56 +1,42 @@
-import { publicShareBody } from "../src/lib/share";
+import { xWeightedLength, X_POST_LIMIT } from "@purrhaps/core";
+import { shareLine } from "../src/lib/share";
 import { expect, test } from "./fixtures";
 import { finished, FROZEN_NOW, manifest, seedResults, TODAY } from "./queue";
 import { sharedText } from "./share";
 
-test("a new game's text card needs no host registration", () => {
-  const card = "Mewtex's patent office: 4 of 5 approved!\n\nTwo whiskers left. 猫の勝ち";
-  expect(publicShareBody(card)).toBe(card);
-  expect(publicShareBody("a".repeat(600))).toHaveLength(600);
-  expect(publicShareBody("Mew\u0000tex\r\n\u202e9 lives\u007f")).toBe("Mewtex\n9 lives");
+test("a title or result line shares as one clean line", () => {
+  expect(shareLine("21/24 placements")).toBe("21/24 placements");
+  expect(shareLine("Mew\u0000tex\r\n\u202e9 lives\u007f  猫の勝ち")).toBe("Mew tex 9 lives 猫の勝ち");
 });
 
-test("share text preserves existing game cards", () => {
+test("blank and link-bearing lines are never shared", () => {
   for (const text of [
-    "🟪🟧⬛\n🟪🟪🟪", "3 shots · Perfect!", "1 of 3 pocketed", "11/28 pairs in order", "94.5% accuracy",
-    "Hole in one!", "Missed in 6", "2 strokes", "2/12 paws", "3 links", "No connection", "2/3 correct\n🟪⬛🟪",
-    "⚖️ 1 weighing\n🟪🟪🟪🟪🟪", "🔬 2 tests\n⬛🟪🟪", "⬛⬇️\n🟧⬆️\n🟪",
+    " \n\u0000", "3/5 www.example.org", "Try example.com/play", "//example.org", "h\u200bttps://host",
+    "http:\u0000//host", "mailto:cat@example.org", "https：／／host", "https://invalid.example/",
   ]) {
-    expect(publicShareBody(text)).toBe(text);
-  }
-});
-
-test("reject blank, oversized and link-bearing cards explicitly", () => {
-  for (const text of [
-    " \n\u0000", "x".repeat(601), "11/28 pairs in order\nhttps://invalid.example/",
-    "Visit www.example.org", "Try example.com/play", "//example.org", "h\u200bttps://host",
-    "http:\u0000//host", "mailto:cat@example.org", "https：／／host",
-  ]) {
-    expect(publicShareBody(text)).toBeNull();
+    expect(shareLine(text)).toBeNull();
   }
 });
 
 test.use({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true });
 
-test("custom cards reach the share sheet; rejected cards visibly fall back to the score", async ({ page, request }) => {
+test("the day shares as one short post: games' own cards stay out, and a result line with a link says the score", async ({ page, request }) => {
   await page.clock.setFixedTime(FROZEN_NOW);
   const { puzzles } = await manifest(request, TODAY);
   await page.goto("/");
-  async function loadCard(body: string) {
-    await seedResults(page, puzzles.map((p, i) => finished(TODAY, p.slot, p.game.id, {
-      puzzleId: p.puzzleId, shareBody: i === 0 ? body : "🐾",
-    })));
-  }
   const card = "Patents granted: 4/5.\n\nThe cat kept the blueprints!";
-  await loadCard(card);
-  expect(await sharedText(page)).toContain(`1. ${puzzles[0]!.title} · Solved in 2/6\n${card}\n\n2. `);
-
-  await loadCard("Do not forward https://example.org/");
-  await expect(page.getByText(/full card is unavailable/)).toBeVisible();
-  const text = await sharedText(page);
-  expect(text).toContain(`1. ${puzzles[0]!.title} · Solved in 2/6\n\n2. `);
-  expect(text?.split("\n").at(-1)).toBe(new URL("/", page.url()).href);
+  await seedResults(page, puzzles.map((p, i) => finished(TODAY, p.slot, p.game.id, {
+    puzzleId: p.puzzleId,
+    shareBody: card,
+    ...(i === 1 ? { score: 70, scoreLabel: "7/10 at www.example.org" } : {}),
+  })));
+  await expect(page.locator(".today-share .share-note")).toHaveText("Share your scores without revealing the answers.");
+  const text = (await sharedText(page))!;
+  expect(text).not.toContain("Patents");
   expect(text).not.toContain("example.org");
+  expect(text).toContain(`${puzzles[1]!.title} · Score 70\n`);
+  expect(text.split("\n").at(-1)).toBe(new URL("/", page.url()).href);
+  expect(xWeightedLength(text)).toBeLessThanOrEqual(X_POST_LIMIT);
 });
 
 test("old links open the ordinary home page without accessing the old local book", async ({ page, request }) => {

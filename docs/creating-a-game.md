@@ -79,7 +79,7 @@ before it was recorded.
 
 The host owns everything around the game: the header, rules dialog, the
 results sheet (score, the day's Next or Share, stats and Score tiers), streaks,
-share text header and the countdown. The game draws only its own screen and
+the share text and the countdown. The game draws only its own screen and
 must follow the **Purrhaps Game Standard** and **Purrhaps style** below.
 
 ## Purrhaps Game Standard
@@ -287,7 +287,7 @@ the helpers from `@purrhaps/game-kit`:
 
 Because Purrhaps ships a brand-new mechanic every day, a fixed `tries/maxTries`
 fraction or guess-count bar chart does not fit every game. Each game owns its
-own result headline (`scoreLabel`) and cat-themed share card (`shareBody`),
+own result headline (`scoreLabel`) and sends a cat-themed card (`shareBody`),
 while also reporting a normalized `score` (`0..100`) and `perfect` boolean so
 the host can roll every game into cross-game **Score tiers**:
 
@@ -479,20 +479,52 @@ of `pnpm check`) fails on a `scoreLabel` that writes its own wording.
 All new and updated games must send all four result metadata fields (legacy v1
 bundles that omit the optional fields continue to work via host fallbacks):
 
-- **`scoreLabel`** (one of the result-line formats above; single line, non-empty, ≤ 80 chars, no `\r`/`\n`, **no emoji**): shown in the results sheet (its bar, and `#N · <scoreLabel>`), the share header (`Purrhaps #N · Title · <scoreLabel>`), the landing page, and the `/games/` browser pill. Keep it concise and do **not** repeat the site name, puzzle number, or game title.
-- **`shareBody`** (nonblank, ≤ 600 UTF-16 code units): your game owns the cat-themed card. Write plain text, multiple paragraphs, a grid using `SHARE_EMOJI` (`🟪` hit, `🟧` close, `⬛` miss), or a mix. No host registration is needed. Do not repeat the host header, include links, or reveal answers, guesses or private data. Only the game knows what would spoil its puzzle.
+- **`scoreLabel`** (one of the result-line formats above; single line, non-empty, ≤ 80 chars, no `\r`/`\n`, **no emoji**): shown in the results sheet (its bar, and `#N · <scoreLabel>`), the shared day (`🟩 Title · <scoreLabel>`, see "Sharing"), the landing page, and the `/games/` browser pill. Keep it concise and do **not** repeat the site name, puzzle number, or game title.
+- **`shareBody`** (nonblank, ≤ 600 UTF-16 code units): the game's cat-themed card. The protocol requires it and the host keeps it with the result (and syncs it), but it is **not shared**: the host builds the share text from each puzzle's tier and `scoreLabel` (see "Sharing"). Keep it spoiler-free anyway: plain text, a grid using `SHARE_EMOJI` (`🟪` hit, `🟧` close, `⬛` miss), or a mix, with no links, answers, guesses or private data.
 - **`score`** (integer `0..100`): normalized performance score, and the only thing that decides the outcome (see "The score ladder"): 0 on every loss, 1 or more on every win.
 - **`perfect`** (boolean): `true` only when `outcome === "won"` and the player achieved the top mastery bar.
 
-The host normalizes line breaks and strips control and bidi characters before sharing.
-The SDK rejects oversized results. For a missing, blank or link-bearing card in a
-saved result, the host warns the player and shares the score and host link without
-the card. The host appends a plain link to the home page, with no profile or
-result data in the URL. In a mobile Playwright test, use
-`expect(await sharedBody(page)).toBe(expectedCard)` from `apps/web/e2e/share.ts`
-to check the card that is shared, not what the results sheet shows. The helper
-fails on a missing card. Test for spoilers on both wins
-and losses.
+#### Sharing
+
+Once all three puzzles are done, **Share day** sends one short post, built by
+the host from the stored results (`buildDayShareText` in
+`packages/core/src/share.ts`). It fits one X post (280 of X's weighted
+characters: emoji 2, a link 23) for every possible result, and is plain text
+that reads the same in iMessage, WhatsApp and Discord:
+
+```
+Purrhaps #5 · 188/300
+🟧🟧🟧🟧🟧⬜🐱⬜⬜⬜
+
+🟩 Purrlap · 21/24 placements
+🟪 Shedding Season · Solved in 1/4
+❌ Purrjury · Out of tries
+
+12 short of Mewtex
+https://purrhaps.io/
+```
+
+- **The total and the meter:** the day's points out of 300, and nine squares
+  (a third of a puzzle each) in the day's tier colour with Mewtex (`🐱`) at 200.
+  Short of 200 never reaches him; 200 or more fills up to him and past him.
+- **A line per puzzle:** a square in its tier colour (`🟪` Purrfect, `🟩` Great,
+  `🟧` Good, `🟨` Cleared, `❌` Knocked off), the title and the result line.
+- **The verdict:** "N short of Mewtex", "Beat Mewtex by N" ("right on 200" at
+  exactly 200), or "Purrfect day! Beat Mewtex by 100". Then a plain link to the
+  home page, with no profile or result data in it.
+
+Real result lines all fit whole (the longest day is about 235 of 280). If a day
+would go over, the host shortens it in this order, one line at a time, longest
+first: each result line drops its note and unit (`9 jumps (Purrfect in 7)` to
+`9 jumps`, `21/24 placements` to `21/24`), then lines drop their result, then
+titles are cut short. The total, meter, verdict and link always stay. A random
+game shares the same way: `Purrhaps random game`, its line, and the link.
+
+Titles and result lines are shared as single lines; one carrying a link is
+replaced by its score. Write result lines that read well next to a title, keep
+them short, and never put answers in them. In a mobile Playwright test,
+`sharedText(page)` from `apps/web/e2e/share.ts` returns what Share sends, and
+`sharedBody(page)` the `shareBody` the game saved with its result.
 
 Games built on `@purrhaps/play` can supply `intro`, `result`, and `review` directly:
 - `start(maxTries, parsePuzzle, (puzzle, saved, client, { introButton, seed }) => { ... }, { intro })`
@@ -727,7 +759,7 @@ Verify every item before publishing a new game or bumping an existing game's ver
 - [ ] **Complete scoring payload:** `client.complete()` sends `outcome`, `tries` (`1..maxTries`), a one-number `scoreLabel` from `@purrhaps/play/labels` (≤ 80 chars, no puzzle number or title), integer `score` (`0..100`), `perfect` boolean, and a cat-themed, spoiler-free `shareBody` (≤ 600 chars).
 - [ ] **Open-ended puzzles:** no limit on moves, every solve scores through `openSolveScore`, "Show answer" is there and confirms in place, a very long solve still sends a valid result and share card, and the board survives a reload.
 - [ ] **Score ladder:** the result comes from `grade()`; every loss scores 0; the clear line sits just above the chance line and the rules state it; `src/ladder.test.ts` passes (`describeLadder`); `pnpm lint:scoring` passes. Partial success that random play can't reach is Cleared, never Knocked off.
-- [ ] **Copyable share card:** `Purrhaps #N · <Title> · <scoreLabel>` + `shareBody` reads cleanly on its own, reveals no answers, and has no awkward `X/1` or duplicated headers.
+- [ ] **Share line:** `<tier square> <Title> · <scoreLabel>` reads cleanly in the shared day, reveals no answers, and has no awkward `X/1`; `shareBody` is spoiler-free too.
 - [ ] **Reload & state safety:** `saveState()` runs after every meaningful move with cloned arrays; mid-game reload resumes cleanly; post-completion reload restores the review view and calls `complete()` again.
 - [ ] **Sandbox, theme & 320×560 fit:** validates `init.puzzle` and `savedState`; no `<form>` submit or remote assets; `@purrhaps/theme` tokens + deterministic `pickLine()`; ≥ 44×44px touch targets; zero horizontal overflow at 320×560; respects `prefers-reduced-motion`.
 - [ ] **Keyboard-open layout** (games with a text field): at 390×844 with a 300px keyboard (`KEYBOARD_GAMES` in `e2e/keyboard.spec.ts`), the field, its button and the `data-keyboard-context` clue all fit above it; the compact layout lives under `:root[data-pp-keyboard]`.

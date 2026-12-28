@@ -1,6 +1,5 @@
 import { describe, expect, it } from "vitest";
 import {
-  buildDayShareText,
   computeStats,
   formatResultScore,
   makePuzzleId,
@@ -262,30 +261,5 @@ describe("computeStats", () => {
     expect(stats.tiers).toEqual({ purrfect: 1, great: 1, good: 1, cleared: 1, missed: 1 });
     expect(stats.purrfects).toBe(1);
     expect(stats.averageScore).toBe(67);
-  });
-});
-
-describe("buildDayShareText", () => {
-  it("combines the day's three puzzles into one card", () => {
-    const entries = [
-      { title: "Time Warp", result: result(4, "won", 1, { slot: 1, scoreLabel: "Score 78", shareBody: "🟪🟧" }) },
-      { title: "Price Check", result: result(4, "lost", 5, { slot: 2, maxTries: 5 }) },
-      { title: "One Under", result: result(4, "won", 2, { slot: 3, shareBody: "🐾🐾⛳" }) },
-    ];
-    expect(buildDayShareText({ siteName: "Purrhaps", puzzleNumber: 4, entries, url: "https://purrhaps.test/" })).toBe(
-      [
-        "Purrhaps #4 · 2/3 beaten",
-        "",
-        "1. Time Warp · Score 78",
-        "🟪🟧",
-        "",
-        "2. Price Check · Out of tries",
-        "",
-        "3. One Under · Solved in 2/6",
-        "🐾🐾⛳",
-        "",
-        "https://purrhaps.test/",
-      ].join("\n"),
-    );
   });
 });

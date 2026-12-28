@@ -16,7 +16,7 @@ Puzzle content (the queue and the level libraries) lives in the private repo
 AsunaLLC/purrhaps-content, checked out as the submodule `content/`, so future
 answers never sit in this public repo ([docs/content.md](docs/content.md)).
 Days past the end of the queue show "not ready yet". Finish all three to keep
-your streak; the day shares as one combined card.
+your streak; the day shares as one short post that fits on X.
 
 ## Quick start
 
@@ -145,7 +145,7 @@ A day works like this:
 2. It fetches `cdn/daily/{n}/manifest.json`, which lists the day's three puzzles: each names a game bundle and carries its puzzle payload.
 3. For the puzzle being played (the next unfinished one, unless `?p=` picks a finished one), it loads `cdn/games/{id}/{version}/index.html` in an iframe with `sandbox="allow-scripts"` (an opaque origin, so the game cannot touch the host's storage or DOM).
 4. The game says `ready`; the host answers with `init` (the puzzle, any saved state, and the brand font, so bundles don't each carry a copy).
-5. The game reports state, guesses and its final result through the SDK. The host validates them, stores them in localStorage per puzzle, unlocks the next puzzle, and once all three are done offers one combined share card.
+5. The game reports state, guesses and its final result through the SDK. The host validates them, stores them in localStorage per puzzle, unlocks the next puzzle, and once all three are done offers one short share post for the day (`packages/core/src/share.ts`).
 
 Opening a game is kept fast on purpose:
 

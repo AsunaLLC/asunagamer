@@ -32,7 +32,7 @@ import { dayComplete, nextSlot, playHref, readDayProgress, type SlotProgress } f
 import { usePremium } from "@/lib/premium";
 import { usePremiumLocked } from "@/lib/premium-lock";
 import { saveDay } from "@/lib/savedDays";
-import { shareDay, shareNote } from "@/lib/share";
+import { SHARE_NOTE, shareDay } from "@/lib/share";
 import { getResultStore } from "@/lib/storage";
 import { pushResult, useResultsChanged } from "@/lib/sync";
 import { useMusicScene } from "@/lib/useSound";
@@ -346,7 +346,6 @@ export function DailyGame() {
   const linkNumber = isToday ? undefined : (puzzleNumber ?? undefined);
   const upNext = nextSlot(progress);
   const nextUp = upNext !== null && slot && upNext !== slot.slot ? progress[upNext - 1]!.summary : null;
-  const note = complete ? shareNote(entries) : "";
   const finish = result && slot ? finishReaction(result, slot.slot, entries.map((e) => e.result)) : null;
   // The day's Purr Meter: the puzzle just finished fills its share after the tier mark stamps.
   const dayResults = entries.map((e) => e.result);
@@ -598,7 +597,7 @@ export function DailyGame() {
                 <button type="button" className="ghost-button day-done-verdict" onClick={() => setFinale("open")}>
                   See your day
                 </button>
-                {note && <p className="share-note">{note}</p>}
+                <p className="share-note">{SHARE_NOTE}</p>
                 {/* After Share score in the bar, a random game is the next thing to do: the home page's own spin. */}
                 <SpinBanner variant="next" />
               </div>
