@@ -7,7 +7,7 @@
  * single-file bundle and drift from the real UI, so the demo is rendered live.
  */
 import { refitPage, revealInPage, silenceSounds } from "@purrhaps/sdk/game";
-import { CHARACTER, mascotSvg, pickLine } from "@purrhaps/theme";
+import { CHARACTER, pickLine, smugSvg } from "@purrhaps/theme";
 import { el, onTap } from "./dom";
 
 export interface DemoStep {
@@ -63,7 +63,7 @@ export function showIntro(opts: IntroOptions): Promise<void> {
     const card = overlay.appendChild(el("div", "kit-intro-card"));
     const head = card.appendChild(el("header", "kit-intro-head"));
     const cat = head.appendChild(el("span", "kit-intro-cat"));
-    cat.innerHTML = mascotSvg("smug"); // static SVG from the theme
+    cat.innerHTML = smugSvg();
     const titles = head.appendChild(el("div"));
     const h = titles.appendChild(el("h1", "kit-intro-title", `How to play ${opts.title}`));
     h.id = "kit-intro-title";

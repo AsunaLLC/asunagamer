@@ -2,7 +2,7 @@
 import { el, type IntroOptions, verdictMark } from "@purrhaps/game-kit";
 import { currentUnits } from "@purrhaps/sdk/game";
 import { formatQuantity } from "@purrhaps/sdk/units";
-import { mascotSvg, PAW_SVG, type Tier, tierColor } from "@purrhaps/theme";
+import { PAW_SVG, sulkSvg, type Tier, tierColor } from "@purrhaps/theme";
 import { NEARLY_SCORE as PASS_SCORE, type Ranked, reviewRows, TRIES } from "./score";
 import { reviewTable } from "./view";
 
@@ -131,7 +131,7 @@ export const INTRO: IntroOptions = {
       render(stage) {
         const meter = stage.appendChild(el("div", "demo-meter"));
         const pass = meter.appendChild(el("span", "demo-pass"));
-        pass.append(icon(mascotSvg("won"), "demo-icon"), `${PASS_SCORE}+ clears it`);
+        pass.append(icon(sulkSvg(), "demo-icon"), `${PASS_SCORE}+ clears it`);
         pass.style.setProperty("--at", String((PASS_SCORE - 10) / 100));
         const pips = meter.appendChild(el("div", "demo-pips"));
         // One pip per 10 points, coloured like the score tiers the results show.

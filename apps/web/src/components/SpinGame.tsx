@@ -71,6 +71,7 @@ function displaySpinScore(result: SpinResult): string {
  * sheet in place of the game, even from a direct link.
  */
 export function SpinGame() {
+  const [warmHome, setWarmHome] = useState(false);
   const [params, setParams] = useState<{ game: string; level: string } | null>(null);
   const [load, setLoad] = useState<Load>({ status: "loading" });
   const [result, setResult] = useState<SpinResult | null>(null);
@@ -235,7 +236,7 @@ export function SpinGame() {
       <header className="topbar" data-screen-edge="top">
         <div className="brand">
           <h1>
-            <Link href="/" className="home-link">
+            <Link href="/" className="home-link" prefetch={warmHome ? null : false} {...preloadOn(() => setWarmHome(true))}>
               <Wordmark />
             </Link>
           </h1>

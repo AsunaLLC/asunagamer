@@ -6,6 +6,7 @@
   "exports": {
     ".": "./src/index.ts",
     "./font": "./src/font.ts",
+    "./resultMascot": "./src/resultMascot.ts",
     "./font.css": "./src/font.css",
     "./tokens.css": "./src/tokens.css",
     "./verdict.css": "./src/verdict.css",

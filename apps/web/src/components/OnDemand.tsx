@@ -53,8 +53,12 @@ function onDemand<M>(load: () => Promise<M>) {
       return <Real {...props} />;
     };
   }
-  return { preload: () => void preload().catch(() => {}), component };
+  return { preload: () => void preload().catch(() => {}), component, useModule };
 }
+
+const resultArt = onDemand(() => import("@purrhaps/theme/resultMascot"));
+export const preloadResultArt = resultArt.preload;
+export const useResultArt = resultArt.useModule;
 
 const account = onDemand<typeof AccountModule>(() => import("./AccountDialog"));
 export const preloadAccount = account.preload;

@@ -566,7 +566,8 @@ Every game is cat-themed. Depend on `@purrhaps/theme` and:
 - **Mascot.** `mascotSvg(mood)` draws ink Mewtex with closed crescent eyes
   (`smug`, `won` = chin on paws, `lost` = waving, `napping` = curled up,
   `error` = surprised) if the game wants it on
-  screen. The host already shows Mewtex on the landing page, perched on a
+  screen. For a single pose use `smugSvg()` or `sulkSvg()` directly so the
+  other traces stay out of the game bundle. The host already shows Mewtex on the landing page, perched on a
   56px strip above the game (it reacts to `reportGuess`, so call it after
   every guess or round; it also naps when the player goes quiet and saves
   nothing, so keep calling `saveState` as the board changes), and in the

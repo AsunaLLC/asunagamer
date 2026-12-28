@@ -13,6 +13,7 @@ import { playerScrolling, scrollPageTo } from "@/lib/scrollGuard";
 import { getSoundSettings, onSoundSettingsChange } from "@/lib/soundSettings";
 import { currentUnitPrefs, onUnitPrefsChange } from "@/lib/units";
 import { Mascot } from "./Mascot";
+import { preloadResultArt } from "./OnDemand";
 
 export interface GameFrameHandle {
   focus(): void;
@@ -191,6 +192,7 @@ export function GameFrame({ ref, src, loadingLabel, frameTitle = "Daily puzzle",
         },
         onState: (s) => latest.current.onState(s),
         onGuess: (t, meta) => {
+          if (!guessed) preloadResultArt();
           // The first guess on a fresh board: the player started the puzzle.
           if (events && !guessed && t === 1) track({ ...events, name: "puzzle_start" });
           guessed = true;
