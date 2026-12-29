@@ -23,6 +23,21 @@ export function parseRangeDays(v: unknown): RangeDays | null {
   return (RANGE_DAYS as readonly unknown[]).includes(v) ? (v as RangeDays) : null;
 }
 
+export interface DayRequest {
+  /** The puzzle day's date in Seattle, YYYY-MM-DD. */
+  day: string;
+  number: number;
+}
+
+/** The one day a request asks for, or null. The database refuses a day that hasn't come. */
+export function parseDayRequest(day: unknown, number: unknown): DayRequest | null {
+  if (typeof day !== "string" || !/^\d{4}-\d{2}-\d{2}$/.test(day)) return null;
+  const date = new Date(`${day}T00:00:00Z`);
+  if (Number.isNaN(date.getTime()) || date.toISOString().slice(0, 10) !== day) return null;
+  if (typeof number !== "number" || !Number.isInteger(number) || number < 1 || number > 100_000) return null;
+  return { day, number };
+}
+
 /** UTC dates (YYYY-MM-DD) for the last `days` days, today included. Cloudflare counts by UTC date. */
 export function utcRange(days: number, now: Date = new Date()): { from: string; to: string; fromTime: Date } {
   const to = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate()));

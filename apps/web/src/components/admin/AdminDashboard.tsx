@@ -5,7 +5,6 @@ import { useCallback, useEffect, useMemo, useState } from "react";
 import { useAccount } from "@/lib/account";
 import { fetchDashboard, fetchEventIngestStatus, fetchPayments, fetchTraffic, NotAdminError } from "@/lib/admin";
 import {
-  change,
   compact,
   type Dashboard,
   daysBetween,
@@ -14,7 +13,6 @@ import {
   formatMoney,
   formatMoneyMap,
   gameFlags,
-  type Kpi,
   type Payments,
   type PayMode,
   percent,
@@ -28,10 +26,10 @@ import { useDev } from "@/lib/dev";
 import { AccountButton } from "../AccountButton";
 import { Wordmark } from "../Mascot";
 import { BarList, ColumnChart, LineChart } from "./Charts";
+import { type Load, Section, TestTag, Tile, Unavailable } from "./parts";
+import { TodaySection } from "./TodaySection";
 
 const REPO = "https://github.com/AsunaLLC/asunagamer";
-
-type Load<T> = { status: "loading" } | { status: "error"; message: string } | { status: "ready"; data: T };
 
 const PAGE_NAMES: Record<string, string> = {
   landing: "Home",
@@ -60,54 +58,6 @@ function ms(v: number): string {
 
 function mib(v: number): string {
   return `${(v / 1024 / 1024).toFixed(1)} MiB`;
-}
-
-/** Marks a number as sandbox money. */
-function TestTag() {
-  return <span className="admin-flag">Test</span>;
-}
-
-function Tile({ label, value, kpi, sub, test }: { label: string; value: string; kpi?: Kpi; sub?: string; test?: boolean }) {
-  const delta = kpi ? change(kpi) : null;
-  return (
-    <div className="admin-tile">
-      <span className="admin-tile-label">
-        {label}
-        {test && <TestTag />}
-      </span>
-      <span className="admin-tile-value">{value}</span>
-      {kpi && (
-        <span className="admin-tile-sub">
-          {delta === null
-            ? kpi.previous === 0
-              ? "None the period before"
-              : ""
-            : `${delta > 0 ? "Up" : delta < 0 ? "Down" : "Same as"} ${delta === 0 ? "" : `${Math.abs(delta)}% vs `}the period before`}
-        </span>
-      )}
-      {sub && <span className="admin-tile-sub">{sub}</span>}
-    </div>
-  );
-}
-
-function Section({ id, title, children, note }: { id: string; title: string; children: React.ReactNode; note?: React.ReactNode }) {
-  return (
-    <section className="admin-section" aria-labelledby={id}>
-      <div className="admin-section-head">
-        <h2 id={id}>{title}</h2>
-        {note && <p className="admin-section-note">{note}</p>}
-      </div>
-      {children}
-    </section>
-  );
-}
-
-function Unavailable({ message }: { message: string }) {
-  return (
-    <p className="admin-unavailable" role="status">
-      {message}
-    </p>
-  );
 }
 
 function Overview({ d, mode, payments }: { d: Dashboard; mode: PayMode; payments: Load<Payments> }) {
@@ -519,6 +469,7 @@ export function AdminDashboard() {
     };
   }, [allowed, env, rev]);
 
+  const deny = useCallback(() => setDenied(true), []);
   const refresh = useCallback(() => setRev((r) => r + 1), []);
   const updated = useMemo(
     () => (board.status === "ready" ? new Date(board.data.range.generatedAt).toLocaleTimeString("en-US", { hour: "numeric", minute: "2-digit" }) : null),
@@ -547,18 +498,25 @@ export function AdminDashboard() {
   } else {
     body = (
       <>
-        <div className="admin-controls" role="group" aria-label="Dashboard filters">
-          <div className="admin-segment" role="radiogroup" aria-label="Range">
-            {RANGES.map((r) => (
-              <button key={r} type="button" role="radio" aria-checked={days === r} onClick={() => setDays(r)}>
-                {r} days
-              </button>
-            ))}
-          </div>
+        <div className="admin-controls" role="group" aria-label="Whole dashboard">
           <div className="admin-segment" role="radiogroup" aria-label="Deployment">
             {(["production", "staging"] as const).map((e) => (
               <button key={e} type="button" role="radio" aria-checked={env === e} onClick={() => setEnv(e)}>
                 {e === "production" ? "purrhaps.io" : "Staging"}
+              </button>
+            ))}
+          </div>
+          <button type="button" className="admin-refresh" onClick={refresh}>
+            Refresh
+          </button>
+        </div>
+        <TodaySection env={env} rev={rev} onDenied={deny} />
+        <div className="admin-controls admin-range" role="group" aria-label="Range and payments, for the sections below">
+          <p className="admin-section-note">The range and payments buttons change everything below them, not the day above.</p>
+          <div className="admin-segment" role="radiogroup" aria-label="Range">
+            {RANGES.map((r) => (
+              <button key={r} type="button" role="radio" aria-checked={days === r} onClick={() => setDays(r)}>
+                {r} days
               </button>
             ))}
           </div>
@@ -569,9 +527,6 @@ export function AdminDashboard() {
               </button>
             ))}
           </div>
-          <button type="button" className="admin-refresh" onClick={refresh}>
-            Refresh
-          </button>
           {board.status === "ready" && (
             <span className="admin-updated muted">
               {shortDay(board.data.range.from)} to {shortDay(board.data.range.to)}, Seattle days · updated {updated}

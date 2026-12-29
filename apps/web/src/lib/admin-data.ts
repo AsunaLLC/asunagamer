@@ -259,6 +259,70 @@ export function parseDashboard(raw: unknown): Dashboard {
   };
 }
 
+export interface PuzzleCounts {
+  loads: number;
+  starts: number;
+  finishes: number;
+  wins: number;
+  avgScore: number | null;
+}
+
+export interface DayCounts {
+  /** By puzzle id; a puzzle nobody opened isn't in it. */
+  puzzles: Map<string, PuzzleCounts>;
+  /** Page opens anywhere on the site. */
+  visits: number;
+  dayCompletes: number;
+  shares: number;
+  randomLoads: number;
+  randomFinishes: number;
+}
+
+export interface DayActivity {
+  number: number;
+  env: Deployment;
+  /** When the counts were read. */
+  now: string;
+  /** The day is still going: `previous` stops at the same time of day. */
+  today: boolean;
+  /** Null once the day's events have been deleted (90 days). */
+  current: DayCounts | null;
+  previous: DayCounts | null;
+}
+
+function dayCounts(v: unknown, at: string): DayCounts | null {
+  if (v === null) return null;
+  const c = obj(v, at);
+  return {
+    puzzles: new Map(
+      arr(c.puzzles, at).map((p) => {
+        const x = obj(p, at);
+        const counts = { loads: n(x.loads, at), starts: n(x.starts, at), finishes: n(x.finishes, at), wins: n(x.wins, at), avgScore: nOrNull(x.avgScore, at) };
+        return [s(x.puzzleId, at), counts];
+      }),
+    ),
+    visits: n(c.visits, at),
+    dayCompletes: n(c.dayCompletes, at),
+    shares: n(c.shares, at),
+    randomLoads: n(c.randomLoads, at),
+    randomFinishes: n(c.randomFinishes, at),
+  };
+}
+
+/** `admin_day`'s reply. One for another day or deployment is refused, not shown. */
+export function parseDayActivity(raw: unknown, number: number, env: Deployment): DayActivity {
+  const r = obj(raw, "day");
+  if (r.number !== number || r.env !== env || typeof r.today !== "boolean") throw new Error("Unexpected reply for this day");
+  return {
+    number,
+    env,
+    now: s(r.now, "day.now"),
+    today: r.today,
+    current: dayCounts(r.current, "day.current"),
+    previous: dayCounts(r.previous, "day.previous"),
+  };
+}
+
 // ------------------------------------------------------- the Edge Function
 
 export type Section<T> = ({ ok: true } & T) | { ok: false; error: string };

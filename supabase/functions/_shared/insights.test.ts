@@ -3,6 +3,7 @@ import {
   monthlyAmount,
   nextCursor,
   parseCloudflare,
+  parseDayRequest,
   parsePayMode,
   parseRangeDays,
   publicKey,
@@ -22,6 +23,13 @@ describe("ranges", () => {
     expect(parseRangeDays(90)).toBe(90);
     expect(parseRangeDays(31)).toBeNull();
     expect(parseRangeDays("7")).toBeNull();
+  });
+
+  it("takes one real day with a day number", () => {
+    expect(parseDayRequest("2026-12-29", 6)).toEqual({ day: "2026-12-29", number: 6 });
+    for (const [day, number] of [["2026-02-30", 6], ["2026-12-29T00:00", 6], [20261229, 6], ["2026-12-29", 0], ["2026-12-29", 1.5], ["2026-12-29", "6"]]) {
+      expect(parseDayRequest(day, number)).toBeNull();
+    }
   });
 
   it("counts today in the range", () => {

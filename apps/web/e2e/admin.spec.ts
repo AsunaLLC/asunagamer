@@ -1,6 +1,10 @@
 import type { Page } from "@playwright/test";
+import { puzzleNumberAt, puzzleStartsAt } from "@purrhaps/core";
 import { ACCOUNTS_BUILD, expect, test } from "./fixtures";
 import { signInAs } from "./tiers";
+
+/** 1:30 in the afternoon in Seattle on Day 4: there are days to look back at. */
+const NOW = new Date(puzzleStartsAt(4).getTime() + 13.5 * 3_600_000);
 
 const DASHBOARD = (() => {
   const kpi = { current: 0, previous: 0 };
@@ -22,6 +26,17 @@ const money = (cents: number) => ({
 });
 const none = (error: string) => ({ subscriptions: { ok: false, error }, revenue: { ok: false, error } });
 
+/** Puzzle ids played on each day; every other day is a quiet one. */
+const DAY_PUZZLES = new Map<number, string[]>();
+const dayReply = (number: number, env: string) => {
+  const counts = (n: number) => ({
+    puzzles: (DAY_PUZZLES.get(n) ?? []).map((puzzleId) => ({ puzzleId, loads: 6, starts: 0, finishes: 2, wins: 1, avgScore: 96 })),
+    visits: 1, dayCompletes: DAY_PUZZLES.has(n) ? 1 : 0, shares: 0, randomLoads: 3, randomFinishes: 2,
+  });
+  const today = number === puzzleNumberAt(NOW);
+  return { number, env, now: NOW.toISOString(), today, current: counts(number), previous: number > 1 ? counts(number - 1) : null };
+};
+
 /** The dashboard as a dev, with `payments` as the server's reply per mode. Returns the modes asked for. */
 async function openAdmin(page: Page, payments: Record<"live" | "test", object>): Promise<string[]> {
   test.skip(!ACCOUNTS_BUILD, "Guest-only export");
@@ -32,8 +47,9 @@ async function openAdmin(page: Page, payments: Record<"live" | "test", object>):
   await page.context().route("**/rest/v1/rpc/admin_dashboard*", (route) => route.fulfill({ json: DASHBOARD }));
   await page.context().route("**/rest/v1/rpc/event_ingest_status*", (route) => route.fulfill({ json: INGEST }));
   await page.context().route("**/functions/v1/admin-insights", (route) => {
-    const body = route.request().postDataJSON() as { part?: string; mode?: "live" | "test" };
+    const body = route.request().postDataJSON() as { part?: string; mode?: "live" | "test"; number?: number; env?: string };
     if (body.part === "dashboard") return route.fulfill({ json: { dashboard: DASHBOARD } });
+    if (body.part === "day") return route.fulfill({ json: { day: dayReply(body.number!, body.env!) } });
     if (body.part === "event-ingest") return route.fulfill({ json: { eventIngest: INGEST } });
     if (body.part === "traffic") return route.fulfill({ json: { range: RANGE, traffic: { ok: false, error: "No traffic here" } } });
     asked.push(body.mode ?? "none");
@@ -113,4 +129,51 @@ test("the payments switch fits a small phone with 44px taps", async ({ page }) =
     expect(box.x + box.width).toBeLessThanOrEqual(320);
   }
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(320);
+});
+
+test("today's three puzzles come first, and the arrows look back without ever naming a day to come", async ({ page }) => {
+  await page.clock.setFixedTime(NOW);
+  await page.setViewportSize({ width: 390, height: 844 });
+  const today = puzzleNumberAt(NOW);
+  const catalog = (await (await page.request.get("/cdn/daily/catalog.json")).json()) as {
+    days: { puzzleNumber: number; puzzles: { title: string; puzzleId: string }[] }[];
+  };
+  const of = (n: number) => catalog.days.find((d) => d.puzzleNumber === n)!.puzzles;
+  DAY_PUZZLES.clear();
+  DAY_PUZZLES.set(today - 1, of(today - 1).map((p) => p.puzzleId));
+  await openAdmin(page, { live: money(300), test: money(4200) });
+
+  const section = page.locator("section", { has: page.locator("#admin-today") });
+  const heading = section.getByRole("heading", { level: 2 });
+  const cards = section.locator(".admin-puzzle");
+  await expect(heading).toHaveText(new RegExp(`^Today · Day ${today} · `));
+  await expect(cards.locator("h3")).toHaveText(of(today).map((p, i) => `Puzzle ${i + 1}${p.title}`));
+  await expect(cards.getByText("No plays yet")).toHaveCount(3);
+  // A day with a visitor but no plays still shows the visit.
+  await expect(section.locator(".admin-day-totals .admin-tile-value")).toHaveText(["1", "0", "0", "3 opened"]);
+  await expect(section.getByText("compared with yesterday up to the same time")).toBeVisible();
+  await expect(cards.first()).toContainText(`${of(today - 1)[0]!.title}: 6 opens, 2 finished.`);
+
+  // Later stops at today.
+  const later = section.getByRole("button", { name: /Later day/ });
+  await expect(later).toHaveAttribute("aria-disabled", "true");
+  await later.click({ force: true });
+  await expect(heading).toHaveText(new RegExp(`^Today · Day ${today} · `));
+
+  // A finish without a recorded start still counts as started, and small numbers stay counts.
+  await section.getByRole("button", { name: /Earlier day/ }).click();
+  await expect(heading).toHaveText(new RegExp(`^Yesterday · Day ${today - 1} · `));
+  await expect(cards.first().locator("dd")).toHaveText(["6", "2", "2", "96", "1 of 2"]);
+
+  // The range is for the sections below.
+  await page.getByRole("radio", { name: "7 days" }).click();
+  await expect(heading).toHaveText(new RegExp(`Day ${today - 1} · `));
+
+  // Earlier stops at Day 1.
+  const earlier = section.getByRole("button", { name: /Earlier day/ });
+  for (let n = today - 1; n > 1; n--) await earlier.click();
+  await expect(heading).toHaveText(/Day 1 · /);
+  await expect(earlier).toHaveAttribute("aria-disabled", "true");
+  if (today > 2) await expect(section.getByText("Day 1 has no day before it")).toBeVisible();
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(390);
 });

@@ -8,11 +8,14 @@
  * Everything refuses anyone not on the dev list; nothing here grants access.
  * Browser only.
  */
+import { dateForPuzzleNumber } from "@purrhaps/core";
 import {
   type Dashboard,
+  type DayActivity,
   type Deployment,
   type EventIngestStatus,
   parseDashboard,
+  parseDayActivity,
   parseEventIngestStatus,
   parsePayments,
   parseTraffic,
@@ -78,6 +81,22 @@ export async function fetchDashboard(days: RangeDays, env: Deployment): Promise<
     throw new Error(error.message);
   }
   return parseDashboard(data);
+}
+
+/** One puzzle day and the day before it, from the same place as the dashboard's other numbers. */
+export async function fetchDayActivity(number: number, env: Deployment): Promise<DayActivity> {
+  const day = dateForPuzzleNumber(number);
+  if (ADMIN_API_URL && env === "production") {
+    const reply = await callInsights({ part: "day", day, number, env }, "Could not load this day.");
+    return parseDayActivity(typeof reply === "object" && reply !== null ? (reply as { day?: unknown }).day : null, number, env);
+  }
+  const supabase = await client();
+  const { data, error } = await supabase.rpc("admin_day", { p_day: day, p_number: number, p_env: env });
+  if (error) {
+    if (error.code === "42501") throw new NotAdminError("Admins only.");
+    throw new Error(error.message);
+  }
+  return parseDayActivity(data, number, env);
 }
 
 export async function fetchEventIngestStatus(env: Deployment): Promise<EventIngestStatus> {

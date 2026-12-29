@@ -9,6 +9,7 @@
 //        mode is "live" (the default) or "test"; the reply's mode is the one the key it used belongs to.
 //   POST { days }                                  -> both of those in one reply, live money
 //   POST { days, part: "dashboard", env }          -> { dashboard }  (admin_dashboard() here, service key)
+//   POST { part: "day", day, number, env }         -> { day }  (one puzzle day: admin_day() here, service key)
 //   POST { days, part: "event-ingest" }             -> { eventIngest } (event quota, service key)
 //
 //   Each of traffic / subscriptions / revenue is { ok: true, ... } or { ok: false, error }.
@@ -25,8 +26,10 @@ import { serverKey } from "../_shared/billing.ts";
 import {
   CLOUDFLARE_QUERY,
   cloudflareVariables,
+  type DayRequest,
   nextCursor,
   parseCloudflare,
+  parseDayRequest,
   parsePayMode,
   parseRangeDays,
   type PayMode,
@@ -113,6 +116,13 @@ async function dashboard(days: number, env: string) {
   return data;
 }
 
+/** One puzzle day from admin_day() in this project, read the same way. */
+async function puzzleDay({ day, number }: DayRequest, env: string) {
+  const { data, error } = await admin.rpc("admin_day", { p_day: day, p_number: number, p_env: env });
+  if (error) throw new Error(`admin_day: ${error.message}`);
+  return data;
+}
+
 async function eventIngest() {
   const { data, error } = await admin.rpc("event_ingest_status");
   if (error) throw new Error(`event_ingest_status: ${error.message}`);
@@ -166,15 +176,28 @@ Deno.serve(async (req) => {
   let part = "insights";
   let env = "";
   let mode: PayMode | null = null;
+  let asked: DayRequest | null = null;
   try {
     const body = await req.json();
     days = parseRangeDays(body?.days);
-    if (["dashboard", "event-ingest", "traffic", "payments"].includes(body?.part)) part = body.part;
+    if (["dashboard", "day", "event-ingest", "traffic", "payments"].includes(body?.part)) part = body.part;
     mode = parsePayMode(body?.mode);
+    asked = parseDayRequest(body?.day, body?.number);
     if (body?.env === "production" || body?.env === "staging") env = body.env;
   } catch {
     // Falls through to the 400 below.
   }
+
+  if (part === "day") {
+    if (!asked || !env) return json({ error: "Bad day or deployment." }, 400, origin);
+    try {
+      return json({ day: await puzzleDay(asked, env) }, 200, origin);
+    } catch (err) {
+      console.error("admin-insights:", err);
+      return json({ error: "Could not read that day." }, 502, origin);
+    }
+  }
+
   if (days === null) return json({ error: "Bad range." }, 400, origin);
 
   if (part === "event-ingest") {

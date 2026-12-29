@@ -243,8 +243,8 @@ Workspace packages are consumed **as TypeScript source** (`exports` points at
   `app/admin/page.staging.tsx`, a page extension only staging builds use
   (`next.config.ts`), so production has no such page or code, and it is linked from the
   landing page's "Dev tools" group, which only dev accounts see. The real lock
-  is in the backend: `admin_dashboard()` (SQL) and the `admin-insights` Edge
-  Function (Cloudflare Web Analytics + Stripe MRR and revenue) both refuse
+  is in the backend: `admin_dashboard()` and `admin_day()` (SQL) and the `admin-insights` Edge
+  Function (Cloudflare Web Analytics + Stripe MRR and revenue) all refuse
   anyone `is_dev()` rejects. Production's numbers come from production's
   `admin-insights` (`NEXT_PUBLIC_ADMIN_API_URL` in `staging.yml`), which
   verifies the staging session with the staging project and checks staging's

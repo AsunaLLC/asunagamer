@@ -70,7 +70,8 @@
 }
 
 .admin-segment button,
-.admin-refresh {
+.admin-refresh,
+.admin-step {
   min-height: 44px;
   padding: 0 var(--pp-space-4);
   border: 0;
@@ -97,7 +98,20 @@
   box-shadow: var(--pp-shadow-sm);
 }
 
+.admin-step {
+  border: var(--pp-outline);
+  border-radius: 999px;
+  background: var(--surface);
+}
+
+.admin-step[aria-disabled="true"] {
+  border-style: dashed;
+  color: var(--muted);
+  cursor: default;
+}
+
 .admin-segment button:focus-visible,
+.admin-step:focus-visible,
 .admin-refresh:focus-visible,
 .viz-plot:focus-visible {
   outline: 3px solid var(--pp-focus);
@@ -152,6 +166,78 @@
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(180px, 1fr));
   gap: var(--pp-space-group);
+}
+
+/* One puzzle day. */
+.admin-day-nav {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--pp-space-related);
+}
+
+.admin-puzzles {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 280px), 1fr));
+  gap: var(--pp-space-group);
+}
+
+.admin-tile.admin-puzzle {
+  gap: var(--pp-space-group);
+}
+
+.admin-day-totals {
+  grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
+}
+
+.admin-puzzle h3 {
+  margin: 0;
+  display: grid;
+  gap: var(--pp-space-inline);
+  font-size: 18px;
+  font-weight: 900;
+}
+
+.admin-puzzle dl {
+  margin: 0;
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: var(--pp-space-group);
+}
+
+.admin-puzzle dt {
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--muted);
+}
+
+.admin-puzzle dd {
+  margin: 0;
+  font-size: 22px;
+  font-weight: 900;
+  line-height: 1.1;
+  font-variant-numeric: tabular-nums;
+}
+
+.admin-puzzle p {
+  margin: 0;
+}
+
+.admin-puzzle-quiet {
+  font-size: 14px;
+  font-weight: 800;
+}
+
+/* The controls for everything under them: a rule separates them from the day above. */
+.admin-range {
+  padding-top: var(--pp-space-section);
+  border-top: 2px solid var(--pp-ink);
+}
+
+.admin-range > .admin-section-note {
+  flex-basis: 100%;
 }
 
 .admin-tiles-tight {
