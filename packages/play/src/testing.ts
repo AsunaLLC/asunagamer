@@ -47,6 +47,12 @@ export interface LadderPlays {
    * least CHANCE_MISSED_SHARE of its runs must stay below Good.
    */
   openEnded?: boolean;
+  /**
+   * A documented, owner-approved exception to CHANCE_MISSED_SHARE for this one game: the
+   * share of random-bot runs that must still be Knocked off, and why. Never above the
+   * shared limit's job: other games keep CHANCE_MISSED_SHARE.
+   */
+  chanceException?: { missedShare: number; why: string };
 }
 
 const list = (r: Result | Result[]) => (Array.isArray(r) ? r : [r]);
@@ -78,11 +84,14 @@ export function describeLadder(game: string, plays: () => LadderPlays): void {
       for (const r of list(p.blank)) expect(tier(r)).toBe("missed");
     });
 
-    it(`a random bot is ${p.openEnded ? "below Good" : "Knocked off"} at least ${CHANCE_MISSED_SHARE * 100}% of the time`, () => {
+    const required = p.chanceException?.missedShare ?? CHANCE_MISSED_SHARE;
+    const why = p.chanceException ? ` (exception: ${p.chanceException.why})` : "";
+    it(`a random bot is ${p.openEnded ? "below Good" : "Knocked off"} at least ${Math.round(required * 100)}% of the time${why}`, () => {
       expect(p.chance.length, "give the random bot 100 or more runs").toBeGreaterThanOrEqual(100);
+      if (p.chanceException) expect(p.chanceException.why.trim(), "say why the exception exists").not.toBe("");
       const low: LadderTier[] = p.openEnded ? ["missed", "cleared"] : ["missed"];
       const share = p.chance.filter((r) => low.includes(tier(r))).length / p.chance.length;
-      expect(share).toBeGreaterThanOrEqual(CHANCE_MISSED_SHARE);
+      expect(share).toBeGreaterThanOrEqual(required);
     });
 
     it("the narrowest real success is Cleared", () => {

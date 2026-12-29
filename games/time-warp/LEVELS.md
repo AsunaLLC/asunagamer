@@ -37,9 +37,18 @@ each row in the wrong place shows an arrow (in its grip's place) pointing the
 way it belongs from the slot it was submitted in; the arrow travels with the
 row and goes once the row has moved past that slot. Right
 on the second scores 85, 70 or 50 for a first order with 1, 2, or 3 or more
-rows out of place. Still wrong after the second: 0 (Knocked off). There is no
-near-miss credit: a no-knowledge player who follows the arrows ends one row
-off 9% of the time, which would put the chance line over 10%.
+rows out of place. Still wrong after the second: 30 (Cleared) with 6 or more
+of the 8 in the right spot (in practice, two swapped), else 0 (Knocked off).
+An unsolved result reads "6/8 in the right spot" instead of a score. A board
+saved by the old one-try game (one submission) gets no near-miss credit, so
+its result is unchanged.
+
+**The near-miss exception (Time Warp only, owner-approved).** A player who
+knows no dates but follows every arrow ends 6 of 8 right 9.0% of the time and
+sorts it 4.1% (40,000 runs, `src/ladder.test.ts`), so random play is Knocked
+off 86.9% of the time, under the shared 90% chance line. The owner chose the
+friendlier near miss knowing this; the ladder test holds Time Warp to 85%
+through `chanceException`, and every other game keeps 90%.
 
 ## Simulation
 
@@ -50,20 +59,21 @@ arrow. They are named by median error: naive about 10 years, casual (the
 typical player) about 3 years, strong about 6 months. Random submits two blind
 shuffles; skipper submits the dealt order twice; arrows knows no dates but
 submits a random order that agrees with every arrow. 4,000 runs per bot per
-level. Cells are win rate, Purrfect rate and mean score.
+level. Cells are win rate (sorted + near miss), near-miss rate and mean score.
 
 | Level | random | skipper | arrows | naive | casual | strong |
 | --- | --- | --- | --- | --- | --- | --- |
-| l1 Big moments | 0% | 0% | 4%, 0%, 2 | 25%, 0%, 16 | 91%, 14%, 74 | 100%, 100%, 100 |
-| l2 Pop culture | 0% | 0% | 4%, 0%, 2 | 26%, 0%, 16 | 87%, 10%, 68 | 100%, 96%, 99 |
-| l3 The '80s and '90s | 0% | 0% | 4%, 0%, 2 | 12%, 0%, 7 | 52%, 1%, 35 | 100%, 57%, 92 |
-| *Queued daily payloads (5)* | 0% | 0% | 4%, 0%, 2 | 50%, 5%, 37 | 91%, 40%, 79 | 100%, 91%, 99 |
-| *60 generated timelines* | 0% | 0% | 4%, 0%, 2 | 8%, 0%, 4 | 25%, 0%, 16 | 89%, 20%, 73 |
+| l1 Big moments | 0% | 0% | 13%, 8%, 5 | 38%, 13%, 20 | 93%, 2%, 74 | 100%, 0%, 100 |
+| l2 Pop culture | 0% | 0% | 13%, 8%, 5 | 38%, 12%, 20 | 88%, 1%, 68 | 100%, 0%, 99 |
+| l3 The '80s and '90s | 0% | 0% | 13%, 8%, 5 | 22%, 10%, 10 | 59%, 7%, 37 | 100%, 0%, 92 |
+| *Queued daily payloads (5)* | 0% | 0% | 13%, 8%, 5 | 59%, 9%, 40 | 92%, 2%, 80 | 100%, 0%, 99 |
+| *60 generated timelines* | 0% | 0% | 13%, 8%, 5 | 18%, 10%, 7 | 36%, 11%, 19 | 90%, 2%, 73 |
 
-Every level passes the gates: guessing never pays (random and skipper 0%,
-the arrow reader at most 10%), naive recall wins at most half the time,
-strong recall wins at least 95% and is often Purrfect, results land in three
-or more tiers, and the casual mean score falls 74 → 68 → 35.
+Every level passes the gates: guessing never sorts it (random and skipper 0%,
+the arrow reader sorts at most 10% and near-misses at most 15%), naive recall
+wins at most half the time, strong recall wins at least 95% and is often
+Purrfect, results land in three or more tiers, and the casual mean score falls
+74 → 68 → 37.
 
 The bots only model recall. Real players also reason ("Diana married before
 she died") and rethink a row once its arrow points, so they should beat the

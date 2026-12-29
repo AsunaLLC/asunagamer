@@ -12,7 +12,7 @@ import { pairs } from "@purrhaps/play/pairs";
 import { contentSeed, seededShuffle } from "@purrhaps/play/shuffle";
 import levelFile from "../../../content/levels/time-warp.json";
 import { parsePuzzle, type Puzzle } from "./content";
-import { outcomeOf, SIZE } from "./logic";
+import { NEAR_MISS_SCORE, outcomeOf, SIZE } from "./logic";
 
 const RUNS = 4000;
 const YEAR_MS = 365.25 * 86_400_000;
@@ -113,6 +113,8 @@ function simulate(puzzles: unknown[], bot: Bot, seed: number) {
   const points: number[] = [];
   const tiers: Record<string, number> = {};
   let won = 0;
+  let solved = 0;
+  let near = 0;
   let perfect = 0;
   for (const raw of puzzles) {
     const p = parsePuzzle(raw);
@@ -121,6 +123,8 @@ function simulate(puzzles: unknown[], bot: Bot, seed: number) {
       const s = outcomeOf(guesses);
       points.push(s.score);
       if (s.outcome === "won") won++;
+      if (s.solved) solved++;
+      if (s.score === NEAR_MISS_SCORE) near++;
       if (s.perfect) perfect++;
       tiers[tier(guesses)] = (tiers[tier(guesses)] ?? 0) + 1;
     }
@@ -128,6 +132,10 @@ function simulate(puzzles: unknown[], bot: Bot, seed: number) {
   points.sort((a, b) => a - b);
   return {
     winRate: won / points.length,
+    /** Sorted the timeline (excludes near misses). */
+    solveRate: solved / points.length,
+    /** Still wrong after both, but 6 of 8 in the right spot: Cleared (Time Warp's documented exception). */
+    nearRate: near / points.length,
     perfectRate: perfect / points.length,
     medianScore: points[points.length >> 1]!,
     meanScore: points.reduce((a, b) => a + b, 0) / points.length,
@@ -146,7 +154,7 @@ const pct = (x: number) => `${Math.round(x * 100)}%`;
 function table(name: string, stats: ReturnType<typeof report>) {
   console.log(`\n${name}`);
   console.table(Object.fromEntries(Object.entries(stats).map(([bot, s]) => [bot, {
-    win: pct(s.winRate), perfect: pct(s.perfectRate), "median score": s.medianScore, "mean score": Math.round(s.meanScore),
+    win: pct(s.winRate), solved: pct(s.solveRate), "near miss": pct(s.nearRate), perfect: pct(s.perfectRate), "median score": s.medianScore, "mean score": Math.round(s.meanScore),
     tiers: Object.entries(s.tiers).map(([t, n]) => `${t} ${n}`).join(", "),
   }])));
 }
@@ -174,10 +182,12 @@ describe("difficulty: levels", () => {
   for (const { name, stats } of levels) table(name, stats);
 
   describe.each(levels)("$name", ({ stats }) => {
-    it("guessing never pays, even reading every arrow", () => {
+    it("guessing never sorts it, even reading every arrow", () => {
       expect(stats.random.winRate).toBeLessThanOrEqual(0.05);
       expect(stats.skipper.winRate).toBe(0);
-      expect(stats.arrows.winRate).toBeLessThanOrEqual(0.1);
+      expect(stats.arrows.solveRate).toBeLessThanOrEqual(0.1);
+      // The near-miss exception (ladder.test.ts): an arrow reader scrapes 30 now and then.
+      expect(stats.arrows.nearRate).toBeLessThanOrEqual(0.15);
     });
     it("vague recall wins less often than it loses", () => {
       expect(stats.naive.winRate).toBeLessThanOrEqual(0.5);
@@ -206,7 +216,8 @@ describe("difficulty: queued days and generated timelines", () => {
 
   it("guessing never pays and sharp recall wins", () => {
     for (const stats of [daily, synthetic]) {
-      expect(stats.arrows.winRate).toBeLessThanOrEqual(0.1);
+      expect(stats.arrows.solveRate).toBeLessThanOrEqual(0.1);
+      expect(stats.arrows.nearRate).toBeLessThanOrEqual(0.15);
       // Synthetic spans as short as 5 years put dates weeks apart; even sharp recall misses some.
       expect(stats.strong.winRate).toBeGreaterThanOrEqual(0.85);
     }

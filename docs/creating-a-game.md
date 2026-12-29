@@ -325,6 +325,13 @@ is Cleared.** Three rules, for every game:
    clear line just above it and state it in the rules ("Hit 4 of the 12
    prints to clear it (random shots rarely do)").
 
+   **Documented exceptions.** Only the owner can approve a game going under
+   90%. The game's ladder test then passes `chanceException: { missedShare,
+   why }` and the game's notes record the measurement. Current exceptions:
+   Time Warp (85%): still wrong after both submissions but 6 of 8 in the right
+   spot scores 30, and an arrow reader who knows no dates is Knocked off 86.9%
+   of the time (`games/time-warp/LEVELS.md`).
+
 Helpers in `@purrhaps/play/grade`:
 
 | Helper | Use |

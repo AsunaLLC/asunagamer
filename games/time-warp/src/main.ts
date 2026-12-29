@@ -15,6 +15,6 @@ orderGame((raw) => timeline(parsePuzzle(raw)), {
   result: ({ guesses }) => orderResult(guesses),
   review: (container, { order, entries }) => container.append(
     renderReview(order, entries),
-    el("p", "tw-note", "Right on the first submission scores 100. Right on the second scores 85, 70 or 50, depending on how close your first order was."),
+    el("p", "tw-note", "Right on the first submission scores 100. Right on the second scores 85, 70 or 50, depending on how close your first order was. Still wrong after that, 6 or more of the 8 in the right spot scores 30."),
   ),
 });

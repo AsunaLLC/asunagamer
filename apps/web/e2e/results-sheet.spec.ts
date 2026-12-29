@@ -9,7 +9,8 @@ import { type LineKind, linesOf } from "@purrhaps/theme";
 
 test.use({ viewport: { width: 320, height: 560 }, hasTouch: true, isMobile: true });
 
-const LABEL = /Score \d+/;
+// Time Warp: a score when sorted, otherwise how close it got ("5/8 in the right spot").
+const LABEL = /Score \d+|\d\/8 in the right spot/;
 
 test("Mewtex idles in the intro and results, but not on the perch or with reduced motion", async ({ page, request }) => {
   await page.clock.setFixedTime(FROZEN_NOW);

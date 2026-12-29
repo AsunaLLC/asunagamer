@@ -83,9 +83,11 @@ test("Time Warp opens on its intro, reorders via drag and reviews both orders", 
   // Time Warp takes two submissions; the dealt order is never right.
   await frame.getByText("Submit order").tap();
   await frame.getByText("Submit order").tap();
-  // The starting shuffle comes from the puzzle's content, so read the score back.
-  await expect(results(page)).toContainText(/Score \d+/);
-  const label = (await results(page).textContent())!.match(/Score \d+/)![0];
+  // The starting shuffle comes from the puzzle's content, so read the result line back:
+  // unsorted after both submissions, it says how close it got instead of a score.
+  await expect(results(page)).toContainText(/\d\/8 in the right spot/);
+  const label = (await results(page).textContent())!.match(/\d\/8 in the right spot/)![0];
+  await expect(results(page)).not.toContainText("Score 0");
 
   // Reopening the finished puzzle restores the review: real timeline with dates, then the player's order.
   await page.reload();

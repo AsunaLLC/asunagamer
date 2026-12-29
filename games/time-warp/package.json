@@ -1,13 +1,13 @@
 {
   "name": "@purrhaps/game-time-warp",
-  "version": "0.8.2",
+  "version": "0.9.0",
   "private": true,
   "type": "module",
   "purrhaps": {
     "id": "time-warp",
     "title": "Time Warp",
     "tagline": "Put eight milestones in the order they happened.",
-    "rules": "Arrange eight milestones from earliest to latest. Drag rows into place, or use the arrow buttons, then submit. Right on the first submission scores 100. If not, each row in the wrong place gets an arrow pointing the way it belongs (it goes once you move the row past where it was), and you get one more submission. Right on the second scores 85, 70 or 50, depending on how close your first order was. Afterwards you can compare your order with the real timeline and its dates.",
+    "rules": "Arrange eight milestones from earliest to latest. Drag rows into place, or use the arrow buttons, then submit. Right on the first submission scores 100. If not, each row in the wrong place gets an arrow pointing the way it belongs (it goes once you move the row past where it was), and you get one more submission. Right on the second scores 85, 70 or 50, depending on how close your first order was. Still wrong after that, but with 6 or more of the 8 in the right spot, scores 30. Afterwards you can compare your order with the real timeline and its dates.",
     "maxTries": 2
   },
   "scripts": {

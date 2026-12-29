@@ -5,7 +5,7 @@ import levelFile from "../../../content/levels/time-warp.json";
 import { contentKeys, parsePuzzle } from "./content";
 import pkg from "../package.json";
 import { INTRO } from "./demo";
-import { marks, orderResult, outcomeOf, PASS_SCORE, SECOND_TRY_SCORES, TRIES, timeline, trueOrder, yourOrder } from "./logic";
+import { marks, NEAR_MISS_RIGHT, NEAR_MISS_SCORE, orderResult, outcomeOf, PASS_SCORE, SECOND_TRY_SCORES, TRIES, timeline, trueOrder, yourOrder } from "./logic";
 
 const identity = [0, 1, 2, 3, 4, 5, 6, 7];
 
@@ -65,16 +65,34 @@ describe("outcomeOf", () => {
     expect(outcomeOf([[...identity].reverse(), sorted])).toMatchObject({ score: PASS_SCORE, outcome: "won", scoreLabel: "Score 50" });
   });
 
-  it("is Knocked off when the last submission is still wrong, however close", () => {
-    expect(outcomeOf([[1, 0, 2, 3, 4, 5, 6, 7], [0, 1, 2, 3, 4, 5, 7, 6]])).toMatchObject({ score: 0, outcome: "lost", scoreLabel: "Score 0" });
-    // A board saved by the old one-try game: its one order was final.
+  it("clears a near miss: still wrong after both, but 6 of 8 in the right spot", () => {
+    expect(NEAR_MISS_RIGHT).toBe(6);
+    expect(NEAR_MISS_SCORE).toBe(30);
+    const twoSwapped = [0, 1, 2, 3, 4, 5, 7, 6];
+    expect(outcomeOf([[1, 0, 2, 3, 4, 5, 6, 7], twoSwapped])).toMatchObject({
+      right: 6, score: 30, outcome: "won", perfect: false, scoreLabel: "6/8 in the right spot",
+    });
+    // Two non-adjacent milestones swapped is still 6 in the right spot.
+    expect(outcomeOf([[...identity].reverse(), [5, 1, 2, 3, 4, 0, 6, 7]])).toMatchObject({ score: 30, outcome: "won" });
+  });
+
+  it("is Knocked off below 6 in the right spot, and says how close it got", () => {
+    expect(outcomeOf([[1, 0, 2, 3, 4, 5, 6, 7], [0, 1, 2, 3, 4, 6, 7, 5]])).toMatchObject({
+      right: 5, score: 0, outcome: "lost", scoreLabel: "5/8 in the right spot",
+    });
+    expect(outcomeOf([[...identity].reverse(), [...identity].reverse()])).toMatchObject({ score: 0, scoreLabel: "0/8 in the right spot" });
+  });
+
+  it("leaves a board saved by the old one-try game as it was: no near-miss credit", () => {
     expect(outcomeOf([[0, 1, 2, 3, 4, 5, 7, 6]])).toMatchObject({ score: 0, outcome: "lost" });
   });
 
   it("explains the score plainly", () => {
     const copy = [pkg.purrhaps.rules, ...INTRO.rules, ...INTRO.demo.map((d) => d.caption)].join(" ");
     expect(pkg.purrhaps.maxTries).toBe(TRIES);
-    for (const n of [100, ...SECOND_TRY_SCORES]) expect(pkg.purrhaps.rules).toContain(String(n));
+    for (const n of [100, ...SECOND_TRY_SCORES, NEAR_MISS_SCORE]) expect(pkg.purrhaps.rules).toContain(String(n));
+    expect(pkg.purrhaps.rules).toContain(`${NEAR_MISS_RIGHT} or more of the 8 in the right spot`);
+    expect(INTRO.rules.join(" ")).toContain(`${NEAR_MISS_RIGHT} or more of the 8 in the right spot scores ${NEAR_MISS_SCORE}`);
     expect(copy).not.toMatch(/pairs?\b|out of place|pounce|purrfect/i);
   });
 });
@@ -106,6 +124,7 @@ describe("review", () => {
     });
     const body = orderResult([order, order]).shareBody;
     expect(body).toContain("Lost in time");
+    expect(orderResult([order, [0, 1, 2, 3, 4, 5, 7, 6]]).shareBody).toMatch(/So close 🐾$/u);
     for (const e of entries) expect(body).not.toContain(e.label.split(" ")[0]);
   });
 });
