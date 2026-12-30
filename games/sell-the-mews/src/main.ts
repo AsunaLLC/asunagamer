@@ -3,7 +3,7 @@ import "@purrhaps/game-kit/kit.css";
 import "@purrhaps/game-kit/verdict.css";
 import { connectToHost, type GameClient, playSound, revealInPage } from "@purrhaps/sdk/game";
 import "@purrhaps/theme/tokens.css";
-import { INTRO } from "./demo";
+import { INTRO, LEGACY_INTRO } from "./demo";
 import {
   analyse,
   CHAPTERS,
@@ -12,10 +12,12 @@ import {
   headlineMonths,
   isFinished,
   isValidPuzzle,
-  MAX_MOVES,
   moneySeries,
   monthName,
+  isLegacy,
+  LEGACY_MAX_MOVES,
   movesLeft,
+  movesUsed,
   planOf,
   playChapter,
   type Puzzle,
@@ -26,18 +28,25 @@ import {
   type State,
 } from "./logic";
 import "./style.css";
-import { drawChart, headlineCard, moneyLine, moveRow, movesPips, type MoveKind, playedRow } from "./view";
+import { drawChart, headlineCard, moneyLine, moveRow, movesPips, type MoveKind, playedRow, positionBadge } from "./view";
 
 const app = document.getElementById("app")!;
 const reducedMotion = () => window.matchMedia?.("(prefers-reduced-motion: reduce)").matches ?? false;
 
-/** "Apple's" style article titles from Wikipedia links, for the credits. */
-function articleTitle(url: string): string {
-  const path = url.replace(/^https:\/\/en\.wikipedia\.org\/wiki\//, "").split("#")[0] ?? url;
+/** Where a headline came from, for the credits: a Wikipedia article's title, or a news site's name. */
+function sourceName(url: string): string {
+  const wiki = /^https:\/\/en\.wikipedia\.org\/wiki\/([^#?]+)/.exec(url);
+  if (wiki) {
+    try {
+      return `Wikipedia: ${decodeURIComponent(wiki[1]!).replace(/_/g, " ")}`;
+    } catch {
+      return `Wikipedia: ${wiki[1]}`;
+    }
+  }
   try {
-    return decodeURIComponent(path).replace(/_/g, " ");
+    return new URL(url).hostname.replace(/^www\./, "");
   } catch {
-    return path;
+    return url;
   }
 }
 
@@ -51,7 +60,7 @@ function start(puzzle: Puzzle, puzzleNumber: number, initial: State, client: Gam
   let completed = false;
 
   const top = el("div", "top");
-  top.appendChild(introButton({ ...INTRO, puzzleNumber }));
+  top.appendChild(introButton({ ...(isLegacy(puzzle) ? LEGACY_INTRO : INTRO), puzzleNumber }));
   const story = top.appendChild(el("div", "story"));
   story.appendChild(el("h1", "company", puzzle.company));
   story.appendChild(el("p", "window", `${monthName(puzzle.months[0]!)} to ${monthName(puzzle.months.at(-1)!)}`));
@@ -65,7 +74,7 @@ function start(puzzle: Puzzle, puzzleNumber: number, initial: State, client: Gam
   // One polite region for plans and chapter outcomes; the visible status line is redrawn with the board.
   const live = document.body.appendChild(el("div", "stm-sr"));
   live.setAttribute("role", "status");
-  const movesWord = (n: number) => `${n} ${n === 1 ? "move" : "moves"} left`;
+  const positionWord = (holding: boolean) => (holding ? "You own the stock" : "You're in cash");
 
   /** The chart's spoken summary: the months shown so far, with where the price started, ended and peaked. */
   function chartLabel(lead: string, through: number): string {
@@ -74,19 +83,19 @@ function start(puzzle: Puzzle, puzzleNumber: number, initial: State, client: Gam
     return `${lead}${prices}.`;
   }
 
-  const kindAt = (i: number): MoveKind => ((MAX_MOVES - movesLeft(state) + i) % 2 === 0 ? "sell" : "buy");
+  const kindAt = (i: number): MoveKind => ((movesUsed(state) + i) % 2 === 0 ? "sell" : "buy");
 
   function toggle(i: number) {
     if (picks.includes(i)) {
       picks = picks.filter((x) => x !== i);
       playSound("deselect");
     } else {
-      if (picks.length >= movesLeft(state)) return;
+      if (picks.length >= movesLeft(state, puzzle)) return;
       picks = [...picks, i].sort((a, b) => a - b);
       playSound("select");
     }
     render(i);
-    live.textContent = `${play.querySelector(".status")?.textContent ?? ""} ${movesWord(movesLeft(state) - picks.length)}.`;
+    live.textContent = play.querySelector(".status")?.textContent ?? "";
   }
 
   function playIt() {
@@ -115,10 +124,16 @@ function start(puzzle: Puzzle, puzzleNumber: number, initial: State, client: Gam
     }
     render();
     const nc = state.chapters.length;
-    live.textContent = `${recap} Chapter ${nc + 1} of ${CHAPTERS}. ${movesWord(movesLeft(state))}.`;
+    live.textContent = `${recap} Chapter ${nc + 1} of ${CHAPTERS}. ${positionWord(movesUsed(state) % 2 === 0)}.`;
     // Keyboard and screen reader players land on the new chapter; its heading takes focus without a ring.
     if (hadFocus) play.querySelector<HTMLElement>(".chapter-title")?.focus({ preventScroll: true });
     revealInPage(play.getBoundingClientRect().top, (play.querySelector(".chart") ?? play).getBoundingClientRect().bottom);
+  }
+
+  /** The close two months after a headline, once the player has seen it. */
+  function afterOf(m: number, through: number): number | undefined {
+    const later = Math.min(m + 2, puzzle.close.length - 1);
+    return later <= through ? puzzle.close[later] : undefined;
   }
 
   /** Money at month m: the player's (plan so far) or holding all along. */
@@ -130,7 +145,6 @@ function start(puzzle: Puzzle, puzzleNumber: number, initial: State, client: Gam
     const c = state.chapters.length;
     const through = revealedThrough(state, puzzle);
     const plan = planOf(state, puzzle);
-    const left = movesLeft(state);
     play.replaceChildren();
 
     const head = play.appendChild(el("div", "chapter-head"));
@@ -139,7 +153,8 @@ function start(puzzle: Puzzle, puzzleNumber: number, initial: State, client: Gam
     const title = head.appendChild(el("h2", "chapter-title"));
     title.tabIndex = -1;
     title.append(el("span", "", `Chapter ${c + 1} of ${CHAPTERS}`), el("span", "chapter-dates", `${monthName(from)} to ${monthName(to)}`));
-    head.appendChild(movesPips(left - picks.length, MAX_MOVES));
+    const left = movesLeft(state, puzzle);
+    head.appendChild(isLegacy(puzzle) ? movesPips(left - picks.length, LEGACY_MAX_MOVES) : positionBadge(movesUsed(state) % 2 === 0));
 
     play.appendChild(
       drawChart(
@@ -153,7 +168,7 @@ function start(puzzle: Puzzle, puzzleNumber: number, initial: State, client: Gam
     if (recap) play.appendChild(el("p", "recap", recap));
 
     const status = play.appendChild(el("p", "kit-message status"));
-    const holding = (MAX_MOVES - left) % 2 === 0;
+    const holding = movesUsed(state) % 2 === 0;
     if (picks.length) {
       const words = picks.map((i, n) => `${kindAt(n) === "sell" ? "sell" : "buy back"} in ${monthName(puzzle.chapters[c]![i]!.month)}`);
       status.textContent = `Your plan: ${words.join(", then ")}. Tap Play chapter when ready.`;
@@ -180,7 +195,7 @@ function start(puzzle: Puzzle, puzzleNumber: number, initial: State, client: Gam
         puzzle.chapters[pc]!.forEach((h, i) => {
           const m = months[pc]![i]!;
           const n = plan.indexOf(m);
-          past.appendChild(playedRow(h, puzzle.close[m]!, n < 0 ? null : n % 2 === 0 ? "sell" : "buy"));
+          past.appendChild(playedRow(h, puzzle.close[m]!, n < 0 ? null : n % 2 === 0 ? "sell" : "buy", afterOf(m, through)));
         });
       }
     }
@@ -249,8 +264,9 @@ function start(puzzle: Puzzle, puzzleNumber: number, initial: State, client: Gam
 
     const credits = review.appendChild(el("div", "source"));
     credits.appendChild(el("p", "", `Prices: ${puzzle.priceSource}. Dividends left out.`));
-    const titles = [...new Set(flat.map((h) => articleTitle(h.source)))];
-    credits.appendChild(el("p", "", `Headlines are our summaries of these Wikipedia articles (CC BY-SA 4.0): ${titles.join("; ")}.`));
+    const names = [...new Set(flat.map((h) => sourceName(h.source)))];
+    const wiki = names.some((n) => n.startsWith("Wikipedia: ")) ? " Wikipedia text is CC BY-SA 4.0." : "";
+    credits.appendChild(el("p", "", `Headlines are our own summaries of dated reports from: ${names.join("; ")}.${wiki}`));
     credits.appendChild(el("p", "", "A history puzzle, not investment advice."));
   }
 
@@ -265,7 +281,7 @@ connectToHost<unknown, State>()
       return;
     }
     const state = restoreState(init.savedState, init.puzzle);
-    if (state.chapters.length === 0) await showIntro({ ...INTRO, puzzleNumber: init.puzzleNumber });
+    if (state.chapters.length === 0) await showIntro({ ...(isLegacy(init.puzzle) ? LEGACY_INTRO : INTRO), puzzleNumber: init.puzzleNumber });
     start(init.puzzle, init.puzzleNumber, state, client);
   })
   .catch((err: Error) => {

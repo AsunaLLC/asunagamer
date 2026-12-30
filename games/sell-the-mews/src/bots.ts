@@ -2,7 +2,7 @@
  * Simulated players for Sell the Mews, shared by the difficulty test and the
  * story authoring tool. DOM-free.
  */
-import { allPlans, CHAPTERS, finalMoney, headlineMonths, MAX_MOVES, playChapter, type Puzzle, resultOf, type State } from "./logic";
+import { allPlans, CHAPTERS, finalMoney, headlineMonths, maxMoves, playChapter, type Puzzle, resultOf, type State } from "./logic";
 
 export type Rand = () => number;
 
@@ -25,7 +25,7 @@ const holdingNow = (s: State) => used(s) % 2 === 0;
 /** Random: a random number of the moves left, on random headlines. */
 export const randomBot: Bot = (p, s, r) => {
   const n = p.chapters[s.chapters.length]!.length;
-  const k = Math.floor(r() * (Math.min(MAX_MOVES - used(s), n) + 1));
+  const k = Math.floor(r() * (Math.min(maxMoves(p) - used(s), n) + 1));
   const idx = Array.from({ length: n }, (_, i) => i);
   const out: number[] = [];
   while (out.length < k) out.push(idx.splice(Math.floor(r() * idx.length), 1)[0]!);
@@ -35,7 +35,7 @@ export const randomBot: Bot = (p, s, r) => {
 /** Naive: takes headlines at face value. Sells on bad news, buys back on good news. */
 export const naiveBot: Bot = (p, s) => {
   let holding = holdingNow(s);
-  let left = MAX_MOVES - used(s);
+  let left = maxMoves(p) - used(s);
   const out: number[] = [];
   p.chapters[s.chapters.length]!.forEach((h, i) => {
     if (left > 0 && ((holding && h.tone === "bad") || (!holding && h.tone === "good"))) {
@@ -47,10 +47,36 @@ export const naiveBot: Bot = (p, s) => {
   return out;
 };
 
+/**
+ * A typical player who follows the news: reads each headline, sells on bad
+ * news and buys back on good news, but misreads a headline `misread` of the
+ * time (good for bad) and lets one pass `pass` of the time.
+ */
+export const newsReader = (misread: number, pass: number): Bot => (p, s, r) => {
+  let holding = holdingNow(s);
+  let left = maxMoves(p) - used(s);
+  const out: number[] = [];
+  p.chapters[s.chapters.length]!.forEach((h, i) => {
+    if (left === 0 || h.tone === "neutral" || r() < pass) return;
+    const bad = r() < misread ? h.tone === "good" : h.tone === "bad";
+    if ((holding && bad) || (!holding && !bad)) {
+      out.push(i);
+      holding = !holding;
+      left--;
+    }
+  });
+  return out;
+};
+
+/** The typical player the difficulty targets are set for (docs: "a typical player who follows the news"). */
+export const TYPICAL_MISREAD = 0.1;
+export const TYPICAL_PASS = 0.15;
+export const typicalBot: Bot = newsReader(TYPICAL_MISREAD, TYPICAL_PASS);
+
 /** Skipper: ignores the headlines; follows the last chapter's price trend (sells after a fall, buys after a rise). */
 export const skipperBot: Bot = (p, s) => {
   const c = s.chapters.length;
-  if (c === 0 || used(s) >= MAX_MOVES) return [];
+  if (c === 0 || used(s) >= maxMoves(p)) return [];
   const span = p.months.length / CHAPTERS;
   const change = p.close[c * span - 1]! / p.close[(c - 1) * span]! - 1;
   if ((holdingNow(s) && change < -0.1) || (!holdingNow(s) && change > 0.1)) return [0];
@@ -68,7 +94,7 @@ export const planner = (sigma: number): Bot => (p, s, r) => {
   const months = headlineMonths(p);
   const done = s.chapters.flatMap((picks, cc) => picks.map((i) => months[cc]![i]!));
   const guess: Puzzle = { ...p, close: p.close.map((x, m) => (m < c * span ? x : x * Math.exp(sigma * gauss(r)))) };
-  const left = MAX_MOVES - done.length;
+  const left = maxMoves(p) - done.length;
   const ahead = months.slice(c).flat();
   let best = -Infinity;
   let pick: number[] = [];
@@ -83,7 +109,7 @@ export const planner = (sigma: number): Bot => (p, s, r) => {
   return pick.filter((m) => months[c]!.includes(m)).map((m) => months[c]!.indexOf(m));
 };
 
-/** A typical player: knows the story roughly (prices guessed within about 30%). */
+/** A player who knows the story roughly (prices guessed within about 30%). */
 export const TYPICAL_SIGMA = 0.3;
 
 /** Share of runs a bot clears (scores above the chance line). */

@@ -39,6 +39,7 @@ const P: Puzzle = {
     [h(17, "Big order", "good"), h(20, "Lawsuit", "bad"), h(22, "Expansion", "good")],
   ],
   priceSource: "Made up for tests",
+  rules: 2,
 };
 const play = (...chapters: number[][]): State => chapters.reduce<State>((s, picks) => playChapter(s, P, picks)!, { chapters: [] });
 
@@ -115,7 +116,8 @@ describe("chapters", () => {
     expect(playChapter({ chapters: [] }, P, [0, 0])).toBeNull();
     expect(playChapter({ chapters: [] }, P, [3])).toBeNull();
     expect(playChapter({ chapters: [] }, P, [-1])).toBeNull();
-    expect(playChapter({ chapters: [[0, 1, 2]] }, P, [0])).toBeNull();
+    // No practical move cap: a move on every headline is allowed.
+    expect(playChapter({ chapters: [[0, 1, 2]] }, P, [0, 1, 2])).not.toBeNull();
     expect(playChapter(play([], [], []), P, [])).toBeNull();
   });
   it("sorts picks and never mutates the old state", () => {
@@ -128,7 +130,8 @@ describe("chapters", () => {
     expect(restoreState(null, P)).toEqual({ chapters: [] });
     expect(restoreState({ chapters: "x" }, P)).toEqual({ chapters: [] });
     expect(restoreState({ chapters: [[1], [0, "a"]] }, P)).toEqual({ chapters: [[1]] });
-    expect(restoreState({ chapters: [[1], [0, 1, 2]] }, P)).toEqual({ chapters: [[1]] });
+    expect(restoreState({ chapters: [[1], [0, 1, 2]] }, P)).toEqual({ chapters: [[1], [0, 1, 2]] });
+    expect(restoreState({ chapters: [[1], [0, 1, 7]] }, P)).toEqual({ chapters: [[1]] });
     expect(restoreState({ chapters: [[], [], [], [1]] }, P)).toEqual({ chapters: [[], [], []] });
   });
 });
@@ -169,6 +172,19 @@ describe("results", () => {
   });
 });
 
+describe("original rules (stories without rules: 2)", () => {
+  const legacy: Puzzle = { ...P, rules: undefined };
+  it("keep a three-move budget", () => {
+    expect(playChapter({ chapters: [[0, 1]] }, legacy, [0])).not.toBeNull();
+    expect(playChapter({ chapters: [[0, 1, 2]] }, legacy, [0])).toBeNull();
+    expect(restoreState({ chapters: [[1], [0, 1, 2]] }, legacy)).toEqual({ chapters: [[1]] });
+  });
+  it("pad the share card to three moves", () => {
+    expect(resultOf(play([1], [1], []), legacy)!.shareBody.split("\n")[0]).toBe("📉📈 🟪🟪⬛");
+    expect(resultOf(play([1], [1], []), P)!.shareBody.split("\n")[0]).toBe("📉📈 🟪🟪");
+  });
+});
+
 describe("content keys", () => {
   it("the story is the answer, its headlines the options", () => {
     const k = contentKeys(P);
@@ -185,6 +201,7 @@ describe("shipped content", () => {
   const daily = Object.entries(days).flatMap(([file, d]) => d.puzzles.filter((p) => p.game === "sell-the-mews").map((p) => [file, p.puzzle] as const));
   const levels = levelsFile.levels.map((l) => [l.id, l.puzzle] as const);
   it("has at least three levels", () => expect(levels.length).toBeGreaterThanOrEqual(3));
+  // Stories without `rules` keep the original rules and are checked against the original gate.
   it.each([...daily, ...levels])("%s is valid and passes the quality gate", (_, raw) => {
     const p = parsePuzzle(raw);
     expect(qualityProblems(p)).toEqual([]);

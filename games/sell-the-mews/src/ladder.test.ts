@@ -1,7 +1,7 @@
 import { botRuns, describeLadder } from "@purrhaps/play/testing";
 import levelsFile from "../../../content/levels/sell-the-mews.json";
 import { parsePuzzle } from "./content";
-import { allPlans, analyse, CHAPTERS, headlineMonths, MAX_MOVES, playChapter, type Puzzle, resultOf, type State } from "./logic";
+import { allPlans, analyse, CHAPTERS, headlineMonths, maxMoves, playChapter, type Puzzle, resultOf, type State } from "./logic";
 
 const levels: Puzzle[] = levelsFile.levels.map((l) => parsePuzzle(l.puzzle));
 const P = levels[0]!;
@@ -29,7 +29,7 @@ describeLadder("Sell the Mews", () => ({
     for (let c = 0; c < CHAPTERS; c++) {
       const used = state.chapters.reduce((n, x) => n + x.length, 0);
       const list = months[c]!.map((_, i) => i);
-      const k = Math.floor(r() * (Math.min(MAX_MOVES - used, list.length) + 1));
+      const k = Math.floor(r() * (Math.min(maxMoves(p) - used, list.length) + 1));
       const picks: number[] = [];
       while (picks.length < k) picks.push(list.splice(Math.floor(r() * list.length), 1)[0]!);
       state = playChapter(state, p, picks)!;

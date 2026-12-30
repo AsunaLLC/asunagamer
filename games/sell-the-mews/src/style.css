@@ -393,7 +393,7 @@
 
 .played {
   display: grid;
-  grid-template-columns: 4.6em 1fr;
+  grid-template-columns: 5.2em 1fr;
   column-gap: 8px;
   font-size: 13px;
   line-height: 1.3;
@@ -401,6 +401,7 @@
 
 .played-month {
   font-weight: 900;
+  white-space: nowrap;
   color: var(--pp-muted);
 }
 
@@ -412,6 +413,31 @@
   grid-column: 2;
   font-weight: 800;
   color: var(--pp-muted);
+}
+
+.played-after {
+  grid-column: 2;
+  font-weight: 700;
+  color: var(--pp-muted);
+}
+
+.position {
+  margin: 0;
+  flex: none;
+  padding: var(--pp-space-inline) 10px;
+  border: 2px solid var(--pp-ink);
+  border-radius: 999px;
+  font-size: 13px;
+  font-weight: 900;
+  white-space: nowrap;
+}
+
+.position.holding {
+  background: var(--pp-tangerine);
+}
+
+.position.cash {
+  background: var(--pp-paper);
 }
 
 .played.sell .played-price,

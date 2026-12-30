@@ -14,11 +14,20 @@ import { percentLabel } from "@purrhaps/play/labels";
 import { SHARE_EMOJI } from "@purrhaps/theme";
 
 export const CHAPTERS = 3;
-export const MAX_MOVES = 3;
+/**
+ * Rules 2 (stories from 2026-12-29 on, `"rules": 2`): no practical limit, a move
+ * on every headline is allowed, so a misread costs only until the next one.
+ * Older stories (no `rules`) keep their original three-move budget, so published
+ * days and boards in progress score exactly as they did.
+ */
+export const MAX_MOVES = 15;
+export const LEGACY_MAX_MOVES = 3;
+export const isLegacy = (p: Puzzle) => p.rules !== 2;
+export const maxMoves = (p: Puzzle) => (isLegacy(p) ? LEGACY_MAX_MOVES : MAX_MOVES);
 export const START_MONEY = 100;
 export const MIN_HEADLINES = 3;
 export const MAX_HEADLINES = 5;
-export const MIN_MONTHS = 24;
+export const MIN_MONTHS = 18;
 export const MAX_MONTHS = 36;
 export const MAX_HEADLINE_CHARS = 60;
 /** The share of random-move runs at or below the clear line: the ladder's 90%, plus a margin so sampled runs never dip under it. */
@@ -33,10 +42,12 @@ export interface Headline {
   /** "YYYY-MM": the month the news broke. A move on it trades at that month's close. */
   month: string;
   text: string;
-  /** How the news reads at the time. Never shown as a hint; used to check the story has decoys. */
+  /** How the news reads at the time. Never shown as a hint; the quality gate checks most headlines point the way the price went. */
   tone: Tone;
-  /** Where the fact comes from (a Wikipedia article). */
+  /** Where the fact comes from (a Wikipedia article or an SEC filing). */
   source: string;
+  /** "YYYY-MM-DD", inside `month`: the day the news broke, so it was public by the month-end close it trades at. */
+  date?: string;
 }
 export interface Puzzle {
   company: string;
@@ -48,6 +59,10 @@ export interface Puzzle {
   chapters: Headline[][];
   /** Where the prices come from, shown in the review. */
   priceSource: string;
+  /** Optional provenance, one https link per month: the filing each close was read from. Never shown. */
+  closeSources?: string[];
+  /** 2 for stories under the 2026-12-29 rules (no move cap). Absent: the original three-move rules. */
+  rules?: 2;
 }
 
 /** Played chapters, in order: the indices (within that chapter) of the headlines the player moved on. */
@@ -82,6 +97,13 @@ export function puzzleProblem(raw: unknown): string | null {
   }
   if (!Array.isArray(close) || close.length !== months.length) return "close must have one price per month";
   if (!close.every((c) => typeof c === "number" && Number.isFinite(c) && c > 0)) return "close prices must be positive numbers";
+  if (raw.rules !== undefined && raw.rules !== 2) return "rules must be 2 when set";
+  if (raw.closeSources !== undefined) {
+    const cs = raw.closeSources;
+    if (!Array.isArray(cs) || cs.length !== months.length || !cs.every((u) => isText(u, 300) && u.startsWith("https://"))) {
+      return "closeSources must be one https link per month";
+    }
+  }
   if (!Array.isArray(chapters) || chapters.length !== CHAPTERS) return `chapters must hold ${CHAPTERS} lists of headlines`;
   const span = months.length / CHAPTERS;
   const texts = new Set<string>();
@@ -101,6 +123,9 @@ export function puzzleProblem(raw: unknown): string | null {
       if (!isText(h.source, 300) || !h.source.startsWith("https://")) return `${where} needs an https source`;
       const m = months.indexOf(h.month);
       if (m < 0) return `${where} month must be one of the story's months`;
+      if (h.date !== undefined && (typeof h.date !== "string" || !/^\d{4}-\d{2}-\d{2}$/.test(h.date) || h.date.slice(0, 7) !== h.month)) {
+        return `${where} date must be YYYY-MM-DD inside its month`;
+      }
       if (m < c * span || m >= (c + 1) * span) return `${where} must fall inside chapter ${c + 1}`;
       if (m === 0 || m === months.length - 1) return `${where} can't be the story's first or last month`;
       if (m <= last) return `${where} must come after the one before it`;
@@ -181,7 +206,7 @@ export function randomPlans(p: Puzzle): { plan: number[]; weight: number }[] {
       for (const s of sets) walk(c + 1, left - k, [...plan, ...s], weight / (most + 1) / sets.length);
     }
   };
-  walk(0, MAX_MOVES, [], 1);
+  walk(0, maxMoves(p), [], 1);
   return out;
 }
 
@@ -192,11 +217,11 @@ function subsets<T>(xs: readonly T[], k: number): T[][] {
   return [...subsets(rest, k - 1).map((s) => [first, ...s]), ...subsets(rest, k)];
 }
 
-/** Every legal plan: up to MAX_MOVES headline months, in order. */
+/** Every legal plan: up to maxMoves(p) headline months, in order. */
 export function allPlans(p: Puzzle): number[][] {
   const flat = headlineMonths(p).flat();
   const out: number[][] = [];
-  for (let k = 0; k <= MAX_MOVES; k++) out.push(...subsets(flat, k));
+  for (let k = 0; k <= maxMoves(p); k++) out.push(...subsets(flat, k));
   return out;
 }
 
@@ -247,12 +272,12 @@ export function playChapter(state: State, p: Puzzle, picks: readonly number[]): 
   const sorted = [...new Set(picks)].sort((a, b) => a - b);
   if (sorted.length !== picks.length) return null;
   if (sorted.some((i) => !Number.isInteger(i) || i < 0 || i >= list.length)) return null;
-  if (movesUsed(state) + sorted.length > MAX_MOVES) return null;
+  if (movesUsed(state) + sorted.length > maxMoves(p)) return null;
   return { chapters: [...state.chapters.map((x) => [...x]), sorted] };
 }
 
 export const movesUsed = (state: State) => state.chapters.reduce((n, c) => n + c.length, 0);
-export const movesLeft = (state: State) => MAX_MOVES - movesUsed(state);
+export const movesLeft = (state: State, p: Puzzle) => maxMoves(p) - movesUsed(state);
 export const isFinished = (state: State) => state.chapters.length >= CHAPTERS;
 
 /** The last month whose price the player has seen: the end of the last played chapter (or the start). */
@@ -318,7 +343,8 @@ export function summaryOf(state: State, p: Puzzle): Summary {
 /** Spoiler-free: one square per move (right, flat, wrong, unused), no company, dates or prices. */
 export function shareBody(s: Summary, p: Puzzle): string {
   const marks: string[] = reviewMoves(p, s.plan).map((r) => (r.verdict === "right" ? SHARE_EMOJI.hit : r.verdict === "close" ? SHARE_EMOJI.near : "🟥"));
-  while (marks.length < MAX_MOVES) marks.push(SHARE_EMOJI.miss);
+  if (isLegacy(p)) while (marks.length < LEGACY_MAX_MOVES) marks.push(SHARE_EMOJI.miss);
+  else if (marks.length === 0) marks.push(SHARE_EMOJI.miss);
   const line = s.percent === 100 ? "Caught the whole run. 🐾" : `Caught ${s.percent}% of the best run 🐾`;
   return `📉📈 ${marks.join("")}\n${line}`;
 }

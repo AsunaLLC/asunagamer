@@ -8,7 +8,7 @@ import { describe, expect, it } from "vitest";
 import { seeded } from "@purrhaps/play/testing";
 import levelsFile from "../../../content/levels/sell-the-mews.json";
 import { parsePuzzle, qualityProblems } from "./content";
-import { type Bot, gauss, naiveBot, planner, play, type Rand, randomBot, skipperBot, TYPICAL_SIGMA } from "./bots";
+import { type Bot, gauss, naiveBot, planner, play, type Rand, randomBot, skipperBot, typicalBot } from "./bots";
 import { analyse, finalMoney, percentOf, type Puzzle, randomPlans, type Tone } from "./logic";
 const RUNS_PER_STORY = 40;
 const GENERATED = 60;
@@ -16,36 +16,42 @@ const GENERATED = 60;
 // ------------------------------------------------------------------ stories
 
 
-/** A made-up 36-month story: three or four trends with noise, five headlines a chapter, tones that mostly fit. */
+/**
+ * A made-up 21-month story: two to four trends with noise, four headlines a
+ * chapter, tones that mostly match what the price did next (as the quality
+ * gate asks of real stories).
+ */
 function generated(r: Rand): Puzzle {
-  const months = Array.from({ length: 36 }, (_, i) => `${2001 + Math.floor(i / 12)}-${String((i % 12) + 1).padStart(2, "0")}`);
-  const cuts = [0, ...Array.from({ length: 2 + Math.floor(r() * 2) }, () => 4 + Math.floor(r() * 28)).sort((a, b) => a - b), 36];
-  const close = [20];
+  const N = 21;
+  const months = Array.from({ length: N }, (_, i) => `${2025 + Math.floor(i / 12)}-${String((i % 12) + 1).padStart(2, "0")}`);
+  const cuts = [0, ...Array.from({ length: 2 + Math.floor(r() * 2) }, () => 2 + Math.floor(r() * 17)).sort((a, b) => a - b), N];
+  const close = [100];
   for (let s = 0; s + 1 < cuts.length; s++) {
-    const drift = (r() * 2 - 1) * 0.12;
-    for (let m = Math.max(1, cuts[s]!); m < cuts[s + 1]!; m++) close.push(Math.max(0.5, close[m - 1]! * Math.exp(drift + 0.07 * gauss(r))));
+    const drift = (r() < 0.5 ? -1 : 1) * (0.04 + r() * 0.1);
+    for (let m = Math.max(1, cuts[s]!); m < cuts[s + 1]!; m++) close.push(Math.max(1, close[m - 1]! * Math.exp(drift + 0.06 * gauss(r))));
   }
+  const L = N / 3;
   const chapters = [0, 1, 2].map((c) => {
-    const pool = Array.from({ length: 12 }, (_, i) => c * 12 + i).filter((m) => m > 0 && m < 35);
+    const pool = Array.from({ length: L }, (_, i) => c * L + i).filter((m) => m > 0 && m < N - 1);
     const picked: number[] = [];
-    while (picked.length < 5) picked.push(pool.splice(Math.floor(r() * pool.length), 1)[0]!);
+    while (picked.length < 4) picked.push(pool.splice(Math.floor(r() * pool.length), 1)[0]!);
     return picked.sort((a, b) => a - b).map((m, i) => {
-      const later = close[Math.min(35, m + 3)]! / close[m]! - 1;
-      const fits: Tone = later > 0.05 ? "good" : later < -0.05 ? "bad" : "neutral";
-      const tone: Tone = r() < 0.6 ? fits : (["good", "bad", "neutral"] as const)[Math.floor(r() * 3)]!;
+      const later = close[Math.min(N - 1, m + 2)]! / close[m]! - 1;
+      const fits: Tone = later > 0.03 ? "good" : later < -0.03 ? "bad" : r() < 0.5 ? "good" : "bad";
+      const tone: Tone = r() < 0.92 ? fits : r() < 0.5 ? "neutral" : fits === "good" ? "bad" : "good";
       return { month: months[m]!, text: `Story ${c}-${i} at ${m}`, tone, source: "https://en.wikipedia.org/wiki/Example" };
     });
   });
-  return { company: "Example", months, close: close.map((x) => Math.round(x * 100) / 100), chapters, priceSource: "Made up" };
+  return { company: "Example", months, close: close.map((x) => Math.round(x * 100) / 100), chapters, priceSource: "Made up", rules: 2 };
 }
 
-const shipped: Puzzle[] = levelsFile.levels.map((l) => parsePuzzle(l.puzzle));
+const shipped: Puzzle[] = levelsFile.levels.map((l) => parsePuzzle(l.puzzle)).filter((p) => p.rules === 2);
 
 function stories(): Puzzle[] {
   const r = seeded(7);
   const out = [...shipped];
   let tries = 0;
-  while (out.length < shipped.length + GENERATED && tries++ < 20000) {
+  while (out.length < shipped.length + GENERATED && tries++ < 5000) {
     const p = generated(r);
     if (qualityProblems(p).length === 0) out.push(p);
   }
@@ -92,18 +98,20 @@ describe("difficulty", () => {
   const random = simulate(randomBot, 11, list);
   const naive = simulate(naiveBot, 12, list, 1);
   const skipper = simulate(skipperBot, 13, list, 1);
-  const typical = simulate(planner(TYPICAL_SIGMA), 15, list);
+  const typical = simulate(typicalBot, 15, list);
   const strong = simulate(planner(0), 14, list, 1);
   console.table({ random, naive, skipper, typical, strong });
 
   it("random moves are Knocked off at least 90% of the time", () => expect(random.win).toBeLessThanOrEqual(0.1));
-  it("taking headlines at face value rarely reaches Good", () => expect(naive.goodPlus).toBeLessThanOrEqual(0.4));
-  it("ignoring the headlines is clearly worse than reading them", () => expect(strong.win - skipper.win).toBeGreaterThanOrEqual(0.25));
+  // Headlines are meant to be read now: following every one clears, but timing still matters for the top tiers.
+  it("following every headline clears", () => expect(naive.win).toBeGreaterThanOrEqual(0.95));
+  it("ignoring the headlines is clearly worse than reading them", () => expect(typical.win - skipper.win).toBeGreaterThanOrEqual(0.25));
   it("a perfect reader always wins, Purrfect", () => {
     expect(strong.win).toBeGreaterThanOrEqual(0.95);
     expect(strong.purrfect).toBeGreaterThanOrEqual(0.95);
   });
-  it("a typical player is Knocked off at most 10% of the time", () => expect(typical.win).toBeGreaterThanOrEqual(0.9));
+  // The owner's target (2026-12-29): a typical player who follows the news usually clears it.
+  it("a typical player is Knocked off at most 20% of the time (the story gate asks 80%)", () => expect(typical.win).toBeGreaterThanOrEqual(0.8));
   it("a typical player reaches Good or better 40-70% of the time", () => {
     expect(typical.goodPlus).toBeGreaterThanOrEqual(0.4);
     expect(typical.goodPlus).toBeLessThanOrEqual(0.7);
@@ -117,6 +125,6 @@ describe("difficulty", () => {
       .filter((x) => percentOf(finalMoney(p, x.plan), a.best) > a.chancePercent)
       .reduce((n, x) => n + x.weight, 0);
     expect(randomWin).toBeLessThanOrEqual(0.1);
-    expect(simulate(planner(TYPICAL_SIGMA), 22, [p], 200).win).toBeGreaterThanOrEqual(0.8);
+    expect(simulate(typicalBot, 22, [p], 2000).win).toBeGreaterThanOrEqual(0.8);
   });
 });

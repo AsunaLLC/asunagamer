@@ -73,18 +73,20 @@ function retiredLaunch(published: SlotManifest): SlotManifest {
 /**
  * Serve `game`'s published puzzle as puzzle 1 of today, followed by today's
  * other puzzles, so a spec can drive one known game through the host's daily
- * flow no matter where the queue put it.
+ * flow no matter where the queue put it. Pass `puzzle` to serve a made-up
+ * payload in its place (to test rules no published puzzle uses yet).
  */
-export async function serveAsToday(page: Page, request: APIRequestContext, game: string, slot = 1): Promise<SlotManifest> {
-  return (await serveDayAsToday(page, request, game, slot))[slot - 1]!;
+export async function serveAsToday(page: Page, request: APIRequestContext, game: string, slot = 1, puzzle?: unknown): Promise<SlotManifest> {
+  return (await serveDayAsToday(page, request, game, slot, puzzle))[slot - 1]!;
 }
 
 /** Serve today with `game` in `slot` (the rest of today's puzzles around it); returns the day's three puzzles. */
-export async function serveDayAsToday(page: Page, request: APIRequestContext, game: string, slot = 1): Promise<SlotManifest[]> {
+export async function serveDayAsToday(page: Page, request: APIRequestContext, game: string, slot = 1, puzzle?: unknown): Promise<SlotManifest[]> {
   const found = await findGame(request, game);
   if (!found) throw new Error(`${game} is not published`);
   const source = await manifest(request, found.day.puzzleNumber);
-  const target = retiredLaunch(source.puzzles[found.slot.slot - 1]!);
+  const launch = retiredLaunch(source.puzzles[found.slot.slot - 1]!);
+  const target = puzzle === undefined ? launch : { ...launch, puzzle };
   const today = await manifest(request, TODAY);
   const others = today.puzzles.filter((p) => p.game.id !== target.game.id).slice(0, 2);
   others.splice(slot - 1, 0, target);

@@ -122,3 +122,64 @@ test("Sell the Mews: holding all the way is no better than chance, and the move 
   await collapseResults(page);
   await expect(game.getByRole("region", { name: "Results review" })).toContainText("You held the stock the whole way.");
 });
+
+// ------------------------------------------------- the 2026-12-29 rules (rules: 2)
+
+/** A made-up 21-month story under the new rules: never a real company, so nothing is spoiled. */
+const months = Array.from({ length: 21 }, (_, i) => `${2030 + Math.floor(i / 12)}-${String((i % 12) + 1).padStart(2, "0")}`);
+const src = "https://en.wikipedia.org/wiki/Example";
+const news = (m: number, text: string, tone: "good" | "bad") => ({ month: months[m]!, date: `${months[m]}-10`, text, tone, source: src });
+const MADE_UP: Puzzle = {
+  company: "Whisker Widgets",
+  months,
+  close: [40, 44, 49, 55, 61, 58, 47, 38, 33, 30, 34, 40, 47, 53, 50, 42, 36, 33, 37, 43, 48],
+  chapters: [
+    [news(1, "Whisker Widgets wins a big store order", "good"), news(3, "Record sales of the Yarn-o-Matic", "good"), news(5, "A Yarn-o-Matic recall is announced", "bad")],
+    [news(8, "A new boss promises a fix", "good"), news(10, "Yarn-o-Matic 2 gets glowing reviews", "good"), news(13, "Investors cheer a big pet-chain deal", "good")],
+    [news(14, "A rival cuts its prices", "bad"), news(16, "Sales slow in Europe", "bad"), news(18, "Whisker Widgets wins back a big customer", "good")],
+  ],
+  priceSource: "Made up for tests",
+  rules: 2,
+};
+
+test("Sell the Mews (new rules): no move cap, a position badge, what each headline led to, and a share per move", async ({ page, request }) => {
+  await page.clock.setFixedTime(FROZEN_NOW);
+  await serveAsToday(page, request, "sell-the-mews", 1, MADE_UP);
+  await page.goto("/");
+  await page.getByRole("region", { name: "Sell the Mews" }).getByRole("link", { name: "Play" }).tap();
+  const game = page.frameLocator("iframe");
+  const intro = game.getByRole("dialog", { name: "How to play Sell the Mews" });
+  await expect(intro).toBeVisible({ timeout: 10_000 });
+  await expect(intro).toContainText("Most headlines point the way the price went next");
+  await game.getByRole("button", { name: "Start" }).tap();
+
+  await expect(game.getByText("You own the stock", { exact: true })).toBeVisible();
+  await expect(game.getByText(/moves? left/)).toHaveCount(0);
+  const cards = game.locator(".headline");
+  // Follow every headline: sell on the recall, buy back on the new boss, sell on the price cut, buy back on the customer.
+  await cards.nth(2).tap();
+  await expect(cards.nth(2)).toContainText("Sell here");
+  await game.getByRole("button", { name: "Play chapter", exact: true }).tap();
+  await expect(game.getByText("You're in cash", { exact: true })).toBeVisible();
+  // The story so far says what each headline led to.
+  await expect(game.locator(".played-after").first()).toContainText("2 months later:");
+  for (let i = 0; i < 3; i++) await cards.nth(i).tap(); // three taps in one chapter: no cap
+  await expect(cards.nth(0)).toContainText("Buy back here");
+  await expect(cards.nth(1)).toContainText("Sell here");
+  await expect(cards.nth(2)).toContainText("Buy back here");
+  await cards.nth(1).tap();
+  await cards.nth(2).tap(); // keep only the buy back
+  await game.getByRole("button", { name: "Play chapter", exact: true }).tap();
+  await cards.nth(0).tap();
+  await cards.nth(2).tap();
+  await game.getByRole("button", { name: "Play the last chapter" }).tap();
+
+  const sheet = results(page);
+  await expect(sheet).toContainText("of best run");
+  await expect(sheet).not.toContainText("Knocked off");
+  const share = await sharedBody(page);
+  expect(share.split("\n")[0]).toMatch(/^📉📈 [🟪🟧🟥]{4}$/u);
+  expect(share).not.toContain("Whisker");
+  await collapseResults(page);
+  await expect(game.getByRole("region", { name: "Results review" }).locator(".move-row")).toHaveCount(4);
+});

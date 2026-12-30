@@ -154,15 +154,26 @@ export function headlineCard(h: Headline, n: number, move: MoveKind | null): HTM
 }
 
 /** A played headline in the story so far: month, text, and the trade if the player moved on it. */
-export function playedRow(h: Headline, price: number, move: MoveKind | null): HTMLLIElement {
+export function playedRow(h: Headline, price: number, move: MoveKind | null, after?: number): HTMLLIElement {
   const li = el("li", `played${move ? ` ${move}` : ""}`);
   li.appendChild(el("span", "played-month", monthName(h.month)));
   li.appendChild(el("span", "played-text", h.text));
   li.appendChild(el("span", "played-price", move ? `${move === "sell" ? "Sold" : "Bought"} at ${dollars(price)}` : dollars(price)));
+  if (after !== undefined) {
+    const change = Math.round((100 * (after - price)) / price);
+    const word = change > 0 ? `up ${change}%` : change < 0 ? `down ${-change}%` : "flat";
+    li.appendChild(el("span", `played-after ${change > 0 ? "up" : change < 0 ? "down" : "flat"}`, `2 months later: ${dollars(after)}, ${word}`));
+  }
   return li;
 }
 
-/** "3 moves left" with three pips. */
+/** Where the player stands as a chapter starts: holding the stock or in cash. */
+export function positionBadge(holding: boolean): HTMLElement {
+  const box = el("p", `position ${holding ? "holding" : "cash"}`, holding ? "You own the stock" : "You're in cash");
+  return box;
+}
+
+/** "2 moves left" with a pip per move: stories under the original three-move rules. */
 export function movesPips(left: number, total: number): HTMLElement {
   const box = el("div", "moves");
   const pips = box.appendChild(el("span", "pips"));
@@ -171,6 +182,7 @@ export function movesPips(left: number, total: number): HTMLElement {
   box.appendChild(el("span", "moves-left", `${left} ${left === 1 ? "move" : "moves"} left`));
   return box;
 }
+
 
 /** Money now against holding all along. */
 export function moneyLine(you: number, hold: number): HTMLElement {
