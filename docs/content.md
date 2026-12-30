@@ -103,6 +103,11 @@ its replacement the old day's `order` so the days after it keep their places.
 A retired day is never published, but its answers and content still count as
 used, so no later puzzle or level can repeat them (`pnpm mewtex check`).
 
+To replace one puzzle of an unpublished day, or to take levels out of the
+spin, edit the day or level file in place and copy the old payload into
+`content/retired-puzzles.json` (`{ "puzzles": [{ "game", "note", "puzzle" }] }`).
+Its puzzles also count as used. Levels taken out keep their ids retired.
+
 ## Free random games
 
 `content/free.json` holds one level per queued day: that day's free random game,

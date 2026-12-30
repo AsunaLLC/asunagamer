@@ -33,6 +33,30 @@ export const levelsDir = join(root, "content/levels");
  */
 export const freeFile = join(root, "content/free.json");
 export const retiredDir = join(root, "content/retired");
+/**
+ * Single puzzles replaced inside a queued day, or old levels, kept so their
+ * answers and content count as used (`{ "puzzles": [{ "game", "note", "puzzle" }] }`).
+ */
+export const retiredPuzzlesFile = join(root, "content/retired-puzzles.json");
+
+interface RetiredPuzzle {
+  game: string;
+  note: string;
+  puzzle: unknown;
+}
+
+function parseRetiredPuzzles(json: unknown): RetiredPuzzle[] {
+  if (typeof json !== "object" || json === null || !Array.isArray((json as { puzzles?: unknown }).puzzles)) {
+    throw new Error('expected { "puzzles": [...] }');
+  }
+  return (json as { puzzles: unknown[] }).puzzles.map((p, i) => {
+    const { game, note, puzzle } = (p ?? {}) as Record<string, unknown>;
+    if (typeof game !== "string" || typeof note !== "string" || !note.trim() || puzzle === undefined) {
+      throw new Error(`puzzle ${i + 1}: needs "game", a non-empty "note" and "puzzle"`);
+    }
+    return { game, note, puzzle };
+  });
+}
 
 export interface GameMeta {
   dir: string;
@@ -161,6 +185,32 @@ export async function readCheckedSchedule(games: Map<string, GameMeta>): Promise
       }
     } catch (err) {
       problems.push(`${where}: ${err instanceof Error ? err.message : String(err)}`);
+    }
+  }
+  if (existsSync(retiredPuzzlesFile)) {
+    try {
+      const retired = parseRetiredPuzzles(JSON.parse(readFileSync(retiredPuzzlesFile, "utf8")));
+      for (const [i, { game: id, puzzle }] of retired.entries()) {
+        const at = `content/retired-puzzles.json puzzle ${i + 1}`;
+        const game = games.get(id);
+        if (!game) {
+          problems.push(`${at}: unknown game "${id}"`);
+          continue;
+        }
+        try {
+          let mod = modules.get(game.id);
+          if (!mod) {
+            mod = await loadContentModule(game);
+            modules.set(game.id, mod);
+          }
+          const keys = mod.contentKeys(mod.parsePuzzle(puzzle) as never);
+          keyed.push({ puzzleNumber: 0, label: `retired puzzle ${i + 1}`, slot: 1, game: game.id, keys });
+        } catch (err) {
+          problems.push(`${at}: ${err instanceof Error ? err.message : String(err)}`);
+        }
+      }
+    } catch (err) {
+      problems.push(`content/retired-puzzles.json: ${err instanceof Error ? err.message : String(err)}`);
     }
   }
   problems.push(...findRepeats(keyed));
